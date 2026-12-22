@@ -136,6 +136,7 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
   buttonIcons: 'an enum', buttonContentSize: 'an enum', buttonMinWidthMultiplier: 'a number', buttonLabelWeight: 'an enum', buttonTextHover: 'an enum',
   icons: 'icon names and their art (#3076), never a palette or a mode',
   buttonBorderWeight: 'an enum',
+  componentSizes: 'component ids and size names, never a palette, column or mode (#5556)',
 };
 /** `surfaces.<mode>`'s keys, by hand: the inverse band and tiers may be `{ palette, step }`; the page tiers are neutral steps. */
 const SURFACE_NAMING = ['inverseBase', 'inverseSecondary', 'inverseTertiary'];

@@ -23,6 +23,7 @@ import {
   AMBIGUOUS_COMPONENT, ICON_PLACEHOLDER, NEST_TARGET_SLOT, SWAP_NO_PROPERTY, SWAP_PLACEHOLDER, SWAP_TARGET_SLOT,
   applyNestItemPrefersSrc, applyNestOverridesSrc, must, nestMissAdvice, nestVariantMatchSrc, nestVariantMissAdviceSrc,
   planComponentName, planPaintVars, planPartNames, planSetLayout, resolveNestMemberSrc, swapMissAdvice,
+  TRANSPARENT_EDGE,
 } from './anatomy-figma';
 
 /**
@@ -187,6 +188,8 @@ const resolveNestMember=${resolveNestMemberSrc()};
 // of subtree searches and the happy path must not pay for a diagnosis it never prints.
 /*<SWAP_ADVICE*/const swapAdvice=(name)=>{const other=figma.root.findAll(x=>x.name===name)[0];return (one.get(name)===0?AMB:!other?${JSON.stringify(swapMissAdvice('ABSENT'))}:other.type==='COMPONENT_SET'?${JSON.stringify(swapMissAdvice('COMPONENT_SET'))}:other.type==='INSTANCE'?${JSON.stringify(swapMissAdvice('INSTANCE'))}:${JSON.stringify(swapMissAdvice('OTHER'))}).split(${JSON.stringify(SWAP_TARGET_SLOT)}).join(name);};/*SWAP_ADVICE>*/
 const misses=[];
+// A refusal's class, one word, as the plugin executor's \`errorClass\` reads it, so a refused font is one line on both paths (#4417).
+const __cls=(e)=>{const n=e&&typeof e==='object'?e.name:0;return typeof n==='string'&&/^[A-Za-z][A-Za-z0-9]*$/.test(n)?n:'Error';};
 for(const [t,names] of seenTail) if(names.length>1) misses.push('AMBIGUOUS variable tail '+t+' — the file carries it under '+names.length+' brand roots ('+names.join(', ')+'), so a plan binding it cannot say which; remove or relink one of the sets');`;
 
 /**
@@ -310,14 +313,20 @@ const hasCorner = (n: FigmaNodePlan): boolean => n.cornerInset !== undefined || 
  * text's line height is the host's, read off the node its style was applied to (`PIXELS` as is, `PERCENT` of the font
  * size); the glyph's size is its variable's value. The shorter of the two cells pads down by half the difference, so
  * the glyph's middle is the first line's middle. Frozen at paste like the reserved lines; read back within 0.01.
+ * #2456: a text cell that is no child of the row is the first child of one of its columns, and a text that is an INSTANCE
+ * gives the line of the one text layer inside it.
  * Lockstep with the plugin executor (`write-components.ts`).
  */
 const FIRST_LINE_SLOT = '__FIRST_LINE__';
 const PAYLOAD_FIRST_LINE = `  if(n.firstLine){
-    const f=n.firstLine,v=byName.get(f.glyph),tc=boxes.get(f.textCell),gc=boxes.get(f.glyphCell);
-    const t=tc&&(tc.children||[]).find(k=>k.name===f.text),lh=(t&&t.lineHeight)||{},fs=t&&t.fontSize;
+    const f=n.firstLine,v=byName.get(f.glyph),gc=boxes.get(f.glyphCell),named=(p,k)=>p&&(p.children||[]).find(x=>x.name===k);
+    const col=n.children.find(c=>c.children[0]&&c.children[0].name===f.textCell),tc=boxes.get(f.textCell)||(col&&named(boxes.get(col.name),f.textCell));
+    let t=named(tc,f.text),why=' has no px line height';
+    // DRAFT (#2456)
+    if(t&&t.type==='INSTANCE'){const ts=t.findAll(x=>x.type==='TEXT');t=ts[1]?undefined:ts[0];if(!t)why=' holds '+ts.length+' text layers, not one';}
+    const lh=(t&&t.lineHeight)||{},fs=t&&t.fontSize;
     const L=lh.unit==='PIXELS'?lh.value:lh.unit==='PERCENT'?lh.value/100*fs:NaN,G=v?v.resolveForConsumer(node).value:NaN;
-    if(!tc||!(L>0)||!(G>0))misses.push(n.name+'.firstLine -> '+(!tc?f.textCell+' not built':!(L>0)?f.text+' has no px line height':f.glyph+' resolved to '+JSON.stringify(G)+', not a size'));
+    if(!tc||!(L>0)||!(G>0))misses.push(n.name+'.firstLine -> '+(!tc?f.textCell+' not built':!(L>0)?f.text+why:f.glyph+' resolved to '+JSON.stringify(G)+', not a size'));
     else for(const [cell,pad] of [[tc,Math.max(0,(G-L)/2)],[gc,Math.max(0,(L-G)/2)]]){
       if(!cell)continue;
       cell.paddingTop=pad;
@@ -442,18 +451,16 @@ const PAYLOAD_LITERAL_STROKE_CLAIM = '&&!(m.literalPaints&&m.literalPaints.strok
 const PAYLOAD_LITERAL_STROKE_COND = '||(n.literalPaints&&n.literalPaints.strokes)';
 const PAYLOAD_LITERAL_STROKE_PAINT = 'n.literalPaints&&n.literalPaints.strokes?__lit(n.literalPaints.strokes):';
 const LITERAL_STROKE_MARK_SLOT = '__LITERAL_STROKE_MARK__';
-/** #4599 — THE BORDER IN LAYOUT and THE TRANSPARENT STROKE, spliced in only for a payload whose plans carry them, as the
- *  literal paint is: a set with no bordered auto-layout part writes \`false\` and \`[]\` as before, so its shell does not
+/** #4599 — THE BORDER IN LAYOUT, spliced in only for a payload whose plans carry it, as the
+ *  literal paint is: a set with no bordered auto-layout part writes \`false\` as before, so its shell does not
  *  grow (Dialog's one-variant unit sat 2 B under #1798's ceiling). */
-const CLEAR_STROKE_SLOT = '__CLEAR_STROKE__';
-const PAYLOAD_CLEAR_STROKE = "m.clearStroke?[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}]:";
-/** …and drawn in the paint pass, BEFORE the children are placed, as a painted stroke is: a centered overlay reads its
- *  sibling's offset, which the border moves. \`claimDefaults\` writes it again, last, as the claim. */
-const CLEAR_STROKE_PAINT_SLOT = '__CLEAR_STROKE_PAINT__';
-const PAYLOAD_CLEAR_STROKE_PAINT = "  if(n.clearStroke){node.strokes=[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}];node.strokeAlign='INSIDE';node.strokesIncludedInLayout=!!n.strokeInLayout;}\n";
+/** #5637 — THE TRANSPARENT EDGE IS ASSIGNED TWICE, as the plugin executor assigns every translucent paint (#2774): the host
+ *  resets a bound paint's opacity to 1 on the first assignment, which would draw the edge solid. Spliced in only for a
+ *  payload whose plans bind it. */
+const CLEAR_EDGE_SLOT = '__CLEAR_EDGE__';
+const hasClearEdge = (n: FigmaNodePlan): boolean => n.paints?.strokes === TRANSPARENT_EDGE || n.children.some(hasClearEdge);
 const IN_LAYOUT_CLAIM_SLOT = '__IN_LAYOUT_CLAIM__';
 const IN_LAYOUT_PAINT_SLOT = '__IN_LAYOUT_PAINT__';
-const hasClearStroke = (n: FigmaNodePlan): boolean => n.clearStroke === true || n.children.some(hasClearStroke);
 const hasInLayout = (n: FigmaNodePlan): boolean => n.strokeInLayout === true || n.children.some(hasInLayout);
 const PAYLOAD_LITERAL_STROKE_MARK = 'if(!(n.literalPaints&&n.literalPaints.strokes))';
 const LITERAL_READBACK_SLOT = '__LITERAL_READBACK__';
@@ -461,7 +468,7 @@ const PAYLOAD_LITERAL_READBACK = `  if(n.literalPaints){if(n.literalPaints.fills
   if(n.literalTint){const vecs=node.findAll?node.findAll(x=>x.type==='VECTOR'):[];if(vecs.some(v=>!__litHeld(v.fills,[n.literalTint])))misses.push(n.name+'.literalTint -> DISCARDED (literal '+n.literalTint+' set, not retained)');}`;
 const PAYLOAD_LITERAL_FONT = `  if(n.literalFont){
     const f=n.literalFont;let face=null;
-    for(const want of [{family:f.family,style:f.style},f.fallback]){try{await figma.loadFontAsync(want);face=want;break;}catch(err){misses.push(n.name+'.font -> '+want.family+' '+want.style+' ('+(err&&err.message!=null?String(err.message):String(err))+')');}}
+    for(const want of [{family:f.family,style:f.style},f.fallback]){try{await figma.loadFontAsync(want);face=want;break;}catch(err){misses.push(n.name+'.font -> '+want.family+' '+want.style+' REFUSED ('+__cls(err)+': '+(err&&err.message!=null?String(err.message):String(err))+')');}}
     if(face){
       try{node.fontName={family:face.family,style:face.style};node.fontSize=f.size;node.lineHeight={unit:'PIXELS',value:f.lineHeight};}catch(err){misses.push(n.name+'.literalFont -> '+face.family+' '+face.style+' '+f.size+'/'+f.lineHeight+' ('+err.message+')');}
       const fn=node.fontName,lh=node.lineHeight;
@@ -550,8 +557,7 @@ const payloadBuildFor = (roots: FigmaNodePlan[]): string =>
     .replace(LITERAL_FONT_SLOT, roots.some(hasLiteral) ? PAYLOAD_LITERAL_FONT : '')
     .replace(LITERAL_STROKE_MARK_SLOT, roots.some(hasLiteral) ? PAYLOAD_LITERAL_STROKE_MARK : '')
     .replace(LITERAL_READBACK_SLOT, roots.some(hasLiteral) ? PAYLOAD_LITERAL_READBACK : '')
-    .replace(CLEAR_STROKE_SLOT, roots.some(hasClearStroke) ? PAYLOAD_CLEAR_STROKE : '')
-    .replace(CLEAR_STROKE_PAINT_SLOT, roots.some(hasClearStroke) ? PAYLOAD_CLEAR_STROKE_PAINT : '')
+    .replace(CLEAR_EDGE_SLOT, roots.some(hasClearEdge) ? 'if(p.opacity<1)node.strokes=[p];' : '')
     .replace(IN_LAYOUT_CLAIM_SLOT, roots.some(hasInLayout) ? '!!m.strokeInLayout' : 'false')
     .replace(IN_LAYOUT_PAINT_SLOT, roots.some(hasInLayout) ? '!!n.strokeInLayout' : 'false')
     // A function replacer, so the shipped source is inserted as written: a string replacement reads `$` patterns.
@@ -616,7 +622,7 @@ const claimDefaults=(node,n,mode,layerOp)=>{
       // A TEXT fill has no neutral value — \`[]\` is invisible text — so an unpainted label is REPORTED.
       if(!P.fills${GRADIENT_CLAIM_SLOT}${LITERAL_FILL_CLAIM_SLOT}){if(t==='TEXT')misses.push(where+'.fills -> UNCLAIMED on a TEXT node (reported, not neutralized: [] is invisible text; the def must declare a text paint) — #865');else set('fills',[]);}
       // The weight is gated on the plan's binding (#1228): a literal write after the bind loop UNBINDS it.
-      if(!P.strokes${LITERAL_STROKE_CLAIM_SLOT}){set('strokes',${CLEAR_STROKE_SLOT}[]);if(!['strokeWeight',...__SIDE].some(k=>k in B))set('strokeWeight',1);set('strokeAlign','INSIDE');}
+      if(!P.strokes${LITERAL_STROKE_CLAIM_SLOT}){set('strokes',[]);if(!['strokeWeight',...__SIDE].some(k=>k in B))set('strokeWeight',1);set('strokeAlign','INSIDE');}
       set('dashPattern',[]);
     }
   }
@@ -762,7 +768,7 @@ const build=async(n)=>{
       // Figma requires a font to be loaded before any text write. Loading here rather than once at the
       // top because the plan is what knows which styles it uses, and a hard-coded \`Inter Regular\`
       // would be a guess about a brand's typography.
-      try{await figma.loadFontAsync(st.fontName);}catch(err){misses.push(n.name+'.font -> '+st.fontName.family+' '+st.fontName.style+' ('+(err&&err.message!=null?String(err.message):String(err))+')');}
+      try{await figma.loadFontAsync(st.fontName);}catch(err){misses.push(n.name+'.font -> '+st.fontName.family+' '+st.fontName.style+' REFUSED ('+__cls(err)+': '+(err&&err.message!=null?String(err.message):String(err))+')');}
       await node.setTextStyleIdAsync(st.id);
       sty=st;
     }
@@ -859,8 +865,7 @@ ${LITERAL_FILL_SLOT}
     // a name that failed to resolve was skipped and still needs the fallback to paint something.
     // BORDER-BOX, as the plan says (#4599, owner decisions Q1 A and Q2 A): \`n.strokeInLayout\` puts a bordered
     // frame's rest weight in layout, as CSS lays out a border, and \`claimDefaults\` writes the same value. The
-    // footprint holds across \`appearance\` because an unpainted member draws a transparent stroke (\`clearStroke\`,
-    // written in \`claimDefaults\`), so its weight is in layout too; a heavier state draws inside, with the rest
+    // footprint holds across \`appearance\` because an unpainted member binds \`color/border/transparent\` (#5637), so its weight is in layout too; a heavier state draws inside, with the rest
     // weight reserved in \`paddingPx\`. Without the transparent stroke an outline button measures 62 where its
     // filled sibling measures 60 — #503's defect, on the hug axis only (a bound height absorbs the 2px).
     // GATED ON AUTO-LAYOUT, the SECOND executor's copy of the plugin's fix: Figma only ALLOWS this
@@ -870,9 +875,9 @@ ${LITERAL_FILL_SLOT}
     // The border-box motive is moot on an absolute node anyway: with no auto-layout there is no footprint
     // for the stroke to grow. \`&&node.layoutMode\` so an undefined layoutMode (a non-auto-layout frame) is
     // skipped, not compared true against \`'NONE'\`.
-    if(p){node.strokes=[p];${LITERAL_STROKE_MARK_SLOT}painted.strokes=1;if(!node.strokeWeight&&!['strokeWeight',...__SIDE].some(k=>wrote.indexOf(k)>=0))node.strokeWeight=1;node.strokeAlign='INSIDE';if('strokesIncludedInLayout' in node&&node.layoutMode&&node.layoutMode!=='NONE')node.strokesIncludedInLayout=${IN_LAYOUT_PAINT_SLOT};}
+    if(p){node.strokes=[p];${CLEAR_EDGE_SLOT}${LITERAL_STROKE_MARK_SLOT}painted.strokes=1;if(!node.strokeWeight&&!['strokeWeight',...__SIDE].some(k=>wrote.indexOf(k)>=0))node.strokeWeight=1;node.strokeAlign='INSIDE';if('strokesIncludedInLayout' in node&&node.layoutMode&&node.layoutMode!=='NONE')node.strokesIncludedInLayout=${IN_LAYOUT_PAINT_SLOT};}
   }
-${CLEAR_STROKE_PAINT_SLOT}  if(n.descendantFills){
+  if(n.descendantFills){
     // The ink lives on the VECTORs INSIDE the node, never on the node itself — a fill on the wrapper is a
     // painted square behind the glyph. True of a swapped instance (a HOST pushing ink down) and true of a
     // \`GLYPH\`, whose wrapper is the artboard Figma's SVG importer returned; one field, one meaning, from
@@ -1153,6 +1158,10 @@ const PAYLOAD_SLOT_NAMES = `for(const p of PROPS){const b=byBareName.get(p.layer
 /** Does any SLOT property's name differ from its layer's (#5577)? Gates `PAYLOAD_SLOT_NAMES` into a payload. */
 const hasSlotNames = (props: readonly FigmaPropertyPlan[]): boolean => props.some((p) => p.type === 'SLOT' && p.layer !== undefined);
 const declarePropsFor = (props: readonly FigmaPropertyPlan[]): string => PAYLOAD_DECLARE_PROPS.replace('/*__SLOT_NAMES__*/', () => (hasSlotNames(props) ? PAYLOAD_SLOT_NAMES : ''));
+/** #5789 — the wiring, reading a part by its name or, on a slot the rename above gave the arrow, by its property's: Figma names a
+ *  slot's layer for its property. The plugin's twin is `layerPart` in `findOwnPart`. Only a set with such a slot carries it. */
+const wireRefsFor = (props: readonly FigmaPropertyPlan[]): string => (hasSlotNames(props)
+  ? PAYLOAD_WIRE_REFS.replace('findOne(x=>x.name===name&&', () => "findOne(x=>(x.name===name||x.type==='SLOT'&&x.name==='↳ '+name)&&") : PAYLOAD_WIRE_REFS);
 /** Does any SLOT property in a set declare constraints (#2646)? Gates `PAYLOAD_SLOT_SETTINGS` into a payload. */
 export const hasSlotConstraints = (props: readonly FigmaPropertyPlan[]): boolean =>
   props.some((p) => p.type === 'SLOT' && (p.slotSettings !== undefined || p.preferred !== undefined || p.preferredWhenBuilt !== undefined));
@@ -1421,7 +1430,7 @@ claimDefaults(set,null,'created');
 built.forEach((c,i)=>{const {row,col}=PLANS[i];c.x=at(colW,col);c.y=at(rowH,row);});
 set.resize(at(colW,colW.length)-GAP+PAD,at(rowH,rowH.length)-GAP+PAD);
 ${declarePropsFor(props)}
-${hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${PAYLOAD_WIRE_REFS}
+${hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${wireRefsFor(props)}
 // READ BACK the axes Figma actually derived. A name it cannot parse is dropped silently, so a set can
 // come back with fewer properties than the names claimed — present is not parsed.
 const defs=set.componentPropertyDefinitions||{};
@@ -1871,7 +1880,7 @@ ${payloadBuildFor((slice.length ? slice : specs).map((x) => x.root))}
 ${index === 0 ? PAYLOAD_PLACE_FIRST : PAYLOAD_PLACE_LATER}
 ${PAYLOAD_CHUNK_BODY.replace('__NOT_FOUND__', () => (index === 0 ? '' : PAYLOAD_NOT_FOUND)).replace('__COMBINE__', () => (index === 0 ? PAYLOAD_COMBINE : PAYLOAD_APPEND))}
 ${last ? declarePropsFor(props) : PAYLOAD_PROPS_IDLE}
-${last && hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${last && hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${last ? PAYLOAD_WIRE_REFS : ''}
+${last && hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${last && hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${last ? wireRefsFor(props) : ''}
 // RE-READ the definitions, because the read above happened BEFORE the properties existed.
 // The single-shot payload reads once, after declaring, and gets this for free; the chunked one
 // has to read early — the guarded read is how it learns whether the set is coherent enough to declare

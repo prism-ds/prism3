@@ -3,16 +3,17 @@
  *
  *   npx tsx apps/studio/test-add-a-color.ts
  *
- * Four arms, each a named claim that fails under a mutation (the PR body names them):
+ * Five arms, each a named claim that fails under a mutation (the PR body names them):
  *   adding    addPin puts one pin in the palette, and the engine builds it at a step
  *   removing  removePin takes it out, and a palette with none holds no `pins` key at all
  *   the cap   a palette takes three extra pins and addPin refuses a fourth; the engine's own refusal agrees
  *   a refusal a pin the engine cannot place is kept in the brand, `lastError` carries the engine's words, `pinRefusal` finds them
+ *   an added brand  its grays take a pin and its status colors take none (#4472)
  *
  * INDEPENDENT OF WHAT IT CHECKS (docs/34). Every count is a literal typed here from the owner's decisions (cap 3, 2026-12-18);
  * the engine's refusal is read from `store.lastError`, the engine's own throw, not from the Studio's `PIN_CAP`.
  */
-import type { BrandInput } from '@prism3/engine';
+import { addBrandAsModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as P from './src/state/palette-input';
@@ -78,6 +79,22 @@ ok(P.pinRefusal('neutral', store.lastError) === null, "another palette's pin lis
 ok(P.pinStepFor('primary', 0) === null, 'a refused pin has no step');
 P.removePin('primary', 0); store.rebuild();
 ok(store.lastError === null && P.pinRefusal('primary', store.lastError) === null, 'removing it clears the refusal');
+
+// Harbor, added to prism3, brings `harbor-neutral` and three status colors (#4472). The names and which take a pin are
+// typed here. Mutation: the engine's `pins` check dropped, or `takesPins` true for every color.
+console.log('\n5. an added brand: its grays take a pin, its status colors take none');
+{
+  const ex = exampleBrands as Record<string, BrandInput>;
+  store.initSession(addBrandAsModes(structuredClone(ex.prism3!), structuredClone(ex.harbor!)).input, { kind: 'example', id: 'prism3' });
+  store.rebuild();
+  const taking = (store.brandState.brandColors ?? []).filter((c) => c.name.startsWith('harbor-') && P.takesPins(c.ramp)).map((c) => c.name).join(' ');
+  ok(taking === 'harbor-primary harbor-neutral', `#4472 only harbor's primary and grays offer Add a color (${taking})`);
+  for (const name of ['harbor-success', 'harbor-warning', 'harbor-danger']) {
+    const before = JSON.stringify(store.brandState);
+    ok(P.addPin(name) === false && JSON.stringify(store.brandState) === before, `#4472 ${name}: the engine refuses a pin, and nothing is saved`);
+  }
+  ok(P.addPin('harbor-neutral') === true && P.pinsOf('harbor-neutral').length === 1, '#4472 harbor-neutral takes one');
+}
 
 console.log(`\n${executed - failed}/${executed} passed`);
 if (failed) process.exit(1);

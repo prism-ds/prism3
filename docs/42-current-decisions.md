@@ -42,7 +42,8 @@ Decided (YYYY-MM-DD, #NNN): <title>
 
 or, where no single issue owns it, `Decided (YYYY-MM-DD): <title>`. The date and (where present) the
 issue number are part of the heading text itself, not metadata beside it, so the gate's detector needs
-nothing but the heading. `docs/28` §5.1 and §5.2 are the original two instances this convention is
+nothing but the heading. A question id or a slice name goes at the end of the title (`… (Q378)`); any other
+heading that opens with "Decided" fails the gate (#1165). `docs/28` §5.1 and §5.2 are the original two instances this convention is
 lifted from verbatim.
 
 **Heading-level, not inline.** An inline `**Decision: ...**` paragraph reads fine but is not a
@@ -105,10 +106,13 @@ decision recorded there is correct prose forever and is not this file's subject 
 | a PR declares the engine bump in a change note, and a fold assigns one version per batch | 2026-09-30 | `docs/30-versioning-and-compatibility.md` | #1807 |
 | never detach a Prism3 component to match a design; place it attached and file the differences | 2026-10-06 | `docs/46-never-detach.md` | #2259 |
 | emit a conforming DTCG projection beside the canonical `$extensions` tree, so Style Dictionary is a consumability gate rather than a dependency *(decided 2026-08-07; indexed 2026-10-09, after `19` §9 had described it as open for two months — the first code-layer decision in this table)* | 2026-08-07 | `docs/19-code-library-and-dx.md` §9 | #609 |
+| the style guide's guides are grouped into titled sections, and each inverse family sits under its default (Q378) *(superseded in part on 2026-10-19, below: the inverse guides are no longer a second row in Semantic colors; they have their own group, Inverse colors)* | 2026-10-16 | `docs/45-style-guide-generator.md` | #2801 |
+| inverse guides are paired inside a group the designer made, and a table the generator no longer draws is offered for removal, never removed silently (Q412 A; the inverse pairing was superseded on 2026-10-19, below) | 2026-10-18 | `docs/45-style-guide-generator.md` | #2816 |
 | Inverse colors is its own group below Semantic colors, column-aligned; a group the style-guide generator draws or rearranges is never clipped and never overlaps the frames below it (Q423 A, after the first real run of #2818) | 2026-10-19 | `docs/45-style-guide-generator.md` | — |
 | the effect-style and gradient-style tables each sit in a group frame of their own, Effect styles and Gradient styles, stacked last on the semantic page; an effect specimen sits at its header's x in every row, its shadow overflowing the cell | 2026-10-28 | `docs/45-style-guide-generator.md` | #3135 |
 | a brand's own glass roles are brand-dependent | 2026-10-27 | `docs/30-versioning-and-compatibility.md` | #3073 |
 | the opaque outline hover fill is brand-dependent | 2026-10-27 | `docs/30-versioning-and-compatibility.md` | #3071 |
+| grid styles and containers are drawn on their own Grids & layouts page (Q3171.1–7, all A) | 2026-10-30 | `docs/45-style-guide-generator.md` | #3171 |
 | the reference brand's secondary text is fitted on the page (Q-TXT1 A: `secondaryTextGround: page`, light and dark only) | 2026-10-31 | `docs/06-surface-and-content-color-model.md` | #3221 |
 | the code POC's arm 1 ships `@prism3/web-components` and `@prism3/css` (Q83 A, Q87 A) | 2026-11-07 | `docs/35-naming-and-packaging.md` §9.1 | #3408 |
 | the class and custom-element prefix is `p3-` (Q97 A); the CSS custom-property prefix (Q98) is still open | 2026-11-07 | `docs/35-naming-and-packaging.md` §9.2 | #3408 |
@@ -121,6 +125,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | `password-field` is in the POC as a third top-level component (Q100 A) | 2026-11-07 | `docs/19-code-library-and-dx.md` §10.2 | #3408 |
 | Prism3 never renames a mode in a built file, custom modes included (Q172 A) | 2026-11-11 | `docs/44-materialization-renames.md` §9.1 | #1040 |
 | text, effect and gradient styles carry a rename record; the plugin renames the existing style in place (Q173 A) | 2026-11-11 | `docs/44-materialization-renames.md` §10.1 | #1040 |
+| the fold runs from a bot, and live output carries a build identity beside the version (R1) | 2026-11-12 | `docs/30-versioning-and-compatibility.md` | #3698 |
 | plain HTML/CSS ships a written behavior contract per interactive component, and web components carry their own behavior (Q-BH1 A) | 2026-11-18 | `docs/41-internal-and-ejected.md` §7.2 | #2454 |
 | the scrim's steps are declared taste, not a derivation | 2026-11-18 | `docs/20-interactive-color-system.md` §8.3 | #1043 |
 | the export package — no Style Dictionary preset, no value-shape options, a ZIP, CSS from the Style Dictionary build | 2026-11-19 | `docs/12-token-press-monorepo-eval.md` §12 | #2425 |
@@ -148,12 +153,51 @@ decision recorded there is correct prose forever and is not this file's subject 
 | no Add a brand for designers until each brand's high contrast is generated (Q-BL4 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.4 | #4472 |
 | the prism3 example becomes a real two-brand file, with `brand-b` as a brand in the layer (Q-BL5 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.5 | #4472 |
 | every added mode is a brand; not built, and it follows high contrast per brand (docs/47 phase 3) (#5642 Q1 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.6 | #5642 |
-| a font family is a token in the one `core` set, never a mode on it; not built (#5642 Q2 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.7 | #5642 |
-| Figma uses Light's type in Dark and the run log says so, while code keeps Dark's own type; not built (#5642 Q3 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.8 | #5642 |
+| a font family is a token in the one `core` set, never a mode on it; built in #5679 (#5642 Q2 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.7 | #5642 |
+| Figma uses Light's type in Dark and the run log says so, while code keeps Dark's own type; built in #5677 (#5642 Q3 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.8 | #5642 |
 | an extra `core` mode in a file is never removed without a confirm, and the run log names every one; not built when recorded (#5642 Q4 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.9 | #5642 |
 | No jargon in labels or descriptions: every line on screen in the Studio and the plugin is plain | 2026-12-02 | `docs/29-tone-of-voice.md` §6 | #618 |
 | A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |
+| `statusSubtleInks` removes the subtle inks, and they are brand-dependent (slice B) | 2026-12-08 | `docs/30-versioning-and-compatibility.md` | #5185 |
 | Studio: web and plugin first, brand startup first, the pull request carries a full ejection, ejection tracking parked (Q-SA1 to Q-SA13) | 2026-12-10 | `docs/49-studio-app-and-repo-sync.md` §10.1 | #5254 |
+| a switch spells its selection axis `[off, on]`; checkbox and radio keep `[unchecked, checked]` | 2026-09-07 | `docs/28-component-anatomy-schema.md` §5.7.1 | #1326 |
+| a DOM-backed boolean prop is bare, and a synthetic-state boolean takes `is` | 2026-09-07 | `docs/28-component-anatomy-schema.md` §5.7.2 | #1326 |
+| a composed component exposes its nested component's properties instead of multiplying them into its own set | 2026-09-08 | `docs/28-component-anatomy-schema.md` §5.7.3 | #1330 |
+| an icon in the Figma panel is a presence property and, under it, a `↳ swap` property, both lowercase, with the text property first | 2026-09-09 | `docs/28-component-anatomy-schema.md` §5.7.4 | #1380 |
+| a disabled field's label dims with it, through one mechanism | 2026-09-13 | `docs/28-component-anatomy-schema.md` §5.7.5 | #1339 |
+| a part's presence is a Figma boolean that shows or hides the node | 2026-09-14 | `docs/28-component-anatomy-schema.md` §5.7.6 | #1331 |
+| an interactive control's hit target clears 44px at comfortable and spacious, with the small button and compact density as named exceptions | 2026-09-16 | `docs/28-component-anatomy-schema.md` §5.7.7 | #1443 |
+| glyph ink binds an icon role, never the `text` role | 2026-09-17 | `docs/28-component-anatomy-schema.md` §5.7.8 | #1471 |
+| warning and success swap a field's border, as error does | 2026-09-18 | `docs/28-component-anatomy-schema.md` §5.7.9 | #1517 |
+| a control selected in place shows a subtle tint and a 2px outline, and its label keeps its weight | 2026-09-28 | `docs/28-component-anatomy-schema.md` §5.7.10 | #1743 |
+| flush alignment is for text buttons only (Q143) | 2026-10-08 | `docs/28-component-anatomy-schema.md` §5.7.11 | #2350 |
+| axis values take one order in every component (Q213) | 2026-10-10 | `docs/28-component-anatomy-schema.md` §5.7.12 | #2501 |
+| repeating children sit in a native slot named `items`, never behind a boolean per child (Q307) | 2026-10-14 | `docs/28-component-anatomy-schema.md` §5.7.13 | #2649 |
+| Figma property names are lowercase everywhere (Q345) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.14 | #2706 |
+| a border never binds an icon or text color role, and every disabled border binds `color.disabled.border` (Q346) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.15 | #2706 |
+| a group exposes its label's emphasis and weight, as a field does, with bold as the default (Q348) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.16 | #2706 |
+| a part that shouldn't be used outside its parent takes the `_` prefix (Q349) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.17 | #2706 |
+| part names follow one naming table, kept in the build-component skill (Q350) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.18 | #2706 |
+| a state a consumer sets has a prop on the component the consumer places (Q351) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.19 | #2706 |
+| every control that can be invalid uses the fields' `status` axis, never an `error` state (Q354) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.20 | #2706 |
+| the member Figma inserts carries the code default on every axis (Q347) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.21 | #2752 |
+| every size axis leads with medium, and Button's icon axes lead with `false` (Q1 B, Q2 A) | 2026-10-16 | `docs/28-component-anatomy-schema.md` §5.7.22 | #2752 |
+| the main text is `label`, a glyph layer ends in `Glyph`, and root names come from a closed list (Q365) | 2026-10-16 | `docs/28-component-anatomy-schema.md` §5.7.23 | #2759 |
+| Pagination's current page is marked, not filled (Q381) | 2026-10-16 | `docs/28-component-anatomy-schema.md` §5.7.24 | #2665 |
+| a slot's preferred item never takes the `_` prefix (Q394) | 2026-10-17 | `docs/28-component-anatomy-schema.md` §5.7.25 | #2783 |
+| a selection mark binds its own shape role, `interactive.<c>.indicator.*`, and no shape binds a text role (Q1 A) | 2026-11-03 | `docs/28-component-anatomy-schema.md` §5.7.26 | #3346 |
+| a component gets a variant only when its layout or structure changes (Q3 A) | 2026-11-03 | `docs/28-component-anatomy-schema.md` §5.7.27 | #3383 |
+| Pagination's current-page underline is a selection mark and binds the indicator role (Q-CC12 A) | 2026-11-11 | `docs/28-component-anatomy-schema.md` §5.7.28 | #3554 |
+| the indicator role is for a mark on the page; a mark on a fill takes the fill's side (Q-CC13 A) | 2026-11-11 | `docs/28-component-anatomy-schema.md` §5.7.29 | #3554 |
+| a current page in a row may take the bold label, with its width reserved (Q-CC14 A) | 2026-11-11 | `docs/28-component-anatomy-schema.md` §5.7.30 | #3554 |
+| a glyph an axis picks is named for the axis value, and a fixed glyph for its shape (Q-CC27 A) | 2026-11-11 | `docs/28-component-anatomy-schema.md` §5.7.31 | #3554 |
+| Counter doesn't follow Control shape (Q-CS4 B) | 2026-11-15 | `docs/28-component-anatomy-schema.md` §5.7.32 | #3765 |
+| a navigation item's current page takes the indicator role Tabs uses, with a bold label whose width is reserved (Q1, Q4) | 2026-12-06 | `docs/28-component-anatomy-schema.md` §5.7.33 | #4981 |
+| in code, a control's height is a minimum that grows with its text (A1) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.34 | #1758 |
+| text wraps by default, as a Prism3 rule stricter than WCAG, and no shipped component truncates or clamps (E1, D3) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.35 | #1758 |
+| a one-line label's fallback comes first, at 320px and at 200% text, and wrapping is the last resort (C2) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.36 | #1758 |
+| the text cursor binds its own role, `color.field.caret` (D3) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.37 | #5564 |
+| white is the default Dialog surface, in light and high contrast light; Popover and Menu share it (amends Q3049.4, #3049) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` | #3103 |
 
 ## Known gaps, named rather than silent
 

@@ -1,0 +1,170 @@
+{
+  "pds3": {
+    "type": {
+      "display": {
+        "sm": {
+          "max": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.display}",
+              "fontSize": "{pds3.core.font.size.36}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
+              "lineHeight": "{pds3.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.72,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            }
+          }
+        },
+        "md": {
+          "max": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.display}",
+              "fontSize": "{pds3.core.font.size.40}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
+              "lineHeight": "{pds3.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -0.8,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            }
+          }
+        },
+        "lg": {
+          "max": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.display}",
+              "fontSize": "{pds3.core.font.size.40}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
+              "lineHeight": "{pds3.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -0.8,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            }
+          }
+        },
+        "xl": {
+          "max": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.display}",
+              "fontSize": "{pds3.core.font.size.48}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
+              "lineHeight": "{pds3.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -1.44,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            }
+          }
+        },
+        "2xl": {
+          "max": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.display}",
+              "fontSize": "{pds3.core.font.size.48}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
+              "lineHeight": "{pds3.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -1.44,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            }
+          }
+        },
+        "3xl": {
+          "max": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.display}",
+              "fontSize": "{pds3.core.font.size.48}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
+              "lineHeight": "{pds3.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -1.44,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            }
+          }
+        }
+      },
+      "title": {
+        "md": {
+          "max": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.title}",
+              "fontSize": "{pds3.core.font.size.20}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
+              "lineHeight": "{pds3.core.font.line-height-role.compact}",
+              "letterSpacing": {
+                "value": -0.2,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            }
+          }
+        },
+        "lg": {
+          "max": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.title}",
+              "fontSize": "{pds3.core.font.size.24}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
+              "lineHeight": "{pds3.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.24,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            }
+          }
+        },
+        "xl": {
+          "max": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.title}",
+              "fontSize": "{pds3.core.font.size.28}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
+              "lineHeight": "{pds3.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.28,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            }
+          }
+        },
+        "2xl": {
+          "max": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.title}",
+              "fontSize": "{pds3.core.font.size.36}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
+              "lineHeight": "{pds3.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.36,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -105,7 +105,7 @@ export const textarea: ComponentDef = {
   inherits: 'text-field',
   summary: 'Multi-line text field: label, input area, and helper or validation message.',
   description:
-    'A control for free-form text expected to wrap across multiple lines — comments, descriptions, messages, feedback. Shares the form-field substrate with TextField (label, helper/error, the aria-describedby wiring); differs in the sizing model, the prominence of the character counter, and who owns the Enter key. Not single-line (TextField), not formatted or structured (a rich-text editor), not code (a code editor), not a value from a known set (Select, or a combobox, not built yet).',
+    'A control for free-form text expected to wrap across multiple lines — comments, descriptions, messages, feedback. Shares the form-field substrate with TextField (label, helper/error, the aria-describedby wiring); differs in the sizing model, the prominence of the character counter, and who owns the Enter key. Not single-line (TextField), not formatted or structured (a rich-text editor, not built yet), not code (a code editor, not built yet), not a value from a known set (Select, or a combobox, not built yet).',
 
   // THE DELTA, PLUS THE FIELD PROPS A CONSUMER CANNOT DO WITHOUT (#2708). `inherits` is prose that
   // nothing resolves, so a prop left to it is a prop `components.ai.json` and the docs page do not have:
@@ -229,7 +229,7 @@ export const textarea: ComponentDef = {
     // ink, hairline wide and one line of the value's type tall (`control.size.{sm,md,lg}.line-box`, body
     // sm/md/lg's font size × line height, the same type the text binds at each size, #2266). `indicator` is the counter's secondary ink here,
     // which is why the caret cannot reuse it.
-    'caret': 'color.text.primary',
+    'caret': 'color.field.caret',
     'caret-width': 'border-width.hairline',
     // The BARE `border` is the rest value, text-field's spelling: the disabled branch applies
     // `disabled.border` only where the slot resolves at rest through a slot-only key, so a rest border
@@ -515,7 +515,7 @@ export const textarea: ComponentDef = {
         class: 'platform-owned',
         disposition: 'lowered',
         description:
-          'the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser\'s native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder\'s muted one.',
+          'the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser\'s native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder\'s muted one.',
       },
       {
         class: 'static-placeholder',
@@ -624,7 +624,7 @@ export const textarea: ComponentDef = {
       'Offer horizontal or both resize — it shatters grid and flex layouts and breaks responsive viewports',
       'Use the native maxlength attribute for substantial text — it silently swallows pasted overflow with no feedback',
       'Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible hint',
-      'Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead',
+      'Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead, not built yet',
       'Drop in a one-row Textarea as a "bigger input" — the semantics and the Enter behavior differ from TextField',
     ],
     contentGuidelines: 'Counter reads "240 / 280" or "40 characters remaining"; over-limit reads "12 characters over the limit" — constructive and numeric, never "Too long." If Enter submits, say so near the field.',
@@ -633,7 +633,7 @@ export const textarea: ComponentDef = {
   ai: {
     primaryPurpose: 'Capture multi-line free-form text with an associated label, an optional soft character limit, and a stated sizing model.',
     whenToUse: 'Comments, descriptions, messages, feedback, notes, commit-message bodies, a multi-line address — any input that predictably runs past the ~40–60 characters a single-line field shows comfortably, or that legitimately needs user-authored line breaks.',
-    avoidWhen: 'The value is a single line (TextField — and do not substitute a one-row Textarea, the Enter semantics differ), needs formatting or structure such as bold, links, @-mentions or embedded media (a rich-text editor — a `<textarea>` holds a plain string and nothing else), is source code (a real code editor, for syntax highlighting and bracket matching), or comes from a known set (Select, or a combobox, not built yet). Also avoid reaching for it as a general "big box of text" when the content is genuinely structured — that is the rich-text signal.',
+    avoidWhen: 'The value is a single line (TextField — and do not substitute a one-row Textarea, the Enter semantics differ), needs formatting or structure such as bold, links, @-mentions or embedded media (a rich-text editor, not built yet — a `<textarea>` holds a plain string and nothing else), is source code (a real code editor, not built yet, for syntax highlighting and bracket matching), or comes from a known set (Select, or a combobox, not built yet). Also avoid reaching for it as a general "big box of text" when the content is genuinely structured — that is the rich-text signal.',
     commonPartners: ['field-label', 'field-message', 'button', 'icon', 'spinner'],
     triggerKeywords: ['textarea', 'text area', 'multiline', 'multi-line input', 'comment box', 'message box', 'description field', 'composer'],
     generationPriority: 2,

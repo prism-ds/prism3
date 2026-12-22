@@ -45,10 +45,11 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brandTheme, type BrandInput, GROUND_INPUT, resolveAllModes, toDesignMd } from '@prism3/engine';
+import { addBrandAsModes, brandTheme, type BrandInput, GROUND_INPUT, resolveAllModes, toDesignMd } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as F from './src/state/fills-input';
+import { groundStepsOf } from './src/state/floor-refusal';
 import * as BI from './src/state/brand-input';
 import { validateDesignMd, importErrorText } from './src/state/start-input';
 
@@ -105,11 +106,14 @@ leaves(tokens[ROOT].color.inverse?.field, ['inverse', 'field'], emittedFields);
 /** The eight, literally: `field.fill` and the seven that had no editor before Q29. */
 const EXPECT_FIELD_ROLES = ['field.fill', 'field.border.rest', 'field.border.hover', 'field.placeholder',
   'inverse.field.fill', 'inverse.field.border.rest', 'inverse.field.border.hover', 'inverse.field.placeholder'];
+/** The text caret (#5564) follows `text.primary`, its override included, so it has no row of its own: read-only, below. */
+const CARET_ROLES = ['field.caret', 'inverse.field.caret'];
 const rowRoles = F.FIELD_ROWS.map((r) => r.role);
-ok(emittedFields.length === EXPECT_FIELD_ROLES.length && EXPECT_FIELD_ROLES.every((r) => emittedFields.some((e) => e.role === r)),
-  `the emission's field roles are the eight this test names (read ${emittedFields.map((e) => e.role).join(', ')})`);
-const noRow = emittedFields.filter((e) => rowRoles.filter((r) => r === e.role).length !== 1).map((e) => e.role);
-ok(noRow.length === 0, `every emitted field role has exactly one Fields row${noRow.length ? ` — no row, or more than one: ${noRow.join(', ')}` : ''}`);
+ok(emittedFields.length === EXPECT_FIELD_ROLES.length + CARET_ROLES.length && [...EXPECT_FIELD_ROLES, ...CARET_ROLES].every((r) => emittedFields.some((e) => e.role === r)),
+  `the emission's field roles are the eight this test names and the two carets (read ${emittedFields.map((e) => e.role).join(', ')})`);
+const editable = emittedFields.filter((e) => !CARET_ROLES.includes(e.role));
+const noRow = editable.filter((e) => rowRoles.filter((r) => r === e.role).length !== 1).map((e) => e.role);
+ok(noRow.length === 0, `every emitted field role but the carets has exactly one Fields row${noRow.length ? ` — no row, or more than one: ${noRow.join(', ')}` : ''}`);
 const strays = rowRoles.filter((r) => !emittedFields.some((e) => e.role === r));
 ok(strays.length === 0, `every Fields row names an emitted role${strays.length ? ` — not emitted: ${strays.join(', ')}` : ''}`);
 const missingLiteral = EXPECT_FIELD_ROLES.filter((r) => !rowRoles.includes(r));
@@ -117,7 +121,7 @@ ok(missingLiteral.length === 0, `the Fields rows carry each of the eight${missin
 // The palette: each role's emitted alias, in light and dark, is a neutral step or the transparent primitive.
 reset();
 const nPal = store.theme.roleToPalette.neutral;
-for (const e of emittedFields) {
+for (const e of editable) {
   const row = F.FIELD_ROWS.find((r) => r.role === e.role);
   const fromNeutral = (v: string): boolean => new RegExp(`^\\{${ROOT}\\.core\\.palette\\.(${nPal}\\.[0-9]+|transparent)\\}$`).test(v);
   ok(fromNeutral(e.light) && fromNeutral(e.dark) && !!row && F.paletteOf(row) === nPal,
@@ -167,7 +171,7 @@ const linkRows = [...F.FOREGROUND_ROWS, ...F.FILL_ROWS, ...F.TEXT_ROWS, ...F.BOR
 ok(linkRows.length === 0, `no Surfaces & fills row edits a link role${linkRows.length ? ` — link rows: ${linkRows.join(', ')}` : ''}`);
 
 // ── 2. which surfaces the previewed mode shows (Q22) ─────────────────────────────────────────────────
-console.log('\n2. Surfaces: the previewed mode\'s key, editable only in Light and Dark (owner decision Q22)');
+console.log('\n2. Surfaces: the previewed mode\'s key, editable in Light, Dark and a custom mode, never in a derived one (owner decisions Q22, O3 C)');
 reset({ ...structuredClone(prism3), customModes: [{ name: 'night', base: 'dark' }, { name: 'paper', base: 'light' }] } as BrandInput);
 // `source` is the `surfaces.<key>` the controls read and the mode whose roles they show; `family` the unset page's
 // fallback. A custom mode reads its own key (#1946: it is a snapshot, rendered from `surfaces.<name>`, never its base's).
@@ -175,11 +179,23 @@ const MODE_RULE: Array<[string, { source: string; family: string; editable: bool
   ['light', { source: 'light', family: 'light', editable: true }], ['dark', { source: 'dark', family: 'dark', editable: true }],
   ['hc-light', { source: 'light', family: 'light', editable: false }], ['hc-dark', { source: 'dark', family: 'dark', editable: false }],
   ['wireframe', { source: 'light', family: 'light', editable: false }],
-  ['night', { source: 'night', family: 'dark', editable: false }], ['paper', { source: 'paper', family: 'light', editable: false }],
+  ['night', { source: 'night', family: 'dark', editable: true }], ['paper', { source: 'paper', family: 'light', editable: true }],   // #4274, O3 C
 ];
 for (const [mode, want] of MODE_RULE) {
   const got = F.surfaceSourceOf(mode);
   ok(JSON.stringify(got) === JSON.stringify(want), `previewing ${mode}, the surface controls show ${want.source}'s surfaces, ${want.editable ? 'editable' : 'read-only'} (got ${JSON.stringify(got)})`);
+}
+// #4472 phase 3: an added brand's high contrast shows the surfaces of that brand's own light or dark, read-only; a brand
+// with no dark has none to show, so its HC dark shows the appearance's defaults. Mutation: the generated branch dropped
+// from `surfaceSourceOf` → `previewing two-hc-dark …` shows light's surfaces.
+{
+  reset({ ...structuredClone(prism3), customModes: [{ name: 'two-light', base: 'light', brand: 'two' }, { name: 'two-dark', base: 'dark', brand: 'two' }, { name: 'one-light', base: 'light', brand: 'one' }] } as BrandInput);
+  store.rebuild();
+  const RULE: Array<[string, { source: string; family: string; editable: boolean }]> = [
+    ['two-hc-light', { source: 'two-light', family: 'light', editable: false }], ['two-hc-dark', { source: 'two-dark', family: 'dark', editable: false }],
+    ['one-hc-light', { source: 'one-light', family: 'light', editable: false }], ['one-hc-dark', { source: 'one-hc-dark', family: 'dark', editable: false }],
+  ];
+  for (const [mode, want] of RULE) ok(JSON.stringify(F.surfaceSourceOf(mode)) === JSON.stringify(want), `#4472 previewing ${mode}, the surface controls show ${want.source}'s surfaces, read-only (got ${JSON.stringify(F.surfaceSourceOf(mode))})`);
 }
 // #1946: a custom mode's controls show what the engine renders for it, its own copied surfaces, not its source's live
 // ones. Oracle: the engine's resolution of the custom mode, and the copied input, both read before light moves.
@@ -198,6 +214,28 @@ for (const [mode, want] of MODE_RULE) {
   ok(lightBg !== engineBg && resolved('background.primary', name)?.hex === engineBg, `#1946: light's new page (${lightBg}) is not the custom mode's (${engineBg}) after the edit (the edit is real)`);
   ok(shownInput === copied && shownBg === engineBg,
     `#1946: after light's page moves, the fills panel for ${name} shows ${name}'s copied page, not light's new one (input ${shownInput}, want ${copied}; swatch ${shownBg}, want ${engineBg})`);
+}
+// #4274 (owner decision O3 C): a custom mode's surfaces are edited where they are shown. Every surface write, made for the
+// mode the controls say they show, lands on that mode's own key and moves only its grounds. Oracle: the values typed
+// here, and the engine's own resolution of each mode before and after.
+{
+  reset({ ...structuredClone(prism3), customModes: [{ name: 'night', base: 'dark' }] } as BrandInput);
+  const others = (): string => JSON.stringify(['light', 'dark'].map((m) => [store.brandState.surfaces?.[m] ?? null, resolved('background.primary', m)?.hex, resolved('inverse.background.primary', m)?.hex]));
+  const before = others();
+  const nightWas = resolved('background.primary', 'night')?.hex;
+  const { source } = F.surfaceSourceOf('night');
+  F.setSurfaceBase(source, '850');
+  F.setSurfaceTier(source, 'secondary', '900');
+  F.setSurfaceFloor(source, '900');
+  F.setBandStep(source, '100');
+  F.setInverseTier(source, 'inverseSecondary', store.theme.roleToPalette.neutral, '200');
+  store.rebuild();
+  ok(store.lastError === null && JSON.stringify(store.brandState.surfaces?.night) === JSON.stringify({ base: 850, secondary: 900, floorStep: 900, inverseBase: 100, inverseSecondary: 200 }),
+    `#4274: a custom mode's page, tier, floor and inverse edits are written to its own surfaces, and the engine takes them (${store.lastError ?? JSON.stringify(store.brandState.surfaces?.night)})`);
+  const stepHexOf = (k: string): string | undefined => store.theme.palettes.find((p) => p.palette === store.theme.roleToPalette.neutral)?.steps.find((s) => s.key === k)?.hex;
+  ok(resolved('background.primary', 'night')?.hex === stepHexOf('850') && resolved('background.primary', 'night')?.hex !== nightWas && resolved('inverse.background.primary', 'night')?.hex === stepHexOf('100'),
+    `#4274: the custom mode draws the page and the inverse that were picked (page ${nightWas} -> ${resolved('background.primary', 'night')?.hex}, inverse ${resolved('inverse.background.primary', 'night')?.hex})`);
+  ok(others() === before, `#4274: and Light and Dark keep their surfaces and their colors (${others()})`);
 }
 // #1946: a refused floor on a custom mode's own surfaces reads in the studio's words, naming the mode.
 {
@@ -330,10 +368,14 @@ const LEVER_ROLES: Record<string, string> = {
 /** Read-only, each with its declared reason. Literal. */
 const VEILS = ['dark.subtle', 'dark.medium', 'dark.strong', 'dark.clear', 'light.subtle', 'light.medium', 'light.strong', 'light.clear'].map((v) => `veil.${v}`);
 const READ_ONLY: Record<string, string> = {
+  'field.caret': 'the text insertion point, which follows text.primary and its override (#5564)',
+  'inverse.field.caret': 'the same on the band, following inverse.text.primary (#5564)',
   'scrim.default': 'a wash: no ramp step to swap in (a read-only row)',
   ...Object.fromEntries(VEILS.map((v) => [v, 'a wash: no ramp step to swap in'])),
   'border.focus': 'the focus ring, customizable in #1966 (a read-only row)',
   'inverse.border.focus': 'the focus ring, customizable in #1966 (a read-only row)',
+  // #5637: always fully transparent, and the engine refuses an override on it, so there is nothing to edit and no row.
+  'border.transparent': 'always fully transparent: it holds a border\'s width (no row, no override)',
   // #3049: the panel over the scrim. Its control is Dialog surface (`raisedSurface`), whose one home is Components ›
   // Dialog, so this page draws no picker for it: since #3093 a read-only row in Scrim whose link opens that lever.
   'foreground.raised': 'set by Dialog surface, in Components › Dialog (a read-only row whose link opens it)',
@@ -958,7 +1000,8 @@ for (const [brand, input] of FLOOR_BRANDS) {
     // "Every other border": every role with a `border` segment but those the floor governs, which are typed here, so a
     // border that moves onto the floor fails by name rather than leaving the class quietly (#5185 review B2).
     const FLOOR_BORDERS = ['disabled.border'];
-    const isBorder = (k: string): boolean => /(^|\.)border(\.|$)/.test(k);
+    // The transparent border (#5637) is on no ground and has no contrast, so no line about contrast speaks of it.
+    const isBorder = (k: string): boolean => /(^|\.)border(\.|$)/.test(k) && k !== 'border.transparent';
     const governedBorders = g.groups.flatMap((x) => x.roles).filter(isBorder);
     ok(sortJ(governedBorders) === sortJ(FLOOR_BORDERS), `${at}: the only borders the floor governs are ${JSON.stringify(FLOOR_BORDERS)}, drawn in its Disabled group — read ${JSON.stringify(governedBorders)}`);
     const classes: Array<[string, (k: string) => boolean]> = [
@@ -1001,8 +1044,37 @@ for (const [brand, input] of FLOOR_BRANDS) {
 // Brand B (#1729).
 // Plus the opted-in Prism3 fixture's five (#5185 B), the only modes where the subtle class is non-empty.
 // 20 since #4472: prism3's Brand B is two modes, light and dark.
-ok(floorModes === 20, `the floor's groups were checked in 20 brand modes — checked ${floorModes}`);
-ok(subtleModes === 6, `#5185 B: the "not checked" line's subtle class was held, non-empty, in the opted-in fixture's 6 modes — held in ${subtleModes}`);
+// 24 since #4472 phase 3: Brand B's HC light and HC dark, in prism3 and in the opted-in fixture.
+ok(floorModes === 24, `the floor's groups were checked in 24 brand modes — checked ${floorModes}`);
+ok(subtleModes === 8, `#5185 B: the "not checked" line's subtle class was held, non-empty, in the opted-in fixture's 8 modes — held in ${subtleModes}`);
+
+// ── an added brand's own grays and colors (#4472 phase 3) ───────────────────────────────────────────────
+// With an added brand's mode shown, every picker reads and writes the brand's own ramps. Harbor's pages sit on its own
+// grays, typed here by name; the file's `neutral` ramp is the wrong answer. Mutation: `inMode` returning its argument.
+console.log('\nAn added brand\'s grays (#4472)');
+{
+  const ex = exampleBrands as Record<string, BrandInput>;
+  reset(addBrandAsModes(ex.prism3, ex.harbor).input);
+  const ramp = (p: string): string => JSON.stringify(brandTheme(structuredClone(store.brandState)).palettes.find((x) => x.palette === p)?.steps.map((s) => s.hex));
+  const field = F.FIELD_ROWS.find((r) => r.role === 'field.placeholder')!;
+  store.setCurrentMode('harbor-light');
+  const shown = JSON.stringify(F.pageSteps().slice(1, -1).map((s) => s.hex));
+  ok(shown === ramp('harbor-neutral') && shown !== ramp('neutral'), '#4472 the page picker shows harbor\'s own grays in harbor\'s light');
+  ok(F.floorGroundSteps('harbor-light').length > 0, `#4472 the contrast floor offers the steps harbor's page sits on (${F.floorGroundSteps('harbor-light').map((s) => s.key).join(', ')})`);
+  F.setRowOverride('harbor-light', field, '600');
+  ok(store.brandState.overrides?.['harbor-light']?.['field.placeholder']?.palette === 'harbor-neutral' && takes(),
+    `#4472 an override in harbor's light is written on harbor's grays (${JSON.stringify(store.brandState.overrides?.['harbor-light']?.['field.placeholder'])})`);
+  F.setSurfaceBase('harbor-light', '100'); F.setSurfaceFloor('harbor-light', F.floorGroundSteps('harbor-light')[0]!.key);
+  ok(store.brandState.surfaces?.['harbor-light']?.floorStep !== undefined && takes(), '#4472 a floor set in harbor\'s light holds');
+  // The floor's refusal and reset read the grounds off the brand's own grays. The steps are typed: harbor's light page, card
+  // and band. Mutation: `groundStepsOf` reading the file's `neutral`.
+  reset(addBrandAsModes(ex.prism3, ex.harbor).input);
+  const grounds = groundStepsOf(store.brandState, 'harbor-light');
+  ok(JSON.stringify(grounds) === '{"palette":"harbor-neutral","steps":["050","100","150"]}', `#4472 a floor in harbor's light can be on harbor's own 050, 100 or 150 (${JSON.stringify(grounds)})`);
+  store.setCurrentMode('light');
+  ok(F.paletteOf(field) === 'neutral', '#4472 the file\'s own light still draws from neutral');
+  reset();
+}
 
 console.log(`\n${executed - failed}/${executed} Surfaces & fills write assertions passed.`);
 if (failed) process.exit(1);

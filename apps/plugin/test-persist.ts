@@ -14,8 +14,12 @@
  * than quietly returning `null`, so a designer re-opening an old file is told instead of silently
  * landing on defaults. Mirrors test-write.ts's `ok(...)` style; exits non-zero on any failure.
  */
-import { persistInput, restoreInput, savedInputReply, NS, KEY, type SharedDataPort } from './src/persist-figma';
-import { serializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
+import { canon, holdsInput, pendingModeRenames, persistInput, restoreInput, savedInputReply, storedInput, NS, KEY, type SharedDataPort } from './src/persist-figma';
+import { contractAsHeld, withOldNames } from './src/rename-modes';
+import { declaredModesOf } from './src/seed-modes';
+import { computePrunePlan, type PruneInput } from './src/prune-figma';
+import { brandTheme, EXAMPLE_BRANDS_JSON, resolveAllModes, serializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
+import { applyIconMap, componentDefs } from '@prism3/engine/components';
 import { exampleBrands } from '@prism3/engine/harness';
 
 /** Assert `fn` throws an `UnrecognizedPersistedInputError`; returns its message for further checks. */
@@ -120,6 +124,96 @@ ok(JSON.parse(serializeBrandInput(brand)).v === PERSIST_VERSION, `persist: seria
   let bad: ReturnType<typeof savedInputReply> | null = null;
   try { bad = savedInputReply(file); } catch { bad = null; }
   ok(bad !== null && bad.input === null && typeof bad.error === 'string' && bad.error.length > 0, `#4808 saved-input: unreadable is no brand with its reason, never a throw (${bad?.error})`);
+}
+
+// ---- #5729: a brand saved with an icon name #5131 removed ----------------------------------------------------------------
+// What the main thread builds from has the new name; what the panel is sent, and what Theme-due compares, is what the file
+// stores; and no read writes. Mutations that fail here BY NAME: `restoreInput` returning the stored brand → `#5729 build`;
+// `holdsInput` reading `restoreInput` → `#5729 due`; `savedInputReply` reading `restoreInput` → `#5729 as stored`.
+{
+  const file = new SharedDataShim();
+  const icons = (name: string) => ({ map: { [name]: 'mine' }, glyphs: { mine: { path: 'M4 4h16v16H4z' } } });
+  const old = { ...brand, icons: icons('eye') } as BrandInput, moved = { ...brand, icons: icons('show') } as BrandInput;
+  persistInput(file, old);
+  const blob = file.getSharedPluginData(NS, KEY);
+  let writes = 0;
+  file.setSharedPluginData = () => { writes++; };
+  const built = restoreInput(file);
+  const def = componentDefs.find((d) => d.id === 'icon')!;
+  let threw = '';
+  try { applyIconMap(def, built?.icons); } catch (e) { threw = (e as Error).message; }
+  ok(JSON.stringify(built?.icons) === JSON.stringify(moved.icons) && threw === '' && JSON.stringify({ ...built, icons: 0 }) === JSON.stringify({ ...brand, icons: 0 }),
+    `#5729 build: the main thread reads eye as show, everything else as stored, and the icon set builds from it (${JSON.stringify(built?.icons)}, ${threw})`);
+  ok(JSON.stringify(storedInput(file)) === JSON.stringify(old) && JSON.stringify(savedInputReply(file).input) === JSON.stringify(old), '#5729 as stored: the panel is sent the stored names, which it migrates with a note');
+  ok(!holdsInput(file, moved) && holdsInput(file, old), '#5729 due: the file does not hold the migrated brand until Theme writes it');
+  ok(writes === 0 && file.getSharedPluginData(NS, KEY) === blob, `#5729 no read writes to the file (${writes} writes)`);
+}
+
+// ---- #4538: a file saved with a minimum viewport of 0 -------------------------------------------------------------------
+// The engine refuses it now, so every main-thread read of the file's brand (a build, a prune, an agent's command) gets it
+// raised to 1, while the panel's boot read and `holdsInput` see the 0: the panel says what changed, and Update file still
+// has a write to offer, whose save stores the 1. Mutations that fail here BY NAME: `raiseMinViewport` dropped from
+// `restoreInput` → `#4538 file: read as 1`; `storedInput` raising it too → `#4538 file: the panel's read`; `holdsInput`
+// reading `restoreInput` → `#4538 file: Theme is still due`.
+{
+  const file = new SharedDataShim();
+  const vpOf = (b: BrandInput | null): number | undefined => b?.typography?.responsive?.minViewport;
+  const at = (minViewport: number): BrandInput => ({ ...brand, typography: { ...(brand.typography ?? {}), responsive: { minViewport } } });
+  persistInput(file, at(0));
+  const read = restoreInput(file);
+  let builds = true;
+  try { brandTheme(read as BrandInput); } catch { builds = false; }
+  ok(vpOf(read) === 1 && builds, `#4538 file: read as 1, and it builds (${vpOf(read)}, builds ${builds})`);
+  ok(vpOf(storedInput(file)) === 0, `#4538 file: the panel's read sees the stored 0, so it can say what changed (${vpOf(storedInput(file))})`);
+  ok(!holdsInput(file, at(1)), '#4538 file: Theme is still due while the file holds the 0');
+  persistInput(file, at(1));
+  ok(vpOf(storedInput(file)) === 1 && holdsInput(file, at(1)), `#4538 file: the next save stores 1, and nothing is due (${vpOf(storedInput(file))})`);
+}
+
+// ---- #4472, Q-HC2 A: a custom mode saved on a name generated high contrast takes since #5779 ------------------------------
+// As #5729: built from under the new name, sent and compared as stored, and no read writes. The file's Figma modes keep the
+// old name until Theme writes, so that is the name the read at open declares, and the style guide and Clean up use.
+// Mutations: `restoreInput` without the rename → `#4472 build`; `declaredModesOf` without `held` → `#4472 declared`;
+// `contractAsHeld` returning the contract → `#4472 contract`; `withOldNames` returning the names → `#4472 clean up`.
+{
+  const N = 'brand-b-hc-light', shipped = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
+  const old = { ...shipped, customModes: [...shipped.customModes!, { name: N, base: 'dark' }] } as BrandInput;
+  const file = new SharedDataShim();
+  persistInput(file, old);
+  let writes = 0;
+  file.setSharedPluginData = () => { writes++; };
+  const built = restoreInput(file)!, pending = pendingModeRenames(file);
+  let all: ReturnType<typeof resolveAllModes> = [];
+  try { all = resolveAllModes(brandTheme(built)); } catch { /* the arm below fails */ }
+  ok(built.customModes?.at(-1)?.name === `${N}-2` && all.length > 0 && JSON.stringify(savedInputReply(file).input) === JSON.stringify(old) && !holdsInput(file, built) && writes === 0,
+    `#4472 build: the main thread builds from ${N}-2, the panel is sent the stored name, Theme is due, and nothing is written`);
+  const declared = declaredModesOf(file);
+  ok('modes' in declared && JSON.stringify(declared.modes) === JSON.stringify(['light', 'dark', 'hc-light', 'hc-dark', N]), `#4472 declared: the read at open expects the mode under the name the file holds (${JSON.stringify(declared)})`);
+  const held = contractAsHeld(all, pending).filter((m) => m.mode === N);
+  ok(held.length === 1 && held[0]!.roles === all.find((m) => m.mode === `${N}-2`)?.roles, `#4472 contract: the style guide reads that mode by the custom mode's contrast, not Brand B's high contrast (${held.length})`);
+  ok(JSON.stringify(withOldNames(['light', `${N}-2`, `shadow-${N}-2/lg`, 'shadow/lg'], pending)) === JSON.stringify(['light', `${N}-2`, N, `shadow-${N}-2/lg`, `shadow-${N}/lg`, 'shadow/lg'])
+    && computePrunePlan({ collections: [{ name: 'color', variableNames: ['pds3/a'], modes: [{ modeId: '1', name: 'light' }, { modeId: '2', name: N }], ownedModeIds: ['1', '2'] }], styles: [], plannedVariables: ['pds3/a'], plannedCollections: ['color'], plannedStyles: { text: [], effect: [], paint: [], grid: [] }, plannedModes: [{ collection: 'color', modes: withOldNames(['light', `${N}-2`], pending) }], root: 'pds3' } as unknown as PruneInput).modes.length === 0,
+    '#4472 clean up: the mode and its shadow styles are not stale before Theme renames them');
+  ok(pendingModeRenames(new SharedDataShim()).length === 0, '#4472 a file with no brand has no rename pending');
+}
+
+// ---- #4538 with #4472: a file that needs both ----------------------------------------------------------------------------
+// Mutations: `raiseMinViewport` or `renameClashingModes` dropped from `restoreInput` → `#4538+#4472 build`.
+{
+  const N = 'brand-b-hc-light', shipped = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
+  const old = { ...shipped, customModes: [...shipped.customModes!, { name: N, base: 'dark' }], typography: { ...(shipped.typography ?? {}), responsive: { minViewport: 0 } } } as BrandInput;
+  const file = new SharedDataShim();
+  persistInput(file, old);
+  const blob = file.getSharedPluginData(NS, KEY), built = restoreInput(file)!;
+  let builds = true;
+  try { brandTheme(built); } catch { builds = false; }
+  const mode = built.customModes?.at(-1)?.name, min = built.typography?.responsive?.minViewport;
+  ok(mode === `${N}-2` && min === 1 && builds, `#4538+#4472 build: one read renames the mode and raises the viewport, and it builds (${mode}, ${min}, builds ${builds})`);
+  ok(JSON.stringify(savedInputReply(file).input) === JSON.stringify(old) && !holdsInput(file, built) && file.getSharedPluginData(NS, KEY) === blob,
+    '#4538+#4472 file: the panel is sent the brand as stored, Theme is due, and the read writes nothing');
+  persistInput(file, built);
+  ok(holdsInput(file, built) && canon(restoreInput(file)) === canon(built) && canon(storedInput(file)) === canon(built) && pendingModeRenames(file).length === 0,
+    '#4538+#4472 again: once saved, a second open changes nothing and nothing is due');
 }
 
 console.log(`\nPlugin persist test: ${failed === 0 ? 'all passed' : failed + ' FAILED'} — ${executed} assertions executed`);

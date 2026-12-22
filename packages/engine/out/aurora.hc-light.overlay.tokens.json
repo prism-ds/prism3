@@ -29,11 +29,6 @@
           "$value": "{ads.core.palette.white}",
           "$description": "A third surface step"
         },
-        "raised": {
-          "$type": "color",
-          "$value": "{ads.core.palette.white}",
-          "$description": "Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (`foreground.primary`) unless the brand sets it to the page or to white; in dark modes it is always the card surface"
-        },
         "brand": {
           "$type": "color",
           "$value": "{ads.core.palette.primary.650}",
@@ -575,6 +570,11 @@
           "$type": "color",
           "$value": "{ads.core.palette.neutral.700}",
           "$description": "Form field placeholder ink — a readable hint, 7:1 on `background.secondary` behind the transparent fill (not a sub-AA placeholder)"
+        },
+        "caret": {
+          "$type": "color",
+          "$value": "{ads.core.palette.black}",
+          "$description": "Form field caret — the text insertion point, the same color as `text.primary`, 15:1 on `background.secondary` behind the transparent fill"
         }
       },
       "track": {
@@ -1055,6 +1055,11 @@
             "$type": "color",
             "$value": "{ads.core.palette.neutral.350}",
             "$description": "Form field placeholder ink on an inverse surface — a readable hint, 7:1 on `inverse.background.secondary` behind the transparent fill"
+          },
+          "caret": {
+            "$type": "color",
+            "$value": "{ads.core.palette.white}",
+            "$description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 15:1 on `inverse.background.secondary` behind the transparent fill"
           }
         }
       }

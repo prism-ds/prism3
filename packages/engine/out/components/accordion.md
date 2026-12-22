@@ -9,7 +9,7 @@
 
 ## Overview
 
-One expand and collapse section: a header that names the content, and a panel that opens below it. The whole header row is the button, and an indicator beside the title shows whether the section is open. Stack several for a set of sections a user scans and opens on demand, such as FAQs, settings groups or product details, or use one on its own for an optional block of detail. Not one-at-a-time peer panels (tabs), not a multi-level hierarchy (a tree), and not navigation.
+One expand and collapse section: a header that names the content, and a panel that opens below it. The whole header row is the button, and an indicator beside the title shows whether the section is open. Stack several for a set of sections a user scans and opens on demand, such as FAQs, settings groups or product details, or use one on its own for an optional block of detail. Not one-at-a-time peer panels (tabs), not a multi-level hierarchy (a tree, not built yet), and not navigation.
 
 - **Purpose:** Show a section of content on demand, under a header the user opens and closes in place.
 - **Use when:** A set of independent sections a user scans and opens on demand (FAQs, settings, product details), or one optional block of detail on its own.
@@ -37,7 +37,7 @@ Shown on the default member: expansion `collapsed`, iconPosition `leading`, indi
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `expansion` | `collapsed`, `expanded` | at runtime | — |
+| `expansion` | `collapsed`, `expanded` | at runtime | Set by `defaultExpanded`. Opens the section on first render when nothing controls it. |
 | `iconPosition` | `leading`, `trailing` | once, when authored | Which side of the title the indicator sits on, following text direction. leading keeps it beside the title when the page is zoomed; in right-to-left text, leading is the right edge. |
 | `indicator` | `chevron`, `plus-minus` | once, when authored | The open and closed glyph: a chevron that points down when closed and up when open, or a plus that becomes a minus. |
 | `size` | `medium`, `small`, `large` | once, when authored | The header's type, padding and indicator size. Every size keeps the header at least 44px tall. |
@@ -64,7 +64,7 @@ Use an Accordion to compress a set of independent sections into scannable header
 
 - Hide content most users need. Show it instead.
 - Force one section to stay open. If one view must always show, use Tabs.
-- Put an accordion inside an accordion. For more than one level, use a tree.
+- Put an accordion inside an accordion. For more than one level, use a tree, not built yet.
 - Truncate a title with an ellipsis
 
 ## Accessibility
@@ -98,6 +98,15 @@ Use an Accordion to compress a set of independent sections into scannable header
 Titles are short, parallel noun phrases or questions, in sentence case, with no trailing colon.
 
 - **Labels:** Concise, parallel noun phrases, or questions in an FAQ. The title says what the panel holds. Sentence case, no trailing colon.
+
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `title` | `text` | — | `wrap`: wraps onto more lines |
+| `children` | `region`, in the `content` part | — | `grow`: the component grows taller |
 
 ## Related components
 

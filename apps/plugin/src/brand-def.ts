@@ -37,6 +37,7 @@
  * against the defaults, which is what the `controlShape` read already did on an untrusted input.
  */
 import { applyIconMap, applyControlShape, applyFieldStyle, fieldStyleFor, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_WEIGHT_AVAILABILITY, DEFAULT_BUTTON_LAYOUT, type WeightAvailability, type ButtonLayout, type ComponentDef } from '@prism3/engine/components';
+import { componentDefs, resolveComponentSizes, applySizePlan, type SizePlan } from '@prism3/engine/components';
 import { componentSizes, sizeRefPx, SPACE_BASE, type SizeStep, type Density, brandTheme, weightAvailability, type BrandInput, type Theme } from '@prism3/engine';
 
 /** #4237: how many times `brandLevers` has built a brand's theme in this process, so a test can hold "once per run" by a
@@ -87,7 +88,15 @@ export const materializeForBrand = (def: ComponentDef, input: BrandInput | null)
  *  brand's theme is built once, not once a def. */
 export const materializerFor = (input: BrandInput | null): ((def: ComponentDef) => ComponentDef) => {
   const { avail, outline, sizes, density } = brandLevers(input);
+  const plan = sizePlanFor(input);
   return (def) => applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(def, input?.icons), input?.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input?.tagStyle ?? 'pill'), input?.dialogTitleSize ?? 'large'), input?.bannerStyle ?? 'tinted'), input?.currentIndicator ?? 'full'), avail), outline), density),
+    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, plan), input?.icons), input?.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input?.tagStyle ?? 'pill'), input?.dialogTitleSize ?? 'large'), input?.bannerStyle ?? 'tinted'), input?.currentIndicator ?? 'full'), avail), outline), density),
     brandButtonLayout(input), sizeRefPx(sizes)), sizeRefPx(sizes));
+};
+
+/** The Sizes setting (#5556) resolved over the catalog, or `null` (every size) with no setting or an invalid one, which
+ *  falls back like an untrusted theme read above. */
+export const sizePlanFor = (input: BrandInput | null): SizePlan | null => {
+  if (!input?.componentSizes) return null;
+  try { return resolveComponentSizes(input.componentSizes, componentDefs); } catch { return null; }
 };

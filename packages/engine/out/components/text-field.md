@@ -34,7 +34,7 @@ Shown on the default member: size `medium`, style `outline`, status `default`.
 | --- | --- | --- | --- |
 | `size` | `medium`, `small`, `large` | once, when authored | Three tiers that scale the input type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Every size keeps the 44px target: small is smaller type and padding, not a smaller target; large is taller. small is for fine pointers only: on a coarse pointer (@media (pointer: coarse)) the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The field's edge, outline or underline, is the brand's Field style setting, not a prop. |
 | `style` | `outline` | once, when authored | — |
-| `status` | `default`, `error`, `warning`, `success` | at runtime | — |
+| `status` | `default`, `error`, `warning`, `success` | at runtime | Set by `validation`. The validation state. Each non-default status swaps the input border to its own boundary (border-only — error → danger, warning → warning, success → success) and sets the nested message to the matching status; default is neutral. error also sets aria-invalid. The values align with FieldMessage's status axis, so this drives the nested message directly. |
 
 ### States
 
@@ -178,7 +178,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -188,7 +188,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -198,7 +198,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -208,7 +208,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
@@ -219,7 +219,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
@@ -230,7 +230,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -240,7 +240,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -250,7 +250,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -260,7 +260,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -270,7 +270,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -280,7 +280,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.sm.line-box` | `border-width.hairline` | — | — |
@@ -291,7 +291,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.sm.line-box` | `border-width.hairline` | — | — |
@@ -302,7 +302,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -312,7 +312,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -322,7 +322,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -332,7 +332,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -342,7 +342,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -352,7 +352,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.lg.line-box` | `border-width.hairline` | — | — |
@@ -363,7 +363,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.lg.line-box` | `border-width.hairline` | — | — |
@@ -374,7 +374,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -384,7 +384,7 @@ Keyed by `size`, `state`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
@@ -439,7 +439,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
@@ -450,7 +450,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
 **status=default, state=disabled**
@@ -504,7 +504,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
@@ -515,7 +515,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
 **status=error, state=disabled**
@@ -569,7 +569,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
@@ -580,7 +580,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
 **status=warning, state=disabled**
@@ -634,7 +634,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
@@ -645,7 +645,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
 **status=success, state=disabled**

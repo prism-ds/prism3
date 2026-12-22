@@ -21,11 +21,19 @@
 export const andList = (names: readonly string[]): string =>
   names.length <= 3 ? names.join(', ').replace(/, ([^,]*)$/, ' and $1') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
 
+/** #4100: icons left in the file, one entry a reason, each naming its icons, so a brand that maps many published icons
+ *  reads as one line. Here, beside `andList`, because the panel's list and the main thread's verdict both read it. */
+export const byWhy = (kept: readonly { readonly name: string; readonly why: string }[]): { readonly names: string[]; readonly why: string }[] => {
+  const at = new Map<string, string[]>();
+  for (const x of kept) at.set(x.why, [...(at.get(x.why) ?? []), x.name]);
+  return [...at].map(([why, names]) => ({ names, why }));
+};
+
 /** A catalog as these rules read it: its entries' ids, in catalog order. A `Catalog` is one. */
 export type CatalogOrder = readonly { readonly id: string }[];
 /** The file's reading as these rules read it, structurally: `update-file.ts`'s `FileSets` is one, and so is the plugin's
  *  `file-sets` answer. Written here, not imported, so the main thread's typecheck never reaches the panel's DOM files. */
-type ScopeFile = { readonly present: readonly string[]; readonly setUp: boolean; readonly due: Readonly<Record<string, { readonly state: string }>>; readonly unpaneled?: readonly string[] };
+type ScopeFile = { readonly present: readonly string[]; readonly setUp: boolean; readonly due: Readonly<Record<string, { readonly state: string }>>; readonly unpaneled?: readonly string[]; readonly cover?: 'missing' | 'stale' };
 /** A set as the scoped check reads it, structurally (`CheckedSetView`, the plugin's `CheckedSet`). */
 type ScopeCheck = { readonly sets: readonly { readonly def: string; readonly blocked: boolean; readonly themeBlocked?: true }[] };
 /** The live recount, as `themeDueOf` reads it (`LiveDue`). */
@@ -38,6 +46,8 @@ export type Ticks = {
   readonly setup: boolean; readonly theme: boolean; readonly guides: boolean;
   /** #3137 Q3137.1 A: the Usage panels group's one tick. */
   readonly panels: boolean;
+  /** #5415: the Cover row's tick, listed once a cover is added in Docs and while it is to draw or behind. */
+  readonly cover: boolean;
   readonly update: ReadonlySet<string>; readonly handEdits: HandEditChoice;
   /** #3421 (Q39 A): each Kept edits set's own choice, by def; a set not named keeps its edits (`keep`) and is not run.
    *  #5252 (the owner, 2026-12-10): a due set with hand edits keeps its own choice here too, its row's select; a due set
@@ -86,7 +96,7 @@ export const guidesTickedOf = (guides: number | null): boolean => guides !== nul
  *  the queue is the file's (#3129), so a fresh file starts with nothing to add until Add all or Components. */
 export const defaultTicks = (catalog: CatalogOrder, f: ScopeFile, queue: readonly string[] | null = null, live: ScopeLive | null = null, guides: number | null = null): Ticks => {
   const fresh = !f.setUp;
-  return { setup: fresh, theme: fresh || themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };
+  return { setup: fresh, theme: fresh || themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, cover: !!f.cover, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };
 };
 
 /** Whether the scoped check's reading of a set lets the run update it: not blocked; or (#3421) blocked only by variables

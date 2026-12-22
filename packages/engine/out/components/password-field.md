@@ -36,7 +36,7 @@ Shown on the default member: size `medium`, style `outline`, status `default`.
 | --- | --- | --- | --- |
 | `size` | `medium`, `small`, `large` | once, when authored | TextField's three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Every size keeps the input's 44px target; the button's hit area is 44×44 at medium and large and 24×24 at small, in code. |
 | `style` | `outline` | once, when authored | — |
-| `status` | `default`, `error`, `warning`, `success` | at runtime | — |
+| `status` | `default`, `error`, `warning`, `success` | at runtime | Set by `validation`. The validation state, as on TextField: each non-default status swaps the input border and sets the nested message to the matching status; error also sets aria-invalid. The Show/Hide button never takes the status color. |
 
 ### States
 
@@ -178,7 +178,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -189,7 +189,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -200,7 +200,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -211,7 +211,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
@@ -223,7 +223,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
@@ -235,7 +235,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -246,7 +246,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -257,7 +257,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -268,7 +268,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -279,7 +279,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -290,7 +290,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.sm.line-box` | `border-width.hairline` | — | — |
@@ -302,7 +302,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.sm.line-box` | `border-width.hairline` | — | — |
@@ -314,7 +314,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -325,7 +325,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | `size.md.min-height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -336,7 +336,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -347,7 +347,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -358,7 +358,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -369,7 +369,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.lg.line-box` | `border-width.hairline` | — | — |
@@ -381,7 +381,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.lg.line-box` | `border-width.hairline` | — | — |
@@ -393,7 +393,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -404,7 +404,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | `size.lg.height` | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -455,7 +455,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 
 **status=default, state=focus-visible-filled**
@@ -465,7 +465,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 
 **status=default, state=disabled**
 
@@ -513,7 +513,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 
 **status=error, state=focus-visible-filled**
@@ -523,7 +523,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 
 **status=error, state=disabled**
 
@@ -571,7 +571,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 
 **status=warning, state=focus-visible-filled**
@@ -581,7 +581,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 
 **status=warning, state=disabled**
 
@@ -629,7 +629,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 
 **status=success, state=focus-visible-filled**
@@ -639,7 +639,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 
 **status=success, state=disabled**
 

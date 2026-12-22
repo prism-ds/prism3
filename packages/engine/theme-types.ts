@@ -188,6 +188,12 @@ export type Dims = {
   controlsByMode?: Record<string, ControlSizeStep[]>;
 };
 
+/** What an added brand's own grays or status color stands in for (#4472), and so how its ramp is built from `oklch`:
+ *  `neutral` and the statuses from its hue and chroma alone, `pinned-neutral` pinned at its lightness too, as
+ *  `neutral.anchor` pins the file's. */
+export const STAND_IN_RAMPS = ['neutral', 'pinned-neutral', 'success', 'warning', 'danger', 'info'] as const;
+export type StandInRamp = (typeof STAND_IN_RAMPS)[number];
+
 /** A declared palette promoted to a full `interactive.<name>.*` column (docs/20 §3). `name` is
  *  the role suffix (`interactive.<name>.*`); `palette` is a defined palette; `anchorStep` is the
  *  fill step its rest colour anchors to (default 500 at generation time). */
@@ -249,9 +255,11 @@ export type LinkStateRungs = { hover?: number; pressed?: number; visited?: numbe
 export const CORE_TIER = 'core';
 
 /** Everything the emitter and the modes engine need to be brand-agnostic. */
-/** The `raisedSurface` lever's values (#3049, owner Q3049.4): the card surface (default), the page, or white. */
+/** The `raisedSurface` lever's values (#3049, owner Q3049.4): the card surface, the page, or white. */
 export const RAISED_SURFACE_VALUES = ['card', 'page', 'white'] as const;
 export type RaisedSurface = typeof RAISED_SURFACE_VALUES[number];
+/** What an unset `raisedSurface` reads as: white (#3103, owner 2026-12-22). It was the card (#3049) until then. */
+export const RAISED_SURFACE_DEFAULT: RaisedSurface = 'white';
 /** The `scrimStrength` lever's values (#3050, owner Q825 B): today's scrim (default), or a heavier one. */
 export const SCRIM_STRENGTH_VALUES = ['standard', 'strong'] as const;
 export type ScrimStrength = typeof SCRIM_STRENGTH_VALUES[number];
@@ -431,8 +439,10 @@ export type Theme = {
   // User-added custom modes (C1) — each `{ name, base }` is a snapshot (#1946): its per-mode input lives
   // under its own name, copied from the mode it started from when it was created. `base` is that source,
   // kept for reference, and the appearance (light/dark) it derives with; the source need not be generated.
-  // Their names are already appended to `modes` above.
-  customModes?: { name: string; base: BuiltinModeName; brand?: string }[];
+  // Their names are already appended to `modes` above. The last entries are each added brand's generated high-contrast
+  // modes (`brandHighContrastModes`, #4472): `base` is `hc-light` or `hc-dark`, and `surfaces` the brand's own mode whose
+  // page they measure against. They are never in the input, and nothing may edit them.
+  customModes?: { name: string; base: BuiltinModeName; brand?: string; surfaces?: string }[];
   palettes: PaletteBuild[];
   roleToPalette: Record<Role, string>;
   roleAnchorStep: Record<Role, number>;
@@ -517,7 +527,7 @@ export type Theme = {
   // fill; 'strong': a bold near-black (light) / near-white (dark) neutral fill.
   neutralEmphasis: 'subtle' | 'strong';
   // The raised surface (#3049, owner Q721 A, Q3049.1 C–Q3049.4): what `color.foreground.raised`, Dialog's panel,
-  // holds in the light-family modes. Unset reads as `card`. The dark family always holds the card, whatever this says.
+  // holds in the light-family modes. Unset reads as `white` (#3103). The dark family always holds the card, whatever this says.
   raisedSurface?: RaisedSurface;
   // The scrim's strength (#3050, owner Q825 B): which `black-alpha` step `color.scrim.default` aliases in each mode.
   // Unset reads as `standard`, today's steps; `scrimStep` in `modes.ts` holds the table.
@@ -667,8 +677,11 @@ export type BrandInput = {
   neutral: { hue: number; chroma: number; anchor?: OKLCH; auto?: boolean; pins?: OKLCH[] };
   /** Additional brand colours — secondary, tertiary, accents. Any number; each
    *  becomes its own ramp and can be pointed at by `actionPalette` (or used
-   *  decoratively). This is what makes the palette set open-ended. */
-  brandColors?: { name: string; oklch: OKLCH; pins?: OKLCH[] }[];
+   *  decoratively). This is what makes the palette set open-ended.
+   *  `ramp` marks a color that is an added brand's own grays or status color (#4472, docs/47 §2.4), and builds its ramp
+   *  the way the file's own is built, so it holds the same colors: `StandInRamp`. Omit it on any other color. A status
+   *  color takes no `pins`: its ramp is built from hue and chroma alone. */
+  brandColors?: { name: string; oklch: OKLCH; pins?: OKLCH[]; ramp?: StandInRamp }[];
   /** Which palette drives interactive/action colour. Defaults to 'primary', but
    *  brands whose hero colour is unsuitable for actions name another palette
    *  here (e.g. an accent, or even neutral). The engine FLAGS this decision in
@@ -721,7 +734,9 @@ export type BrandInput = {
    *  interactive column and every gradient stop on a swapped palette follows, re-anchored at the replacement's own
    *  shade and re-gated against the same contrast floors. Customizable modes other than `light` (light is the
    *  baseline: change the palette itself there). A source is `primary` or a `brandColors` name; a replacement is a
-   *  `brandColors` name, so its ramp ships in every mode and the swap only re-points aliases. Omit for none. */
+   *  `brandColors` name, so its ramp ships in every mode and the swap only re-points aliases. An added brand's mode
+   *  (`customModes[].brand`) may also swap `neutral` or a status, for a color whose `ramp` stands in for it (#4472).
+   *  Omit for none. */
   modePalettes?: Partial<Record<ModeName, Record<string, string>>>;
   /** Optional measured status overrides; omit to let the engine synthesise. */
   status?: Partial<Record<'success' | 'warning' | 'danger' | 'info', OKLCH & { chroma: number }>>;
@@ -759,8 +774,8 @@ export type BrandInput = {
    *  neutral fill; 'strong' is a bold near-black/near-white neutral fill. */
   neutralEmphasis?: 'subtle' | 'strong';
   /** The raised surface (#3049): what a dialog's panel, `color.foreground.raised`, sits on in light and hc-light.
-   *  'card' (default) is the card surface, `foreground.primary`; 'page' is the page, `background.primary`; 'white'
-   *  is the palette's white. Dark and hc-dark always take the card surface, so a dialog keeps its lift there. */
+   *  'white' (default, #3103) is the palette's white; 'card' is the card surface, `foreground.primary`; 'page' is the
+   *  page, `background.primary`. Popover and Menu share the role. Dark and hc-dark always take the card surface, so a dialog keeps its lift there. */
   raisedSurface?: RaisedSurface;
   /** The scrim's strength (#3050): how heavily `color.scrim.default`, the backdrop behind a dialog, dims the page.
    *  'standard' (default) is 40% light, 60% dark, 60% hc-light, 70% hc-dark; 'strong' is 80% light and dark and 90%
@@ -882,6 +897,9 @@ export type BrandInput = {
   dialogTitleSize?: DialogTitleSize; // 'large' (default) | 'medium' | 'small' — the title size of every dialog (#2958)
   bannerStyle?: BannerStyle;         // 'tinted' (default) | 'outlined' — the surface every banner draws (#2924)
   icons?: BrandIcons; // which brand icon stands in for each Prism3 icon, and the brand's art (#3076, `icon-map.ts`)
+  /** The sizes each component keeps (#5556, `component-sizes.ts`; DRAFT name, owner-approved): component id → sizes.
+   *  A component not listed keeps every size. Narrows each def before projection; every size token stays. */
+  componentSizes?: Record<string, string[]>;
   currentIndicator?: CurrentIndicator; // 'partial' (default, Q10 B) | 'full' — the current page's 2px bar: the title's width, or half of it centered (#3345)
   /** RETIRED (#2053, owner 2026-10-04). `radius.hairline` (1px) is always emitted, so this changes nothing.
    *  Still ACCEPTED, so brand files that set it keep loading; a note says it is ignored. It was the opt-in

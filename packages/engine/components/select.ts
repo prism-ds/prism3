@@ -16,7 +16,7 @@
  * NATIVE-FIRST: this models the CLOSED control only. The open popup — the listbox of options — is the
  * platform's (a native `<select>`'s menu is OS-drawn and un-styleable, and even a custom listbox is a
  * separate popover surface). There is no `expanded` state and no option-list anatomy here; a designer
- * building the open menu reaches for a menu/listbox component, not a variant of this one.
+ * building the open menu reaches for a listbox component (not built yet), not a variant of this one.
  *
  * ── VALIDATION IS THE `status` AXIS, ALIGNED TO field-message's OWN `status` (the whole point) ────
  *
@@ -575,7 +575,7 @@ export const select: ComponentDef = {
         class: 'platform-owned',
         disposition: 'refused',
         description:
-          'the OPEN MENU / listbox — the whole option list is the platform\'s (a native `<select>`\'s popup is OS-drawn; a custom one is a separate listbox/popover surface). This def models the CLOSED control only, so there is no `expanded` state and no option-list anatomy. A designer building the open menu reaches for a menu/listbox component, not a variant of this one.',
+          'the OPEN MENU / listbox — the whole option list is the platform\'s (a native `<select>`\'s popup is OS-drawn; a custom one is a separate listbox/popover surface). This def models the CLOSED control only, so there is no `expanded` state and no option-list anatomy. A designer building the open menu reaches for a listbox component (not built yet), not a variant of this one.',
       },
       {
         class: 'semantics',
@@ -690,6 +690,8 @@ export const select: ComponentDef = {
   content: {
     labelPattern: 'Noun phrase, sentence case, ≤3 words, no trailing colon; never the placeholder (see field-label).',
     errorPattern: 'What is wrong and how to fix it (SC 3.3.3); icon + text, not color-only (carried by the nested field-message).',
+    // DRAFT wording (#4018): only what the `placeholder` prop and `contentGuidelines` already state.
+    emptyPattern: 'The label plus an optional placeholder that names the thing to choose ("Country"), never an instruction.',
   },
 
   docs: {
@@ -714,7 +716,7 @@ export const select: ComponentDef = {
   ai: {
     primaryPurpose: 'Choose one value from a known, bounded set, with an associated label and helper/validation message, modeling the closed control.',
     whenToUse: 'One-of-a-known-set choices too numerous or space-costly to show all at once — a country, a status, a category.',
-    avoidWhen: 'The value is free-form text (TextField), the user types to filter a suggestion list (a combobox, not built yet — a different ARIA contract), more than one value may be chosen (Checkbox.Group, or a multi-select, not built yet — this select is single-choice), the set is 7 options or fewer and worth showing at once (Radio.Group, or SegmentedControl), the set runs past about 15 options (a combobox), or the choice is a binary that takes effect instantly (Switch.Row).',
+    avoidWhen: 'The value is free-form text (TextField), the user types to filter a suggestion list (a combobox, not built yet — a different ARIA contract), more than one value may be chosen (Checkbox.Group, or a multi-select, not built yet — this select is single-choice), the set is 7 options or fewer and worth showing at once (Radio.Group, or SegmentedControl), the set runs past about 15 options (a combobox, not built yet), or the choice is a binary that takes effect instantly (Switch.Row).',
     commonPartners: ['field-label', 'field-message', 'icon'],
     // No `combobox` (brief §10: the mis-conflation, a different component) and no `menu` (a menu performs an
     // action, a select sets a value — brief §12; it is an alternative, not this) (#1699).

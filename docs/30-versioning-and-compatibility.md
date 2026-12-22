@@ -55,7 +55,8 @@ What this changes about the rule above, stated plainly, because the owner accept
   stamp pairs the version with `planStamp`, and `planStamp` still moves, so a stale member is still
   detected.
 - **Nothing about `CONTRACT_VERSION` moves.** A contract bump is rare and carries real baseline content,
-  so a PR still makes it, with its `--accept`, and two concurrent ones should meet.
+  so a PR still makes it, with its `--accept`. Two concurrent PRs that take the same number merge with no
+  conflict, so `lint-contract-version.ts` fails the second against the base's number (#5520).
 
 The two version gates keep their subjects and take the note as the bump: `lint-emission-version.ts`
 asks whether the diff adds a note declaring one, and `lint-component-surface.ts` asks the same of its
@@ -65,7 +66,7 @@ changelog or a pending note, and a fold fails unless its version is exactly the 
 note it deleted appears under it. The semantic-conflict net is the fold PR's own CI, the first run of
 every gate over `main` plus the whole batch. How to fold: `CONTRIBUTING.md` §2.
 
-### Decided (2026-11-12, #3698 R1): the fold runs from a bot, and live output carries a build identity
+### Decided (2026-11-12, #3698): the fold runs from a bot, and live output carries a build identity (R1)
 
 The rule above accepted that `main` runs new behavior under the previous number between folds. The cost
 grew with the gap: #3698 counted 303 pending notes under one `ENGINE_VERSION`. The owner's answer has two
@@ -379,7 +380,7 @@ clamped along their own ramp where they miss their floor on the fill. An engine 
 `applyOutlineInteraction` rebinds it on Button, Icon button and Flush icon button only, so no def binds a
 `hover-fill` name directly. `test.ts` ("#3071 (E)") holds the guaranteed set free of the family.
 
-#### Decided (2026-12-08, #5185 slice B): `statusSubtleInks` removes the subtle inks, and they are brand-dependent
+#### Decided (2026-12-08, #5185): `statusSubtleInks` removes the subtle inks, and they are brand-dependent (slice B)
 
 The same shape as `outlineInteraction` and `typography.displayCeiling` above: a lever whose off setting removes paths.
 The twenty exist only for a brand that sets `statusSubtleInks: true`, so setting or unsetting it never moves
@@ -414,7 +415,7 @@ Every bump after 14.0.0 has added guaranteed paths and removed or retyped none, 
 | 14.9.0 | #2973 (#2971) | `container.min`, the 320px narrowest column Banner's width floor binds |
 | 14.10.0 | #2792 (#2669) | `border-width.x-heavy`, the 6px track of the large Slider |
 | 14.11.0 | #3019 (#2869) | `blur.glass` and `color.glass.surface`, the glass treatment's blur radius and translucent fill |
-| 14.12.0 | #3049 | `color.foreground.raised`, the panel over the scrim that Dialog binds: the card surface unless the brand's `raisedSurface` says otherwise |
+| 14.12.0 | #3049 | `color.foreground.raised`, the panel over the scrim that Dialog binds: the card surface unless the brand's `raisedSurface` says otherwise (white by default in light since #3103, a value change) |
 | 14.13.0 | #3153 | `type.body.{xs,sm,md,lg}.line-box` and `control.size.{sm,md,lg}.label-inset`: an option row's control cell follows its label's own line box, and the label sets down where the control is taller |
 | 14.14.0 | #3402 (#3346) | `color.interactive.{primary,neutral,destructive}.indicator.{rest,hover,pressed}` and their `color.inverse.interactive.*` twins: the selection mark |
 | 14.15.0 | #3501 (#3475) | `type.caption.{md,lg}.line-box`, the caption twin of the label and body line boxes |
@@ -534,6 +535,8 @@ brand inks are off by default, so no client developer receives twenty colors no 
 | `CONTRACT_VERSION` | PR | guaranteed paths added |
 |---|---|---|
 | 18.1.0 | #5196 (owner decision 2026-12-19, family A, one name) | `color.track.fill`, the control track: the slider rail's fill in a new `track` group built like `field`, 3:1 on every `background.*` step and under the neutral selection ink at rest. 1 path |
+| 18.2.0 | #5564 (owner decisions D3 and the name, 2026-12-21) | `color.field.caret` and `color.inverse.field.caret`, the text caret: `text.primary`'s value, scoped as a fill, gated on the field's own ground. 2 paths |
+| 18.3.0 | #5637 (owner option B, 2026-12-21, and the name, 2026-12-22) | `color.border.transparent`, the transparent border: alpha 0 in every mode, the width of a border on a box that draws none in one variant or state. No inverse twin. 1 path |
 
 ## Deprecations
 
@@ -646,9 +649,9 @@ tell an added variant from a renamed one, and these two numbers can.
 type, whether it is required, its default, its values, `deprecated`, and a slot prop's `anyOf`,
 `minItems` and `maxItems`; the def's states; its variant axes and their values; and its slot parts.
 For a def built as standalone components (the icons, the provider logos, the spinner) it also records
-each component's name, `icon/status-warning`, because a placed instance and an import hold that name;
-and for the icon set, each deprecated name that still resolves and the name it resolves to (#5123, owner
-decision of 2026-12-07). An enum prop's type is recorded as `enum`, because its values already carry the
+each component's name, `icon/status-warning`, because a placed instance and an import hold that name
+(#5123, owner decision of 2026-12-07). A deprecated alias, while one exists, is recorded with the name it
+resolves to. An enum prop's type is recorded as `enum`, because its values already carry the
 API. Prose, tokens and geometry are not recorded: they are values, and values are not versioned.
 
 **What the component schema records** is the shape of one published entry, read from
@@ -692,16 +695,20 @@ constants itself, in the PR that moves the surface; the fold assigns `ENGINE_VER
 
 **Stated limit.** Both sides of that number comparison live in the tree, so writing an old number back
 into `version.ts` **and** the baseline after an `--accept` passes `--check`. `lint-contract-version.ts`
-closes that hole for the token contract by reading the merge base; the component twin is a follow-up.
+closes that hole by reading the merge base, for the token contract and for both component numbers (#3978).
 
 **Renames** keep going through `component-renames.ts`, which migrates Figma instances in place. A rename
 recorded there is still MAJOR here: a name in code or in an agent's notes does not move with it.
 
-**A renamed name can stay as a deprecated alias for one major** (#5123). The icon set's role rename kept
-every old glyph name in `ICON_ALIASES` (`icon-set.ts`): it resolves to its successor with a warning, in a
-def and in a brand's icon map (the code tier, #3408, reads the same table), and the contract records each
-alias, so the major that removes them is its own recorded MAJOR. The Figma component is renamed in place, so a placed instance never
-needs the alias.
+**A renamed name can stay as a deprecated alias for one major** (#5123). While it does, it resolves to its
+successor with a warning and the contract records it, so the release that removes it is its own MAJOR. The icon
+set's role rename kept its 23 old names this way, and #5131 removed them (owner decision, 2026-12-21). No alias
+exists today.
+
+A removed name is refused, never ignored: `REMOVED_ICON_NAMES` (`icon-set.ts`) pairs each of the 23 with its
+successor, and a brand's icon map or a def that still uses one fails with a message naming it. The Figma
+component is renamed in place, so a placed instance never needed the alias, and `component-renames.ts` keeps
+those entries for files that still hold the old names.
 
 ## What this does *not* cover
 

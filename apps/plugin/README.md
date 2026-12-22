@@ -62,7 +62,9 @@ each handler's `switch` exhaustive, so a new message type can't be silently drop
   modes distinct (collapse-guard), aliases resolve, slot scopes, field family present, retired/renamed
   roles absent, bare `foreground/danger` present, primitives hidden. A live health-check for a themed file.
 - ✅ **Bridge** — on `ui-ready` the plugin runs the read-back and verify and posts `seed-info`, a summary the
-  shared UI shows: whether an existing Prism3 theme in the file passes the contract. The snapshot itself stays
+  shared UI shows: whether an existing Prism3 theme in the file passes the contract. Since #5713 it also fails on a
+  broken size or font link (`verifySeed`, `src/seed-modes.ts`), over rows the read already held, so opening makes no
+  extra host call. Motion variables aren't read back (#5736). The snapshot itself stays
   main-side; the knobs are restored from the brand input the file stores (`restoreToUi`, #131).
 - ✅ **Tested**: `test-readback.ts` drives write→read→verify on the shim (`npm test` runs both harnesses).
 
@@ -345,6 +347,22 @@ in a script of its own right after a set's last chunk, from the planned member n
 They are not recorded there: the paste path writes no as-built record, so an in-place update cannot repair them, the
 same as everything else on a paste build. A member that already has reactions is left alone, so a re-paste keeps a
 designer's edit (owner Q on #3287).
+
+**Unused icons (#4100, owner decisions #3076 Q4 A and #5052 Q6 A).** An icon the brand's icon map replaced, or one of the
+six #5123 retired, is kept by an update and marked deprecated. While the file holds any, the Queue lists **Remove unused
+icons**, which names each one and opens unticked every time; the master checkbox never ticks it. Ticked, the update saves
+its version, writes the sets, then reads each named icon again and removes it only if it carries Prism3's stamp and its own
+as-built record, was not edited by hand (its drawing or its description), is not published, has no instance in the file and
+is named by no component property, as its default or a preferred value. A record that can't show a redraw, or a description
+with no record that is not Prism3's own words, keeps the icon. So does a bound paint whose opacity moved. An update that
+upgrades an old record lists what it could not prove (`Baseline.unproven`), so the icon stays kept on every later check. An icon Capture baseline
+recorded, or one an update of the icons is about to record again while this list would keep it, is marked `memberUnproven`
+and stays kept, since the new record holds a person's edit as built. The row and the guide say what the record can't show
+(Q5 A, #5709). Prism3's own icon swaps list every icon (#4164), so those lists
+are no use: the removed icon's key is taken out of them. The instance count is the last thing awaited before the delete, the
+properties are read after it in the same turn, and a read that fails keeps the icon. Every icon kept is named with why; one
+with no stamp is never listed. An agent's check returns the same offer as data
+(`data.update.retire`) and can't ask for the delete. Code: `src/icon-retire.ts`; tests: `test-icon-retire.ts`.
 
 **The UI trigger for `file-setup`** is a step of Studio's Update file checklist, Set up file, shown on a file that is
 not set up yet (Q668 A), and on a set-up file that lacks something setup builds, such as a deleted template, where it

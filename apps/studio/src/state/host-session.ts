@@ -19,7 +19,7 @@
  * `main.ts`, as whole-object reassignments of the one `HostSession` value.
  */
 import { brandTheme, type BrandInput } from '@prism3/engine';
-import type { CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
+import type { IconOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
 import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { joinSeed, withRecovered, type SeedOutcome } from '../provenance';
@@ -267,6 +267,7 @@ export interface HostSession {
   /** What Update file's checklist read when it opened (#2909): the def ids whose set the file holds, and whether Set up
    *  file has run. `null` until the first answer; `error` is the host's words when it could not read the file. */
   readonly fileSets: { readonly present: readonly string[]; readonly setUp: boolean; readonly error: string | null;
+    /** #4100: how many Prism3 icons the file holds that nothing builds any more. */ readonly retired?: number;
     /** Q2909.8 A: each present set as the as-built ledger reads it. */
     readonly due: Readonly<Record<string, SetDueView>>;
     /** #3110: read from the ledger alone at open, before any page loaded; the full read replaces it. */
@@ -308,14 +309,16 @@ export interface HostSession {
    *  out (set by the panel as it asks); `null` before the first. */
   readonly updateCheck: { readonly previewHash: string; readonly sets: readonly CheckedSetView[]; readonly missing: readonly string[]; readonly error: string | null;
     /** #5011: the defs the check refused (two or more sets of a name), and why. */
-    readonly refused?: readonly { readonly def: string; readonly reason: string }[] } | 'pending' | null;
+    readonly refused?: readonly { readonly def: string; readonly reason: string }[];
+    /** #4100: the icons nothing builds any more. */
+    readonly retire?: IconOfferView } | 'pending' | null;
   /** #3302 Q3302.1–.3 A: while `updateCheck` is pending, how far it has got (null until every set is found): `done` of
    *  `total`, the set being checked now, and each set checked so far, as its own check read it. */
   readonly updateProgress: UpdateProgress | null;
 }
 
 /** Documentation's settings as the panel holds them (#2909). */
-export type DocSettingsView = { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: Readonly<Record<string, unknown>> | null; readonly error: string | null };
+export type DocSettingsView = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: Readonly<Record<string, unknown>> | null; readonly error: string | null };
 
 /** The session before the host has said anything — and, on web, forever. */
 export const initialHostSession = (): HostSession => ({
@@ -500,7 +503,9 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     }
     case 'style-guide-cleanup-result':
       // Q412 A: what was removed leaves the offer; what was left stays offered.
-      return { ...s, styleGuideRetired: s.styleGuideRetired.filter((t) => !m.removed.includes(t.id)), styleGuideCleanup: { ok: m.ok, summary: m.summary } };
+      return { ...s, styleGuideRetired: s.styleGuideRetired.filter((t) => !m.removed.includes(t.id)), styleGuideCleanup: { ok: m.ok, summary: m.summary },
+        // #5411: and so do the tables Clean up offered with style guides on None, which the catalog lists.
+        styleGuideCatalog: s.styleGuideCatalog && { ...s.styleGuideCatalog, catalog: { ...s.styleGuideCatalog.catalog, removable: s.styleGuideCatalog.catalog.removable?.filter((t) => !m.removed.includes(t.id)) } } };
     case 'style-guide-catalog':
       return { ...s, styleGuideCatalog: { catalog: m.catalog, error: m.error } };
     // #2075 S2: Start's scan carries no host state; `main.ts` hands each one to the Start area's review (`start-review.ts`).
@@ -553,11 +558,11 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // the ledger's a full one. Before, the read after open always landed first; now it yields, so a request can win.
       if (m.atOpen && s.fileSets && !s.fileSets.atOpen) return s;
       if (m.partial && s.fileSets && !s.fileSets.partial) return s;
-      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, due: m.due, ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
+      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, due: m.due, ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.retired ? { retired: m.retired } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.cover ? { cover: m.cover } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
         addQueue: m.error ? s.addQueue : m.queued };
     case 'file-due':
       // An answer older than the one held was overtaken by a newer request: the newer answer is the brand on screen.
-      return s.liveDue && m.seq < s.liveDue.seq ? s : { ...s, liveDue: { seq: m.seq, present: m.present, theme: m.theme, themeDetail: m.themeDetail, error: m.error, due: m.due, ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}) }, addQueue: m.error ? s.addQueue : m.queued };
+      return s.liveDue && m.seq < s.liveDue.seq ? s : { ...s, liveDue: { seq: m.seq, present: m.present, theme: m.theme, themeDetail: m.themeDetail, error: m.error, due: m.due, ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.cover ? { cover: m.cover } : {}) }, addQueue: m.error ? s.addQueue : m.queued };
     case 'add-queue':
       // #3129: the queue after the panel's write, the teammates' writes since included.
       return { ...s, addQueue: m.queued };
@@ -575,7 +580,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'hand-edits-done':
       return { ...s, handPass: 'done' };
     case 'update-check':
-      return { ...s, updateCheck: { previewHash: m.previewHash, sets: m.sets, missing: m.missing, error: m.error, refused: m.refused }, updateProgress: null };
+      return { ...s, updateCheck: { previewHash: m.previewHash, sets: m.sets, missing: m.missing, error: m.error, refused: m.refused, ...(m.retire ? { retire: m.retire } : {}) }, updateProgress: null };
     case 'update-check-progress':
       // Only while a check is out: a reading that lands after its answer says nothing the answer does not.
       if (s.updateCheck !== 'pending') return s;

@@ -41,7 +41,7 @@
  * setting changes …`; the reduce keeping an older answer (`m.seq < s.liveDue.seq` dropped) → `Q810 A recount: an
  * answer overtaken by a newer request never shows`.
  */
-import { UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { retireKey, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -89,6 +89,10 @@ ok(same(stepsOf(defaultTicks(CAT, FRESH, null, null, 2), FRESH, []), ['setup', '
   ok(same(stepsOf(listedTicks(on, 0), SET_UP, []), ['theme']), `#4762 stale tick dropped: the run then has no Style guides step (${stepsOf(listedTicks(on, 0), SET_UP, []).join(', ')})`);
 }
 
+// #4100: icons ticked for removal make the update step, with no set to update; the tick is for one list of icons. Literals.
+// (mutations: `|| retire` dropped from `stepsOf` → `#4100 steps`; `retireKey` a constant → `#4100 key`)
+ok(same(stepsOf({ ...t1, theme: false }, SET_UP, [], false, true), ['update']) && same(stepsOf({ ...t1, theme: false }, SET_UP, []), []), '#4100 steps: icons ticked run the update step alone; unticked, nothing runs');
+ok(retireKey({ offer: [{ id: '1:2' }, { id: '1:1' }] }) === '1:1 1:2' && retireKey({ offer: [{ id: '1:1' }] }) === '1:1' && retireKey({ offer: [] }) === null && retireKey(null) === null, '#4100 key: one key per list of icons, whatever its order, and none for an empty offer');
 ok(same(stepsOf(t1, SET_UP, []), ['theme']), 'steps: a set-up file with the defaults and an empty queue writes the theme only');
 // #3467 (Q3 A, Q4 A): a set-up file whose read lists something Set up file owns offers it, unticked; it runs first when
 // ticked, and the cover step stays a fresh file's. A list that is empty or absent offers nothing. Literals.
@@ -237,9 +241,9 @@ ok(same(queuedOf(CATQ, FILEQ, ['focus-ring', 'retired', 'tag', 'tag']), ['tag'])
 ok(same(queuedOf(CATQ, null, ['tag']), []) && same(queuedOf(CATQ, FILEQ, null), []), 'queue: nothing before the host has read the file or the queue');
 ok(same(newSetsOf(CATQ, FILEQ), ['tag', 'badge']), 'queue: Add all and the boxes offer the buildable sets the file lacks');
 const DUEQ = { present: ['button'], setUp: true, error: null, due: { button: { state: 'due', reason: 'definition' } } } as const;
-ok(same(badgeParts(CATQ, DUEQ, null, ['tag', 'badge', 'button']), { add: 2, due: 1, theme: false, panels: false, guides: false }) && badgeCount(CATQ, DUEQ, null, ['tag', 'badge', 'button']) === 3,
+ok(same(badgeParts(CATQ, DUEQ, null, ['tag', 'badge', 'button']), { add: 2, due: 1, theme: false, panels: false, guides: false, cover: false }) && badgeCount(CATQ, DUEQ, null, ['tag', 'badge', 'button']) === 3,
   'Q3129.11 A badge: the queue counts, the sets the file lacks only, beside the due sets (2 to add, 1 due: 3)');
-ok(same(badgeParts(CATQ, DUEQ, { present: ['button', 'tag'], theme: true, error: null, due: DUEQ.due }, ['tag', 'badge']), { add: 1, due: 1, theme: true, panels: false, guides: false }),
+ok(same(badgeParts(CATQ, DUEQ, { present: ['button', 'tag'], theme: true, error: null, due: DUEQ.due }, ['tag', 'badge']), { add: 1, due: 1, theme: true, panels: false, guides: false, cover: false }),
   'Q3129.11 A badge: against the live recount, the queue counts the sets that recount found missing, and Theme counts as its own part');
 ok(UPDATE_COPY.badgeName({ add: 7, due: 3, theme: false }) === 'Updates, 7 to add, 3 due' && UPDATE_COPY.badgeName({ add: 7, due: 3, theme: true }) === 'Updates, 7 to add, 3 due, theme'
   && UPDATE_COPY.badgeName({ add: 0, due: 2, theme: false }) === 'Updates, 2 due' && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: true }) === 'Updates, theme',
@@ -302,7 +306,7 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
   ok(same(stepsOf({ ...tp, update: new Set(updateDefsOf({ ...tp, update: new Set() }, check, ['badge'])) }, FP, []).includes('update'), true),
     'Q3137.2 A steps: with only the panels ticked, the in-place update step runs');
   const bp = badgeParts(CATP, FP, null, null);
-  ok(same(bp, { add: 0, due: 1, theme: false, panels: true, guides: false }) && badgeCount(CATP, FP, null, null) === 2,
+  ok(same(bp, { add: 0, due: 1, theme: false, panels: true, guides: false, cover: false }) && badgeCount(CATP, FP, null, null) === 2,
     `Q3137.4 A badge: the group counts as one item however many sets it lists (${JSON.stringify(bp)}: ${badgeCount(CATP, FP, null, null)})`);
   const live = { present: FP.present, theme: false, error: null, due: FP.due, unpaneled: [] as string[] };
   ok(badgeParts(CATP, FP, live, null).panels === false, 'Q3137.4 A badge: the live recount\'s census replaces the read\'s, so a group it finds empty does not count');

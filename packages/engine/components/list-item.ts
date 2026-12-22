@@ -257,6 +257,13 @@ export const listItem: ComponentDef = {
     labelPattern: 'Short and parallel: every item the same grammatical shape, sentence case. A phrase needs no closing period; full sentences take one each. Lead with the word that differs from the item before.',
   },
 
+  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The text can hold a link, so `richText`; "one phrase or sentence per item"
+  // is the 1-sentence budget. `value` is the ordered item's number.
+  contentModel: {
+    children: { kind: 'richText', budget: { unit: 'sentences', target: 1 }, overflow: 'wrap' },
+    value: { kind: 'number' },
+  },
+
   docs: {
     usage: 'Use inside a List only. Each item is one short phrase or sentence after its marker. For several sentences, write a paragraph instead.',
     do: ['Keep items short and parallel', 'Put the words a reader scans for at the start of each item', 'Let the List set every item\'s type and size'],
@@ -267,7 +274,7 @@ export const listItem: ComponentDef = {
   ai: {
     primaryPurpose: 'Hold one item inside a List: a marker in a fixed column, then text that wraps under itself.',
     whenToUse: 'Only as a child of a List. Generate a List, which places its items and sets their marker type and size.',
-    avoidWhen: 'Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (a navigation, not built yet).',
+    avoidWhen: 'Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (NavItem).',
     commonPartners: ['list', 'icon'],
     triggerKeywords: ['list item', 'bullet point', 'list entry'],
     generationPriority: 9,

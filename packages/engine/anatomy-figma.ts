@@ -23,13 +23,14 @@
  * also-pure step (`planBindingErrors`) that takes the emitted Figma variable names as a Set.
  */
 import type { AxisKind, ComponentDef, LiteralEntry, LiteralFont, NestVariantWhen, NestVariantWhere, PartDef } from './component-schema';
-import { axisKindOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, STROKE_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate } from './component-schema';
+import { axisKindOf, weightGroupsOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, STROKE_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate } from './component-schema';
 import type { ControlShape, FieldStyle, SearchFieldStyle, TagStyle, DialogTitleSize, BannerStyle, CurrentIndicator, ButtonIcons, ButtonContentSize, ButtonLabelWeight, ButtonTextHover, ButtonBorderWeight, Density } from './scale';
 import { buttonMinWidth, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, strokeWeightPx, visibleGapStep } from './scale';
 // #1602 — the weight-role ladder and the default per-category weights, for resolving a component's
 // weight INTENT against a brand's available roles. Value + type imports from `theme.ts`, which imports
 // nothing back from here (no cycle); `theme.ts` already bundles into the plugin alongside this file.
 import { TYPE_WEIGHTS_DEFAULT, BUTTON_LABEL_DEFAULT_ROLE } from './theme';
+import { withLabelDefault } from './theme-type';
 import type { TypeGroup, WeightRoleName, Theme } from './theme';
 // `outlineFillRole` (#1608) — the ONE method → family mapping, reused by `applyOutlineInteraction`
 // rather than re-derived. `modes.ts` does not import this file, so there is no cycle.
@@ -38,7 +39,7 @@ import { outlineFillRole } from './modes';
 // themselves, and that is a hard constraint rather than a preference: this file bundles into the Figma
 // plugin sandbox, which has no filesystem — see `emit-icons.ts`'s header.
 import { ICON_NAMES, ICON_PATHS, ICON_FILL_RULES, ICON_VIEWBOX } from './icon-glyphs';
-import { resolveIconName } from './icon-set';
+import { iconSuccessor } from './icon-set';
 import { PROVIDER_LOGO_BOXES, PROVIDER_LOGO_DOCUMENTS, PROVIDER_LOGO_NAMES } from './provider-logo-glyphs';
 // Geometry a component owns and the icon set deliberately does not hold — the spinner (#1670).
 import { componentGlyph } from './component-glyphs';
@@ -545,11 +546,6 @@ export type FigmaNodePlan = {
    *  and the rest weight is held as a literal reserve in `paddingPx`, so the content sits where it sits at rest.
    *  Carried ONLY on a bordered auto-layout frame, so every other plan is byte-identical. */
   strokeInLayout?: true;
-  /** A TRANSPARENT STROKE (#4599, Q1 A): a member of a bordered part whose def paints no stroke there still draws
-   *  one, a solid at opacity 0, so the border's weight is in layout at every member and the footprint does not move
-   *  across the axis (a filled button against its outline sibling). CSS's `border-color: transparent`, line for
-   *  line. Carried ONLY where the frame binds a weight and resolves no stroke paint. */
-  clearStroke?: true;
   /** For a child of an auto-layout row: OUT OF FLOW, pinned to one inline edge (#1667, `PartDef.pin`). The
    *  PARENT applies it after its flow pass, as it does every absolute child: `layoutPositioning: 'ABSOLUTE'`,
    *  `x` at `inset` px from the `edge` (`MIN` left, `MAX` right), vertically centered, and
@@ -593,7 +589,9 @@ export type FigmaNodePlan = {
    *  node its style was applied to and the glyph's size off the `glyph` variable (`resolveForConsumer`), and writes
    *  `textCell.paddingTop` = max(0, glyph − line) ÷ 2 and `glyphCell.paddingTop` = max(0, line − glyph) ÷ 2 — the
    *  `minLines` division of labor, since Figma's padding binds one variable and never a max or a half of two. After the
-   *  flow pass, because the cells and the text must exist. Carried ONLY on such a row, so every other plan is
+   *  flow pass, because the cells and the text must exist. `text` may name a NESTED_INSTANCE, whose one text layer gives
+   *  the line, and `textCell` may be the first child of a column child of this row (#2456); both are read off the tree, so
+   *  the field says neither. Carried ONLY on such a row, so every other plan is
    *  byte-identical. In `readVarsOwn`, so the emit gate verifies the glyph variable's name. */
   firstLine?: { glyph: string; text: string; glyphCell: string; textCell: string };
   /** Cross-axis child FILL (#1503): `'STRETCH'` when this in-flow child should span its parent's CROSS axis
@@ -698,8 +696,8 @@ export type FigmaPropertyPlan =
   /** A NATIVE SLOT (#2417): no default (Figma refuses one for SLOT), and declared by the slot node itself, which
    *  `createSlot` makes and the combine merges by name. The executors verify it rather than add it. */
   | { name: string; type: 'SLOT'; slotSettings?: SlotSettingsPlan; preferred?: string[]; preferredWhenBuilt?: string[];
-      /** #5577: the slot's layer name, where the property's differs. Figma names the property for the layer, so the
-       *  executors rename the property from this to `name`. */
+      /** #5577: the slot's part name, where the property's differs. Figma names the property for the layer, so the
+       *  executors rename the property from this to `name`, and Figma then names the layer for it (`layerPart`, #5789). */
       layer?: string };
 
 export type AnatomyPlan = {
@@ -869,9 +867,12 @@ const glyphPath = (defId: string, part: string, glyph: string | undefined, brand
   if (!path) {
     // Nearest by shared prefix, which is what a typo and a renamed glyph both produce. Not a full edit
     // distance: this is an error message, and the cheap heuristic answers both realistic causes.
-    const near = ICON_NAMES.filter((n) => n.startsWith(glyph.slice(0, 3))).slice(0, 5);
+    // A name the role rename removed (#5131) names its successor instead.
+    const now = iconSuccessor(glyph);
+    const near = now ? [] : ICON_NAMES.filter((n) => n.startsWith(glyph.slice(0, 3))).slice(0, 5);
     throw new Error(
       `${defId}: anatomy part '${part}' names glyph '${glyph}', which is not in the icon vocabulary` +
+      `${now ? ` — use '${now}', the name that replaced it.` : ''}` +
       `${near.length ? ` — did you mean ${near.map((n) => `'${n}'`).join(', ')}?` : ''}` +
       ` The vocabulary is ICON_SOURCES in icon-set.ts (${ICON_NAMES.length} glyphs); a glyph is added by dropping the .svg in icons/ and mapping it there.`,
     );
@@ -916,11 +917,9 @@ const resolveGlyph = (
       );
     out = out.replace(`{${ph}}`, value);
   }
-  // A DEPRECATED ICON NAME (#5123) resolves to the name that replaced it, with a warning, so a def written before the
-  // role rename still draws; any other name is returned as it is, for `glyphPath` to accept or refuse. A brand's icon
-  // map that reaches a templated name is carried on the part (`mappedGlyphs`, #2797) and applied to the filled name.
-  const named = resolveIconName(out);
-  return mapped && Object.prototype.hasOwnProperty.call(mapped, named) ? mapped[named] : named;
+  // The name is returned as it is, for `glyphPath` to accept or refuse. A brand's icon map that reaches a templated name
+  // is carried on the part (`mappedGlyphs`, #2797) and applied to the filled name.
+  return mapped && Object.prototype.hasOwnProperty.call(mapped, out) ? mapped[out] : out;
 };
 
 /**
@@ -1074,12 +1073,10 @@ export const nestOverridesOf = (defId: string, partName: string, p: PartDef, bra
     if (!t) throw new Error(`${defId}: anatomy part '${partName}' overrides text '${key}', which '${nested.id}' does not declare — its texts are [${Object.keys(fp.texts ?? {}).join(', ') || 'none'}] (#2645)`);
     out.push({ property: textFigmaName(key, t), type: 'TEXT', value });
   }
-  for (const [key, named] of Object.entries(p.overrides.swaps ?? {})) {
-    // A deprecated icon name resolves, with a warning (#5123).
-    const glyph = resolveIconName(named);
+  for (const [key, glyph] of Object.entries(p.overrides.swaps ?? {})) {
     const v = fp.swaps?.[key];
     if (!v) throw new Error(`${defId}: anatomy part '${partName}' overrides swap '${key}', which '${nested.id}' does not declare — its swaps are [${Object.keys(fp.swaps ?? {}).join(', ') || 'none'}] (#2645)`);
-    if (!(ICON_NAMES as readonly string[]).includes(glyph) && !brand?.[glyph]) throw new Error(`${defId}: anatomy part '${partName}' swaps '${key}' to '${glyph}', which is no glyph the icon set draws (#2645)`);
+    if (!(ICON_NAMES as readonly string[]).includes(glyph) && !brand?.[glyph]) throw new Error(`${defId}: anatomy part '${partName}' swaps '${key}' to '${glyph}', which is no glyph the icon set draws${iconSuccessor(glyph) ? `; use '${iconSuccessor(glyph)}', the name that replaced it` : ''} (#2645)`);
     out.push({ property: swapFigmaName(key, v), type: 'INSTANCE_SWAP', value: iconComponentName(glyph) });
   }
   return out;
@@ -2354,9 +2351,8 @@ export const figmaAnatomyPlan = (
         providerLogoGlyph(def.id, name, p.swapDefault);
         slotDefault = providerLogoComponentName(p.swapDefault);
       } else {
-        const glyph = resolveIconName(p.swapDefault);
-        glyphPath(def.id, name, glyph, def.brandGlyphs);
-        slotDefault = iconComponentName(glyph);
+        glyphPath(def.id, name, p.swapDefault, def.brandGlyphs);
+        slotDefault = iconComponentName(p.swapDefault);
       }
     }
 
@@ -2391,8 +2387,8 @@ export const figmaAnatomyPlan = (
 
     // THE BORDER IN LAYOUT (#4599, owner decisions Q1 A and Q2 A on #4674). A part that binds a stroke weight or
     // paints a stroke is BORDERED. On an auto-layout frame its weight takes layout space at REST, as CSS lays out a
-    // `border-box` border: `strokeInLayout`. Where the def paints no stroke the member draws a transparent one
-    // (`clearStroke`), so the weight is in layout at every member and the footprint holds across the axis. At a
+    // `border-box` border: `strokeInLayout`. Where the def paints no stroke the member binds the transparent
+    // edge (`TRANSPARENT_EDGE`), so the weight is in layout at every member and the footprint holds across the axis. At a
     // member whose side weights differ from the rest weights (a focused field's 2px edge, a selected tag's thick
     // one) the heavier stroke draws inside, out of layout, and each side's rest weight is added to that side's
     // padding as a literal reserve (`paddingPx`, the #1667 precedent), so the content sits where it sits at rest.
@@ -2406,7 +2402,6 @@ export const figmaAnatomyPlan = (
     const weightBound = STROKE_WEIGHT_SIDES.some((k) => bound[k]) || !!bound.strokeWeight;
     const bordered = weightBound || !!paints.strokes || !!literalPaints.strokes;
     let strokeInLayout = false;
-    let clearStroke = false;
     if (bordered && !p.layout) {
       if (!STROKE_OUTSIDE_LAYOUT[`${def.id}/${name}`])
         throw new Error(`${def.id}: anatomy part '${name}' carries a stroke and has no auto layout, so its border cannot take layout space (#4599: the host refuses strokesIncludedInLayout off auto layout) — give it a layout, or list it in STROKE_OUTSIDE_LAYOUT with the reason`);
@@ -2435,7 +2430,7 @@ export const figmaAnatomyPlan = (
           paddingPx[side] = was + base;
           delete bound[side];
         });
-      clearStroke = !paints.strokes && !literalPaints.strokes;
+      if (!paints.strokes && !literalPaints.strokes) paints.strokes = TRANSPARENT_EDGE;
     }
 
     const out: FigmaNodePlan = {
@@ -2500,9 +2495,8 @@ export const figmaAnatomyPlan = (
       ...(p.kind === 'box' && p.minWidth !== undefined && !isFlush(p) ? { minWidth: minWidthAt(name, p.minWidth) } : {}),
       // THE RESERVED SIDES (#1667), computed with the padding above — see `paddingPx`.
       ...(Object.keys(paddingPx).length ? { paddingPx } : {}),
-      // THE BORDER IN LAYOUT and THE TRANSPARENT STROKE (#4599), computed above — see the two fields.
+      // THE BORDER IN LAYOUT (#4599), computed above — see the field.
       ...(strokeInLayout ? { strokeInLayout: true as const } : {}),
-      ...(clearStroke ? { clearStroke: true as const } : {}),
       // THE PIN (#1667), on a filled pinned slot, or on the overlay that took a pinned cell — the spinner
       // stands in for the icon, so it sits where the icon sat, out of flow.
       ...(pinOf(name) ? { pin: pinOf(name) } : {}),
@@ -3148,8 +3142,8 @@ export const applyCurrentIndicator = (def: ComponentDef, style: CurrentIndicator
 // three are materialized into the def BEFORE projection, for `applyControlShape`'s reason: the projector
 // stays a pure function of its def and the brand-specificity lives here.
 
-/** The `derived` key a def carries to opt IN to the button levers. Its VALUE is inert prose ("height ×
- *  minWidthMultiplier — …"); its PRESENCE is the selector, the `pill-radius` shape. `button`,
+/** The `derived` key a def carries to opt IN to the button levers. Its VALUE is prose ("height ×
+ *  buttonMinWidthMultiplier, …") that builds nothing, held to the built floor by `test.ts` (#641); its PRESENCE is the selector, the `pill-radius` shape. `button`,
  *  `button-destructive` and `button-neutral` carry it (one factory); `icon-button` does not — it is square,
  *  its glyph is 1:1 with the control and it has no label — so it is outside the set by construction. */
 export const MIN_WIDTH_DERIVATION = 'min-width';
@@ -3428,8 +3422,9 @@ export type WeightAvailability = Partial<Record<TypeGroup, readonly WeightRoleNa
 /** The availability a caller with no brand in hand resolves against — the pre-override defaults. A def
  *  authored to bind its DEFAULT-brand role (`field-label` binds `strong` for `bold`, `default` for
  *  `regular`) is the identity under this, which is what keeps `figmaAnatomySet(def)` — called by seven
- *  gates and the studio with a def and no theme — byte-identical to before #1602. */
-export const DEFAULT_WEIGHT_AVAILABILITY: WeightAvailability = TYPE_WEIGHTS_DEFAULT;
+ *  gates and the studio with a def and no theme — byte-identical to before #1602. Label carries `default` beside its
+ *  own `emphasis`, because `withLabelDefault` gives every brand both (owner Q225 A, Q226 A); Title binds both (#2456). */
+export const DEFAULT_WEIGHT_AVAILABILITY: WeightAvailability = { ...TYPE_WEIGHTS_DEFAULT, ...withLabelDefault(undefined)?.weights };
 
 // `resolveWeightIntent` lives in `weight-intent.ts` (#5205) so the preview resolver can bind headings by intent without
 // importing this module (the MCP payload's bundler lifts `anatomy-figma` to `figmaVarName` alone).
@@ -3477,31 +3472,35 @@ const applyTypeWeight = (def: ComponentDef, avail: WeightAvailability): Componen
  *
  * The type token keys are identified by their REF starting `type.` and carrying an intent segment —
  * paint keys (`{emphasis}.{slot}`) and geometry keys are untouched. `group` is read from the ref
- * (`type.<group>.…`) and checked against `weightIntent.group`, so a def that mixed categories under one
- * weight axis fails loudly rather than resolving against the wrong availability.
+ * (`type.<group>.…`) and checked against `weightIntent.group` (one category, or a list, #2456), so a
+ * def that binds a category it does not list fails loudly rather than resolving against the wrong availability.
  */
 export const applyWeightIntent = (authored: ComponentDef, avail: WeightAvailability): ComponentDef => {
   const def = applyTypeWeight(authored, avail);
   const wi = def.weightIntent;
   if (!wi) return def;
-  const groupAvail = avail[wi.group];
-  if (!groupAvail || !groupAvail.length)
-    throw new Error(`${def.id}: weightIntent.group '${wi.group}' has no emitted weight roles for this brand — a weight intent cannot resolve against a category the brand does not ship`);
   const axisValues = def.variants?.[wi.axis] ?? [];
   if (!axisValues.length)
     throw new Error(`${def.id}: weightIntent.axis '${wi.axis}' names no values in \`variants\` — the intents to resolve are the axis values`);
+  // Each category resolves against its own weights (#2456: Title's axis spans label and body).
   // `intents` (#2580) names the intent for an axis that keeps its own value names (Link: emphasis → bold).
-  const roleFor = new Map(axisValues.map((v) => [v, resolveWeightIntent(wi.intents ? must(wi.intents[v], `${def.id}: weightIntent.intents.${v}`) : v, groupAvail)] as const));
+  const rolesOf = new Map<string, Map<string, WeightRoleName>>(weightGroupsOf(wi.group).map((group) => {
+    const groupAvail = avail[group];
+    if (!groupAvail || !groupAvail.length)
+      throw new Error(`${def.id}: weightIntent.group '${group}' has no emitted weight roles for this brand — a weight intent cannot resolve against a category the brand does not ship`);
+    return [group, new Map(axisValues.map((v) => [v, resolveWeightIntent(wi.intents ? must(wi.intents[v], `${def.id}: weightIntent.intents.${v}`) : v, groupAvail)] as const))];
+  }));
 
   // A type token entry keyed under this axis: its ref is a `type.<group>.<variant>.<role>` and the key
   // carries one of the axis values. The repoint replaces the ref's role tail with the brand's role.
   const repoint = (key: string, ref: string): string => {
     if (!ref.startsWith('type.')) return ref;
-    const intent = key.split('.').find((s) => roleFor.has(s));
+    const intent = key.split('.').find((s) => axisValues.includes(s));
     if (intent === undefined) return ref;
     const segs = ref.split('.');
-    if (segs[1] !== wi.group)
-      throw new Error(`${def.id}: weight-intent type ref '${ref}' is in category '${segs[1]}' but weightIntent.group is '${wi.group}' — one weight axis cannot span two categories' availabilities`);
+    const roleFor = rolesOf.get(must(segs[1], `${def.id}: ${ref}'s category`));
+    if (!roleFor)
+      throw new Error(`${def.id}: weight-intent type ref '${ref}' is in category '${segs[1]}' but weightIntent.group is '${[...rolesOf.keys()].join(', ')}'`);
     // The underlined twin keeps its `-link` suffix (#2580): `strong-link` → `emphasis-link`, not `emphasis`.
     const link = must(segs[segs.length - 1], `${def.id}: ${ref}'s tail`).endsWith('-link') ? '-link' : '';
     segs[segs.length - 1] = roleFor.get(intent)! + link;
@@ -3511,7 +3510,8 @@ export const applyWeightIntent = (authored: ComponentDef, avail: WeightAvailabil
   const resolved: Record<string, string> = {};
   for (const [k, ref] of Object.entries(def.tokens)) resolved[k] = repoint(k, ref);
 
-  const collapse = new Set(roleFor.values()).size <= 1;
+  // The axis drops only when it says nothing in ANY category it spans; one that still differs keeps it for all.
+  const collapse = [...rolesOf.values()].every((roles) => new Set(roles.values()).size <= 1);
   if (!collapse) return { ...def, tokens: resolved };
 
   // COLLAPSE — drop the weight axis. The `{weight}` placeholder leaves the type binding keys and the
@@ -3519,7 +3519,7 @@ export const applyWeightIntent = (authored: ComponentDef, avail: WeightAvailabil
   const stripSeg = (path: string, seg: string): string => path.split('.').filter((s) => s !== seg).join('.');
   const tokens: Record<string, string> = {};
   for (const [k, ref] of Object.entries(resolved)) {
-    if (ref.startsWith('type.') && k.split('.').some((s) => roleFor.has(s))) {
+    if (ref.startsWith('type.') && k.split('.').some((s) => axisValues.includes(s))) {
       tokens[axisValues.reduce((kk, v) => stripSeg(kk, v), k)] = ref; // regular & bold now equal → dedupe
     } else {
       tokens[k] = ref;
@@ -3666,6 +3666,12 @@ export const STROKE_OUTSIDE_LAYOUT: Readonly<Record<string, string>> = {
   'tab-item/indicator': "the tab's bar, a line drawn as a bottom stroke on a box pinned across the tab's foot, with no auto layout",
   'tabs/baseline': "the list's line, drawn as tab-item/indicator is, pinned across the list's foot",
 };
+
+/** THE TRANSPARENT EDGE (#5637, owner option B and the name, 2026-12-22): the stroke a bordered part's member paints where
+ *  its def paints none (a filled button against its outline sibling), so the border's weight stays in layout at every
+ *  member (#4599). CSS's `border-color: transparent`, as a token: `color.border.transparent`, alpha 0 in every mode. One
+ *  name on the page and on an inverse band alike (`inverse-coverage.ts`), so the `surface=inverse` rewrite never sees it. */
+export const TRANSPARENT_EDGE = 'color/border/transparent';
 
 /** THE AUTO-LAYOUT PARTS WHOSE EDGE ADDS NO SIZE (#5637), by name, each with why. Their def draws the edge in code as an
  *  inset outline, which takes no layout space, so #4599's `border-box` rule does not describe them: the stroke draws
@@ -4697,6 +4703,8 @@ export const CANVAS_FURNITURE: ReadonlySet<string> = new Set([
   'step-item', 'steps',
   // #4109: Skeleton, a set with headers like every other.
   'skeleton',
+  // #2456: Title, the same.
+  'title',
   // #4007: Menu.Item, a set of 15 with state columns. Menu and Menu.Group build one member each, so they have no grid.
   'menu-item',
   // #4009: Tooltip, a set of four placements with headers.

@@ -55,7 +55,7 @@
  * assertion instead, because with no caller the port could have drifted out of satisfaction with the
  * whole suite green; the trigger retired it rather than leaving two mechanisms for one guarantee.
  */
-import { planSetLayout, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyNestOverrides, applyNestItemPrefers, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type SwapFound } from '@prism3/engine/components';
+import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyNestOverrides, applyNestItemPrefers, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
@@ -1411,7 +1411,7 @@ const insideNestedInstance = (node: CompNode, stop: CompNode): boolean => {
  * gate measures, one call per lookup exactly as before.
  */
 const findOwnPart = (member: CompNode | undefined, name: string): CompNode | undefined =>
-  (member?.findOne?.((x) => x.name === name && !insideNestedInstance(x, member) && !importedGeometry(x, member)) as CompNode | null | undefined) ?? undefined;
+  (member?.findOne?.((x) => (x.name === name || (x.type === 'SLOT' && layerPart(x) === name)) && !insideNestedInstance(x, member) && !importedGeometry(x, member)) as CompNode | null | undefined) ?? undefined;
 
 /** #2795 — a GLYPH's own layers are never a part. A glyph's frame holds what Figma's SVG importer drew (a VECTOR per
  *  path, named by the path's `id`; a GROUP per `<g>`), and nothing this executor builds is one of those types: a part is
@@ -1506,10 +1506,6 @@ export const literalHeld = (arr: unknown, want: readonly string[]): boolean => {
 
 /** A LITERAL color (#2343 PR 5, `literalPaints`) as the solid paint the host takes: `#rrggbb`, or `#rrggbbaa` whose
  *  alpha becomes the paint's `opacity`. Exported for the paste twin's parity test. */
-/** The transparent stroke (#4599, Q1 A): black at opacity 0. Its color is never seen; only its weight counts. The paste
- *  twin writes the same value (`anatomy-figma.ts`), and the parity gate compares the two. */
-export const CLEAR_STROKE = { type: 'SOLID', color: { r: 0, g: 0, b: 0 }, opacity: 0 } as const;
-
 export const literalSolid = (hex: string): { type: 'SOLID'; color: { r: number; g: number; b: number }; opacity?: number } => {
   const c = (i: number): number => parseInt(hex.slice(i, i + 2), 16) / 255;
   const a = hex.length === 9 ? c(7) : 1;
@@ -1618,11 +1614,9 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
       // A LITERAL fill or stroke (#2343 PR 5) is claimed too: the plan states its color as a value.
       } else if (!n?.paints?.fills && !n?.gradientFill && !n?.literalPaints?.fills) set('fills', []);
       if (!n?.paints?.strokes && !n?.literalPaints?.strokes) {
-        // THE TRANSPARENT STROKE (#4599, owner decision Q1 A): a member of a bordered part whose def paints no stroke
-        // here still draws one, a solid at opacity 0, so its weight is in layout as its painted siblings' is and the
-        // footprint holds across the axis (CSS's `border-color: transparent`). It is the plan's claim on this node,
-        // so it is written HERE, where the unpainted case is decided, after the paint branch has run.
-        set('strokes', n?.clearStroke ? [{ ...CLEAR_STROKE, color: { ...CLEAR_STROKE.color } }] : []);
+        // A bordered part's member with no visible border is not this case: its plan paints `color/border/transparent`
+        // (#5637), so the paint branch writes it as it writes every bound stroke.
+        set('strokes', []);
         // Both are set by the paints branch when it strokes; neutralized together with `strokes` so the
         // three never disagree. Figma's own defaults, and invisible without a stroke to draw.
         //
@@ -2166,7 +2160,7 @@ const writeComponentSet = async (
    *  `keep` holds the paths (`.` for the member, then child names joined by `/`) of the nodes a designer edited
    *  by hand (owner decision Q1): such a node keeps every field of its own, and only its children are visited.
    *  A build passes none of `ex`, `keep` or `path`, and runs exactly as it always has. */
-  const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void }): Promise<Wr | null> => {
+  const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void; attach: (frame: Wr) => void }): Promise<Wr | null> => {
     let node: Wr;
     const kept = !!ex && !!keep?.has(path);
     if (kept && ex.id != null) keptIds.add(String(ex.id));
@@ -2733,14 +2727,6 @@ const writeComponentSet = async (
           if ('strokesIncludedInLayout' in node && node.layoutMode && node.layoutMode !== 'NONE') node.strokesIncludedInLayout = n.strokeInLayout === true;
         }
       }
-      // THE TRANSPARENT STROKE (#4599, Q1 A), drawn HERE, before the children are placed, as a painted stroke is: the
-      // border moves the content, and a centered overlay reads its sibling's offset. `claimDefaults` writes it again,
-      // last, as the plan's claim. Only ever on a bordered auto-layout frame, so the flag's write is allowed here.
-      if (n.clearStroke) {
-        node.strokes = [{ ...CLEAR_STROKE, color: { ...CLEAR_STROKE.color } }];
-        node.strokeAlign = 'INSIDE';
-        node.strokesIncludedInLayout = n.strokeInLayout === true;
-      }
       if (n.descendantFills) {
         // The ink lives on the VECTORs INSIDE the node, never on the node itself — a fill on the wrapper is
         // a painted square behind the glyph. True of a swapped instance, where a HOST is pushing ink down,
@@ -2781,6 +2767,11 @@ const writeComponentSet = async (
       return appliedStyle;
     };
     const appliedStyle = kept ? undefined : await own();
+    // INTO THE MEMBER BEFORE THE KEPT CHILDREN MOVE IN (#5047). A frame made by this update is loose until its parent takes
+    // it, and a slot moved into it is then outside its component. MEASURED live: a slot that goes out and back keeps its id
+    // and its SLOT property and loses its `visible` link. The wire loop writes the link again, but only after the last
+    // member, so a run that stopped before it left the switch doing nothing. Not shown to keep a slot's id (#5789).
+    adopt?.attach(node);
 
     // FLOW CHILDREN FIRST, absolute ones after — three passes, because an absolute child is positioned
     // against its parent's FINAL size and the parent hugs its flow content. One loop would read
@@ -2805,15 +2796,15 @@ const writeComponentSet = async (
     const pool = ex && n.type !== 'GLYPH' && node.type !== 'INSTANCE' ? [...((node.children ?? []) as Wr[])] : adopt?.from ?? [];
     const paired = new Set<Wr>();
     const at$ = (name: string): string => (path === '.' ? name : `${path}/${name}`);
-    const moves = ex && pool.length ? adoptions(n.children, pool.map((k) => String(k.name ?? '')), edited, path) : new Map<string, string>();
+    const moves = ex && pool.length ? adoptions(n.children, pool.map(layerPart), edited, path) : new Map<string, string>();
     // LIFTED OUT OF A FRAME THE PLAN REMOVES (#5466, `lifts`): each joins the pool, so a direct target is paired by name
     // and moved up by `insertChild`, and a gained frame's is offered to it as an adopted child is. The emptied frame stays
     // unpaired and the sweep below removes it, after its children have left it.
     if (ex && pool.length && !adopt) {
-      const lifted = lifts(n.children, pool.map((k) => ({ name: String(k.name ?? ''), type: String(k.type ?? ''), children: k.type === 'FRAME' ? ((k.children ?? []) as Wr[]).map((g) => ({ name: String(g.name ?? '') })) : [] })), edited, path);
+      const lifted = lifts(n.children, pool.map((k) => ({ name: layerPart(k), type: String(k.type ?? ''), children: k.type === 'FRAME' ? ((k.children ?? []) as Wr[]).map((g) => ({ name: layerPart(g) })) : [] })), edited, path);
       for (const [old, to] of lifted) {
         const [f, g] = old.split('/');
-        const kid = pool.flatMap((k) => (k.name === f ? ((k.children ?? []) as Wr[]) : [])).find((x) => x.name === g);
+        const kid = pool.flatMap((k) => (k.name === f ? ((k.children ?? []) as Wr[]) : [])).find((x) => layerPart(x) === g);
         if (!kid) continue;
         pool.push(kid);
         if (to !== '.') moves.set(g, to);
@@ -2821,12 +2812,12 @@ const writeComponentSet = async (
     }
     let at = 0;
     for (const c of n.children) {
-      const cand = pool.find((k) => !paired.has(k) && k.name === c.name);
+      const cand = pool.find((k) => !paired.has(k) && layerPart(k) === c.name);
       if (cand) paired.add(cand);
       const fits = !!cand && fitsHost(c, cand);
-      const offer = !cand && ex ? pool.filter((k) => !paired.has(k) && moves.get(String(k.name ?? '')) === c.name) : [];
+      const offer = !cand && ex ? pool.filter((k) => !paired.has(k) && moves.get(layerPart(k)) === c.name) : [];
       const kid = await build(c, parts, expose, fits ? cand : undefined, keep, at$(c.name), edited,
-        offer.length ? { from: offer, take: (k) => paired.add(k) } : undefined);
+        offer.length ? { from: offer, take: (k) => paired.add(k), attach: (f) => { node.insertChild?.(at, f); trail.loose.delete(f); } } : undefined);
       if (!kid) continue;   // a missing shared component — one precise miss, the rest still builds
       // Moved in: its in-place parent no longer removes it.
       if (adopt && cand && fits) adopt.take(cand);
@@ -2999,16 +2990,27 @@ const writeComponentSet = async (
     // text node its style was applied to (`PIXELS` as is, `PERCENT` of the font size), and the glyph's size is its
     // variable's value; the shorter cell pads down by half the difference. Frozen at paste, like the reserved lines: a
     // padding binds one variable, never a max or a half of two. Lockstep with the paste executor (`PAYLOAD_FIRST_LINE`).
+    // #2456: a text cell that is no child of the row is the first child of one of its columns, and a text that is an
+    // INSTANCE gives the line of the one text layer inside it.
     if (n.firstLine) {
-      const f = n.firstLine, v = byName.get(f.glyph), tc = byPart.get(f.textCell), gc = byPart.get(f.glyphCell);
-      const t = tc ? ((tc.children ?? []) as Wr[]).find((k) => k.name === f.text) : undefined;
+      const f = n.firstLine, v = byName.get(f.glyph), gc = byPart.get(f.glyphCell);
+      const named = (p: Wr | undefined, k: string): Wr | undefined => ((p?.children ?? []) as Wr[]).find((x) => x.name === k);
+      const col = n.children.find((c) => c.children[0]?.name === f.textCell);
+      const tc = byPart.get(f.textCell) ?? (col ? named(byPart.get(col.name), f.textCell) : undefined);
+      let t = named(tc, f.text), why = 'has no px line height';
+      if (t?.type === 'INSTANCE') {
+        const texts = (t.findAll?.((x) => x.type === 'TEXT') ?? []) as Wr[];
+        t = texts.length === 1 ? texts[0] : undefined;
+        if (!t) why = `holds ${texts.length} text layers, not one`;   // DRAFT (#2456)
+      }
       const lh = (t?.lineHeight ?? {}) as { unit?: string; value?: number }, fs = t?.fontSize;
       const L = lh.unit === 'PIXELS' ? lh.value ?? NaN : lh.unit === 'PERCENT' && typeof fs === 'number' && typeof lh.value === 'number' ? (lh.value / 100) * fs : NaN;
       const G = v ? v.resolveForConsumer(node).value : NaN;
       if (!tc || !(L > 0) || typeof G !== 'number' || !(G > 0))
-        misses.push(`${n.name}.firstLine -> ${!tc ? `${f.textCell} not built` : !(L > 0) ? `${f.text} has no px line height` : `${f.glyph} resolved to ${JSON.stringify(G)}, not a size`}`);
+        misses.push(`${n.name}.firstLine -> ${!tc ? `${f.textCell} not built` : !(L > 0) ? `${f.text} ${why}` : `${f.glyph} resolved to ${JSON.stringify(G)}, not a size`}`);
       else for (const [cell, pad] of [[tc, Math.max(0, (G - L) / 2)], [gc, Math.max(0, (L - G) / 2)]] as [Wr | undefined, number][]) {
-        if (!cell || held.has(cell)) continue;
+        // A cell under a column is not this node's own child, so a hand edit on it is read from the run's kept ids.
+        if (!cell || held.has(cell) || (cell.id != null && keptIds.has(String(cell.id)))) continue;
         cell.paddingTop = pad;
         if (!(Math.abs((cell.paddingTop as number) - pad) <= 0.01)) misses.push(`${cell.name}.paddingTop -> DISCARDED (set ${pad} for the first line, reads ${cell.paddingTop})`);
       }
@@ -3896,7 +3898,7 @@ const writeComponentSet = async (
       if (keys.length < 2) { rename(); continue; }
       for (const m of (liveSet().children ?? []) as CompNode[])
         for (const n of [m, ...((m.findAll?.(() => true) ?? []) as CompNode[])]) {
-          if (n.type !== 'SLOT' || n.name !== layer) continue;
+          if (n.type !== 'SLOT' || layerPart(n) !== layer) continue;
           const r = (n.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
           if (r?.slotContentId === keep) continue;
           try { wr(n).componentPropertyReferences = { ...(r ?? {}), slotContentId: keep }; }

@@ -17,8 +17,12 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { dropMarkOutlinesPlugin, markOutlinesIn } from './drop-mark-outlines.mjs';
 import { maintainerProsePlugin } from './strip-maintainer-prose.mjs';
 import { slimReleaseIndexPlugin } from './slim-release-index.mjs';
+import { slimLeverManifestPlugin } from './slim-lever-manifest.mjs';
+import { dropTokenProsePlugin } from './drop-token-prose.mjs';
+import { shareMarkShapesPlugin } from './share-mark-shapes.mjs';
 import { findAbsolutePaths } from './absolute-path.mjs';
 import { chromeCss } from '../studio/chrome/esbuild-plugin.mjs';
 import { NO_GIT, behindCheck, behindStamp, commitStamp, composeBuildId, releaseCheck } from './git-stamp.mjs';
@@ -239,7 +243,10 @@ const mainOpts = (id) => ({
   // #1623 sign-off — a component def's `notes` and `codeOnly` prose are maintainer-only and stay out of
   // `dist/`; see `strip-maintainer-prose.mjs`, and `lint-bundle-prose.ts` for the check.
   // #5565: the bundled release index keeps only what `library-about.ts` and `release-summary.ts` read.
-  plugins: [maintainerProsePlugin, slimReleaseIndexPlugin],
+  // #5710: the lever manifest keeps only each lever's key and options, all this thread reads of it (`slim-lever-manifest.mjs`).
+  // #5783: token descriptions are for the export and the panel; this thread reads none (`drop-token-prose.mjs`).
+  // #5783: a shape several provider marks draw is written once and joined (`share-mark-shapes.mjs`).
+  plugins: [maintainerProsePlugin, slimReleaseIndexPlugin, slimLeverManifestPlugin, dropTokenProsePlugin, shareMarkShapesPlugin],
   logLevel: 'info',
 });
 
@@ -278,7 +285,8 @@ const buildUiHtml = async (id) => {
     // `chromeCss` resolves the virtual `p3:chrome-css` the studio's entry imports (UI redesign S1.1):
     // the shell's variables, fonts and rules as TEXT, so the UI stays one self-contained file. Without
     // it this build stops at `Could not resolve "p3:chrome-css"`.
-    plugins: [maintainerProsePlugin, chromeCss()],
+    // #5787: the panel never draws a provider mark, so their outlines stay out (`drop-mark-outlines.mjs`).
+    plugins: [maintainerProsePlugin, chromeCss(), dropMarkOutlinesPlugin],
     write: false,
     logLevel: 'silent',
   });
@@ -306,6 +314,13 @@ const buildUiHtml = async (id) => {
   }
   if (html.includes('src="./ui.ts"')) {
     throw new Error(`apps/plugin/${outName}/ui.html: the dev-only module tag survived into the build.`);
+  }
+  const outlines = await markOutlinesIn(js);
+  if (outlines) {
+    throw new Error(
+      `apps/plugin/${outName}/ui.html: ${outlines} provider mark outlines reached the panel, which never draws one. ` +
+        `Is dropMarkOutlinesPlugin still in this bundle's plugins? See #5787.`,
+    );
   }
   await assertIdentity('ui.html', html, id);
   await assertNoAbsolutePath('ui.html', html);

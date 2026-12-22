@@ -61,14 +61,14 @@ const SEGMENT_ORDER: Record<string, string[][]> = {
   foreground: [['primary', 'secondary', 'tertiary', 'raised', ...INK_ROLES.slice(3)]],
   text: [INK_ROLES, LINK_STATES],
   icon: [INK_ROLES, LINK_STATES],
-  border: [INK_ROLES],
+  border: [[...INK_ROLES, 'transparent']],   // #5637: the edge that is never seen, after every edge that is
   // `halo` (#5185): the slider thumb's halo, `indicator.halo.{hover,pressed}`, after the indicator's own states.
   interactive: [['primary', 'destructive', 'neutral'], INTERACTIVE_PARTS, [...INTERACTIVE_STATES, 'halo'], ['hover', 'pressed']],
   disabled: [['fill', 'on-fill', 'text', 'icon', 'border']],
   scrim: [['default']],
   glass: [['surface']],
   veil: [['dark', 'light'], ['subtle', 'medium', 'strong', 'clear']],
-  field: [['fill', 'border', 'placeholder'], ['rest', 'hover']],
+  field: [['fill', 'border', 'placeholder', 'caret'], ['rest', 'hover']],
   // #5196: the control track, built like `field`; one leaf today.
   track: [['fill']],
 };

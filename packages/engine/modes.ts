@@ -58,7 +58,7 @@
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
 import { RGB, contrast, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
 import { Step } from './ramp';
-import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, ScrimStrength, outlineWashSteps } from './theme';
+import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps } from './theme';
 
 // The five built-in appearance modes — the closed set the engine ships with autocomplete.
 export type BuiltinModeName = 'light' | 'dark' | 'hc-light' | 'hc-dark' | 'wireframe';
@@ -344,7 +344,7 @@ const cand = (path: string, rgb: RGB): Cand => ({ path, rgb });
 // behaviour (hc / wireframe specialisations) in place of matching the mode name. `wireframe` reuses the
 // LIGHT family's surfaces (its greyscale redirect happens in resolveMode). Extended by custom modes (C).
 export type MinSet = Pick<ModeCfg, 'primaryMin' | 'secondaryMin' | 'tertiaryMin' | 'actionMin' | 'borderTarget' | 'borderSecondaryTarget' | 'borderTertiaryTarget' | 'nonTextMin'>;
-export type ModeDescriptor = { name: ModeName; kind: 'standard' | 'hc' | 'wireframe'; family: 'light' | 'dark'; mins: MinSet };
+export type ModeDescriptor = { name: ModeName; kind: 'standard' | 'hc' | 'wireframe'; family: 'light' | 'dark'; mins: MinSet; surfaces?: string };
 export const BUILTIN_MODES: ModeDescriptor[] = [
   { name: 'light',     kind: 'standard',  family: 'light', mins: { primaryMin: 7,  secondaryMin: 4.5, tertiaryMin: 3,   actionMin: 4.5, borderTarget: 1.4, borderSecondaryTarget: 2, borderTertiaryTarget: 3, nonTextMin: 3 } },
   // Dark's `borderSecondaryTarget` is 2.4, not light's 2 (#2569, owner Q270.2): at 2 it lands one half step
@@ -492,9 +492,10 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   // defaults (#1946), so the surfaces it was given at creation hold whatever later happens to its base's.
   const builtinNames = new Set<string>(BUILTIN_MODES.map((b) => b.name));
   for (const d of descriptors) {
-    const r = builtinNames.has(d.name) ? resolved[d.family] : resolve(d.family, d.family === 'light' ? 'white' : 950, d.name);
+    // An added brand's high contrast names its source in `surfaces` (#4472), so it measures against the brand's own page.
+    const r = builtinNames.has(d.name) ? resolved[d.family] : resolve(d.family, d.family === 'light' ? 'white' : 950, d.surfaces ?? d.name);
     out[d.name] = d.kind === 'hc'
-      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, resolved[d.family].floor, resolved[d.family].floorLabel, d.family, d.mins, resolved[d.family].tintNum)
+      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, r.floor, r.floorLabel, d.family, d.mins, r.tintNum)
       : mk(r, d.kind, d.family, d.mins);
   }
   return out;
@@ -629,9 +630,26 @@ export function withIconTwins(
   for (const [rolePath, ref] of Object.entries(ov)) {
     if (!TEXT_SEGMENT.test(rolePath)) continue;
     const iconPath = rolePath.replace(TEXT_SEGMENT, '$1icon.');
-    if (!(iconPath in roles)) continue;                 // no twin in this mode's tree
+    // No twin in this mode's tree. A shortcut only: the override pass skips a role the mode doesn't have, so removing
+    // this line changes nothing, and no test can catch its loss (#1973).
+    if (!(iconPath in roles)) continue;
     if (iconContrast !== 'text' && !ALWAYS_TWINNED.test(rolePath)) continue;
     if (!(iconPath in ov)) out[iconPath] = ref;         // an explicit icon override wins
+  }
+  return out;
+}
+
+/**
+ * THE VALUE INK → CARET OVERRIDE TWIN (#5564). `field.caret` holds `text.primary`'s value, and the override layer
+ * rewrites exactly one role, so an override on `text.primary` is carried to the caret, page and inverse, unless the
+ * caret carries its own, which wins. Same discipline as `withIconTwins`.
+ */
+export function withCaretTwin(ov: ModeOverrides | undefined): ModeOverrides | undefined {
+  if (!ov) return ov;
+  const out: ModeOverrides = { ...ov };
+  for (const p of ['', 'inverse.']) {
+    const ink = ov[`${p}text.primary`];
+    if (ink) out[`${p}field.caret`] ??= ink;
   }
   return out;
 }
@@ -673,25 +691,27 @@ export function withIndicatorTwins(
 }
 
 /**
- * THE PURE-EXTREME INK ON A FILL, WITH THE DARK-FAMILY TIE RULE (#1773, owner, 2026-09-29). `onColor`'s last
- * resort (and its whole answer in HC) is pure white or pure black, whichever contrasts more with the fill. On
- * a mid-tone fill the two can land within a hair of each other — prism3 dark's primary rest fill `#3d68fc`
- * measures black 4.584 against white 4.581 — and the higher ratio then paints a black label on a dark-mode
- * button by 0.003. The owner's rule: in a DARK-family mode (dark, hc-dark), when BOTH extremes clear `min`
- * and sit within `EXTREME_TIE` of each other, take WHITE. Otherwise the higher ratio wins, as before, and
- * light-family modes are untouched. Exported so `test.ts` can hold the rule on synthetic fills with literal
- * expectations; `onColor` is its only production caller.
+ * THE PURE-EXTREME INK ON A FILL (#1773, widened by #5792, owner Q5792.4 B, 2026-12-22). `onColor`'s last resort (and
+ * its whole answer in HC) is pure white or pure black. In a DARK-family mode (dark, hc-dark) it is WHITE whenever white
+ * clears `min` on the fill, else whichever contrasts more. In a light-family mode the higher ratio wins, as before.
  *
- * EVERY `onColor` CALLER TAKES IT: the interactive `on-fill` (page and inverse, owner, 2026-09-29) and, since
- * the owner extended it the same day, the semantic `text.on-<status>` / `icon.on-<status>` inks on the solid
- * status fills (on-brand, on-danger, on-info, on-success, on-warning). Extending it moved 42 dark-mode status
- * cells black → white, every one still at or above 4.5:1; the list is in `docs/00-progress.md`.
+ * What it costs AT REST is bounded: white and black contrast multiply to 21 on any fill, so where white reaches 4.5:1
+ * black leads by at most 0.17. #1773 took white only on a tie of 0.05:1, and Prism3's #026DFD (white 4.557, black 4.608)
+ * missed that by 0.001, so its dark button flipped to a black label.
+ *
+ * ON HOVER AND PRESSED IT COSTS MORE, and nothing bounds it. The label is picked on the rest fill, and in dark those
+ * fills step lighter, so white loses contrast where black gained it. Prism3's dark main button went from 6.77 to 3.10:1
+ * on hover (#5191F9) and from 9.53 to 2.20:1 while pressed (#84B0F7). Both states are exempt from the label floor
+ * (#1456, #1626), and the dark buttons that already had a white label read the same way (#1773).
+ *
+ * EVERY `onColor` CALLER TAKES IT: the interactive `on-fill` (page and inverse) and the semantic `text.on-<status>` /
+ * `icon.on-<status>` inks on the solid status fills. Exported so `test.ts` can hold the rule on synthetic fills with
+ * literal expectations; `onColor` is its only production caller.
  */
-export const EXTREME_TIE = 0.05;
 export const pureExtremeInk = (fill: RGB, family: 'light' | 'dark', min: number): 'white' | 'black' => {
-  const w = contrast(WHITE, fill), b = contrast(BLACK, fill);
-  if (family === 'dark' && w >= min && b >= min && Math.abs(w - b) <= EXTREME_TIE) return 'white';
-  return w >= b ? 'white' : 'black';
+  const w = contrast(WHITE, fill);
+  if (family === 'dark' && w >= min) return 'white';
+  return w >= contrast(BLACK, fill) ? 'white' : 'black';
 };
 
 /**
@@ -722,13 +742,14 @@ export function withFillStateTwins(ov: ModeOverrides | undefined): ModeOverrides
 /**
  * THE RAISED SURFACE (#3049, owner Q721 A; Q3049.2 A, Q3049.4). `foreground.raised` is the panel a dialog or sheet
  * draws over the scrim. The `raisedSurface` lever chooses it in the LIGHT family only (light, hc-light, and a custom
- * mode cloned from light): the card surface (`card`, the default), the page (`page`) or the palette's white (`white`).
+ * mode cloned from light): the palette's white (`white`, the default since #3103, owner 2026-12-22), the card surface
+ * (`card`) or the page (`page`). Popover and Menu bind the same role.
  * The DARK family always takes the card, whatever the lever says, so a dialog keeps its lift above a dark page.
- * Under `card` the role aliases the card's own palette step (Q3049.3 A), so every brand that leaves the lever unset
- * emits a value identical to `foreground.primary` in every mode. Exported so `test.ts` can hold the rule.
+ * Under `card` the role aliases the card's own palette step (Q3049.3 A), so a brand that sets it emits a value
+ * identical to `foreground.primary` in every mode. Exported so `test.ts` can hold the rule.
  */
 export const raisedChoice = (family: 'light' | 'dark', lever: RaisedSurface | undefined): RaisedSurface =>
-  family === 'light' ? lever ?? 'card' : 'card';
+  family === 'light' ? lever ?? RAISED_SURFACE_DEFAULT : 'card';
 
 /**
  * THE SCRIM'S STEP (#3050, owner Q825 B). `scrim.default` aliases `black-alpha.<step>`, and the `scrimStrength` lever
@@ -760,7 +781,8 @@ export const scrimStep = (family: 'light' | 'dark', hc: boolean, lever: ScrimStr
 /**
  * THE CARD → RAISED OVERRIDE TWIN (#3049). The override layer rewrites one role, so an override on
  * `foreground.primary` alone would move the card and leave `foreground.raised` on the derived step, and a dialog
- * would stop matching the card it is meant to hold. So where the raised surface follows the card in this mode, a
+ * would stop matching the card it is meant to hold. So where the raised surface follows the card in this mode (dark
+ * always, light under `raisedSurface: card`), a
  * `foreground.primary` override is carried to it, unless `foreground.raised` carries its own, which wins. Applied
  * before derivation (the `asGround` reads) and in the post-derivation layer, so both see the same value.
  */
@@ -1027,7 +1049,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // Pure black is permitted HERE and only here. This is ink on a saturated FILL, where black on a
     // bright amber is the legible, conventional answer; the no-pure-black rule is about ink on the
     // page CANVAS, and is scoped to that in test.ts rather than applied to every role blindly.
-    // A near-tie in a dark-family mode takes white (owner, #1773) — see `pureExtremeInk`.
+    // A dark-family mode takes white wherever white clears (owner, #1773 and #5792) — see `pureExtremeInk`.
     return extreme();
   };
   // Wireframe (docs/11 Pillar 1b): a mechanical greyscale. Every CHROMATIC role resolves on
@@ -1459,7 +1481,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // #3049 — the panel over the scrim; `raisedChoice` holds the rule. It has no inverse twin: a dialog renders in
   // the top layer, never inside an inverse band.
   putSurf('foreground.raised', raisedAs === 'page' ? cfg.bg.primary : raisedAs === 'white' ? cand(`${ns}.white`, WHITE) : cfg.fg.primary,
-    'Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (foreground.primary) unless the brand sets it to the page or to white; in dark modes it is always the card surface');
+    'Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (foreground.primary) or to the page; in dark modes it is always the card surface');
   putSurf('inverse.foreground.primary', cfg.fgInverse.primary, 'Inverse / bold surface — the opposite-polarity fill (dark on a light page, light on a dark page)');
   putSurf('inverse.foreground.secondary', cfg.fgInverse.secondary, 'Inverse surface, second tier');
   // THE BOLD NEUTRAL FILL (#1745). Badge paints its bold neutral member with this surface under
@@ -2571,6 +2593,14 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   for (const s of buildContent(textProfile, inverseGround)) { put(`inverse.text.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`inverse.text.${s.key}`).alsoAgainst = s.also; }
   for (const s of buildContent(iconProfile, inverseGround)) { put(`inverse.icon.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`inverse.icon.${s.key}`).alsoAgainst = s.also; }
 
+  // THE FIELD'S CARET (#5564, owner decisions D3 and the name, 2026-12-21): the text insertion point, a filled bar, so it
+  // takes a fill-scoped role in the field group rather than a text role. Its value IS the resolved `text.primary`
+  // (#3397 A, `caret-color: currentColor`), read off that role so the two cannot part; only its contract is its own,
+  // `text.primary`'s bar on the ground the field's border is gated on. An override follows through `withCaretTwin`.
+  for (const [p, g, on] of [['', fieldGroundRgb, fieldGroundName], ['inverse.', fieldInvGroundRgb, fieldInvGroundName]] as const)
+    put(`${p}field.caret`, rated({ path: roleAt(`${p}text.primary`).path, rgb: rgbByRole.get(`${p}text.primary`)! }, g),
+      `Form field caret${p && ' on an inverse surface'} — the text insertion point, the same color as \`${p}text.primary\`, ${cfg.primaryMin}:1 on \`${on}\` behind the transparent fill`, on, cfg.primaryMin);
+
   // ------------------------------------------------------------------- borders
   // Neutral (primary/secondary/tertiary), semantic, and the focus ring; the inverse
   // set is `inverse.border.*` below. In HC the border targets escalate — borders
@@ -2603,6 +2633,12 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     against: must(edgeGrounds.map((g) => ({ k: g.k, r: contrast(borderTertiary.rgb, g.rgb) })).sort((a, b) => a.r - b.r)[0], 'border.tertiary: an edge ground').k,
     min: cfg.nonTextMin,
   };
+  // THE TRANSPARENT EDGE (#5637, owner option B and the name, 2026-12-22). A box that draws a border in some variants or
+  // states and none in others keeps one size by laying out a transparent border where it draws none (#4599), CSS's
+  // `border-color: transparent`. Alpha 0 in every mode, high contrast included: it is a width, never an edge to see. It
+  // aliases the alpha-0 primitive `field.fill` does. No inverse twin (`inverse-coverage.ts`), and no override: every
+  // palette step is opaque, so an override would draw a border on each box this token leaves without one.
+  putSurf('border.transparent', cand(`${ns}.transparent`, BLACK), 'Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode');
   // #1782 — THE THREE FIELD STATUS BORDERS ALSO CLEAR THE FIELD'S OWN GROUND. `text-field`, `textarea` and
   // `select` swap their border to `border.danger` / `border.warning` / `border.success` for a non-default
   // status, so the border is drawn against `background.secondary` (the darkest permissible field ground,
@@ -2741,13 +2777,16 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // because a ref naming a role absent in this mode is skipped, so the input and what applied are not
   // the same set.
   const overridden = new Set<string>();
-  const ov = withFillStateTwins(withIndicatorTwins(withIconTwins(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), roles, theme.iconContrast), roles, subtleEdge));
+  const ov = withCaretTwin(withFillStateTwins(withIndicatorTwins(withIconTwins(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), roles, theme.iconContrast), roles, subtleEdge)));
   // A brand glass role (#3073) is put after this layer, from its source's final color, so an override aimed at one
   // would be skipped as "absent in this mode" without a word. Refused instead, pointing at the source.
   for (const key of Object.keys(ov ?? {})) {
     const name = key.startsWith('glass.') ? key.slice('glass.'.length) : undefined;
     const g = name !== undefined ? theme.glassRoles?.[name] : undefined;
     if (g) throw new Error(`overrides[${mode}]: '${key}' is a brand glass role, set by \`glassRoles.${name}\` (#3073), and cannot be overridden on its own. Change its source (${g.role ? `override '${g.role}'` : `\`glassRoles.${name}.palette\``}) and the glass follows it.`);
+    // The transparent edge (#5637): a palette step is opaque, so an override would paint every box that draws no border.
+    if (key === 'border.transparent')
+      throw new Error(`overrides[${mode}]: 'border.transparent' is always fully transparent (#5637), and every palette step is opaque, so an override would draw a border on every box that shows none. Override the border role that is drawn instead, such as 'border.primary'.`);
     // The opaque outline hover fill (#3071) is put after this layer too, from its own setting.
     if (/^(?:inverse\.)?interactive\.[^.]+\.hover-fill\./.test(key))
       throw new Error(`overrides[${mode}]: '${key}' is the opaque outline hover fill (#3071), set by \`outlineHoverFill.${mode}\` on the page; the inverse band takes the default rule. It cannot be overridden on its own.`);
@@ -3095,10 +3134,16 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // base was rejected in brandTheme — guard defensively (skip if not found).
   const custom: ModeDescriptor[] = (theme.customModes ?? []).flatMap((cm) => {
     const baseDesc = BUILTIN_MODES.find((d) => d.name === cm.base);
-    return baseDesc ? [{ ...baseDesc, name: cm.name }] : [];
+    return baseDesc ? [{ ...baseDesc, name: cm.name, ...(cm.surfaces ? { surfaces: cm.surfaces } : {}) }] : [];
   });
   const descriptors = [...BUILTIN_MODES, ...custom];
   const cfgs = modeConfigs(theme.namespace, theme.roleToPalette.neutral, neutral, theme.surfaces, descriptors, theme.palettes);
+  // A mode with its own grays (an added brand's, #4472) lays its page and tiers on them, so its config reads that ramp.
+  for (const d of descriptors) {
+    const own = withModePalettes(theme, d.name).roleToPalette.neutral;
+    if (own !== theme.roleToPalette.neutral)
+      cfgs[d.name] = must(modeConfigs(theme.namespace, own, must(ramps.get(own), `palette '${own}'`), theme.surfaces, [d], theme.palettes)[d.name], `mode config '${d.name}'`);
+  }
   // Only the modes the brand opted into (light always; dark/HC opt-in — docs/11 Pillar 1; customs
   // appended last). Canonical order preserved (Object.keys order: built-ins first, then customs),
   // so `rp.modes` is stable regardless of input order.

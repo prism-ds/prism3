@@ -38,7 +38,7 @@
  * stays open on its row and a choice in it keeps its focus. It never names a legacy repaint tier and never
  * imports `main.ts` (`test-shell-imports.ts`).
  */
-import { brandState, currentMode, rebuild, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { brandState, currentMode, inMode, rebuild, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { contrast, hexToRgb } from '@prism3/engine';
 import { isDerived } from '../state/verdict';
 import {
@@ -55,7 +55,7 @@ import type { BlockKey } from '../state/component-groups';
 import { leverHook } from '../levers/controls';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, subLine, switchButton, tokenLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
+import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, switchButton, tokenLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
 import { noteSectionEdit, scrollToStart } from '../preview/follow-edit';
 import { fmtRatio, stepPicker, worstRatio, type StepPickerOpts } from '../ui/step-picker';
 
@@ -126,7 +126,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const { source: m, family, editable } = surfaceSourceOf(currentMode);
     const roles = rolesIn(m);
     const cur = brandState.surfaces?.[m];
-    const nPal = theme.roleToPalette.neutral;
+    const nPal = inMode('neutral', m);
     const named = (s: { palette: string; step: string }): string => (s.step === 'white' ? 'White' : s.step === 'black' ? 'Black' : `${s.palette} ${s.step}`);
     const rampOf = (p: string): StepPickerOpts['palettes'][number] => ({ palette: p, steps: (theme.palettes.find((x) => x.palette === p)?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })) });
     /** One background row (QA-B1): the swatch, the name with its token under it (a `label` for the button, so the
@@ -214,7 +214,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     };
     const grp = hook(h('div', 'p3-modegroup'), 'surfaces-group');
     grp.dataset.mode = m;
-    if (!isDerived(currentMode) && !editable) grp.append(subLine('Custom modes keep the surfaces they were given when they were made.'));
 
     // ── Default (BG1 A, approved copy: the section title already says "background fills") ──
     const def = hook(h('div', 'p3-fillrows'), 'surface-default-rows');

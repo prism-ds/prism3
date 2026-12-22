@@ -13,8 +13,8 @@
 #
 # WHAT CAN CHANGE THE SITE. Vercel runs `build:site --workspace @prism3/studio` (`build-site.mjs`). It bundles
 # `apps/studio/src/entry.ts` (which imports `main.ts`) and the component specs chunk, runs its own build code and plugins
-# (`apps/plugin/strip-maintainer-prose.mjs` among them), and copies `apps/studio/index.html`, all of `docs/public/` and
-# each hosted registry item (`registry-hosted.mjs`). It is configured by files it never imports: `vercel.json`, the root
+# (`apps/plugin/strip-maintainer-prose.mjs` among them), and copies `apps/studio/index.html`, all of `docs/public/`,
+# each hosted registry item (`registry-hosted.mjs`) and all of `skills/` (`skills-hosted.mjs`). It is configured by files it never imports: `vercel.json`, the root
 # `package.json` and `package-lock.json`, Studio's and the engine's `package.json`, and each `tsconfig.json` esbuild
 # applies. Measured against esbuild's own metafile, the bundle's only out-of-`apps/studio/` inputs are
 # `packages/engine/**`, `packages/engine/schema/**` and four plugin files. `apps/plugin/src/causes.ts`: the Activity
@@ -115,13 +115,14 @@ EXCLUDED_PATHS=(
 # --- end excluded paths
 
 # `docs/public` is copied whole to the site's `/docs` by `build-site.mjs` (#2637), so a docs change is a site change.
+# So is a skill change: `skills/` is copied whole to `/.well-known/skills/` (#5168).
 # `apps/plugin/src/causes.ts`, `agent-run-notice.ts`, `agent-stop.ts` and `run-guard.ts` are the plugin files the web
 # bundle reads (#3326 PR 1, #4992 S5; see the header).
 # `apps/plugin/strip-maintainer-prose.mjs` is a build plugin, not a bundle input: `build-site.mjs` runs it over the
 # component specs chunk it deploys (#3429, `component-specs-build.mjs`), so a change to it alone changes the site.
 # `apps/plugin/package.json` is the manifest esbuild reads for those plugin files (`type`, `sideEffects`), found by the
 # check's nearest-config lookup (#4925 review).
-PATHS=(apps/studio packages/engine/schema vercel.json package.json package-lock.json packages/engine docs/public apps/plugin/src/causes.ts apps/plugin/src/agent-run-notice.ts apps/plugin/src/agent-stop.ts apps/plugin/src/run-guard.ts apps/plugin/strip-maintainer-prose.mjs apps/plugin/package.json)
+PATHS=(apps/studio packages/engine/schema vercel.json package.json package-lock.json packages/engine docs/public skills apps/plugin/src/causes.ts apps/plugin/src/agent-run-notice.ts apps/plugin/src/agent-stop.ts apps/plugin/src/run-guard.ts apps/plugin/strip-maintainer-prose.mjs apps/plugin/package.json)
 for f in "${EXCLUDED[@]}"; do PATHS+=(":(exclude)packages/engine/$f"); done
 for p in "${EXCLUDED_PATHS[@]}"; do PATHS+=(":(exclude,glob)$p"); done
 

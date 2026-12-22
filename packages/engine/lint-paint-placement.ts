@@ -119,7 +119,10 @@ const placements = (def: ComponentDef): { byPart: Map<string, Set<Prop>>; coords
 
   const walk = (n: FigmaNodePlan): void => {
     const got = byPart.get(n.name) ?? new Set<Prop>();
-    for (const prop of ['fills', 'strokes'] as const) if (n.paints?.[prop]) got.add(prop);
+    // The transparent border (#5637), typed here, is the projector's: it holds the width of an edge the part draws at another
+    // coordinate, so it is no slot a part declares. `lint-paint` counts it, and `test-roundtrip.ts` holds which members bind it.
+    if (n.paints?.fills) got.add('fills');
+    if (n.paints?.strokes && n.paints.strokes !== 'color/border/transparent') got.add('strokes');
     if (n.gradientFill) got.add('gradientFill');
     if (n.literalPaints?.fills?.length || n.literalPaints?.strokes) got.add('literal');
     // Literal and bound paint on one channel of one node is two paints fighting for one array (#2343 PR 5).
@@ -310,6 +313,8 @@ const EXPECT_ANATOMY = [
   'popover', 'menu-item', 'menu-group', 'menu', 'tooltip',
   // #3055: Steps and its step.
   'step-item', 'steps',
+  // #2456: the shared title, a box that paints nothing around one text.
+  'title',
 ];
 const EXPECT_PAINTERS = [
   'focus-ring', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive',

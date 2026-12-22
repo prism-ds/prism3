@@ -12,7 +12,8 @@
  *   capture  BEFORE the set is touched, every instance of one of its members in the file is read: the nested instance
  *            (the entry's `nest`, by layer name) and each of its component properties that differs from the same nested
  *            instance in the instance's own member. A differing entry's `from` is a value to carry into `to`; any other
- *            differing property has no successor on the new set and is `lost`, named. An instance with neither is left
+ *            differing property has no successor on the new set and is `lost`, named, except a trailing icon showing the
+ *            down arrow, which carries as `expansion=collapsed` (`ARROW`, #5115). An instance with none of these is left
  *            out: it shows the new set's default after the update, as it showed the old default before.
  *   fill     AFTER the set is updated, each captured instance gets its values written with `setProperties`, then read back.
  *
@@ -38,19 +39,41 @@ export type NestNode = {
 };
 
 /** One placed instance: the values it carries (by the set's property name), and what it set that has nowhere to go.
- *  `arrow`: the nested Link showed its trailing icon, the item's menu arrow (`ARROW`), kept apart from `lost` because
- *  it has its own approved line. */
-export type NestTextCapture = { id: string; name: string; page: string; member: string; values: Record<string, string>; lost: string[]; arrow?: true; owned?: true };
+ *  `arrow`: the nested Link's trailing icon was changed and is not a down arrow on show, so it can't carry. Kept apart
+ *  from `lost` because it has its own approved line. A down arrow on show is a value: `expansion` (`ARROW`). */
+export type NestTextCapture = { id: string; name: string; page: string; member: string; values: Record<string, string>; lost: string[]; arrow?: true; owned?: true;
+  /** #5718: the label already written, kept only to name the item (`reportOnly`). Never a value to write. */ named?: string };
 export type NestTextCarry = { nests: string[]; instances: NestTextCapture[] };
 
 const bare = (k: string): string => k.split('#')[0];
-/** THE MENU ARROW (#5094, owner decision C, 2026-12-07): on PageNav.Item, an item with children showed a chevron as its
- *  nested Link's trailing icon, swapped to a chevron glyph. A horizontal Nav item has no chevron (`expansion` is a
- *  vertical item's only, #5004 owner call 3), so the item keeps its label, stays horizontal with `expansion=none`, and
- *  the update says so in the owner's words (`ARROW_LINE`). The nested layer, and its two properties, by name. */
-const ARROW = { nest: 'link', props: ['trailing icon', '↳ swap trailing icon'] } as const;
-const isArrow = (nest: string, name: string): boolean => nest === ARROW.nest && (ARROW.props as readonly string[]).includes(name);
-/** A capture with something the new set can't hold: a named `lost` value, or the menu arrow. */
+/** THE MENU ARROW (#5115, owner decision Q5 A, 2026-12-22): on PageNav.Item, an item with children showed a down arrow as
+ *  its nested Link's trailing icon. A horizontal Nav item shows one at `expansion=collapsed`, so an item showing `icon`
+ *  carries `value` into `to`. Any other trailing icon has no place there, and the update says so (`ARROW_LINE`). The
+ *  nested layer, its switch and its swap, by name. */
+const ARROW = { nest: 'link', show: 'trailing icon', swap: '↳ swap trailing icon', icon: 'icon/chevron-down', to: 'expansion', value: 'collapsed' } as const;
+const isArrow = (nest: string, name: string): boolean => nest === ARROW.nest && (name === ARROW.show || name === ARROW.swap);
+/** Whether a placed nested Link shows the down arrow: its trailing icon is on, and the icon instance in it is one of
+ *  `ARROW.icon`. Read off the instance's main component, not the swap's value, which is only a node id. The trailing icon
+ *  is the one icon a Link holds. An icon that can't be read is not taken for an arrow, so it is named as not kept. */
+const showsArrow = async (nest: string, link: NestNode): Promise<boolean> => {
+  if (nest !== ARROW.nest || Object.entries(link.componentProperties ?? {}).find(([k]) => bare(k) === ARROW.show)?.[1]?.value !== true) return false;
+  const under = async (n: NestNode): Promise<boolean> => {
+    for (const k of n.children ?? []) {
+      if (k.type === 'INSTANCE' ? (await k.getMainComponentAsync?.())?.name === ARROW.icon : await under(k)) return true;
+    }
+    return false;
+  };
+  try { return await under(link); } catch { return false; }
+};
+/** The label an item carries, if any: the one value that is not the arrow's. */
+const labelOf = (c: NestTextCapture): string | undefined => Object.entries(c.values).find(([to]) => to !== ARROW.to)?.[1];
+/** An item whose label is written, cut to what is still to report (#5718): no value left to write, and the label kept as
+ *  the name its line gives it. */
+export const reportOnly = (c: NestTextCapture): NestTextCapture => {
+  const label = labelOf(c) ?? c.named;
+  return { ...c, values: {}, ...(label !== undefined ? { named: label } : {}) };
+};
+/** A capture with something the new set can't hold: a named `lost` value, or its trailing icon. */
 export const nestLossy = (c: NestTextCapture): boolean => c.lost.length > 0 || c.arrow === true;
 const pageOf = (n: NestNode): string => {
   let p = n.parent;
@@ -109,13 +132,15 @@ export const captureNestText = async (set: NestNode, entries: readonly NestTextE
       if (!placed) continue;
       const main = member ? nestOf(member, nest) : undefined;
       const was = main?.componentProperties ?? {};
+      const arrow = await showsArrow(nest, placed);
+      if (arrow) cap.values[ARROW.to] = ARROW.value;
       for (const [key, p] of Object.entries(placed.componentProperties ?? {})) {
         const name = bare(key);
         const def = Object.entries(was).find(([k]) => bare(k) === name)?.[1];
         if (def && def.value === p.value) continue;
         const e = entries.find((x) => x.nest === nest && x.from === name);
         if (e && p.type === 'TEXT' && typeof p.value === 'string') cap.values[e.to] = p.value;
-        else if (isArrow(nest, name)) cap.arrow = true;
+        else if (isArrow(nest, name)) { if (!arrow) cap.arrow = true; }
         else cap.lost.push(lostLine(name, shown(p)));
       }
     }
@@ -140,8 +165,8 @@ export const keptNestLive = async (set: NestNode, kept: readonly NestTextCapture
 // The words are Nav item's: `nav-item` is the only def with a `nest-text` entry. A new entry for another set needs its
 // own wording from the owner before it ships.
 
-/** The menu arrow's line, the owner's wording (#5094, owner-approved 2026-12-07). */
-export const ARROW_LINE = "Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.";
+/** The line for a trailing icon that is not a down arrow, the owner's wording (#5115 Q5 A, owner-approved 2026-12-22). */
+export const ARROW_LINE = "Couldn't keep this item's trailing icon: a Nav item can only show a menu arrow there.";
 /** Any other value on the nested Link that a Nav item can't hold, such as a `state` override: one sentence per value,
  *  owner-approved 2026-12-07 (#5099). Each value gets the whole approved sentence, rather than one sentence listing
  *  several, so every line reads exactly as approved and no plural form is invented for the owner. */
@@ -152,39 +177,46 @@ const lostLine = (prop: string, value: string): string => `Couldn't keep this it
  *  name instead, in the same quotes, as the layers panel shows it; an item with neither reads "An item". With no page
  *  (an item the host can't place on one), the line drops " on ‹page›" rather than naming an empty one. */
 const who = (c: NestTextCapture): string => {
-  const label = Object.values(c.values)[0] ?? (c.name || undefined);
+  const label = labelOf(c) ?? c.named ?? (c.name || undefined);
   return `${label !== undefined ? JSON.stringify(label) : 'An item'}${c.page ? ` on ${c.page}` : ''}`;
 };
 
-/** One item's line, owner-approved 2026-12-07 (#5099): it keeps its label, or has nothing to carry, then the arrow's
- *  and each lost value's sentence. An item inside another component is that component's update's to write. */
+/** One item's line, owner-approved 2026-12-07 (#5099): it keeps its label, or has nothing to carry, then the trailing
+ *  icon's and each lost value's sentence. An item inside another component is that component's update's to write. No
+ *  words are approved yet for a kept arrow, so an item that carries only one claims neither, and `nestTextLines` leaves
+ *  out its line when nothing was lost (#5115). */
 export const nestTextLine = (c: NestTextCapture): string => {
   const where = who(c);
   if (c.owned) return `${where}: part of another component, so that component's update handles it.`;
-  const head = Object.keys(c.values).length ? 'keeps its label.' : 'nothing to carry.';
-  return [`${where}: ${head}`, ...(c.arrow ? [ARROW_LINE] : []), ...c.lost].join(' ');
+  const head = labelOf(c) !== undefined ? ['keeps its label.'] : Object.keys(c.values).length ? [] : ['nothing to carry.'];
+  return [`${where}:`, ...head, ...(c.arrow ? [ARROW_LINE] : []), ...c.lost].join(' ');
 };
 
-/** The apply's line for what one item could not keep, after the update: the same prefix, then the menu arrow and each
+/** The apply's line for what one item could not keep, after the update: the same prefix, then the trailing icon and each
  *  other value, in the owner's words (2026-12-07). */
 export const nestLostLine = (c: NestTextCapture): string => [`${who(c)}:`, ...(c.arrow ? [ARROW_LINE] : []), ...c.lost].join(' ');
 
-/** The set's summary line, owner-approved 2026-12-07 (#5099), then one line per item, every one listed. */
+/** The set's summary line, owner-approved 2026-12-07 (#5099), then one line per item, every one with a
+ *  label or a loss listed. */
 export const nestTextLines = (m: NestTextCarry): string[] => {
   const n = m.instances.length;
   const lossy = m.instances.filter(nestLossy).length;
   const count = `${n} item${n === 1 ? '' : 's'} in this file`;
-  return [`Nav item: page names move from the old link onto each item's own label. ${count}${lossy ? `, ${lossy} with something that couldn't be kept` : ''}.`, ...m.instances.map(nestTextLine)];
+  return [`Nav item: page names move from the old link onto each item's own label. ${count}${lossy ? `, ${lossy} with something that couldn't be kept` : ''}.`, ...m.instances.filter((c) => c.owned || nestLossy(c) || labelOf(c) !== undefined).map(nestTextLine)];
 };
 
 // ---- the fill -------------------------------------------------------------------------------------------------
 
 /** `lost` repeats each instance's line that names what could not carry, so the apply lists it after the update too.
- *  `pending`: the instances the fill could not write yet (the set's property not there), kept on the set for the next run. */
+ *  `pending`: the instances the fill could not write yet (the set's property not there, or the arrow on a set that stopped),
+ *  kept on the set for the next run. */
 export type NestTextOutcome = { instances: number; /** values written and read back */ carried: number; lost: string[]; misses: string[]; pending: string[] };
 
-/** Write each captured instance's values, after the set was updated, and read each back; a difference is a miss naming it. */
-export const fillNestText = async (setName: string, live: Map<string, NestNode>, captured: NestTextCarry, breathe?: () => Promise<void>): Promise<NestTextOutcome> => {
+/** Write each captured instance's values, after the set was updated, and read each back; a difference is a miss naming it.
+ *  Each value is its own write, so a refused arrow never costs the label. `stopped`: the set's update stopped part-way, so
+ *  its `expansion=collapsed` members may not be there yet, and an arrow that didn't land stays pending for the run that
+ *  finishes the set. */
+export const fillNestText = async (setName: string, live: Map<string, NestNode>, captured: NestTextCarry, breathe?: () => Promise<void>, stopped = false): Promise<NestTextOutcome> => {
   const out: NestTextOutcome = { instances: 0, carried: 0, lost: [], misses: [], pending: [] };
   let k = 0;
   for (const c of captured.instances) {
@@ -203,14 +235,21 @@ export const fillNestText = async (setName: string, live: Map<string, NestNode>,
       else { out.misses.push(`${where}: has no "${to}" property after the update`); if (!out.pending.includes(c.id)) out.pending.push(c.id); }
     }
     if (!Object.keys(want).length) continue;
-    try { inst.setProperties?.(want); } catch (err) { out.misses.push(`${where}: values -> REFUSED (${failureDetail(err)})`); continue; }
-    // READ BACK every value written.
+    const missed = (key: string, why: string): void => {
+      out.misses.push(`${where}: ${bare(key)} ${why}`);
+      if (stopped && bare(key) === ARROW.to && !out.pending.includes(c.id)) out.pending.push(c.id);
+    };
+    const written: string[] = [];
     for (const [key, v] of Object.entries(want)) {
+      try { inst.setProperties?.({ [key]: v }); written.push(key); } catch (err) { missed(key, `-> REFUSED (${failureDetail(err)})`); }
+    }
+    // READ BACK every value written, once all are.
+    for (const key of written) {
       const got = inst.componentProperties?.[key]?.value;
-      if (got !== v) out.misses.push(`${where}: ${bare(key)} reads ${JSON.stringify(got)}, expected ${JSON.stringify(v)}`);
+      if (got !== want[key]) missed(key, `reads ${JSON.stringify(got)}, expected ${JSON.stringify(want[key])}`);
       else out.carried++;
     }
-    out.instances++;
+    if (written.length) out.instances++;
   }
   return out;
 };

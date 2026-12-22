@@ -34,7 +34,7 @@ Shown on the default member: type `select`, selection `unselected`, size `medium
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `type` | `select`, `dismissible` | once, when authored | Which interaction the tag carries. select = toggles on and off, and shows its selected state. dismissible = carries a remove control and has no selected state. This is the component's own prop, not the HTML type attribute, and it is never passed to the element. |
-| `selection` | `unselected`, `selected` | at runtime | — |
+| `selection` | `unselected`, `selected` | at runtime | Set by `selected`. Whether a select tag is on. A selected tag takes a tint and a 2px outline, and shows a check mark unless showCheck is off, so the state never rests on color alone. Ignored on a dismissible tag. |
 | `size` | `medium`, `small`, `large` | once, when authored | Tag height, padding and label type. Under Tag style Pill the height is Button's: medium clears 44px on comfortable and spacious density, and is 36px at compact. Under Underline the tag hugs its content: 20px, 26px and 32px tall. Under Pill a tag is never narrower than 1.5 times its height, rounded to the nearest 8px (64px for a medium tag on comfortable density); under Underline it has no minimum width. |
 
 ### States
@@ -95,6 +95,14 @@ Use a tag for something a user acts on in place. Use a select tag for a lightwei
 Keep the label to one word where possible. Use the words the data or the user supplies, such as a category, a name or a filter value, not system status words like "Failed" or "Processing"; those belong on a badge. A long label wraps onto a second line rather than being cut off.
 
 - **Labels:** One word where possible; two or three short words only for a specific entity, such as a name, an email address or a category. Sentence case, or the casing the user typed, the same across the set. The remove control is "Remove" followed by the label.
+
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | 1 words, at most 3 | `wrap`: wraps onto more lines |
 
 ## Related components
 

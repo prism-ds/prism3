@@ -11,6 +11,8 @@
  *      is the exception the other way: it changes nothing, so it has NO home, and a row that places one fails
  *      (S7: the engine retired `radiusHairline`, and Shape dropped its switch). Which levers are retired is
  *      read from the manifest, never listed here, so the next retirement needs no edit to this file.
+ *      A lever the owner has not yet given a Studio control is listed in `NOT_SURFACED` below, with its reason:
+ *      it has no home either, and a row that places it fails, so the entry goes when the control lands.
  *   2. HOME VIEWS (V1, V12, IA-1). Every tab without sub-pages and every sub-page declares exactly one
  *      home view, from `VIEWS`; a tab with sub-pages declares none and has no sections of its own; no
  *      section declares one; and every view is some page's home (#5095 S2: Inspect, whose views were never a home, is gone).
@@ -102,7 +104,12 @@ ok(allKeys.length >= 40, `the manifest lists ${allKeys.length} levers (floor 40,
  *  page that drew one would draw a control with no effect. */
 const retired = manifest.levers.filter((l) => !!l.deprecated).map((l) => l.key);
 ok(retired.includes('radiusHairline'), `the manifest marks radiusHairline retired (#2053), so the retired-lever arm reads something (${retired.join(', ') || 'none'})`);
-const manifestKeys = allKeys.filter((k) => !retired.includes(k));
+/** Live levers with no Studio control yet, each with why. A literal, so a new lever with no home still fails. */
+const NOT_SURFACED: Record<string, string> = {
+  componentSizes: 'the Sizes control is parked (#5556, owner Q7 C): the engine and plugin changes ship first',
+};
+const unsurfaced = Object.keys(NOT_SURFACED);
+const manifestKeys = allKeys.filter((k) => !retired.includes(k) && !unsurfaced.includes(k));
 const seen = new Map<string, string[]>();
 const tierWrong: string[] = [];
 for (const p of PAGES) {
@@ -122,6 +129,10 @@ const dup = [...seen].filter(([, where]) => where.length > 1);
 const unknown = [...seen.keys()].filter((k) => !allKeys.includes(k));
 const placedRetired = [...seen].filter(([k]) => retired.includes(k));
 ok(placedRetired.length === 0, `a retired lever has no home${placedRetired.length ? ` — retired levers placed: ${placedRetired.map(([k, w]) => `${k} → ${w.join(' + ')}`).join('; ')}` : ` (${retired.join(', ')} unplaced)`}`);
+const gone = unsurfaced.filter((k) => !allKeys.includes(k) || retired.includes(k));
+ok(gone.length === 0, `every not-yet-surfaced entry is a live manifest lever${gone.length ? ` — not one: ${gone.join(', ')}` : ` (${unsurfaced.join(', ')})`}`);
+const placedUnsurfaced = [...seen].filter(([k]) => unsurfaced.includes(k));
+ok(placedUnsurfaced.length === 0, `a not-yet-surfaced lever has no home${placedUnsurfaced.length ? ` — placed, so remove it from NOT_SURFACED: ${placedUnsurfaced.map(([k, w]) => `${k} → ${w.join(' + ')}`).join('; ')}` : ''}`);
 ok(missing.length === 0, `every manifest lever has a home${missing.length ? ` — manifest keys with no home: ${missing.join(', ')}` : ` (${manifestKeys.length} placed)`}`);
 ok(dup.length === 0, `no manifest lever has two homes${dup.length ? ` — manifest keys with more than one home: ${dup.map(([k, w]) => `${k} → ${w.join(' + ')}`).join('; ')}` : ''}`);
 ok(unknown.length === 0, `no row names a key the manifest lacks${unknown.length ? ` — homes naming keys the manifest does not have: ${unknown.join(', ')}` : ''}`);

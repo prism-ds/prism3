@@ -65,9 +65,9 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
   codeOnly: [
     {
       class: 'responsive-layout',
-      disposition: 'lowered',
+      disposition: 'carried',
       description:
-        'the HEIGHT — in code the input box\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed.',
+        'the HEIGHT — in code the input box\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma binds the same height as the frame\'s minimum.',
     },
     {
       class: 'responsive-layout',
@@ -97,7 +97,7 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
       class: 'platform-owned',
       disposition: 'lowered',
       description:
-        'the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser\'s native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder\'s muted one.',
+        'the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser\'s native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder\'s muted one.',
     },
     {
       class: 'implementation',

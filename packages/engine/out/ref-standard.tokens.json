@@ -4056,8 +4056,7 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily",
-                  "scope": "FONT_FAMILY"
+                  "field": "fontFamily"
                 }
               }
             }
@@ -4081,8 +4080,7 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily",
-                  "scope": "FONT_FAMILY"
+                  "field": "fontFamily"
                 }
               }
             }
@@ -5446,12 +5444,12 @@
         },
         "raised": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.025}",
-          "$description": "Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (`foreground.primary`) unless the brand sets it to the page or to white; in dark modes it is always the card surface",
+          "$value": "{rsds.core.palette.white}",
+          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.neutral.025",
+              "aliasOf": "rsds.core.palette.white",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -6379,9 +6377,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.black}",
-                  "aliasOf": "rsds.core.palette.black",
-                  "contrast": 4.61,
+                  "$value": "{rsds.core.palette.white}",
+                  "aliasOf": "rsds.core.palette.white",
+                  "contrast": 4.55,
                   "against": "foreground.success",
                   "min": 4.5
                 },
@@ -7219,6 +7217,48 @@
               }
             }
           }
+        },
+        "transparent": {
+          "$type": "color",
+          "$value": "{rsds.core.palette.transparent}",
+          "$description": "Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "rsds.core.palette.transparent",
+              "contrast": 1,
+              "against": "self",
+              "modes": {
+                "dark": {
+                  "$value": "{rsds.core.palette.transparent}",
+                  "aliasOf": "rsds.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-light": {
+                  "$value": "{rsds.core.palette.transparent}",
+                  "aliasOf": "rsds.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-dark": {
+                  "$value": "{rsds.core.palette.transparent}",
+                  "aliasOf": "rsds.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
         }
       },
       "icon": {
@@ -7663,9 +7703,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.black}",
-                  "aliasOf": "rsds.core.palette.black",
-                  "contrast": 4.61,
+                  "$value": "{rsds.core.palette.white}",
+                  "aliasOf": "rsds.core.palette.white",
+                  "contrast": 4.55,
                   "against": "foreground.success",
                   "min": 4.5
                 },
@@ -12128,6 +12168,54 @@
                   "against": "neutral.900",
                   "min": 7,
                   "description": "Form field placeholder ink — a readable hint, 7:1 on `background.secondary` behind the transparent fill (not a sub-AA placeholder)"
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
+        },
+        "caret": {
+          "$type": "color",
+          "$value": "{rsds.core.palette.neutral.950}",
+          "$description": "Form field caret — the text insertion point, the same color as `text.primary`, 7:1 on `background.secondary` behind the transparent fill",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "rsds.core.palette.neutral.950",
+              "contrast": 16,
+              "against": "background.secondary",
+              "min": 7,
+              "modes": {
+                "dark": {
+                  "$value": "{rsds.core.palette.neutral.025}",
+                  "aliasOf": "rsds.core.palette.neutral.025",
+                  "contrast": 16.72,
+                  "against": "background.secondary",
+                  "min": 7
+                },
+                "hc-light": {
+                  "$value": "{rsds.core.palette.black}",
+                  "aliasOf": "rsds.core.palette.black",
+                  "contrast": 21,
+                  "against": "background.secondary",
+                  "min": 15,
+                  "description": "Form field caret — the text insertion point, the same color as `text.primary`, 15:1 on `background.secondary` behind the transparent fill"
+                },
+                "hc-dark": {
+                  "$value": "{rsds.core.palette.white}",
+                  "aliasOf": "rsds.core.palette.white",
+                  "contrast": 21,
+                  "against": "background.secondary",
+                  "min": 15,
+                  "description": "Form field caret — the text insertion point, the same color as `text.primary`, 15:1 on `background.secondary` behind the transparent fill"
                 }
               },
               "figma": {
@@ -18011,6 +18099,54 @@
                 }
               }
             }
+          },
+          "caret": {
+            "$type": "color",
+            "$value": "{rsds.core.palette.neutral.025}",
+            "$description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 7:1 on `inverse.background.secondary` behind the transparent fill",
+            "$extensions": {
+              "prism3": {
+                "role": "semantic",
+                "aliasOf": "rsds.core.palette.neutral.025",
+                "contrast": 16.72,
+                "against": "inverse.background.secondary",
+                "min": 7,
+                "modes": {
+                  "dark": {
+                    "$value": "{rsds.core.palette.neutral.950}",
+                    "aliasOf": "rsds.core.palette.neutral.950",
+                    "contrast": 16,
+                    "against": "inverse.background.secondary",
+                    "min": 7
+                  },
+                  "hc-light": {
+                    "$value": "{rsds.core.palette.white}",
+                    "aliasOf": "rsds.core.palette.white",
+                    "contrast": 21,
+                    "against": "inverse.background.secondary",
+                    "min": 15,
+                    "description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 15:1 on `inverse.background.secondary` behind the transparent fill"
+                  },
+                  "hc-dark": {
+                    "$value": "{rsds.core.palette.black}",
+                    "aliasOf": "rsds.core.palette.black",
+                    "contrast": 21,
+                    "against": "inverse.background.secondary",
+                    "min": 15,
+                    "description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 15:1 on `inverse.background.secondary` behind the transparent fill"
+                  }
+                },
+                "figma": {
+                  "collection": "color",
+                  "modes": [
+                    "light",
+                    "dark",
+                    "hc-light",
+                    "hc-dark"
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -23674,7 +23810,7 @@
         "width": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.2}",
-          "$description": "focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)",
+          "$description": "focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)",
           "$extensions": {
             "prism3": {
               "role": "semantic",

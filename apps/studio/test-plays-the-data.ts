@@ -52,6 +52,14 @@
  * from the default's, by the two emissions; and the bars of both sides share one time axis. With Reduced motion on too
  * (the fixture's first mode), each side plays its own emission's reduced timings and kinds.
  *
+ * SHAPES YOU CAN SEE (#5816): each surface the stage draws (the Dialog panel, Toast, Tooltip, Popover, the step specimen's
+ * cards) differs from what is behind it, or has a border that does, in every mode Studio offers of all five example brands
+ * (the reference brand's brief declares Light alone): a white shape on a white page passes every timing above and shows nothing. Both sides are what Chromium computed, composited
+ * here with this file's own contrast math; no role, token or paint helper is read, so moving a color cannot move the
+ * expectation. A shadow never counts: it is drawn black, and says nothing on a dark page. Toast filled with the panel's white
+ * again fails `#5816 prism3 light: 'toast/enter' toast can be seen …`. The one case that can't pass, the Dialog in high contrast
+ * dark, is listed in `UNSEEN` with its issue, and fails there once it can be seen.
+ *
  * ── independence (docs/34) ────────────────────────────────────────────────────────────────────────
  *
  * SUBJECT: the built `dist/main.js`, driven in Chromium the way a person reaches it (the start screen, then Motion), read
@@ -88,7 +96,8 @@
  * reaching it → the fixture's `toast/enter` transform arm.
  *
  * ── what this does NOT cover ───────────────────────────────────────────────────────────────────────
- *   · what a reduced or off element LOOKS like at its end (where it rests): the transitions are held, the looks are drawn;
+ *   · what a reduced or off element LOOKS like at its end (where it rests): the transitions are held, the looks are drawn
+ *     (that a surface can be seen at rest is held, above);
  *   · the plugin: it runs Studio's UI whole (`apps/plugin/src/ui/entry.ts`), and `test:export-parity` holds the two
  *     bundles to one source; this gate drives the web bundle;
  *   · what an element moves (its distance, its start scale): the track's own properties, drawn, not timed;
@@ -392,14 +401,17 @@ const press = async (page: Page): Promise<string> => {
 /** #4816: from now on, log every CSS transition that starts playing on the page (`transitionstart`: its active phase
  *  began, so one cancelled before it began is not logged). A read of what runs right after a press was a race on a
  *  loaded machine: a short transition could start and finish before the read, and both sides read 0. Read with
- *  `playedOn` instead. Each call starts a fresh log. */
-const logTransitions = (page: Page) => page.evaluate(() => {
-  const w = window as unknown as { __p3Tx: { t: EventTarget | null; prop: string }[]; __p3TxOn?: boolean };
+ *  `playedOn` instead. Each call starts a fresh log. With `redrawn`, only elements drawn after this call count (#5372):
+ *  a Motion edit redraws the stage, so a transition still to start on the elements drawn before it is the last press's,
+ *  and counting it passed an edit that played nothing. */
+const logTransitions = (page: Page, redrawn = false) => page.evaluate((re) => {
+  const w = window as unknown as { __p3Tx: { t: EventTarget | null; prop: string }[]; __p3TxOld: Set<EventTarget | null>; __p3TxOn?: boolean };
   w.__p3Tx = [];
+  w.__p3TxOld = new Set(re ? document.querySelectorAll('[data-motion-pattern]') : []);
   if (w.__p3TxOn) return;
   w.__p3TxOn = true;
-  document.addEventListener('transitionstart', (e) => { w.__p3Tx.push({ t: e.target, prop: e.propertyName }); }, true);
-});
+  document.addEventListener('transitionstart', (e) => { if (!w.__p3TxOld.has(e.target)) w.__p3Tx.push({ t: e.target, prop: e.propertyName }); }, true);
+}, redrawn);
 /** #4816: how many CSS transitions on the stage's elements of `pattern` (on each side asked, `null` for either; with
  *  `element` and `prop`, only that element's transitions of that property) have started playing since the last
  *  `logTransitions`. Waits, bounded (5 s), for every side asked to have one, then reads. */
@@ -461,6 +473,77 @@ const checkLoops = async (page: Page, e: Emitted, at: string, mode: string, when
     }
   }
 };
+/** SHAPES YOU CAN SEE (#5816). Each surface by its component, typed here: the element, and whether the component has a
+ *  shadow (`components/{dialog,toast,tooltip,popover}.ts`). */
+const SURFACES: Record<string, { element: string; shadow: boolean }> = {
+  dialog: { element: 'panel', shadow: true }, toast: { element: 'toast', shadow: true },
+  tooltip: { element: 'tooltip', shadow: false }, popover: { element: 'popover', shadow: true },
+};
+/** The least a fill or a border differs from what is behind it. 1.1 sits over the panel's gray on a white page (1.07) and
+ *  under the faintest pair the brands mean to show, the Dialog on its scrim in dark (1.14); a hairline is thin, so more. */
+const FILL_FLOOR = 1.1, BORDER_FLOOR = 1.5;
+/** What can't be seen, with why: page, scrim and panel are all black, and a Dialog has no border (#3103). #4689 has it. */
+const UNSEEN = (component: string, mode: string): boolean => component === 'dialog' && mode.endsWith('hc-dark');
+type Rgba = [number, number, number, number];
+const rgbaOf = (v: string): Rgba => {
+  const m = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(v);
+  if (!m) throw new Error(`not an rgb() color: ${v}`);
+  return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
+};
+const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map((i) => top[i]! * top[3] + under[i]! * (1 - top[3])).concat(1) as Rgba;
+const contrastOf = (a: Rgba, b: Rgba): number => {
+  const lum = (c: Rgba): number => [0.2126, 0.7152, 0.0722].reduce((n, w, i) => { const x = c[i]! / 255; return n + w * (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); }, 0);
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+};
+type Shape = { fill: string; borders: { width: number; color: string }[]; shadow: string; behind: string[] };
+/** Each element `sel` finds on the scene: its computed fill, borders and shadow, and the fill of everything drawn before it
+ *  that covers it whole, bottom first (the page, a scrim; never the page's lines, which only cross it). */
+const shapesOf = (page: Page, sel: string) => page.evaluate((q) => {
+  const scene = document.querySelector<HTMLElement>('[data-p3="motion-scene"]');
+  if (!scene) return [];
+  const all = [scene, ...scene.querySelectorAll<HTMLElement>('*')];
+  return [...scene.querySelectorAll<HTMLElement>(q)].map((e) => {
+    const cs = getComputedStyle(e), r = e.getBoundingClientRect(), s = scene.getBoundingClientRect();
+    // Only the part inside the scene is drawn, so that is the part something behind has to cover.
+    const [l, t, ri, bo] = [Math.max(r.left, s.left + 1), Math.max(r.top, s.top + 1), Math.min(r.right, s.right - 1), Math.min(r.bottom, s.bottom - 1)];
+    const behind = all.slice(0, all.indexOf(e)).filter((x) => { const b = x.getBoundingClientRect(); return b.left <= l && b.top <= t && b.right >= ri && b.bottom >= bo; });
+    return { fill: cs.backgroundColor, shadow: cs.boxShadow, behind: behind.map((x) => getComputedStyle(x).backgroundColor),
+      borders: (['Top', 'Right', 'Bottom', 'Left'] as const).map((k) => ({ width: cs[`border${k}Style`] === 'none' ? 0 : parseFloat(cs[`border${k}Width`]), color: cs[`border${k}Color`] })) };
+  });
+}, sel) as Promise<Shape[]>;
+/** One shape can be seen: its fill, or all four of its borders, against what is behind it. */
+const checkShape = (at: string, x: Shape, unseen: boolean): void => {
+  const under = x.behind.map(rgbaOf).reduce((below, layer) => over(layer, below), [255, 255, 255, 1]);
+  const fill = over(rgbaOf(x.fill), under);
+  const byFill = contrastOf(fill, under);
+  const byBorder = Math.min(...x.borders.map((b) => (b.width > 0 ? contrastOf(over(rgbaOf(b.color), fill), under) : 1)));
+  const seen = byFill >= FILL_FLOOR || byBorder >= BORDER_FLOOR;
+  const said = `fill ${byFill.toFixed(2)}:1, border ${byBorder.toFixed(2)}:1 against what is behind it`;
+  if (unseen) ok(!seen, `#5816 ${at} still can't be seen, as #4689 records; drop it from UNSEEN once it can (${said})`);
+  else ok(seen, `#5816 ${at} can be seen: its fill differs from what is behind it, or its border does (${said})`);
+};
+/** Every surface the stage draws, at rest in the mode in view: each pattern of the four components, and the cards. */
+const checkShapes = async (page: Page, e: Emitted, at: string, mode: string): Promise<void> => {
+  const patterns = Object.keys(e.patterns).filter((p) => p.split('/')[0]! in SURFACES);
+  const seen = new Set<string>();
+  for (const pattern of patterns) {
+    const component = pattern.split('/')[0]!, want = SURFACES[component]!;
+    await showPattern(page, e, pattern);
+    const got = await shapesOf(page, `[data-motion-pattern="${pattern}"][data-motion-element="${want.element}"]`);
+    ok(got.length === 1, `${at}: '${pattern}' draws one ${want.element} (${got.length})`);
+    for (const x of got) {
+      seen.add(component);
+      checkShape(`${at}: '${pattern}' ${want.element}`, x, UNSEEN(component, mode));
+      ok((x.shadow !== 'none') === want.shadow, `${at}: '${pattern}' ${want.element} ${want.shadow ? 'has its component\'s shadow' : 'has no shadow, as its component'} (${x.shadow})`);
+    }
+  }
+  ok(seen.size === Object.keys(SURFACES).length, `${at}: a shape was read for each of ${Object.keys(SURFACES).join(', ')} (${[...seen].join(', ') || 'none'})`);
+  await choosePreset(page, 'step');
+  const cards = await shapesOf(page, '.mo-card');
+  ok(cards.length === 4, `${at}: the step specimen draws four cards (${cards.length})`);
+  for (const [i, x] of cards.entries()) checkShape(`${at}: step card ${i + 1}`, x, false);
+};
 /** A reduced pattern's tracks against their reduced timings and kinds (the agent file's), as the stage computes them now. */
 const checkReduced = async (page: Page, at: string, pattern: string, tracks: Track[], wants: Map<string, Want>, when: string, side = 'brand'): Promise<void> => {
   const moved = await movedOn(page, pattern, side);
@@ -493,7 +576,8 @@ const barsTell = (at: string, bars: Bar[], times: Map<string, Want>, total: numb
 const totalOf = (...times: Want[][]): number => Math.max(1, ...times.flat().map((w) => msOf(w.delay) + msOf(w.duration)));
 /** A Motion edit that leaves the brand as it was: the tempo moved to another value, then back. The second edit changes
  *  the data the stage drew, so the stage plays once by itself (D9 A), on the brand's own timings again. False where the
- *  mode's controls are held (a derived mode, Q59). */
+ *  mode's controls are held (a derived mode, Q59). The transition log starts just before the second edit, on the elements
+ *  that edit draws, so `playedOn` then reads that edit's own play and nothing left over (#5372). */
 const TEMPO_CHIPS: Record<string, string> = { snappy: '[data-p3="tempo-snappy"]', standard: '[data-p3="tempo-standard"]', relaxed: '[data-p3="tempo-relaxed"]' };
 const motionEdit = async (page: Page): Promise<boolean> => {
   const now = await page.evaluate((chips) => Object.keys(chips).find((t) => {
@@ -501,10 +585,12 @@ const motionEdit = async (page: Page): Promise<boolean> => {
     return c && !c.disabled && c.getAttribute('aria-checked') === 'true';
   }) ?? null, TEMPO_CHIPS);
   if (!now) return false;
-  const checked = (t: string) => page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-checked') === 'true', TEMPO_CHIPS[t]!, { timeout: 5000 });
+  // A refused edit puts its chip back (#5734), so a wait that runs out goes on: nothing plays, and the caller's arm says so.
+  const checked = (t: string) => page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-checked') === 'true', TEMPO_CHIPS[t]!, { timeout: 5000 }).catch(() => {});
   const other = Object.keys(TEMPO_CHIPS).find((t) => t !== now)!;
   await hooks.click(page.locator(TEMPO_CHIPS[other]!));
   await checked(other);
+  await logTransitions(page, true);
   await hooks.click(page.locator(TEMPO_CHIPS[now]!));
   await checked(now);
   return true;
@@ -523,6 +609,27 @@ const timelineAxis = (at: string, bars: Bar[], wants: Map<string, Want>): void =
   }
 };
 
+/** Open a brand from the start screen (its example chip, or its design.md pasted) at Theme › Motion. */
+const openMotion = async (page: Page, b: { chip?: string; paste?: string }): Promise<void> => {
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  if (b.chip) await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: b.chip }));
+  else {
+    await hooks.need(page, '[data-p3="start-paste"]');
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), b.paste!);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+  }
+  await hooks.need(page, '[data-p3="frame"]');
+  await hooks.click(page.locator('[data-p3="tab-motion"]'));
+  await hooks.need(page, '[data-p3="motion-stage-block"]');
+};
+/** The modes the preview offers. */
+const modesOf = (page: Page) => page.evaluate(() => {
+  const sel = document.querySelector<HTMLSelectElement>('[data-p3="mode-select"]');
+  const fromSel = sel ? [...sel.options].map((o) => o.value) : [];
+  const fromRadios = [...document.querySelectorAll<HTMLElement>('[data-p3="mode-option"]')].map((r) => r.dataset.mode ?? '');
+  return [...new Set([...fromSel, ...fromRadios])].filter(Boolean);
+});
+
 try {
   for (const b of BRANDS) {
     const e = b.emitted;
@@ -536,16 +643,7 @@ try {
     const errors: string[] = [];
     page.on('pageerror', (x) => errors.push(`uncaught: ${x.message}`));
     try {
-      await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
-      if (b.chip) await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: b.chip }));
-      else {
-        await hooks.need(page, '[data-p3="start-paste"]');
-        await hooks.fill(page.locator('[data-p3="start-paste"]'), b.paste!);
-        await hooks.click(page.locator('[data-p3="start-import"]'));
-      }
-      await hooks.need(page, '[data-p3="frame"]');
-      await hooks.click(page.locator('[data-p3="tab-motion"]'));
-      await hooks.need(page, '[data-p3="motion-stage-block"]');
+      await openMotion(page, b);
 
       const presets = Object.keys((at(e.tree, `${e.root}.motion.preset`) ?? {}) as object).filter((k) => !k.startsWith('$'));
       const patternNames = Object.keys(e.patterns);
@@ -564,12 +662,7 @@ try {
       const unlabeled = patternNames.filter((p) => !(p in CHIP_LABELS));
       ok(unlabeled.length === 0, `${b.label}: every pattern the agent file lists has an approved chip label${unlabeled.length ? ` (none for ${unlabeled.join(', ')})` : ''}`);
 
-      const modes = await page.evaluate(() => {
-        const sel = document.querySelector<HTMLSelectElement>('[data-p3="mode-select"]');
-        const fromSel = sel ? [...sel.options].map((o) => o.value) : [];
-        const fromRadios = [...document.querySelectorAll<HTMLElement>('[data-p3="mode-option"]')].map((r) => r.dataset.mode ?? '');
-        return [...new Set([...fromSel, ...fromRadios])].filter(Boolean);
-      });
+      const modes = await modesOf(page);
       ok(modes.length >= 2, `${b.label}: the preview offers ${modes.length} modes (${modes.join(', ')})`);
       const pressed = new Set<string>();
       let edits = 0;
@@ -609,7 +702,7 @@ try {
           pressed.add(label);
           await checkPattern(page, `${b.label} ${mode}`, pattern, tracks, wants, `after ${label}`);
           // Once per mode, on its first pattern: a Motion edit plays the stage by itself (D9 A); then Replay.
-          if (pi === 0) await logTransitions(page);
+          // In an added brand's mode too: the edit is written to all of that brand's modes, so the engine takes it (#5734).
           if (pi === 0 && await motionEdit(page)) {
             edits++;
             const [played] = await playedOn(page, pattern, [null]);
@@ -639,6 +732,8 @@ try {
             for (const [m, p] of props) await compare(page, `${b.label} ${mode}: specimen '${preset}' element '${m.element}' ${tag}`, m, p, want);
           }
         }
+
+        await checkShapes(page, e, `${b.label} ${mode}`, mode);
 
         // REDUCED MOTION (§3.3): the switch on, every pattern and specimen again, each track as its kind says.
         await setSwitch(page, 'motion-stage-reduced-view', true);
@@ -747,6 +842,27 @@ try {
       ok(errors.length === 0, `${b.label}: no page errors${errors.length ? ` (${errors.slice(0, 3).join(' | ')})` : ''}`);
     } catch (x) {
       ok(false, `${b.label}: the run reached its end (${firstLineAndWhy(x)})`);
+    } finally { await ctx.close(); }
+  }
+
+  // SHAPES YOU CAN SEE (#5816), for the two example brands the timing runs above leave out, so all five are read. The
+  // reference brand's brief declares Light alone; its pattern names are read from the committed `ref-legacy` agent file.
+  for (const [label, id, count] of [['ref-standard', 'ref-standard', 4], ['ref-legacy-redesign', 'ref-legacy', 1]] as const) {
+    console.log(`\n${label}, shapes only\n${'-'.repeat(78)}`);
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    await ctx.addInitScript('globalThis.__name = (f) => f;');
+    const page = await ctx.newPage();
+    await hooks.watch(page);
+    try {
+      await openMotion(page, { paste: readFileSync(join(EXAMPLES, `${label}.design.md`), 'utf8') });
+      const modes = await modesOf(page);
+      ok(modes.length === count, `${label}: the preview offers its ${count} mode(s) (${modes.join(', ')})`);
+      for (const mode of modes) {
+        await chooseMode(page, mode);
+        await checkShapes(page, load(id, OUT), `${label} ${mode}`, mode);
+      }
+    } catch (x) {
+      ok(false, `${label}: the shapes were read to the end (${firstLineAndWhy(x)})`);
     } finally { await ctx.close(); }
   }
 } finally {

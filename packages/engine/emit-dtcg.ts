@@ -19,18 +19,19 @@
  * every alias resolves and every mode contrast contract holds. Run:
  *   npx tsx packages/engine/emit-dtcg.ts
  */
-import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { contrast, formatRatio } from './color';
 import { Theme, brandTheme, BrandInput } from './theme';
 import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, ModeResult } from './modes';
-import { buildOverlaySet, buildWebBase, buildCssOnly, buildReducedMotionMedia } from './emit-dtcg-overlay';
+import { buildOverlaySet, buildWebBase, buildCssOnly, buildReducedMotionMedia, mobileMediaFiles } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { parseDesignMd } from './design-md';
 import { buildTree, Stats } from './tree';
 import { isEntry } from './entry-point';
+import { iconSuccessor } from './icon-set';
 export { buildTree };
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -99,6 +100,14 @@ export const emitTheme = (theme: Theme, outDir: string, opts: { build?: string }
   // #4146 (owner decisions A): the reduced-motion overlay, applied by a media query rather than a theme, so its suffix
   // is `.media.` and no theme-mode reader picks it up. Each duration and preset duration re-pointed at its reduced twin.
   writeFileSync(fileIn(`${theme.id}.reduced-motion.media.tokens.json`), JSON.stringify(buildReducedMotionMedia(projected.base), null, 2) + '\n');
+  // #4152: each fluid type style at its phone size, also applied by a media query. A mode has its own file only while its
+  // phone values differ from the base's, so one an earlier run left in this folder is cleared.
+  const mobile = mobileMediaFiles(built.tree, theme.id);
+  for (const { mode } of projected.overlays) {
+    const name = `${theme.id}.mobile.${mode}.media.tokens.json`;
+    if (!mobile.some((f) => f.name === name)) rmSync(fileIn(name), { force: true });
+  }
+  for (const f of mobile) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
   // #4155 (owner decision B): the WEB flavor of the base, which only the web build reads. Each typeface carries its
   // fallback stack as the DTCG array; the base above stays single-family for every other platform.
   writeFileSync(fileIn(`${theme.id}.web.base.tokens.json`), JSON.stringify(buildWebBase(built.tree), null, 2) + '\n');
@@ -116,6 +125,11 @@ export const emitTheme = (theme: Theme, outDir: string, opts: { build?: string }
 // silently vouch for it (CR-04's root cause: a `{"type":"boolean"}` with no boolean branch
 // fell through and "matched" anything, incl. inside oneOf → `gradients: "banana"` passed).
 const KNOWN_TYPES = new Set(['object', 'array', 'number', 'integer', 'string', 'boolean', 'null']);
+/** Every schema keyword `validate` enforces, then the ones that only describe (#4095). A keyword outside this set throws,
+ *  as an unknown `type` does: `allOf` was skipped in silence, so `surfaces.light.base: "banana"` validated clean. */
+const KNOWN_KEYWORDS = new Set(['$ref', 'oneOf', 'anyOf', 'allOf', 'not', 'enum', 'const', 'type', 'properties', 'required', 'additionalProperties',
+  'propertyNames', 'items', 'minItems', 'maxItems', 'minimum', 'exclusiveMinimum', 'maximum', 'pattern', 'minLength',
+  '$schema', '$id', '$defs', 'title', 'description', 'default', 'deprecated']);
 // #4133, #4200 A (owner decisions 2026-11-19): every message says what failed and what the field takes, in the
 // voice standard's §3 pattern, "X is …; it takes …, such as …". These feed the CLI, validate_brand, theme_brand,
 // score_consumption and export_theme at once. DRAFT wording, for the owner's voice pass.
@@ -138,7 +152,6 @@ export const PATTERN_TAKES: Readonly<Record<string, string>> = {
   '^preset\\.[a-z0-9-]+(\\.exit)?$': 'a motion preset, such as "preset.fade" or "preset.fade.exit"',
   '^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$': 'a motion distance or a space step, such as "distance.nudge" or "space.200"',
   '^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$': 'a pattern name: lowercase slugs joined by slashes, such as "dialog/enter"',
-  '^([a-z0-9]+(-[a-z0-9]+)*|FPO-default-icon)$': 'an icon name of lowercase words joined by single hyphens, or FPO-default-icon, such as "arrow-right"',
   '^\\s*[Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.,\\s+-]*$': 'SVG path data that opens with a move command, such as "M4 12h16"',
 };
 /** #5330: what one FIELD takes, keyed by its path in `theme-schema.json` (the dotted path `test.ts` walks), for a field
@@ -152,6 +165,7 @@ export const FIELD_TAKES: Readonly<Record<string, string>> = {
   'properties.motionPersonality.properties.easingRoles.additionalProperties': 'a curve name: one of the six or a brand curve, such as "standard"',
   'properties.motionPersonality.properties.curves.propertyNames': 'a name for a new curve, not one of the six, such as "brisk"',
   'properties.customModes.items.properties.brand': 'a brand name: lowercase words joined by single hyphens, such as "summer-line"',
+  'properties.icons.properties.map.additionalProperties': 'an icon name: lowercase words joined by single hyphens, such as "arrow-right"',
   'properties.icons.properties.glyphs.propertyNames': 'an icon name: lowercase words joined by single hyphens, such as "arrow-right"',
 };
 /** What a string branch with a `pattern` takes: its `title`, else its field's `FIELD_TAKES` row (by schema path `sp`),
@@ -177,12 +191,13 @@ const takes = (schema: any, defs: any, sp = ''): string => {
   if (s.type === 'array') return 'a list';
   if (s.type === 'number' || s.type === 'integer') {
     const kind = s.type === 'integer' ? 'a whole number' : 'a number';
+    if (s.exclusiveMinimum !== undefined) return `${kind} above ${s.exclusiveMinimum}${s.maximum !== undefined ? ` and at most ${s.maximum}` : ''}`;
     if (s.minimum !== undefined && s.maximum !== undefined) return `${kind} from ${s.minimum} to ${s.maximum}`;
     if (s.minimum !== undefined) return `${kind} of at least ${s.minimum}`;
     if (s.maximum !== undefined) return `${kind} of at most ${s.maximum}`;
     return kind;
   }
-  if (s.type === 'string') return s.pattern ? patternTakes(s, sp) : 'a string';
+  if (s.type === 'string') return s.pattern ? patternTakes(s, sp) : s.minLength ? 'a string that isn\'t empty' : 'a string';
   if (s.type === 'boolean') return 'true or false';
   if (s.type === 'null') return 'null';
   return 'a value this schema describes';
@@ -214,6 +229,8 @@ const nearest = (k: string, known: string[]): string | undefined => {
 };
 // `sp` is the schema path of `schema` in `theme-schema.json` (#5330), so a field can say what it alone takes.
 const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string[] => {
+  for (const k of Object.keys(schema)) if (!KNOWN_KEYWORDS.has(k))
+    throw new Error(`the brand input schema uses the keyword "${k}" at ${path || 'the brand input'}, which the validator doesn't check yet. Teach emit-dtcg.ts's validator the keyword before the schema uses it.`);
   if (schema.$ref) return validate(data, defs[schema.$ref.split('/').pop()!], defs, path, `$defs.${schema.$ref.split('/').pop()}`);
   const at = path || 'the brand input';
   if (schema.oneOf) {
@@ -239,6 +256,10 @@ const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string
       e.push(`${at} needs one of: ${wants.join(' or ')}; add one of them`);
     }
   }
+  // `allOf` (#4095): every branch must pass. `theme-schema.json` gives each `surfaces.<mode>` tier its shape through one.
+  if (schema.allOf) schema.allOf.forEach((b: any, i: number) => e.push(...validate(data, b, defs, path, `${sp}.allOf[${i}]`)));
+  // `not` (#4095): the branch must fail. The schema uses it to keep a new curve's name off the six the engine ships.
+  if (schema.not && validate(data, schema.not, defs, path, `${sp}.not`).length === 0) e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}`);
   // Value constraints — type-INDEPENDENT. `enum` was previously only checked under
   // type:string, so a numeric enum (titleFloor: [16,18]) went unenforced (CR-04).
   if (schema.enum && !schema.enum.includes(data)) {
@@ -289,12 +310,15 @@ const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string
     // false, so an unchecked `Number('soft')` → NaN would validate as a legal number (M-14).
     const bad = typeof data !== 'number' || !Number.isFinite(data)
       || (t === 'integer' && !Number.isInteger(data))
-      || (schema.minimum !== undefined && data < schema.minimum) || (schema.maximum !== undefined && data > schema.maximum);
+      || (schema.minimum !== undefined && data < schema.minimum) || (schema.maximum !== undefined && data > schema.maximum)
+      || (schema.exclusiveMinimum !== undefined && data <= schema.exclusiveMinimum);
     if (bad) e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}`);
   } else if (t === 'string') {
-    if (typeof data !== 'string') e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}`);
+    if (typeof data !== 'string' || (schema.minLength !== undefined && data.length < schema.minLength)) e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}`);
     else if (schema.pattern && !new RegExp(schema.pattern).test(data))
-      e.push(`${at} is ${shapeOf(data)}; it takes ${patternTakes(schema, sp)}`);
+      // #5131: `FPO-default-icon` is the one removed icon name outside the icon-name shape, so it is refused here, before
+      // `icon-map.ts` can name its successor. DRAFT wording.
+      e.push(`${at} is ${shapeOf(data)}; it takes ${patternTakes(schema, sp)}${sp.startsWith('properties.icons.') && iconSuccessor(data) ? `. That icon is now '${iconSuccessor(data)}'` : ''}`);
   } else if (t === 'boolean') {
     if (typeof data !== 'boolean') e.push(`${at} is ${shapeOf(data)}; it takes true or false`);
   } else if (t === 'null') {

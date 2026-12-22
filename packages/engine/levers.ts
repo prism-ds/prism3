@@ -132,10 +132,10 @@ export const leverManifest: Lever[] = [
   // #3049 (owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.4) — label, option labels and description are a DRAFT for the owner
   // (Q3049.6 on the build PR). It moves a token value, not a binding: Dialog binds `color.foreground.raised` once, and
   // this sets what that token holds in light and hc-light. Its home in the Studio is Components › Dialog (Q578).
-  { key: 'raisedSurface', group: 'color', kind: 'value', label: 'Dialog surface', control: 'enum', default: 'card',
+  { key: 'raisedSurface', group: 'color', kind: 'value', label: 'Dialog surface', control: 'enum', default: 'white',
     options: enumOpts(['card', 'Card'], ['page', 'Page'], ['white', 'White']),
-    tip: 'The background of dialogs and sheets in light mode. Dark mode always uses the card color.',
-    description: 'The surface of every dialog and sheet in light mode: the card color, the page color, or white. Dark mode always uses the card color, so the panel stays lifted.' },
+    tip: 'Background of dialogs, popovers and menus in light mode. Dark mode uses the card color.',
+    description: 'The surface of every dialog, sheet, popover and menu in light mode: white (the default), the card color or the page color. Dark mode always uses the card color, so the panel stays lifted.' },
   // #3050 (owner Q825 B) — label, option labels and description are a DRAFT for the owner (on the build PR). It moves
   // a token value, not a binding: the dialog's backdrop binds `color.scrim.default` once, and this picks which existing
   // `black-alpha` step that token aliases in each mode. Its home in the Studio is Surfaces & fills › Scrim.
@@ -221,6 +221,12 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['full', 'Full width'], ['partial', 'Partial']),
     tip: 'The bar under the current item in a horizontal navigation: full width or half width.',
     description: 'The 2px bar along the bottom of the current item in a header or page navigation. Full width spans the whole item; Partial is half the item’s width, centered.' },
+  // #5556 (owner decisions 2026-12-21, Q1 B, Q6 A: `componentSizes` and the label "Sizes", all DRAFT, owner-approved): the sizes
+  // each component keeps. Structural: a coded component offers fewer size values. Its home in the Studio is a family row per
+  // component group (PR 3, parked). The tip and description are DRAFT for the owner's voice pass.
+  { key: 'componentSizes', group: 'form', kind: 'structural', label: 'Sizes', control: 'object', itemLabel: 'component id: sizes kept',
+    tip: 'The sizes each component keeps. Medium is always kept; every size token stays.',
+    description: 'The sizes each component keeps, as a list per component. A component not listed keeps every size, and medium is always kept. The other sizes build no design-file member and leave the brand\u2019s component docs; every size token stays. A size another component nests is kept for it.' },
   // #3086 (owner Q816 A, no new token) — label, option labels and description are a DRAFT for the owner. It moves token
   // values, not a binding: Radio binds `control.size.{sm,md,lg}.dot`, and this sets what those hold. Nothing else follows
   // it: List bullets were sized to the text (#3155, Q3155.1 A) and Badge's presence dot to `space.100` (#3226, Q3226.1 A).

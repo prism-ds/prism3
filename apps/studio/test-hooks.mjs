@@ -28,8 +28,7 @@
  *     and is refused otherwise (#4514). On a timeout both say WHY the element never became actionable: the page
  *     renders no frame, or what the element is doing (`actionReading`, test-bounded.mjs, #4679). The other actions
  *     go the same way (#1888): `fill`, `selectOption`, `setInputFiles`, `hover`, `dblclick`, `check` and `tap`, each
- *     through `hooks.<action>(<locator>, …)`, and `checkClicks` refuses them otherwise. A suite still being moved over
- *     says so by name (`hookGuard(url, { unroutedActions: '#<issue>' })`), so the exemption is visible, not silent.
+ *     through `hooks.<action>(<locator>, …)`, and `checkClicks` refuses them otherwise, in every suite (#5219).
  *   · A STEP THAT THROWS FAILS BY NAME, NEVER AS A CRASH (#2229). A stalled action or wait still throws, after its
  *     bound, and a throw at a suite's top level used to end the run before `report()`, with a bare stack and no
  *     summary. `arm(label, fn)` runs one block of checks: a throw fails that arm by name and the suite goes on to the
@@ -108,14 +107,14 @@ export const ROUTED_ACTIONS = ['fill', 'selectOption', 'setInputFiles', 'hover',
 const ACTION_CALL = new RegExp(`(?<!\\bhooks)\\.(${ROUTED_ACTIONS.join('|')})\\(`);
 /** A line a reviewer marks as no Playwright action at all (an array's `.fill(0)` in page code, say). */
 const NOT_AN_ACTION = '// hooks: not a Playwright action';
-const checkClicks = (src, file, { unroutedActions } = {}) => {
+const checkClicks = (src, file) => {
   const bad = [];
   src.split('\n').forEach((line, i) => {
     const t = line.trim();
     if (t.startsWith('*') || t.startsWith('//') || t.startsWith('/*')) return;
     const code = line.replace(/(^|\s)\/\/.*$/, '');
     if (/(?<!\bhooks)\.click\(/.test(code) || /\.scrollIntoViewIfNeeded\(/.test(code)) bad.push(`${file}:${i + 1}: ${t}`);
-    else if (!unroutedActions && ACTION_CALL.test(code) && !line.includes(NOT_AN_ACTION)) bad.push(`${file}:${i + 1}: ${t}`);
+    else if (ACTION_CALL.test(code) && !line.includes(NOT_AN_ACTION)) bad.push(`${file}:${i + 1}: ${t}`);
   });
   if (bad.length) {
     throw new Error('a click, scroll or other action that bypasses the hook guard — write it as hooks.click(<locator>), '
@@ -125,14 +124,28 @@ const checkClicks = (src, file, { unroutedActions } = {}) => {
   }
 };
 
-/** The guard for one suite. `suiteUrl` is the suite's own `import.meta.url`. `unroutedActions` names the issue under
- *  which a suite's non-click actions are still being routed (#1888); only that suite may leave them bare. */
-export const hookGuard = (suiteUrl, { unroutedActions } = {}) => {
+/** Every page `ctx` opens reads the CSS time variables in `names` as 0s, from before the app boots (#3150). */
+export const settleMotion = (ctx, names) => ctx.addInitScript((vars) => {
+  const put = () => {
+    const s = document.createElement('style');
+    s.dataset.testMotion = 'settled';
+    s.textContent = `* { ${vars.map((n) => `${n}: 0s !important;`).join(' ')} }`;
+    (document.head ?? document.documentElement).append(s);
+  };
+  if (document.documentElement) put();
+  else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); put(); } }).observe(document, { childList: true });
+}, names);
+/** THE PREVIEW'S GLIDE (#4465, owner decision 2A, 2026-12-22): how long `easedScrollTo` (`preview/follow-edit.ts`) steps a
+ *  scroll, one `scrollTo` a frame. At 0s it makes the one jump it already makes for a duration it cannot use, still a frame
+ *  after a palette edit, and `prefers-reduced-motion` stays as the page has it, so nothing else a test reads changes. */
+export const GLIDE_DUR = '--p3-scroll-dur';
+
+/** The guard for one suite. `suiteUrl` is the suite's own `import.meta.url`. */
+export const hookGuard = (suiteUrl) => {
   const file = fileURLToPath(suiteUrl);
   const src = readFileSync(file, 'utf8');
-  if (unroutedActions !== undefined && !/^#\d+$/.test(unroutedActions)) throw new Error(`${file}: unroutedActions must name the issue tracking it, as '#<number>' (got ${JSON.stringify(unroutedActions)})`);
   checkSpellings(src, file);
-  checkClicks(src, file, { unroutedActions });
+  checkClicks(src, file);
   const used = [...new Set([...src.matchAll(HOOK_LITERAL)].map((m) => m[1]))].sort();
   const seen = new Set();
 

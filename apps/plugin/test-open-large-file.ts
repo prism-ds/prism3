@@ -98,13 +98,22 @@
  * #3210 review): both again over a host and root whose methods are fixed, as Figma's are, each giving the plain host's
  * answer. Mutation: `withRoot` put back as a `Proxy` → `capture/fixed`, `adopt/fixed`.
  *
+ * #5713, THE READ-BACK AT OPEN, over a real theme (the stand-in above holds no variable, so its read ends at once): the
+ * example brand is applied to a `FileShim`, whose variables the host then answers with. `open/links`: with a size step
+ * and a font weight deleted, the panel's `seed-info` fails and names both checks, and an agent's facts name the rows.
+ * `open/links-calls`: the read asks for the collections once and the variables once, and makes no more host calls than
+ * `SEED_CALLS`, broken links or none. Mutations failing by name: `seedFromFile` back on `verifyReadback` → `open/links`;
+ * a second `readFigmaVariables` for the added checks → `open/links-calls`.
+ *
  * Also held: `open/race`, the checklist's own request asked while the read after open is still going, is answered
  * without `atOpen`, so the panel keeps it over the read after open (`host-session.ts`, `awaitingRead`).
  */
 import { fixHostMethods, makeShim } from './component-shim';
 import type { Node } from './component-shim';
+import { FileShim } from './file-shim';
+import { runApplyTheme } from './src/apply-theme';
 import { componentDefs, figmaAnatomySet, planComponentName, standaloneComponentName } from '@prism3/engine/components';
-import { materializerFor } from './src/brand-def';
+import { brandLeverBuilds, materializerFor } from './src/brand-def';
 import { SWAP_TARGET } from './src/build-deps';
 import { entryFor, LEDGER_KEY, LEDGER_V } from './src/as-built-ledger';
 import { lastChangedKey, leadsPanel, PANEL_FORMAT } from './src/doc-panel';
@@ -222,7 +231,7 @@ const ledger = Object.fromEntries(setIds.slice(0, RECORDED).map((id, i) => {
   const e = { ...entryFor(m), ...panelOf(id) };
   return [id, i < DUE ? { ...e, def: 'moved000moved000' } : e];
 }));
-pluginData.set(LEDGER_KEY, JSON.stringify({ v: LEDGER_V, sets: ledger }));
+sharedData.set(`prism3:${LEDGER_KEY}`, JSON.stringify({ v: LEDGER_V, sets: ledger }));
 // #3129 Q833 A, the add queue at the root (`add-queue.ts`): a set the file holds and the ledger records, a set it does
 // not hold, and a def the engine does not define. Only the second is the queue a read reports (Q3129.2 A, Q3129.3 A).
 const ABSENT = buildable[SETS].id;
@@ -255,12 +264,12 @@ Object.assign(root, {
 
 /** The stand-in's local variables (#3364): none until `check/values`. */
 const standVars: { id: string; name: string; resolvedType: string; valuesByMode: Record<string, unknown> }[] = [];
-const posted: { at: number; loads: number; msg: any; turn?: number }[] = [];
+const posted: { at: number; loads: number; msg: any; turn?: number; levers?: number }[] = [];
 const listeners: Record<string, ((e: unknown) => void)[]> = {};
 const t0 = { at: 0 };
 Object.assign(shim, {
   showUI: () => undefined,
-  ui: { postMessage: (m: unknown) => { posted.push({ at: Date.now() - t0.at, loads, msg: m, turn: turnNo }); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
+  ui: { postMessage: (m: unknown) => { posted.push({ at: Date.now() - t0.at, loads, msg: m, turn: turnNo, levers: brandLeverBuilds() }); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
   clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
   // #3313: the listeners `main.ts` registers, kept so the template's check arms can fire a hand edit's `documentchange`.
   on: (ev: string, fn: (e: unknown) => void) => { (listeners[ev] ??= []).push(fn); },
@@ -690,7 +699,6 @@ const update = async (label: string, msg: unknown, answer: string): Promise<{ ms
   return out;
 };
 {
-  const { brandLeverBuilds } = await import('./src/brand-def');
   const b0 = brandLeverBuilds();
   const check = await update('check', { type: 'update-check-request', defs: setIds, input: stored }, 'update-check');
   const b1 = brandLeverBuilds();
@@ -845,6 +853,9 @@ console.log('\n  Capture baseline and Adopt (#3189)');
 //     the set's members against their records and projects no plan. Mutation: the pass's target from `updateTargets` again
 //     → `open/pass-light`.
 //   · `open/hand-edits`: the pass reports every set, its member count and its one hand edit, as literals typed here.
+//   · `open/pass-levers-once` (#4280): the pass builds the brand's theme once, though it projects several single-component
+//     sets, counted by `brandLeverBuilds` from the file read's answer to the pass's end. Mutation: `passTarget` calling
+//     `materializeForBrand(d, brandOf(undefined))` per set again → `open/pass-levers-once`.
 // Measured, not asserted: the most host calls in one turn, the longest stall of the event loop, and the time to each stage.
 {
   console.log('\n  the template stand-in (#3301)');
@@ -958,7 +969,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     `template/premise: ${tdefs.length} sets, ${[...membersOf.values()].reduce((a, b) => a + b, 0)} members, ${tpages.length} pages, ${SG_PAGES} of them style guides of ${SG_NODES} nodes`);
   // The ledger: every set recorded with its print under an older engine, as a dev build finds the template.
   const tledger = Object.fromEntries(tdefs.map((d) => { const m = tmat(d); return [d.id, { ...entryFor(m, plansOf.get(d.id)!), engine: OLD_ENGINE }]; }));
-  pluginData.set(LEDGER_KEY, JSON.stringify({ v: LEDGER_V, sets: tledger }));
+  sharedData.set(`prism3:${LEDGER_KEY}`, JSON.stringify({ v: LEDGER_V, sets: tledger }));
   pages.splice(0, pages.length, ...(tpages as unknown as Page[]));
   allCalled = false;
 
@@ -1033,7 +1044,13 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   const wrong = tdefs.filter((d) => { const h = hand.find((p) => p.msg.def === d.id)?.msg; return !h || h.members !== membersOf.get(d.id) || h.edited !== (edited.get(d.id) ?? 0); }).map((d) => d.id);
   ok(hand.length === tdefs.length && wrong.length === 0,
     `open/hand-edits: the pass reports all ${tdefs.length} sets, each with its members and its ${edited.size} hand edits where they were made (${hand.length} reported${wrong.length ? `; wrong: ${wrong.slice(0, 5).join(', ')}` : ''})`);
+  const readDone = after.find((p) => p.msg?.type === 'file-sets' && p.msg.atOpen && !p.msg.partial);
+  const passBuilds = (tdone()?.levers ?? NaN) - (readDone?.levers ?? NaN);
+  const singleIds = tdefs.filter((d) => d.figmaProperties!.emitAsComponents && hand.some((p) => p.msg.def === d.id)).map((d) => d.id);
+  ok(singleIds.length >= 2 && passBuilds === 1,
+    `open/pass-levers-once (#4280): the hand-edit pass builds the brand's theme once, over the ${singleIds.length} sets it projects (${singleIds.join(', ')}; ${passBuilds} built)`);
   console.log('\n  measured (not asserted):');
+  console.log(`    the pass's readings         ${hand.length}, digest ${[...JSON.stringify(hand.map((p) => p.msg))].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(16)}`);
   console.log(`    most host calls in one turn ${worst} (about ${(worst * CALL_MS).toFixed(0)} ms at ${CALL_MS * 1000} µs a call)`);
   console.log(`    longest stall of the loop   ${tlag} ms`);
   console.log(`    pass done                   ${wall() - start} ms of wall clock`);
@@ -1085,7 +1102,10 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   // Textarea's `footer` axis (#5424, owner decision of 2026-12-15): 1,100,000 → 1,200,000. Its set grows from 84 members
   // to 336, and the check to 1,120,017 calls (fresh read 2,537,830), so 1,100,000 fails on this tree. 1,200,000 leaves about
   // 80,000, and the regressions this cap exists for still land at 2.5M.
-  const CHECK_CAP = 1_200_000;
+  // Title (#2456): 1,200,000 → 1,300,000. 76 sets and 28 more members, 1,208,483 calls (1,192,095 without it; fresh read
+  // 2,767,029), so 1,200,000 fails on this tree. 1,300,000 leaves about 91,000, and the regressions this cap exists for
+  // still land at 2.7M.
+  const CHECK_CAP = 1_300_000;
   const checkOf = async (): Promise<{ msg: any; calls: number; progress: { msg: any; turn: number; i: number }[]; answerAt: number }> => {
     const at = posted.length;
     calls = 0; callsIn.clear();
@@ -1244,6 +1264,42 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     ok(!!r.msg && ends.length === tdefs.length && ['button', 'button-destructive', 'button-neutral'].every((id) => bigs.includes(id)) && spans.every((x) => x.span >= 2),
       `check/target-paced: the Update check projects each set of ${LONG} members or more across turns, never in one (${spans.map((x) => `${x.id} ${x.span < 0 ? 'not projected' : `${x.span} turns`}`).join(', ')}; ${ends.length} of ${tdefs.length} targets)`);
   }
+}
+
+// #5713: THE READ-BACK AT OPEN over an applied theme. Expected text and rows are literals.
+{
+  const SEED_CALLS = 40;   // 34 measured on the two-brand example: the two lists, and two plugin-data reads per collection
+  const f = new FileShim();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await runApplyTheme(structuredClone((exampleBrands as Record<string, any>).prism3), f as any);
+  const lists = { collections: 0, vars: 0 };
+  const hostVars = shim.variables;
+  shim.variables = {
+    getLocalVariableCollectionsAsync: () => { lists.collections++; return f.getLocalVariableCollectionsAsync(); },
+    getLocalVariablesAsync: () => { lists.vars++; return f.getLocalVariablesAsync(); },
+  };
+  const seed = async () => {
+    lists.collections = 0; lists.vars = 0;
+    const before = f.calls;
+    let msg: any; let data: any;
+    const at = performance.now();
+    await ACTIONS.seedFromFile({ post: (m) => { msg = m; }, data: (d) => { data = d.readback; } });
+    return { msg, data, calls: f.calls - before, lists: `${lists.collections}/${lists.vars}`, ms: performance.now() - at };
+  };
+  try {
+    const whole = await seed();
+    f.vars = f.vars.filter((v) => v.name !== 'pds3/core/dimension/28' && v.name !== 'pds3/core/font/weight/700');
+    const broken = await seed();
+    ok(whole.msg?.present === true && whole.msg.ok === true && whole.msg.failed === 0 && whole.data?.ok === true,
+      `open/links premise (#5713): the file as applied reads back clean (${whole.msg?.summary})`);
+    ok(broken.msg?.ok === false && broken.msg.failed === 2 && broken.msg.summary.includes(' — FAILED: sizeAliasesResolve, fontAliasesResolve')
+      && broken.data?.details?.sizeDanglingAliases?.includes('pds3/size/xs/height @Default -> a variable not in this file')
+      && broken.data?.details?.fontDanglingAliases?.includes('pds3/brand/core/font/weight-role/max @prism3 -> a variable not in this file'),
+      `open/links (#5713): a deleted size step and font weight fail the read-back at open, both named (${broken.msg?.failed} failed; ${broken.msg?.summary})`);
+    ok([whole, broken].every((r) => r.lists === '1/1' && r.calls <= SEED_CALLS),
+      `open/links-calls (#5713): the read-back asks for the collections once and the variables once, in at most ${SEED_CALLS} host calls (lists ${whole.lists} and ${broken.lists}, calls ${whole.calls} and ${broken.calls})`);
+    console.log(`    the read-back at open: ${whole.ms.toFixed(1)} ms whole, ${broken.ms.toFixed(1)} ms with broken links, ${f.vars.length} variables`);
+  } finally { shim.variables = hostVars; }
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

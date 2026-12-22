@@ -290,8 +290,8 @@
 .p3-tab[aria-selected="true"] { color: var(--p3-text); font-weight: var(--p3-fw-emphasis); border-bottom-color: var(--p3-text); }
 /* #4810 (the owner's option B): the top tab row's selected underline in the tool accent, Prism3's own accent, never the
    loaded brand. The other tab rows (Documentation, Inspect, Export, Update file) keep the text ink: the decision is "top
-   tab underline only". The one rule that reads it (SCOPED_ALLOW, chrome/esbuild-plugin.mjs) until the owner reviews
-   the next use. */
+   tab underline only". SCOPED_ALLOW (chrome/esbuild-plugin.mjs) types every rule that reads it: this one and, since
+   #5825, the progress fills. */
 .p3-nav .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }
 .p3-tab:focus-visible { outline: none; }
 .p3-tab:focus-visible::before {
@@ -533,6 +533,12 @@
 .p3-stack > .p3-note { margin: 0; }
 /* A legacy view (the token list, the Style guide): pinned light (D2), on its own page-colored container, inset like the
    chrome's own cards so its toolbar does not sit on the container's edge. */
+/* #5585: the copy buttons under a swatch (the hex, the token path) take the chrome's focus ring, #2144's. */
+.p3-legacy-card :is(.sg-hex, .sg-tp):focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); border-radius: var(--p3-radius-md); }
+/* #5585 (owner, 2026-12-21): two NAMED steps under the engine's 10px, derived from the 12px step the way the rail's 9px label
+   is, so the preview's color rows draw token sizes rather than lengths: 9px is three quarters of fs-12, 8px two thirds. No new
+   core primitive. `fs-8` is for a row's lowest tier where it would otherwise wrap, never for a hex. */
+.p3-legacy-card { --p3-fs-9: calc(var(--p3-fs-12) * 0.75); --p3-fs-8: calc(var(--p3-fs-12) * 2 / 3); }
 .p3-legacy-card { min-width: 0; padding: var(--p3-space-300); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
 /* #5095 S2 (the owner's S3, 2026-12-08): the token row a Color › Contrast link opened takes the selected fill the other
    lists use (`fill-1`: a palette's current name, a combo's selected option), so it reads as marked, not only focused, and
@@ -736,8 +742,10 @@
 .p3-op-phase { display: grid; gap: var(--p3-space-050); }
 .p3-op-prog { display: block; appearance: none; width: 100%; height: var(--p3-space-050); border: none; border-radius: var(--p3-radius-pill); background: var(--p3-line-1); overflow: hidden; }
 .p3-op-prog::-webkit-progress-bar { background: var(--p3-line-1); }
-.p3-op-prog::-webkit-progress-value { background: var(--p3-icon); }
-.p3-op-prog::-moz-progress-bar { background: var(--p3-icon); }
+/* #5825 (owner decision, 2026-12-22): every progress bar and the run ring fill in the tool accent, the blue selected
+   navigation uses, where they drew in the icon ink. Typed in SCOPED_ALLOW (chrome/esbuild-plugin.mjs). */
+.p3-op-prog::-webkit-progress-value { background: var(--p3-tool-accent); }
+.p3-op-prog::-moz-progress-bar { background: var(--p3-tool-accent); }
 .p3-op-history > summary { cursor: pointer; color: var(--p3-text-2); }
 /* Q3113.6 A: one line per earlier result (its mark, time, words and Agent), each opening its own lines (#2281). */
 .p3-op-history > ul { display: grid; gap: var(--p3-space-025); margin: var(--p3-space-050) 0 0; padding: 0; list-style: none; }
@@ -2178,6 +2186,11 @@ details.p3-review-section > summary { cursor: pointer; }
    own height there. */
 .p3-frame:not([data-w="narrow"]) .p3-upd-drawer > .p3-upd-head { min-height: var(--p3-bar-h); }
 .p3-upd-drawer .p3-upd-tabs { padding: 0 var(--p3-space-200); }
+/* #5824 (owner decision, 2026-12-22): the History tab's mark while it holds a result nobody has seen, now that the drawer
+   opens on the Queue: the Updates button's green dot, or the failure glyph, a shape as well as a color, for a failure. */
+.p3-upd-tabmark { margin-inline-start: var(--p3-space-075); }
+.p3-upd-tabmark.p3-status-dot[data-state="unread"] { background: var(--p3-ok-icon); }
+.p3-upd-tabmark.p3-ico { color: var(--p3-bad-icon); }
 .p3-upd-drawer .p3-upd-body { padding: var(--p3-space-150) var(--p3-space-200); }
 .p3-upd-drawer .p3-upd-foot { flex: none; padding: var(--p3-space-150) var(--p3-space-200); }
 /* The Queue's groups: a small-capital title, then its rows, each a name, its lines, and its Remove (✕) or Add back. */
@@ -2377,7 +2390,7 @@ details.p3-review-section > summary { cursor: pointer; }
 /* #4992 S5 (B8): at the narrow tier the button's "· Agent" is not drawn: it took the brand switcher's room, and the Agent
    switch's busy mark beside it already marks the run there. The button's name still says it. */
 .p3-frame[data-w="narrow"] .p3-upd-runcount[data-agent="true"] { display: none; }
-/* #4992 S4: the read after open (or an agent's Capture baseline or Adopt) heads the Queue and History while it goes. */
+/* #4992 S4: the read after open (or an agent's Capture baseline or Adopt) heads the Queue while it goes (History too until #5824). */
 .p3-upd-reading { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
 .p3-upd-reading > p { margin: 0; }
 /* #4992 S3 (boards B3, B11): Collapse sits beside Stop in the foot, at its own width. The run's right rail, the left
@@ -2399,7 +2412,7 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-ring { position: relative; flex: none; width: calc(var(--p3-rail-tile) + var(--p3-space-100)); height: calc(var(--p3-rail-tile) + var(--p3-space-100)); }
 .p3-upd-ring > svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: calc(2 * var(--p3-bw-thick)); }
 .p3-upd-ringtrack { stroke: var(--p3-line-1); }
-.p3-upd-ringfill { stroke: var(--p3-icon); }
+.p3-upd-ringfill { stroke: var(--p3-tool-accent); }
 .p3-upd-ringcount { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: var(--p3-fs-10); font-weight: var(--p3-fw-emphasis); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .p3-upd-railnow { flex: 0 1 auto; min-height: 0; margin: 0; writing-mode: vertical-rl; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text-2); font-variant-numeric: tabular-nums; }
 .p3-upd-runcount:empty { display: none; }
@@ -2529,6 +2542,14 @@ details.p3-review-section > summary { cursor: pointer; }
   .p3-dot, .p3-status-dot[data-state], .p3-tile-mark > .p3-status-dot[data-state] { background-color: CanvasText; }
   .p3-status-dot[data-state="run"] { background-color: Canvas; }
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) .p3-dot { background-color: HighlightText; }
+  /* #5825: a progress fill is Highlight on Canvas, the system's own pair. The bar's track keeps an edge; the ring's track
+     is a hairline under the full-width arc, so the two differ by weight as well as color. */
+  .p3-op-prog { background: Canvas; outline: var(--p3-bw-hairline) solid CanvasText; }
+  .p3-op-prog::-webkit-progress-bar { background: Canvas; }
+  .p3-op-prog::-webkit-progress-value { background: Highlight; }
+  .p3-op-prog::-moz-progress-bar { background: Highlight; }
+  .p3-upd-ringtrack { stroke: CanvasText; stroke-width: var(--p3-bw-hairline); }
+  .p3-upd-ringfill { stroke: Highlight; }
   /* Focus rings. */
   .p3-frame :focus-visible { outline-color: CanvasText; }
   .p3-frame .p3-tab:focus-visible::before { border-color: CanvasText; }

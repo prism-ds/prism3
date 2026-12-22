@@ -331,7 +331,7 @@ import { dirname, join } from 'node:path';
 import { ensureStyleGuideCells } from './src/style-guide-cells';
 import type { CellsApi } from './src/style-guide-cells';
 import { STYLE_GUIDE_GROUPS, styleGuideGroupOf } from '@prism3/engine/figma';
-import { planStyleGuide, runStyleGuide, removeRetiredTables, fingerprintOf, styleGuideSummary, contrastText, humanizeName, varKind, sizeByPadding, catalogFor, isSetUp, tableMovesDue, relocateTables, placeAt, unplacedMiss } from './src/style-guide';
+import { planStyleGuide, runStyleGuide, removeRetiredTables, untouchedTables, fingerprintOf, styleGuideSummary, contrastText, humanizeName, varKind, sizeByPadding, catalogFor, isSetUp, tableMovesDue, relocateTables, placeAt, unplacedMiss } from './src/style-guide';
 import { createRunGuard, busyMessage } from './src/run-guard';
 import type { StyleGuideApi, SgNode, SgCatalog, SgCollection, SgVariable, SgTable, TableOutcome, StyleGuideResult, StyleGuideRun, StyleGuideOptions, StyleGuideProgress } from './src/style-guide';
 import { parseDesignMd, brandTheme, resolveAllModes } from '@prism3/engine';
@@ -723,8 +723,14 @@ class N {
   findOne(pred: (n: N) => boolean): N | null { return this.findAll(pred)[0] ?? null; }
   findAllWithCriteria(c: { types: string[] }): N[] { return this.findAll((n) => c.types.includes(n.type)); }
   getStyledTextSegments(): { fontName: unknown }[] { return this.segments ?? [{ fontName: this.fontName }]; }
-  setPluginData(k: string, v: string): void { this.pluginData[k] = v; }
-  getPluginData(k: string): string { return this.pluginData[k] ?? ''; }
+  // #4154: Figma keeps private plugin data per plugin id and shared data per namespace. `pluginData` is the shared data
+  // under `prism3`, where the marks live; `own` is the private data, one map per plugin id, and `N.plugin` the one running.
+  static plugin = 'prism3-theming-plugin';
+  own: Record<string, Record<string, string>> = {};
+  setSharedPluginData(ns: string, k: string, v: string): void { if (ns !== 'prism3') throw new Error(`a mark under the namespace ${ns}`); this.pluginData[k] = v; }
+  getSharedPluginData(ns: string, k: string): string { return ns === 'prism3' ? this.pluginData[k] ?? '' : ''; }
+  setPluginData(k: string, v: string): void { (this.own[N.plugin] ??= {})[k] = v; }
+  getPluginData(k: string): string { return this.own[N.plugin]?.[k] ?? ''; }
   setExplicitVariableModeForCollection(collection: unknown, modeId: string): void {
     // Under dynamic-page the collection OBJECT is required — an id string throws in the host.
     if (!collection || typeof collection !== 'object' || typeof (collection as { id?: unknown }).id !== 'string') throw new Error('collection object required');
@@ -1443,7 +1449,7 @@ const main = async (): Promise<void> => {
     const prim = plan.tables.filter((t) => t.kind === 'primitive');
     ok(JSON.stringify(prim.map((t) => t.title)) === JSON.stringify(['Core — base', 'Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha', 'Legacy']), '3: primitive tables per palette');
     ok(prim.every((t) => t.page === PRIM), '3: primitive tables go on ↳ Primitive tokens');
-    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 270 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (270 + 164; #5196 added the control track, #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 added the 2 slider halos, #5185 slice B made the 20 subtle inks opt-in)`);
+    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 273 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (273 + 164; #5637 added the transparent border, #5564 added the caret and its inverse twin, #5196 added the control track, #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 added the 2 slider halos, #5185 slice B made the 20 subtle inks opt-in)`);
     const text = byTitle('semantic', 'Text')!;
     ok(JSON.stringify(text.columns) === JSON.stringify(['Token', 'light', 'Value', 'Contrast', 'dark', 'Value', 'Contrast', 'hc-light', 'Value', 'Contrast', 'hc-dark', 'Value', 'Contrast', 'Description']), '3: a specimen, value and contrast column per mode');
     ok(JSON.stringify(byTitle('primitive', 'Neutral')!.columns) === JSON.stringify(['Token', 'Default', 'Value', 'Description']), '3: a primitive table has no contrast column');
@@ -1711,6 +1717,95 @@ const main = async (): Promise<void> => {
     ok(s.summary.includes('1 table Prism3 no longer draws was deleted, unedited: Style guide — Scrim'), '6: the summary names the deleted table');
   }
 
+  console.log('6c. the offline build knows the tables the online build drew (#4154)');
+  {
+    // Prism3 ships two plugins with different ids, and Figma keeps private plugin data per id. The marks were private, so
+    // the offline build found no table in a file the online build had drawn, and drew every table again beside it.
+    const c = await fullFile();
+    await draw(c.api, contract);
+    const ids = (): string => JSON.stringify([...tablesOn(c.sem), ...tablesOn(c.prim)].map((t) => t.id).sort());
+    const before = ids(), many = tablesOn(c.sem).length + tablesOn(c.prim).length;
+    N.plugin = 'prism3-theming-plugin-offline';
+    try {
+      const r = await draw(c.api, contract);
+      const guides = (p: N): number => p.children.filter((n) => /^Style guide — /.test(n.name) || n.findOne((k) => /^Style guide — /.test(k.name)) !== null).length;
+      ok(many > 10 && ids() === before && r.tables.every((t) => t.status === 'updated'),
+        `6c: #4154 the offline build updates the ${many} tables the online build drew, in place, and draws none again (${JSON.stringify([...new Set(r.tables.map((t) => t.status))])}; ${tablesOn(c.sem).length + tablesOn(c.prim).length} tables)`);
+      ok(guides(c.sem) > 0, '6c: premise: the semantic page holds style guides');
+      // A file drawn before #4154: the online build's marks are its private data. Its own next run finds them.
+      const old = await fullFile();
+      N.plugin = 'prism3-theming-plugin';
+      await draw(old.api, contract);
+      const was = JSON.stringify([...tablesOn(old.sem), ...tablesOn(old.prim)].map((t) => t.id).sort());
+      for (const p of [old.sem, old.prim]) for (const n of p.findAll(() => true)) { if (Object.keys(n.pluginData).length) n.own[N.plugin] = n.pluginData; n.pluginData = {}; }
+      const o = await draw(old.api, contract);
+      ok(o.tables.length === many && o.tables.every((t) => t.status === 'updated') && JSON.stringify([...tablesOn(old.sem), ...tablesOn(old.prim)].map((t) => t.id).sort()) === was,
+        `6c: #4154 a file drawn before keeps its tables: the build that drew it updates them in place and moves their marks to shared data (${JSON.stringify([...new Set(o.tables.map((t) => t.status))])})`);
+      // A NAME A DESIGNER TYPED survives the offline build's run, whatever the online build ran first: nothing, every
+      // table, one table (a filtered run), or a run stopped after one. A partial run shares every table's marks, so each
+      // table's name cells, name record, header and grid must be shared with it.
+      // (mutations: `NAME_CELL_KEY` out of `INNER_KEYS`, `NAMES_KEY` out of `MARK_KEYS`, or only the table's frame
+      // shared → the filtered and stopped rows)
+      // The last row's name cell sits in a frame a designer drew around it: names are read at any depth of the grid.
+      // (mutation: only the grid's own children share a name cell's mark → that row)
+      const rows: [string, ((api: StyleGuideApi) => Promise<StyleGuideResult>) | null, boolean?][] = [
+        ['nothing', null],
+        ['every table', (api) => draw(api, contract, { titleCell: true })],
+        ['only Radius', (api) => draw(api, contract, { titleCell: true, tables: [radiusKey] })],
+        ['a run stopped after one table', (api) => draw(api, contract, { titleCell: true }, { stop: () => true })],
+        ['only Radius, the name cell in a frame', (api) => draw(api, contract, { titleCell: true, tables: [radiusKey] }), true],
+      ];
+      let radiusKey = '';
+      for (const [what, first, framed] of rows) {
+        N.plugin = 'prism3-theming-plugin';
+        const f = await phase2File();
+        await draw(f.api, contract, { titleCell: true });
+        radiusKey = tableFrame(f.sem, 'Radius')!.pluginData['prism3-style-guide'];
+        const space = tableFrame(f.sem, 'Space')!, spaceId = space.id;
+        const nameText = (w: N): N | undefined => { const g = gridOf(w); return cellAt(g, rowOf(g, '050', 1), 0)?.findOne((k) => k.type === 'TEXT') ?? undefined; };
+        nameText(space)!.characters = 'Gutter small';
+        if (framed) {
+          const g = gridOf(space), r = rowOf(g, '050', 1), cell = cellAt(g, r, 0)!, box = f.api.createFrame() as unknown as N;
+          box.appendChild(cell);
+          g.appendChildAt(box, r, 0);
+          ok(cell.parent === box && box.parent === g && !!cell.pluginData['prism3-style-guide-name'], '6c: premise: the name cell sits in a frame in the grid');
+        }
+        for (const p of [f.sem, f.prim]) for (const n of p.findAll(() => true)) { if (Object.keys(n.pluginData).length) n.own[N.plugin] = n.pluginData; n.pluginData = {}; }
+        const ran = first ? await first(f.api) : null;
+        const partial = what.startsWith('only Radius') ? ran?.tables.length === 1 && ran.tables[0].status === 'updated' : what.startsWith('a run stopped') ? ran?.stopped?.done === 1 && ran.tables[0].name !== space.name : true;
+        N.plugin = 'prism3-theming-plugin-offline';
+        await draw(f.api, contract, { titleCell: true });
+        const kept = f.sem.findOne((n) => n.id === spaceId);
+        const doubled = [...tablesOn(f.sem), ...tablesOn(f.prim)].filter((w) => w.children.filter((k) => k.name === 'Table').length !== 1 || w.children.length !== new Set(w.children.map((k) => k.name)).size).map((w) => w.name);
+        ok(partial && !!kept && nameText(kept)?.characters === 'Gutter small',
+          `6c: #4154 a file drawn before, then ${what} online, then every table offline: the name a designer typed is kept ("${kept ? nameText(kept)?.characters : 'no table'}"${partial ? '' : '; premise: the online run was not partial'})`);
+        ok(!doubled.length, `6c: #4154 and each table holds one header and one grid, after ${what} online (${doubled.join(', ') || 'none doubled'})`);
+      }
+      // AN UNEDITED TABLE IS NOT READ AS EDITED: its fingerprint finds the header and the grid by their marks at any depth.
+      // Here each sat in a designer's frame when the table was last drawn, then the online build ran over Radius alone.
+      // (mutation: `PART_KEY` shared on the table's own children only → both tables read as edited)
+      N.plugin = 'prism3-theming-plugin';
+      const u = await phase2File();
+      await draw(u.api, contract, { titleCell: true });
+      const boxed = ([['Density', 'header'], ['Step', 'table']] as const).map(([title, part]) => {
+        const t = [u.prim, u.sem].map((p) => tableFrame(p, title)).find((x) => !!x)!, layer = t.children.find((k) => k.pluginData['prism3-style-guide-part'] === part)!;
+        const box = u.api.createFrame() as unknown as N;
+        box.layoutMode = 'VERTICAL';
+        t.insertChild(t.children.indexOf(layer), box);
+        box.appendChild(layer);
+        return t.name;
+      });
+      await draw(u.api, contract, { titleCell: true });
+      for (const p of [u.sem, u.prim]) for (const n of p.findAll(() => true)) { if (Object.keys(n.pluginData).length) n.own[N.plugin] = n.pluginData; n.pluginData = {}; }
+      await draw(u.api, contract, { titleCell: true, tables: [radiusKey] });
+      for (const v of u.vars) { if (/^density\//.test(v.name)) v.name = v.name.replace(/^density\//, 'dense/'); if (/^metrics\/step\//.test(v.name)) v.name = v.name.replace('/step/', '/rung/'); }
+      N.plugin = 'prism3-theming-plugin-offline';
+      const gone = await draw(u.api, contract, { titleCell: true });
+      ok(JSON.stringify([...gone.deleted].sort()) === JSON.stringify([...boxed].sort()) && !gone.kept.length,
+        `6c: #4154 a table nobody edited, its header or grid in a frame, does not read as edited to the offline build after only Radius online (deleted: ${gone.deleted.join(', ') || 'none'}; kept: ${gone.kept.map((k) => `${k.name}, ${k.reason}`).join('; ') || 'none'})`);
+    } finally { N.plugin = 'prism3-theming-plugin'; }
+  }
+
   console.log('7. skips');
   {
     const fc = page(FC);
@@ -1862,7 +1957,8 @@ const main = async (): Promise<void> => {
     // 372 since #4604: Hover fill None dropped four plain wash swatches from the house brand's file. 444 since #5185
     // slice E: the solid-tint wash's 18 subtle fills, in four modes. 452 since #5185 slice C: the slider halo's 2
     // variables add a plain swatch in each of the 4 modes. 456 since #5196: the control track's 1, in 4 modes.
-    ok(plainBound.length === 456, `9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336) (${plainBound.length} of 456)`);
+    // 464 since #5564: the caret and its inverse twin, in 4 modes.
+    ok(plainBound.length === 464, `9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336) (${plainBound.length} of 464)`);
     // 204 since #5185 slice B: the ten text subtle inks, page and inverse, left the four modes' Text tables (244 − 40).
     ok(u.unbound === 204 && !us.ok && us.headline === '⚠ 204 swatches unbound', `9: unbound swatches are not a pass — headline "${us.headline}"`);
     ok(us.summary.includes('204 swatches in type=Text have no layer that takes a fill'), `9: the summary counts them per variant (${us.summary.slice(0, 120)})`);
@@ -3108,7 +3204,7 @@ const main = async (): Promise<void> => {
     ok(JSON.stringify(cat.tables.map((t) => t.title)) === JSON.stringify(PRISM3_TITLES) && cat.tables.every((t) => t.kind === 'color')
       && cat.tables.filter((t) => t.page === 'Semantic tokens').length === 20 && cat.tables.filter((t) => t.page === 'Primitive tokens').length === 11,
       `26: the page is offered the 31 tables in draw order, all color, 20 semantic and 11 primitive, named without "↳" (${cat.tables.slice(0, 3).map((t) => `${t.title}@${t.page}`).join(', ')}…)`);
-    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:270', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone), 287 since #5185 slice E (solid-tint: 18 subtle fills), 289 with the 2 slider halos; 269 since #5185 slice B (the 20 subtle inks are opt-in); 270 since #5196 (the control track)
+    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:273', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone), 287 since #5185 slice E (solid-tint: 18 subtle fills), 289 with the 2 slider halos; 269 since #5185 slice B (the 20 subtle inks are opt-in); 270 since #5196 (the control track)
       `26: every collection, its modes and every variable in it (${cat.collections.map((c) => `${c.name} ${c.items.length}`).join(', ')})`);
     const item = (n: string) => cat.collections.flatMap((c) => c.items).find((i) => i.name === n);
     ok(cat.tables[item('pds3/color/text/primary')!.table]?.title === 'Text' && cat.tables[item('pds3/core/palette/primary/500')!.table]?.title === 'Primary'
@@ -4539,6 +4635,79 @@ const main = async (): Promise<void> => {
     const rEmpty = await removeRetiredTables(empty.c.api, contract, [String(empty.old.id)]);
     ok(!empty.old.removed && rEmpty.removed.length === 0 && JSON.stringify(rEmpty.left) === JSON.stringify([String(empty.old.id)]),
       `38: a confirmed table is left in place when the plan draws nothing, by id (${JSON.stringify(rEmpty)})`);
+  }
+
+  console.log('38b. #5411: Docs\' style guides set to None, Clean up takes only the tables nobody changed');
+  {
+    // Drawn with the Name cell on, then: a cell's text edited, a table dragged, a copy made, a row named by hand, a group
+    // retitled. Each is a designer's. Mutations, each failing by name: `hasOwnNames` always false → `38b names`; the print
+    // not compared → `38b edits`; `none` left false → `38b removed`; the group's title not read → `38b group`.
+    const f = await fullFile();
+    const nameTextOf = (w: N): unknown => inside(inside(w, (c) => { const id = c.pluginData['prism3-style-guide-name']; return !!id && id !== '#header'; }), (c) => c.type === 'TEXT')?.characters;
+    await draw(f.api, contract, { titleCell: true });
+    const all = [...tablesOn(f.prim), ...tablesOn(f.sem)];
+    const find = (t: string): N => all.find((w) => w.name === `Style guide — ${t}`)!;
+    const inside = (n: N, pred: (c: N) => boolean): N => n.findOne((c: any) => pred(c)) as unknown as N;
+    const edited = find('Neutral'), dragged = find('Accent'), source = find('Success'), named = find('Text');
+    const pages = f.api.root.children as unknown as Parameters<typeof untouchedTables>[0];
+    const before = await untouchedTables(pages);
+    ok(before.length === all.length && all.length === 31, `38b fixture: just drawn, all 31 tables are untouched (${before.length} of ${all.length})`);
+    const cell = inside(edited, (c) => c.type === 'TEXT' && /^#[0-9A-F]{6}/i.test(String(c.characters)));
+    cell.characters = 'my own note';
+    f.prim.appendChild(dragged); dragged.x = -4000;   // out of its group, onto the page
+    const copy = new N('FRAME'); copy.name = 'Style guide — Success copy'; copy.pluginData = { ...source.pluginData };
+    f.prim.appendChild(copy);
+    const nameCell = inside(named, (c) => { const id = c.pluginData['prism3-style-guide-name']; return !!id && id !== '#header'; });
+    const nameText = inside(nameCell, (c) => c.type === 'TEXT');
+    nameText.characters = 'Body copy ink';
+    const free = await untouchedTables(pages);
+    const names = free.map((t) => t.name);
+    ok(!names.includes(edited.name) && !names.includes(dragged.name) && !free.some((t) => t.id === String(copy.id)),
+      `38b edits: a table with an edited cell, a dragged one and a copy are not offered (${free.length} of 32)`);
+    ok(!names.includes(named.name) && names.includes(source.name) && free.length === 28, `38b names: a table whose only change is a row named by hand is not offered either (${free.length})`);
+    // Asked for by id with the file not on None: a table Prism3 draws is never removed. Then on None, every id asked for.
+    const ids = [...all, copy].map((w) => String(w.id));
+    const refused = await removeRetiredTables(f.api, contract, ids);
+    ok(refused.removed.length === 0 && all.every((w) => !w.removed), '38b not None: with style guides kept, no table Prism3 draws is removed, whatever is asked');
+    const group = f.sem.children.find((n: any) => n.name === 'Style guides — Inverse colors') as unknown as N;
+    ok(!!group, '38b fixture: the inverse guides sit in their own group');
+    group.name = 'Dark band';
+    const done = await removeRetiredTables(f.api, contract, ids, true);
+    const left = [...all, copy].filter((w) => !w.removed).map((w) => w.name).sort();
+    ok(done.removed.length === 28 && JSON.stringify(left) === JSON.stringify([edited.name, dragged.name, named.name, copy.name].sort()),
+      `38b removed: on None, the 28 untouched tables go, and the four a designer changed stay, asked for or not (${JSON.stringify(left)})`);
+    ok(cell.characters === 'my own note' && nameText.characters === 'Body copy ink' && !group.removed, '38b group: the words typed are still there, and so is a group a designer renamed');
+    // None, then All again: the missing tables are drawn, and the kept edits are still in the file.
+    await draw(f.api, contract, { titleCell: true });
+    const back = [...tablesOn(f.prim), ...tablesOn(f.sem)].filter((w) => !w.removed);
+    ok(back.length === 32 && !named.removed && !edited.removed && nameTextOf(named) === 'Body copy ink',
+      `38b back: drawn again after None, the file holds every table, and the row a designer named keeps its name (${back.length}, ${nameTextOf(named)})`);
+    // #5413: the copy's original was removed above, so it is the only frame with that key. The table is drawn anew beside it.
+    // (mutation: the run taking any frame with the key → `38b #5413 copy`)
+    ok(!copy.removed && copy.name === 'Style guide — Success copy' && !!tableFrame(f.prim, 'Success') && copy.pluginData['prism3-style-guide-mark'].endsWith(`|${String(source.id)}`),
+      `38b #5413 copy: a table that comes back is drawn anew, never over a designer's copy of it (${copy.name}, ${copy.pluginData['prism3-style-guide-mark']})`);
+    // The Name column is outside the table's own print, so its header's words and a cell's look are read on their own (#5798
+    // review). A table drawn before that print was kept can't be told apart, so it stays too. (mutation: the Name column's
+    // print not compared → `38b name column`)
+    const g3 = await fullFile();
+    await draw(g3.api, contract, { titleCell: true });
+    const at3 = (t: string): N => [...tablesOn(g3.prim), ...tablesOn(g3.sem)].find((w) => w.name === `Style guide — ${t}`)!;
+    const nameHead = inside(at3('Neutral'), (c) => c.pluginData['prism3-style-guide-name'] === '#header');
+    inside(nameHead, (c) => c.type === 'TEXT').characters = 'Purpose';
+    const nameLook = inside(at3('Success'), (c) => { const id = c.pluginData['prism3-style-guide-name']; return !!id && id !== '#header'; });
+    nameLook.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+    delete at3('Text').pluginData['prism3-style-guide-name-print'];
+    const free3 = (await untouchedTables(g3.api.root.children as unknown as Parameters<typeof untouchedTables>[0])).map((t) => t.name);
+    ok(free3.length === 28 && !['Neutral', 'Success', 'Text'].some((t) => free3.includes(`Style guide — ${t}`)),
+      `38b name column: a retyped Name header, a restyled Name cell and a table with no print of that column are not offered (${free3.length} of 31)`);
+    // A name typed before the Name cell was turned off lives in the record alone.
+    const g2 = await fullFile();
+    await draw(g2.api, contract, { titleCell: true });
+    const t2 = tablesOn(g2.sem).find((w) => w.name === 'Style guide — Text')!;
+    (inside(inside(t2, (c) => { const id = c.pluginData['prism3-style-guide-name']; return !!id && id !== '#header'; }), (c) => c.type === 'TEXT')).characters = 'Body copy ink';
+    await draw(g2.api, contract, { titleCell: false });
+    const free2 = await untouchedTables(g2.api.root.children as unknown as Parameters<typeof untouchedTables>[0]);
+    ok(free2.length === 30 && !free2.some((t) => t.id === String(t2.id)), `38b names: with the Name cell turned off since, the table still holds the name, so it is not offered (${free2.length})`);
   }
 
   console.log('39. the measured file (owner decision, 2026-10-19): inverse guides moved out of a group you made into Inverse colors below it; never clipped; never overlapping');

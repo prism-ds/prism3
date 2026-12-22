@@ -193,7 +193,7 @@
       "kind": "value",
       "label": "Dialog surface",
       "control": "enum",
-      "default": "card",
+      "default": "white",
       "options": [
         {
           "value": "card",
@@ -208,8 +208,8 @@
           "label": "White"
         }
       ],
-      "tip": "The background of dialogs and sheets in light mode. Dark mode always uses the card color.",
-      "description": "The surface of every dialog and sheet in light mode: the card color, the page color, or white. Dark mode always uses the card color, so the panel stays lifted."
+      "tip": "Background of dialogs, popovers and menus in light mode. Dark mode uses the card color.",
+      "description": "The surface of every dialog, sheet, popover and menu in light mode: white (the default), the card color or the page color. Dark mode always uses the card color, so the panel stays lifted."
     },
     {
       "key": "scrimStrength",
@@ -494,6 +494,16 @@
       ],
       "tip": "The bar under the current item in a horizontal navigation: full width or half width.",
       "description": "The 2px bar along the bottom of the current item in a header or page navigation. Full width spans the whole item; Partial is half the item’s width, centered."
+    },
+    {
+      "key": "componentSizes",
+      "group": "form",
+      "kind": "structural",
+      "label": "Sizes",
+      "control": "object",
+      "itemLabel": "component id: sizes kept",
+      "tip": "The sizes each component keeps. Medium is always kept; every size token stays.",
+      "description": "The sizes each component keeps, as a list per component. A component not listed keeps every size, and medium is always kept. The other sizes build no design-file member and leave the brand’s component docs; every size token stays. A size another component nests is kept for it."
     },
     {
       "key": "radioDot",

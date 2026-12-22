@@ -220,8 +220,10 @@ const literalGeometry = (n: FigmaNodePlan, isRoot: boolean, def: ComponentDef, a
 const firstLineRules = (n: FigmaNodePlan, path = ''): [string, SpecValue][] => {
   const p = path ? `${path}/${n.name}` : n.name;
   const f = n.firstLine;
+  // The text's cell is the row's child, or the first child of one of its columns (#2456).
+  const column = f && !n.children.some((c) => c.name === f.textCell) ? n.children.find((c) => c.children[0]?.name === f.textCell) : undefined;
   const own: [string, SpecValue][] = f
-    ? [[`${p}/${f.textCell}`, { source: 'computed', rule: `max(0, ${refOfVar(f.glyph)} − one ${f.text} line) ÷ 2` }],
+    ? [[`${p}/${column ? `${column.name}/` : ''}${f.textCell}`, { source: 'computed', rule: `max(0, ${refOfVar(f.glyph)} − one ${f.text} line) ÷ 2` }],
       [`${p}/${f.glyphCell}`, { source: 'computed', rule: `max(0, one ${f.text} line − ${refOfVar(f.glyph)}) ÷ 2` }]]
     : [];
   return [...own, ...n.children.flatMap((c) => firstLineRules(c, p))];

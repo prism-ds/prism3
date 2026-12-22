@@ -419,6 +419,12 @@ export const divider: ComponentDef = {
     labelPattern: 'A labeled divider names the choice between two groups of actions with one short word, such as Or, in sentence case. To title the group below, use a heading.',
   },
 
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). The budget is the label's own "one short word" and "one or two words".
+  // The two lines shorten first, then the label wraps (codeOnly: text expansion).
+  contentModel: {
+    label: { kind: 'text', budget: { unit: 'words', target: 1, max: 2 }, overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use a divider to separate groups of related content when spacing alone does not make the groups clear: sections of a page, rows in an accordion or list, or a cluster of controls in a toolbar. Horizontal by default, spanning its container; vertical between items in a row. Inset it from the start to line up with indented content, or from both ends to separate within a section. It is decorative by default; set decorative to false when the rule marks a real break in the content. Give it a label, such as Or, when it sits between two alternative groups of actions, such as social sign-in above and email sign-in below. Vertical, it sits between two groups side by side on a wide layout.',
     do: [
@@ -446,7 +452,7 @@ export const divider: ComponentDef = {
     // Accordion (#2417) nests the divider as its item rule, so it is a host here. List (#2319) is registered now and
     // sits beside it, though its first cut nests none. The brief's other partners (menu, card, stack, toolbar) are not
     // registered defs yet, so they wait in `composition.planned`.
-    commonPartners: ['accordion', 'list', 'menu'],
+    commonPartners: ['accordion', 'list', 'menu', 'dialog'],
     triggerKeywords: ['divider', 'separator', 'rule', 'horizontal rule', 'vertical rule', 'hr', 'line between sections', 'section break', 'or divider', 'labeled divider', 'text divider', 'subtle divider', 'light divider'],
     generationPriority: 3,
   },

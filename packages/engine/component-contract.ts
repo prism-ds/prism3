@@ -17,8 +17,7 @@
  * Per registered def: `name` and `status`; each prop's `type`, `required`, `default`, `values`, `deprecated`, and a
  * slot prop's `anyOf`/`minItems`/`maxItems`; `states`; each variant axis and its values; and the def's slot parts
  * (anatomy parts of kind `slot`). Since #5123, for a def built as standalone components (the icons, the provider
- * logos, the spinner), each component's name (`components`, `icon/status-warning`); and for the icon set, each
- * deprecated name that still resolves and its successor (`aliases`). These are the names a designer's file and a developer's code hold: a component
+ * logos, the spinner), each component's name (`components`, `icon/status-warning`). These are the names a designer's file and a developer's code hold: a component
  * that stops existing, a prop that is renamed, a value that leaves an axis, each makes a reference resolve to nothing.
  *
  * Deliberately NOT recorded, and not by oversight:
@@ -70,8 +69,8 @@
  * classifier below is shared by both modes, which is what lets `--accept` and `--check` agree.
  *
  * STATED LIMIT: both sides of the number comparison are in the tree, so writing an old number back into BOTH
- * `version.ts` and the baseline after an `--accept` passes this gate. `lint-contract-version.ts` closes that hole for
- * the token contract by reading the merge base; the component twin is filed as a follow-up, not built here.
+ * `version.ts` and the baseline after an `--accept` passes this gate. `lint-contract-version.ts` closes that hole by
+ * reading the merge base, for the token contract and for both numbers here (#3978).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -80,8 +79,7 @@ import { isEntry } from './entry-point';
 import type { ComponentDef } from './component-schema';
 import { componentDefs } from './components';
 import { COMPONENT_DEFS_FORMAT } from './component-defs-export';
-import { ICON_DEF_ID, standaloneComponentNames } from './anatomy-figma';
-import { ICON_ALIASES } from './icon-set';
+import { standaloneComponentNames } from './anatomy-figma';
 import { COMPONENT_CONTRACT_VERSION, COMPONENT_SCHEMA_VERSION, contractVersionDrift, LEVELS, satisfiesBump } from './version';
 import type { Level } from './version';
 
@@ -115,9 +113,10 @@ export type ContractEntry = {
    *  components (`emitAsComponents`) leaves in a file, `icon/status-warning` — the per-glyph names a designer's
    *  instance and a code import hold. Absent for a def built as one set. */
   components?: string[];
-  /** #5123: each deprecated name that still resolves, to the name it resolves to (the icon set's `ICON_ALIASES`).
-   *  Removing one, or pointing it elsewhere, is MAJOR: a reference that resolved stops resolving, or resolves to
-   *  something else. Absent where a def has none. */
+  /** #5123: each deprecated name that still resolves, to the name it resolves to. Removing one, or pointing it
+   *  elsewhere, is MAJOR: a reference that resolved stops resolving, or resolves to something else. No def has one
+   *  since #5131 removed the icon set's 23, so nothing writes it now; it is read so a baseline that recorded them
+   *  classes their removal, and `docs/30` still allows a rename to keep an alias for one major. */
   aliases?: Record<string, string>;
 };
 
@@ -146,11 +145,9 @@ export const contractEntry = (def: ComponentDef): ContractEntry => {
   for (const [axis, values] of Object.entries(def.variants ?? {})) if (values) variants[axis] = sorted(values);
   const slots = Object.entries(def.anatomy?.parts ?? {}).filter(([, p]) => p.kind === 'slot').map(([k]) => k);
   const components = standaloneComponentNames(def);
-  const aliases = def.id === ICON_DEF_ID ? ICON_ALIASES : {};
   return {
     name: def.name, status: def.status, props: byKey(props), states: sorted(def.states ?? []), variants: byKey(variants), slots: sorted(slots),
     ...(components.length ? { components: sorted(components) } : {}),
-    ...(Object.keys(aliases).length ? { aliases: byKey({ ...aliases }) } : {}),
   };
 };
 

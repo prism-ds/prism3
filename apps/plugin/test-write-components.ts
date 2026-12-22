@@ -3065,7 +3065,8 @@ const filled = [...cb.rows, ...sw.rows].filter((r) => !['unchecked', 'off'].incl
 // two-rung size ladder rather than three). Radio left this set at #1348 — its selected ring is not filled.
 ok(filled.length === 60 + 20, `#1011 reachable: there are selected (filled) members to inspect (${filled.length})`);
 ok(filled.every((r) => r.fill !== null), '#1011 every selected box (checkbox, switch) binds a fill');
-const strokedNotError = filled.filter((r) => r.status !== 'error' && r.stroke !== null);
+// The transparent border (#5637) is no edge to see: it holds the width, so it is not a second edge here.
+const strokedNotError = filled.filter((r) => r.status !== 'error' && r.stroke !== null && r.stroke !== 'color/border/transparent');
 ok(strokedNotError.length === 0,
   `#1011 no selected box binds BOTH a fill and a stroke outside \`error\` (${strokedNotError.map((r) => `${r.def} ${r.member} -> ${r.fill} + ${r.stroke}`).slice(0, 3).join('; ') || 'none does'})`);
 // The error rim SURVIVES, and it has to be asserted in the same breath: the fix removes a border and the
@@ -3307,9 +3308,22 @@ ok(clobbered.length === 0,
 // unchecked and checked), so radio never enters the unstroked branch now; checkbox and switch still do,
 // which is what keeps the clobber gate above reachable. Asserting radio's ABSENCE here is the same #1348
 // fact as the no-fill arm earlier, from the border side.
-const unstroked = borderRows.filter((r) => r.stroke === null);
+// Since #5637 those boxes bind the transparent border, so the paint branch writes them and `claimDefaults`' unstroked branch
+// is reached with a bound weight by Badge alone, held in the arm after this one.
+const unstroked = borderRows.filter((r) => r.stroke === 'color/border/transparent');
 ok(unstroked.length > 0 && new Set(unstroked.map((r) => r.def)).size === 2 && !unstroked.some((r) => r.def === 'radio-control'),
-  `#1228 reachable: the arm above spans members that paint NO border — checkbox's filled boxes and switch's ON track, the only path into the executor default it gates; radio's outlined ring is NOT among them (#1348) (${unstroked.length} of ${borderRows.length} rows, defs ${[...new Set(unstroked.map((r) => r.def))].join(', ')})`);
+  `#1228 reachable: the arm above spans members that paint no VISIBLE border — checkbox's filled boxes and switch's ON track, the transparent border of #5637; radio's outlined ring is NOT among them (#1348) (${unstroked.length} of ${borderRows.length} rows, defs ${[...new Set(unstroked.map((r) => r.def))].join(', ')})`);
+// BADGE IS THE PATH INTO THE EXECUTOR'S OWN DEFAULT (#5637): 40 of its 50 members bind a weight and paint no stroke at all,
+// so a literal `strokeWeight` written there would unbind the variable.
+{
+  const plans = figmaAnatomySet(byId('badge')!, { swapTarget: SWAP });
+  const page: Page = { children: [] };
+  await run(plans, { ...fullFor(plans), page });
+  const bare = ((page.children.find((n) => n.type === 'COMPONENT_SET')?.children ?? []) as Node[]).filter((n) => !((n.strokes as unknown[]) ?? []).length);
+  const lost = bare.filter((n) => n.strokeWeight !== 0);
+  ok(bare.length === 40 && lost.length === 0,
+    `#5637 badge's ${bare.length} of 40 members with a bound weight and no stroke take no literal weight over the binding (${lost.length ? `${String(lost[0].name)} -> ${String(lost[0].strokeWeight)}` : 'every one at 0'})`);
+}
 // THE NEGATIVE CONTROL, #1266's, applied to a box rather than a ring: the cheapest way to pass both arms
 // is to delete the 1px default outright, which would leave every unbound border at Figma's 0 and paint
 // nothing at all. Stripped from the switch's track on BOTH kinds of coordinate — one that paints a border
@@ -3403,8 +3417,8 @@ ok(btnClobbered.length === 0,
 // REACHABILITY, the half the three-control block needed too: `filled` and `text` paint no border at all,
 // so most of these members bind a thickness with nothing to draw — which is exactly the coordinate that
 // enters `claimDefaults`' unstroked branch and the only path into the gate the arm above depends on.
-// Since #4599 (owner decision Q1 A) such a member draws a TRANSPARENT stroke, one solid at opacity 0, so "paints no
-// border" reads as no visible paint; the path into `claimDefaults`' unstroked branch is the same.
+// Since #4599 (owner decision Q1 A) such a member draws a transparent stroke, bound to `color/border/transparent` since #5637,
+// so "paints no border" reads as no visible paint, and the paint branch writes it as it writes the outline's.
 const btnUnstroked = edgeMembers.filter((n) => ((n.strokes as { opacity?: number }[]) ?? []).every((p) => p.opacity === 0));
 // `< edgeMembers.length`, NOT `< btnMembers.length`: `btnUnstroked` is filtered over the POOLED `edgeMembers`
 // (button + icon-button), so proving that BOTH kinds are present — some paint no border, some do — means "not
@@ -3963,6 +3977,30 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 }
 
 // =============================================================================================
+// #5556 (owner, 2026-12-22) — BUTTON.NEUTRAL SMALL OFF: BANNER'S ACTION IS THE DEFAULT BUTTON, AND NO MISS IS REPORTED
+// =============================================================================================
+// Button.Neutral built first, then Banner, as `main.ts` builds, for one brand with and without the size. Owners are
+// LITERALS. Mutation: make `applySizePlan` keep the preference → the `off` arm reports a `nestPrefer` miss.
+for (const [label, sizes, want] of [['off', ['medium', 'large'], 'button'], ['kept', ['small', 'medium'], 'button-neutral']] as const) {
+  const brand = { ...(exampleBrands as Record<string, BrandInput>).prism3, componentSizes: { 'button-neutral': [...sizes] } } as BrandInput;
+  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, brand), { swapTarget: SWAP });
+  const f = fullFor(componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } }));
+  const page: Page = { children: [] };
+  const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, identities: true, nestedItems: true });
+  const misses: string[] = [];
+  const build = async (d: ComponentDef) => { const r = await applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents }); misses.push(...r.misses); return r; };
+  for (const id of ['button-neutral', 'banner']) { const d = componentDefs.find((x) => x.id === id)!; await prebuildDependencies(d, { defs: componentDefs, project, host: shim as any, build }); await build(d); }
+  const flat = (n: Node): Node[] => [n, ...((n.children as Node[] | undefined) ?? []).flatMap(flat)];
+  const banner = page.children.find((c) => c.name === 'banner' && c.type === 'COMPONENT_SET') as Node | undefined;
+  const mains = ((banner?.children as Node[] | undefined) ?? []).flatMap(flat).filter((n) => n.type === 'INSTANCE' && n.name === 'action').map((n) => n.mainComponent as Node | undefined);
+  const owners = [...new Set(mains.map((m) => String((m?.parent as Node | undefined)?.name ?? '')))];
+  ok(mains.length > 0 && owners.join() === want && mains.every((m) => /appearance=text/.test(String(m?.name)) && /size=small/.test(String(m?.name))),
+    `#5556 Button.Neutral small ${label}: every Banner action is a small text ${want} (${mains.length} found, from ${owners.join(', ') || 'none'})`);
+  const nest = misses.filter((m) => /\.nest(Target|Variant|Prefer|ItemPrefer) ->/.test(m));
+  ok(nest.length === 0, `#5556 Button.Neutral small ${label}: Banner builds with no nest miss (${nest.slice(0, 2).join(' | ') || 'none'})`);
+}
+
+// =============================================================================================
 // #1623 sign-off — THE DEF'S `summary` IS THE FIGMA DESCRIPTION
 // =============================================================================================
 // The plugin writes one line per built component: the set's description (or each component's, in
@@ -4211,6 +4249,10 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 }
 
 
+// A field's minimum height and its caret's, at their real px (#1758). The control hugs above the minimum, and the shim's
+// hashed stand-ins (8 to 32px) would draw a caret taller than the minimum it sits under, which no host does.
+const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
+
 // ---- THE MESSAGE ROW RESERVES THE STATUS GLYPH'S HEIGHT (text-field and select keep one footprint) ----
 // Measured live 2026-09-25 on the owner's `ref-legacy-redesign` brand: text-field reported 15 footprint misses and
 // select 12, e.g. "status=error, state=rest measures 320x99 but status=default, state=rest measures 320x98".
@@ -4251,7 +4293,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     // metrics are this file's line box (font size and a PIXELS line height both at it), and the glyph variable resolves
     // to the size the shim binds it to, so the two agree with the boxes the layout model draws.
     const styleMetrics = { [CAPTION]: { fontSize: lineBox, lineHeight: { unit: 'PIXELS' as const, value: lineBox } } };
-    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [CAPTION]: lineBox }, styleMetrics, varOverrides: { 'icon/size/xs': GLYPH } });
+    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [CAPTION]: lineBox }, styleMetrics, varOverrides: { 'icon/size/xs': GLYPH }, varPx: FIELD_PX });
     const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
     await prebuildDependencies(host, { defs, project, host: shim as any, build });
     const r = await build(host);
@@ -4849,7 +4891,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   // in its own `caretEnd` part, on text-field only (#2318, owner Q166 C), held below.
   const CARET_AT: Record<string, string[]> = { 'text-field': ['focus-visible'], textarea: ['focus-visible'], select: [] };
   const CARET_END_AT: Record<string, string[]> = { 'text-field': ['focus-visible-filled'], textarea: [], select: [] };
-  const CARET_INK = 'color/text/primary';
+  const CARET_INK = 'color/field/caret';   // #5564: the caret's own role, text.primary's value
   const CARET_WIDTH = 'border-width/hairline';
   // One line of Ref Legacy's value type: the emitted style's font size (through Ref Legacy's own tree) × its line height.
   const refLegacyTreeAll = buildTree(refLegacyTheme()).tree as any;
@@ -4881,7 +4923,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     // The caption as tall as its style's line, as on the host: the shim's default metrics (16px at 150%, 24px). Textarea
     // draws its message at `footer=message` and `both` (#5424), and its first-line padding reads that line off the style,
     // so a caption drawn at 0 would read as a footprint the host never has.
-    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { 'caption/md/default': 24 } });
+    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { 'caption/md/default': 24 }, varPx: FIELD_PX });
     const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
     await prebuildDependencies(def, { defs: componentDefs, project, host: shim as any, build });
     const r = await build(def);

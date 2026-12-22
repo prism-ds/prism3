@@ -780,8 +780,16 @@ export type PartFields = {
    *  line, `max(0px, (glyph − 1lh) / 2)`. No token carries either number (owner Q-FM1.1 B: no tokens for one component).
    *
    *  The row stays top-aligned, as #1009 half 1 requires, so a wrapping text keeps the glyph beside its first line.
-   *  Refused on any other kind, on a row that is not `align: 'start'`, and on cells that are not this row's own `box`
-   *  children with a layout and no padding of their own (the executor writes their top padding). */
+   *  TWO REACHES (#2456, PR 1 of the title row). `text` may be a `nest`: the line is then the nested component's own,
+   *  read off the one text layer its instance holds, so nest a component whose only content is that text and whose root
+   *  pads nothing above it (the executor names an instance that holds any other number of texts; nothing checks the
+   *  padding). And `textCell` may sit one level down, as the FIRST child of a column that is this row's own child, for a
+   *  heading over a body: the pad is then on the heading's cell and hides with it.
+   *
+   *  Refused on any other kind, on a row that is not `align: 'start'`, on cells that are not this row's own `box`
+   *  children (or that first child of a column) with a layout and no padding of their own (the executor writes their top
+   *  padding), on a column that pads itself or packs its children anywhere but its top, and on a nest whose padding the
+   *  host overrides: each would move the first line off the row's top edge, which the pad is measured from. */
   firstLine?: { glyph: string; text: string; glyphCell: string; textCell: string };
   /** For `box` parts: the box is a NATIVE FIGMA SLOT (#2417), the region a designer fills with their own content
    *  on an instance, in place, with no component to make first. Its children are the slot's DEFAULT content (a
@@ -1417,9 +1425,8 @@ export type PartFields = {
    *
    *  The COST, stated because it is real and permanent: the nested component's own strokes, weight and
    *  radius live inside it, so `planBindingErrors` cannot gate them — the engine can verify that the
-   *  host nominates a ring and where it sits, and nothing more. A host's `focus-ring` / `ring-width` /
-   *  `ring-offset` binding keys therefore stay bound-but-unprojected, which is the honest reading of
-   *  "the ring is shared" rather than a gap. The DECISION this encodes is that N-way duplication is
+   *  host nominates a ring and where it sits, and nothing more. A host binds no color for the ring (#4553): it
+   *  binds `ring-width` and `ring-offset`, which place the ring, and the nested component paints it. The DECISION this encodes is that N-way duplication is
    *  the worse cost; `absolute` without `nests` is left unsupported rather than half-supported.
    *
    *  **Carried by `absolute` AND `nest` (#1226 PR-A).** `absolute` nests OUT of the flow (a focus ring,
@@ -1799,6 +1806,10 @@ export const parseRatio = (value: string): number | undefined => {
   return w / h;
 };
 
+/** Every key `anatomy.derived` may carry (#641). `min-width` SELECTS the button family (`isButtonFamily`), so a
+ *  misspelled one would drop a def out of it in silence; the rest are read by name in tests. A new derivation adds its key. */
+export const DERIVED_KEYS: readonly string[] = ['min-width', 'pill-radius', 'ring-radius', 'ring-bounds'];
+
 export type AnatomyDef = {
   /** The part every other part hangs beneath. */
   root: string;
@@ -1806,7 +1817,8 @@ export type AnatomyDef = {
   /** Values COMPUTED from other values rather than authored — the third category docs/28 §2.2
    *  identifies alongside tokenized and structural (Spectrum derives min-width from height and
    *  pill radius from height). Prose formulas: they are resolved to literals at emit, and the
-   *  `codeOnly` note records that Figma gets a frozen number rather than a live relationship. */
+   *  `codeOnly` note records that Figma gets a frozen number rather than a live relationship.
+   *  Keys come from `DERIVED_KEYS` (#641); `test.ts` holds every setting and token the prose names to a real one. */
   derived?: Record<string, string>;
   /** Structure that provably will NOT survive the Figma leg. The component-tier version of the
    *  ceilings discipline docs/14 §3 set for tokens: a schema claiming Figma carries everything
@@ -2367,8 +2379,13 @@ export type ComponentDef = {
    *
    *  `intents` (#2580) maps axis values to intents for a def whose axis keeps its own value names: Link's
    *  `weight` is `emphasis | default` (owner Q297.3) and binds the body tier (Q297.1), so `emphasis` reads as
-   *  `bold` and `default` as `regular`. Without it, the axis values must themselves be intents. */
-  weightIntent?: { axis: VariantAxis; group: TypeGroup; intents?: Record<string, WeightIntent> };
+   *  `bold` and `default` as `regular`. Without it, the axis values must themselves be intents.
+   *
+   *  `group` may be a LIST (#2456) for a def whose weight axis runs across more than one category: Title's `ramp` picks
+   *  label or body, and each ref resolves against the weights the brand ships for the ref's OWN category. The axis then
+   *  drops only when the intents coincide in every listed category; where one category ships a single weight and another
+   *  does not, the axis stays and that category's members look the same, so a host's fixed coordinate always resolves. */
+  weightIntent?: { axis: VariantAxis; group: TypeGroup | readonly TypeGroup[]; intents?: Record<string, WeightIntent> };
 
   /** A FIXED WEIGHT INTENT (#2428) — every `type.<group>.*` ref in `tokens` names a weight by INTENT, with no axis to
    *  carry it. Code input's cell binds the title steps for its 20, 24 and 40px characters (owner decision Q330 A), and
@@ -2835,7 +2852,7 @@ export const validateComponentDef = (
       errors.push(`typeWeight.intent '${intent}' is not a weight intent [${WEIGHT_INTENTS.join(', ')}]`);
     if (!Object.values(def.tokens ?? {}).some((ref) => typeof ref === 'string' && ref.startsWith(`type.${group}.`)))
       errors.push(`typeWeight.group '${group}': no \`type.${group}.*\` token is bound — the intent resolves nothing`);
-    if (def.weightIntent?.group === group)
+    if (def.weightIntent && weightGroupsOf(def.weightIntent.group).includes(group))
       errors.push(`typeWeight.group '${group}' is also the weightIntent group — one category's weight resolved two ways`);
     for (const k of def.typeWeight.keys ?? []) {
       const ref = def.tokens?.[k];
@@ -2844,7 +2861,8 @@ export const validateComponentDef = (
     }
   }
   if (def.weightIntent) {
-    const { axis, group } = def.weightIntent;
+    const { axis } = def.weightIntent;
+    const groups = weightGroupsOf(def.weightIntent.group);
     const axisValues = variantsOf(def)[axis];
     if (!axisValues || !axisValues.length) {
       errors.push(`weightIntent.axis '${axis}' is not a declared \`variants\` axis — the intents to resolve are that axis's values`);
@@ -2867,9 +2885,13 @@ export const validateComponentDef = (
         errors.push(`weightIntent.axis '${axis}': no \`type.*\` token is keyed under any of its values [${axisValues.join(', ')}] — the intent resolves nothing`);
       for (const [k, ref] of typeUnderAxis) {
         const g = (ref as string).split('.')[1];
-        if (g !== group)
-          errors.push(`weightIntent: token '${k}' → '${ref}' is category '${g}' but weightIntent.group is '${group}' — one weight axis cannot span two categories' availabilities`);
+        if (!(groups as readonly string[]).includes(g as string))
+          errors.push(`weightIntent: token '${k}' → '${ref}' is category '${g}' but weightIntent.group is '${groups.join(', ')}'`);
       }
+      // A listed category nothing binds would hold the axis open for a weight no member draws.
+      for (const g of groups)
+        if (!typeUnderAxis.some(([, ref]) => (ref as string).split('.')[1] === g))
+          errors.push(`weightIntent.group lists '${g}', and no \`type.${g}.*\` token is keyed under axis '${axis}'`);
     }
     // #1746 — NO EXCLUSION MAY NAME THE WEIGHT AXIS. Refused here rather than rewritten in
     // `applyWeightIntent`, because the axis exists only in some brands: where the brand ships one weight
@@ -2880,7 +2902,7 @@ export const validateComponentDef = (
     // that, so the combination is refused.
     (def.figmaProperties?.excludeCoordinates ?? []).forEach((entry, i) => {
       if (Object.prototype.hasOwnProperty.call(entry, axis))
-        errors.push(`figmaProperties.excludeCoordinates[${i}] names '${axis}', the weightIntent axis — a brand that ships one ${group} weight drops that axis, and the exclusion would then be ignored by the set but still counted by figmaVariantCount`);
+        errors.push(`figmaProperties.excludeCoordinates[${i}] names '${axis}', the weightIntent axis — a brand that ships one ${groups.join(' and one ')} weight drops that axis, and the exclusion would then be ignored by the set but still counted by figmaVariantCount`);
     });
   }
 
@@ -3502,14 +3524,18 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
  * A template naming an axis with NO declared values expands to `[]`, deliberately, and that is the
  * same signal the old `sizes: []` case gave: nothing to expand over, so the caller's "did this
  * resolve" check fails rather than silently filling the placeholder with the string "undefined".
+ *
+ * `excluded` (#2456) is the def's `excludeCoordinates`: a key is left out when one entry removes EVERY member that would
+ * read it, which is when the key names every axis the entry does. Title crosses ramp and size and has no `label` ×
+ * `x-small` member, so no key is owed there. An entry on an axis the key does not name still leaves members that read it.
  */
-export const expandKey = (key: string, axisValues: Record<string, readonly string[]>): string[] => {
-  let out = [key];
+export const expandKey = (key: string, axisValues: Record<string, readonly string[]>, excluded: readonly Record<string, readonly string[]>[] = []): string[] => {
+  let out: { k: string; at: Record<string, string> }[] = [{ k: key, at: {} }];
   for (const [axis, values] of Object.entries(axisValues)) {
-    if (!out.some((k) => k.includes(`{${axis}}`))) continue;
-    out = out.flatMap((k) => values.map((v) => k.replace(`{${axis}}`, v)));
+    if (!out.some(({ k }) => k.includes(`{${axis}}`))) continue;
+    out = out.flatMap(({ k, at }) => values.map((v) => ({ k: k.replace(`{${axis}}`, v), at: { ...at, [axis]: v } })));
   }
-  return out;
+  return out.filter(({ at }) => !excluded.some((entry) => Object.entries(entry).every(([a, vs]) => vs.includes(at[a] ?? '')))).map(({ k }) => k);
 };
 
 /**
@@ -3576,7 +3602,7 @@ export const fillKey = (
  * `caret` (owner decision, 2026-09-26, the field family's focus caret) passes that test as a ROLE: it is
  * the insertion point's ink, which CSS carries as its own property (`caret-color`), apart from the text
  * color. No existing entry expresses it. At focus-visible a field's `label` IS the placeholder ink
- * (`text.secondary`) while the caret is the value ink (`text.primary`); `indicator` is already textarea's
+ * (`text.secondary`) while the caret is the value ink's color (`field.caret`, #5564); `indicator` is already textarea's
  * counter in `text.secondary`; `icon` is the glyph role (#1471). Because `paintOf` is part-blind, reusing
  * any of the three repaints a sibling. Its dispatch is the box branch, which calls `paintOf` on every
  * slot a box declares, so it sits in `BOX_PAINT_SLOTS` too: the caret is a bar that draws itself, the
@@ -4321,13 +4347,22 @@ export type State = (typeof STATES)[number];
  * that are all present. None names "which of a heading's two lines are drawn". The owner named it. An AUTHORING axis,
  * Figma only: in code `hideTitle` and `description` are the API. `lint-axis-values.ts` carries the four values as a
  * `sole` set.
+ *
+ * ── `ramp`: THE THIRTY-SEVENTH NAME, FOR TITLE (#2456, the title row proposal; Q-TR1 and Q-TR2, 2026-12-21) ──
+ *
+ * `ramp` (`label | body`) is WHICH TYPE FAMILY A TEXT IS SET IN: the label styles, tight and emphatic, or the body styles,
+ * set for reading. The proposal the owner approved names the axis and its values. It clears the bar with the nearest
+ * defeated: `size` is the step within a family, and the two families share step names at different pixels; `weight` is
+ * how heavy; `type` is a content format (a badge's count, a list's markers); `style` is a treatment of one family (a
+ * link's placement); `emphasis` is which ink. None says "set this in the other family". An AUTHORING axis: a host fixes
+ * it. `lint-axis-values.ts` carries the two values as a `sole` set.
  */
 export const VARIANT_AXES = [
   'size', 'intent', 'appearance', 'tone',
   'width', 'style', 'indicator', 'offset', 'selection',
   'name', 'surface', 'weight', 'value', 'intensity', 'ratio',
   'status', 'emphasis', 'shape', 'type', 'direction', 'inset', 'orientation', 'alignment', 'expansion', 'iconPosition',
-  'placement', 'footer', 'layout', 'labeled', 'kind', 'path', 'separator', 'provider', 'edge', 'header', 'title',
+  'placement', 'footer', 'layout', 'labeled', 'kind', 'path', 'separator', 'provider', 'edge', 'header', 'title', 'ramp',
 ] as const;
 
 /** One member of the closed axis-NAME vocabulary. Values are not constrained — see `VARIANT_AXES`. */
@@ -4354,14 +4389,17 @@ export const axisKindOf = (def: ComponentDef, axis: string): AxisKind => {
 export const WEIGHT_INTENTS = ['regular', 'bold'] as const;
 export type WeightIntent = (typeof WEIGHT_INTENTS)[number];
 
+/** `weightIntent.group` as a list, whichever way the def wrote it (#2456). The validator and the materializer read it here. */
+export const weightGroupsOf = (group: TypeGroup | readonly TypeGroup[]): readonly TypeGroup[] => (typeof group === 'string' ? [group] : group);
+
 /**
  * Bindings that name a component this def WILL nest, before it has the `anatomy` block that would
  * say so (#784).
  *
  * The segment-vocabulary rule exempts a nested component's own token by reading `anatomy.parts[*].nests`
  * — derived, so it cannot go stale. A def with no `anatomy` yet has nowhere to state the relationship,
- * so it names the binding here instead: Button's `focus-ring` binding verbatim (`color.border.focus`,
- * byte-identical), gated per brand for the same reason.
+ * so it names the binding here instead: a host's `focus-ring` binding (`color.border.focus`; no def
+ * holds one since #4553), gated per brand for the same reason.
  *
  * This sentence used to end *"and the ring is in `composition.composesWith`"*, which is FALSE for both
  * defs it described at the time — neither `text-field` nor `textarea` listed the ring there, and the
@@ -4574,7 +4612,7 @@ const paintKeyErrors = (def: ComponentDef): string[] => {
    * ONE KIND OF COLOUR BINDING THAT THIS GRAMMAR DOES NOT GOVERN, read from the def rather than named
    * in a list here — a list would be a second place for the answer to live.
    *
-   *   A NESTED COMPONENT'S OWN TOKEN — Button and icon-button both bind `focus-ring`, and it is not a
+   *   A NESTED COMPONENT'S OWN TOKEN — a host may bind `focus-ring` (none does since #4553), and it is not a
    *   slot on them at all: the ring is a separate def reached via `nests`, and this binding exists so
    *   the host's contract can be gated per brand. Detected by asking whether the key names a part this
    *   def NESTS. That is `anatomy.parts[*].nests`, so a def that stops nesting the ring stops being
@@ -5037,6 +5075,12 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       e.push(`anatomy.codeOnly[${i}] must be an entry { class, disposition, description } with non-empty description prose (#3441)`);
   });
 
+  // #641 — a derivation is a known key with a value: an unknown key, or an empty value on `min-width`, reads as absent.
+  for (const [k, v] of Object.entries(a.derived ?? {})) {
+    if (!DERIVED_KEYS.includes(k)) e.push(`anatomy.derived names '${k}', which is not a derivation the engine knows [${DERIVED_KEYS.join(', ')}]`);
+    if (typeof v !== 'string' || !v.trim()) e.push(`anatomy.derived['${k}'] is blank — say what the value is worked out from`);
+  }
+
   // Exactly one interaction target. Zero means nothing owns the hit area; two means the
   // materializer has no single node to attach the a11y role and focus ring to.
   const targets = Object.entries(parts).filter(([, p]) => p.role === 'target').map(([n]) => n);
@@ -5150,7 +5194,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     key === p.type || key === p.strokeWidth || (p.strokeEdges && Object.values(p.strokeEdges).includes(key)) ? { ...(def.variants ?? {}), state: statesOf(def) } : (def.variants ?? {});
   for (const [n, p] of Object.entries(parts))
     for (const key of bindingKeys(p))
-      for (const expanded of expandKey(key, keyAxes(p, key)))
+      for (const expanded of expandKey(key, keyAxes(p, key), def.figmaProperties?.excludeCoordinates))
         if (!(expanded in (def.tokens ?? {})))
           e.push(`anatomy part '${n}': binding key '${expanded}'${expanded === key ? '' : ` (from '${key}')`} is not a slot in tokens`);
   // A placeholder naming no declared axis expands to NOTHING and would otherwise reach the loop above
@@ -5771,16 +5815,25 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' declares 'firstLine' but is not a row 'box' — the glyph and the text sit side by side in a row`);
       else if (p.layout.align !== 'start')
         e.push(`anatomy part '${n}' declares 'firstLine' on a row aligned '${p.layout.align}' — only a top-aligned row keeps the glyph on a wrapping text's first line (#1009 half 1)`);
+      // THE COLUMN the text's cell may head (#2456): a child of this row whose first child is that cell.
+      const column = (p.children ?? []).includes(f.textCell) ? undefined
+        : (p.children ?? []).find((k) => { const b = def.anatomy?.parts[k]; return b?.kind === 'box' && b.layout?.direction === 'column' && b.children?.[0] === f.textCell; });
+      const col = column ? def.anatomy?.parts[column] : undefined;
+      if (col && (col.padding || col.paddingTop !== undefined || (col.layout?.justify ?? 'start') !== 'start'))
+        e.push(`anatomy part '${n}' firstLine column '${column}' pads itself or packs its children away from its top — '${f.textCell}' has to start at the row's top edge, which the pad is measured from`);
       for (const [field, cell] of [['glyphCell', f.glyphCell], ['textCell', f.textCell]] as const) {
         const c = def.anatomy?.parts[cell];
-        if (!(p.children ?? []).includes(cell) || c?.kind !== 'box' || !c.layout)
+        if (!((p.children ?? []).includes(cell) || (field === 'textCell' && column)) || c?.kind !== 'box' || !c.layout)
           e.push(`anatomy part '${n}' firstLine ${field} '${cell}' is not one of its own 'box' children with a layout — the executor pads that cell`);
         else if (c.padding || c.paddingTop !== undefined)
           e.push(`anatomy part '${n}' firstLine ${field} '${cell}' declares its own padding — the executor writes its top padding, so a bound one would be overwritten`);
       }
       if (f.glyphCell === f.textCell) e.push(`anatomy part '${n}' firstLine names '${f.glyphCell}' as both cells`);
-      if (def.anatomy?.parts[f.text]?.kind !== 'text' || !(def.anatomy?.parts[f.textCell]?.children ?? []).includes(f.text))
-        e.push(`anatomy part '${n}' firstLine text '${f.text}' is not a 'text' child of '${f.textCell}' — its line height is what the glyph centers on`);
+      const t = def.anatomy?.parts[f.text];
+      if ((t?.kind !== 'text' && t?.kind !== 'nest') || !(def.anatomy?.parts[f.textCell]?.children ?? []).includes(f.text))
+        e.push(`anatomy part '${n}' firstLine text '${f.text}' is not a 'text' child of '${f.textCell}', nor a 'nest' there — its line height is what the glyph centers on`);
+      else if (t.kind === 'nest' && t.nestPaddingBlock !== undefined)
+        e.push(`anatomy part '${n}' firstLine text '${f.text}' is a nest whose padding this def overrides ('nestPaddingBlock') — the nested line would start below the cell's top, which the pad is measured from`);
       for (const g of def.anatomy?.parts[f.glyphCell]?.children ?? [])
         if (def.anatomy?.parts[g]?.size !== f.glyph)
           e.push(`anatomy part '${n}' firstLine glyph key '${f.glyph}' is not the size of '${g}' in '${f.glyphCell}' — the inset would center a glyph of another size`);

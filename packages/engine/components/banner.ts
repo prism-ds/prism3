@@ -276,7 +276,7 @@ export const banner: ComponentDef = {
       },
       // The rich body: the native slot, kept for content a sentence cannot hold (a list, a run of links). Off by default
       // and empty: a designer turns it on, turns the body off, and fills it (Q-BN2.1 A). Renamed from `body` (#3225), then
-      // from `richBody` (#5577): the part's name is the layer's, and the panel shows the property as `↳ body content`, since `rich body` shows it.
+      // from `richBody` (#5577). The panel shows the property as `↳ body content`, since `rich body` shows it, and Figma names the layer for it (#5839).
       'body content': {
         kind: 'box',
         role: 'presentation',
@@ -536,7 +536,7 @@ export const banner: ComponentDef = {
     ],
     unverified: [
       'The exact width at which the action moves under the text (#5047). Measured on a live file with "Retry" 65px wide there: with the close on it was at the end at 398 and under the text at 375, so the change works out at about 379; with the close off, at the end at 370 and under at 343, about 347. These widths depend on the label and the font. The shim reads the wrap, the line gap and the 200 back; it does not lay out a second line.',
-      'That a boolean can toggle a native slot\'s visibility on a live host (`rich body`), and that Update\'s property rename carries the SLOT property from richBody to ↳ body content in place, with the layer keeping the plain name (#3225, #5577).',
+      'That Update\'s property rename carries the SLOT property from richBody to ↳ body content in place (#3225, #5577). Measured on a live file (the trace on #5789): the slot\'s layer takes its property\'s name, so it reads ↳ body content too.',
       'That the native slot keeps a designer\'s body content across a tone or edge switch, as it does across the accordion\'s expansion switch.',
       'Whether the nested buttons\' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466).',
     ],

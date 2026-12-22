@@ -287,7 +287,7 @@ const ask = async (msg: Record<string, unknown>, type: string, until: (m: any) =
   }
   return posted.filter((m) => m?.type === type);
 };
-const ledger = (): Record<string, { def: string; rev: number; engine: string; print?: { plan: string } }> => { try { return JSON.parse(pluginData.get('prism3:asBuilt') ?? '{}').sets ?? {}; } catch { return {}; } };
+const ledger = (): Record<string, { def: string; rev: number; engine: string; print?: { plan: string } }> => { try { return JSON.parse(sharedData.get('prism3:prism3:asBuilt') ?? '{}').sets ?? {}; } catch { return {}; } };
 ok(typeof ledger().badge?.def === 'string', `ledger/build: the build records the set it landed (${JSON.stringify(ledger().badge)})`);
 // #4469 (owner decision A): THE COMPONENT MANIFEST, through the real `main.ts`. The build lists the set it landed in the
 // file's root shared plugin data, by the id of the set it drew; Export manifest posts that record back to download.
@@ -316,7 +316,7 @@ ok(sharedData.get('prism3:addQueue.badge') === '', `queue/build: the build that 
 const fs1 = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 const fs1Entry = ledger().badge as (Record<string, unknown> & { panel?: number }) | undefined;
 ok(fs1?.present?.includes('badge') && fs1?.due?.badge?.state === 'current', `ledger/due: file-sets reads the set just built as current (${JSON.stringify(fs1?.due)})`);
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...ledger().badge, def: 'another-def' } } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...ledger().badge, def: 'another-def' } } }));
 const fs2 = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(fs2?.due?.badge?.state === 'due' && fs2?.due?.badge?.reason === 'definition', `ledger/due: an entry for another def reads as due for its definition (${JSON.stringify(fs2?.due)})`);
 // #3205: THE PANEL FORMAT, through the real `main.ts`. Badge leads its family, so with the usage panels on its entry
@@ -329,7 +329,7 @@ ok(fs2?.due?.badge?.state === 'due' && fs2?.due?.badge?.reason === 'definition',
   const built = fs1Entry;
   ok(built?.panel === PANEL_FORMAT, `format due/build: the build records Badge's entry with today's panel format (${JSON.stringify(built?.panel)})`);
   const { panel: _drop, ...older } = built as Record<string, unknown>;
-  pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: older } }));
+  sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: older } }));
   const fsP = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
   const fdP = (await ask({ type: 'due-request', seq: 3205 }, 'file-due'))[0];
   ok(JSON.stringify(fsP?.due?.badge) === '{"state":"current"}' && JSON.stringify(fdP?.due?.badge) === '{"state":"current"}'
@@ -339,7 +339,7 @@ ok(fs2?.due?.badge?.state === 'due' && fs2?.due?.badge?.reason === 'definition',
   const fsOff = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
   panelsOn();
   ok(JSON.stringify(fsOff?.due?.badge) === '{"state":"current"}', `format due/panels off: with Usage panels off, the same entry reads current (${JSON.stringify(fsOff?.due?.badge)})`);
-  pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: built } }));
+  sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: built } }));
 }
 const hands = await ask({ type: 'hand-edits-request' }, 'hand-edits', (m) => m.done === true);
 const hb = hands.find((m) => m.def === 'badge');
@@ -399,7 +399,7 @@ const runAction = async (go: (sink: Sink) => Promise<void>): Promise<{ posts: an
 // #3349 review: the entry the update acts on has no panel format, as every lead set's did before #3205. The apply's
 // record is `main.ts`'s own (`acted`), so `format due/recorded by main` below reads what it writes.
 const { panel: _noFormat, ...noFormat } = ledger().badge as Record<string, unknown>;
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: noFormat } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: noFormat } }));
 const fsBefore = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 // #4469: the manifest cleared before the Update, so `manifest/update` below reads what the Update wrote.
 sharedData.delete('prism3:componentManifest');
@@ -435,18 +435,18 @@ const asRecorded = ledger().badge as { def: string; rev: number; engine: string;
 ok(!!asRecorded?.print && /^[0-9a-f]{16}$/.test(asRecorded.print.plan) && Object.keys(asRecorded.print.parts).length > 0,
   `ledger/print: after the update, the set's entry carries the print of the plans it laid (its own record, else the quiet re-record after it) (${JSON.stringify(asRecorded?.print)?.slice(0, 120)})`);
 const OLD = '0.0.0-before';
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, engine: OLD } } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, engine: OLD } } }));
 const fsQ = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(JSON.stringify(fsQ?.due?.badge) === JSON.stringify({ state: 'current' }), `q811/load: an engine bump with an identical plan reads current (${JSON.stringify(fsQ?.due?.badge)})`);
 ok(ledger().badge?.engine === OLD, `q811/load: the read records nothing; the quiet re-record waits for a write (${ledger().badge?.engine})`);
 const part = Object.keys(asRecorded.print!.parts)[0];
 const chunk = asRecorded.print!.parts[part];
 const movedPrint = { plan: '0'.repeat(16), set: asRecorded.print!.set, parts: { ...asRecorded.print!.parts, [part]: (chunk.slice(0, 4) === 'ffff' ? '0000' : 'ffff') + chunk.slice(4) } };
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, engine: OLD, print: movedPrint } } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, engine: OLD, print: movedPrint } } }));
 const fsM = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(JSON.stringify(fsM?.due?.badge) === JSON.stringify({ state: 'due', reason: 'engine', moved: { parts: [{ part, facets: ['size'] }], added: [], dropped: [], set: false } }),
   `q811/load: a changed plan reads due for the engine, naming the part and facet that moved (${JSON.stringify(fsM?.due?.badge)})`);
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, engine: OLD } } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, engine: OLD } } }));
 // #4469 Q2 A, through the real `main.ts`: Badge published after it was built gets its key at the next write, a build of
 // another set, read off the host then. The key is a placeholder in the shim's own `K:` form, never a real one; it is
 // taken off again after the read.
@@ -462,7 +462,7 @@ ok(ledger().badge?.engine !== OLD && ledger().badge?.print?.plan === asRecorded.
   `q811/restamp: the next write records the quiet set under today's engine, its print kept (${JSON.stringify({ engine: ledger().badge?.engine, plan: ledger().badge?.print?.plan })})`);
 // An entry from before Q811 A (no print) under TODAY's engine reads current, and the next write gives it its print.
 const { print: _q, ...printless } = asRecorded;
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: printless } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: printless } }));
 const fsT = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(JSON.stringify(fsT?.due?.badge) === JSON.stringify({ state: 'current' }) && !ledger().badge?.print,
   `q811/migrate: a print-less entry under today's engine reads current, and the read records nothing (${JSON.stringify({ due: fsT?.due?.badge, print: !!ledger().badge?.print })})`);
@@ -474,7 +474,7 @@ ok(ledger().badge?.engine === asRecorded.engine && ledger().badge?.print?.plan =
 // no revision since redrew it: Badge reads current, the read records nothing, and the next write records it under
 // today's revision. The record is the module's own object, swapped for the two reads and put back. Recorded below the
 // record's floor it is due for the executor, as every set was before #3101.
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, rev: 42 } } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, rev: 42 } } }));
 const fsD = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(JSON.stringify(fsD?.due?.badge) === JSON.stringify({ state: 'due', reason: 'executor' }),
   `reach/due: recorded under 42, Badge is due for the executor, since revision 56 redrew it (${JSON.stringify(fsD?.due?.badge)})`);
@@ -489,16 +489,16 @@ await runAction((sink) => ACTIONS.buildComponents('divider', sink as never));
 ok(ledger().badge?.rev === asRecorded.rev && ledger().badge?.print?.plan === asRecorded.print!.plan,
   `reach/restamp: the next write records it under today's revision, its print kept (${JSON.stringify({ rev: ledger().badge?.rev, plan: ledger().badge?.print?.plan })})`);
 (EXECUTOR_REACH as { reach: typeof committedReach }).reach = committedReach;
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, rev: EXECUTOR_REACH.floor - 1 } } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...asRecorded, rev: EXECUTOR_REACH.floor - 1 } } }));
 const fsF = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(JSON.stringify(fsF?.due?.badge) === JSON.stringify({ state: 'due', reason: 'executor' }),
   `reach/floor: recorded below the record's floor, Badge is due for the executor (${JSON.stringify(fsF?.due?.badge)})`);
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: asRecorded } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: asRecorded } }));
 // #3090 finding 1: an entry from before Q811 A (no print) under an older engine. It reads due for the engine, naming
 // nothing, never "not checked yet"; a write does not record it quietly, nor does the check; the update's apply does,
 // with its print, and the next read finds it current.
 const { print: _p, ...unprinted } = asRecorded;
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...unprinted, engine: OLD } } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { ...unprinted, engine: OLD } } }));
 const fsU = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(JSON.stringify(fsU?.due?.badge) === JSON.stringify({ state: 'due', reason: 'engine' }), `q811/unprinted: a print-less entry under an older engine reads due for the engine (${JSON.stringify(fsU?.due?.badge)})`);
 await runAction((sink) => ACTIONS.buildComponents('divider', sink as never));
@@ -691,7 +691,7 @@ ok(onDue === 1 && livePanel().length === 1,
   sharedData.set(DOCS_KEY, legacy);
   const entry = ledger().badge as Record<string, unknown>;
   const { panel: _old, ...noFormat } = entry;
-  pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: noFormat } }));
+  sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: noFormat } }));
   const msgs = await ask({ type: 'file-sets-request' }, 'file-sets');
   const docs = posted.find((m) => m?.type === 'doc-settings');
   const fsL = msgs[0];
@@ -705,7 +705,7 @@ ok(onDue === 1 && livePanel().length === 1,
   const fdL = (await ask({ type: 'due-request', seq: 4892 }, 'file-due'))[0];
   ok(JSON.stringify(fdL?.due?.badge) === '{"state":"due","reason":"panel"}' && Array.isArray(fdL?.unpaneled) && !fdL.unpaneled.includes('badge'),
     `#4892 existing file (recount): the badge's recount reads the same out-of-date panel as Due, so the badge counts it (${JSON.stringify({ recount: fdL?.due?.badge, unpaneled: fdL?.unpaneled })})`);
-  pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: entry } }));
+  sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: entry } }));
   // Every panel gone, the same old record: not added.
   for (const n of livePanel()) badgePage!.children.splice(badgePage!.children.indexOf(n as Node), 1);
   sharedData.set(DOCS_KEY, legacy);
@@ -820,7 +820,7 @@ ok(!!first && /^[a-z-]+: \d+ variants \(\d+ new, \d+ already there(, \d+ stale)?
 // 5. #2995 (should-fix 2): Documentation's Cover switch, read by Set up file on the main thread (`main.ts` `fileSetup`).
 //    With the file's Docs record at cover off Set up file draws no cover and reports it off; the
 //    expected words are typed here, from #2977. Then the switch on: the cover is attempted, so the arm reads the switch.
-const COVER_OFF_WORDS = 'not drawn, the cover is off in Docs';
+const COVER_OFF_WORDS = 'not drawn, no cover is added in Docs';
 const coverFrames = () => pages.flatMap((p) => p.children).filter((n) => { try { return !!(n as any).getSharedPluginData?.('prism3', 'cover'); } catch { return false; } });
 // Figma's `createComponent`, as the template builder above was given it: Set up file builds the file's components.
 shim.createComponent = () => shim.createComponentFromNode(shim.createFrame());
@@ -829,7 +829,7 @@ const setupOff = await runAction((sink) => ACTIONS.fileSetup(sink as never));
 const coverOff = (setupOff.data.find((d) => d.fileSetup)?.fileSetup as { cover?: { did?: string; skipped?: string } } | undefined)?.cover;
 ok(coverOff?.did === 'none' && coverOff.skipped === COVER_OFF_WORDS && coverFrames().length === 0,
   `docs/cover off: with Cover off in Documentation, Set up file draws no cover (${JSON.stringify(coverOff)}; ${coverFrames().length} cover frames)`);
-panelsOn();
+sharedData.set(DOCS_KEY, JSON.stringify({ panels: true, cover: true, styleGuide: null, panelsAdded: true, coverAdded: true }));
 const setupOn = await runAction((sink) => ACTIONS.fileSetup(sink as never));
 const coverOn = (setupOn.data.find((d) => d.fileSetup)?.fileSetup as { cover?: { did?: string; skipped?: string } } | undefined)?.cover;
 ok(!!coverOn && coverOn.skipped !== COVER_OFF_WORDS, `docs/cover on (control): with the switch on, Set up file goes to the cover (${JSON.stringify(coverOn)})`);
@@ -885,13 +885,13 @@ ok(recorded === entryFor(materializerFor(brandB)(componentDefs.find((d) => d.id 
 // stores B and the set is drawn under B; the entry is planted under an older engine. With the panel on A, a lever the
 // set follows, its plans would change: due for the engine. With the panel on B (control): current.
 const asB = ledger()[LEVER_DEF];
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(pluginData.get('prism3:asBuilt')!).sets, [LEVER_DEF]: { ...asB, engine: '0.0.0-before' } } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(sharedData.get('prism3:prism3:asBuilt')!).sets, [LEVER_DEF]: { ...asB, engine: '0.0.0-before' } } }));
 const m6B = (await ask({ type: 'file-sets-request', input: brandB }, 'file-sets'))[0]?.due?.[LEVER_DEF];
 const m6A = (await ask({ type: 'file-sets-request', input: brandA }, 'file-sets'))[0]?.due?.[LEVER_DEF];
 ok(!!asB?.print && JSON.stringify(m6B) === JSON.stringify({ state: 'current' }), `q811/panel brand control: under an engine move, the panel on the stored brand reads the set current (${JSON.stringify(m6B)})`);
 ok(m6A?.state === 'due' && m6A?.reason === 'engine' && (m6A?.moved?.parts?.length ?? 0) > 0,
   `q811/panel brand: under an engine move, a lever changed in the panel and not yet applied makes the set due, printed against the panel's brand (${JSON.stringify(m6A)})`);
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(pluginData.get('prism3:asBuilt')!).sets, [LEVER_DEF]: asB } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(sharedData.get('prism3:prism3:asBuilt')!).sets, [LEVER_DEF]: asB } }));
 
 // 6b. #3023, the owner's decision Q701 B (2026-10-25): with Theme unticked, the run leaves the stored brand in the file,
 //    so the check and the update measure against it. The file stores A again; the set is still built under B (the arm
@@ -1038,7 +1038,7 @@ shim.loadAllPagesAsync = loadAll;
 // counted. Without the print in `fileDue`, both read `unrecorded` and the badge counts neither.
 const { badgeCount } = await import('../studio/src/state/update-file');
 const asA = ledger()[LEVER_DEF];
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(pluginData.get('prism3:asBuilt')!).sets, [LEVER_DEF]: { ...asA, engine: '0.0.0-before' } } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(sharedData.get('prism3:prism3:asBuilt')!).sets, [LEVER_DEF]: { ...asA, engine: '0.0.0-before' } } }));
 const one = [{ id: LEVER_DEF }] as unknown as Parameters<typeof badgeCount>[0];
 const liveOf = (d: any) => ({ present: d?.present ?? [], theme: false, error: d?.error ?? null, due: d?.due ?? {} });
 const dEB = (await ask({ type: 'due-request', input: brandB, seq: 9 }, 'file-due'))[0];
@@ -1052,7 +1052,7 @@ ok(JSON.stringify(dEA?.due?.[LEVER_DEF]) === JSON.stringify({ state: 'current' }
 const gl = globalThis as { PRISM3_OPEN_TIMINGS?: { stage: string }[] };
 const prints = (): number => (gl.PRISM3_OPEN_TIMINGS ?? []).filter((x) => x.stage === 'print').length;
 gl.PRISM3_OPEN_TIMINGS = [];
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(pluginData.get('prism3:asBuilt')!).sets, [LEVER_DEF]: { ...asA, engine: '0.0.0-before', print: { ...asA.print, plan: 'replanted' } } } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(sharedData.get('prism3:prism3:asBuilt')!).sets, [LEVER_DEF]: { ...asA, engine: '0.0.0-before', print: { ...asA.print, plan: 'replanted' } } } }));
 const brandC: BrandInput = { ...brandA, density: 'spacious' };
 const memoFirst = (await ask({ type: 'due-request', input: brandC, seq: 11 }, 'file-due'))[0];
 const afterFirst = prints();
@@ -1061,7 +1061,7 @@ const afterSecond = prints();
 delete gl.PRISM3_OPEN_TIMINGS;
 ok(memoFirst?.due?.[LEVER_DEF]?.state === 'due' && afterFirst > 0 && afterSecond === afterFirst,
   `q810/memo: a second recount against the same brand projects no plan again (${afterFirst} projected by the first, ${afterSecond - afterFirst} by the second)`);
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(pluginData.get('prism3:asBuilt')!).sets, [LEVER_DEF]: { ...asA, engine: '0.0.0-before' } } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(sharedData.get('prism3:prism3:asBuilt')!).sets, [LEVER_DEF]: { ...asA, engine: '0.0.0-before' } } }));
 // The read at open, the same planted entry (#3110's `ledgerSets`, then the full read). The file stores B, which moves
 // the set's plans, so both answers read it due for the engine. The ledger's answer prints too, loading no page: without
 // the print it would read `unrecorded` and disagree with the full read that replaces it. That it loads no page is
@@ -1072,7 +1072,7 @@ const ledgerAns = openSets.find((m) => m.partial === true);
 const fullAns = openSets.find((m) => m.partial !== true);
 ok(atOpen.length > 0 && ledgerAns?.due?.[LEVER_DEF]?.state === 'due' && ledgerAns.due[LEVER_DEF].reason === 'engine' && JSON.stringify(ledgerAns.due[LEVER_DEF]) === JSON.stringify(fullAns?.due?.[LEVER_DEF]),
   `q810/engine at open: the ledger's answer at open prints the engine-moved set as the full read does, due for the engine in both (${JSON.stringify({ ledger: ledgerAns?.due?.[LEVER_DEF], full: fullAns?.due?.[LEVER_DEF] })})`);
-pluginData.set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(pluginData.get('prism3:asBuilt')!).sets, [LEVER_DEF]: asA } }));
+sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { ...JSON.parse(sharedData.get('prism3:prism3:asBuilt')!).sets, [LEVER_DEF]: asA } }));
 
 // 6d. #3091: a set deleted or added BY HAND, with no write of the plugin's in between. Figma reports it as a
 //     `documentchange` (fired here as Figma fires it: the change's type, its node, and for a deleted node `removed`). The

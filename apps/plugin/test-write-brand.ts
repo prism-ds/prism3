@@ -12,7 +12,8 @@
  *
  *   A  CONVERSION — a file themed with the old prism3 (Brand B a plain `brand-b` custom mode) takes the two-brand prism3:
  *      `brand` is created with `prism3` then `brand-b`; every color role and font family keeps its variable id and now
- *      aliases its twin in light and dark; high contrast is untouched; the old `brand-b` color mode stays with its values
+ *      aliases its twin in every appearance, high contrast included, and the file's own brand resolves to the same color in all
+ *      four; the old `brand-b` color mode stays with its values
  *      (§2.12); every twin is hidden from publishing with no scopes or code syntax (§2.18). #5356: the old `brand-b` modes
  *      on `core` and `color` stay after Apply, and the run log names them and offers Clean up.
  *   B  A THIRD BRAND MOVES ROWS IN — prism3 + harbor leaves `radius/md` plain; adding aurora gives it a twin, the row keeps
@@ -32,9 +33,31 @@
  *      with their brand, and still writes; a brand cut the file's own styles also cross is still named by the preload.
  *      Mutations: the check skipped (`brandFonts` always []) → `#5355 F: without Instrument Serif…`; a crossed brand face's
  *      failed load swallowed (the promotion dropped) → `#5355 F: a brand cut the file's own styles also cross…`.
+ *   K  A FONT FAMILY IS A TYPEFACE TOKEN (#5642, Q2 A) — a file as the plugin before #5642 left it (no typeface variables,
+ *      each family or twin holding its font as text) takes the theme again, by Apply Theme and by the agent paste: the
+ *      typefaces are created, every family and twin keeps its id, and the chain ends on the font each brand names. A host
+ *      that spells cuts its own way still gets its own spelling, and a custom mode's own family is still loaded first.
+ *      Mutations: `isTypefaceVar` always false → `#5642 K: … spelling` and `#5642 K: … custom mode`; the engine's family
+ *      alias back to null → `#5642 K: … chain`.
+ *   L  A TWO-BRAND FILE FROM BEFORE HIGH CONTRAST PER BRAND (#4472 phase 3) — the same theme applied over it adds each
+ *      brand's high contrast and nothing else moves: every variable keeps its id, the file's own brand resolves the same
+ *      in all four appearances, Brand B's light and dark hold, its high contrast becomes its own, and a second run changes
+ *      nothing. Mutation: APPEARANCES in `emit-figma-brand.ts` back to light and dark → `#4472 L: the update adds …`.
+ *   M  A BRAND'S OWN GRAYS AND STATUS COLORS (#4472 phase 3) — a file whose harbor was added before they came in is
+ *      updated by adding harbor again: 80 palette variables join `core` and nothing else is added, every variable keeps its
+ *      id, a designer's edits hold, prism3 and Brand B look the same, and harbor's page is its own. Applying the theme as
+ *      it was saved moves nothing. Mutation: the grays never taken in `addBrandAsModes` → `#4472 M: adding harbor again …`.
+ *   N  A CUSTOM MODE RENAMED AT LOAD (#4472, Q-HC2 A) — a file saved before #5779 whose custom mode holds a name generated high
+ *      contrast takes now: the update renames its Figma modes and its shadow styles in place, so every id and value stays, a
+ *      plan at its mode limit still fits, and the Updates drawer lists nothing as added. Mutations: the `renameMode` loop
+ *      dropped from Apply Theme → `#4472 N: the update renames …`; `beforeMoves` returning the plan → `#4472 N: … mode limit`;
+ *      `recordAsRenamed` returning the record → `#4472 N: … drawer`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
+import { pendingModeRenames, persistInput, restoreInput } from './src/persist-figma';
+import { recordAsRenamed } from './src/rename-modes';
+import { detailOf, recordOf } from './src/theme-record';
 import { brandFamilyFaces, brandFontGapLines, modeFamilyFaces } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
 import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
@@ -117,7 +140,15 @@ const main = async () => {
     const oldBrandB = at(f, ROLE, 'brand-b');
     ok(first.guarded.ok && !col(f, 'brand') && JSON.stringify(col(f, 'color')?.modes.map((m: any) => m.name)) === '["light","dark","hc-light","hc-dark","brand-b"]',
       `A premise: the old prism3 writes Brand B as a fifth color mode and no brand collection (${J(col(f, 'color')?.modes.map((m: any) => m.name))})`);
-    const hcBefore = ['hc-light', 'hc-dark'].map((m) => at(f, ROLE, m));
+    const APPS = ['light', 'dark', 'hc-light', 'hc-dark'];
+    // Every color role's end of chain in each appearance, the file's own brand picked: what a designer sees.
+    const seen = (): Record<string, unknown> => Object.fromEntries(f.vars.filter((x: any) => x.name.startsWith('pds3/color/')).flatMap((x: any) => APPS.map((m) => {
+      let name = x.name as string, val: unknown = at(f, name, m);
+      while (typeof val === 'string' && v(f, val)) { name = val; val = at(f, name, name.startsWith('pds3/brand/') ? 'prism3' : name.startsWith('pds3/color/') ? m : 'Default'); }
+      return [`${x.name} @${m}`, val] as const;
+    })));
+    const seenBefore = seen();
+    const idsBefore = new Map(f.vars.map((x: any) => [x.name as string, x.id as string]));
     const r = await apply(prism3, f);
     const g = r.guarded;
     ok(g.ok, `A: the two-brand prism3 applies over it${g.ok ? '' : ` — ${J(g)}`}`);
@@ -129,10 +160,16 @@ const main = async () => {
       `A: the role is re-pointed: light and dark alias their twins (${J([at(f, ROLE, 'light'), at(f, ROLE, 'dark')])})`);
     ok(at(f, 'pds3/brand/light/color/background/primary', 'prism3') === 'pds3/core/palette/white',
       `A: the light twin's prism3 mode lands on the file's own color (${J(at(f, 'pds3/brand/light/color/background/primary', 'prism3'))})`);
-    ok(JSON.stringify(['hc-light', 'hc-dark'].map((m) => at(f, ROLE, m))) === JSON.stringify(hcBefore),
-      `A: high contrast is untouched (${J(hcBefore)})`);
-    ok(at(f, FAMILY, 'Default') === 'pds3/brand/core/font/family/display' && at(f, 'pds3/brand/core/font/family/display', 'brand-b') === 'Instrument Serif',
-      `A: the display family aliases its twin, which holds Instrument Serif for brand-b (${J([at(f, FAMILY, 'Default'), at(f, 'pds3/brand/core/font/family/display', 'brand-b')])})`);
+    ok(JSON.stringify(['hc-light', 'hc-dark'].map((m) => at(f, ROLE, m))) === '["pds3/brand/hc-light/color/background/primary","pds3/brand/hc-dark/color/background/primary"]',
+      `A: high contrast is re-pointed too, each to its own twin (${J(['hc-light', 'hc-dark'].map((m) => at(f, ROLE, m)))})`);
+    const seenAfter = seen(), movedColors = Object.keys(seenBefore).filter((k) => JSON.stringify(seenBefore[k]) !== JSON.stringify(seenAfter[k]));
+    ok(Object.keys(seenBefore).length > 1000 && !movedColors.length,
+      `A: with prism3 picked, all ${Object.keys(seenBefore).length} role colors are what they were, in all four appearances (moved: ${J(movedColors.slice(0, 3))})`);
+    const lostIds = [...idsBefore].filter(([n, id]) => v(f, n)?.id !== id).map(([n]) => n);
+    ok(!lostIds.length, `A: all ${idsBefore.size} variables the file had keep their ids (lost: ${J(lostIds.slice(0, 3))})`);
+    ok(at(f, FAMILY, 'Default') === 'pds3/brand/core/font/family/display' && at(f, 'pds3/brand/core/font/family/display', 'brand-b') === 'pds3/core/font/typeface/instrument-serif'
+      && at(f, 'pds3/core/font/typeface/instrument-serif', 'Default') === 'Instrument Serif',
+      `A: the display family aliases its twin, which aliases the Instrument Serif typeface for brand-b (#5642) (${J([at(f, FAMILY, 'Default'), at(f, 'pds3/brand/core/font/family/display', 'brand-b')])})`);
     ok(col(f, 'color')?.modes.some((m: any) => m.name === 'brand-b') && JSON.stringify(at(f, ROLE, 'brand-b')) === JSON.stringify(oldBrandB),
       'A: the old brand-b color mode stays, holding what it held (§2.12: nothing renamed or removed)');
     // #5356 (owner decision A): the old modes are offered, never removed by Apply. Their names and the line are typed here.
@@ -150,6 +187,7 @@ const main = async () => {
     ok(g.ok && !g.result.r.misses.length && !g.result.tv.misses.length && !g.result.f.misses.length,
       `A: every row found its twin: no color, float or font miss (${J(g.ok ? [...g.result.r.misses, ...g.result.f.misses, ...g.result.tv.misses].slice(0, 3) : null)})`);
     const again = await apply(prism3, f);
+    ok(JSON.stringify(seen()) === JSON.stringify(seenAfter), 'A: applying the same file again changes no color');
     ok(again.guarded.ok && again.guarded.result.bl?.created === 0 && brandVars(f).length === twins.length && !again.guarded.result.bl?.removed.length,
       'A: applying the same file again creates nothing and removes nothing');
     ok(!first.guarded.ok || !first.guarded.result.ob.length,
@@ -225,7 +263,8 @@ const main = async () => {
     await apply(prism3, f2);
     const styles = f2.styles.text.filter((s: any) => nameOf(f2, s.boundVariables.fontFamily) === FAMILY);
     const twin = at(f2, FAMILY, 'Default');
-    const faceIn = (m: string) => at(f2, String(twin), m);
+    // Since #5642 the twin aliases a typeface in each brand's mode, and the typeface holds the font.
+    const faceIn = (m: string) => at(f2, String(at(f2, String(twin), m)), 'Default');
     ok(styles.length >= 2 && twin === 'pds3/brand/core/font/family/display' && faceIn('brand-b') === 'Instrument Serif' && faceIn('prism3') === 'DM Sans',
       `D: ${styles.length} text styles bind ${FAMILY}, which aliases its twin: ${J(faceIn('prism3'))} in prism3, ${J(faceIn('brand-b'))} in brand-b`);
   }
@@ -409,7 +448,7 @@ const main = async () => {
   }
 
   // ── H  SHADOWS FOLLOW THE BRAND (#5278) ──────────────────────────────────────────────────────────────────────────
-  // Each layer of `shadow/*` and `shadow-dark/*` binds its color and blur to `brand` twins, by variable id, and no style is
+  // Each layer of `shadow/*`, `shadow-dark/*` and `shadow-hc-dark/*` binds its color and blur to `brand` twins, by variable id, and no style is
   // named after an internal brand mode. aurora's shadow is tinted differently from prism3's, so its twins hold other
   // colors. The twin names and the internal names are spelled here. A shadow twin is bound by its effect style and
   // aliased by no variable, so the paste path's orphan rule (nothing aliases it) must count the style's binding, or the
@@ -429,17 +468,160 @@ const main = async () => {
       && JSON.stringify(binds(darkInset)) === JSON.stringify(['pds3/brand/dark/shadow/inset/1/color', 'pds3/brand/dark/shadow/inset/1/blur']),
       `H: shadow/lg and shadow-dark/inset bind each layer's color and blur to their twins by id (${J([binds(lg), binds(darkInset)])})`);
     const sets = f.styles.effect.map((st: any) => st.name as string);
-    const unbound = f.styles.effect.filter((st: any) => /^shadow(-dark)?\//.test(st.name)).flatMap((st: any) => st.effects).filter((e: any) => !e.boundVariables?.color?.id || !e.boundVariables?.radius?.id);
-    ok(!sets.some((n) => /aurora-(light|dark)/.test(n)) && sets.filter((n) => /^shadow(-dark)?\//.test(n)).length === 14 && !unbound.length,
-      `H: the 14 light and dark shadow styles all bind, and no style is named after aurora-light or aurora-dark (${J(sets.filter((n) => !/^shadow(-dark)?\/|^shadow-hc-dark\/|^glass$/.test(n)))}, unbound ${unbound.length})`);
+    const unbound = f.styles.effect.filter((st: any) => /^shadow(-dark|-hc-dark)?\//.test(st.name)).flatMap((st: any) => st.effects).filter((e: any) => !e.boundVariables?.color?.id || !e.boundVariables?.radius?.id);
+    ok(!sets.some((n) => /aurora-(hc-)?(light|dark)/.test(n)) && sets.filter((n) => /^shadow(-dark|-hc-dark)?\//.test(n)).length === 21 && !unbound.length,
+      `H: the 21 light, dark and HC dark shadow styles all bind, and no style is named after an aurora mode (${J(sets.filter((n) => !/^shadow(-dark|-hc-dark)?\/|^glass$/.test(n)))}, unbound ${unbound.length})`);
     const twin = 'pds3/brand/light/shadow/lg/1/color';
     const c = (mode: string): any => { const b = col(f, 'brand'); return v(f, twin)?.valuesByMode?.[modeId(b, mode)!]; };
     ok(!!c('prism3') && !!c('aurora') && JSON.stringify(c('prism3')) !== JSON.stringify(c('aurora')),
       `H: the twin holds each brand's own shadow color (prism3 ${J(c('prism3'))}, aurora ${J(c('aurora'))})`);
     const shadowTwins = brandVars(f).filter((x: any) => x.name.includes('/shadow/')).map((x: any) => x.name);
     const cleaned = await removeOrphanTwins(f.variables, 'brand', 'pds3', null, undefined, f);
-    ok(shadowTwins.length === 52 && !cleaned.removed.length && brandVars(f).filter((x: any) => x.name.includes('/shadow/')).length === 52,
+    ok(shadowTwins.length === 78 && !cleaned.removed.length && brandVars(f).filter((x: any) => x.name.includes('/shadow/')).length === 78,
       `H: the paste form of the orphan rule keeps all ${shadowTwins.length} shadow twins, which effect styles bind and no variable aliases (removed ${J(cleaned.removed.slice(0, 3))})`);
+  }
+
+  // ── L  A TWO-BRAND FILE FROM BEFORE HIGH CONTRAST PER BRAND (#4472 phase 3) ─────────────────────────────────────
+  // The old file, made from the new one: each high-contrast role holds the file's own color directly, each HC dark shadow
+  // its own literal, and no `brand/hc-*` variable exists, which is what the plugin wrote before phase 3. The count
+  // is worked out from the `color` collection, never from `brand`: each role but a tinted wash in two appearances, and
+  // the 13 shadow layers' color and blur, typed.
+  console.log('L — a two-brand file from before high contrast per brand is updated in place');
+  {
+    const f = fileFor([prism3]);
+    await apply(prism3, f);
+    const brand = col(f, 'brand'), color = col(f, 'color');
+    const own = modeId(brand, 'prism3')!;
+    const byId = (id: string): any => f.vars.find((x: any) => x.id === id);
+    const isHc = (x: any): boolean => /^pds3\/brand\/hc-/.test(x?.name ?? '');
+    for (const x of f.vars.filter((y: any) => y.variableCollectionId === color.id)) for (const m of color.modes) {
+      const a: any = x.valuesByMode[m.modeId];
+      if (a?.type === 'VARIABLE_ALIAS' && isHc(byId(a.id))) x.valuesByMode[m.modeId] = byId(a.id).valuesByMode[own];
+    }
+    for (const st of f.styles.effect as any[]) st.effects = st.effects.map((e: any) => {
+      if (!isHc(byId(e.boundVariables?.color?.id))) return e;
+      const { boundVariables, ...plain } = e;
+      return { ...plain, color: byId(boundVariables.color.id).valuesByMode[own], radius: byId(boundVariables.radius.id).valuesByMode[own] };
+    });
+    const roles = f.vars.filter((y: any) => y.variableCollectionId === color.id && !(Object.values(y.valuesByMode) as any[]).some((a) => a?.opacity)).length;
+    const want = roles * 2 + 13 * 2;
+    const dropped = f.vars.filter(isHc).length;
+    f.vars = f.vars.filter((x: any) => !isHc(x));
+    const canon = (x: any): string => JSON.stringify(x, (_, y) => (y && typeof y === 'object' && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).sort(([a], [b]) => (a < b ? -1 : 1))) : y));
+    /** What a designer sees with `name` picked: every role in every appearance, and every shadow layer. */
+    const seen = (name: string): Map<string, string> => {
+      const pick = modeId(brand, name)!, out = new Map<string, string>();
+      for (const x of f.vars.filter((y: any) => y.variableCollectionId === color.id)) for (const m of color.modes) {
+        let val: any = x.valuesByMode[m.modeId], wash = '';
+        while (val?.type === 'VARIABLE_ALIAS') {
+          if (val.opacity) wash += canon(val.opacity);
+          const t = byId(val.id), c = f.collections.find((k: any) => k.id === t.variableCollectionId)!;
+          val = t.valuesByMode[c === brand ? pick : c === color ? m.modeId : c.modes[0]!.modeId];
+        }
+        out.set(`${m.name} ${x.name}`, canon(val) + wash);
+      }
+      for (const st of f.styles.effect as any[]) st.effects.forEach((e: any, i: number) => {
+        for (const k of ['color', 'radius']) { const b = e.boundVariables?.[k]; out.set(`${st.name} ${i} ${k}`, canon(b ? byId(b.id).valuesByMode[pick] ?? byId(b.id).valuesByMode[Object.keys(byId(b.id).valuesByMode)[0]!] : e[k])); }
+      });
+      return out;
+    };
+    const moved = (a: Map<string, string>, b: Map<string, string>): string[] => [...a.keys()].filter((k) => a.get(k) !== b.get(k));
+    const was = seen('prism3'), wasB = seen('brand-b'), ids = new Map(f.vars.map((x: any) => [x.name as string, x.id as string]));
+    const oldHc = [...wasB].filter(([k, x]) => k.startsWith('hc-') && x !== was.get(k)).length;
+    ok(roles > 200 && dropped === want && ids.size > 1000 && oldHc === 0, `L premise: the old file has no high contrast of Brand B's own, and shows prism3's (${dropped} variables taken out, ${oldHc} colors differ)`);
+    const modesBefore = J(f.collections.map((c: any) => [c.name, c.modes.map((m: any) => m.name)]));
+    const g = (await apply(prism3, f)).guarded;
+    ok(g.ok && f.vars.length === ids.size + want && [...ids].every(([n, id]) => v(f, n)?.id === id),
+      `#4472 L: the update adds ${want} variables and every one of the ${ids.size} the file had keeps its id (${f.vars.length - ids.size} added)`);
+    ok(J(f.collections.map((c: any) => [c.name, c.modes.map((m: any) => m.name)])) === modesBefore, 'L: no mode is added or removed');
+    const now = seen('prism3'), nowB = seen('brand-b');
+    ok(was.size > 1000 && !moved(was, now).length, `L: with prism3 picked, all ${was.size} colors and shadow values are what they were, in all four appearances (moved: ${J(moved(was, now).slice(0, 3))})`);
+    const movedB = moved(wasB, nowB);
+    ok(movedB.length > 100 && movedB.every((k) => /^(hc-light|hc-dark) /.test(k)), `L: Brand B's light, dark and shadows hold, and ${movedB.length} of its high-contrast colors become its own (else: ${J(movedB.filter((k) => !/^hc-/.test(k)).slice(0, 3))})`);
+    const whole = (): string => canon([f.vars.map((x: any) => [x.id, x.name, x.valuesByMode]), (f.styles.effect as any[]).map((st) => [st.name, st.effects])]);
+    const once = whole();
+    await apply(prism3, f);
+    ok(whole() === once, 'L: a second run changes nothing');
+  }
+
+  // ── M  A BRAND'S OWN GRAYS AND STATUS COLORS (#4472 phase 3) ─────────────────────────────────────────────────────
+  // The old input is what the plugin stored before: harbor's modes swap its primary alone and take the file's shadow tint.
+  console.log('M — a brand added before its grays came in gets them when it is added again');
+  {
+    const now = addBrandAsModes(prism3, harbor).input as BrandInput & Record<string, any>;
+    const OWN = ['harbor-neutral', 'harbor-success', 'harbor-warning', 'harbor-danger'];   // typed: what harbor's design.md sets
+    const old = structuredClone(now);
+    old.brandColors = old.brandColors.filter((c: any) => !OWN.includes(c.name));
+    for (const m of ['harbor-light', 'harbor-dark']) { old.modePalettes[m] = { primary: 'harbor-primary' }; delete old.modeLevers[m].shadow; }
+    const f = fileFor([now]);
+    await apply(old, f);
+    // A designer's own variable, on one of the file's grays.
+    const mine = f.createVariableCollection('designer'), line = f.createVariable('mine/line', mine, 'COLOR');
+    line.setValueForMode(mine.modes[0].modeId, f.createVariableAlias(v(f, 'pds3/core/palette/neutral/300')));
+    const byId = (id: string): any => f.vars.find((x: any) => x.id === id);
+    const brand = col(f, 'brand'), color = col(f, 'color');
+    /** Every color role in every appearance with `name` picked, to its end. */
+    const seen = (name: string): Map<string, string> => new Map(f.vars.filter((x: any) => x.variableCollectionId === color.id).flatMap((x: any) => color.modes.map((m: any): [string, string] => {
+      let val: any = x.valuesByMode[m.modeId];
+      while (val?.type === 'VARIABLE_ALIAS') { const t = byId(val.id); val = t.valuesByMode[t.variableCollectionId === brand.id ? modeId(brand, name)! : t.variableCollectionId === color.id ? m.modeId : Object.keys(t.valuesByMode)[0]!]; }
+      return [`${m.name} ${x.name}`, JSON.stringify(val)];
+    })));
+    const whole = (): string => JSON.stringify([f.vars.map((x: any) => [x.id, x.name, x.valuesByMode]), (f.styles.effect as any[]).map((st) => [st.name, st.effects])]);
+    const before = whole();
+    await apply(old, f);
+    ok(whole() === before, 'M: the theme as it was saved moves nothing');
+    const ids = new Map(f.vars.map((x: any) => [x.id as string, x.name as string])), was = { p: seen('prism3'), b: seen('brand-b'), h: seen('harbor') };
+    const modes = J(f.collections.map((c: any) => [c.name, c.modes.map((m: any) => m.name)]));
+    const again = addBrandAsModes(old, harbor).input;
+    const g = (await apply(again, f)).guarded;
+    const added = f.vars.filter((x: any) => !ids.has(x.id)).map((x: any) => x.name as string);
+    ok(g.ok && added.length === 80 && OWN.every((p) => added.filter((n) => n.startsWith(`pds3/core/palette/${p}/`)).length === 20) && [...ids].every(([id, n]) => byId(id)?.name === n),
+      `#4472 M: adding harbor again adds its 80 gray and status variables, and each of the ${ids.size} the file had keeps its id (${added.length} added)`);
+    ok(J(f.collections.map((c: any) => [c.name, c.modes.map((m: any) => m.name)])) === modes && nameOf(f, line.valuesByMode[mine.modes[0].modeId]) === 'pds3/core/palette/neutral/300',
+      'M: no mode is added or removed, and a designer\'s own variable still reads the gray it was bound to');
+    const same = (a: Map<string, string>, b: Map<string, string>): boolean => a.size > 1000 && [...a].every(([k, x]) => b.get(k) === x);
+    const h = seen('harbor'), movedH = [...h].filter(([k, x]) => was.h.get(k) !== x).map(([k]) => k);
+    const twin = ['light', 'dark', 'hc-light', 'hc-dark'].map((a) => at(f, `pds3/brand/${a}/color/text/danger`, 'harbor'));
+    ok(same(was.p, seen('prism3')) && same(was.b, seen('brand-b')), 'M: prism3 and Brand B look as they did in all four appearances');
+    ok(movedH.length > 200 && twin.every((t) => String(t).startsWith('pds3/core/palette/harbor-danger/')), `M: harbor's own grays and status colors show, high contrast included (${movedH.length} colors move; ${J(twin)})`);
+    const once = whole();
+    await apply(again, f);
+    ok(whole() === once, 'M: a second run changes nothing');
+  }
+
+  // ── N  A CUSTOM MODE RENAMED AT LOAD (#4472, Q-HC2 A) ──────────────────────────────────────────────────────────────
+  // The old file: the theme written with the mode under a free name, then that name swapped for the clashing one in the
+  // file's modes, shadow styles and stored brand, which is what the plugin wrote before #5779.
+  console.log('N — a custom mode on a name generated high contrast takes is renamed in place');
+  {
+    const OLD = 'brand-b-hc-light', NEW = 'brand-b-hc-light-2';
+    const withMode = (n: string) => ({ ...structuredClone(prism3), customModes: [...prism3.customModes!, { name: n, base: 'light' }], surfaces: { ...prism3.surfaces, [n]: { base: 100 } },
+      modeLevers: { ...prism3.modeLevers, [n]: { radius: 2, shadow: { softness: 0.9 } } } }) as BrandInput;
+    const f = fileFor([prism3]);
+    await apply(withMode('promo'), f);
+    for (const c of f.collections) for (const m of c.modes) if (m.name === 'promo') m.name = OLD;
+    for (const s of f.styles.effect as any[]) s.name = s.name.replace('shadow-promo/', `shadow-${OLD}/`);
+    persistInput(f.root as any, withMode(OLD));
+    const holds = (name: string): string[] => f.collections.flatMap((c: any) => c.modes.filter((m: any) => m.name === name).map((m: any) => `${c.name} ${m.modeId}`));
+    const shadows = (name: string): string[] => (f.styles.effect as any[]).filter((s) => s.name.startsWith(`shadow-${name}/`)).map((s) => `${s.id} ${s.name.split('/')[1]}`);
+    const values = (): string => JSON.stringify(f.vars.map((x: any) => [x.id, x.name, Object.entries(x.valuesByMode).sort(([a], [b]) => (a < b ? -1 : 1))]));
+    const count = (): string => J([f.vars.length, f.styles.effect.length, f.collections.map((c: any) => c.modes.length)]);
+    const modes0 = holds(OLD), shadows0 = shadows(OLD), values0 = values(), count0 = count();
+    const pending = pendingModeRenames(f.root as any), next = restoreInput(f.root as any)!;
+    const drawer = detailOf(recordAsRenamed(recordOf(themePlans(withMode('promo'))), [{ from: 'promo', to: NEW, brand: 'brand-b' }]), recordOf(themePlans(next)));
+    // A style's print covers its name, so the renamed shadows read as changed; nothing reads as added.
+    const rows = drawer.styles.flatMap((s) => s.rows);
+    ok(drawer.collections.length === 0 && rows.length === shadows0.length && rows.every((r) => r.status === 'changed' && r.name.startsWith(`shadow-${NEW}/`)),
+      `#4472 N: in the Updates drawer a rename lists no variable, and the mode's ${shadows0.length} shadow styles as changed, not added (${J(drawer)})`);
+    // A Figma plan that allows as many modes as the largest collection has now, and no more, on every collection.
+    const most = Math.max(...f.collections.map((c: any) => c.modes.length)), make = f.createVariableCollection.bind(f);
+    f.createVariableCollection = (n: string) => { const c = make(n), add = c.addMode.bind(c); c.addMode = (x: string) => { if (c.modes.length >= most) throw new Error(`in addMode: Limited to ${most} modes only`); return add(x); }; return c; };
+    const g = await tryApply(next, f);
+    ok(g.ok, `#4472 N: a file at its plan's mode limit takes the update (${J(g.ok ? 'ok' : g)})`);
+    ok(modes0.length >= 2 && shadows0.length > 0 && pending.length === 1 && J(holds(NEW)) === J(modes0) && J(shadows(NEW)) === J(shadows0) && !holds(OLD).length && !shadows(OLD).length,
+      `#4472 N: the update renames the mode and its shadow styles in place, each under its own id (${J([modes0, holds(NEW)])})`);
+    ok(values() === values0 && count() === count0, `#4472 N: no variable, style or mode is added or removed, and no value moves (${count0} → ${count()})`);
+    ok(!pendingModeRenames(f.root as any).length && J(restoreInput(f.root as any)) === J(next), '#4472 N: the file then stores the new name, so nothing is left to rename');
   }
 
   // ── I  A CUSTOM MODE'S OWN FAMILY, IN THE ONE-COLLECTION LAYOUT (#5376) ─────────────────────────────────────────
@@ -497,6 +679,107 @@ const main = async () => {
     const mine = modeFamilyFaces(p.fontPlan, p.textPlan).filter((x) => x.family === 'Urbanist').map((x) => x.style);
     ok(own.size === 2 && mine.includes('Medium') && own.has(baked),
       `#5385 J: Urbanist is crossed with Brand B's own Medium cut, not the default mode's ${baked} alone (cut variable ${J(styleRow.valuesByMode)}, crossed ${J(mine)})`);
+  }
+
+  // ── K  A FONT FAMILY IS A TYPEFACE TOKEN (#5642) ─────────────────────────────────────────────────────────────────
+  console.log('K — an older file gains the typeface variables, and every family keeps its id');
+  {
+    const { themeScripts, number } = await import('./mcp-paste');
+    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+    /** The file as the plugin before #5642 left it: each family, or its twin, holds its font as text. */
+    const asBefore = (f: FileShim): Map<string, string> => {
+      const typefaces = new Map(f.vars.filter((x: any) => /\/core\/font\/typeface\//.test(x.name)).map((x: any) => [x.id, x]));
+      const kept = new Map<string, string>();
+      for (const x of f.vars as any[]) {
+        if (!/\/core\/font\/family\//.test(x.name)) continue;
+        kept.set(x.name, x.id);
+        for (const [m, val] of Object.entries(x.valuesByMode as Record<string, any>)) if (typefaces.has(val?.id)) x.valuesByMode[m] = Object.values(typefaces.get(val.id).valuesByMode)[0];
+      }
+      for (const x of typefaces.values()) x.remove();
+      return kept;
+    };
+    /** The font a family ends on in one brand, following every alias: the family's own mode, then the brand's. */
+    const endsOn = (f: FileShim, name: string, brand: string): { font: unknown; via: string[] } => {
+      const via: string[] = [];
+      let here: string = name;
+      for (let i = 0; i < 6; i++) {
+        const c = f.collections.find((k: any) => k.id === v(f, here)?.variableCollectionId) as any;
+        const next = at(f, here, c?.name === 'brand' ? brand : 'Default');
+        if (typeof next !== 'string' || !v(f, next)) return { font: next, via };
+        via.push(next); here = next;
+      }
+      return { font: null, via };
+    };
+    const CASES: [string, BrandInput, string, string, string, string[]][] = [
+      ['harbor, one brand', harbor, 'hds/core/font/family/display', 'harbor', 'Inter', ['hds/core/font/typeface/inter']],
+      ['prism3 in its own brand', prism3, FAMILY, 'prism3', 'DM Sans', ['pds3/brand/core/font/family/display', 'pds3/core/font/typeface/dm-sans']],
+      ['prism3 in brand-b', prism3, FAMILY, 'brand-b', 'Instrument Serif', ['pds3/brand/core/font/family/display', 'pds3/core/font/typeface/instrument-serif']],
+    ];
+    const ROUTES: [string, (b: BrandInput, f: FileShim) => Promise<string>][] = [
+      ['Apply Theme', async (b, f) => { const g = await tryApply(b, f); return g.ok ? '' : J(g); }],
+      ['the agent paste', async (b, f) => {
+        for (const st of number(themeScripts(b))) { const r = await new AsyncFunction('figma', st.js)(f); if (r?.ok === false || r?.threw || r?.misses?.length) return `${st.label}: ${J(r)}`; }
+        return '';
+      }],
+    ];
+    for (const [route, run] of ROUTES) for (const [what, input, family, brand, font, chain] of CASES) {
+      const f = fileFor([input]);
+      await apply(input, f);
+      const kept = asBefore(f);
+      const premise = kept.size > 0 && !f.vars.some((x: any) => /\/font\/typeface\//.test(x.name)) && endsOn(f, family, brand).font === font;
+      const err = await run(input, f);
+      const moved = [...kept].filter(([n, id]) => v(f, n)?.id !== id).map(([n]) => n);
+      const end = endsOn(f, family, brand);
+      ok(premise && !err && !moved.length && end.font === font && JSON.stringify(end.via) === JSON.stringify(chain),
+        `#5642 K: ${route}, ${what}: the chain ends on ${font}, and all ${kept.size} families keep their ids (${J({ premise, err, moved, end })})`);
+      const hidden = f.vars.filter((x: any) => /\/core\/font\/typeface\//.test(x.name)) as any[];
+      ok(hidden.length > 0 && hidden.every((x) => x.hiddenFromPublishing === true && JSON.stringify(x.scopes) === '[]'),
+        `#5642 K: ${route}, ${what}: its typefaces are hidden from publishing with no scopes (${hidden.length})`);
+    }
+    // THE FONT PRELOAD AND THE CUTS read a family's font beside its typeface alias, in a one-brand file too.
+    const old = oldPrism3() as BrandInput & Record<string, any>;
+    old.modeLevers = { ...old.modeLevers, 'brand-b': { ...old.modeLevers?.['brand-b'], families: { display: 'Urbanist', title: 'Urbanist' } } };
+    const p = themePlans(old);
+    ok(modeFamilyFaces(p.fontPlan, p.textPlan).some((x) => x.family === 'Urbanist'),
+      `#5642 K: a custom mode's own family is still loaded before the write (${J(modeFamilyFaces(p.fontPlan, p.textPlan).map((x) => x.family))})`);
+    const tight = { ...harbor, typography: { ...harbor.typography, weights: { ...harbor.typography?.weights, body: ['default', 'emphasis'] }, weightRoles: { ...harbor.typography?.weightRoles, emphasis: 600 } } } as BrandInput;
+    const f6 = new FileShim();
+    f6.faces = facesFor([tight]).map((x) => ({ ...x, style: x.style.replace('Semi Bold', 'SemiBold') }));
+    const g6 = await tryApply(tight, f6);
+    const cuts = f6.vars.filter((x: any) => /^hds\/core\/font\/style\/body\/emphasis$/.test(x.name)).map((x: any) => Object.values(x.valuesByMode)[0]);
+    const { resolveCutPlan } = await import('./src/preload-fonts');
+    const tp = themePlans(tight);
+    const early = resolveCutPlan(tp.fontPlan, tp.textPlan, new Map([['Inter', ['Regular', 'SemiBold', 'Bold', 'Medium', 'Light', 'Black']]])).plans.flatMap((c) => c.rows).find((r) => r.name === 'hds/core/font/style/body/emphasis')?.valuesByMode;
+    ok(g6.ok && J(cuts) === '["SemiBold"]' && J(early) === '["SemiBold"]',
+      `#5642 K: a cut is still written in the font's own spelling, SemiBold, before the variable stage (${J([cuts, early])})`);
+  }
+
+  // ── L  A CUSTOM MODE'S EDITED SURFACES REACH THE FILE (#4274) ────────────────────────────────────────────────────────
+  // Studio edits a custom mode's own `surfaces.<name>`; a second Apply writes them. A plain custom mode is a mode of
+  // `color`; an added brand's mode is the brand collection's, through the dark twin. Steps typed here; the file is read back.
+  // Mutation: `modes.ts` reading a custom mode's surfaces from its family's key again → both `#4274 L` write arms, by name.
+  console.log('L — a custom mode\'s edited surfaces reach the file (#4274)');
+  {
+    const own = { ...prism3Alone(), customModes: [{ name: 'night', base: 'dark' }] } as BrandInput & Record<string, any>;
+    own.surfaces = { ...(own.surfaces ?? {}), night: {} };
+    const f = fileFor([own]);
+    await apply(own, f);
+    const read = () => ['light', 'dark', 'night'].map((m) => at(f, ROLE, m));
+    const [l0, d0, n0] = read();
+    own.surfaces.night = { base: 850 };
+    const r = await apply(own, f);
+    const [l1, d1, n1] = read();
+    ok(r.guarded.ok && n0 === d0 && n1 === 'pds3/core/palette/neutral/850', `#4274 L: a custom mode's page moved to neutral 850 is written to its own color mode (${J(n0)} -> ${J(n1)})`);
+    ok(l1 === l0 && d1 === d0, `#4274 L: and Light's and Dark's pages stay as they were (${J([l0, d0])} -> ${J([l1, d1])})`);
+    const two = structuredClone(prism3) as BrandInput & Record<string, any>;
+    const g = fileFor([two]);
+    await apply(two, g);
+    const twin = (m: string) => ['light', 'dark'].map((k) => at(g, `pds3/brand/${k}/color/background/primary`, m));
+    const house = twin('prism3');
+    two.surfaces = { ...(two.surfaces ?? {}), 'brand-b-dark': { ...(two.surfaces?.['brand-b-dark'] ?? {}), base: 800 } };
+    const r2 = await apply(two, g);
+    ok(r2.guarded.ok && twin('brand-b')[1] === 'pds3/core/palette/neutral/800' && JSON.stringify(twin('prism3')) === JSON.stringify(house),
+      `#4274 L: an added brand's dark page moved to neutral 800 is written to its own mode of the dark twin, and the house brand's stays (${J(twin('brand-b'))}, house ${J(twin('prism3'))})`);
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

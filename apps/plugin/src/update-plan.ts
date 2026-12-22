@@ -62,7 +62,7 @@ import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_V, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, readBaseline, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_V, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, plainPaths, readBaseline, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -72,9 +72,10 @@ import { SECTION_HEADER_SET, isTemplateSet } from './file-components';
 import { whatChangedLines } from './release-summary';
 import { ABOUT_NAME, aboutDue, aboutDueLine, aboutIsWork, type AboutDue } from './about-frame';
 import { readDocSettings } from './doc-settings';
-import { COVER_NAME, coverDue, coverDueLine, coverIsWork, coverPageOnlyLine, type CoverDue } from './cover-frame';
+import { COVER_NAME, coverDue, holdsCover, coverDueLine, coverIsWork, coverPageOnlyLine, type CoverDue } from './cover-frame';
 import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
+import { isIconName, offerIcons, type IconOffer } from './icon-retire';
 
 /** One member of a set as the dry run reads it. */
 /** The set's record of the members an update kept and marked deprecated (Q2): a JSON list of member names. */
@@ -91,8 +92,10 @@ const LEADING_MARKS = new RegExp(`^(?:${DEPRECATED_MARK.replace(/[.*+?^${}()|[\]
 /** #5010 — the description a deprecated member carries (Q104 A): the prefix leads, the member's own text follows. Any
  *  run of earlier marks is collapsed to one, which repairs a doubled prefix, and an empty own text stores the prefix
  *  with no dangling space, so what is written is what the host keeps. */
+/** A description without its deprecation marks: the member's own text. */
+export const ownDescription = (description: string): string => description.replace(LEADING_MARKS, '');
 export const deprecatedDescription = (description: string): string => {
-  const own = description.replace(LEADING_MARKS, '');
+  const own = ownDescription(description);
   return own ? DEPRECATED_PREFIX + own : DEPRECATED_MARK;
 };
 /** #5010 — whether a description already carries the mark once, as `deprecatedDescription` writes it: a doubled prefix
@@ -1127,7 +1130,7 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
   let updating: string[] | null = null;
   try {
     const marker = c.getSharedPluginData?.(NS, UPDATING_KEY) ?? '';
-    if (marker) updating = (JSON.parse(marker) as unknown[]).map(String);
+    if (marker) updating = (JSON.parse(plainPaths(marker)) as unknown[]).map(String);
   } catch { updating = []; }
   const stored = readBaseline(c);
   const fmt = stored ? null : recordFormat(c);
@@ -1232,6 +1235,9 @@ export const captureSet = async (set: LiveSet, plans: AnatomyPlan[], ports: Read
     // member. A node that is gone, or no longer carries the name it was read under, is left out.
     const node = liveNode(set, m);
     if (!node) { skipped.push({ member: m.name, reason: MOVED }); continue; }
+    // #4100: the comparison above reads no artwork, effect or link the plan is silent on, so this record can hold a
+    // redraw. Marked first, so no record is ever there without its mark.
+    markUnproven(node);
     await writeBaseline(node);
     recorded++;
   }
@@ -1575,6 +1581,9 @@ export type UpdatePreview = {
    *  the brand's art is one of them (`iconArtDuplicates`). A REPORT, never a blocker: a brand may mean a duplicate, so
    *  nothing refuses the set for it, nothing applies it and it is not in the hash. Absent when none. */
   iconDuplicates?: string[][];
+  /** #4100 — the icons an opted-in delete would act on after the update, and the ones it would leave (`offerIcons`). Not
+   *  in the hash: the apply reads each one again and decides then. Absent when the file holds none to retire. */
+  retire?: IconOffer;
 };
 
 /** How many sets a dry run moves on their pages (#2542). */
@@ -1715,7 +1724,7 @@ const providedNames = (t: UpdateTarget, name: string): string[] =>
  *  every set at the end (the sets' moves, a blocked panel's clearing) is in the check's answer, not here. */
 export type CheckProgress = { done: number; total: number; next: string | null; set?: { def: string; preview: SetPreview | null } };
 
-export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTarget[], breathe?: () => Promise<void>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, keptViews?: KeptViews, progress?: (p: CheckProgress) => void): Promise<UpdatePreview> => {
+export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTarget[], breathe?: () => Promise<void>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, keptViews?: KeptViews, progress?: (p: CheckProgress) => void, retire?: ReadonlySet<string>): Promise<UpdatePreview> => {
   // #3364: before any kept read is looked up, the file's variables as they are now, so an edited value drops them.
   if (keptViews) await keptViews.under(file);
   const kept = keptViews?.view;
@@ -1737,7 +1746,13 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     : t.single ? ((v.set as { children?: readonly unknown[] }).children ?? []).map((c) => renamedComponent(String((c as { name?: unknown }).name ?? ''), { from: v.from!, to: v.name }))
     : [v.name])));
   // #3313: every component's and set's name in the file, read once for the check, not once per set (`fileBlockers`).
-  const have = new Set([...host.root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }).map((n) => String((n as { name?: unknown }).name ?? '')), ...renamedInto]);
+  // #4100: the icons are picked out of the same read, so no component's name is asked for twice.
+  const icons: unknown[] = [];
+  const have = new Set([...host.root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }).map((n) => {
+    const name = String((n as { name?: unknown }).name ?? '');
+    if (retire?.size && isIconName(name)) icons.push(n);
+    return name;
+  }), ...renamedInto]);
   // Its old name → its new one, so a set nesting it reads an instance of it as the planned set's, not the wrong one.
   const renames = new Map(viewed.flatMap(({ v }) => (v.kind === 'found' && v.from ? [[v.from, v.name] as const] : [])));
   // A single-component def's nodes are `<id>/<value>` (#3148): an instance of `<old id>/<value>` is the renamed one's.
@@ -1889,7 +1904,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   if (about) out.about = about;
   // THE LIBRARY COVER (#2859): read once for the file, before the About frame is drawn beside it.
   // #2977: not while Documentation has the cover off for this file: then Update neither draws nor redraws it.
-  const cover = readDocSettings(host.root as Parameters<typeof readDocSettings>[0]).cover ? await coverDue(host.root, { api: host }) : undefined;
+  const cover = readDocSettings(host.root as Parameters<typeof readDocSettings>[0], false, holdsCover(host.root)).cover ? await coverDue(host.root, { api: host }) : undefined;
   if (cover) out.cover = cover;
   // THE VARIABLE ORDER (#2860): read once for the file. Nothing here can move a variable, so this only names them.
   const variables = colorVariablesOutOfOrder((await host.variables.getLocalVariablesAsync()).map((v) => v.name));
@@ -1897,6 +1912,9 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // THE BRAND'S DUPLICATE ICON ART (#3076): read off the icon set's plans, whether or not the file holds the set yet.
   const iconDuplicates = targets.filter((t) => t.def === ICON_SET_DEF).flatMap((t) => iconArtDuplicates(t.plans));
   if (iconDuplicates.length) out.iconDuplicates = iconDuplicates;
+  // THE ICONS NOTHING BUILDS ANY MORE (#4100): read once for the file, whichever sets the targets name.
+  const offer = retire && icons.length ? await offerIcons(host.root, icons, retire, breathe) : null;
+  if (offer) out.retire = offer;
   return out;
 };
 
@@ -2160,7 +2178,7 @@ export const descriptionLines = (p: Pick<SetPreview, 'set' | 'description' | 'de
  *  only that left (the plugin closed after the set's write, before its fill) is not up to date: its content is carried. */
 export const carryDue = (p: Pick<SetPreview, 'slotMigration' | 'slotTextMigration' | 'nestTextCarry'>): boolean =>
   !!p.slotMigration?.instances.some((c) => !c.nested) || !!p.slotTextMigration?.instances.some((c) => !c.nested)
-  || !!p.nestTextCarry?.instances.some((c) => !c.owned && Object.keys(c.values).length > 0);
+  || !!p.nestTextCarry?.instances.some((c) => !c.owned);   // #5106: one with only a menu arrow lost is still to report
 /** No changes, and every member current. A member not built by Prism3 that sits on a PLANNED coordinate is one Adopt
  *  could claim (`adoptable`, #2283), so a set holding one reads "no changes", never up to date (owner decision Q191
  *  2B). Off the plan (the owner's own icons, #2464), it doesn't stop a set reading up to date. */

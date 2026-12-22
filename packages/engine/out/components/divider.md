@@ -31,7 +31,7 @@ Shown on the default member: orientation `horizontal`, inset `none`, labeled `fa
 | --- | --- | --- | --- |
 | `orientation` | `horizontal`, `vertical` | once, when authored | Which way the rule runs. horizontal spans the width of its container and separates content stacked above and below it; vertical spans the height of its container and separates items side by side. A vertical rule sets aria-orientation="vertical"; horizontal is the default and needs no attribute. |
 | `inset` | `none`, `inset`, `middle-inset` | once, when authored | How far the rule sits in from its container's edges. none runs edge to edge; inset starts the rule 16px in from the start edge, so it lines up with indented content such as list text after an avatar; middle-inset indents both ends. The start edge follows text direction. A vertical rule takes none or middle-inset only. |
-| `labeled` | `false`, `true` | once, when authored | — |
+| `labeled` | `false`, `true` | once, when authored | Set by `label`. One short word that breaks the rule in the middle, such as Or. Setting it makes a labeled divider: a line on each side, centered on the label. No inset only. A vertical labeled divider keeps the label upright, with a line above and below it. Screen readers read the label as plain text and skip the two lines. Pass the translated word. |
 | `emphasis` | `bold`, `subtle` | once, when authored | How strongly the rule reads. bold (the default) draws it in border.secondary; subtle draws it in border.primary, the lighter border color, for a break that should recede. Both are decorative strengths: a rule that marks a real break sets decorative to false instead. |
 
 ## Usage guidelines
@@ -76,9 +76,17 @@ A plain divider holds no copy. A labeled divider holds one short word, such as O
 
 - **Labels:** A labeled divider names the choice between two groups of actions with one short word, such as Or, in sentence case. To title the group below, use a heading.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | 1 words, at most 2 | `wrap`: wraps onto more lines |
+
 ## Related components
 
-- **Often used with:** `accordion`, `list`, `menu`
+- **Often used with:** `accordion`, `list`, `menu`, `dialog`
 - **Replaces:**
   - a hand-drawn line or a border-bottom on one item standing in for a separator
 

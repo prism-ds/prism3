@@ -18,6 +18,10 @@ dropped, doubled, or missing from the map. Parallel is the default because it me
 cloud container with no change in the result (the numbers are in `verify.ts`); `--unsharded` runs the
 suite whole, the way it ran before, for a machine where three browsers at once contend.
 
+CI also runs each shard as two processes, its lanes, inside the shard's one job (#4520): `CHROME_LANES: both` in
+`ci.yml`, read by `apps/studio/chrome-lanes.mjs`. The sections are the same, so `verify.ts` leaves it out and starts
+three browsers, not six. Each lane writes its own record, and `chrome-shards` holds the lanes to every section exactly once.
+
 Five properties, each of them a defect that has actually shipped in this repo, and all five are
 stated in `verify.ts`'s header:
 
@@ -149,6 +153,7 @@ a context node (since #1140, the one top-level `inverse` group) is a GROUP unles
 ### `npx tsx packages/engine/lint-ratio-truth.ts`
 
 The rationale is in the gate's own header: [`packages/engine/lint-ratio-truth.ts`](../packages/engine/lint-ratio-truth.ts).
+Arm H (#1063) holds every role's minimum to a table typed in the gate, so a family that loses its minimum fails by name instead of leaving the checks.
 
 ### `npx tsx packages/engine/lint-description-claims.ts`
 
@@ -228,7 +233,7 @@ The rationale is in the gate's own header: [`packages/engine/lint-ramp-values.ts
 
 ### `npx tsx packages/engine/lint-paint.ts`
 
-the component tier's colour bindings (#758), in two arms — because #758's OWN stated acceptance ("Button's 648-member paint is byte-identical: regen --check reports 104") cannot fail. figmaAnatomySet is called by no emitter and no component payload is committed under out/, so component paint is outside regen's universe: repointing destructive.outline.icon at color.interactive.neutral.text.rest — a token that RESOLVES — left regen --check at 104 AND test.ts at 2192/0, with a destructive icon painting neutral ink. ARM 1 is a RULE at zero: a key led by an axis VALUE points at a ref carrying that value (90/90). EXPECTED from the key, ACTUAL from the ref — two authored halves, deliberately NOT paintOf's own lookup, which would agree with itself in the mutated case too. Its 4 exceptions are named per key with a reason and checked BOTH ways, so a stale one fails. ARM 2 is a CHARACTERIZATION on an authored baseline, because a uniform loss (1926 -> 1782 assignments) crosses no intent boundary and arm 1 stays green. It is taken over the FULL DECLARED GRID, never over figmaAnatomySet: icon's variantAxes is ['size'] while its paint axis is `tone`, so a set-based census pins icon at 0 — a number no mutation can move, in a file that reads as coverage. schema/paint-census.json is AUTHORED, not a regen artifact, same reason as token-contract.json. Grammar ORDER is gated in component-schema.ts instead, per BINDING: reversing focus-ring's templates strands the authored stroke.inverse (#656's invisible ring), and no census can see it — focus-ring has no `size` axis, so it cannot be projected at all
+the component tier's colour bindings (#758), in two arms — because #758's OWN stated acceptance ("Button's 648-member paint is byte-identical: regen --check reports 104") cannot fail. figmaAnatomySet is called by no emitter and no component payload is committed under out/, so component paint is outside regen's universe: repointing destructive.outline.icon at color.interactive.neutral.text.rest — a token that RESOLVES — left regen --check at 104 AND test.ts at 2192/0, with a destructive icon painting neutral ink. ARM 1 is a RULE at zero: a key led by an axis VALUE points at a ref carrying that value (90/90). EXPECTED from the key, ACTUAL from the ref — two authored halves, deliberately NOT paintOf's own lookup, which would agree with itself in the mutated case too. Its 4 exceptions are named per key with a reason and checked BOTH ways, so a stale one fails. ARM 2 is a CHARACTERIZATION on an authored baseline, because a uniform loss (1926 -> 1782 assignments) crosses no intent boundary and arm 1 stays green. It is taken over the FULL DECLARED GRID, never over figmaAnatomySet: icon's variantAxes is ['size'] while its paint axis is `tone`, so a set-based census pins icon at 0 — a number no mutation can move, in a file that reads as coverage. schema/paint-census.json is AUTHORED, not a regen artifact, same reason as token-contract.json. Grammar ORDER is gated in component-schema.ts instead, per BINDING: reversing focus-ring's templates strands the authored stroke.inverse (#656's invisible ring), and no census can see it — focus-ring has no `size` axis, so it cannot be projected at all. ARM 7 (#5564) is a RULE with literal exceptions: a border role paints only a stroke, a text role only text, an icon role only an icon, a surface or fill role only a fill, at every coordinate and every projected member. The kind of paint is read off the emitted plan and never off the def's slot names; EXPECTED is a table typed in the gate. The Figma scopes alone would not do: they admit an icon role on a shape. Each approved crossing is an exact row under the decision that allowed it, and fails when it is no longer drawn. A new crossing is a question for the owner, never a new row. ARM 8 (#2305) is a RULE at zero: no text part below WCAG's large-text size (24px, or 18.67px bold) takes an ink contracted below 4.5:1. The size and weight come from the committed Figma text styles, at each brand's smallest; the thresholds are typed in the gate; disabled inks are exempt, as WCAG exempts inactive controls. `--accept` prints each def's old and new counts and paint hash before it writes, and writes nothing when nothing moved (#1081)
 
 ### `npx tsx packages/engine/lint-paint-placement.ts`
 
@@ -422,6 +427,10 @@ the shadcn theme clears its contrast floors (#2997), measured in Chromium on the
 
 The rationale is in the gate's own header: [`packages/engine/lint-shadcn-roundtrip.ts`](../packages/engine/lint-shadcn-roundtrip.ts).
 
+### `npx tsx packages/engine/lint-mobile-type.ts`
+
+the token CSS gives a phone the phone type sizes (#4152), measured in Chromium: every `type.*` style's computed size, line height, letter spacing, slant and weight, at 767, 767.98, 768 and 1280px and at two widths browser zoom gives, in every theme and import order, for the example brands and two planted ones. EXPECTED is the canonical tree's own phone and desktop sizes. Needs Chromium (CI: the studio job).
+
 ### `npx tsx packages/engine/lint-spec-supplement.ts`
 
 The rationale is in the gate's own header: [`packages/engine/lint-spec-supplement.ts`](../packages/engine/lint-spec-supplement.ts).
@@ -462,7 +471,7 @@ the new shell's chrome, measured as RENDERED (UI redesign S1.2): host × theme �
 
 ### `npm run test:plays-the-data -w @prism3/studio`
 
-#4571 PR 3: the motion stage plays the engine's data. Each element Motion's stage moves has, as Chromium computes it, the duration, curve and delay its track's preset resolves to in the emitted token tree, in every mode: the example brands against the committed out/, and a fixture brand the gate compiles with the engine's CLI. Run it AFTER the web build. Same one-off browser
+#4571 PR 3: the motion stage plays the engine's data. Each element Motion's stage moves has, as Chromium computes it, the duration, curve and delay its track's preset resolves to in the emitted token tree, in every mode: the example brands against the committed out/, and a fixture brand the gate compiles with the engine's CLI. It also holds that each surface the stage draws (Dialog, Toast, Tooltip, Popover, the step cards) can be seen against what is behind it, in all five example brands (#5816). Run it AFTER the web build. Same one-off browser
 
 ### `npm run lint:contrast -w @prism3/studio`
 
@@ -514,7 +523,7 @@ THE FIGMA MAIN-THREAD SANDBOX REJECT SCAN (#1461). Figma's plugin sandbox (rejec
 
 ### `npx tsx apps/plugin/lint-bundle-prose.ts`
 
-WHAT THE BUILT PLUGIN SHIPS OF A COMPONENT DEF (#1623 sign-off). A def's `notes` and `anatomy.codeOnly` are maintainer-only and `strip-maintainer-prose.mjs` removes them on the way into dist/; this reads both bundles against the REAL defs (the strip is not imported), so a strip that did nothing fails by name. Also: no "Prism 2" inside any component module region, and every def's one-line `summary` (the Figma description's first line) present. Runs after the plugin build. Mutation: drop the plugin from build.mjs's main entry, rebuild — arm A fires once per notes/codeOnly string.
+WHAT THE BUILT PLUGIN SHIPS OF A COMPONENT DEF (#1623 sign-off). A def's `notes` and `anatomy.codeOnly` are maintainer-only and `strip-maintainer-prose.mjs` removes them on the way into dist/; this reads both bundles against the REAL defs (the strip is not imported), so a strip that did nothing fails by name. Also: no "Prism 2" inside any component module region, and every def's one-line `summary` (the Figma description's first line) present. Runs after the plugin build. Mutation: drop the plugin from build.mjs's main entry, rebuild — arm A fires once per notes/codeOnly string. Arm D (#5710): no brand-setting tip or description in dist/main.js, where nothing reads them, and every one in dist/ui.html, which draws them. Mutation: drop slimLeverManifestPlugin from build.mjs, rebuild — arm D fires once per string. Arm E (#5783): no token description in dist/main.js, where nothing reads them. Mutation: drop dropTokenProsePlugin from build.mjs, or one file from its filter, rebuild — arm E names each string.
 
 ### `npx tsx apps/plugin/lint-bundle-prose.ts --web`
 

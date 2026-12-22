@@ -48,7 +48,8 @@
  *               no such pair and is not listed in DECORATIVE or INACTIVE; a PAIRS, DECORATIVE or INACTIVE
  *               entry names a variable no row defines (#1927); or an INACTIVE variable reads a token that is
  *               not a `color.disabled.*` role (INACTIVE_ROLE, typed here) in either theme (F1 A).
- *   [fonts]     a chrome face's woff2 file is missing.
+ *   [fonts]     a chrome face's woff2 file is missing, or holds weights under CHROME_MIN_WEIGHT; or `chrome.css`,
+ *               `styles.css` or a `--p3-fw-*` variable asks for one (#5787).
  *   [license]   a chrome face's OFL file is missing, has no copyright line, or no longer carries the
  *               face's LICENSE_COPYRIGHT literal; or the output lacks, for a face in CHROME_FONTS, a
  *               comment line carrying that literal and the OFL URL (#1927).
@@ -74,10 +75,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
-  ROOT, FONTS_DIR, CHROME_FONTS, C, P, loadModes, resolve, fontFaceCss, fontVarsCss, themeBlock, brandLeaks, BRAND_ALLOW,
+  ROOT, FONTS_DIR, CHROME_FONTS, CHROME_MIN_WEIGHT, C, P, loadModes, resolve, fontFaceCss, fontVarsCss, themeBlock, brandLeaks, BRAND_ALLOW,
   scanRawStrict, ratio, fmtRatio,
 } from './tokens.mjs';
-import { chromeTexts, glyphGaps, glyphWatchFiles } from './glyphs.mjs';
+import { chromeTexts, glyphGaps, glyphWatchFiles, woff2MinWeight } from './glyphs.mjs';
 import { minifyCss, minifyCssKeepingComments } from './minify-css.mjs';
 import { VARS_FOR, PRODUCT_FOR, ALIAS, SHELL_VARS, PAIRS as MOCKUP_PAIRS, PRODUCT_PAIRS, DECORATIVE, INACTIVE, SANCTIONED_SHADOWS } from './spec.mjs';
 
@@ -263,7 +264,7 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
  * NOT COVERED, on purpose: a value-only copy. A raw color literal in `chrome.css` is `[raw]`'s to refuse, not this
  * check's; a different palette step, or another palette, whose hex happens to equal a typed step's passes here, since
  * the binding is to the step, not the value.
- * BRAND_ALLOW (`tokens.mjs`) separately lets `tool-accent` through the brand scan; this keeps it on one rule.
+ * BRAND_ALLOW (`tokens.mjs`) separately lets `tool-accent` through the brand scan; this keeps it on its typed rules.
  *
  * Entries: [name, { light, dark } path, [[selector, property], ...], what the owner decided, shares]. `shares` names the
  * variables, if any, that may resolve to the same step by an earlier decision of their own, each typed here: the rail's
@@ -271,11 +272,13 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
  */
 export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
 const TOP_TAB = '.p3-nav .p3-tab[aria-selected="true"]';
+/** #5825 (owner decision, 2026-12-22): the progress fills, a bar's in each engine's pseudo-element and the run ring's arc. */
+const PROGRESS_FILLS = [['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-op-prog::-moz-progress-bar', 'background'], ['.p3-upd-ringfill', 'stroke']];
 export const RAIL_SEL_MARK = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark';
 const RAIL_SEL_ICO = `${RAIL_SEL_MARK} > .p3-ico`;
 export const SCOPED_ALLOW = [
-  ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }, [[TOP_TAB, 'border-bottom-color']],
-    '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline, and no other tab row'],
+  ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }, [[TOP_TAB, 'border-bottom-color'], ...PROGRESS_FILLS],
+    '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline, and no other tab row; #5825, the owner, 2026-12-22: the progress fills'],
   ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.800' }, [[HELD_SELECTED, 'background-color']],
     '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment'],
   ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }, [[RAIL_SEL_MARK, 'background-color']],
@@ -366,14 +369,16 @@ export function scopedPathFindings(rows, trees, [name, paths, , , shares = []]) 
  * read from `chrome.css`: [what, variable, css, flag], `flag` the place a finding must name (null for an unplaced
  * read), or undefined for CSS that must pass. Each is a whole stylesheet, so the "exactly once" half runs too.
  */
-const ACCENT_ONE = `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); }`;
+const ACCENT_BARS = '.p3-op-prog::-webkit-progress-value { background: var(--p3-tool-accent); } .p3-op-prog::-moz-progress-bar { background: var(--p3-tool-accent); }';
+const ACCENT_RING = '.p3-upd-ringfill { stroke: var(--p3-tool-accent); }';
+const ACCENT_ONE = `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); } ${ACCENT_BARS} ${ACCENT_RING}`;
 const HELD_ONE = `${HELD_SELECTED} { background-color: var(--p3-held-fill); }`;
 const RAIL_FILL_ONE = `${RAIL_SEL_MARK} { background-color: var(--p3-rail-sel-fill); }`;
 const RAIL_INK_ONE = `${RAIL_SEL_ICO} { color: var(--p3-rail-sel-ink); }`;
 const RAIL_HOVER = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:hover > .p3-tile-mark';
 export const SCOPED_CANARIES = [
   // #4810's cases, on the tool accent.
-  ['the selected tab\'s underline alone', 'tool-accent', ACCENT_ONE, undefined],
+  ['the selected tab\'s underline and the progress fills', 'tool-accent', ACCENT_ONE, undefined],
   ['the underline beside unrelated rules and a comment naming the variable', 'tool-accent', `.a { color: var(--p3-text) } /* var(--p3-tool-accent) */ ${ACCENT_ONE}`, undefined],
   ['the accent on a second rule', 'tool-accent', `${ACCENT_ONE} .p3-seg-tab[aria-pressed="true"] { border-color: var(--p3-tool-accent); }`, '.p3-seg-tab[aria-pressed="true"]'],
   ['every tab row\'s selected underline (the rule unscoped from the top row)', 'tool-accent', '.p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }', '.p3-tab[aria-selected="true"]'],
@@ -386,6 +391,10 @@ export const SCOPED_CANARIES = [
   ['the underline dropped', 'tool-accent', `${TOP_TAB} { border-bottom-color: var(--p3-text); }`, TOP_TAB],
   ['the accent read twice in its one declaration', 'tool-accent', `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent, var(--p3-tool-accent)); }`, TOP_TAB],
   ['the accent at the top level', 'tool-accent', `${ACCENT_ONE} --p3-x: var(--p3-tool-accent);`, null],
+  // #5825's cases, on the progress fills.
+  ['the ring\'s arc back in another ink', 'tool-accent', ACCENT_ONE.replace(ACCENT_RING, '.p3-upd-ringfill { stroke: var(--p3-icon); }'), '.p3-upd-ringfill'],
+  ['the bars\' fill back in another ink', 'tool-accent', ACCENT_ONE.replace(ACCENT_BARS, ''), '.p3-op-prog::-webkit-progress-value'],
+  ['the ring\'s track in the accent too', 'tool-accent', `${ACCENT_ONE} .p3-upd-ringtrack { stroke: var(--p3-tool-accent); }`, '.p3-upd-ringtrack'],
   // #4803's cases, on the held fill.
   ['the held fill\'s one rule', 'held-fill', HELD_ONE, undefined],
   ['a second rule beside the held fill\'s', 'held-fill', `${HELD_ONE}\n.p3-chip { background: var(--p3-held-fill); }`, '.p3-chip'],
@@ -652,7 +661,9 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
   // [fonts] each face's file must exist before anything reads it.
   for (const [, family, file] of CHROME_FONTS) {
     const p = join(FONTS_DIR, file);
-    if (!existsSync(p)) fail('fonts', `chrome font missing: ${rel(p)} (${family})`);
+    if (!existsSync(p)) { fail('fonts', `chrome font missing: ${rel(p)} (${family})`); continue; }
+    const min = woff2MinWeight(readFileSync(p));
+    if (min !== CHROME_MIN_WEIGHT) fail('fonts', `${rel(p)} starts at weight ${min}, not ${CHROME_MIN_WEIGHT}: the chrome draws nothing lighter, so those weights are bytes no one sees (the recipe is beside CHROME_FONTS, tokens.mjs)`);
   }
 
   // [glyphs] every code point the chrome can be handed is in the embedded UI face (oracle: its cmap).
@@ -841,6 +852,13 @@ ${themeBlock(modes.dark, rows.dark).replace(/^/gm, '  ')}
   }
 }
 ${shippedRules(src)}`;
+
+  // [fonts] nothing asks for a weight the embedded faces no longer hold: it would draw at CHROME_MIN_WEIGHT, silently.
+  for (const [where, text] of [['the generated chrome stylesheet', written], [rel(STYLES_CSS_FILE), readFileSync(STYLES_CSS_FILE, 'utf8')]]) {
+    for (const [decl, value] of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:font-weight|--p3-fw-[\w-]+)\s*:\s*(\d+|lighter)\b/g)) {
+      if (!(Number(value) >= CHROME_MIN_WEIGHT)) fail('fonts', `${where} has "${decl}", and the embedded faces start at ${CHROME_MIN_WEIGHT}`);
+    }
+  }
 
   // [minify] the sheet as it ships (#4869): whitespace only, every comment kept word for word, and any esbuild warning
   // a failure. After every check that reads `src`; the [offline] and [license] checks below read the shipped text.

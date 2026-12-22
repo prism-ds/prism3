@@ -1888,8 +1888,9 @@ section('family/… — one panel per taxonomy page, beside its lead; the member
     .flatMap((b) => (b.type === 'Links' && b.label !== 'Replaces' ? [`${b.label}: ${b.items.map((i) => `${i.name}>${i.def}`).join(' / ')}`] : []));
   // #3555 Q-MD10 A: `alternativeTo` is symmetric, so Checkbox gains TextField (which names it) and Button gains Tag and Link.
   // #4112: Checkbox.Row, Button and Tag name ToggleButton back (it was planned), so each gains the Toggle button family.
+  // #4526: every host is a partner, so Button gains the three components that nest it.
   const cb = ['Instead, consider: Switch>switch-row / Radio>radio-row / TextField>text-field / Toggle button>toggle-button', 'Often used with: FieldLabel>field-label / FieldMessage>field-message / FocusRing>focus-ring / Buttons>button'];
-  const bt = ['Built from: FocusRing>focus-ring / Spinner>spinner', 'Instead, consider: Icon button>icon-button / Switch>switch-row / Tag>tag / Link>link / Toggle button>toggle-button', 'Often used with: Icon>icon / Popover>popover / Menu>menu / Tooltip>tooltip'];
+  const bt = ['Built from: FocusRing>focus-ring / Spinner>spinner', 'Instead, consider: Icon button>icon-button / Switch>switch-row / Tag>tag / Link>link / Toggle button>toggle-button', 'Often used with: Icon>icon / Popover>popover / Menu>menu / Tooltip>tooltip / PasswordField>password-field / Toast>toast / Banner>banner'];
   ok(related('checkbox-row').join('\n') === cb.join('\n'), 'family/related: Checkbox names families, its own parts dropped, Built from gone', related('checkbox-row').join(' | '));
   ok(related('button').join('\n') === bt.join('\n'), 'family/related buttons: Buttons as the wireframe has it', related('button').join(' | '));
   // A list naming one family twice, through two members: one entry.
@@ -3471,12 +3472,15 @@ section('specs/min height — every def that binds a minimum height shows it, la
   const marks = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} mark ${part}: min height ${v}`);
   const rows = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} row ${part}: min height ${v}`);
   const WANT: Record<string, string[]> = {
-    button: marks('root', HEIGHTS), 'button-destructive': marks('root', HEIGHTS), 'button-neutral': marks('root', HEIGHTS), 'toggle-button': marks('root', HEIGHTS),
+    button: marks('root', HEIGHTS), 'button-destructive': marks('root', HEIGHTS), 'button-neutral': marks('root', HEIGHTS), 'toggle-button': marks('root', HEIGHTS), 'sign-in-button': marks('root', HEIGHTS),
     'checkbox-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)], 'radio-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)],
     'switch-row': marks('root', { small: HEIGHTS.small, medium: HEIGHTS.medium }),
+    'text-field': marks('control', SHARED), 'password-field': marks('control', SHARED), 'search-field': marks('control', SHARED), 'card-number-field': marks('control', SHARED),
+    counter: marks('control', HEIGHTS),
     select: marks('control', SHARED), accordion: marks('header', SHARED),
     toast: [...marks('root', { '—': 'size/md/height' }), ...rows('Glyph cell', { '—': 'type/body/sm/line-box' })],
     'nav-item': marks('root', { '—': 'size/md/min-height' }),
+    'pagination-item': marks('root', HEIGHTS),
     'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...rows('Trail cell', { '—': 'icon/size/sm' })],
     'field-message': marks('root', { '—': 'icon/size/xs' }),
     progress: rows('Header', { medium: 'icon/size/md' }),

@@ -34,7 +34,7 @@ export const SHADCN_COLOR_VARS: Readonly<Record<string, string>> = {
   // Q2997.1 B: shadcn's own look, the page surface plus a `border` edge, not Prism3's gray card fill.
   'card': 'color.background.primary',
   'card-foreground': 'color.text.primary',
-  // Q2997.2 A: `foreground.raised` is ruled out off the scrim by its own avoid_when.
+  // Q2997.2 A: the card color. Prism3's own popovers and menus use `foreground.raised`; whether this follows is open (#5812).
   'popover': 'color.foreground.primary',
   'popover-foreground': 'color.text.primary',
   'primary': 'color.interactive.primary.fill.rest',

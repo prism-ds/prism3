@@ -271,9 +271,9 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     // Hairline wide and exactly one line of the value's type tall: `control.size.{sm,md,lg}.line-box` is body
     // sm/md/lg's font size × line height, asserted per rung in `tree.ts` (#1201/#1220), the same `type` this
     // field's text binds at each size (`size.{size}.caret-height`, below).
-    'caret': 'color.text.primary',
+    'caret': 'color.field.caret',
     // The end caret (#2318, owner Q166 C): the focused field that holds a value, after the value, in the same ink.
-    'caret-end': 'color.text.primary',
+    'caret-end': 'color.field.caret',
     'caret-width': 'border-width.hairline',
 
     // ── BORDER — stateful, with the status-led swaps (border-ONLY). `border` (bare) is the rest value;
@@ -496,15 +496,16 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
       } satisfies Record<string, PartDef> : {}),
       // THE CONTROL — the bordered, interactive input box. The single target: it owns the hit area, the focus
       // ring and the stateful border. Paints its fill and border (`paintSlots`; no hover wash since #2926);
-      // fills the field's width (down to its 120 floor) at a fixed
-      // single-line height floored at 44px (#1437) at every size. `content` grows across it (#1751), so the trailing affix
+      // fills the field's width (down to its 120 floor) and hugs its height above a minimum that is at least 44px
+      // (#1437) at every size (#1758, owner decision A1), as Select's does: one line measures the minimum, and larger
+      // text grows the box. `test.ts` holds both by name ("#1758 one-line field height"). `content` grows across it (#1751), so the trailing affix
       // sits at the trailing edge at every value length.
       control: {
         kind: 'box',
         role: 'target',
         paintSlots: ['fill', 'border'],
-        layout: { direction: 'row', align: 'center', justify: 'space-between', sizing: { x: 'fill', y: 'fixed' } },
-        height: 'size.{size}.height',
+        layout: { direction: 'row', align: 'center', justify: 'space-between', sizing: { x: 'fill', y: 'hug' } },
+        minHeight: 'size.{size}.height',
         // FIELDS SHRINK TO THEIR COLUMN (#1345, owner decision Q99 B, #2266). The comfortable default width
         // (320, #1518) is the ROOT's `placementWidth` (#2292), so an unplaced field still reads at 320 and a
         // field set to fill its column stretches the box. This floor used to be 320 too, which held a field in
@@ -797,9 +798,9 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     },
     {
       class: 'responsive-layout',
-      disposition: 'lowered',
+      disposition: 'carried',
       description:
-        'the HEIGHT — in code the input box\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed.',
+        'the HEIGHT — in code the input box\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma binds the same height as the frame\'s minimum.',
     },
     {
       class: 'responsive-layout',
@@ -829,7 +830,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
       class: 'platform-owned',
       disposition: 'lowered',
       description:
-        'the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser\'s native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder\'s muted one.',
+        'the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser\'s native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder\'s muted one.',
     },
     {
       class: 'semantics',
@@ -909,7 +910,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     primaryPurpose: 'Capture a single line of free-form, non-enumerable text with an associated label and helper/validation message.',
     whenToUse: 'Names, emails, titles, SKUs, identifiers, short queries — any single-line text the system cannot offer as a fixed set.',
     avoidWhen: 'The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is numeric-formatted (a number field, not built yet), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — the moment a suggestion list attaches you are in combobox territory with a different ARIA contract).',
-    commonPartners: ['field-label', 'field-message', 'icon', 'button', 'spinner', 'tooltip'],
+    commonPartners: ['field-label', 'field-message', 'icon', 'button', 'spinner', 'tooltip', 'slider'],
     triggerKeywords: ['text field', 'text input', 'input', 'form field', 'textbox', 'email field', 'search field'],
     generationPriority: 2,
   },

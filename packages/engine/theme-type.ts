@@ -4,6 +4,7 @@
  *  Split out of `theme.ts` (#3698 R5), which re-exports its public names unchanged.
  */
 import { genericClassOf, SERIF_FALLBACK } from './font-class';
+import { knownNameOf } from './face-weights';
 
 /** A value the caller has established is present (an in-range index, a key just written); a named throw, not a
  *  silent `undefined` (#1182, `noUncheckedIndexedAccess`). */
@@ -1069,7 +1070,7 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
 // light build (buildTypography) and per-mode re-derivation (brandTheme's modeLevers.families): a
 // per-mode override merges its stacks over the base `families` and re-runs this, keeping the
 // `variable` flag from the base.
-export const deriveFamilies = (fam: TypographyInput['families'] = {}): FontFamilyBinding[] => {
+export const deriveFamilies = (fam: TypographyInput['families'] = {}, field = 'typography.families'): FontFamilyBinding[] => {
   // `variable` may be a single flag (applies to all) or per-category — the build reads it per binding
   // to decide weight emission (KB 23 §Variable fonts).
   const isVar = (group: TypeGroup): boolean =>
@@ -1090,6 +1091,15 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}): FontFamil
     // #4806 (owner decision 2026-12-02): code styles are OFF unless the brand names a code face. An
     // omitted `code` means the same as `code: null`; every other category takes its default face.
     if (group === 'code' && chosen === undefined) continue;
+    // #4543: a blank name was read as the default face, an empty list put `system-ui` first, and a blank in a list
+    // shipped in the stack, all with nothing said. `field` names the mode's own lever for a per-mode face. The message opens
+    // with the path and a colon and quotes nothing, which is how Studio's import finds the line. DRAFT wording.
+    if (chosen !== undefined) {
+      const names = Array.isArray(chosen) ? chosen : [chosen];
+      if (!names.length || names.some((n) => typeof n !== 'string' || !n.trim()))
+        throw new Error(`${field}.${group}: the font name is blank. Name a font, such as Inter, or leave ${group} out to ${
+          field !== 'typography.families' ? "use the brand's own font" : group === 'code' ? 'turn code styles off' : 'use the default'}.`);
+    }
     const d = TYPE_FAMILY_DEFAULT[group];
     const face = (Array.isArray(chosen) ? chosen[0] : chosen) ?? d.face;
     out.push({ group, stack: asStack(chosen, d.face, tailFor(face, d.fallback)), variable: isVar(group) });
@@ -1116,6 +1126,64 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}): FontFamil
   return out;
 };
 
+type FontNamed = { typography?: TypographyInput; modeLevers?: Record<string, { families?: TypographyInput['families'] } | undefined> };
+
+/** ONE FONT, ONE SPELLING (#5642). A brand that names one font two ways, by letter case or spacing only, gets one of them
+ *  everywhere, so each family's value is the name its typeface holds. CSS matches family names whatever their case, so
+ *  these were never two fonts. The engine's default face counts as a spelling where a category is left out: `inter` on
+ *  body alone meets `Inter`. The spelling used is the known family's own (`knownNameOf`, the name Figma loads), else the
+ *  first with a capital on every word (a number counts, so `Exo 2` beats `exo 2`), else the first.
+ *
+ *  Two names are one font when they share a slug AND match with case and spaces removed. The slug keeps `DMSans` apart
+ *  from `DM Sans`, two typefaces as before; `DM-Sans` still differs from `DM Sans`, and `deriveTypefaces` refuses it.
+ *  A brand that spells each font one way is returned as given. The caller's object is never changed. */
+export const oneSpellingPerFont = <T extends FontNamed>(input: T): T => {
+  const first = (v: unknown): unknown => (Array.isArray(v) ? v[0] : v);
+  const keyOf = (n: string): string => `${typefaceSlug(n)}|${n.replace(/\s+/g, '').toLowerCase()}`;
+  const spellings = new Map<string, string[]>();
+  const see = (n: unknown): void => {
+    if (typeof n !== 'string' || !n.trim()) return;
+    const had = spellings.get(keyOf(n)) ?? [];
+    if (!had.includes(n)) spellings.set(keyOf(n), [...had, n]);
+  };
+  const t = input.typography;
+  const levers = Object.entries(input.modeLevers ?? {});
+  for (const g of TYPE_GROUPS) see(first(t?.families?.[g]) ?? (g === 'code' ? undefined : TYPE_FAMILY_DEFAULT[g].face));
+  for (const [, l] of levers) for (const g of TYPE_GROUPS) see(first(l?.families?.[g]));
+  if (Array.isArray(t?.typefaceLibrary)) t.typefaceLibrary.forEach(see);
+
+  const chosen = new Map<string, string>();
+  for (const [key, names] of spellings) {
+    if (names.length < 2) continue;
+    const tidy = names.map((n) => n.trim().replace(/\s+/g, ' '));
+    chosen.set(key, tidy.map(knownNameOf).find((n) => n !== null)
+      ?? tidy.find((n) => n.split(' ').every((w) => w[0] === w[0]!.toUpperCase())) ?? tidy[0]!);
+  }
+  if (!chosen.size) return input;
+
+  const respell = <V>(n: V): V => (typeof n === 'string' ? (chosen.get(keyOf(n)) ?? n) as V : n);
+  const families = (f: NonNullable<TypographyInput['families']>): NonNullable<TypographyInput['families']> => {
+    const out = { ...f };
+    for (const g of TYPE_GROUPS) {
+      const v = out[g];
+      if (v) (out as Record<string, unknown>)[g] = Array.isArray(v) ? [respell(v[0]), ...v.slice(1)] : respell(v);
+    }
+    return out;
+  };
+  const out: T = { ...input };
+  if (t) {
+    out.typography = { ...t };
+    if (t.families) out.typography.families = families(t.families);
+    if (Array.isArray(t.typefaceLibrary)) out.typography.typefaceLibrary = t.typefaceLibrary.map(respell);
+    // A face pin names its category's family (#1368), so it takes the same spelling.
+    if (t.faces) out.typography.faces = Object.fromEntries(Object.entries(t.faces).map(([g, roles]) =>
+      [g, roles && Object.fromEntries(Object.entries(roles).map(([r, pin]) => [r, pin && { ...pin, family: respell(pin.family) }]))]));
+  }
+  if (input.modeLevers)
+    out.modeLevers = Object.fromEntries(levers.map(([m, l]) => [m, l?.families ? { ...l, families: families(l.families) } : l]));
+  return out;
+};
+
 /** Collapse a set of family bindings into the distinct TYPEFACE primitives they bind, UNIONED with the
  *  brand's authored typeface library (#287). Two categories on the same face share one primitive (Ref Legacy
  *  binds every category to Inter); `variable` ORs, since it is a property of the face, not the binding.
@@ -1129,22 +1197,34 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}): FontFamil
  *  A library-only face has no binding to take a fallback tail from, so it gets the sans one. That is a
  *  real (small) guess: staging a mono face before binding it gives it a sans tail until a category
  *  claims it. Harmless because nothing consumes an unbound primitive's tail, and self-correcting
- *  because binding re-derives it — see the test that asserts exactly this transition. */
+ *  because binding re-derives it — see the test that asserts exactly this transition.
+ *
+ *  TWO DIFFERENT NAMES ON ONE SLUG ARE REFUSED (#5642), as `typefaceLibrary` refuses them within its own list. A slug
+ *  keeps only a–z and 0–9, so 'DM Sans' and 'DM-Sans' meet on one, and so do any two names with no Latin letter or digit
+ *  ('unnamed'). The first would win and the other font would vanish from the token files and Figma. Every mode's
+ *  families come through here, an added brand's included, so a clash between two brands is refused too. Names that
+ *  differ only in case or spacing are one font, and `oneSpellingPerFont` has made them one name before this. */
 export const deriveTypefaces = (library: string[] = [], ...bindingSets: FontFamilyBinding[][]): Typeface[] => {
   const out: Typeface[] = [];
+  // DRAFT wording, listed in the #5679 PR body.
+  const sameFont = (hit: Typeface, name: string): void => {
+    if (hit.name.trim() !== name.trim())
+      throw new Error(`typography: the font families '${hit.name.trim()}' and '${name.trim()}' both resolve to the token name '${hit.slug}', which keeps only the letters a–z and the numbers 0–9. If they are one font, spell it the same way everywhere. If they are two, use a name for each that differs in those characters, such as the font's Latin name.`);
+  };
   for (const bindings of bindingSets) {
     for (const f of bindings) {
       const name = must(f.stack[0], `the first family of a font stack`);
       const slug = typefaceSlug(name);
       const hit = out.find((t) => t.slug === slug);
-      if (hit) { hit.variable = hit.variable || f.variable; continue; }
+      if (hit) { sameFont(hit, name); hit.variable = hit.variable || f.variable; continue; }
       out.push({ slug, name, stack: f.stack, variable: f.variable });
     }
   }
   for (const raw of library) {
     const name = raw.trim();
     const slug = typefaceSlug(name);
-    if (out.some((t) => t.slug === slug)) continue;   // already bound — the binding's stack wins
+    const hit = out.find((t) => t.slug === slug);
+    if (hit) { sameFont(hit, name); continue; }   // already bound — the binding's stack wins
     out.push({ slug, name, stack: asStack(name, name, tailFor(name, SANS_FALLBACK)), variable: false });
   }
   return out;
@@ -1225,6 +1305,11 @@ export const buildTypography = (t: TypographyInput = {}): Typography => {
   const vpMin = t.responsive?.minViewport ?? 375, vpMax = t.responsive?.maxViewport ?? 1280;
   // The wording is the owner's, approved 2026-10-05 on #2068: one sentence for both the equal and the
   // inverted pair, with the two values as entered.
+  // #4538: no screen is 0px wide or less, so a minimum there is a typing mistake, and nothing said so. With a maximum of 0
+  // as well it pinned every clamp() at its largest size. A saved brand with one is raised when it opens (`min-viewport.ts`)
+  // by Studio and the plugin. DRAFT wording, in the approved sentence's shape. A maximum of 0 or below fails here or below, since the
+  // minimum is under it.
+  if (!(vpMin > 0)) throw new Error(`The minimum viewport (${vpMin}px) must be above 0px.`);
   if (vpMin >= vpMax)
     throw new Error(`The minimum viewport (${vpMin}px) must be smaller than the maximum viewport (${vpMax}px).`);
   return {

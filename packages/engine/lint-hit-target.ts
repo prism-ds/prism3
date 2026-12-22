@@ -352,6 +352,7 @@ const EXCLUDED: Record<string, string> = {
   'focus-ring': 'a decorative ring nested by other controls; never a standalone tap target',
   'field-label': 'a field label, not an interactive control',
   'field-message': 'a helper/validation message, not an interactive control',
+  'title': 'one run of text inside a host, not an interactive control',
   'veil': 'a media wash overlay, not an interactive control',
   'scrim': 'the backdrop behind a modal layer, not an interactive control: a click on it is the dialog\'s dismissal, measured on the dialog\'s own controls (#5436)',
   'segmented-control': 'a segmented control\'s track and label — its tap targets are the nested options, which are gated as segmented-control-segment',

@@ -272,7 +272,7 @@ const specReadback = (spec: ComponentSpec, members: HostNode[], set: HostNode | 
     const walk = (n: HostNode, path: string): void => {
       nodes.set(path, n);
       if (String(n.type) === 'INSTANCE') return; // another component's insides
-      for (const c of (Array.isArray(n.children) ? n.children : []) as HostNode[]) if (!DRAWN.has(String(c.type))) walk(c, `${path}/${String(c.name)}`);
+      for (const c of (Array.isArray(n.children) ? n.children : []) as HostNode[]) if (!DRAWN.has(String(c.type))) walk(c, `${path}/${String(c.type) === 'SLOT' ? String(c.name).replace('↳ ', '') : String(c.name)}`);   // #5789: Figma names a slot's layer for its property, arrow and all
     };
     walk(m, root);
     return { name: String(m.name), coord: coordOfName(String(m.name)), nodes };
@@ -756,7 +756,7 @@ ok(inventory.length > 0 && inventory.some((i) => i.plans > 0), `the corpus produ
   // #3425 — THE COMPONENT-DEFS EXPORT'S BRAND MATERIALIZATION restates `materializerFor` too (`brandMaterializer`, the
   // engine must not import a surface). Held to it on every def for every example brand, for no brand, and for one brand
   // with every component setting off its default, so a lever added to one and not the other fails here by brand and def.
-  const offBrand = { ...(exampleBrands as Record<string, BrandInput>).prism3, id: 'off-defaults', controlShape: 'pill', fieldStyle: 'underline', searchFieldStyle: 'outline', tagStyle: 'underline', dialogTitleSize: 'small', bannerStyle: 'outlined', currentIndicator: 'full', density: 'compact', buttonIcons: 'edges', buttonContentSize: 'smaller', buttonMinWidthMultiplier: 3, buttonLabelWeight: 'default', buttonTextHover: 'fill', icons: ICON_MAP_BRAND } as BrandInput;
+  const offBrand = { ...(exampleBrands as Record<string, BrandInput>).prism3, id: 'off-defaults', controlShape: 'pill', fieldStyle: 'underline', searchFieldStyle: 'outline', tagStyle: 'underline', dialogTitleSize: 'small', bannerStyle: 'outlined', currentIndicator: 'full', density: 'compact', buttonIcons: 'edges', buttonContentSize: 'smaller', buttonMinWidthMultiplier: 3, buttonLabelWeight: 'default', buttonTextHover: 'fill', icons: ICON_MAP_BRAND, componentSizes: { button: ['medium'], link: ['x-small', 'small', 'medium'], 'checkbox-control': ['medium'], 'code-input': ['medium', 'large'] } } as BrandInput;
   for (const [label, input] of [['no brand', null], ...Object.entries(exampleBrands as Record<string, BrandInput>), ['every setting off its default', offBrand]] as [string, BrandInput | null][]) {
     const engineSide = brandMaterializer(input);
     const pluginSide = materializerFor(input);
@@ -2269,7 +2269,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   };
   const flowOf = (f: N): N[] => (f.children ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE' && c.visible !== false);
   const bordered = (n: AnatomyPlan['root']): boolean => !!n.layoutMode && (WEIGHTS.some((k) => n.bound?.[k]) || !!n.paints?.strokes || !!n.literalPaints?.strokes);
-  const sigOf = (n: AnatomyPlan['root'] | undefined): string => (n ? JSON.stringify([!!(n.paints?.strokes || n.literalPaints?.strokes), WEIGHTS.map((k) => n.bound?.[k] ?? '')]) : 'absent');
+  // Painted means an edge to see: the transparent border (#5637) is the unpainted side of the axis.
+  const sigOf = (n: AnatomyPlan['root'] | undefined): string => (n ? JSON.stringify([(!!n.paints?.strokes && n.paints.strokes !== 'color/border/transparent') || !!n.literalPaints?.strokes, WEIGHTS.map((k) => n.bound?.[k] ?? '')]) : 'absent');
   const coordKey = (p: AnatomyPlan, drop: string): string => JSON.stringify([p.size, p.slots, Object.entries(p.coord).filter(([k]) => k !== drop).sort()]);
   // A pair whose part BINDS different paddings is a different design on that axis (Badge's inline style against its
   // contained one), not a footprint the border may move, so it is not compared. A member holding a literal reserve binds
@@ -2337,6 +2338,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const allOff: string[] = [];
   const allParts = new Map<string, string[]>();
   const built = new Map<string, AnatomyPlan[]>();
+  const builtNodes = new Map<string, N[]>();
   let pairs = 0, designPairs = 0;
   let anchor = 'button not built';
   for (const def of componentDefs) {
@@ -2345,6 +2347,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     if (!plans.some((p) => walkP(p.root).some(bordered))) continue;
     built.set(def.id, plans);
     const r = await footprintOf(def.id, plans);
+    builtNodes.set(def.id, [...r.members.values()]);
     allOff.push(...r.off);
     pairs += r.compared; designPairs += r.designs;
     for (const [k, v] of r.parts) allParts.set(k, v);
@@ -2366,12 +2369,47 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   // #5564, one-sided strokes that exist at one orientation each.
   ok(allParts.size === 32 && pairs > 1000 && allOff.length === 0 && anchor === '',
     `#4599 footprint: every member of each of the ${allParts.size} of 32 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
+  // #5637 (owner option B, 2026-12-22): THE TRANSPARENT EDGE IS A NAMED VARIABLE. Every stroke at opacity 0 in the catalog, read
+  // off the built nodes, is one paint bound to `color/border/transparent`; the sets that draw one, and how many of their
+  // members do, are typed here from the build before the change, when all 2,171 were an unbound black at 0%.
+  const CLEAR_EDGES: Record<string, number> = {
+    button: 432, 'button-destructive': 432, 'button-neutral': 432, 'wallet-button': 50, 'sign-in-button': 60,
+    'icon-button': 144, 'icon-button-destructive': 144, 'icon-button-neutral': 144,
+    'flush-icon-button': 30, 'flush-icon-button-destructive': 30, 'flush-icon-button-neutral': 30,
+    'toggle-button': 30, 'toggle-icon-button': 15, 'checkbox-control': 36, 'switch-control': 12, counter: 9,
+    'pagination-item': 81, '_slider-thumb': 12, 'nav-item': 36, 'step-item': 12,
+  };
+  const edgesOf = (nodesBySet: Map<string, N[]>): { counts: Record<string, number>; off: string[] } => {
+    const counts: Record<string, number> = {}, off: string[] = [];
+    for (const [id, ms] of nodesBySet) for (const m of ms) for (const n of walkN(m)) {
+      const ps = (n.strokes ?? []) as { opacity?: number; boundVariables?: { color?: { id?: string } } }[];
+      const bound = ps.some((p) => p.boundVariables?.color?.id === 'V:color/border/transparent');
+      if (!bound && !ps.some((p) => p.opacity === 0)) continue;
+      counts[id] = (counts[id] ?? 0) + 1;
+      if (ps.length !== 1 || !bound || ps[0].opacity !== 0) off.push(`${id} ${String(m.name)}/${String(n.name)}: ${JSON.stringify(ps)}`);
+    }
+    return { counts, off };
+  };
+  const sorted = (o: Record<string, number>): string => JSON.stringify(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const edges = edgesOf(builtNodes);
+  ok(sorted(edges.counts) === sorted(CLEAR_EDGES) && edges.off.length === 0,
+    `#5637 transparent edge: the ${Object.keys(edges.counts).length} of 20 sets that draw one bind it to color/border/transparent at 0% on ${Object.values(edges.counts).reduce((a, b) => a + b, 0)} of 2171 members, and no other stroke is at 0%${edges.off.length ? ` — ${edges.off.length} off: ${edges.off.slice(0, 2).join(' | ')}` : ''}${sorted(edges.counts) !== sorted(CLEAR_EDGES) ? ` — counts ${sorted(edges.counts)}` : ''}`);
+  // MUTATION: one filled button's edge left as it was, a black at 0% bound to nothing. The check names that member.
+  {
+    const plans = built.get('button')!.map((p) => structuredClone(p));
+    const victim = plans.find((p) => p.root.paints?.strokes === 'color/border/transparent')!;
+    delete victim.root.paints!.strokes;
+    victim.root.literalPaints = { ...victim.root.literalPaints, strokes: '#00000000' };
+    const r = edgesOf(new Map([['button', [...(await footprintOf('button', plans)).members.values()]]]));
+    ok(r.off.length === 1 && r.off[0].includes(planComponentName(victim)),
+      `#5637 transparent edge MUTATION: one unbound black at 0% fails the check by name (${r.off[0]?.slice(0, 160) ?? 'none'})`);
+  }
   // MUTATION, in the gate's own terms: ONE filled button draws no transparent stroke. Its weight leaves the layout, so it
   // reads 1px less inset per side than its outline sibling, and the footprint check names that member.
   {
     const plans = built.get('button')!.map((p) => structuredClone(p));
-    const victim = plans.find((p) => p.coord.appearance === 'filled' && p.root.clearStroke)!;
-    delete victim.root.clearStroke;
+    const victim = plans.find((p) => p.coord.appearance === 'filled' && p.root.paints?.strokes === 'color/border/transparent')!;
+    delete victim.root.paints!.strokes;
     const r = await footprintOf('button', plans);
     const named = r.off.filter((m) => m.startsWith('button/container appearance:') && m.includes(planComponentName(victim)));
     ok(named.length > 0,
@@ -2442,7 +2480,11 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   }).map((d) => d.id).sort();
   // #5185 (owner, 2026-12-08): the field factory's large padding-x went 24 → 16, so the large caret sits 8px further
   // left than on main at 6ecfd7af (61 → 53). Textarea keeps its own 24 and does not move.
-  const TF_CARET: Record<string, string> = { small: '53,6', medium: '53,8', large: '53,-2' };
+  // #1758: the four fields hug above a bound minimum, so the shim is given the minimum's and the caret's real px: its
+  // hashed stand-ins draw a caret taller than the minimum. Theirs re-measured with those px on main at fbcf9290, where
+  // the height was still fixed.
+  const CARET_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
+  const TF_CARET: Record<string, string> = { small: '53,11.5', medium: '53,10', large: '53,14.5' };
   const CARET_ON_MAIN: Record<string, Record<string, string>> = {
     'card-number-field': TF_CARET, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
     textarea: { small: '25,7', medium: '25,9', large: '33,9' },
@@ -2455,7 +2497,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       if (mutate) plans.forEach(mutate);
       const page: Page = { children: [] };
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
-      await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, {});
+      await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page, varPx: CARET_PX }) as any, {});
       const members = (page.children[0]?.children ?? []) as N[];
       const coordOf = (m: N) => Object.fromEntries(String(m.name).split(', ').map((kv) => kv.split('=') as [string, string]));
       // A node's offset from its member's origin: the sum of the x/y the host reports up the parent chain.

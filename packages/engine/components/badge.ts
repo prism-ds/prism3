@@ -516,6 +516,13 @@ export const badge: ComponentDef = {
     labelPattern: 'Status label: one or two words when contained, the whole state when inline, in the same casing everywhere ("In review", "Failed", "PDF 262 KB"; inline, "Out of stock at this location"). Count: a number, capped ("99+"). Dot: no text on screen. The host names what it means ("3 unread messages", "Online").',
   },
 
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). An inline label is stated to wrap, and #1758's rule is that text wraps.
+  // "One or two words" is the contained label's length only, so one budget cannot say it. A count caps at `max`.
+  contentModel: {
+    label: { kind: 'text', overflow: 'wrap' },
+    value: { kind: 'number' },
+  },
+
   docs: {
     usage: 'Use a status label to show a state or attribute next to what it describes, such as a lifecycle state beside a title or a keyword on a card. Use a count over a host for an accumulation the user can act on, such as unread messages. Use a dot when the exact number is unknown or does not matter, such as presence on an avatar. A status label is subtle by default; use bold when the state has to stand out from the content around it, such as a failure in a list of passing builds. Use surface for a label on a photo or any busy ground, such as "Selling fast" on a product image. Use small where space is tight, such as on a product card. Keep it static. If it needs to be clicked, toggled or removed, it is a tag. Use the inline style where a status should be quieter than a filled label, such as in a list or table row or the details of a store or product card. It has the same text size as a contained label of the same size, with a dot in place of the fill. Use a contained style when the label has to read as an object of its own: on a card header, a media tile or beside a page title. On a photo or busy ground use the contained surface emphasis, since the inline style has no ground of its own.',
     do: [
@@ -544,7 +551,7 @@ export const badge: ComponentDef = {
     whenToUse: 'A short state or attribute shown next to what it describes (status), an actionable number over an icon button or tab (count), or presence or unread state over an avatar or nav item (dot). Inline style: a quieter status in a list or table row or a card\'s details, where a filled label would draw too much attention.',
     avoidWhen: 'The user can click, toggle or remove it (use Tag), the message is feedback about an action (use Toast or Banner), or the color would be the only signal.',
     // `tab` moved here from `planned` when it was built (#2416): a tab nests a count badge.
-    commonPartners: ['icon-button', 'button', 'tab-item', 'avatar'],
+    commonPartners: ['icon-button', 'button', 'tab-item', 'avatar', 'nav-item'],
     triggerKeywords: ['badge', 'status badge', 'status label', 'counter badge', 'count badge', 'notification badge', 'notification dot', 'unread count', 'presence dot', 'label', 'pill label'],
     generationPriority: 3,
   },

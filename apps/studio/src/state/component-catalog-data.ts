@@ -378,6 +378,18 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       {
         "key": "size.large.facebook.gap",
         "ref": "space.150"
+      },
+      {
+        "key": "size.medium.google.padding-y",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.small.google.padding-y",
+        "ref": "space.050"
+      },
+      {
+        "key": "size.large.google.padding-y",
+        "ref": "space.100"
       }
     ],
     "page": "Sign-in button",
@@ -2185,6 +2197,21 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "nests": [
       "menu-item"
     ]
+  },
+  {
+    "id": "title",
+    "name": "Title",
+    "category": "foundations",
+    "summary": "One run of text in a label or body style, for a component to nest as its title.",
+    "unit": "variants",
+    "spacing": [],
+    "page": "Title",
+    "section": "Subcomponents",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 28,
+    "nests": []
   },
   {
     "id": "tooltip",

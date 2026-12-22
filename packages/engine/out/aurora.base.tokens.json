@@ -3006,8 +3006,8 @@
         },
         "raised": {
           "$type": "color",
-          "$value": "{ads.core.palette.neutral.025}",
-          "$description": "Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (`foreground.primary`) unless the brand sets it to the page or to white; in dark modes it is always the card surface"
+          "$value": "{ads.core.palette.white}",
+          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface"
         },
         "brand": {
           "$type": "color",
@@ -3199,6 +3199,11 @@
           "$type": "color",
           "$value": "{ads.core.palette.accent.500}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`"
+        },
+        "transparent": {
+          "$type": "color",
+          "$value": "{ads.core.palette.transparent}",
+          "$description": "Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode"
         }
       },
       "icon": {
@@ -3809,6 +3814,11 @@
           "$type": "color",
           "$value": "{ads.core.palette.neutral.550}",
           "$description": "Form field placeholder ink — a readable hint, 4.5:1 on `background.secondary` behind the transparent fill (not a sub-AA placeholder)"
+        },
+        "caret": {
+          "$type": "color",
+          "$value": "{ads.core.palette.neutral.950}",
+          "$description": "Form field caret — the text insertion point, the same color as `text.primary`, 7:1 on `background.secondary` behind the transparent fill"
         }
       },
       "track": {
@@ -4496,6 +4506,11 @@
             "$type": "color",
             "$value": "{ads.core.palette.neutral.450}",
             "$description": "Form field placeholder ink on an inverse surface — a readable hint, 4.5:1 on `inverse.background.secondary` behind the transparent fill"
+          },
+          "caret": {
+            "$type": "color",
+            "$value": "{ads.core.palette.neutral.025}",
+            "$description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 7:1 on `inverse.background.secondary` behind the transparent fill"
           }
         }
       }
@@ -7152,7 +7167,7 @@
         "width": {
           "$type": "dimension",
           "$value": "{ads.core.dimension.2}",
-          "$description": "focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)"
+          "$description": "focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)"
         },
         "offset": {
           "$type": "dimension",

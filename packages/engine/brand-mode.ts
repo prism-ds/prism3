@@ -6,8 +6,10 @@
  * host has on that a custom mode can hold today (light, dark). It writes only today's per-mode fields:
  *
  *   · `brandColors`  — the second brand's primary, and each of its colors that shares a name with one of the host's,
- *                      as new palettes (`brandPaletteName`);
- *   · `modePalettes` — each new mode swaps the host's primary, and each same-named host color, for the new palette;
+ *                      as new palettes (`brandPaletteName`); its grays where their ramp differs from the host's, and
+ *                      each status color its design.md sets that differs, marked with the `ramp` they are built as;
+ *   · `modePalettes` — each new mode swaps the host's primary, each same-named host color, and the grays and status
+ *                      colors above, for the new palette;
  *   · `modeLevers`   — radius, density, tempo, easing roles, shadow, font families, weight roles, heading sizes and
  *                      the italic default, each only where the second brand's value differs from the host's;
  *   · `surfaces`     — each new mode takes the second brand's surfaces for its appearance;
@@ -27,9 +29,8 @@
  * THE BRAND LAYER (owner 2026-12-09, docs/47 §2.16). Each new mode carries the brand's slug in `customModes[].brand`, so
  * the brand-layer emission can group them into one `brand` mode, and a re-import of the same brand finds them.
  *
- * WHAT IT DOES NOT DO YET (later phases of docs/47 §3). The neutral and status palettes stay the host's (phase 3), the
- * high-contrast modes carry no second brand (phase 3: a high-contrast mode is generate-only today), and the Figma
- * emission still writes each new mode into the collections it changes, until the brand-layer emission (phase 5).
+ * HIGH CONTRAST is not written here: the engine generates a brand's high-contrast modes on every resolve
+ * (`brandHighContrastModes`).
  */
 import type { BrandInput, BrandInputAuthored, ModeLevers, Role, SurfaceMode } from './theme-types';
 import { ALL_MODES } from './theme-types';
@@ -38,6 +39,9 @@ import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEF
 import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, buildMotion, fileDurationSteps, snapToStep, type MotionPersonality } from './theme-motion';
 import { resolveHexAnchors } from './hex-anchors';
 import { resolveVocabulary } from './vocabulary';
+import { inRedTerritory, neutralRamp, statusRamp, STATUS_DEFAULTS } from './theme-color';
+import { autoPlaceStep, generateRamp, type Step } from './ramp';
+import { SHADOW_TINT_DEFAULT } from './theme-shadow';
 
 // ---------------------------------------------------------------------------------------------------------------
 // THE NAMING RULE — the one place a brand's mode and palette names are made (#4472, owner 2026-11-29: "keep the
@@ -49,6 +53,9 @@ import { resolveVocabulary } from './vocabulary';
 
 /** The two appearances a custom mode can be based on today. */
 export type BrandAppearance = 'light' | 'dark';
+/** Every appearance a brand has in the brand layer: the two it is authored in, and the two the engine generates from
+ *  them (`brandHighContrastModes`). */
+export type LayerAppearance = BrandAppearance | 'hc-light' | 'hc-dark';
 export type BrandRef = { slug: string; isDefault: boolean };
 
 /** A brand id as a mode-name segment: lowercase letters, digits and single hyphens. Named apart from `web-themes.ts`'s
@@ -61,8 +68,29 @@ export const brandModeSlug = (id: string): string => {
 };
 
 /** The mode a brand's appearance lives in. */
-export const brandModeName = (brand: BrandRef, appearance: BrandAppearance): string =>
+export const brandModeName = (brand: BrandRef, appearance: LayerAppearance): string =>
   brand.isDefault ? appearance : `${brand.slug}-${appearance}`;
+
+type BrandedMode = NonNullable<BrandInput['customModes']>[number];
+/** A brand's high-contrast mode the engine generates (#4472 phase 3, docs/47 §2.17): `from` is the brand's authored mode
+ *  its palettes and non-color settings come from, and `surfaces` the one whose page it measures against (none: the
+ *  appearance's default page, for a brand with no mode of that appearance). */
+export type GeneratedMode = { name: string; base: 'hc-light' | 'hc-dark'; brand: string; from: string; surfaces?: string };
+/**
+ * THE HIGH-CONTRAST MODES AN ADDED BRAND GETS, one per high-contrast mode the file has on (`fileModes`, docs/47 §2.3).
+ * Generated on every resolve and never stored, so a saved file needs no edit and there is nothing to customize. HC light
+ * comes from the brand's light and HC dark from its dark; a brand without one takes the other, so a light-only brand
+ * still has an HC dark. Empty for a file with no added brand.
+ */
+export const brandHighContrastModes = (customModes: readonly BrandedMode[], fileModes: readonly string[]): GeneratedMode[] =>
+  [...new Set(customModes.flatMap((c) => c.brand ?? []))].flatMap((brand) => {
+    const mode = (base: BrandAppearance): string | undefined => customModes.find((c) => c.brand === brand && c.base === base)?.name;
+    return (['light', 'dark'] as const).flatMap((family): GeneratedMode[] => {
+      const base = `hc-${family}` as const, own = mode(family), from = own ?? mode(family === 'light' ? 'dark' : 'light');
+      return from === undefined || !fileModes.includes(base) ? []
+        : [{ name: brandModeName({ slug: brand, isDefault: false }, base), base, brand, from, ...(own ? { surfaces: own } : {}) }];
+    });
+  });
 
 /** The palette an added brand's color becomes in the file (`primary`, or one of its `brandColors`). */
 export const brandPaletteName = (brand: BrandRef, palette: string): string => `${brand.slug}-${palette}`;
@@ -82,9 +110,9 @@ export const brandLayerModeName = (brand: BrandRef): string => brand.slug;
 type Fate = 'identity' | 'mode' | 'dropped';
 const FIELD_FATE = {
   id: 'identity', name: 'dropped', root: 'dropped', modes: 'dropped', customModes: 'dropped',
-  primary: 'mode', primaryPins: 'mode', neutral: 'dropped', brandColors: 'mode', actionPalette: 'mode', linkPalette: 'mode', roleColors: 'mode',
+  primary: 'mode', primaryPins: 'mode', neutral: 'mode', brandColors: 'mode', actionPalette: 'mode', linkPalette: 'mode', roleColors: 'mode',
   surfaces: 'mode', overrides: 'mode', modeAnchors: 'mode', modeLevers: 'dropped', modePalettes: 'dropped',
-  status: 'dropped', disabledStrategy: 'dropped', disabledMin: 'dropped', iconContrast: 'dropped',
+  status: 'mode', disabledStrategy: 'dropped', disabledMin: 'dropped', iconContrast: 'dropped',
   outlineInteraction: 'dropped', outlineHoverFill: 'dropped', outlineWash: 'dropped', neutralEmphasis: 'dropped',
   raisedSurface: 'dropped', scrimStrength: 'dropped', secondaryTextGround: 'dropped', interactiveGround: 'dropped', interactiveBorder: 'dropped',
   glassRoles: 'dropped', radioDot: 'dropped', strictInteractiveContrast: 'dropped', accentPalette: 'dropped',
@@ -92,7 +120,7 @@ const FIELD_FATE = {
   motionPersonality: 'mode', typography: 'mode', shadow: 'mode', layout: 'dropped', gradients: 'dropped',
   density: 'mode', radiusScale: 'mode', baseMd: 'dropped', controlShape: 'dropped', fieldStyle: 'dropped',
   searchFieldStyle: 'dropped', tagStyle: 'dropped', dialogTitleSize: 'dropped', bannerStyle: 'dropped', icons: 'dropped',
-  currentIndicator: 'dropped', radiusHairline: 'dropped', buttonIcons: 'dropped', buttonContentSize: 'dropped',
+  currentIndicator: 'dropped', componentSizes: 'dropped', radiusHairline: 'dropped', buttonIcons: 'dropped', buttonContentSize: 'dropped',
   buttonMinWidthMultiplier: 'dropped', buttonLabelWeight: 'dropped', buttonTextHover: 'dropped', buttonBorderWeight: 'dropped', statusSubtleInks: 'dropped',
 } as const satisfies Record<keyof BrandInput, Fate>;
 
@@ -112,7 +140,7 @@ const MOTION_FATE = {
 // #4472 holds this table to it). A field with no default reads as unset, so any value the other brand sets differs.
 export const UNSET_AS: Partial<Record<keyof BrandInput, unknown>> = {
   root: 'prism', disabledStrategy: 'reduced', disabledMin: 3, iconContrast: 'text', outlineInteraction: 'overlay-neutral',
-  neutralEmphasis: 'subtle', raisedSurface: 'card', scrimStrength: 'standard', secondaryTextGround: 'floor',
+  neutralEmphasis: 'subtle', raisedSurface: 'white', scrimStrength: 'standard', secondaryTextGround: 'floor',
   interactiveGround: 'floor', interactiveBorder: 'bold', radioDot: 50, strictInteractiveContrast: false, baseMd: 4, controlShape: 'rounded',
   fieldStyle: 'outline', searchFieldStyle: 'follow', tagStyle: 'pill', dialogTitleSize: 'large', bannerStyle: 'tinted',
   currentIndicator: 'full', radiusHairline: false, buttonIcons: 'attached', buttonContentSize: 'match',
@@ -147,7 +175,8 @@ export type BrandModes = {
   dropped: DroppedField[];
   /** Each of the brand's durations, at its tempo, that snaps to the file's nearest step (owner Q-BL3 A). */
   snapped: SnappedDuration[];
-  /** The host's appearances that carry no second brand yet (the high-contrast modes, docs/47 §3 step 3). */
+  /** The host's modes this adds no custom mode for: high contrast, which the engine generates for the brand
+   *  (`brandHighContrastModes`), and wireframe, which stays the file's. */
   notAdded: string[];
   /** What the engine read a word or a hex as, from the design.md (vocabulary and hex anchors). */
   notes: string[];
@@ -162,7 +191,17 @@ const keysOf = <T extends object>(a: T, b: T): (keyof T)[] => [...new Set([...Ob
 
 /** The palette a role draws from, as the engine resolves it (`theme-brand.ts`). */
 const actionOf = (b: BrandInput): string => b.roleColors?.action ?? b.actionPalette ?? 'primary';
-const STATUS_ROLES: Role[] = ['success', 'warning', 'danger', 'info'];
+const STATUS_ROLES = ['success', 'warning', 'danger', 'info'] as const satisfies Role[];
+/** The colors a brand's own file builds for a status: the ones it sets, else its red primary's for danger, else the
+ *  engine's defaults (`theme-brand.ts`). */
+const statusSteps = (b: BrandInput, k: (typeof STATUS_ROLES)[number]): Step[] => {
+  const s = b.status?.[k];
+  if (!s && k === 'danger' && inRedTerritory(b.primary.h, b.primary.c))
+    return generateRamp({ hue: b.primary.h, chroma: b.primary.c, anchor: { oklch: b.primary, stepNum: autoPlaceStep(b.primary.l) }, ...(b.primaryPins?.length ? { palette: 'primary', pins: b.primaryPins } : {}) });
+  const { h, chroma } = s ?? STATUS_DEFAULTS[k];
+  return statusRamp(h, chroma);
+};
+const sameSteps = (a: Step[], b: Step[]): boolean => a.length === b.length && a.every((s, i) => s.hex === b[i]!.hex);
 /** The per-mode maps an added brand's mode owns an entry in, keyed by the mode's name. */
 const PER_MODE_MAPS = ['modePalettes', 'surfaces', 'modeLevers', 'overrides', 'modeAnchors'] as const;
 
@@ -219,10 +258,14 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const hostModes = host.modes ?? ALL_MODES;
   const appearances = (['light', 'dark'] as const).filter((a) => hostModes.includes(brandModeName(fileBrand, a)) || own.some((c) => c.base === a));
   const notAdded = hostModes.filter((m) => !(appearances as readonly string[]).includes(m));
-  const taken = new Set<string>([...hostModes, 'wireframe', ...(host.customModes ?? []).map((c) => c.name)]);
+  const taken = new Set<string>([...hostModes, 'wireframe', ...(host.customModes ?? []).map((c) => c.name),
+    ...brandHighContrastModes(host.customModes ?? [], hostModes).map((c) => c.name)]);
   // On a re-import, each appearance keeps the name the brand's mode has in the file.
   const modes = appearances.map((appearance) => ({ name: own.find((c) => c.base === appearance)?.name ?? brandModeName(brand, appearance), appearance }));
-  for (const m of modes) if (taken.has(m.name)) throw new Error(`the file already has a mode named '${m.name}', the name ${incoming.id}'s ${m.appearance} mode takes, so ${incoming.id} is not added. Rename or remove that mode, then add ${incoming.id} again.`);
+  // Its generated high-contrast modes take names too, and are refused in the same words.
+  const generated = brandHighContrastModes(modes.map((m) => ({ name: m.name, base: m.appearance, brand: brand.slug })), hostModes)
+    .map((g) => ({ name: g.name, appearance: g.base }));
+  for (const m of [...modes, ...generated]) if (taken.has(m.name)) throw new Error(`the file already has a mode named '${m.name}', the name ${incoming.id}'s ${m.appearance} mode takes, so ${incoming.id} is not added. Rename or remove that mode, then add ${incoming.id} again.`);
 
   // Colors. The second brand's primary, and each of its colors named like one of the host's, become palettes; each
   // new mode swaps the host palette for its counterpart. A color with no counterpart has nothing in the file to stand
@@ -230,21 +273,38 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const hostColors = host.brandColors ?? [];
   const hostColorNames = new Set(hostColors.map((c) => c.name));
   // #5534: a color's extra pins go with it into its palette in the file, so an added brand's pinned steps stay pinned.
-  const added: { name: string; oklch: BrandInput['primary']; pins?: BrandInput['primary'][] }[] =
+  const added: NonNullable<BrandInput['brandColors']> =
     [{ name: brandPaletteName(brand, 'primary'), oklch: incoming.primary, ...(incoming.primaryPins?.length ? { pins: incoming.primaryPins } : {}) }];
   const swap: Record<string, string> = { primary: brandPaletteName(brand, 'primary') };
   for (const c of incoming.brandColors ?? []) {
     if (hostColorNames.has(c.name)) {
-      added.push({ name: brandPaletteName(brand, c.name), oklch: c.oklch, ...(c.pins?.length ? { pins: c.pins } : {}) });
+      added.push({ name: brandPaletteName(brand, c.name), oklch: c.oklch, ...(c.pins?.length ? { pins: c.pins } : {}), ...(c.ramp ? { ramp: c.ramp } : {}) });
       swap[c.name] = brandPaletteName(brand, c.name);
     } else drop(`brandColors.${c.name}`, "the file's palettes: it has no color by that name to swap");
+  }
+  // Its grays come in when any shade differs from the file's, and each status color only when its design.md sets it and a
+  // shade differs (docs/47 §2.4, §2.14): a palette that adds nothing to look at is 20 variables for nothing. Its grays are
+  // taken as they resolve now, so Follow primary becomes the hue it follows.
+  const graysI = incoming.neutral && neutralRamp(incoming.neutral, incoming.primary), graysH = host.neutral && neutralRamp(host.neutral, host.primary);
+  if (graysI && !(graysH && sameSteps(graysI.steps, graysH.steps))) {
+    const { anchor, pins } = incoming.neutral, name = brandPaletteName(brand, 'neutral');
+    added.push({ name, oklch: anchor ?? { l: 0.5, c: graysI.chroma, h: graysI.hue }, ...(pins?.length ? { pins } : {}), ramp: anchor ? 'pinned-neutral' : 'neutral' });
+    swap.neutral = name;
+  } else if (!graysI && host.neutral) drop('neutral', "the file's value");
+  for (const k of STATUS_ROLES) {
+    const s = incoming.status?.[k];
+    // A status either brand points at another palette is the role choice named below; its own color then has no role to fill.
+    if ([host, incoming].some((b) => (b.roleColors?.[k] ?? k) !== k)) { if (s || host.status?.[k]) drop(`status.${k}`, `the file's choice: ${k} draws from ${host.roleColors?.[k] ?? k}`); continue; }
+    if (sameSteps(statusSteps(incoming, k), statusSteps(host, k))) continue;
+    if (s) { swap[k] = brandPaletteName(brand, k); added.push({ name: swap[k]!, oklch: { l: s.l, c: s.chroma, h: s.h }, ramp: k }); }
+    else drop(`status.${k}`, keptOf(host.status?.[k]));
   }
   for (const a of added) if (hostColorNames.has(a.name)) throw new Error(`the file already has a color named '${a.name}', the name one of ${incoming.id}'s colors takes, so ${incoming.id} is not added. Rename or remove that color, then add ${incoming.id} again.`);
 
   // The roles each brand points at a palette. The mode holds a choice only when the swap already carries it.
   const swapped = (p: string): string => swap[p] ?? p;
   // The palette the second brand means: its own copy where the file holds one, its unheld color's name otherwise (which
-  // no mode draws from, so the check below names it), or a palette both brands share (neutral, a status).
+  // no mode draws from, so the check below names it), or a palette both brands share (the file's grays or a status).
   const theirs = (p: string): string => swap[p] ?? ((incoming.brandColors ?? []).some((c) => c.name === p) ? brandPaletteName(brand, p) : p);
   const roleChecks: [field: string, hostPalette: string, incomingPalette: string][] = [
     [incoming.roleColors?.action !== undefined ? 'roleColors.action' : 'actionPalette', actionOf(host), actionOf(incoming)],
@@ -290,8 +350,15 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const sI = incoming.shadow ?? {}, sH = host.shadow ?? {};
   const shadow: NonNullable<ModeLevers['shadow']> = {};
   if ((sI.softness ?? 1) !== (sH.softness ?? 1)) shadow.softness = sI.softness ?? 1;
-  if (sI.tint !== undefined && !same(sI.tint, sH.tint)) shadow.tint = copy(sI.tint);
-  else if (sI.tint === undefined && sH.tint !== undefined) drop('shadow.tint', "the file's tint: the brand's own follows its neutral, which the mode doesn't take yet");
+  // The tint each brand's shadow draws with: its own hue, else its grays'. The mode states it, since a mode that states
+  // none takes the file's. A gray brand's shadow has no hue, which a mode can't say, so that one stays the file's.
+  const tintOf = (s: typeof sI, grays: typeof graysI) => ({ hue: s.tint?.hue ?? grays?.tintHue ?? null, amount: s.tint?.amount ?? SHADOW_TINT_DEFAULT });
+  const tintI = tintOf(sI, graysI), tintH = tintOf(sH, graysH);
+  if (!same(tintI, tintH) && (tintI.amount || tintH.amount)) {
+    if (tintI.hue !== null) shadow.tint = { hue: tintI.hue, amount: tintI.amount };
+    else if (tintI.amount === 0 || tintH.hue === null) shadow.tint = { amount: tintI.amount };
+    else drop('shadow.tint', "the file's tint: the brand's grays have no hue for its shadow to follow");
+  }
   if (Object.keys(shadow).length) levers.shadow = shadow;
 
   const yI: TypographyInput = incoming.typography ?? {}, yH: TypographyInput = host.typography ?? {};
@@ -375,10 +442,17 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     });
     if (!same(italicHeld, italicH)) levers.italicDefault = italicHeld;
   }
+  // #5537: a category's roles are a set, read in `WEIGHT_ROLE_ORDER` whatever order the file writes them in, so two lists
+  // that differ only in order lose nothing and are not named.
+  const ordered = (k: keyof TypographyInput, v: unknown): unknown => (k !== 'weights' || !v ? v
+    : TYPE_GROUPS.map((g) => { const l = (v as NonNullable<TypographyInput['weights']>)[g]; return l && WEIGHT_ROLE_ORDER.filter((r) => l.includes(r)); }));
   for (const k of keysOf(yI, yH))
-    if (TYPOGRAPHY_FATE[k] === 'dropped' && !same(yI[k] ?? TYPOGRAPHY_UNSET_AS[k], yH[k] ?? TYPOGRAPHY_UNSET_AS[k])) drop(`typography.${k}`, keptOf(yH[k]));
+    if (TYPOGRAPHY_FATE[k] === 'dropped' && !same(ordered(k, yI[k] ?? TYPOGRAPHY_UNSET_AS[k]), ordered(k, yH[k] ?? TYPOGRAPHY_UNSET_AS[k]))) drop(`typography.${k}`, keptOf(yH[k]));
 
-  // Surfaces: each mode takes the second brand's surfaces for its appearance (`{}` is the defaults).
+  // Surfaces: each mode takes the second brand's surfaces for its appearance (`{}` is the defaults). A band that names a
+  // palette (#898) names the brand's own copy of it.
+  const ownSurfaces = (sf: SurfaceMode): SurfaceMode => Object.fromEntries(Object.entries(copy(sf)).map(([k, x]) =>
+    [k, x && typeof x === 'object' && 'palette' in x ? { ...x, palette: swapped(x.palette) } : x]));
   const surfacesI = (incoming.surfaces ?? {}) as Record<string, SurfaceMode | undefined>;
   for (const key of Object.keys(surfacesI))
     if (!(appearances as readonly string[]).includes(key)) drop(`surfaces.${key}`, `nothing: ${incoming.id} gets no ${key} mode in the file`);
@@ -442,7 +516,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   if (Object.keys(anchorsOut).length) input.modeAnchors = { ...(input.modeAnchors ?? {}), ...copy(anchorsOut) } as BrandInput['modeAnchors'];
   for (const m of modes) {
     input.modePalettes[m.name] = { ...swap };
-    input.surfaces[m.name] = copy(surfacesI[m.appearance] ?? {});
+    input.surfaces[m.name] = ownSurfaces(surfacesI[m.appearance] ?? {});
     if (input.modeLevers && Object.keys(levers).length) input.modeLevers[m.name] = copy(levers);
   }
   return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, dropped, snapped, notAdded, notes };

@@ -1,5 +1,5 @@
 /**
- * PAINT GATE (#758, #784, #1011) — four independent checks over the component tier's colour bindings.
+ * PAINT GATE (#758, #784, #1011, #2749, #3554, #5564, #2305) — eight independent checks over the component tier's colour bindings.
  *
  *   npx tsx packages/engine/lint-paint.ts            # check
  *   npx tsx packages/engine/lint-paint.ts --accept    # rewrite the census baseline
@@ -101,8 +101,13 @@
  * reason `token-contract.json` and `payload-manifest.json` are not (CLAUDE.md principle 5): regen
  * rewrites every generated artifact, so a regenerated census would rewrite itself to agree with a
  * regression and report that as a pass. **A gate allowed to rewrite what it reads has no memory.**
- * `--accept` is therefore a separate, deliberate act, and it prints the diff it is about to accept so
- * the act is informed rather than reflexive.
+ * `--accept` is therefore a separate, deliberate act, and before it writes it prints every def that moved,
+ * old and new: members, assignments and paint hash (#1081). It used to print the new totals only, so a paint
+ * rebound to another color, which moves the hash and no count, looked like no change. A hash says THAT a def's
+ * paint moved, not which binding: that is in the diff of the def. With nothing to accept it says so and
+ * writes nothing. Only a missing file is a first baseline: one that exists and can't be read is refused
+ * (`readCensus`), because accepting over it would list every def as new and hide the one that moved.
+ * `censusDiff`, `acceptCensus` and `readCensus` are checked on planted censuses on every run.
  *
  * WHAT THE CENSUS IS NOT. It is a characterization, not a rule — it says "this is what the projector
  * produced when a human looked", never "this is right". A deliberate paint change SHOULD fail it, and
@@ -277,6 +282,59 @@
  * ITS LIMITS, STATED. The ancestor is the nearest one in the HOST's plan that paints a fill; a nested component's own
  * fill is not in the host's plan, so a push into a component that paints its own fill under the glyph is out of reach
  * (none does today: a flush button has no fill). The arm fails if it measured no push at all.
+ *
+ * ── ARM 7: A ROLE PAINTS ONLY ITS OWN KIND OF PAINT (a rule, with literal exceptions — #5564) ───────────────
+ *
+ * The owner's rule: a token is used for what it is. A border role paints a stroke, a text role text, an icon role an
+ * icon, a surface or fill role a fill. Before this arm, a border role put back on the Slider's rail failed only the
+ * census, which `--accept` would have approved.
+ *
+ * WHY HERE AND NOT A NEW FILE. It asks one more question of the plans arms 2 to 6 already walk, over the same grid
+ * and with the same sparse-grid skip. A second walker would be a second copy of "every coordinate" to keep in step.
+ *
+ * WHY NOT ONLY THE FIGMA SCOPES (arm 5's oracle). The scopes admit an icon role on a shape and an on-fill ink as an
+ * area, so a scope check passes every crossing #5564 fixed by name. The family table below is narrower.
+ *
+ * INDEPENDENCE (`docs/34`). ACTUAL is the KIND of paint and the role on it, both read off the emitted plan: a TEXT
+ * node's fill is text, a FRAME's fill or gradient stop is a fill, any stroke is a stroke, and an ink pushed into an
+ * instance's vectors is an icon. EXPECTED is `ROLE_PAINTS`, a table typed here. The def's part kinds, slot names and
+ * key spellings are never read, so renaming a slot cannot move a paint out of the rule.
+ *
+ * ONE KIND CANNOT BE READ OFF THE NODE. A drawing a def owns (a `GLYPH`) is an outline either way: the tooltip's arrow
+ * is its bubble's surface, the Image marker is an icon. `INLINE_GLYPHS` types each one by its place in the tree, and a
+ * drawing that is not listed fails until someone says which it is.
+ *
+ * EXCEPTIONS ARE EXACT ROWS (node, kind, role), each under the decision that approved it, and a row that is no longer
+ * drawn as a crossing fails as stale. Where a role's DESCRIPTION was widened to allow the use, the entry also reads
+ * that description in the committed Figma emission and fails if the wording goes. A crossing nobody has approved is a
+ * question for the owner on #5564, never a new row here.
+ *
+ * ITS LIMITS, STATED. A binding only code uses is never drawn, so it is not read (`UNREACHED_EXPLAINED` lists them). A
+ * provider's literal colors carry no role. A nested component's paint is judged in its own def. And the table says
+ * which KIND a role paints, not whether it is the right role of that kind: a brand fill on a neutral box passes.
+ *
+ * BRAND SETTINGS. A setting can swap a def's colors after it is authored (field, tag and banner style, the outline
+ * hover, the text button's hover), so the same judge reads each def again under every option that changes one of its
+ * color bindings, and only those. The settings are found, not listed: every option in the lever manifest is applied to
+ * a minimal brand through `brandMaterializer`. `SETTINGS_THAT_SWAP_COLOR` is typed, and fails when one of its options
+ * stops swapping, so the search can't go empty unseen. Limits: one option at a time, never two together, and a setting
+ * with no fixed options, or one that moves a paint to another node and changes no binding, is not read.
+ *
+ * ── ARM 8: SMALL TEXT NEVER TAKES A LARGE-TEXT INK (a rule, asserted at zero — #2305) ───────────────────────
+ *
+ * Some text roles clear 3:1 and not 4.5:1 (`text.tertiary`, `text.*-subtle` and their inverse twins). WCAG 1.4.3 allows
+ * that for large text only: 24px and up, or 14pt (18.67px) and up when bold. The role's description says so, and nothing
+ * stopped a def from binding one to 12px text: arm 7 sees a text role painting text, and the census only sees a change.
+ *
+ * INDEPENDENCE (`docs/34`). ACTUAL is the text style and the ink on each TEXT node of the emitted plans. The style's size
+ * and weight are read from the COMMITTED Figma emission of every brand, at its smallest across the type sets. The
+ * thresholds are typed here, never imported from `ai-metadata.ts` or `figma-description.ts`, whose prose they check. Which
+ * inks are limited is the role's own contracted minimum over every corpus brand and mode, and `lint-ratio-truth.ts` arm H
+ * holds that minimum to an authored table. A role with no minimum reads as limited, so losing one fails here too.
+ *
+ * ITS LIMITS, STATED. Disabled inks are out: WCAG 1.4.3 exempts inactive controls. A text node whose color is a provider's
+ * literal carries no role, and is counted. The weight is the style's base weight, so a heavier or lighter weight one mode
+ * sets is not read. Text only code draws is not in a plan.
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -284,10 +342,12 @@ import { join } from 'node:path';
 import { componentDefs } from './components/index';
 import { figmaAnatomySet, figmaAnatomyPlan, planComponentName, type FigmaNodePlan } from './anatomy-figma';
 import type { ComponentDef } from './component-schema';
+import { brandMaterializer } from './component-defs-export';
+import { leverManifest } from './levers';
 // Arm 4 only — the resolved token VALUES, which is the tier the def does not touch. Both are library
 // modules by #988's rule; importing a gate SCRIPT here would run its sweep (and possibly its exit)
 // during this file's import.
-import { corpus } from './token-contract';
+import { corpus, MINIMAL_BRAND } from './token-contract';
 import { resolveAllModes } from './modes';
 import { contrast, hexToRgb } from './color';
 import { localeFreeCompare } from './locale-free-order';
@@ -303,6 +363,8 @@ const CENSUS_PATH = join(repo, 'packages/engine/schema/paint-census.json');
  * asserting something untrue about the def it names.
  */
 const PROVENANCE_EXCEPTIONS: Record<string, string> = {
+  'title|label':
+    "The key is the PART's name (`label`, the slot the text draws in), not a coordinate: Title's one ink is keyed `{slot}` and paints both ramps alike, `text.primary` on the default surface (#2456). The ramp's value `label` is the same word, and it names a type family (`type.label.*`), never a color family.",
   // Link (#4981 D3): the interactive tone is the link color, which has no `interactive` segment.
   'link|interactive.label': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
   'link|interactive.label.hover': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
@@ -1005,61 +1067,17 @@ const gradientStopFailures = (): { failures: string[]; stops: number; defs: stri
  * binding that becomes reachable, or that no longer exists, fails — a stale exemption is this repo's
  * most-repeated defect wearing a helpful face.
  *
- * TWO CATEGORIES LIVE HERE AS OF #1010, and the reason each entry states its own is that membership no
- * longer implies the reason. For the first five it did — five `<def>|focus-ring` keys, one shape, one
- * open issue — and a reader could infer "this is a ring nomination" from the key alone. They cannot now:
- *
- *   (a) A NOMINATION — the key names a colour for a node this def does not own. All five `focus-ring`
- *       entries. Unreachable because `PartDef` has no stroke field (#740); the ring is a nested def.
- *       Every node this def builds is asked, and none of them is the one that draws the ring.
- *   (b) A CODE-ONLY PAINT — the key names a colour for a node that exists in code and has no Figma
- *       member. `field-message|default.icon`. Unreachable because the projector enumerates MEMBERS and
- *       the node is optional per instance, not per member; there is nothing to fix in `anatomy-figma.ts`
- *       and no issue to close.
- *
- * The categories fail differently, which is why the distinction is worth keeping rather than collapsing
- * to "unreachable": (a) becomes reachable when the ENGINE gains a field, and #740 landing should turn
- * five entries red at once. (b) becomes reachable when a DEF changes what it projects, and the day
- * `field-message` gives its default tone a glyph this entry must go. A reader who cannot tell them apart
- * would read the wrong signal out of either failure.
+ * EVERY ENTRY IS A CODE-ONLY PAINT: the key names a color for a node that exists in code and has no Figma member. It
+ * is unreachable because the projector enumerates MEMBERS and the node is optional per instance, not per member. It
+ * becomes reachable when a DEF changes what it projects, and that day the entry must go. A second category, a host's
+ * `focus-ring` key naming the color of a ring it nests, left with those keys (#4553): the nested `focus-ring` owns its
+ * color, so a host that binds one again fails this arm.
  */
 const UNREACHED_EXPLAINED: Record<string, string> = {
-  'button|focus-ring':
-    'a NOMINATION, not a paint: it names which colour the nested `focus-ring` component draws, and the ring is a separate def with its own node. `PartDef` has no stroke field for a host to paint a ring with (#740), so no node in this plan can carry it.',
-  'button-destructive|focus-ring':
-    'same shape as `button|focus-ring`, on the #1223 sibling — a nomination for the nested ring, not a paint on any node of this def. It shares Button\'s exact anatomy, so it nests the ring the same way and can no more carry a ring stroke (#740).',
-  'button-neutral|focus-ring':
-    'same shape as `button|focus-ring`, on the #1223 sibling — a nomination for the nested ring, not a paint on any node of this def. It shares Button\'s exact anatomy, so it nests the ring the same way and can no more carry a ring stroke (#740).',
-  'icon-button|focus-ring':
-    'same as `button|focus-ring` — a nomination for the nested ring, not a paint on any node of this def.',
-  'icon-button-destructive|focus-ring':
-    'same shape as `icon-button|focus-ring`, on the #1225 sibling — a nomination for the nested ring, not a paint on any node of this def. It shares IconButton\'s exact anatomy (off `makeIconButton`), so it nests the ring the same way and can no more carry a ring stroke (#740).',
-  'icon-button-neutral|focus-ring':
-    'same shape as `icon-button|focus-ring`, on the #1225 sibling — a nomination for the nested ring, not a paint on any node of this def. It shares IconButton\'s exact anatomy (off `makeIconButton`), so it nests the ring the same way and can no more carry a ring stroke (#740).',
-  'toggle-button|focus-ring':
-    'same as `button|focus-ring` — a nomination for the nested ring, not a paint on any node of this def; the toggle nests the ring as Button does (#4112).',
-  'toggle-icon-button|focus-ring':
-    'same as `icon-button|focus-ring` — a nomination for the nested ring, not a paint on any node of this def; the icon toggle nests the ring as IconButton does (#4112).',
-  'checkbox-control|focus-ring':
-    'the third instance of the same shape, and since #1226 step 2 it is on the ATOMIC control rather than the row — the checkbox split, and the ring moved with the painted box into `checkbox-control`, which nests it inside its own `control` box. Still a nomination: it names the colour the nested `focus-ring` draws, and no node of this def can carry a ring stroke (#740).',
-  'radio-control|focus-ring':
-    'the fourth instance, and since #1348 it is on the ATOMIC control rather than the row — the radio split, and the ring moved with the painted circle into `radio-control`, which nests it inside its own `control` box (exactly as #1226 moved checkbox\'s ring into `checkbox-control` and #1354 moved switch\'s into `switch-control`). Still a nomination for the ring nested inside the control box, not a paint on any node radio owns. Four entries with one reason is now worth reading as a shape rather than four exemptions: every def that NESTS `focus-ring` will land here until `PartDef` gains a stroke field (#740).',
-  'switch-control|focus-ring':
-    'the fifth instance, and since #1354 it is on the ATOMIC control rather than the row — the switch split, and the ring moved with the painted track into `switch-control`, which nests it inside its own `track` box (exactly as #1226 moved checkbox\'s ring into `checkbox-control`). Still a nomination: it names the colour the nested `focus-ring` draws, and no node of this def can carry a ring stroke (#740). The shape is now confirmed rather than suspected — five defs, one reason, one open issue (#740). The reason this stays a per-def entry rather than becoming a rule keyed off `nests`: the rule would then be derived from the same field the projection reads, so a def that nested a ring and legitimately DID paint one would be exempted by the mechanism instead of caught by it.',
-  'tag|focus-ring':
-    'the sixth ring nomination, and the same shape as `button|focus-ring`: it names the colour the nested `focus-ring` draws around the tag at focus-visible, and no node of this def can carry a ring stroke (#740). A nomination, not a paint.',
-  'tab-item|focus-ring':
-    'the seventh ring nomination, the same shape as `tag|focus-ring`: it names the colour the nested `focus-ring` draws around the tab at focus-visible, and no node of this def can carry a ring stroke (#740). A nomination, not a paint.',
-  'segmented-control-segment|focus-ring':
-    'the eighth ring nomination, the same shape as `tab-item|focus-ring`: it names the colour the nested `focus-ring` draws around a segmented control option\'s indicator at focus-visible, and no node of this def can carry a ring stroke (#740). A nomination, not a paint.',
-  'pagination-item|focus-ring':
-    'the ninth ring nomination, the same shape as `segmented-control-segment|focus-ring`: it names the colour the nested `focus-ring` draws around a page cell at focus-visible, and no node of this def can carry a ring stroke (#740). A nomination, not a paint (#2665).',
-  '_slider-thumb|focus-ring':
-    'the tenth ring nomination, the same shape as `pagination-item|focus-ring`: it names the colour the nested `focus-ring` draws around a slider thumb at focus-visible, and no node of this def can carry a ring stroke (#740). A nomination, not a paint.',
   'field-message|default.icon':
-    'CATEGORY (b), and the first entry here that is not a ring nomination — see the header for why the two are kept apart. This key paints the status glyph on the DEFAULT status, and that status deliberately projects no glyph: the Prism2 reference row its grey ink matches is `standard` (no icon), so the three validation statuses carry gated `vector` parts and the default member is caption-only (#1010). Unreachable for a reason the five above do not share: nothing is missing from the projector. Every node the default member has IS asked for its paint, and the node this colour is for does not exist there — `props.icon` may supply one in code, per instance, which is a distinction Figma has no member for (see the def\'s `anatomy.codeOnly`). So there is no engine field to add and no issue to close, and the fix if this entry ever goes red is to DELETE it, not to widen anything: it goes red exactly when the default status gains a glyph, which is a def decision. The three validation-status glyph inks are reached normally and are not listed.',
+    'This key paints the status glyph on the DEFAULT status, and that status deliberately projects no glyph: the Prism2 reference row its grey ink matches is `standard` (no icon), so the three validation statuses carry gated `vector` parts and the default member is caption-only (#1010). Nothing is missing from the projector. Every node the default member has IS asked for its paint, and the node this colour is for does not exist there — `props.icon` may supply one in code, per instance, which is a distinction Figma has no member for (see the def\'s `anatomy.codeOnly`). So there is no engine field to add and no issue to close, and the fix if this entry ever goes red is to DELETE it, not to widen anything: it goes red exactly when the default status gains a glyph, which is a def decision. The three validation-status glyph inks are reached normally and are not listed.',
   'divider|separator.rule.border':
-    'CATEGORY (b), the second code-only paint. A divider with decorative=false (a separator) paints `color.border.tertiary`, the neutral edge contracted at 3:1 on every page and surface tier, while the decorative default paints `color.border.secondary` (#2569, owner Q259 3A: "a meaningful divider binds border.tertiary in code"). `decorative` is a code prop with no Figma property (the def\'s `anatomy.codeOnly`), so no member is a separator and the projector never asks for this key. Nothing is missing from the projector; it goes red only if `decorative` becomes a projected axis, which is a def decision, and then this entry is DELETED.',
+    'A divider with decorative=false (a separator) paints `color.border.tertiary`, the neutral edge contracted at 3:1 on every page and surface tier, while the decorative default paints `color.border.secondary` (#2569, owner Q259 3A: "a meaningful divider binds border.tertiary in code"). `decorative` is a code prop with no Figma property (the def\'s `anatomy.codeOnly`), so no member is a separator and the projector never asks for this key. Nothing is missing from the projector; it goes red only if `decorative` becomes a projected axis, which is a def decision, and then this entry is DELETED.',
 };
 
 /**
@@ -1348,6 +1366,419 @@ const hostInks = (): { fails: string[]; checked: number; parts: string[] } => {
   return { fails, checked: pushes.size, parts: declared };
 };
 
+type PaintKind = 'fill' | 'stroke' | 'text' | 'icon';
+
+/**
+ * Arm 7's EXPECTED: what each role family paints. Typed, never derived from the emitter's scope table or from a def.
+ * An inverse role reads as its page twin. `field.caret` paints nothing by default: it has one use, listed below.
+ */
+const ROLE_PAINTS: Record<string, readonly PaintKind[]> = {
+  background: ['fill'], foreground: ['fill'], scrim: ['fill'], glass: ['fill'], veil: ['fill'], track: ['fill'],
+  text: ['text'], icon: ['icon'], border: ['stroke'],
+  'interactive.fill': ['fill'], 'interactive.subtle-fill': ['fill'], 'interactive.hover-fill': ['fill'], 'interactive.overlay': ['fill'],
+  'interactive.on-fill': ['text', 'icon'], 'interactive.text': ['text'], 'interactive.icon': ['icon'], 'interactive.border': ['stroke'],
+  // The selection mark (#3346): a bar, thumb or disc fills, a ring or outline strokes.
+  'interactive.indicator': ['fill', 'stroke'],
+  'disabled.fill': ['fill'], 'disabled.on-fill': ['text', 'icon'], 'disabled.text': ['text'], 'disabled.icon': ['icon'], 'disabled.border': ['stroke'],
+  'field.fill': ['fill'], 'field.border': ['stroke'], 'field.placeholder': ['text'], 'field.caret': [],
+};
+
+/** `inverse.interactive.primary.fill.rest` → `interactive.fill`; `border.danger` → `border`. */
+const paintFamily = (role: string): string => {
+  const seg = role.replace(/^inverse\./, '').split('.');
+  if (seg[0] === 'interactive') return `interactive.${seg[2]}`;
+  return seg[0] === 'disabled' || seg[0] === 'field' ? `${seg[0]}.${seg[1]}` : seg[0];
+};
+
+/** Every drawing a def paints inline, and which kind of paint its ink is. */
+const INLINE_GLYPHS: Record<string, { kind: 'fill' | 'icon'; why: string }> = {
+  'icon/glyph': { kind: 'icon', why: 'the icon component itself' },
+  'spinner/frame/ringGlyph': { kind: 'icon', why: 'sized on the icon ladder and dropped into icon slots, inked as the icon it stands in for (owner spec, 2026-09-26)' },
+  'image/frame/markerGlyph': { kind: 'icon', why: 'the `image` icon outline, drawn inline because it is above the icon size cap (#5123)' },
+  'image/frame/errorGlyph': { kind: 'icon', why: 'the `image` icon outline with a slash (OD-I3 A)' },
+  'tooltip/container/topGlyph': { kind: 'fill', why: "the bubble's surface, drawn as an arrow (#5564 row 17)" },
+  'tooltip/container/bottomGlyph': { kind: 'fill', why: "the bubble's surface, drawn as an arrow (#5564 row 17)" },
+  'tooltip/container/startGlyph': { kind: 'fill', why: "the bubble's surface, drawn as an arrow (#5564 row 17)" },
+  'tooltip/container/endGlyph': { kind: 'fill', why: "the bubble's surface, drawn as an arrow (#5564 row 17)" },
+  'progress/container/ringRow/ring/ringGlyph': { kind: 'fill', why: 'the track, drawn as a ring (#5564 row 8)' },
+  'progress/container/ringRow/ring/arcGlyph': { kind: 'fill', why: 'the value mark, drawn as an arc (#5564 row 7)' },
+  'progress/container/ringRow/ring/fullRingGlyph': { kind: 'fill', why: 'the value mark at complete, drawn as a full ring (#5564 row 7)' },
+  'progress/container/track/dotGlyph': { kind: 'fill', why: "the bar's stop dot, the value mark's color (#2670)" },
+};
+
+/** The approved crossings, one entry per decision. Each row is `<def>/<node path> | <kind> | <role>`, exactly as drawn. */
+type KindException = { why: string; widened?: RegExp; rows: readonly string[] };
+const PAINT_KIND_EXCEPTIONS: readonly KindException[] = [
+  {
+    why: 'Progress bar and ring: kept on `icon.<status>` for now (owner D5 on #5564, 2026-12-21); the revisit is #5640. The ring and the stop dot move with the bar',
+    rows: [
+      'progress/container/track/fill | fill | icon.brand',
+      'progress/container/track/fill | fill | icon.success',
+      'progress/container/track/fill | fill | icon.danger',
+      'progress/container/track/dotGlyph | fill | icon.brand',
+      'progress/container/track/dotGlyph | fill | icon.success',
+      'progress/container/track/dotGlyph | fill | icon.danger',
+      'progress/container/ringRow/ring/arcGlyph | fill | icon.brand',
+      'progress/container/ringRow/ring/arcGlyph | fill | icon.danger',
+      'progress/container/ringRow/ring/fullRingGlyph | fill | icon.success',
+    ],
+  },
+  {
+    why: 'List bullet: a round dot in the icon color, kept as bound (owner D6 on #5564, 2026-12-21)',
+    rows: ['list-item/row/markerBox/bullet | fill | icon.primary'],
+  },
+  {
+    why: 'A mark in the disabled on-fill role, matched by role and not by state: `disabled.on-fill` was widened to "label, icon or mark" (owner D4 and D8 on #5564, 2026-12-21)',
+    widened: /\bmark\b/,
+    rows: [
+      'slider/container/field/control/track/bar | fill | disabled.on-fill',
+      '_slider-thumb/frame/pressHalo/hoverHalo/disc | fill | disabled.on-fill',
+      'switch-control/track/thumb | fill | disabled.on-fill',
+    ],
+  },
+  {
+    why: 'The Switch thumb is a mark on the on track: `on-fill` was widened to "label, icon or mark" (owner D8 on #5564, 2026-12-21)',
+    widened: /\bmark\b/,
+    rows: ['switch-control/track/thumb | fill | interactive.primary.on-fill'],
+  },
+  {
+    why: 'The text caret is a filled bar in its own role, `field.caret` (owner D3 on #5564, 2026-12-21)',
+    widened: /\bcaret\b/,
+    rows: [
+      'text-field/container/control/content/entry/caret | fill | field.caret',
+      'text-field/container/control/content/entry/caretEnd | fill | field.caret',
+      'textarea/container/body/control/caret | fill | field.caret',
+      'password-field/container/control/content/entry/caret | fill | field.caret',
+      'password-field/container/control/content/entry/caretEnd | fill | field.caret',
+      'search-field/container/control/content/entry/caret | fill | field.caret',
+      'search-field/container/control/content/entry/caretEnd | fill | field.caret',
+      'card-number-field/container/control/content/entry/caret | fill | field.caret',
+      'card-number-field/container/control/content/entry/caretEnd | fill | field.caret',
+      'code-input-cell/container/content/caret | fill | field.caret',
+    ],
+  },
+];
+
+/** One text part as drawn (arm 8): the node, its text style (undefined when the plan names none) and its ink's role. */
+type DrawnText = { at: string; style: string | undefined; role: string; coords: number; first: string };
+
+/** One paint as drawn: the node, what kind of paint it is (undefined when nothing here can say) and the role on it. */
+type Drawn = { at: string; type: string; kind: PaintKind | undefined; role: string; coords: number; first: string };
+
+const PAINTS_ONLY: Record<PaintKind, string> = { fill: 'a fill', stroke: 'a stroke', text: 'text', icon: 'an icon' };
+
+/** Arm 7's judgment, over rows it is handed, so the self-check below drives the same code the corpus does. */
+const judgePaintKinds = (drawn: readonly Drawn[], exceptions: readonly KindException[], stale = true): string[] => {
+  const fails: string[] = [];
+  const excepted = new Set(exceptions.flatMap((e) => e.rows));
+  const used = new Set<string>();
+  for (const d of drawn) {
+    const where = `${d.at} (${d.type}) at ${d.coords} coordinate(s), first ${d.first}`;
+    const allowed = ROLE_PAINTS[paintFamily(d.role)];
+    if (!d.kind) { fails.push(`paint kind: '${d.role}' on ${where} is a paint this arm cannot type — list the drawing in INLINE_GLYPHS as an icon or a fill, or teach drawnPaints() the node`); continue; }
+    if (!allowed) { fails.push(`paint kind: '${d.role}' on ${where} is in family '${paintFamily(d.role)}', which ROLE_PAINTS does not hold — say what the family paints`); continue; }
+    if (allowed.includes(d.kind)) continue;
+    const row = `${d.at} | ${d.kind} | ${d.role}`;
+    if (excepted.has(row)) { used.add(row); continue; }
+    fails.push(`paint kind: '${d.role}' paints ${PAINTS_ONLY[d.kind]} on ${where} — family '${paintFamily(d.role)}' paints ${allowed.length ? `only ${allowed.map((k) => PAINTS_ONLY[k]).join(' or ')}` : 'nothing outside its listed exceptions'}`);
+  }
+  if (stale) for (const row of excepted) if (!used.has(row)) fails.push(`paint kind: the exception '${row}' is no longer drawn as a crossing — remove the row, it asserts something untrue`);
+  return fails;
+};
+
+/** Arm 7's ACTUAL: every paint on every node, over the full declared grid and every member the Figma set projects. */
+const drawnPaints = (defs: readonly ComponentDef[] = componentDefs): { drawn: Drawn[]; texts: DrawnText[]; uninked: Set<string>; glyphs: Set<string>; members: number; fails: string[] } => {
+  const rows = new Map<string, Drawn>();
+  const texts = new Map<string, DrawnText>();
+  const uninked = new Set<string>();
+  const glyphs = new Set<string>();
+  const fails = new Set<string>();
+  let members = 0;
+  for (const def of defs) {
+    if (!def.anatomy) {
+      if (Object.values(def.tokens ?? {}).some((r) => typeof r === 'string' && r.startsWith('color.'))) fails.add(`paint kind: ${def.id} binds color roles and has no anatomy, so nothing it paints can be read`);
+      continue;
+    }
+    const walk = (n: FigmaNodePlan, path: string, coord: string): void => {
+      const at = `${path}/${n.name}`;
+      const found: [PaintKind | undefined, string][] = [];
+      if (n.paints?.fills) found.push([n.type === 'TEXT' ? 'text' : n.type === 'FRAME' ? 'fill' : undefined, n.paints.fills]);
+      if (n.paints?.strokes) found.push(['stroke', n.paints.strokes]);
+      for (const s of n.gradientFill?.stops ?? []) found.push([n.type === 'FRAME' ? 'fill' : undefined, s.variable]);
+      if (n.descendantFills) {
+        if (n.type === 'GLYPH') glyphs.add(at);
+        found.push([n.type === 'GLYPH' ? INLINE_GLYPHS[at]?.kind : n.type === 'INSTANCE_SWAP' || n.type === 'NESTED_INSTANCE' ? 'icon' : undefined, n.descendantFills]);
+      }
+      // A color this walk does not read is a paint the rule would silently miss: count every color name on the node.
+      const named = JSON.stringify({ ...n, children: undefined }).match(/"color\/[^"]+"/g)?.length ?? 0;
+      if (named !== found.length) fails.add(`paint kind: ${at} (${n.type}) carries ${named} color variable(s) and this arm reads ${found.length} — a plan field paints that drawnPaints() does not know`);
+      for (const [kind, v] of found) {
+        const role = v.replace(/^color\//, '').replace(/\//g, '.');
+        const key = `${at}|${n.type}|${kind}|${role}`;
+        const e = rows.get(key) ?? { at, type: n.type, kind, role, coords: 0, first: coord };
+        e.coords++;
+        rows.set(key, e);
+      }
+      if (n.type === 'TEXT') {
+        if (!n.paints?.fills) uninked.add(at);
+        else {
+          const role = n.paints.fills.replace(/^color\//, '').replace(/\//g, '.');
+          const key = `${at}|${n.textStyle}|${role}`;
+          const t = texts.get(key) ?? { at, style: n.textStyle, role, coords: 0, first: coord };
+          t.coords++;
+          texts.set(key, t);
+        }
+      }
+      for (const c of n.children) walk(c, at, coord);
+    };
+    const sizes = (def.variants?.size ?? []).length ? def.variants!.size! : [undefined];
+    let combos: Record<string, string>[] = [{}];
+    for (const [a, vs] of Object.entries(def.variants ?? {})) if (a !== 'size') combos = combos.flatMap((c) => vs.map((v) => ({ ...c, [a]: v })));
+    for (const size of sizes) for (const c of combos) for (const st of [undefined, ...(def.states ?? [])])
+      if (!excludedFromSet(def, size, c, st)) for (const leading of [false, true]) for (const trailing of [false, true]) {
+        members++;
+        walk(figmaAnatomyPlan(def, size, { ...c, ...(st ? { state: st } : {}), leading, trailing, swapTarget: 'placeholder' } as never).root, def.id,
+          [...(size ? [`size=${size}`] : []), ...Object.entries(c).map(([k, v]) => `${k}=${v}`), `state=${st ?? 'rest'}`].join(','));
+      }
+    if (def.figmaProperties) for (const plan of figmaAnatomySet(def, { swapTarget: 'placeholder' })) { members++; walk(plan.root, def.id, planComponentName(plan)); }
+  }
+  return { drawn: [...rows.values()], texts: [...texts.values()], uninked, glyphs, members, fails: [...fails] };
+};
+
+/**
+ * Arm 7's planted crossings, typed by hand: at least one per family in `ROLE_PAINTS`, each on a kind that family must
+ * never paint. Each must be named on every run, so a table row loosened to admit one of them fails here.
+ */
+const PLANTED_CROSSINGS: readonly (readonly [string, PaintKind])[] = [
+  ['background.primary', 'stroke'], ['foreground.brand', 'icon'], ['foreground.brand', 'text'], ['scrim.default', 'stroke'], ['glass.default', 'icon'], ['veil.dark.subtle', 'text'], ['track.fill', 'stroke'],
+  ['text.primary', 'fill'], ['text.primary', 'icon'], ['text.on-brand', 'stroke'], ['inverse.text.primary', 'fill'],
+  ['icon.secondary', 'fill'], ['icon.primary', 'text'], ['icon.primary', 'stroke'],
+  ['border.primary', 'fill'], ['border.secondary', 'icon'], ['inverse.border.secondary', 'text'],
+  ['interactive.primary.fill.rest', 'icon'], ['interactive.primary.subtle-fill.selected', 'stroke'], ['interactive.primary.hover-fill', 'text'], ['interactive.neutral.overlay.hover', 'icon'],
+  ['interactive.primary.on-fill', 'fill'], ['interactive.primary.on-fill', 'stroke'], ['interactive.neutral.text.rest', 'icon'], ['interactive.neutral.icon.rest', 'text'], ['interactive.primary.border.rest', 'fill'],
+  ['interactive.primary.indicator.rest', 'text'], ['interactive.primary.indicator.rest', 'icon'],
+  ['disabled.fill', 'icon'], ['disabled.on-fill', 'fill'], ['disabled.text', 'icon'], ['disabled.icon', 'fill'], ['disabled.border', 'fill'],
+  ['field.fill', 'stroke'], ['field.border.rest', 'fill'], ['field.placeholder', 'fill'], ['field.caret', 'text'], ['field.caret', 'fill'],
+];
+
+/** COVERAGE: a def's own color bindings say what must have been read, so a narrowed walk fails here. It holds per def
+ *  and role, not per coordinate: a lost state whose role is also drawn elsewhere in the def is not seen. */
+const unreadBindings = (defs: readonly ComponentDef[], drawn: readonly Drawn[]): string[] =>
+  defs.flatMap((def) => Object.entries(def.tokens ?? {})
+    .filter(([key, ref]) => typeof ref === 'string' && ref.startsWith('color.') && !(`${def.id}|${key}` in UNREACHED_EXPLAINED) && !drawn.some((d) => d.at.startsWith(`${def.id}/`) && `color.${d.role}` === ref))
+    .map(([key, ref]) => `paint kind: ${def.id}|${key} -> ${ref} is bound and this arm never read it`));
+
+/** The options known to swap a component's colors (#5564), typed. Any other the search finds is read too. */
+const SETTINGS_THAT_SWAP_COLOR = [
+  'fieldStyle: underline', 'searchFieldStyle: underline', 'tagStyle: underline', 'bannerStyle: outlined',
+  'outlineInteraction: solid-tint', 'outlineInteraction: opaque-fill', 'outlineInteraction: none',
+] as const;
+
+/** Arm 7 again, under each brand setting that swaps a color: the defs it changes, as that brand builds them. */
+const settingPaintKinds = (): { fails: string[]; read: string[]; members: number } => {
+  const fails: string[] = [];
+  const read: string[] = [];
+  let members = 0;
+  const colors = (d: ComponentDef): string => JSON.stringify(Object.entries(d.tokens ?? {}).filter(([, r]) => typeof r === 'string' && r.startsWith('color.')).sort(([a], [b]) => localeFreeCompare(a, b)));
+  const plain = brandMaterializer(MINIMAL_BRAND);
+  const before = new Map(componentDefs.map((d) => [d.id, colors(plain(d))]));
+  for (const lever of leverManifest) for (const { value } of lever.options ?? []) {
+    const input = structuredClone(MINIMAL_BRAND) as unknown as Record<string, unknown>;
+    const path = lever.key.split('.');
+    let at = input;
+    for (const k of path.slice(0, -1)) at = (at[k] ??= {}) as Record<string, unknown>;
+    at[path[path.length - 1]!] = value;
+    const build = brandMaterializer(input as unknown as typeof MINIMAL_BRAND);
+    const changed = componentDefs.map(build).filter((d) => colors(d) !== before.get(d.id));
+    if (!changed.length) continue;
+    const name = `${lever.key}: ${value}`;
+    const plans = drawnPaints(changed);
+    members += plans.members;
+    read.push(`${name} (${changed.length})`);
+    for (const f of [...plans.fails, ...judgePaintKinds(plans.drawn, PAINT_KIND_EXCEPTIONS, false), ...unreadBindings(changed, plans.drawn)]) fails.push(`under '${name}', ${f}`);
+  }
+  for (const s of SETTINGS_THAT_SWAP_COLOR) if (!read.some((n) => n.startsWith(`${s} (`))) fails.push(`paint kind: '${s}' no longer changes any component's colors — if that is meant, remove it from SETTINGS_THAT_SWAP_COLOR; if not, the setting has stopped working or this arm has stopped reading it`);
+  return { fails, read, members };
+};
+
+const paintKinds = (plans: ReturnType<typeof drawnPaints>): { fails: string[]; drawn: number; members: number; exceptions: number } => {
+  const { drawn, glyphs, members } = plans;
+  const fails = [...plans.fails];
+  fails.push(...judgePaintKinds(drawn, PAINT_KIND_EXCEPTIONS));
+  fails.push(...unreadBindings(componentDefs, drawn));
+  for (const at of Object.keys(INLINE_GLYPHS)) if (!glyphs.has(at)) fails.push(`paint kind: INLINE_GLYPHS lists '${at}', which no member draws — remove the entry`);
+
+  // A widened role keeps its exception only while its committed description still says so, in every brand and mode.
+  const figmaDir = join(repo, 'packages/engine/out/figma');
+  let described = 0;
+  for (const brand of readdirSync(figmaDir).sort())
+    for (const f of readdirSync(join(figmaDir, brand)).filter((n) => /^color\..+\.json$/.test(n)).sort()) {
+      const vars = (JSON.parse(readFileSync(join(figmaDir, brand, f), 'utf8')) as { variables: { name: string; description?: string }[] }).variables;
+      const says = new Map(vars.map((v) => [v.name.slice(v.name.indexOf('/') + 1), v.description ?? '']));
+      for (const e of PAINT_KIND_EXCEPTIONS) if (e.widened) for (const role of new Set(e.rows.map((r) => r.split(' | ')[2]))) {
+        described++;
+        const text = says.get(`color/${role.replace(/\./g, '/')}`);
+        if (text === undefined || !e.widened.test(text)) fails.push(`paint kind: '${role}' is excepted because its description allows the use, and ${brand}/${f} ${text === undefined ? 'does not emit it' : `describes it as "${text}"`} — the exception no longer applies`);
+      }
+    }
+
+  // SELF-CHECK, through the same judge: every planted crossing is named, and a row nothing draws is stale.
+  for (const [role, kind] of PLANTED_CROSSINGS)
+    if (!judgePaintKinds([{ at: 'planted/node', type: 'PLANTED', kind, role, coords: 1, first: 'planted' }], []).some((f) => f.includes(`'${role}' paints ${PAINTS_ONLY[kind]}`)))
+      fails.push(`paint kind self-check: '${role}' painting ${PAINTS_ONLY[kind]} is not named — ROLE_PAINTS has been loosened`);
+  const planted = new Set(PLANTED_CROSSINGS.map(([role]) => paintFamily(role)));
+  for (const family of Object.keys(ROLE_PAINTS)) if (!planted.has(family)) fails.push(`paint kind self-check: family '${family}' has no planted crossing — add one to PLANTED_CROSSINGS`);
+  if (!judgePaintKinds([], [{ why: 'planted', rows: ['planted/node | fill | icon.primary'] }]).some((f) => f.includes('no longer drawn'))) fails.push('paint kind self-check: a stale exception is not named');
+
+  // A pass over nothing is not a pass, for any of the four kinds or the description read.
+  for (const kind of Object.keys(PAINTS_ONLY) as PaintKind[]) if (!drawn.some((d) => d.kind === kind)) fails.push(`paint kind: the arm read no paint of kind '${kind}' — its scope has gone empty`);
+  if (described === 0) fails.push('paint kind: no emitted color description was read under out/figma — the widened roles went unchecked');
+  return { fails, drawn: drawn.length, members, exceptions: PAINT_KIND_EXCEPTIONS.flatMap((e) => e.rows).length };
+};
+
+/** WCAG 2.x, typed here (arm 8): text this large may sit at 3:1. 14pt bold is 18.67px. */
+const LARGE_PX = 24, LARGE_BOLD_PX = 18.67, BOLD = 700, BODY_TEXT_RATIO = 4.5;
+type StyleSize = { brand: string; px: number; weight: number };
+
+/** Arm 8's judgment, over rows it is handed, so the self-check drives the same code the corpus does. */
+const judgeTextInk = (texts: readonly DrawnText[], least: ReadonlyMap<string, number>, sizes: ReadonlyMap<string, readonly StyleSize[]>): string[] => {
+  const fails: string[] = [];
+  for (const t of texts) {
+    if (/^(inverse\.)?disabled\./.test(t.role)) continue;
+    const where = `${t.at} at ${t.coords} coordinate(s), first ${t.first}`;
+    const min = least.get(t.role);
+    if (min === undefined) { fails.push(`text ink: '${t.role}' on ${where} is a role no corpus brand resolves, so its minimum is unknown`); continue; }
+    if (min >= BODY_TEXT_RATIO) continue;
+    const styled = t.style === undefined ? undefined : sizes.get(t.style);
+    if (!styled?.length) { fails.push(`text ink: '${t.role}' clears only ${min}:1 and is on ${where}, whose text style (${t.style ?? 'none'}) no brand emits, so its size is unknown`); continue; }
+    const small = styled.filter((s) => s.px < (s.weight >= BOLD ? LARGE_BOLD_PX : LARGE_PX));
+    if (small.length) fails.push(`text ink: '${t.role}' clears only ${min}:1, which is for large text, and is on ${where} in '${t.style}', ${small[0].px}px at weight ${small[0].weight} in ${small[0].brand}${small.length > 1 ? ` (small in ${small.length} brands)` : ''} — bind an ink that clears ${BODY_TEXT_RATIO}:1`);
+  }
+  return fails;
+};
+
+/** ARM 8 (#2305): no text part under WCAG's large-text size takes an ink that clears less than 4.5:1. */
+const textInks = (texts: readonly DrawnText[]): { fails: string[]; sized: number; brands: number; limited: number } => {
+  const fails: string[] = [];
+  const least = new Map<string, number>();
+  for (const { theme } of corpus()) for (const m of resolveAllModes(theme)) for (const [role, r] of Object.entries(m.roles as Record<string, { min?: number }>))
+    least.set(role, Math.min(least.get(role) ?? Infinity, r.min ?? 0));
+  const sizes = new Map<string, StyleSize[]>();
+  const figmaDir = join(repo, 'packages/engine/out/figma');
+  const brands = readdirSync(figmaDir).sort();
+  type Var = { name: string; value?: unknown };
+  type Style = { name: string; properties: { fontSize: { bound?: boolean; variable?: string; value?: unknown }; fontWeight: { value?: unknown } } };
+  for (const brand of brands) {
+    const read = <T,>(f: string): T => JSON.parse(readFileSync(join(figmaDir, brand, f), 'utf8')) as T;
+    // The smallest value each size variable takes: a fluid size is one number per type set.
+    const px = new Map<string, number>();
+    for (const f of readdirSync(join(figmaDir, brand)).filter((n) => n === 'core.font.json' || n.startsWith('type-sets.')).sort())
+      for (const v of read<{ variables: Var[] }>(f).variables) if (typeof v.value === 'number') px.set(v.name, Math.min(px.get(v.name) ?? Infinity, v.value));
+    for (const s of read<{ styles: Style[] }>('text-styles.json').styles) {
+      const size = s.properties.fontSize.bound ? px.get(s.properties.fontSize.variable ?? '') : s.properties.fontSize.value;
+      const weight = s.properties.fontWeight.value;
+      if (typeof size !== 'number' || typeof weight !== 'number') { fails.push(`text ink: ${brand}'s text style '${s.name}' has no readable size or weight, so arm 8 cannot size text in it`); continue; }
+      sizes.set(s.name, [...(sizes.get(s.name) ?? []), { brand, px: size, weight }]);
+    }
+  }
+  fails.push(...judgeTextInk(texts, least, sizes));
+
+  // SELF-CHECK, through the same judge: WCAG's two pivots from both sides, the exemption, and the two unknowns.
+  const at = (role: string, style: string | undefined): DrawnText => ({ at: 'planted/text', style, role, coords: 1, first: 'planted' });
+  const plantedLeast = new Map([['text.tertiary', 3], ['text.lost', 0], ['text.secondary', 4.5], ['disabled.text', 3]]);
+  const plantedSizes = new Map<string, StyleSize[]>(([['12', 12, 400], ['23', 23, 400], ['24', 24, 400], ['18b', 18, 700], ['19b', 19, 700], ['19m', 19, 600]] as const).map(([n, p, weight]) => [n, [{ brand: 'planted', px: p, weight }]]));
+  plantedSizes.set('one-small', [{ brand: 'large', px: 24, weight: 400 }, { brand: 'small', px: 20, weight: 400 }]);
+  for (const [role, style, refused] of [
+    ['text.tertiary', '12', true], ['text.tertiary', '23', true], ['text.tertiary', '24', false], ['text.tertiary', '18b', true], ['text.tertiary', '19b', false], ['text.tertiary', '19m', true],
+    ['text.tertiary', 'one-small', true], ['text.lost', '12', true], ['text.secondary', '12', false], ['disabled.text', '12', false], ['text.tertiary', undefined, true], ['text.tertiary', 'unknown', true], ['text.unknown', '24', true],
+  ] as const)
+    if ((judgeTextInk([at(role, style)], plantedLeast, plantedSizes).length > 0) !== refused) fails.push(`text ink self-check: '${role}' on style '${style}' should be ${refused ? 'refused' : 'allowed'} and is not`);
+
+  // A pass over nothing is not a pass: text was drawn, its styles are emitted, and the limited inks this arm is for exist.
+  const limited = [...least].filter(([role, min]) => /^(inverse\.)?text\./.test(role) && min < BODY_TEXT_RATIO).map(([role]) => role);
+  for (const role of ['text.tertiary', 'inverse.text.tertiary']) if (!limited.includes(role)) fails.push(`text ink: '${role}' no longer reads as a large-text ink — the minimums this arm reads have moved`);
+  const sized = texts.filter((t) => t.style !== undefined && sizes.has(t.style)).length;
+  if (sized === 0) fails.push('text ink: no drawn text part has a text style any brand emits — the arm measured nothing');
+  return { fails, sized, brands: brands.length, limited: limited.length };
+};
+
+/** The committed baseline. `census` is undefined only when there is no file; a file that is there and can't be read is
+ *  `refused`, never taken for a first baseline. `read` is passed in so the self-check can plant each case. */
+const readCensus = (read: () => string): { census?: Census; refused?: string } => {
+  try {
+    const census = JSON.parse(read()) as Census | null;
+    if (!census?.defs || typeof census.defs !== 'object') throw new Error('it has no `defs`');
+    return { census };
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    return {
+      refused: `the census baseline at ${CENSUS_PATH} exists and can't be read (${(e as Error).message}). The likely cause is a merge conflict left in the file. ` +
+        'Restore it first, with `git checkout origin/main -- packages/engine/schema/paint-census.json`, then run --accept to see what moved. Nothing was written.',
+    };
+  }
+};
+
+/** What `--accept` would change (#1081): one line per def and arm that moved, old to new. Empty when nothing did. */
+const censusDiff = (was: Census['defs'], now: Census['defs']): string[] => {
+  const say = (t: Tally | null | undefined): string => t ? `${t.members} members, ${t.assignments} assignments, paint ${t.sha256.slice(0, 12)}` : 'none';
+  const out: string[] = [];
+  for (const id of [...new Set([...Object.keys(was), ...Object.keys(now)])]) for (const arm of ['set', 'grid'] as const) {
+    const a = was[id]?.[arm], b = now[id]?.[arm];
+    if (a?.members === b?.members && a?.assignments === b?.assignments && a?.sha256 === b?.sha256) continue;
+    const only = a && b && a.members === b.members && a.assignments === b.assignments ? ' (same counts, different paint)' : '';
+    out.push(`${id}.${arm}: ${say(a)} → ${say(b)}${only}`);
+  }
+  return out;
+};
+
+/** The accept itself: print what moves, then write. `print` and `write` are passed in so the self-check can watch both. */
+const acceptCensus = (was: Census | undefined, next: Census, print: (line: string) => void, write: (c: Census) => void): void => {
+  const moved = censusDiff(was?.defs ?? {}, next.defs);
+  if (was && moved.length === 0 && was.note === next.note) { print('\n✓ nothing to accept: the projected paint matches the baseline, and the file is unchanged'); return; }
+  print(was ? `\n  Changes this accepts (${moved.length}):` : `\n  No baseline file, so every def is new (${moved.length}):`);
+  for (const line of moved) print(`  · ${line}`);
+  if (was && moved.length === 0) print('  · the baseline file\'s note only, no paint');
+  print('  A paint hash says that a def\'s paint moved, not which binding: read the diff of the def for that.');
+  write(next);
+  print('\n✓ census baseline accepted');
+};
+
+/** #1081's self-check, on every run: a moved hash is printed, old and new, BEFORE the write, and an empty accept writes nothing. */
+const acceptFailures = (): string[] => {
+  const t = (sha256: string, members = 2): Tally => ({ members, assignments: 3, sha256 });
+  const census = (defs: Census['defs']): Census => ({ note: 'planted', defs });
+  const run = (was: Census | undefined, next: Census): string => { const log: string[] = []; acceptCensus(was, next, (l) => log.push(l), () => log.push('WRITE')); return log.join('\n'); };
+  const base = census({ kept: { set: null, grid: t('a'.repeat(64)) }, gone: { set: null, grid: t('b'.repeat(64)) } });
+  const moved = run(base, census({ kept: { set: t('d'.repeat(64)), grid: t('c'.repeat(64)) }, fresh: { set: null, grid: t('e'.repeat(64), 9) } }));
+  const beforeWrite = moved.split('WRITE')[0];
+  const fails: string[] = [];
+  for (const [what, want] of [
+    ['a moved hash with the same counts', `kept.grid: 2 members, 3 assignments, paint ${'a'.repeat(12)} → 2 members, 3 assignments, paint ${'c'.repeat(12)} (same counts, different paint)`],
+    ['a set that appeared', `kept.set: none → 2 members, 3 assignments, paint ${'d'.repeat(12)}`],
+    ['a def that left', `gone.grid: 2 members, 3 assignments, paint ${'b'.repeat(12)} → none`],
+    ['a def that joined', `fresh.grid: none → 9 members, 3 assignments, paint ${'e'.repeat(12)}`],
+  ]) if (!beforeWrite.includes(want)) fails.push(`accept self-check (#1081): ${what} is not printed before the baseline is written`);
+  if (!moved.includes('WRITE')) fails.push('accept self-check (#1081): a real change is not written');
+  if (run(base, base).includes('WRITE')) fails.push('accept self-check (#1081): an accept with nothing to accept rewrites the baseline');
+  if (!run(undefined, base).includes('WRITE')) fails.push('accept self-check (#1081): a first baseline is not written');
+  const text = JSON.stringify(base);
+  const missing = (): string => { throw Object.assign(new Error('no such file'), { code: 'ENOENT' }); };
+  const locked = (): string => { throw Object.assign(new Error('permission denied'), { code: 'EACCES' }); };
+  for (const [what, read, want] of [
+    ['a whole baseline', () => text, 'read'],
+    ['a missing baseline', missing, 'first'],
+    ['a baseline with a conflict marker', () => `<<<<<<< HEAD\n${text}`, 'refused'],
+    ['an empty baseline', () => '', 'refused'],
+    ['a baseline with no defs', () => '{}', 'refused'],
+    ['a baseline the system will not open', locked, 'refused'],
+  ] as const) {
+    const { census: found, refused } = readCensus(read);
+    const got = refused ? 'refused' : found ? 'read' : 'first';
+    if (got !== want) fails.push(`accept self-check (#1081): ${what} should be ${want === 'first' ? 'a first baseline' : want}, and is ${got === 'first' ? 'taken for a first baseline' : got}`);
+  }
+  return fails;
+};
+
 const main = (): void => {
   const accept = process.argv.includes('--accept');
   const fails: string[] = [];
@@ -1398,18 +1829,19 @@ const main = (): void => {
         'along `tone`, an axis the set does not enumerate).',
       defs: actual,
     };
-    writeFileSync(CENSUS_PATH, `${JSON.stringify(next, null, 2)}\n`);
     for (const [id, c] of Object.entries(actual))
       console.log(`  ${id.padEnd(14)} grid ${c.grid.members} coords / ${c.grid.assignments} assignments${c.set ? `; set ${c.set.members} members / ${c.set.assignments}` : '; no Figma set'}`);
-    console.log('\n✓ census baseline accepted');
+    const { census: was, refused } = readCensus(() => readFileSync(CENSUS_PATH, 'utf8'));
+    if (refused) { console.error(`\n✗ ${refused}`); process.exit(1); }
+    acceptCensus(was, next, (line) => console.log(line), (c) => writeFileSync(CENSUS_PATH, `${JSON.stringify(c, null, 2)}\n`));
     return;
   }
 
-  let baseline: Census;
-  try {
-    baseline = JSON.parse(readFileSync(CENSUS_PATH, 'utf8')) as Census;
-  } catch {
-    console.error(`✗ no census baseline at ${CENSUS_PATH} — run with --accept to write one`);
+  fails.push(...acceptFailures());
+
+  const { census: baseline, refused } = readCensus(() => readFileSync(CENSUS_PATH, 'utf8'));
+  if (!baseline) {
+    console.error(`✗ ${refused ?? `no census baseline at ${CENSUS_PATH} — run with --accept to write one`}`);
     process.exit(1);
   }
 
@@ -1469,15 +1901,33 @@ const main = (): void => {
   fails.push(...pushed.fails);
   console.log(`  host ink … ${pushed.fails.length === 0 ? 'ok' : `${pushed.fails.length} violation(s)`} (${pushed.checked} distinct pushed ink(s) from [${pushed.parts.join(', ')}], each against its ground's contract surface in every corpus brand and mode)`);
 
+  // ── ARM 7 ─────────────────────────────────────────────────────────────────────────────────────
+  const plans = drawnPaints();
+  const kinds = paintKinds(plans);
+  fails.push(...kinds.fails);
+  console.log(`  paint kinds … ${kinds.fails.length === 0 ? 'ok' : `${kinds.fails.length} violation(s)`} (${kinds.drawn} distinct paint(s) over ${kinds.members} planned member(s), each role on its own kind of paint; ${kinds.exceptions} approved exception row(s), ${PLANTED_CROSSINGS.length} planted crossing(s) named)`);
+  for (const e of PAINT_KIND_EXCEPTIONS) console.log(`    excepted: ${e.rows.length} row(s) — ${e.why}`);
+
+  const swapped = settingPaintKinds();
+  fails.push(...swapped.fails);
+  console.log(`  paint kinds under brand settings … ${swapped.fails.length === 0 ? 'ok' : `${swapped.fails.length} violation(s)`} (${swapped.members} planned member(s) of the components each option recolors: ${swapped.read.join(', ')})`);
+  // ── ARM 8 ─────────────────────────────────────────────────────────────────────────────────────
+  const inks = textInks(plans.texts);
+  fails.push(...inks.fails);
+  console.log(`  text ink … ${inks.fails.length === 0 ? 'ok' : `${inks.fails.length} violation(s)`} (${plans.texts.length} distinct text paint(s), ${inks.sized} sized from ${inks.brands} brand(s)' text styles; ${inks.limited} large-text ink(s) kept off small text)`);
+  console.log(`  text ink/ not measured: ${plans.uninked.size} text part(s) with no color role [${[...plans.uninked].join(', ')}]; disabled inks (WCAG 1.4.3 exempts inactive controls)`);
+
   if (fails.length) {
     console.error(`\n✗ ${fails.length} failure(s):`);
     for (const f of fails) console.error(`  · ${f}`);
     console.error('\n  A provenance failure is a WRONG binding — fix the def.');
     console.error('  A reachability failure is an UNREACHABLE binding — fix the KEY (see PAINT_SLOTS), not the list.');
-    console.error('  A census failure is a CHANGED projection — read the diff, then: npx tsx packages/engine/lint-paint.ts --accept');
+    console.error('  A census failure is a CHANGED projection — read the diff of the def, then: npx tsx packages/engine/lint-paint.ts --accept, which prints what moved before it writes.');
     console.error('  An edge-binds-ink failure is a border bound to an icon or text role — rebind it to a border role (Q346), never by widening the scope table.');
     console.error('  A redundant-edge failure is a PAIR of bindings that disagree about the box\'s boundary — remove the BORDER at that coordinate, not the fill, and never by adding a token.');
     console.error('  A host-ink failure is an ink pushed into a nest that does not sit on the fill its contract names — push the on-fill ink only where the host\'s fill lands (#3554).');
+    console.error('  A paint-kind failure is a role painting something it is not for (a border role filling a box) — bind a role of the right family. If none fits, ask on #5564: never add an exception or widen ROLE_PAINTS to get past it.');
+    console.error('  A text-ink failure is small text in an ink that only clears 3:1 — bind an ink that clears 4.5:1 (#2305), never by moving the thresholds.');
     process.exit(1);
   }
   console.log('\n✓ paint is where the defs say it is');

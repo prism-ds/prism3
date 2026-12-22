@@ -37,6 +37,11 @@
  *        the wrong skills' do not (#5226).
  *   12.  PACK check — a skill split into an entry and pack files beside it has every pack scanned, and every pack
  *        linked from the entry; an unlinked pack, or a link to a pack that is not there, fails by the pack's name (#4442).
+ *   13.  ENTRY CAP check — a `SKILL.md` over `ENTRY_CAP` lines or bytes fails by its name; a skill not split yet is
+ *        admitted by name in `NOT_SPLIT`, and fails there once it fits (#5164).
+ *   14.  SETTLED RULE check — each entry in the build-component skill's `rules-*.md` files states an obligation, the
+ *        mistake it forbids and the decision that settled it; every decision cited is in the decisions index, and every
+ *        component authoring decision in that index is cited by a rule (#4443).
  *
  * Check 4 is the one that fires on the real defect, and it is deliberately opt-in per skill
  * (`documents: brandInput` in the frontmatter) rather than inferred — the same "declare it, don't
@@ -284,7 +289,7 @@ type Finding = { file: string; kind: string; detail: string };
 
 /** How many times each scan actually RAN. See the wiring floor at the bottom of this file — the
  *  self-check can prove a scan works without proving anything still calls it. */
-const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0, packs: 0 };
+const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0, packs: 0, cap: 0, rules: 0 };
 
 /**
  * Scan one skill's TEXT. Split out from `scanSkill` so the self-check can drive **this** function
@@ -376,7 +381,7 @@ export const scanText = (text: string, rel: string, findings: Finding[], ctx: Id
   // the engine has lived. That is strictly wider than either predecessor, needs no edit the next time
   // the engine moves, and is why the self-check below asserts the CLASS (an unprefixed stale path is
   // read) instead of naming a retired directory.
-  for (const m of text.matchAll(/\b[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.ts\b/g)) {
+  for (const m of text.matchAll(/\b[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:ts|mjs|mts)\b/g)) {
     if (!existsSync(resolve(repo, m[0]))) findings.push({ file: rel, kind: 'missing file', detail: `${m[0]} does not exist` });
   }
 
@@ -636,6 +641,107 @@ const packsOf = (dir: string): string[] =>
 /** The entry and its packs as one text, entry first: what the opt-in checks and the owner rules read. */
 const wholeSkill = (dir: string): string => ['SKILL.md', ...packsOf(dir)].map((f) => readFileSync(join(skillsDir, dir, f), 'utf8')).join('\n');
 
+/**
+ * 13. ENTRY CAP (#5164). An agent reads a skill's `SKILL.md` whole every time the skill starts, so its size is a cost on
+ * every task, and a split skill's entry grows back one paragraph at a time. Over the cap in lines or in bytes, it fails
+ * by name, and the fix is to move text to the reference file for its task. Both are held because either alone has a way
+ * round it: long lines pass a line cap, and the byte cap says nothing a reader can count.
+ *
+ * The cap is a literal, never derived from the files it holds (docs/34). When it was set the two split entries were 96
+ * lines (6,958 bytes) and 104 lines (7,424 bytes). Don't raise it to pass: move text out.
+ *
+ * `NOT_SPLIT` admits the skills still in one file, by name. An admission fails once its entry fits, so a skill that is
+ * split cannot stay exempt, and a new skill starts under the cap.
+ *
+ * WHAT IT CANNOT SEE: how much an agent reads after the entry. An entry that sends every task to every file passes.
+ */
+const ENTRY_CAP = { lines: 120, bytes: 10_000 } as const;
+const NOT_SPLIT: readonly string[] = ['prism3-build-screens', 'prism3-motion', 'prism3-rebind', 'prism3-theme'];
+export const entryCapFindings = (entry: string, dir: string, notSplit: readonly string[]): Finding[] => {
+  ran.cap++;
+  const lines = entry.replace(/\n$/, '').split('\n').length, bytes = Buffer.byteLength(entry, 'utf8');
+  const over = lines > ENTRY_CAP.lines || bytes > ENTRY_CAP.bytes;
+  const size = `${lines} lines and ${bytes} bytes`, cap = `${ENTRY_CAP.lines} lines or ${ENTRY_CAP.bytes} bytes`;
+  if (over && !notSplit.includes(dir)) return [{ file: `skills/${dir}/SKILL.md`, kind: 'entry over cap', detail: `the entry is ${size}, over the cap of ${cap}. An agent reads it whole on every task: move text to the reference file for its task, and don't raise the cap` }];
+  if (!over && notSplit.includes(dir)) return [{ file: 'packages/engine/lint-skills.ts', kind: 'stale admission', detail: `NOT_SPLIT admits \`${dir}\`, but its entry is ${size}, inside the cap of ${cap}. Remove it, so the cap holds it` }];
+  return [];
+};
+
+/**
+ * 14. SETTLED RULES (#4443). The build-component skill keeps its settled rules as entries, one `rules-<concern>.md` per
+ * concern, so a ruling is one block an agent or a script can read and not a clause in a paragraph. An entry is a `### id`
+ * heading and exactly three field lines:
+ *
+ *   - **Must:** | **Should:** | **Never:** | **Declined:**   the obligation, or the proposal that was turned down
+ *   - **Mistake:**                                          what the rule forbids, spelled out
+ *   - **Settled by:**                                       `Q345 on #2706`, `#1443` or `docs/28 §5.4`, `;` between several
+ *
+ * Detail may follow the fields. The forms are strict because a citation that can be written loosely can't be looked up: a
+ * question id alone is ambiguous (there are many a `Q1`), so it is always given with its issue. A bare issue is refused
+ * where the index holds more than one decision on it: it would count as citing them all, and then one rule covers for
+ * another that was deleted. That rule cites its question, or its decision's section.
+ *
+ * Independence (docs/34). The rules files are the subject. The oracle is `schema/decisions-index.json`, an authored
+ * baseline that `lint-decisions-index.ts` holds to the `Decided` headings in `docs/`, so neither side here is read off the
+ * other. Both directions are checked: a rule citing a decision the index lacks fails, and so does an indexed decision in
+ * docs/28 §5.7 (component authoring decisions) that no rule cites, so a rule can't be deleted quietly. The six concerns
+ * are a literal, so a rules file that is renamed or emptied fails by name.
+ *
+ * MUTATIONS VERIFIED (each fails by name): drop a rule's `Settled by` line · cite a question the index doesn't have ·
+ * delete a whole rule, `selection-axis-words` included, whose issue holds a second decision · cite a bare `#2706`.
+ *
+ * WHAT IT CANNOT SEE: whether the rule says what the decision said, and a ruling written as prose in another pack.
+ */
+const RULES_SKILL = 'prism3-build-component';
+const RULE_CONCERNS: readonly string[] = ['anatomy', 'naming', 'nesting', 'paint', 'props', 'slots'];
+type IndexedDecision = { issue?: number | null; issues?: number[]; title: string; doc: string; section: string | null };
+const AUTHORING = { doc: 'docs/28-component-anatomy-schema.md', section: /^5\.7\.\d+$/ };
+const decisionIssues = (d: IndexedDecision): number[] => d.issues ?? (d.issue ? [d.issue] : []);
+/** The question ids an indexed title records: the last parenthesis, `(Q1 B, Q2 A)` → Q1, Q2. */
+const decisionIds = (d: IndexedDecision): string[] => [...(/\(([^()]*)\)$/.exec(d.title)?.[1] ?? '').matchAll(/(?<![\w-])(?:Q[\w-]*\d+|[A-Z]\d+)(?![\w-])/g)].map((m) => m[0]);
+/** The decisions one citation names, or undefined where it isn't in one of the three forms. */
+const citedDecisions = (cite: string, index: readonly IndexedDecision[]): IndexedDecision[] | undefined => {
+  const issue = /^(?:([A-Z][\w-]*\d+) on )?#(\d+)$/.exec(cite);
+  if (issue) return index.filter((d) => decisionIssues(d).includes(Number(issue[2])) && (!issue[1] || decisionIds(d).includes(issue[1])));
+  const doc = /^docs\/(\d+) §([\d.]+\d)$/.exec(cite);
+  return doc ? index.filter((d) => d.doc.startsWith(`docs/${doc[1]}-`) && d.section === doc[2]) : undefined;
+};
+export const settledRuleFindings = (files: Record<string, string>, index: readonly IndexedDecision[], dir: string = RULES_SKILL): Finding[] => {
+  ran.rules++;
+  const out: Finding[] = [];
+  const cited = new Set<IndexedDecision>();
+  const seen = new Map<string, string>();
+  const found = Object.keys(files).map((f) => /^rules-(.+)\.md$/.exec(f)?.[1]).filter((c): c is string => c !== undefined);
+  for (const c of found) if (!RULE_CONCERNS.includes(c)) out.push({ file: `skills/${dir}/rules-${c}.md`, kind: 'rules file', detail: `\`${c}\` is not one of the rule concerns (${RULE_CONCERNS.join(', ')}), so nothing says what belongs in it` });
+  for (const c of RULE_CONCERNS) {
+    const rel = `skills/${dir}/rules-${c}.md`;
+    const entries = (files[`rules-${c}.md`] ?? '').split(/^### /m).slice(1);
+    if (!entries.length) { out.push({ file: rel, kind: 'rules file', detail: `holds no \`### rule-id\` entry; the ${c} rules are gone` }); continue; }
+    for (const e of entries) {
+      const id = e.split('\n', 1)[0].trim();
+      const bad = (detail: string): void => { out.push({ file: rel, kind: 'settled rule', detail: `rule \`${id}\` ${detail}` }); };
+      if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id)) bad('has an id that is not kebab-case');
+      if (seen.has(id)) bad(`is also in ${seen.get(id)}; one ruling is one entry`);
+      seen.set(id, rel);
+      const field = (names: string): string[] => [...e.matchAll(new RegExp(`^- \\*\\*(?:${names}):\\*\\*[ \\t]*(.*)$`, 'gm'))].map((m) => m[1].trim());
+      for (const [label, names] of [['obligation (Must, Should, Never or Declined)', 'Must|Should|Never|Declined'], ['Mistake', 'Mistake'], ['Settled by', 'Settled by']] as const) {
+        const got = field(names);
+        if (got.length !== 1 || !got[0]) bad(got.length > 1 ? `has ${got.length} ${label} lines, expected 1` : names === 'Settled by' ? 'names no decision: it has no `- **Settled by:**` line' : `has no ${label} line`);
+      }
+      for (const cite of (field('Settled by')[0] ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
+        const hits = citedDecisions(cite, index);
+        if (!hits) bad(`cites "${cite}", which is not \`Q345 on #2706\`, \`#1443\` or \`docs/28 §5.4\``);
+        else if (!hits.length) bad(`cites "${cite}", which is not in the decisions index (docs/42-current-decisions.md). Add its \`Decided\` heading and index row, or fix the citation`);
+        else if (/^#\d+$/.test(cite) && hits.length > 1) bad(`cites "${cite}", which holds ${hits.length} decisions (${hits.map((h) => `§${h.section}`).join(', ')}). Cite the one that settled it, as \`Q345 on #2706\` or \`docs/28 §5.4\``);
+        else hits.forEach((h) => cited.add(h));
+      }
+    }
+  }
+  for (const d of index) if (d.doc === AUTHORING.doc && AUTHORING.section.test(d.section ?? '') && !cited.has(d))
+    out.push({ file: `skills/${dir}/`, kind: 'settled rule', detail: `no rule cites docs/28 §${d.section}, "${d.title}". A component authoring decision lands as an entry in a \`rules-*.md\` file` });
+  return out;
+};
+
 /** Read one skill and run every check over it. Thin on purpose: both scans are exported functions so
  *  the self-check exercises exactly what CI does. */
 const scanSkill = (dir: string, findings: Finding[]): void => {
@@ -647,6 +753,11 @@ const scanSkill = (dir: string, findings: Finding[]): void => {
   scanText(text, rel, findings);
   for (const p of packs) scanText(readFileSync(join(skillsDir, dir, p), 'utf8'), `skills/${dir}/${p}`, findings);
   findings.push(...packFindings(text, packs, dir));
+  findings.push(...entryCapFindings(text, dir, NOT_SPLIT));
+  if (dir === RULES_SKILL) findings.push(...settledRuleFindings(
+    Object.fromEntries(packs.map((p) => [p, readFileSync(join(skillsDir, dir, p), 'utf8')])),
+    JSON.parse(readFileSync(resolve(repo, 'packages/engine/schema/decisions-index.json'), 'utf8')).decisions,
+  ));
   const whole = wholeSkill(dir);
   const wholeRel = packs.length ? `skills/${dir}/ (SKILL.md and its packs ${packs.join(', ')})` : rel;
   scanCoverage(whole, wholeRel, findings);
@@ -771,6 +882,7 @@ const selfCheck = (): string[] => {
   // both, deliberately: the file DOES exist at `packages/engine/cli.ts`, so a pass here can only mean
   // the wrong-directory prefix was read and rejected — not that the filename was unrecognized.
   if (!sampleScan('run Prism3/engine/cli.ts now').length) bad.push('a stale reference to the retired Prism3/engine location is no longer detected');
+  if (!sampleScan('run apps/studio/does-not-exist.mjs now').length) bad.push('a missing `.mjs` file is no longer detected (#1070 M20): the scan reads `.ts` names only');
   if (!sampleScan('run engine/cli.ts now').length) bad.push('a stale UNPREFIXED engine path is no longer detected — the detector is matching a list of directories instead of the claim that a file exists, which is the blind spot #650 PR 3 found in a shipped skill');
 
   // Scan 4, driven through the shipping `scanCoverage`. Left out of the first fix, which is exactly
@@ -933,6 +1045,38 @@ const selfCheck = (): string[] => {
   // PACKS (#4442). Both directions through the shipping function: a linked pack passes, an unlinked one and a link
   // to a missing one fail by name; a backticked name, a link in the front matter and a link into another folder
   // are not links to a pack.
+  // 14 (#4443), through the shipping function over a hand-written index and six one-rule files: the good set passes, and
+  // each way a rule can lose its decision fails, by the rule's id or the decision's title.
+  {
+    const ix: IndexedDecision[] = [
+      { issue: 7, title: 'names are lowercase (Q345)', doc: AUTHORING.doc, section: '5.7.1' },
+      { issue: 7, title: 'edges take an edge role (Q346)', doc: AUTHORING.doc, section: '5.7.2' },
+      { issue: null, title: 'size is for size', doc: AUTHORING.doc, section: '5.4' },
+      { issue: 9, title: 'one decision on its issue', doc: AUTHORING.doc, section: '5.1' },
+    ];
+    const rule = (id: string, by: string | undefined, first = '- **Must:** do it.') => [`### ${id}`, '', first, '- **Mistake:** not doing it.', ...(by ? [`- **Settled by:** ${by}`] : []), '', 'Detail.', ''].join('\n');
+    const good: Record<string, string> = {
+      'rules-anatomy.md': rule('a', '#9'), 'rules-naming.md': rule('n', 'Q345 on #7'), 'rules-nesting.md': rule('ne', 'docs/28 §5.4'),
+      'rules-paint.md': rule('p', 'Q346 on #7; Q345 on #7'), 'rules-props.md': rule('pr', '#9', '- **Declined:** a second way.'), 'rules-slots.md': rule('s', '#9'),
+    };
+    const only: Record<string, string> = Object.fromEntries(Object.keys(good).map((k) => [k, rule(k.slice(6, -3), 'Q345 on #7')]));
+    const sr = (over: Record<string, string>, base = good) => settledRuleFindings({ ...base, ...over }, ix, 'fx').map((f) => f.detail);
+    const probes: [string, string[], string][] = [
+      ['the good set', sr({}), ''],
+      ['a dropped citation', sr({ 'rules-naming.md': rule('n', undefined) }), 'rule `n` names no decision'],
+      ['a question the index lacks', sr({ 'rules-naming.md': rule('n', 'Q999 on #7') }), 'cites "Q999 on #7", which is not in the decisions index'],
+      ['an issue the index lacks', sr({ 'rules-naming.md': rule('n', '#8') }), 'cites "#8", which is not in the decisions index'],
+      ['a bare issue that holds two decisions', sr({ 'rules-slots.md': rule('s', '#7') }), 'rule `s` cites "#7", which holds 2 decisions (§5.7.1, §5.7.2)'],
+      ['a question with no issue', sr({ 'rules-naming.md': rule('n', 'Q345') }), 'cites "Q345", which is not `Q345 on'],
+      ['no obligation', sr({ 'rules-naming.md': rule('n', 'Q345 on #7', '- **Maybe:** do it.') }), 'rule `n` has no obligation'],
+      ['an emptied file', sr({ 'rules-slots.md': '## Slot rules\n' }), 'the slots rules are gone'],
+      ['an unknown concern', sr({ 'rules-misc.md': rule('m', '#9') }), '`misc` is not one of the rule concerns'],
+      ['an id used twice', sr({ 'rules-slots.md': rule('n', '#9') }), 'one ruling is one entry'],
+      ['a decision no rule cites', sr({}, only), 'no rule cites docs/28 §5.7.2'],
+    ];
+    for (const [what, got, want] of probes)
+      if (want ? !(got.length === 1 && got[0].includes(want)) : got.length) bad.push(`the settled-rule check: ${what} gave ${JSON.stringify(got)}, expected ${want ? `one finding with "${want}"` : 'none'}`);
+  }
   {
     const pk = (entry: string, packs: string[]) => packFindings(entry, packs, 'fx').map((f) => `${f.kind}:${f.file}`);
     if (pk('---\nname: fx\n---\nRead [`a.md`](a.md), then [b](b.md#top).\n', ['a.md', 'b.md']).length) bad.push('packs flags an entry that links every pack');
@@ -944,6 +1088,16 @@ const selfCheck = (): string[] => {
     if (pk('---\nname: fx\n---\nRead [a](./a.md) and [n](refs/notes.md) and [m](./refs/m.md#x).\n', ['a.md', 'refs/notes.md', 'refs/m.md']).length) bad.push('packs flags a subfolder pack or a ./ link the entry does link');
     if (!pk('---\nname: fx\n---\nRead [a](a.md).\n', ['a.md', 'refs/notes.md']).includes('unlinked pack:skills/fx/refs/notes.md')) bad.push('packs misses an unlinked pack in a subfolder');
     if (!pk('---\nname: fx\n---\nRead [n](refs/../notes.md).\n', ['refs/notes.md']).includes('unlinked pack:skills/fx/refs/notes.md')) bad.push('packs reads a link that climbs out with .. as a link to a subfolder pack');
+  }
+  // ENTRY CAP (#5164). Both measures at and one past the cap, and the admission both ways, through the shipping function.
+  {
+    const ec = (entry: string, notSplit: string[] = []) => entryCapFindings(entry, 'fx', notSplit).map((f) => f.kind);
+    const lines = (n: number) => 'x\n'.repeat(n);
+    if (ec(lines(120)).length || ec('x'.repeat(10_000)).length) bad.push('the entry cap flags an entry exactly at the cap');
+    if (!ec(lines(121)).includes('entry over cap')) bad.push('the entry cap passes an entry one line over');
+    if (!ec('x'.repeat(10_001)).includes('entry over cap')) bad.push('the entry cap passes an entry one byte over');
+    if (ec(lines(121), ['fx']).length) bad.push('the entry cap flags a skill NOT_SPLIT admits');
+    if (!ec(lines(5), ['fx']).includes('stale admission')) bad.push('the entry cap keeps an admission for a skill that now fits');
   }
   return bad;
 };
@@ -1191,7 +1345,7 @@ const OWNER_RULES: OwnerRule[] = [
     // 2. The shadcn/ui and Tailwind exports, and where their install steps live.
     id: '#4635 the shadcn/ui and Tailwind themes',
     skills: ['prism3-build-ui'],
-    section: '## Rules',
+    section: '## Rule 3 in code',
     roles: [],
     must: [/shadcn\/ui or Tailwind/, /--shadcn --tailwind/, /`export_theme`/, /`apps\/studio\/README\.md`/],
     resolve: [],
@@ -1236,7 +1390,7 @@ const OWNER_RULES: OwnerRule[] = [
   {
     id: '#5117 plain CSS: the brand\'s token CSS from --css and export_theme',
     skills: ['prism3-build-ui'],
-    section: '## Rules',
+    section: '## Rule 3 in code',
     roles: [],
     must: [/--out <dir> --css`/, /`export_theme` with `css`/, /`css\/<id>\.css`/, /`--<root>-color-text-primary`/,
       /`\[data-theme="light"\]`/, /`\[data-theme="<mode>"\]`/, /stock Style Dictionary build/, /no config to write/],
@@ -1629,40 +1783,47 @@ const RULE_PHRASES: RulePhrase[] = [
   rulePhrase('build-component: wireframe before you build', 'prism3-build-component', undefined,
     [/\*\*Wireframe before you build\*\* \(owner rule, #2382\)/, /The build starts after the owner has seen it/],
     'owner rule, #2382'),
+  // #4448: the requirements are split before the def, in the entry (every authoring session reads it) and in §0.
+  rulePhrase('build-component: split the requirements before the def', 'prism3-build-component', '## Order of operations',
+    [/\*\*Split the requirements, before any def is written\*\*/, /name the def\s+field it lands in/, /Number the decisions to confirm/, /Build nothing from a\s+suggestion unless the owner asked for it/],
+    '#4448'),
+  rulePhrase('build-component: a suggestion is not a requirement', 'prism3-build-component', '## 0.',
+    [/\*\*A suggestion isn't a requirement\.\*\* Build nothing/, /unless the owner asked for it/],
+    '#4448'),
   rulePhrase('build-component: never write brandGlyphs', 'prism3-build-component', '## 0.',
     [/Never write `brandGlyphs`/, /`applyIconMap`/],
     '#3076'),
   rulePhrase('build-component: the root part is never `root` or the component id', 'prism3-build-component', '## 2.',
     [/\*\*The root part is named for its role, never `root` and never the component's own id\.\*\*/, /a new\s+role needs an owner decision \(Q365\)/],
     'owner decision Q365'),
-  rulePhrase('build-component: error is a status axis, never a state', 'prism3-build-component', '## 5.',
-    [/\*\*Error is a `status` axis, never a state\.\*\*/, /owner Q354, #2751/],
+  rulePhrase('build-component: error is a status axis, never a state', 'prism3-build-component', '## Props rules',
+    [/Error is a `status` axis, never a state/],
     'owner Q354, #2751'),
-  rulePhrase('build-component: a border never binds an icon or text role', 'prism3-build-component', '## 5.',
-    [/\*\*A border never binds an icon or text role\*\* \(owner decision Q346\)/],
+  rulePhrase('build-component: a border never binds an icon or text role', 'prism3-build-component', '## Paint rules',
+    [/a border never binds an icon or text role/],
     'owner decision Q346'),
-  rulePhrase('build-component: a selection mark binds an indicator role', 'prism3-build-component', '## 5.',
-    [/binds `color\.interactive\.<c>\.indicator\.\*`, never a text role and\s+never the outline edge/],
+  rulePhrase('build-component: a selection mark binds an indicator role', 'prism3-build-component', '## Paint rules',
+    [/A selection mark is never a text role and never the outline edge/],
     '#3346 (owner, 2026-11-03), narrowed by Q-CC13 A'),
-  rulePhrase('build-component: glyph ink binds an icon role, never a text role', 'prism3-build-component', '## 5.',
-    [/\*\*Glyph ink binds an icon role, never a text role \(#1471\)\.\*\*/],
+  rulePhrase('build-component: glyph ink binds an icon role, never a text role', 'prism3-build-component', '## Paint rules',
+    [/Glyph ink binds an icon role, never a text role/],
     '#1471'),
   rulePhrase('build-component: Figma property names are lowercase', 'prism3-build-component', '## 6.',
-    [/\*\*Figma property names are lowercase \(owner decision Q345\)\.\*\*/, /never `Check icon`/],
+    [/every name a designer reads in the properties panel lowercase/],
     'owner decision Q345'),
   rulePhrase('build-component: never add a PENDING naming entry', 'prism3-build-component', '## 6.',
     [/`PENDING`/, /Never add one: a new def follows the table/],
     '#2759 (#2763)'),
-  rulePhrase('build-component: never name an axis for a viewport', 'prism3-build-component', '## 6.',
+  rulePhrase('build-component: never name an axis for a viewport', 'prism3-build-component', '## Props rules',
     [/Never name an axis for a viewport or a width/, /the parent controls\s+the width/],
     '#3383, owner decision Q3 A (#3396)'),
-  rulePhrase('build-component: repeating content is an items slot, never a boolean per child', 'prism3-build-component', '## 6.',
+  rulePhrase('build-component: repeating content is an items slot, never a boolean per child', 'prism3-build-component', '## Slot rules',
     [/Never declare a toggle\s+per child/],
     '#2660, owner decision Q307'),
   // #5461: the retired prop names stay retired. Found holding nothing in #5397 L6's review (#5455): deleting the sentence
   // left every gate green.
   rulePhrase('build-component: never reintroduce isReadOnly, isDisabled or pending', 'prism3-build-component', '## 6.',
-    [/The older `isReadOnly`\/`isDisabled`\/`pending` prop names no longer exist/, /do not\s+reintroduce them/],
+    [/`isReadOnly`, `isDisabled` or `pending`/, /do not\s+reintroduce them/],
     '#1328 (the skill as first written), #5397 L5 audit finding 9'),
   // prism3-build-ui
   rulePhrase('build-ui: names are the API, never invent a token', 'prism3-build-ui', '## Rules',
@@ -1672,6 +1833,14 @@ const RULE_PHRASES: RulePhrase[] = [
   rulePhrase('build-ui: look a name up before you write it', 'prism3-build-ui', '## Rules',
     [/\*\*Look a name up before you write it, every time\.\*\*/, /quietly stop applying/],
     '#5163, #5034 PR-F, owner decision Q-C B'),
+  // #5164 (#5749 review, finding 1): the floor holds for every control with text in it, so it is held to the rules every
+  // build reads, and the entry's row is held to send every build there. A row that listed the controls would go stale.
+  rulePhrase('build-ui: a control height is a floor in code', 'prism3-build-ui', '## Rules',
+    [/\*\*A control height is a floor in code\.\*\*/, /`min-block-size`, never `height`/],
+    '#1758, owner decision A1 (#5678)'),
+  rulePhrase('build-ui: every build is sent to rules.md', 'prism3-build-ui', '## What to read, and when',
+    [/^\| \*\*Every build\*\*[^|\n]*\| \[`rules\.md`\]\(rules\.md\)/m],
+    '#5164'),
   rulePhrase('build-ui: not complete until the token check passes, at most three passes', 'prism3-build-ui', '## The self-check',
     [/\*\*A task is not complete until the token check passes\.\*\*/, / score-consumption </, /`score_consumption`/, /at most three token-check passes\*\*/, /a fourth guess is another invented name/],
     '#5163, #5034 PR-F, owner decision Q-C B'),
@@ -1761,7 +1930,7 @@ export const ownerRuleFindings = (rule: OwnerRule, skillText: (name: string) => 
 //     decision 7175625635). Before, the card could sit under Composed while the report also called it not built.
 // The oracles are the registry (`componentDefs`) and its `planned` lists; the subject is the skill text.
 export const ledgerComponentFindings = (text: string, ids: ReadonlySet<string>, plannedOnly: ReadonlySet<string> = new Set()): Finding[] => {
-  const file = 'skills/prism3-build-ui/SKILL.md';
+  const file = 'skills/prism3-build-ui/finish.md';
   const lines = text.split('\n');
   /** The entry that starts at `> **<heading>:**`, up to the next blank quote line. */
   const entry = (heading: string): string | undefined => {
@@ -1805,8 +1974,147 @@ export const ledgerComponentFindings = (text: string, ids: ReadonlySet<string>, 
     console.error(`\n❌ the ledger-component check is broken: ${brokenSelf.map(([w, g, n]) => `${w} gave ${g} finding(s), expected ${n}`).join('; ') || `no planned-only \`card\` to hold it against (planned-only: ${[...plannedOnly].join(', ') || 'none'})`}`);
     process.exit(1);
   }
+  // The worked ledger sits in the skill's `finish.md` (#5164). A missing file reads as no ledger, which fails by name.
+  const ui = join(skillsDir, 'prism3-build-ui', 'finish.md');
+  findings.push(...ledgerComponentFindings(existsSync(ui) ? readFileSync(ui, 'utf8') : '', ids, plannedOnly));
+}
+
+// ---- 8b2. A WORKED "NOT BUILT" EXAMPLE NAMES A COMPONENT THAT IS STILL PLANNED (#4300) -------------------------------
+// `prism3-build-ui` teaches leaving a missing component out with two worked cases, each naming one: "`split-button` appears
+// only in its `planned` list" and "has no `card`: it appears only in ...". When that component is built the example teaches
+// an agent to leave out something Prism3 has. Oracle: the registry and its `planned` lists; subject: the skill text.
+export const plannedExampleFindings = (text: string, ids: ReadonlySet<string>, plannedOnly: ReadonlySet<string>): Finding[] => {
+  const file = 'skills/prism3-build-ui/SKILL.md';
+  const flat = text.replace(/\s+/g, ' ');
+  const named = [...flat.matchAll(/`([a-z0-9-]+)` appears only in (?:its|other components') `planned` lists?/g), ...flat.matchAll(/has no `([a-z0-9-]+)`: it appears only in (?:its|other components') `planned` lists?/g)].map((m) => m[1]);
+  const out: Finding[] = [];
+  if (named.length < 2) out.push({ file, kind: 'planned example', detail: `read ${named.length} worked "appears only in a \`planned\` list" example(s), expected the split-button case and the ledger's card: the wording moved and nothing checks it` });
+  for (const n of named) if (!plannedOnly.has(n)) out.push({ file, kind: 'planned example', detail: `the skill says \`${n}\` appears only in a \`planned\` list, but ${ids.has(n) ? 'it is a registered component now. Move the example to one that is still planned' : 'no component lists it as planned'}` });
+  return out;
+};
+{
+  const ids = new Set(componentDefs.map((d) => d.id));
+  const plannedOnly = new Set(componentDefs.flatMap((d) => (d.composition as { planned?: string[] } | undefined)?.planned ?? []).filter((p) => !ids.has(p)));
+  const good = 'The catalog has `button`; `alpha` appears only in its `planned` list. It has no `beta`: it appears only in other\ncomponents\' `planned` lists.';
+  const fx = (t: string, built: string[] = []): number => plannedExampleFindings(t, new Set(['button', ...built]), new Set(['alpha', 'beta'].filter((x) => !built.includes(x)))).length;
+  const brokenSelf = [['two planned examples', fx(good), 0], ['one of them built', fx(good, ['alpha']), 1], ['one nobody plans', fx(good.replace('`beta`', '`gamma`')), 1], ['the wording gone', fx('nothing here'), 1]].filter(([, got, want]) => got !== want);
+  if (brokenSelf.length) {
+    console.error(`\n❌ the planned-example check is broken: ${brokenSelf.map(([w, g, n]) => `${w} gave ${g} finding(s), expected ${n}`).join('; ')}`);
+    process.exit(1);
+  }
   const ui = join(skillsDir, 'prism3-build-ui', 'SKILL.md');
-  if (existsSync(ui)) findings.push(...ledgerComponentFindings(readFileSync(ui, 'utf8'), ids, plannedOnly));
+  if (existsSync(ui)) findings.push(...plannedExampleFindings(wholeSkill('prism3-build-ui'), ids, plannedOnly));
+}
+
+// ---- 8b3. THE CODE FACTS A SKILL NAMES (#5108) -----------------------------------------------------------------------
+// The owner rules above match prose with patterns that have no right edge, so `--tailwindcss` satisfied `--tailwind`. Each
+// fact below is resolved whole, against the code that defines it, never against the skill:
+//   · a FLAG: written after a script, one that script's parser reads. Written alone (`--css`), it is checked only when its
+//     sentence names a command, against the commands named: `--name` is also how CSS and other tools' flags are written.
+//   · an `include` VALUE: "`<tool>` with `a` and `b` in `include`", in that MCP tool's own input schema.
+//   · a README HEADING: "`<file>.md`, under "<heading>"", as a heading line of that file.
+//   · a plugin METHOD: any `…Async` name, in Figma's published typings.
+// WHAT IT CANNOT SEE: a flag alone in a sentence that names no command; a flag, value or heading named in another sentence
+// shape. Another tool's flag in a sentence that also names one of our commands is refused: split the sentence. The floor
+// below fails if a shape stops reading.
+type FactSources = { flagsOf: (script: string) => ReadonlySet<string> | undefined; commandsIn: (sentence: string) => readonly string[]; isCssName: (name: string) => boolean; includeOf: (tool: string) => readonly string[] | undefined; headingsOf: (file: string) => ReadonlySet<string> | undefined; methods: ReadonlySet<string> };
+type FactCounts = { flag: number; include: number; heading: number; method: number };
+const unwrap = (s: string): string => s.replace(/\s+/g, ' ').trim();
+/** The flags a script's argument parser reads: a quoted flag compared (`a === '--css'`), matched (`case`) or looked up
+ *  (`argv.includes('--check')`). Not a flag in a comment, in a message, or in the arguments passed to another script. */
+export const parsedFlags = (source: string): Set<string> => {
+  const code = source.replace(/(^|\s)\/\*[\s\S]*?\*\//g, '$1').replace(/(^|\s)\/\/.*$/gm, '$1');
+  return new Set([...code.matchAll(/(?:===?\s*|\bcase\s+|\b(?:includes|indexOf)\(\s*)(['"`])(--[a-z][a-z0-9-]*)\1/g)].map((m) => m[2]));
+};
+/** Prose as sentences, each on one line. A blank line, a list item, a table row or a heading also ends one. */
+const sentencesOf = (prose: string): string[] =>
+  prose.split(/\n[ \t]*\n|\n(?=[ \t]*(?:[-*|#]|\d+\.)\s)/).flatMap((block) => unwrap(block).split(/(?<=[.!?][)"*]*) /));
+export const codeFactFindings = (text: string, file: string, src: FactSources, read: FactCounts): Finding[] => {
+  const out: Finding[] = [];
+  const bad = (detail: string): void => { out.push({ file, kind: 'code fact', detail }); };
+  // Inline spans (one may wrap a line) and the lines of fenced blocks.
+  const fenced = [...text.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].flatMap((m) => m[1].split('\n'));
+  const prose = text.replace(/^```[^\n]*\n[\s\S]*?^```/gm, '');
+  const spans = [...prose.matchAll(/`((?:[^`\n]|\n(?![ \t]*\n))+)`/g)].map((m) => unwrap(m[1]));
+  const flagsIn = (s: string): string[] => s.match(/(?<![\w-])--[a-z][a-z0-9-]*/g) ?? [];
+  for (const s of [...spans, ...fenced]) {
+    const run = /([A-Za-z0-9_./-]+\.(?:ts|mjs))\b(.*)$/.exec(s);
+    const known = run ? src.flagsOf(run[1]) : undefined;
+    for (const f of run ? flagsIn(run[2]) : []) {
+      read.flag++;
+      if (known && !known.has(f)) bad(`\`${s.slice(0, 90)}\` names the flag \`${f}\`, which ${run![1]} does not read`); // no such script is scan 3's finding
+    }
+  }
+  for (const sentence of sentencesOf(prose)) {
+    const named = src.commandsIn(sentence);
+    if (!named.length) continue;
+    for (const s of [...sentence.matchAll(/`(--[a-z][^`]*)`/g)].map((m) => m[1])) for (const f of flagsIn(s)) {
+      if (src.isCssName(f)) continue;
+      read.flag++;
+      if (!named.some((c) => src.flagsOf(c)?.has(f))) bad(`\`${s.slice(0, 90)}\` names the flag \`${f}\`, which ${named.join(' or ')} does not read`);
+    }
+  }
+  const one = unwrap(prose);
+  for (const m of one.matchAll(/`(\w+)` with ((?:`\w+`(?:, | and |, and )?)+) in `include`/g)) {
+    const allowed = src.includeOf(m[1]);
+    for (const v of [...m[2].matchAll(/`(\w+)`/g)].map((x) => x[1])) {
+      read.include++;
+      if (!allowed) bad(`\`${m[1]}\` is said to take \`include\`, and no MCP tool of that name does`);
+      else if (!allowed.includes(v)) bad(`\`${m[1]}\` is said to take \`${v}\` in \`include\`; it takes ${allowed.join(', ')}`);
+    }
+  }
+  for (const m of one.matchAll(/`([A-Za-z0-9_./-]+\.md)`,? under "([^"]+)"/g)) {
+    read.heading++;
+    if (!src.headingsOf(m[1])?.has(m[2])) bad(`\`${m[1]}\` has no heading "${m[2]}"`);
+  }
+  for (const m of new Set([...text.matchAll(/\b([a-z]\w*Async)\b/g)].map((x) => x[1]))) {
+    read.method++;
+    if (!src.methods.has(m)) bad(`\`${m}\` is not a method in Figma's plugin typings`);
+  }
+  return out;
+};
+{
+  const fx: FactSources = { flagsOf: (s) => (s === 'x/cli.ts' ? new Set(['--out', '--tailwind']) : undefined), commandsIn: (t) => (/\bthe CLI\b|x\/cli\.ts/i.test(t) ? ['x/cli.ts'] : []), isCssName: (f) => f === '--background' || f.startsWith('--p3-color-'), includeOf: (t) => (t === 'export_theme' ? ['css', 'shadcn'] : undefined), headingsOf: (f) => (f === 'a/README.md' ? new Set(['The theme']) : undefined), methods: new Set(['loadFontAsync']) };
+  const good = 'Run `npx tsx x/cli.ts <b> --out <d> --tailwind`, or the CLI\'s `--out`, or `export_theme` with `css` and `shadcn` in\n`include`. See `a/README.md`, under "The\ntheme", and call `loadFontAsync()`. The CLI writes `--background` and `--p3-color-text`. Pass `--overwrite` to the shadcn command. Set `--anything`.\n```\nx/cli.ts --out d\n```\n';
+  const n = (t: string): number => codeFactFindings(t, 'fixture', fx, { flag: 0, include: 0, heading: 0, method: 0 }).length;
+  const brokenSelf = ([['a true skill', good, 0], ['a misspelled flag after a script', good.replace('--tailwind`', '--tailwindcss`'), 1], ['a misspelled flag alone', good.replace('`--out`', '`--oot`'), 1], ['a flag after a wrapped line', good.replace('CLI\'s `--out`', 'CLI\'s\n`--oot`'), 1], ['a flag in a fence', good.replace('--out d\n', '--oot d\n'), 1],
+    ['a wrong include value', good.replace('`shadcn`', '`shadcdn`'), 1], ['a wrong heading', good.replace('The\ntheme', 'The\nthemes'), 1], ['a method Figma lacks', good.replace('loadFontAsync', 'loadFontsAsync'), 1]] as [string, string, number][]).filter(([, t, want]) => n(t) !== want);
+  // The parser reader: each way a script reads a flag, and each place a flag's name appears without being read.
+  const parser = "/** `--a` and '--b', a === '--c' */\n// else if (a === '--d') x();\nif (a === '--css') y(); // === '--e'\nargv.includes('--check'); argv.indexOf('--port'); fail({ flag: '--f' }); spawn('npx', ['x.ts', '--g']);";
+  const parsed = [...parsedFlags(parser)].sort().join(' ');
+  if (parsed !== '--check --css --port') {
+    console.error(`\n❌ the code-fact check is broken: the parser reader read "${parsed}", expected "--check --css --port"`);
+    process.exit(1);
+  }
+  if (brokenSelf.length) {
+    console.error(`\n❌ the code-fact check is broken: ${brokenSelf.map(([w, t, want]) => `${w} gave ${n(t)} finding(s), expected ${want}`).join('; ')}`);
+    process.exit(1);
+  }
+  // Every script a skill could mean by a flag on its own: the engine's commands and the bridge, not tests or gates.
+  const commands = ['packages/engine/cli.ts', 'packages/engine/regen.ts', 'packages/engine/token-contract.ts', 'packages/engine/component-contract.ts', 'tools/figma-bridge/server.ts'];
+  const spoken: [RegExp, string][] = [[/\bthe CLI\b/i, commands[0]], [/\bthe bridge\b/i, commands[4]]];
+  const namesFile = (sentence: string, c: string): boolean => [...sentence.matchAll(/[\w./-]+\.ts\b/g)].some((m) => `/${c}`.endsWith(`/${m[0]}`));
+  // A CSS custom property Prism3 writes: a name in the emitted web themes, or `--<any brand root>-<token family>-…`.
+  const webNames = new Set(['shadcn', 'tailwind'].flatMap((d) => readdirSync(join(here, 'out', d)).filter((f) => f.endsWith('.css')).flatMap((f) => [...readFileSync(join(here, 'out', d, f), 'utf8').matchAll(/^\s*(--[a-z][a-z0-9-]*):/gm)].map((m) => m[1]))));
+  const families = Object.keys((tree as Record<string, object>)[root]).filter((k) => !k.startsWith('$'));
+  const tokenName = new RegExp(`^--[a-z][a-z0-9-]*?-(?:${families.join('|')})-`);
+  const typings = resolve(repo, 'node_modules/@figma/plugin-typings/plugin-api.d.ts');
+  if (!existsSync(typings)) { console.error('\n❌ the code-fact check needs Figma\'s plugin typings, which are not installed: run `npm ci` and rerun.'); process.exit(1); }
+  const live: FactSources = {
+    flagsOf: (s) => (existsSync(resolve(repo, s)) ? parsedFlags(readFileSync(resolve(repo, s), 'utf8')) : undefined),
+    commandsIn: (t) => commands.filter((c) => namesFile(t, c) || spoken.some(([re, to]) => to === c && re.test(t))),
+    isCssName: (f) => webNames.has(f) || tokenName.test(f),
+    includeOf: (t) => (toolDefs({}).find((d) => d.name === t)?.inputSchema as { properties?: { include?: { items?: { enum?: string[] } } } } | undefined)?.properties?.include?.items?.enum,
+    headingsOf: (f) => (existsSync(resolve(repo, f)) ? new Set([...readFileSync(resolve(repo, f), 'utf8').matchAll(/^#{1,6} (.+?)\s*$/gm)].map((m) => m[1])) : undefined),
+    methods: new Set([...readFileSync(typings, 'utf8').matchAll(/\b([a-z]\w*Async)\??[(<]/g)].map((m) => m[1])),
+  };
+  const read: FactCounts = { flag: 0, include: 0, heading: 0, method: 0 };
+  for (const d of dirs) for (const f of ['SKILL.md', ...packsOf(d)]) findings.push(...codeFactFindings(readFileSync(join(skillsDir, d, f), 'utf8'), `skills/${d}/${f}`, live, read));
+  // Counted by hand off the skills when this was written, each floor under today's count. A drop to nothing is a shape that stopped reading.
+  const FLOOR: FactCounts = { flag: 15, include: 4, heading: 2, method: 15 };
+  for (const k of Object.keys(FLOOR) as (keyof FactCounts)[])
+    if (read[k] < FLOOR[k]) findings.push({ file: 'packages/engine/lint-skills.ts', kind: 'code fact', detail: `read ${read[k]} ${k} name(s) in the skills, below the floor of ${FLOOR[k]}: the sentence shape moved, so those names are no longer checked` });
+  console.log(`  code facts: ${read.flag} flags, ${read.include} include values, ${read.heading} README headings and ${read.method} plugin methods, each found in the code that defines it (#5108)`);
 }
 
 // ---- 8c. THE WORKED STAND-INS ENTRY'S COMPONENTS (#4617) ------------------------------------------------------------
@@ -2083,6 +2391,10 @@ if (ran.text - before.text !== skillFiles) {
 if (ran.packs - before.packs !== dirs.length) {
   wiring.push(`the pack check ran ${ran.packs - before.packs}× over ${dirs.length} skill(s) — it is no longer called for every skill (#4442)`);
 }
+if (ran.cap - before.cap !== dirs.length) {
+  wiring.push(`the entry-cap check ran ${ran.cap - before.cap}× over ${dirs.length} skill(s) — it is no longer called for every skill (#5164)`);
+}
+for (const s of NOT_SPLIT) if (!dirs.includes(s)) findings.push({ file: 'packages/engine/lint-skills.ts', kind: 'stale admission', detail: `NOT_SPLIT admits \`${s}\`, which is not a skill under skills/. Remove it` });
 // PLACEMENT FLOOR (#1725 review). The self-check proves `placedIn` can read a placement; nothing above proves
 // the REAL skills still carry any. Reformat the build-component gate table (indent its rows, un-backtick a
 // first cell) and every placed name falls through to the unplaced rule and passes wherever the name is
@@ -2119,6 +2431,10 @@ if (ran.coverage - before.coverage !== optedIn.length) {
 // rules stopped being checked while the samples still pass.
 if (ran.ownerRule - before.ownerRule !== ownerSelfRuns + OWNER_RULES.length + RULE_PHRASES.length) {
   wiring.push(`the owner-rule check ran ${ran.ownerRule - before.ownerRule}× for ${ownerSelfRuns} self-check sample(s), ${OWNER_RULES.length} owner rule(s) and ${RULE_PHRASES.length} rule phrase(s) (#5226) — the real rules are no longer checked`);
+}
+// Check 14 runs once, over the one skill that keeps its rules as entries.
+if (ran.rules - before.rules !== 1) {
+  wiring.push(`the settled-rule check ran ${ran.rules - before.rules}× over the real skills, expected once, for ${RULES_SKILL} (#4443)`);
 }
 // Check 11 runs its self-check samples and then the real cases once.
 if (ran.routing - before.routing !== routingSelfRuns + 1) {

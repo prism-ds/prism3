@@ -88,10 +88,11 @@ Object.assign(root, {
   insertChild: (index: number, child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.splice(Math.max(0, Math.min(index, pages.length)), 0, child); child.parent = root; },
   appendChild: (child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.push(child); child.parent = root; },
   getSharedPluginData: (ns: string, k: string) => sharedData.get(`${ns}:${k}`) ?? '',
-  setSharedPluginData: (ns: string, k: string, v: string) => { sharedData.set(`${ns}:${k}`, v); },
+  // #4437: the host refuses the as-built record while `refuse` is on, as Figma refuses a value past its cap. #4154: the
+  // record is in shared data.
+  setSharedPluginData: (ns: string, k: string, v: string) => { if (refuse && k.startsWith('prism3:asBuilt')) throw new Error('in setSharedPluginData: value too large'); sharedData.set(`${ns}:${k}`, v); },
   getPluginData: (k: string) => pluginData.get(k) ?? '',
-  // #4437: the host refuses the as-built record while `refuse` is on, as Figma refuses a value past its cap.
-  setPluginData: (k: string, v: string) => { if (refuse && k.startsWith('prism3:asBuilt')) throw new Error('in setPluginData: value too large'); pluginData.set(k, v); },
+  setPluginData: (k: string, v: string) => { pluginData.set(k, v); },
 });
 for (const p of pages) p.parent = root;
 const posted: any[] = [];

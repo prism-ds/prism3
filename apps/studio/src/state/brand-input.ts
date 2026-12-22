@@ -12,7 +12,7 @@
  * A writer here edits `brandState` and calls nothing, except the name, which syncs the identity itself
  * (it never rebuilds). The caller calls `rebuild()`, which re-resolves and tells the `brand` topic.
  */
-import { TRAITS, TRAIT_OPPOSITES, ALL_MODES } from '@prism3/engine';
+import { TRAITS, TRAIT_OPPOSITES, ALL_MODES, brandHighContrastModes } from '@prism3/engine';
 import { brandState, syncIdentity } from './store';
 import { commitAtomic, copyMode, modeRemovalEffects, removeMode, renameMode } from './name-refs';
 
@@ -186,13 +186,15 @@ export const removeCustomMode = (i: number): string | null => {
 };
 
 /** Rename custom mode `i`. Refused (false, nothing written) for a name that is not a mode name, is a
- *  built-in's, or is another custom mode's, and when the engine refuses the result (atomic, #3697 M1). Its per-mode
+ *  built-in's, is another custom mode's, or is one an added brand's generated high contrast takes, on or off now (Q-HC2,
+ *  so turning high contrast on later never meets it), and when the engine refuses the result (atomic, #3697 M1). Its per-mode
  *  data moves with it. */
 export const renameCustomMode = (i: number, next: string): boolean => {
   const c = customModes()[i];
   const t = next.trim();
   if (!c || t === c.name || !MODE_NAME_RE.test(t)) return false;
-  if ((BUILTIN_ORDER as readonly string[]).includes(t) || customModes().some((x, j) => j !== i && x.name === t)) return false;
+  if ((BUILTIN_ORDER as readonly string[]).includes(t) || customModes().some((x, j) => j !== i && x.name === t)
+    || brandHighContrastModes(customModes(), BUILTIN_ORDER).some((g) => g.name === t)) return false;
   return commitAtomic((b) => {
     renameMode(b, c.name, t);
     b.customModes = (b.customModes ?? []).map((x, j) => (j === i ? { ...x, name: t } : x));

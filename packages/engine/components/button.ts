@@ -307,7 +307,6 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // and paint nothing — and it is precisely the coordinate `claimDefaults`' gate exists for: the literal
     // would otherwise run AFTER the bind loop and UNBIND what Figma just accepted, reporting no miss.
     'border-width': 'border-width.hairline',
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
     // THE MOTION, AS BINDINGS (#3408 Q146 A, after Q-MD4 A named them in prose). Since the motion presets (#2857) they
@@ -563,7 +562,8 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       },
     },
     derived: {
-      'min-width': 'height × minWidthMultiplier — Spectrum computes it rather than authoring it, so a short label ("OK") cannot produce a stubby button',
+      // DRAFT wording (#641). `test.ts` works the formula before the dash and holds the built floor to it.
+      'min-width': 'height × buttonMinWidthMultiplier, rounded up to a multiple of 8px — one fixed number per size, worked out from the brand\'s heights at its baseline density, so a short label ("OK") cannot produce a stubby button',
       'pill-radius': 'height ÷ 2 — only when appearance uses the pill radius; a literal radius token would be wrong at more than one height',
     },
     // The ceilings. Each is structure the neutral vocabulary can state and Figma provably cannot
@@ -838,7 +838,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     avoidWhen: `The target is a different location/URL → use Link (or give the button an \`href\`, which renders an \`<a>\`, if it must look like a button). A persistent on/off state → use Switch.Row. One-of-many selection → use Radio.Group (or SegmentedControl). A toggle with pressed state → use ToggleButton. Icon-only with no visible text → use ${ICON_BUTTON_OF[family]} (the accessible name is required there at the type level). ${sibling.avoidWhen}`,
     // #1697 — `spinner` (the pending state swaps it in, #1670) and `focus-ring` (every focus-visible member
     // nests it) are the two components this one always builds with, beside the icon in its slots.
-    commonPartners: ['icon', 'spinner', 'focus-ring', 'button-group', 'popover', 'menu', 'tooltip'],
+    commonPartners: ['icon', 'spinner', 'focus-ring', 'button-group', 'popover', 'menu', 'tooltip', 'password-field', 'toast', 'banner'],
     triggerKeywords: sibling.triggerKeywords,
     generationPriority: sibling.generationPriority,
   },

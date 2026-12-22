@@ -9,7 +9,7 @@
 
 ## Overview
 
-A set of one to three buttons for the actions that close a task: Cancel and Save at the foot of a dialog, the buttons under a form. Inline puts them in a row at the end edge with the main action last; stacked puts them in a column of full-width buttons with the main action on top; fill puts them in a row whose buttons share the width. The buttons are Button, Button.Destructive and Button.Neutral, each its own action and spaced apart. Not a SegmentedControl, whose buttons join edge to edge as one choice, and not a toolbar.
+A set of one to three buttons for the actions that close a task: Cancel and Save at the foot of a dialog, the buttons under a form. Inline puts them in a row at the end edge with the main action last; stacked puts them in a column of full-width buttons with the main action on top; fill puts them in a row whose buttons share the width. The buttons are Button, Button.Destructive and Button.Neutral, each its own action and spaced apart. Not a SegmentedControl, whose buttons join edge to edge as one choice, and not a toolbar (not built yet).
 
 - **Purpose:** Lay out the one to three buttons that close a task, as a row at the end edge, a full-width stack or a row that shares the width.
 - **Use when:** The actions at the foot of a dialog, card or form: a main action with a Cancel beside it, or up to three related actions.
@@ -80,11 +80,19 @@ Button labels are short verbs or verb phrases in sentence case, each naming its 
 
 - **Labels:** Name each button by what it does, in sentence case: "Save address", "Delete", "Cancel". The main action echoes the task; never "OK" or "Yes".
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `button` or `button-destructive` or `button-neutral`, 1 to 3 | — | `wrap`: the items wrap onto more rows |
+
 ## Related components
 
 - **Built from:** `button`
 - **Instead, consider:** `segmented-control`
-- **Often used with:** `dialog`, `button-destructive`, `button-neutral`
+- **Often used with:** `dialog`, `button-destructive`, `button-neutral`, `popover`
 - **Replaces:**
   - a footer of fixed nested buttons copied into each component
   - a button-set component with a variant per count and layout

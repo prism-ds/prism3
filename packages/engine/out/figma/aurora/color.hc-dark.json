@@ -141,7 +141,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Panel over the scrim — dialogs and sheets. A card uses foreground/primary",
+      "description": "Raised panel — dialogs, sheets, popovers and menus. A card uses foreground/primary",
       "value": {
         "r": 0,
         "g": 0,
@@ -941,6 +941,27 @@
       },
       "codeSyntax": {
         "WEB": "var(--ads-color-border-focus)"
+      }
+    },
+    {
+      "name": "ads/color/border/transparent",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Transparent border — holds the width of a border where none is drawn",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-color-border-transparent)"
       }
     },
     {
@@ -3211,6 +3232,28 @@
       },
       "codeSyntax": {
         "WEB": "var(--ads-color-field-placeholder)"
+      }
+    },
+    {
+      "name": "ads/color/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Form field caret — 7:1 on background/secondary",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-color-field-caret)"
       }
     },
     {
@@ -5907,6 +5950,28 @@
       },
       "codeSyntax": {
         "WEB": "var(--ads-color-inverse-field-placeholder)"
+      }
+    },
+    {
+      "name": "ads/color/inverse/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Form field caret — 7:1 on inverse/background/secondary",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-color-inverse-field-caret)"
       }
     }
   ]

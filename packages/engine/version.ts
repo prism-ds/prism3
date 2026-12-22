@@ -677,9 +677,10 @@ export const ENGINE_VERSION = '0.240.0';
  */
 /**
  * 14.12.0 (#3049, owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.3 A, Q3049.4, 2026-10-27): MINOR. `color.foreground.raised`
- * joins the guaranteed surface: the panel a dialog or sheet draws over the scrim, which Dialog's panel binds. It holds
- * the card surface's palette step unless the brand's `raisedSurface` sets it to the page or white, in light and
- * hc-light only. One added path; an added path cannot break a reference. Nothing is removed or retyped.
+ * joins the guaranteed surface: the panel a dialog or sheet draws over the scrim, which Dialog's panel binds. It held
+ * the card surface's palette step unless the brand's `raisedSurface` set it to the page or white, in light and
+ * hc-light only; since #3103 it is white there by default. One added path; an added path cannot break a reference.
+ * Nothing is removed or retyped.
  */
 /**
  * 14.13.0 (#3153, owner Q852 and Q853 A; Q3153.4 A, 2026-10-29): MINOR. `type.body.{xs,sm,md,lg}.line-box` and
@@ -792,7 +793,17 @@ export const ENGINE_VERSION = '0.240.0';
  * `track` group built like `field`: the slider rail's fill, gated at 3:1 on every `background.*` step and under the
  * neutral selection ink at rest. One added path; nothing removed or retyped (710 guaranteed).
  */
-export const CONTRACT_VERSION = '18.1.0';
+/**
+ * 18.2.0 (#5564, owner decisions D3 and the name, 2026-12-21): MINOR. The text caret gets its own role in the field
+ * group, `color.field.caret`, and its inverse twin `color.inverse.field.caret`: `text.primary`'s value, scoped as a
+ * fill, contracted on the field's own ground. Two added paths; nothing removed or retyped (712 guaranteed).
+ */
+/**
+ * 18.3.0 (#5637, owner option B and the name, 2026-12-22): MINOR. The transparent border, `color.border.transparent`:
+ * alpha 0 in every mode, the width of a border on a box that draws none in one variant or state. It has no inverse twin.
+ * One added path; nothing removed or retyped (713 guaranteed).
+ */
+export const CONTRACT_VERSION = '18.3.0';
 
 /**
  * THE COMPONENT VERSIONS (#1325 Option 3, #1326 decision 3, owner decision Q-CC1 A, 2026-11-18). Two more numbers,
@@ -808,7 +819,7 @@ export const CONTRACT_VERSION = '18.1.0';
  *  - `COMPONENT_CONTRACT_VERSION` — "can my file and my code still resolve the component API they reference?" The
  *                                   guaranteed component-API surface: each def's id and name, its props (name, type,
  *                                   required, default, values), its states, its variant axes and values, its
- *                                   slots, each standalone component's name and the icon set's deprecated aliases
+ *                                   slots, each standalone component's name and any deprecated alias
  *                                   (#5123).
  *
  * Neither is `CONTRACT_VERSION`: a component consumer and a token consumer hold different names, and one number for
@@ -876,9 +887,14 @@ export const CONTRACT_VERSION = '18.1.0';
  * 6.0.0 (the contract, MAJOR): `showStateLabel` removed from Switch.Control and Switch.Row (#5564, owner decision of
  *   2026-12-21), with the check and X it showed in the thumb. No successor: thumb position, track color and the stroke
  *   show the state, and the native `checked` carries it to assistive technology. No token name moves.
+ * 7.0.0 (the contract, MAJOR): the icon set's 23 deprecated names removed (#5131, owner decision of 2026-12-21). They
+ *   were `aliases` on `icon` since 5.0.0; a brand input or a def that uses one now fails, naming its successor
+ *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
+ * 7.1.0 (the contract, MINOR): a new component, `title` (#2456, owner decisions Q-TR1 to Q-TR11): one run of text with
+ *   `ramp`, `size`, `weight` and `surface`, for other components to nest. No component nests it yet, and no name moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '6.0.0';
+export const COMPONENT_CONTRACT_VERSION = '7.1.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

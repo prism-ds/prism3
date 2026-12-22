@@ -95,7 +95,6 @@ export const segmentedControlSegment: ComponentDef = {
     // THE BOLD RESERVE (Q269.3, Tab's Q226 A construction): a zero-height, clipping frame holding the label in the
     // selected weight, so the label box is always as wide as the bold label.
     'reserve-height': 'space.0',
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 
@@ -256,6 +255,13 @@ export const segmentedControlSegment: ComponentDef = {
           'forced-colors — the pill fill drops out, so give the selected option a system-color border or outline (for example 1px solid Highlight) and keep the bold label; the selection still shows.',
       },
       {
+        class: 'responsive-layout',
+        disposition: 'lowered',
+        // DRAFT (#1758): the floor line #5692 wrote for the other fixed-height controls.
+        description:
+          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the option taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed.',
+      },
+      {
         class: 'hit-target',
         disposition: 'unsupported',
         description:
@@ -303,6 +309,12 @@ export const segmentedControlSegment: ComponentDef = {
 
   content: {
     labelPattern: 'A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase.',
+  },
+
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). The 2-word budget is the option's own "one or two words". `grow`, as
+  // Tab's label: one line, never truncated; the control becomes a select first (#1758, C2).
+  contentModel: {
+    label: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'grow' },
   },
 
   docs: {
@@ -542,6 +554,12 @@ export const segmentedControl: ComponentDef = {
 
   content: {
     labelPattern: 'Short nouns or noun phrases, one line each, in sentence case: "List", "Grid". The same kind of content in every option. The control label names what is being chosen ("View", "Time range").',
+  },
+
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). Options that do not fit become a select, and no overflow word says
+  // that, so none is stated.
+  contentModel: {
+    items: { kind: 'items' },
   },
 
   docs: {

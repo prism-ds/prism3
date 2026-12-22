@@ -28,7 +28,7 @@ Shown on the default member: selection `unselected`, appearance `outline`, size 
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `selection` | `unselected`, `selected` | at runtime | — |
+| `selection` | `unselected`, `selected` | at runtime | Set by `selected` and `defaultSelected`. |
 | `appearance` | `outline`, `ghost` | at runtime | outline = a neutral border, for a toggle on its own; ghost = no border at rest, for a row of toggles in a toolbar. There is no filled appearance, so selected stays the strongest look. |
 | `size` | `medium`, `small`, `large` | once, when authored | Square control, as on IconButton: the height drives both dimensions. |
 
@@ -218,32 +218,35 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **selection=unselected, appearance=ghost, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.neutral.overlay.hover` | — | — | — |
+| `container` | `color.interactive.neutral.overlay.hover` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.neutral.icon.hover` |
 
 **selection=unselected, appearance=ghost, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.neutral.overlay.pressed` | — | — | — |
+| `container` | `color.interactive.neutral.overlay.pressed` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.neutral.icon.pressed` |
 
 **selection=unselected, appearance=ghost, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **selection=unselected, appearance=ghost, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.disabled.icon` |
 
 **selection=selected, appearance=outline, state=rest**

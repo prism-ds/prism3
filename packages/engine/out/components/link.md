@@ -94,11 +94,20 @@ Descriptive text that stands alone, sentence case. Front-load the words that nam
 
 - **Labels:** Names the destination and makes sense on its own: "Shipping and returns", "Annual report (PDF, 2 MB)". Link the noun phrase, not the whole sentence. Never a bare "click here" or "learn more", and never a raw URL.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+| `href` | `url` | — | — |
+
 ## Related components
 
 - **Built from:** `focus-ring`
 - **Instead, consider:** `button`, `breadcrumbs`, `nav-item`
-- **Often used with:** `icon`, `text-field`
+- **Often used with:** `icon`, `text-field`, `breadcrumb-item`, `banner`, `step-item`
 - **Replaces:**
   - a click handler on a div or span styled as a link
   - an `<a>` with no `href`, `href="#"` or `javascript:void(0)`

@@ -33,7 +33,7 @@ Shown on the default member: selection `unselected`, size `medium`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `selection` | `unselected`, `selected` | at runtime | — |
+| `selection` | `unselected`, `selected` | at runtime | Set by `selected`. Whether this option is the selected one. Set by the control from its value; do not set it on an option inside a control. |
 | `size` | `medium`, `small`, `large` | once, when authored | Option height, padding and label type. Passed down by the control. |
 
 ### States
@@ -86,6 +86,14 @@ Use inside SegmentedControl only. An option names one value; selecting it change
 One or two words, a noun, sentence case.
 
 - **Labels:** A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase.
+
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | 2 words | `grow`: stays on one line, and the component widens |
 
 ## Related components
 

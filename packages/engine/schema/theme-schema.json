@@ -56,7 +56,7 @@
     },
     "modePalettes": {
       "type": "object",
-      "description": "Per-mode PALETTE SWAPS, keyed by a customizable mode other than light (dark or a `customModes` name). Each mode maps a palette (`primary` or a `brandColors` name) to its replacement (a `brandColors` name): in that mode every role, the link, each interactive column and every gradient stop that drew from the palette draws from the replacement, anchored at the replacement's own shade and held to the same contrast floors. Primitives stay mode-invariant; a swap re-points aliases. Deep-validated by brandTheme(). Omit for none (byte-identical).",
+      "description": "Per-mode PALETTE SWAPS, keyed by a customizable mode other than light (dark or a `customModes` name). Each mode maps a palette (`primary` or a `brandColors` name) to its replacement (a `brandColors` name): in that mode every role, the link, each interactive column and every gradient stop that drew from the palette draws from the replacement, anchored at the replacement's own shade and held to the same contrast floors. Primitives stay mode-invariant; a swap re-points aliases. An added brand's mode may also swap `neutral` or a status palette, for a color whose `ramp` stands in for it. Deep-validated by brandTheme(). Omit for none (byte-identical).",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
@@ -195,7 +195,8 @@
         "properties": {
           "name": { "type": "string", "title": "a lowercase slug of letters, digits and hyphens, starting with a letter, such as \"accent\"", "pattern": "^[a-z][a-z0-9-]*$", "description": "Palette name — a single lowercase slug (e.g. 'accent', 'brand-blue'). Must NOT be an engine-generated palette name (primary/neutral/success/warning/info/danger/white/black/black-alpha/white-alpha) or a duplicate; brandTheme() rejects those. No dots/spaces/symbols (it becomes an alias path segment)." },
           "oklch": { "$ref": "#/$defs/colorAnchor", "description": "The color, in OKLCH or as a hex color (converted to OKLCH)." },
-          "pins": { "type": "array", "items": { "$ref": "#/$defs/colorAnchor" }, "description": "Up to 3 more colors pinned exactly in this palette, in OKLCH or as hex colors. Each is placed at the step nearest its CIE L*, and the ramp bends through it. A color the palette cannot place is refused with the reason, never moved." }
+          "pins": { "type": "array", "items": { "$ref": "#/$defs/colorAnchor" }, "description": "Up to 3 more colors pinned exactly in this palette, in OKLCH or as hex colors. Each is placed at the step nearest its CIE L*, and the ramp bends through it. A color the palette cannot place is refused with the reason, never moved. A color whose `ramp` is a status takes none." },
+          "ramp": { "type": "string", "enum": ["neutral", "pinned-neutral", "success", "warning", "danger", "info"], "description": "Set only on an added brand's own grays or status color, which its modes swap in for the file's (`modePalettes`). It builds the ramp the way the file's own is built: from the color's hue and chroma, and for `pinned-neutral` pinned at its lightness too. Omit it on any other color." }
         }
       }
     },
@@ -307,8 +308,8 @@
     "raisedSurface": {
       "type": "string",
       "enum": ["card", "page", "white"],
-      "default": "card",
-      "description": "The raised surface: what `color.foreground.raised`, the panel a dialog or sheet draws over the scrim, holds in light and hc-light. 'card' (default): the card surface, `foreground.primary`. 'page': the page, `background.primary`. 'white': pure white. Dark and hc-dark always take the card surface, so a dialog keeps its lift there."
+      "default": "white",
+      "description": "The raised surface: what `color.foreground.raised`, the panel of a dialog, sheet, popover or menu, holds in light and hc-light. 'white' (default): pure white. 'card': the card surface, `foreground.primary`. 'page': the page, `background.primary`. Dark and hc-dark always take the card surface, so a dialog keeps its lift there."
     },
     "scrimStrength": {
       "type": "string",
@@ -567,8 +568,8 @@
           "description": "Responsive sizing. `fluid` (default true) gives heading groups a mobile endpoint (desktop × a per-group factor, snapped to the ladder); the one min/max pair drives both the web clamp() and the Figma desktop/mobile modes. Reading/UI text stays static.",
           "properties": {
             "fluid": { "type": "boolean", "default": true, "description": "Fluid heading sizing on/off. Off → all sizes static (min == max)." },
-            "minViewport": { "type": "number", "default": 375, "description": "Viewport (px) at which fluid type reaches its min." },
-            "maxViewport": { "type": "number", "default": 1280, "description": "Viewport (px) at which fluid type reaches its max." }
+            "minViewport": { "type": "number", "default": 375, "exclusiveMinimum": 0, "description": "Viewport (px) at which fluid type reaches its min." },
+            "maxViewport": { "type": "number", "default": 1280, "exclusiveMinimum": 0, "description": "Viewport (px) at which fluid type reaches its max." }
           }
         },
         "weights": {
@@ -709,12 +710,17 @@
     "tagStyle": { "type": "string", "enum": ["pill", "underline"], "default": "pill", "description": "The shape every tag draws. 'pill' is a rounded outline; 'underline' is one line under the tag, 1px at rest and 2px when selected or under the pointer, with square corners and no fill in any state. Default 'pill'." },
     "dialogTitleSize": { "type": "string", "enum": ["large", "medium", "small"], "default": "large", "description": "The title size of every dialog, centered or a sheet: 'large' binds type.label.lg.emphasis, 'medium' type.label.md.emphasis, 'small' type.label.sm.emphasis. Default 'large'." },
     "bannerStyle": { "type": "string", "enum": ["tinted", "outlined"], "default": "tinted", "description": "The surface every banner draws: 'tinted' fills it with the tone's tint (color.foreground.{tone}-subtle); 'outlined' fills it with the page color (color.background.primary). Both keep the 1px edge in the tone (color.border.{tone}). Default 'tinted'." },
+    "componentSizes": {
+      "type": "object",
+      "additionalProperties": { "type": "array", "items": { "type": "string", "enum": ["x-small", "small", "medium", "large", "x-large"] }, "minItems": 1 },
+      "description": "The sizes each component keeps (DRAFT name). A map of component id to the list of sizes it keeps; a component not listed keeps every size. Medium is always kept. The other sizes of a listed component build no design-file member and leave the brand's component docs, and every size token stays. A size another component nests is kept for it (Toast's small text Button). Which sizes each component can turn off is in component-sizes.ts."
+    },
     "icons": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The brand's own icons in generated components. 'map' names which brand icon stands in for each Prism3 icon, everywhere a component uses it; a mapped Prism3 icon is no longer built into the brand's file. 'glyphs' carries the brand's art, one path each on a 24×24 artboard; a glyph named like a Prism3 icon redraws it. A key in 'map' must be a Prism3 icon, its value a Prism3 icon or a key in 'glyphs', and a value may not itself be mapped. A Prism3 icon's name from before the role rename ('warning-triangle', 'FPO-default-icon') still works until the next major version, with a warning: it stands for the icon that replaced it.",
+      "description": "The brand's own icons in generated components. 'map' names which brand icon stands in for each Prism3 icon, everywhere a component uses it; a mapped Prism3 icon is no longer built into the brand's file. 'glyphs' carries the brand's art, one path each on a 24×24 artboard; a glyph named like a Prism3 icon redraws it. A key in 'map' must be a Prism3 icon, its value a Prism3 icon or a key in 'glyphs', and a value may not itself be mapped. A Prism3 icon's name from before the role rename ('warning-triangle') is refused, and the message names the icon that replaced it.",
       "properties": {
-        "map": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^([a-z0-9]+(-[a-z0-9]+)*|FPO-default-icon)$" }, "description": "Prism3 icon name → the icon that replaces it, for example { plus: add, check: checkmark }." },
+        "map": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }, "description": "Prism3 icon name → the icon that replaces it, for example { plus: add, check: checkmark }." },
         "glyphs": {
           "type": "object",
           "propertyNames": { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
@@ -822,6 +828,7 @@
       }
     },
     "neutralSurfaceSpec": {
+      "title": "white, black or a neutral step number, such as 50",
       "oneOf": [
         { "type": "string", "enum": ["white", "black"] },
         { "type": "number", "description": "A neutral ramp step number (e.g. 50 / 950)." }
@@ -829,6 +836,7 @@
       "description": "A NEUTRAL-ONLY surface anchor: white / black / a neutral ramp step. The page ground (`base`) uses this — a brand-colored page ground is a separate, undesigned capability, so `base` never accepts a palette band."
     },
     "surfaceSpec": {
+      "title": "white, black, a neutral step number, such as 900, or an object with palette and step",
       "oneOf": [
         { "type": "string", "enum": ["white", "black"] },
         { "type": "number", "description": "A neutral ramp step number (e.g. 50 / 950)." },

@@ -90,10 +90,19 @@ Name the state, not the color: "Failed", not "Red". Use the same word for the sa
 
 - **Labels:** Status label: one or two words when contained, the whole state when inline, in the same casing everywhere ("In review", "Failed", "PDF 262 KB"; inline, "Out of stock at this location"). Count: a number, capped ("99+"). Dot: no text on screen. The host names what it means ("3 unread messages", "Online").
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+| `value` | `number` | — | — |
+
 ## Related components
 
 - **Instead, consider:** `tag`, `banner`
-- **Often used with:** `icon-button`, `button`, `tab-item`, `avatar`
+- **Often used with:** `icon-button`, `button`, `tab-item`, `avatar`, `nav-item`
 - **Replaces:**
   - a hand-drawn colored pill
   - a red circle with a number drawn over an icon

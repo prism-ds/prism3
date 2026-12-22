@@ -93,12 +93,14 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: 'The extra-small control height. Rungs kept for consumers\' own controls; no Prism3 control adds an extra-small size (Q-TC5 A).' },
 
   // ── BY DESIGN: a family emitted whole, so a consumer finds every member of it. ──
-  { match: 'color.inverse.**', count: 107,
-    reason: 'The inverse ladder mirrors every role (`docs/06`: "the inverse form of any role is `inverse.` + its name"), so a consumer\'s own content on an inverse band has the same vocabulary as on the page. Components read the few inverse roles they place on an inverse surface; the rest are the mirror. (120 until #5185 slice E put the house brand on the solid-tint wash, whose inverse fills are read, which made it 117; 107 since #5185 slice B made the ten inverse subtle inks opt-in, off the guaranteed surface.)' },
+  { match: 'color.inverse.**', count: 108,
+    reason: 'The inverse ladder mirrors every role (`docs/06`: "the inverse form of any role is `inverse.` + its name"), so a consumer\'s own content on an inverse band has the same vocabulary as on the page. Components read the few inverse roles they place on an inverse surface; the rest are the mirror. (120 until #5185 slice E put the house brand on the solid-tint wash, whose inverse fills are read, which made it 117; 107 since #5185 slice B made the ten inverse subtle inks opt-in, off the guaranteed surface; 108 since #5564 added the caret\'s inverse twin.)' },
   // The subtle inks, `color.text.*-subtle` and `color.icon.*-subtle`, had entries here until #5185 slice B: they are
   // opt-in now, so they are not guaranteed and this register does not see them.
   { match: 'color.icon.on-*', count: 4,
     reason: 'An icon on each status bold fill (`icon.on-brand` left with #5564: a complete step\'s check reads it). The status families carry the full role set (text, icon, fill, border, and the on-fill inks) so a consumer composes a status pattern from roles; components bind the subset their shapes need. The on-fill TEXT roles are read; no component puts an icon on a bold status fill.' },
+  { match: 'color.border.transparent', count: 1,
+    reason: 'The transparent edge (#5637). The projector binds it (`TRANSPARENT_EDGE`, `anatomy-figma.ts`) on every bordered part\'s member whose def paints no border, so no def names it and this gate\'s readers cannot see it.' },
   { match: 'color.border.brand', count: 1,
     reason: 'The brand family\'s border role: its full role set (see `color.icon.on-*`).' },
   { match: 'color.foreground.brand-subtle', count: 1,

@@ -215,7 +215,6 @@ export const tag: ComponentDef = {
     // No part of THIS def reads it: Tag.Group (#1739) binds the same step as its own `group-gap`, on both axes, and
     // `test.ts` holds the two equal, at `space.100` and ≥ 8px.
     'group-gap': 'space.100',
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 
@@ -565,6 +564,12 @@ export const tag: ComponentDef = {
 
   content: {
     labelPattern: 'One word where possible; two or three short words only for a specific entity, such as a name, an email address or a category. Sentence case, or the casing the user typed, the same across the set. The remove control is "Remove" followed by the label.',
+  },
+
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). The budget is the label's own "one word where possible, two or three
+  // for a specific entity". A long label wraps and the tag grows taller (codeOnly: text expansion).
+  contentModel: {
+    label: { kind: 'text', budget: { unit: 'words', target: 1, max: 3 }, overflow: 'wrap' },
   },
 
   docs: {

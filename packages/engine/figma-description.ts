@@ -112,8 +112,8 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       if (k === 'primary') return inv ? 'Inverse surface — the opposite-polarity fill' : 'Surface on the page — a card';
       if (k === 'secondary') return inv ? 'Inverse surface, second tier' : 'Second surface — a panel or nested container';
       if (k === 'tertiary') return inv ? 'Inverse surface, third tier' : 'Third surface step';
-      // #3049: the panel over the scrim. It has no inverse twin: a dialog never renders inside an inverse band.
-      if (k === 'raised' && !inv) return 'Panel over the scrim — dialogs and sheets. A card uses foreground/primary';
+      // #3049: the raised panel. It has no inverse twin: a dialog never renders inside an inverse band.
+      if (k === 'raised' && !inv) return 'Raised panel — dialogs, sheets, popovers and menus. A card uses foreground/primary';
       if (k.endsWith('-subtle')) return `Subtle ${k.slice(0, -'-subtle'.length)} tint — banners, badges, selected rows`;
       return `Bold ${k} fill — ${claim}`;
     }
@@ -180,6 +180,7 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       // #3555 Q-MD15 A: the tertiary border is the first gated one (3:1), so its line states the floor as the others do.
       if (k === 'tertiary') return claim ? `Strongest border / divider — ${claim}` : 'Strongest border / divider';
       if (k === 'focus') return `Focus ring color — ${claim}`;
+      if (k === 'transparent') return 'Transparent border — holds the width of a border where none is drawn';
       return `${cap(k)} border — ${claim}`;
     }
     case 'scrim':
@@ -205,6 +206,7 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       if (k === 'border.rest') return `Form field border — ${claim}`;
       if (k === 'border.hover') return `Form field hover border — ${claim}; pair it with a second cue`;
       if (k === 'placeholder') return `Form field placeholder — ${claim}`;
+      if (k === 'caret') return `Form field caret — ${claim}`;
       return fail();
     }
     case 'track':   // #5196: one leaf, `track.fill`
@@ -432,6 +434,9 @@ export const figmaTextStyleDescription = (s: { words: string; group: string; var
 /** A `font-fluid/*` size variable: the rung's size in each Figma mode. */
 export const figmaFluidSizeDescription = (words: string, byMode: Array<[string, number]>): string =>
   `${words} size — ${byMode.map(([m, px]) => `${px}px ${m}`).join(', ')}`;
+
+/** `font/typeface/<name>` (#5642): the face, one per font family. The families that point here carry the fallbacks. */
+export const figmaTypefaceDescription = (face: string): string => `Font family — ${face}`;
 
 /** `font/family/<category>`: the face, then as many fallbacks as fit the register. */
 export const figmaFontFamilyDescription = (category: string, stack: string[]): string => {

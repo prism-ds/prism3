@@ -87,7 +87,8 @@ export type UiToMain =
    *
    *  Carries no payload: the taxonomy is a config compiled into the main bundle (`file-taxonomy.ts`), not
    *  something the UI supplies, so there is nothing for the UI to send. */
-  | { type: 'file-setup' }
+  /** #5415: `holdCover`, the panel's Cover row is held, so an added cover is left for a later run. */
+  | { type: 'file-setup'; holdCover?: true }
   /** Open the docs in the browser (#2637, owner decision Q384 A): the bar's Docs. The iframe cannot open a page, so the
    *  main thread calls `figma.openExternal` on `DOCS_URL`, the studio's web `/docs/`. Carries no address, so the UI
    *  cannot point it anywhere else. Needs no network permission: `openExternal` hands the address to the browser. */
@@ -235,7 +236,11 @@ export type UiToMain =
    *  the plans the check hashed. */
   | { type: 'update-sets'; defs: string[]; previewHash: string; handEdits: 'keep' | 'overwrite' | 'accept'; input?: BrandInput;
       /** #3421 (Q39 A): a set listed under Kept edits, by def, with the choice made for it there, over `handEdits`. */
-      sets?: Record<string, 'keep' | 'overwrite' | 'accept'> }
+      sets?: Record<string, 'keep' | 'overwrite' | 'accept'>;
+      /** #4100: the icons, by node id, ticked to remove once nothing uses them. Absent unless the person ticked it. */
+      retire?: string[];
+      /** #5415: the Cover row is held: this run leaves the cover as it is. */
+      holdCover?: true }
   /** #3170 Q3170.4 A: "Stop after <set>". The panel's running `update-sets` finishes the set it is on and stops at the
    *  next set boundary; the sets already done keep their changes. Nothing running, nothing to stop. */
   | { type: 'update-stop' }
@@ -423,6 +428,8 @@ export interface StyleGuideCatalog {
   tables: StyleGuideCatalogTable[];
   /** The planner's notes for an unfiltered run, the later-phase count among them. */
   notes: string[];
+  /** #5411: with Docs' style guides on None, the drawn tables nobody has changed, by node id: Clean up offers them. */
+  removable?: { id: string; name: string }[];
 }
 /** Where one table of a run stands (owner decision P1, variant 1). `failed` carries its reason: the run goes on past
  *  it (P6). */
@@ -751,6 +758,10 @@ export type MainToUi =
   /** The answer to `file-sets-request` (#2909): the def ids whose set the file holds, and whether Set up file has run.
    *  `error` when the file could not be read; then `present` is empty and `setUp` false. */
   | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string;
+      /** #4100: how many Prism3 icons the file holds that nothing builds any more. Absent when none. */
+      retired?: number;
+      /** #5415: once a cover is added in Docs, that it is to draw or to bring current. Absent otherwise. */
+      cover?: 'missing' | 'stale';
       /** #2909 Q2909.8 A: each present set read against the as-built ledger (`as-built-ledger.ts` `dueOf`). */
       due: Record<string, SetDue>;
       /** #3110: read from the root ledger alone at open, before any page loads: the sets it names, not every set the
@@ -785,6 +796,8 @@ export type MainToUi =
       /** #5198 slice 2: what Theme would change, from the value record Apply Theme last stamped (`theme-record.ts`); null
        *  while `theme` is false and for a file with no whole record. */
       themeDetail?: ThemeDetail | null;
+      /** #5415: as `file-sets`' `cover`. */
+      cover?: 'missing' | 'stale';
       /** #3137: as `file-sets`' `unpaneled`, from the census the last full read made (no page load), and absent while
        *  usage panels are not added (#4809), with `addablePanels` in its place. */
       unpaneled?: string[];
@@ -810,7 +823,9 @@ export type MainToUi =
   | { type: 'hand-edits'; done: true }
   /** #2909 Q2909.8 A: the scoped full check's answer: each set's counts, and the hash an `update-sets` must echo. `error`
    *  when the check threw; then nothing else is filled. */
-  | { type: 'update-check'; previewHash: string; sets: CheckedSet[]; missing: string[]; refused: { def: string; reason: string }[]; error?: string }
+  | { type: 'update-check'; previewHash: string; sets: CheckedSet[]; missing: string[]; refused: { def: string; reason: string }[]; error?: string;
+      /** #4100: the icons nothing builds any more: the ones an opted-in delete would act on, and the ones it would leave. */
+      retire?: { offer: { id: string; name: string }[]; kept: { name: string; why: string }[] } }
   /** #3302 Q3302.1–.3 A: how far the scoped check has got, before its answer: `done` sets of `total` checked, `next` the
    *  set being checked now (null when none is), and `set` the one just checked, as its own preview reads (the answer may
    *  still change its line, once every set's moves are worked out). The first, `done` 0, once every set is found. */

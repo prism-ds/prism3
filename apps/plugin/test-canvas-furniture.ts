@@ -955,6 +955,23 @@ section('columns — the Radio page, one set settles: the version names it by it
     `columns/one-set settle name: the re-space saves ONE version titled with the moved set's display name (${JSON.stringify(settled)}; ${JSON.stringify(api._versions)}; ${res.version})`);
 }
 
+section('columns — the Radio page, the version refused: no set settles, and the next check lists the moves (#2845)');
+{
+  // THE RE-SPACE IS THE RUN'S FIRST WRITE (Q7): every set is current, so the named version is saved just before the first
+  // move. The host refuses it, so nothing moves, and the next check lists the two moves for a later run.
+  // Mutation: `settle`'s `catch { return false; }` → `return true` moves them with no version → `/refused`.
+  const { api, sets, host, targets, furnish } = await radioPage();
+  (host as unknown as { saveVersionHistoryAsync: () => Promise<unknown> }).saveVersionHistoryAsync = async () => { throw new Error('in saveVersionHistoryAsync: refused'); };
+  const xs = () => JSON.stringify(sets.map((s) => Number(s.x)));
+  const xsWas = xs();
+  const res = await applyUpdate(host as never, api as never, targets, previewHashOf(await previewUpdate(host, targets)), { furnish });
+  const next = await previewUpdate(host, targets);
+  ok(!res.version && !res.outcomes.some((o) => o.setMoved) && xs() === xsWas,
+    `#2845 columns/refused: with the named version refused, no set moves (${JSON.stringify(res.outcomes.filter((o) => o.setMoved).map((o) => o.set))}; ${xsWas} → ${xs()}; version ${res.version ?? 'none'})`);
+  ok(JSON.stringify(next.sets.filter((p) => p.setMove).map((p) => p.set)) === JSON.stringify(['radio-row', 'radio-group']),
+    `#2845 columns/refused next check: the moves are listed for a later run (${JSON.stringify(next.sets.filter((p) => p.setMove).map((p) => p.set))})`);
+}
+
 section('columns — the Radio page, an update that stops: no set settles after the stop');
 {
   // A STOP HOLDS THE PAGE STILL (as `respaceLive` does): the stale member's stamp write is refused once, so the run
@@ -1112,14 +1129,18 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
   // The three flush icon buttons (#2668, Q386): 12 rows of 5 states, shape (2) × surface (2) × size (3). The earlier row
   // order is shape × surface × size, the grouped one surface × shape × size, so a row stays only where 6h + 3u = 6u + 3h,
   // that is h = u: (flush, default) and (round, inverse). Six rows stay, 6 rows × 5 = 30 move.
+  // Title (#2456): 8 rows, sizes across. The earlier row order is ramp (2) × weight (2) × surface (2), the grouped one
+  // surface × ramp × weight, so a row stays only where 4r + 2w + s = 4s + 2r + w, that is 2r + w = 3s: (body, regular,
+  // default) and (label, bold, inverse). Of the 6 rows that move, 3 are body's (4 members) and 3 label's (3, no x-small): 21.
   // Every other def: none, its layout is the one it had.
   const MOVES_BY_DEF: Record<string, number> = {
     button: 360, 'button-destructive': 360, 'button-neutral': 360,
     'icon-button': 180, 'icon-button-destructive': 180, 'icon-button-neutral': 180,
     link: 192,
     'flush-icon-button': 30, 'flush-icon-button-destructive': 30, 'flush-icon-button-neutral': 30,
+    title: 21,
   };
-  // THE DEFS WITH A BACKDROP: the ten above, the only ones whose rows split by `surface`. Focus ring has `surface`
+  // THE DEFS WITH A BACKDROP: the ones above, the only ones whose rows split by `surface`. Focus ring has `surface`
   // too, but as its grid axis (two columns), so it gets two column labels and no backdrop (held for the owner, #2502).
   const BACKDROP = new Set(Object.keys(MOVES_BY_DEF));
   for (const id of withSet) {

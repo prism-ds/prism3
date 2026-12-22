@@ -4,6 +4,8 @@
 
 The engine is dependency-free TypeScript in `packages/engine/`, run with `npx tsx` and no build. The Figma plugin does every write to a Figma file; an agent sends it commands and reads the results. Every path below is relative to this file, or a link into the public repository.
 
+This file is served at the site's root and at `/docs/llms.txt`. To read every guide in one request, fetch [llms-full.txt](https://prism3-ds.vercel.app/llms-full.txt).
+
 ## Use the MCP server
 
 The server runs from a clone of the repository, with Node 20 or later and no install step: `npx --yes tsx@4 packages/engine/mcp.ts`, run from the clone's root. It speaks MCP over stdio. A client registers the same command with an absolute path, for example `{ "mcpServers": { "prism3": { "command": "npx", "args": ["--yes", "tsx@4", "/path/to/prism3/packages/engine/mcp.ts"] } } }`. [Connect an agent](https://github.com/prism-ds/prism3/blob/main/packages/engine/README.md#connect-an-agent-mcp) covers Claude Code, the protocol versions and where `export_theme` writes.
@@ -63,6 +65,8 @@ Task guides for designers, in task order. Every write to a Figma file goes throu
 - [Brand input schema](https://github.com/prism-ds/prism3/blob/main/packages/engine/schema/theme-schema.json): the BrandInput shape every theming tool and command accepts.
 
 ## Skills
+
+Install them into a project with `npx skills@1.12.1 add https://prism3-ds.vercel.app`, or one with `--skill <name>`. When an agent runs it, it asks nothing and installs every skill unless `--skill` names one. Running it again replaces the installed skill files, so edits and added files there are lost. To read one without installing it, fetch [the index](https://prism3-ds.vercel.app/.well-known/skills/index.json), which lists each skill's files; each file is at `/.well-known/skills/<name>/<file>`.
 
 - [prism3-theme](https://github.com/prism-ds/prism3/tree/main/skills/prism3-theme): author a brand.
 - [prism3-build-ui](https://github.com/prism-ds/prism3/tree/main/skills/prism3-build-ui): build UI from generated tokens. Formerly `prism3-consume`.
