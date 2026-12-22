@@ -64,7 +64,7 @@ Task guides for designers, in task order. Every write to a Figma file goes throu
 
 ## Skills
 
-Install them into a project with `npx skills add https://prism3-ds.vercel.app`, or one with `--skill <name>`. To read one without installing it, fetch [the index](https://prism3-ds.vercel.app/.well-known/skills/index.json), which lists each skill's files; each file is at `/.well-known/skills/<name>/<file>`.
+Install them into a project with `npx skills@1.12.1 add https://prism3-ds.vercel.app`, or one with `--skill <name>`. When an agent runs it, it asks nothing and installs every skill unless `--skill` names one. Running it again replaces the installed skill files, so edits and added files there are lost. To read one without installing it, fetch [the index](https://prism3-ds.vercel.app/.well-known/skills/index.json), which lists each skill's files; each file is at `/.well-known/skills/<name>/<file>`.
 
 - [prism3-theme](https://github.com/prism-ds/prism3/tree/main/skills/prism3-theme): author a brand.
 - [prism3-build-ui](https://github.com/prism-ds/prism3/tree/main/skills/prism3-build-ui): build UI from generated tokens. Formerly `prism3-consume`.

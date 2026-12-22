@@ -200,8 +200,11 @@ The build copies `skills/` to `/.well-known/skills/` unchanged and writes `/.wel
 command installs the skills into any project:
 
 ```bash
-npx skills add https://prism3-ds.vercel.app
+npx skills@1.12.1 add https://prism3-ds.vercel.app
 ```
+
+Running it again replaces the installed skill files, so edits and added files there are lost. The version is pinned to the one
+tested, 1.12.1; `test-skills-served.ts` holds the same command.
 
 The index is v0.1.0 of [Agent Skills Discovery](https://github.com/cloudflare/agent-skills-discovery-rfc), the version that uses this
 address: each skill's name, description and file list. `skills-hosted.mjs` writes it, and `test-skills-served.ts` checks the

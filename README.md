@@ -31,12 +31,17 @@ re-resolve.
 <!-- DRAFT (#5168): wording for the owner. -->
 
 The site serves every skill in [`skills/`](skills/). Install them into a project with the open `skills`
-installer, which asks which skills to install and which agent to install them for:
+installer. Run in a terminal, it asks which skills to install and which agent to install them for. When an
+agent runs it, it asks nothing and installs every skill, unless `--skill` names one:
 
 ```bash
-npx skills add https://prism3-ds.vercel.app
-npx skills add https://prism3-ds.vercel.app --skill prism3-build-ui   # one skill
+npx skills@1.12.1 add https://prism3-ds.vercel.app
+npx skills@1.12.1 add https://prism3-ds.vercel.app --skill prism3-build-ui   # one skill
 ```
+
+**Running it again replaces the installed skill files.** Each skill it installs has its folder removed and
+written again, so edits and added files there are lost. An agent isn't asked first. The version is pinned to
+1.12.1, the one tested with this site.
 
 Without the installer, copy a skill's whole folder from [`skills/`](skills/) into your agent's skills
 folder (`.claude/skills/` for Claude Code). A Claude Code session opened in a clone of this repo already

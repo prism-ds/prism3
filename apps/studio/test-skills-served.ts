@@ -81,7 +81,7 @@ for (const skill of skills) {
 }
 
 // THE DOCUMENTED INSTALL PATH, where a person and an agent each look for it.
-const COMMAND = 'npx skills add https://prism3-ds.vercel.app';
+const COMMAND = 'npx skills@1.12.1 add https://prism3-ds.vercel.app';
 for (const doc of ['README.md', 'docs/public/llms.txt', 'apps/studio/README.md']) {
   ok(new RegExp(`${COMMAND.replace(/[.]/g, '\\.')}(?![\\w./-])`).test(readFileSync(join(REPO, doc), 'utf8')), `#5168: ${doc} gives the install command, ${COMMAND}`);
 }
