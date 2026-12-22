@@ -29399,6 +29399,8 @@ arm: {
             for (const n of (set.findAll as () => Record<string, unknown>[])()) {
               const refs = n.componentPropertyReferences as Record<string, string> | null;
               if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) refs[f] = renamed;
+              // #5789 — and a slot's LAYER takes its property's new name, as measured live (`slotNamed` in `component-shim.ts`).
+              if (n.type === 'SLOT' && refs?.slotContentId === renamed) n.name = edit.name;
             }
             return renamed;
           };

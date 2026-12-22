@@ -14,6 +14,11 @@ arrow dropped. The executor, the read-back, the dry run, the verify, the drawn c
 the hashes keep the layer's own name, so no such file reads as edited by hand. A slot's property is now renamed before the ledger's layer
 renames, because the layer follows it.
 
+**What comes due.** Banner, alone (`EXECUTOR_REVISION` 94). It isn't drawn differently: comparing the two executors' fresh builds, only the
+record's slot path and the 10 false notes differ. On an update the old one also replaced the slot, so the reach gate names the set.
+
+**The paste script** wires after the rename, so there the link was never written, not just misread. `wireRefsFor` fixes it.
+
 **From #5789.** A frame the update adds goes into the member before kept layers move in, so a slot never leaves its component, where it
 would lose its `visible` link. It isn't what kept or lost the slot's id; `#5047 slot link/stopped run` is the arm that holds it.
 
