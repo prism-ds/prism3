@@ -155,7 +155,7 @@ export const radioControl: ComponentDef = {
   axisKinds: { size: 'authoring', selection: 'runtime', status: 'runtime' },
 
   // Axis-led, most specific first — checkbox's grammar, which radio and switch inherit. `selection`
-  // leads; the bare `{slot}` answers the bindings outside the grammar (`focus-ring`, `disabled.*`,
+  // leads; the bare `{slot}` answers the bindings outside the grammar (`disabled.*`,
   // geometry). `lint-paint.ts` arm 1 exempts `selection` in `NON_FAMILY_AXES`.
   // The STATUS template leads (owner Q354, #2751), four segments for `checkbox-control`'s reason: the danger
   // ring wins over the selection's ring at every non-disabled state, and `default` falls through.
@@ -214,7 +214,6 @@ export const radioControl: ComponentDef = {
     // authored: the ring is a separate def reached through the `focusRing` part's `nests`. F2 (#1388)
     // makes it CONCENTRIC, and a full-round host (this disc, `radius.round`) yields a CIRCULAR ring by
     // construction — see the header (#1348 point 3, verified not re-derived).
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 

@@ -31,7 +31,7 @@ Shown on the default member: appearance `filled`, size `medium`, width `auto`, s
 | --- | --- | --- | --- |
 | `appearance` | `filled`, `outline`, `text` | at runtime | Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = interactive fill + on-fill ink; outline = border + text ink; text = ink only. |
 | `size` | `medium`, `small`, `large` | once, when authored | Control size — drives height, padding, and label type. |
-| `width` | `auto`, `full` | once, when authored | — |
+| `width` | `auto`, `full` | once, when authored | Set by `fullWidth`. Stretch to container. Aliases: block / isFullWidth. |
 | `surface` | `default`, `inverse` | once, when authored | The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
 | `inset` | `default`, `flush` | once, when authored | Text appearance only. flush removes the inline padding on both sides, so the label lines up with the content edge above and below it, whether the button starts, ends or centers a row. A flush button hovers by color only, and its hit target keeps its height. |
 
@@ -107,7 +107,7 @@ Write to the length given; past it, the last column says what the component does
 
 - **Built from:** `focus-ring`, `spinner`
 - **Instead, consider:** `icon-button-destructive`, `switch-row`
-- **Often used with:** `icon`, `button-group`, `popover`, `menu`, `tooltip`
+- **Often used with:** `icon`, `button-group`, `popover`, `menu`, `tooltip`, `password-field`, `toast`, `banner`
 - **Replaces:**
   - input[type=button\|submit]
   - `div[role=button]`

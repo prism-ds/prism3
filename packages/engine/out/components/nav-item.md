@@ -37,8 +37,8 @@ Shown on the default member: orientation `horizontal`, selection `unselected`, e
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `orientation` | `horizontal`, `vertical` | once, when authored | Horizontal for a header or a page navigation, vertical for a side navigation or a drawer. Set by the navigation that holds the item. |
-| `selection` | `unselected`, `selected` | at runtime | — |
-| `expansion` | `none`, `collapsed`, `expanded` | at runtime | — |
+| `selection` | `unselected`, `selected` | at runtime | Set by `current`. Marks the page the user is on: the bar, the bold label and aria-current="page". Also set it on a horizontal item whose menu holds the current page, open or closed: the item then carries aria-current="true". Usually set from the route by the navigation that holds the item. |
+| `expansion` | `none`, `collapsed`, `expanded` | at runtime | Set by `expanded` and `defaultExpanded`. |
 
 ### States
 

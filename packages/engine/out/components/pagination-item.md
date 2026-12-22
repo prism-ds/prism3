@@ -40,7 +40,7 @@ Shown on the default member: type `page`, selection `unselected`, style `border`
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `type` | `page`, `ellipsis`, `previous`, `next` | once, when authored | page: a page number the user can open. ellipsis: the three-dot icon that stands for two or more pages not shown. previous and next: the cell with a left or right chevron that opens the page before or after the current one. |
-| `selection` | `unselected`, `selected` | at runtime | — |
+| `selection` | `unselected`, `selected` | at runtime | Set by `current`. Whether this is the current page: the mark and aria-current="page". Set by Pagination; do not set it on a cell inside a pagination row. |
 | `style` | `border`, `underline` | once, when authored | How the current page is marked: a border around the cell, or a 2px line under the number. Passed down by Pagination. |
 | `labeled` | `false`, `true` | once, when authored | On previous and next only: true shows the word beside the chevron, as Pagination's simple type does. Passed down by Pagination. |
 | `size` | `medium`, `small`, `large` | once, when authored | The cell height and label type, matching the icon buttons beside it. Passed down by Pagination. |

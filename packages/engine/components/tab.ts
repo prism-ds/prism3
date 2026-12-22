@@ -75,7 +75,6 @@ export const tab: ComponentDef = {
     'indicator-height': 'border-width.thick',
     // The bar's other three sides (#5564): the line is its bottom stroke only, at `indicator-height`.
     'indicator-none': 'border-width.none',
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 

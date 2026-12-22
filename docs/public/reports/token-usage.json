@@ -1513,30 +1513,6 @@
     "color.border.focus": {
       "type": "color",
       "components": {
-        "_slider-thumb": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
-        },
-        "button": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
-        },
-        "button-destructive": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
-        },
-        "button-neutral": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
-        },
         "card-number-field": {
           "keys": [
             "border.focus-visible",
@@ -1556,12 +1532,6 @@
               }
             }
           }
-        },
-        "checkbox-control": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
         },
         "code-input-cell": {
           "keys": [
@@ -1616,30 +1586,6 @@
             }
           }
         },
-        "icon-button": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
-        },
-        "icon-button-destructive": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
-        },
-        "icon-button-neutral": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
-        },
-        "pagination-item": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
-        },
         "password-field": {
           "keys": [
             "border.focus-visible",
@@ -1659,12 +1605,6 @@
               }
             }
           }
-        },
-        "radio-control": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
         },
         "search-field": {
           "keys": [
@@ -1686,12 +1626,6 @@
             }
           }
         },
-        "segmented-control-segment": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
-        },
         "select": {
           "keys": [
             "border.focus-visible",
@@ -1711,24 +1645,6 @@
               }
             }
           }
-        },
-        "switch-control": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
-        },
-        "tab-item": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
-        },
-        "tag": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
         },
         "text-field": {
           "keys": [
@@ -1769,18 +1685,6 @@
               }
             }
           }
-        },
-        "toggle-button": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
-        },
-        "toggle-icon-button": {
-          "keys": [
-            "focus-ring"
-          ],
-          "parts": {}
         }
       }
     },
@@ -34611,7 +34515,6 @@
       },
       "tokens": [
         "border-width.heavy",
-        "color.border.focus",
         "color.disabled.on-fill",
         "color.interactive.neutral.indicator.halo.hover",
         "color.interactive.neutral.indicator.halo.pressed",
@@ -34626,9 +34529,7 @@
         "radius.round",
         "space.050"
       ],
-      "declaredNotDrawn": [
-        "color.border.focus"
-      ],
+      "declaredNotDrawn": [],
       "drawnNotDeclared": []
     },
     "accordion": {
@@ -34938,7 +34839,6 @@
       },
       "tokens": [
         "border-width.hairline",
-        "color.border.focus",
         "color.disabled.border",
         "color.disabled.fill",
         "color.disabled.icon",
@@ -35009,7 +34909,6 @@
         "type.label.sm.emphasis-link"
       ],
       "declaredNotDrawn": [
-        "color.border.focus",
         "motion.preset.press.duration",
         "motion.preset.press.duration-reduced",
         "motion.preset.press.easing",
@@ -35081,7 +34980,6 @@
       },
       "tokens": [
         "border-width.hairline",
-        "color.border.focus",
         "color.disabled.border",
         "color.disabled.fill",
         "color.disabled.icon",
@@ -35152,7 +35050,6 @@
         "type.label.sm.emphasis-link"
       ],
       "declaredNotDrawn": [
-        "color.border.focus",
         "motion.preset.press.duration",
         "motion.preset.press.duration-reduced",
         "motion.preset.press.easing",
@@ -35240,7 +35137,6 @@
       },
       "tokens": [
         "border-width.hairline",
-        "color.border.focus",
         "color.disabled.border",
         "color.disabled.fill",
         "color.disabled.icon",
@@ -35311,7 +35207,6 @@
         "type.label.sm.emphasis-link"
       ],
       "declaredNotDrawn": [
-        "color.border.focus",
         "motion.preset.press.duration",
         "motion.preset.press.duration-reduced",
         "motion.preset.press.easing",
@@ -35430,7 +35325,6 @@
       "tokens": [
         "border-width.thick",
         "color.border.danger",
-        "color.border.focus",
         "color.disabled.border",
         "color.disabled.fill",
         "color.disabled.on-fill",
@@ -35449,9 +35343,7 @@
         "focus.ring.offset",
         "focus.ring.width"
       ],
-      "declaredNotDrawn": [
-        "color.border.focus"
-      ],
+      "declaredNotDrawn": [],
       "drawnNotDeclared": []
     },
     "checkbox-group": {
@@ -36134,7 +36026,6 @@
       },
       "tokens": [
         "border-width.hairline",
-        "color.border.focus",
         "color.disabled.border",
         "color.disabled.fill",
         "color.disabled.icon",
@@ -36178,9 +36069,7 @@
         "size.md.height",
         "size.sm.height"
       ],
-      "declaredNotDrawn": [
-        "color.border.focus"
-      ],
+      "declaredNotDrawn": [],
       "drawnNotDeclared": [
         "color.inverse.disabled.border",
         "color.inverse.disabled.fill",
@@ -36232,7 +36121,6 @@
       },
       "tokens": [
         "border-width.hairline",
-        "color.border.focus",
         "color.disabled.border",
         "color.disabled.fill",
         "color.disabled.icon",
@@ -36276,9 +36164,7 @@
         "size.md.height",
         "size.sm.height"
       ],
-      "declaredNotDrawn": [
-        "color.border.focus"
-      ],
+      "declaredNotDrawn": [],
       "drawnNotDeclared": [
         "color.inverse.disabled.border",
         "color.inverse.disabled.fill",
@@ -36330,7 +36216,6 @@
       },
       "tokens": [
         "border-width.hairline",
-        "color.border.focus",
         "color.disabled.border",
         "color.disabled.fill",
         "color.disabled.icon",
@@ -36374,9 +36259,7 @@
         "size.md.height",
         "size.sm.height"
       ],
-      "declaredNotDrawn": [
-        "color.border.focus"
-      ],
+      "declaredNotDrawn": [],
       "drawnNotDeclared": [
         "color.inverse.disabled.border",
         "color.inverse.disabled.fill",
@@ -36820,7 +36703,6 @@
       "tokens": [
         "border-width.hairline",
         "border-width.thick",
-        "color.border.focus",
         "color.border.secondary",
         "color.disabled.icon",
         "color.disabled.text",
@@ -36853,9 +36735,7 @@
         "type.label.sm.default",
         "type.label.sm.emphasis"
       ],
-      "declaredNotDrawn": [
-        "color.border.focus"
-      ],
+      "declaredNotDrawn": [],
       "drawnNotDeclared": []
     },
     "password-field": {
@@ -37113,7 +36993,6 @@
       "tokens": [
         "border-width.thick",
         "color.border.danger",
-        "color.border.focus",
         "color.disabled.border",
         "color.disabled.fill",
         "color.field.border.hover",
@@ -37132,9 +37011,7 @@
         "focus.ring.width",
         "radius.round"
       ],
-      "declaredNotDrawn": [
-        "color.border.focus"
-      ],
+      "declaredNotDrawn": [],
       "drawnNotDeclared": []
     },
     "radio-group": {
@@ -37307,7 +37184,6 @@
         ]
       },
       "tokens": [
-        "color.border.focus",
         "color.disabled.icon",
         "color.disabled.text",
         "color.foreground.primary",
@@ -37342,9 +37218,7 @@
         "type.label.sm.default",
         "type.label.sm.emphasis"
       ],
-      "declaredNotDrawn": [
-        "color.border.focus"
-      ],
+      "declaredNotDrawn": [],
       "drawnNotDeclared": []
     },
     "select": {
@@ -37660,7 +37534,6 @@
       "tokens": [
         "border-width.hairline",
         "color.border.danger",
-        "color.border.focus",
         "color.disabled.border",
         "color.disabled.fill",
         "color.disabled.on-fill",
@@ -37686,9 +37559,7 @@
         "focus.ring.width",
         "radius.round"
       ],
-      "declaredNotDrawn": [
-        "color.border.focus"
-      ],
+      "declaredNotDrawn": [],
       "drawnNotDeclared": []
     },
     "switch-row": {
@@ -37749,7 +37620,6 @@
       "tokens": [
         "border-width.none",
         "border-width.thick",
-        "color.border.focus",
         "color.border.secondary",
         "color.disabled.border",
         "color.disabled.icon",
@@ -37790,9 +37660,7 @@
         "type.label.sm.default",
         "type.label.sm.emphasis"
       ],
-      "declaredNotDrawn": [
-        "color.border.focus"
-      ],
+      "declaredNotDrawn": [],
       "drawnNotDeclared": []
     },
     "tabs": {
@@ -37844,7 +37712,6 @@
       "tokens": [
         "border-width.hairline",
         "border-width.thick",
-        "color.border.focus",
         "color.disabled.border",
         "color.disabled.icon",
         "color.disabled.text",
@@ -37883,9 +37750,7 @@
         "type.label.md.emphasis",
         "type.label.sm.emphasis"
       ],
-      "declaredNotDrawn": [
-        "color.border.focus"
-      ],
+      "declaredNotDrawn": [],
       "drawnNotDeclared": []
     },
     "tag-group": {
@@ -38086,7 +37951,6 @@
       "tokens": [
         "border-width.hairline",
         "border-width.thick",
-        "color.border.focus",
         "color.disabled.border",
         "color.disabled.icon",
         "color.disabled.text",
@@ -38131,7 +37995,6 @@
         "type.label.sm.emphasis"
       ],
       "declaredNotDrawn": [
-        "color.border.focus",
         "motion.preset.press.duration",
         "motion.preset.press.duration-reduced",
         "motion.preset.press.easing",
@@ -38169,7 +38032,6 @@
       "tokens": [
         "border-width.hairline",
         "border-width.thick",
-        "color.border.focus",
         "color.disabled.border",
         "color.disabled.icon",
         "color.interactive.neutral.border.hover",
@@ -38201,7 +38063,6 @@
         "size.sm.height"
       ],
       "declaredNotDrawn": [
-        "color.border.focus",
         "motion.preset.press.duration",
         "motion.preset.press.duration-reduced",
         "motion.preset.press.easing",

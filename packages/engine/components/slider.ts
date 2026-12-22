@@ -127,7 +127,6 @@ export const sliderThumb: ComponentDef = {
     // Disabled (contrast-exempt): the disc dims with the Slider's selected bar, in the ink for a mark on the disabled
     // track, as the Switch's disabled thumb does (owner, #5564 D4); no halo.
     'disabled.indicator': 'color.disabled.on-fill',
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
   },

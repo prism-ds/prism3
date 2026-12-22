@@ -9301,15 +9301,15 @@ arm: {
 // is a `close` glyph in a square slot the tag's height), a trailing and switchable check mark on a selected
 // select tag, a minimum width equal to the height, a selected tint + 2px primary outline at a constant label
 // weight, the group spacing bound to `space.100` and measured at >= 8px, and every color ref in the interactive
-// family (plus disabled and the focus ring).
+// family (plus disabled).
 {
   const tagDef = componentDefs.find((d) => d.id === 'tag')!;
   ok(!!tagDef, 'tag: the def is registered');
   const colorRefs = Object.entries(tagDef.tokens).filter(([, r]) => r.startsWith('color.'));
   const TAG_COLOR_FAMILIES = ['interactive', 'disabled'];
-  const offFamily = colorRefs.filter(([k, r]) => !TAG_COLOR_FAMILIES.includes(r.split('.')[1]) && !(k === 'focus-ring' && r === 'color.border.focus'));
+  const offFamily = colorRefs.filter(([, r]) => !TAG_COLOR_FAMILIES.includes(r.split('.')[1]));
   ok(offFamily.length === 0 && colorRefs.filter(([, r]) => r.startsWith('color.interactive.')).length >= 5,
-    `tag binds the interactive family: every color ref is interactive.* or disabled.* (plus the focus ring)${offFamily.length ? ` — ${offFamily.map(([k, r]) => `${k} → ${r}`).join('; ')}` : ''}`);
+    `tag binds the interactive family: every color ref is interactive.* or disabled.*${offFamily.length ? ` — ${offFamily.map(([k, r]) => `${k} → ${r}`).join('; ')}` : ''}`);
   const projected = tagDef.figmaProperties?.stateAxis?.values ?? [];
   ok(['rest', 'hover', 'pressed', 'focus-visible', 'disabled'].every((st) => projected.includes(st)),
     `tag is interactive: the projected state axis carries rest, hover, pressed, focus-visible and disabled (${JSON.stringify(projected)})`);
@@ -20021,6 +20021,9 @@ arm: {
       for (const n of nested) {
         nestsRead++;
         ok(cw.has(n), `component-refs: ${def.id} nests '${n}' in its anatomy but its composition.composesWith leaves it out — a nested component is one it composes with (#1238)`);
+        // #4526, THE REVERSE: the nested component names this host as a partner, so a reader of either page finds the
+        // other. BY-NAME MUTATION: drop 'tag' from focus-ring's `commonPartners` → fails here, naming both.
+        ok(!!componentDefs.find((d) => d.id === n)?.ai.commonPartners?.includes(def.id), `#4526 component-refs: ${def.id} nests '${n}', and ${n}'s ai.commonPartners leaves ${def.id} out — every host is a partner`);
       }
       for (const c of cw) {
         listedRead++;

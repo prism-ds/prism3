@@ -1993,6 +1993,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.dialogPattern",
           "reason": "empty"
@@ -2107,6 +2112,11 @@
         ]
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
         {
           "section": "content",
           "field": "content.dialogPattern",
@@ -2917,6 +2927,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.emptyPattern",
           "reason": "empty"
@@ -3225,6 +3240,11 @@
         ]
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.status",
+          "reason": "empty"
+        },
         {
           "section": "styles",
           "field": "states",
@@ -5373,6 +5393,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.dialogPattern",
           "reason": "empty"
@@ -6471,6 +6496,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.dialogPattern",
           "reason": "empty"
@@ -6591,6 +6621,11 @@
         ]
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
         {
           "section": "content",
           "field": "content.dialogPattern",
@@ -7072,6 +7107,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.labelPattern",
           "reason": "empty"
@@ -7418,6 +7458,11 @@
         "projection": []
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.orientation",
+          "reason": "empty"
+        },
         {
           "section": "styles",
           "field": "states",
@@ -8086,6 +8131,11 @@
         "projection": []
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.type",
+          "reason": "empty"
+        },
         {
           "section": "styles",
           "field": "states",
