@@ -49,7 +49,7 @@ neutralEmphasis: strong
 # (Hue matches, so no mismatch flag; the engine still re-derives + re-gates danger on the ramp.)
 roleColors: { danger: primary }
 
-# Dialogs sit on WHITE, not on the card surface (#3049, owner Q3049.4): the brand's own designs draw the end drawer
+# Dialogs sit on WHITE, not on the card surface (#3049, owner Q3049.4; the default since #3103, kept as a stated choice): the brand's own designs draw the end drawer
 # and the full-screen panel as #FFFFFF over the scrim. Light only, as this seed is; a dark mode would keep the card.
 raisedSurface: white
 
