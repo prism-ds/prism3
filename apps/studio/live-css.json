@@ -2,10 +2,10 @@
  "file": "apps/studio/src/styles.css",
  "note": "Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.",
  "coverage": {
-  "web|light": 464,
-  "web|dark": 156,
-  "figma|light": 417,
-  "figma|dark": 180
+  "web|light": 470,
+  "web|dark": 149,
+  "figma|light": 401,
+  "figma|dark": 172
  },
  "live": {
   ":root #1": {
@@ -7688,6 +7688,20 @@
     "url": "/index.html"
    }
   },
+  ".sg-ratio-sm #1": {
+   "sel": ".sg-ratio-sm",
+   "conds": [],
+   "props": [
+    "color",
+    "font-size"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
   ".sg-ratio-no #1": {
    "sel": ".sg-ratio-no",
    "conds": [],
@@ -7717,11 +7731,481 @@
     "url": "/index.html"
    }
   },
-  ".sg-tc .sg-ratio #1": {
-   "sel": ".sg-tc .sg-ratio",
+  ".sg-tc .sg-ident #1": {
+   "sel": ".sg-tc .sg-ident",
    "conds": [],
    "props": [
-    "margin-left"
+    "margin-left",
+    "min-width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-tc:has(.sg-ident) #1": {
+   "sel": ".sg-tc:has(.sg-ident)",
+   "conds": [],
+   "props": [
+    "column-gap",
+    "flex-wrap",
+    "row-gap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-ident #1": {
+   "sel": ".sg-ident",
+   "conds": [],
+   "props": [
+    "align-items",
+    "color",
+    "column-gap",
+    "display",
+    "flex-wrap",
+    "font-size",
+    "line-height",
+    "max-width",
+    "row-gap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-pills .sg-ident #1": {
+   "sel": ".sg-pills .sg-ident",
+   "conds": [],
+   "props": [
+    "flex-basis"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-idv #1": {
+   "sel": ".sg-idv",
+   "conds": [],
+   "props": [
+    "min-width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-hex #1": {
+   "sel": ".sg-hex",
+   "conds": [],
+   "props": [
+    "text-wrap-mode",
+    "white-space-collapse"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-op #1": {
+   "sel": ".sg-op",
+   "conds": [],
+   "props": [
+    "text-wrap-mode",
+    "white-space-collapse"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-prim #1": {
+   "sel": ".sg-prim",
+   "conds": [],
+   "props": [
+    "overflow-wrap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-prim #2": {
+   "sel": ".sg-prim",
+   "conds": [],
+   "props": [
+    "color",
+    "font-size"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-op #2": {
+   "sel": ".sg-op",
+   "conds": [],
+   "props": [
+    "color",
+    "font-size"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-hex #2": {
+   "sel": ".sg-hex",
+   "conds": [],
+   "props": [
+    "appearance",
+    "background-attachment",
+    "background-clip",
+    "background-color",
+    "background-image",
+    "background-origin",
+    "background-position-x",
+    "background-position-y",
+    "background-repeat",
+    "background-size",
+    "border-bottom-color",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-image-outset",
+    "border-image-repeat",
+    "border-image-slice",
+    "border-image-source",
+    "border-image-width",
+    "border-left-color",
+    "border-left-style",
+    "border-left-width",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "border-top-color",
+    "border-top-style",
+    "border-top-width",
+    "color",
+    "cursor",
+    "font-size",
+    "font-weight",
+    "line-height",
+    "margin-bottom",
+    "margin-left",
+    "margin-right",
+    "margin-top",
+    "padding-bottom",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "user-select"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@media (min-width: 761px) » @container sg-ground (min-width: 486px) and (max-width: 567px) » .sg-g3 .sg-ident #1": {
+   "sel": ".sg-g3 .sg-ident",
+   "conds": [
+    [
+     "media",
+     "(min-width: 761px)"
+    ],
+    [
+     "container",
+     "sg-ground (min-width: 486px) and (max-width: 567px)"
+    ]
+   ],
+   "props": [
+    "column-gap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@media (min-width: 761px) » @container sg-ground (min-width: 486px) and (max-width: 567px) » .sg-g3 .sg-ident :is(.sg-prim, .sg-op, .sg-ratio) #1": {
+   "sel": ".sg-g3 .sg-ident :is(.sg-prim, .sg-op, .sg-ratio)",
+   "conds": [
+    [
+     "media",
+     "(min-width: 761px)"
+    ],
+    [
+     "container",
+     "sg-ground (min-width: 486px) and (max-width: 567px)"
+    ]
+   ],
+   "props": [
+    "font-size"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@media (min-width: 761px) » @container sg-ground (min-width: 486px) and (max-width: 567px) » .sg-g3 .sg-ident .sg-ratio #1": {
+   "sel": ".sg-g3 .sg-ident .sg-ratio",
+   "conds": [
+    [
+     "media",
+     "(min-width: 761px)"
+    ],
+    [
+     "container",
+     "sg-ground (min-width: 486px) and (max-width: 567px)"
+    ]
+   ],
+   "props": [
+    "column-gap",
+    "padding-inline-end",
+    "padding-inline-start",
+    "row-gap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-hex:hover #1": {
+   "sel": ".sg-hex:hover",
+   "conds": [],
+   "props": [
+    "text-decoration-color",
+    "text-decoration-line",
+    "text-decoration-style",
+    "text-decoration-thickness",
+    "text-underline-offset"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-tp #1": {
+   "sel": ".sg-tp",
+   "conds": [],
+   "props": [
+    "cursor",
+    "font-size",
+    "line-height",
+    "margin-bottom",
+    "margin-left",
+    "margin-right",
+    "margin-top",
+    "text-align"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-hex[data-copied] #1": {
+   "sel": ".sg-hex[data-copied]",
+   "conds": [],
+   "props": [
+    "color",
+    "position"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-tp[data-copied] #1": {
+   "sel": ".sg-tp[data-copied]",
+   "conds": [],
+   "props": [
+    "color",
+    "position"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-failpill[data-copied] #1": {
+   "sel": ".sg-failpill[data-copied]",
+   "conds": [],
+   "props": [
+    "color"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-hex[data-copied]::after #1": {
+   "sel": ".sg-hex[data-copied]::after",
+   "conds": [],
+   "props": [
+    "align-items",
+    "bottom",
+    "color",
+    "content",
+    "direction",
+    "display",
+    "justify-content",
+    "left",
+    "position",
+    "right",
+    "text-decoration-color",
+    "text-decoration-line",
+    "text-decoration-style",
+    "text-decoration-thickness",
+    "top"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-tp[data-copied]::after #1": {
+   "sel": ".sg-tp[data-copied]::after",
+   "conds": [],
+   "props": [
+    "align-items",
+    "bottom",
+    "color",
+    "content",
+    "direction",
+    "display",
+    "justify-content",
+    "left",
+    "position",
+    "right",
+    "text-decoration-color",
+    "text-decoration-line",
+    "text-decoration-style",
+    "text-decoration-thickness",
+    "top"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-btns.sg-inv .sg-ident #1": {
+   "sel": ".sg-btns.sg-inv .sg-ident",
+   "conds": [],
+   "props": [
+    "color"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-btns.sg-inv .sg-prim #1": {
+   "sel": ".sg-btns.sg-inv .sg-prim",
+   "conds": [],
+   "props": [
+    "color"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-btns.sg-inv .sg-hex #1": {
+   "sel": ".sg-btns.sg-inv .sg-hex",
+   "conds": [],
+   "props": [
+    "color"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-sr #1": {
+   "sel": ".sg-sr",
+   "conds": [],
+   "props": [
+    "border-bottom-color",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-image-outset",
+    "border-image-repeat",
+    "border-image-slice",
+    "border-image-source",
+    "border-image-width",
+    "border-left-color",
+    "border-left-style",
+    "border-left-width",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "border-top-color",
+    "border-top-style",
+    "border-top-width",
+    "clip",
+    "height",
+    "margin-bottom",
+    "margin-left",
+    "margin-right",
+    "margin-top",
+    "overflow-x",
+    "overflow-y",
+    "padding-bottom",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "position",
+    "text-wrap-mode",
+    "white-space-collapse",
+    "width"
    ],
    "seen": {
     "suite": "test:chrome",
@@ -9300,6 +9784,11 @@
   ".mtbl-mode .tpill #1",
   ".tpw-mark.unknown #1",
   "@media (max-width: 900px) » .pfield.r #1",
-  "@media (max-width: 640px) » .lab #1"
+  "@media (max-width: 640px) » .lab #1",
+  ".sg-hex[data-copied] > * #1",
+  ".sg-tp[data-copied] > * #1",
+  ".sg-btns.sg-inv .sg-op #1",
+  ".sg-btns.sg-inv .sg-hex[data-copied]::after #1",
+  ".sg-btns.sg-inv .sg-tp[data-copied]::after #1"
  ]
 }

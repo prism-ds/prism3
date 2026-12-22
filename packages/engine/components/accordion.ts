@@ -60,7 +60,7 @@ export const accordion: ComponentDef = {
   tileGlyph: TILE_GLYPHS['accordion'],
   summary: 'One section that opens and closes in place under its header. The whole header row is the button.',
   description:
-    'One expand and collapse section: a header that names the content, and a panel that opens below it. The whole header row is the button, and an indicator beside the title shows whether the section is open. Stack several for a set of sections a user scans and opens on demand, such as FAQs, settings groups or product details, or use one on its own for an optional block of detail. Not one-at-a-time peer panels (tabs), not a multi-level hierarchy (a tree), and not navigation.',
+    'One expand and collapse section: a header that names the content, and a panel that opens below it. The whole header row is the button, and an indicator beside the title shows whether the section is open. Stack several for a set of sections a user scans and opens on demand, such as FAQs, settings groups or product details, or use one on its own for an optional block of detail. Not one-at-a-time peer panels (tabs), not a multi-level hierarchy (a tree, not built yet), and not navigation.',
 
   props: [
     { name: 'title', type: 'node', required: true, description: 'The header text: a short noun phrase, or a question in an FAQ, that tells the user what the panel holds. It wraps rather than truncating.' },
@@ -363,6 +363,13 @@ export const accordion: ComponentDef = {
     labelPattern: 'Concise, parallel noun phrases, or questions in an FAQ. The title says what the panel holds. Sentence case, no trailing colon.',
   },
 
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). The title wraps. The panel hugs its content and nothing scrolls inside
+  // it, so it grows. "A short noun phrase" states no number, so no budget.
+  contentModel: {
+    title: { kind: 'text', overflow: 'wrap' },
+    children: { kind: 'region', part: 'content', overflow: 'grow' },
+  },
+
   docs: {
     usage: 'Use an Accordion to compress a set of independent sections into scannable headers, such as FAQs, settings groups, filter panels or product details, or on its own for one optional block of detail, such as a promo code field. Let several be open at once unless space is very tight.',
     do: [
@@ -375,7 +382,7 @@ export const accordion: ComponentDef = {
     dont: [
       'Hide content most users need. Show it instead.',
       'Force one section to stay open. If one view must always show, use Tabs.',
-      'Put an accordion inside an accordion. For more than one level, use a tree.',
+      'Put an accordion inside an accordion. For more than one level, use a tree, not built yet.',
       'Truncate a title with an ellipsis',
     ],
     contentGuidelines: 'Titles are short, parallel noun phrases or questions, in sentence case, with no trailing colon.',

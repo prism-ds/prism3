@@ -425,6 +425,8 @@ export interface StyleGuideCatalog {
   tables: StyleGuideCatalogTable[];
   /** The planner's notes for an unfiltered run, the later-phase count among them. */
   notes: string[];
+  /** #5411: with Docs' style guides on None, the drawn tables nobody has changed, by node id: Clean up offers them. */
+  removable?: { id: string; name: string }[];
 }
 /** Where one table of a run stands (owner decision P1, variant 1). `failed` carries its reason: the run goes on past
  *  it (P6). */

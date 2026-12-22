@@ -26,7 +26,7 @@ import { isIssueUrl } from '../../studio/src/state/report';
 // #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
 import { blockedDueOf, checkScopeOf, defaultTicks, dueSetsOf, keptSetsOf, offSetsOf, panelSetsOf, panelsWaitOf, recheckFirst, unrecordedOf, updateDefsOf } from '../../studio/src/state/update-scope';
 // #4994 PR B: Docs › Style guides' own record rules, for the agent's `style-guide-select`.
-import { addedWith, readSaved, savedOf, selectionOf } from '../../studio/src/state/style-guides';
+import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter, savedOf, selectionOf, addKindOf, withAdded, withChoice, type GuidesChoice, type SavedStyleGuide } from '../../studio/src/state/style-guides';
 import { onUiMessage, postToUi } from './bridge-main';
 import { assertNever } from './messages';
 import { restorePlacement, stripPlacement } from './window-place';
@@ -61,7 +61,7 @@ import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText
 import { ensureFileComponents } from './file-components';
 import { ensureStyleGuideCells } from './style-guide-cells';
 import type { CellsApi } from './style-guide-cells';
-import { runStyleGuide, removeRetiredTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
+import { runStyleGuide, removeRetiredTables, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, headerFor, pageHeaderItems, placeBlockHeaders } from './page-header';
@@ -2159,7 +2159,7 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
 };
 
 /**
- * UPDATE FILE FOR AN AGENT (#4994 PR A): Update file's Update step, planned and applied by the panel's own code, so a
+ * UPDATE FILE FOR AN AGENT (#4994 PR A): the Updates drawer's Components · out of date group, planned and applied by the panel's own code, so a
  * bridge run and a panel run cannot diverge (JOB 129: the panel listed nothing, `update-components` listed 74). It reads
  * what the checklist reads as it opens (`fileSetsOf`, which `readFileSets` answers the panel from), against the file's stored brand (no Theme step: an agent writes
  * a theme with `apply-theme`); takes the checklist's default ticks (`defaultTicks`: every Due set, the Usage panels group
@@ -2191,6 +2191,10 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     // update, as with its tick off, and says so by name: the sets, what `_Doc-block` lacks, and `build-components`. The
     // group is still listed (`groups.panels`). `panels` is listed only while usage panels are added (`panelSetsOf`).
     const waits = panelsWaitOf(f, panels.length > 0, planned.filter((id) => panels.includes(id)));
+    // #5402: the style-guide tables the panel's Queue lists, by the same rule, from the same catalog. CAUGHT: a catalog that
+    // could not be read lists none, as the panel's row does.
+    let guides: { cat: Awaited<ReturnType<typeof readStyleGuideCatalog>>; keys: string[] } | null = null;
+    try { const cat = await readStyleGuideCatalog(); guides = { cat, keys: [...guidesRunOf(cat, guidesNow())].map((i) => cat.tables[i].key) }; } catch { /* none listed */ }
     const updates = waits ? updateDefsOf({ ...ticks, panels: false }, check, panels, kept) : planned;
     const leftOut = waits ? { sets: planned.filter((id) => !updates.includes(id)), lacks: [...(f.docBlockLacks ?? [])], run: 'build-components' as const } : null;
     // DRAFT (#5006): the line's wording is held for the owner on the PR.
@@ -2200,7 +2204,7 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
       issued.file.add(check.previewHash);
       sink.data({ updateFile: {
         mode: 'check', previewHash: check.previewHash, updates,
-        groups: { toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, kept, off: offSetsOf(componentDefs, f), notChecked: unrecordedOf(componentDefs, f), panels },
+        groups: { toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, kept, off: offSetsOf(componentDefs, f), notChecked: unrecordedOf(componentDefs, f), panels, guides: guides?.keys ?? [] },
         due: Object.fromEntries([...due, ...kept, ...offSetsOf(componentDefs, f)].map((id) => [id, f.due[id]])),
         sets: check.sets, missing: check.missing, refused: check.refused, ...(check.retire ? { retire: check.retire } : {}),
         ...(leftOut ? { panelsLeftOut: leftOut } : {}),
@@ -2210,9 +2214,23 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     }
     if (previewHash !== check.previewHash) return postVerdict({ type: 'component-update-result', ...applyVerdict({ outcomes: [], missing: [], refused: [], refusedAll: staleRefusal(previewHash, (h) => issued.file.has(h)) }) }, sink);
     // Nothing the update step would act on: the panel runs no Update step then, so this writes nothing and answers the check.
-    if (!updates.length) return postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, noted);
-    const hash = recheckFirst(updates, scope, check) ? (await checkScoped(updates, undefined)).check.previewHash : check.previewHash;
-    await updateComponents(updates, hash, choices, undefined, noted);
+    // Its verdict is held until the style guides are drawn, so it is still the command's last.
+    let last: Extract<MainToUi, { type: 'component-update-result' }> | null = null;
+    const holding: ActionSink = { ...noted, post: (m) => { if (m.type === 'component-update-result') last = m; else noted.post(m); } };
+    if (!updates.length) postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, holding);
+    else {
+      const hash = recheckFirst(updates, scope, check) ? (await checkScoped(updates, undefined)).check.previewHash : check.previewHash;
+      await updateComponents(updates, hash, choices, undefined, holding);
+    }
+    const did = last as Extract<MainToUi, { type: 'component-update-result' }> | null;
+    // #5402: then Style guides, the panel's next step, unless the update failed or was stopped, which ends the panel's run.
+    if (guides && (!updates.length || did?.ok || did?.completed)) {
+      let drew = false;
+      if (guides.keys.length) await styleGuide(guidesDrawOptions(guides.cat, guidesNow()), { ...sink, post: (m) => { if (m.type === 'style-guide-result') drew = m.ok; sink.post(m); } });
+      const kept = recordAfter(guides.cat, guidesNow(), drew ? guides.keys : []);
+      try { if (kept) postToUi({ type: 'doc-settings', settings: saveDocSettings(figma.root, { ...docSettingsNow(), styleGuide: kept }, legacyHasPanels ?? false) }); } catch { /* as before the run: the next one keeps it */ }
+    }
+    if (did) noted.post(did);
   } catch (e) {
     const why = failureDetail(e);
     const headline = previewHash === null ? '✗ check failed' : '✗ update failed';
@@ -2624,7 +2642,7 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
       },
       onPlan: (tables) => { if (panel) sink.post({ type: 'style-guide-tables', tables: tables.map((t) => ({ key: t.key, title: t.title, page: t.page.replace(/^↳\s*/, '') })) }); },
       onTable: (e) => { if (panel) sink.post({ type: 'style-guide-table', index: e.index, status: e.status, ...(e.reason !== undefined ? { reason: e.reason } : {}) }); },
-      stop: () => styleGuideStop,
+      stop: () => styleGuideStop || (!panel && agentStop.asked()),
     });
     const v = styleGuideSummary(result);
     // #4992 S5 (B9): an agent's style guide stopped after a table because a person asked: its result says so.
@@ -2669,11 +2687,16 @@ const panelScan = async (): Promise<void> => {
  */
 const styleGuideCatalog = async (): Promise<void> => {
   try {
-    postToUi({ type: 'style-guide-catalog', catalog: await readStyleGuideCatalog() });
+    const catalog = await readStyleGuideCatalog();
+    // #5411: with style guides on None, the tables Clean up offers, read only then: each one is read whole.
+    postToUi({ type: 'style-guide-catalog', catalog: guidesNone() ? { ...catalog, removable: await untouchedTables(figma.root.children as unknown as Parameters<typeof untouchedTables>[0], handBack()) } : catalog });
   } catch (e) {
     postToUi({ type: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: (e as Error)?.message ?? String(e) });
   }
 };
+/** Docs' style-guide record as the file holds it, and whether its choice is None (#5410). */
+const guidesNow = (): SavedStyleGuide | null => readSaved(docSettingsNow().styleGuide);
+const guidesNone = (): boolean => guidesNow()?.choice === 'none';
 /** #4994 PR B: the catalog itself, what Docs › Style guides lists: posted by `styleGuideCatalog`, and read by the agent's
  *  `style-guide-select`, so both choose tables from one read. Throws as the read does. */
 const readStyleGuideCatalog = async () => {
@@ -2812,7 +2835,7 @@ const styleGuideCleanup = async (ids: string[], sink: ActionSink): Promise<void>
   try {
     // Pages first, one per turn (#3110): `removeRetiredTables`' own `loadAllPagesAsync` then has nothing left to load.
     await loadPagesYielding();
-    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids);
+    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, ids, guidesNone());
     const n = removed.length;
     const summary = n ? `${n} table${n === 1 ? '' : 's'} removed: ${removed.join(', ')}` : 'No table removed';
     sink.post({ type: 'style-guide-cleanup-result', ok: left.length === 0, removed: ids.filter((id) => !left.includes(id)), summary: left.length ? `${summary}. ${left.length} not removed: Prism3 draws ${left.length === 1 ? 'it' : 'them'} again, or ${left.length === 1 ? 'it was' : 'they were'} already deleted` : summary });
@@ -3000,9 +3023,9 @@ const panelsAdd = async (sink: ActionSink): Promise<void> => {
 /** #4994 PR B: Docs › Style guides' selection and its add (`shell/style-guides.ts`), from the catalog the page lists
  *  (`readStyleGuideCatalog`) with the page's own record rules: `savedOf` keeps the selection by table key (`null` for
  *  every table) with the collection in view and the options as saved; a selection change keeps the queue
- *  as the file holds it, and the add replaces it with the tables in view (`addedWith`, #4762 finding 2 a). A table key
+ *  as the file holds it, and the add replaces it with the tables in view (`withAdded`, #4762 finding 2 a). A table key
  *  the catalog does not list is refused, so nothing is saved. */
-const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | null; add?: boolean }, sink: ActionSink): Promise<void> => {
+const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | null; add?: boolean; choice?: GuidesChoice }, sink: ActionSink): Promise<void> => {
   try {
     const cat = await readStyleGuideCatalog();
     const was = docSettingsNow();
@@ -3011,10 +3034,11 @@ const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | n
     if (unknown.length) throw new Error(`no style-guide table ${unknown.join(', ')} in this file — it lists ${cat.tables.map((t) => t.key).join(', ') || 'none'}`);
     const sel = a.tables === undefined ? selectionOf(cat, rec) : selectionOf(cat, a.tables === null ? null : { ...(rec ?? readSaved({})!), tables: a.tables });
     const view = a.view === undefined ? rec?.view ?? null : a.view;
-    const own = savedOf(cat, sel, view, rec?.opt ?? readSaved({})!.opt);
-    const queued = rec?.added ?? [];
-    const added = a.add ? addedWith(cat, sel, view) : queued;
-    saveDocs({ ...was, styleGuide: { ...own, added } }, a.add ? (queued.length === added.length && added.every((k) => queued.includes(k)) ? 'again' : 'new') : undefined, sink);
+    const own = savedOf(cat, sel, view, rec?.opt ?? readSaved({})!.opt, rec);
+    // #5410: the choice, then the add, each by the page's own rule.
+    const chosen = a.choice ? withChoice(cat, own, a.choice) : own;
+    const next = a.add ? withAdded(cat, chosen, sel, view) : chosen;
+    saveDocs({ ...was, styleGuide: next }, addKindOf(cat, rec, next, !!a.add), sink);
   } catch (e) {
     sink.post({ type: 'doc-settings', ok: false, settings: docSettingsNow(), error: (e as Error)?.message ?? String(e) });
   }
@@ -3065,7 +3089,7 @@ export const ACTIONS: AgentActions = {
   prune: guarded('prune', prune, (confirm) => confirm),
   seedFromFile,
   updateComponents: guarded('build-components', updateComponents),
-  // #4994 PR A: Update file's Update step for an agent, through `updateComponents` under this one hold.
+  // #4994 PR A: the Updates drawer's Components · out of date group for an agent, through `updateComponents` under this one hold.
   updateFile: guarded('build-components', updateFile),
   // #4994 PR B: the panel's own writes, for the agent's commands of the same names.
   updatesOff: setUpdatesOffGuarded,

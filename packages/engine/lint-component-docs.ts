@@ -930,19 +930,43 @@ const walkStrings = (v: unknown, path: string, fn: (s: string, path: string) => 
   else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walkStrings(x, path ? `${path}.${k}` : k, fn);
 };
 for (const [id, e] of Object.entries<any>(entries)) walkStrings(e, '', (text, path) => {
-  for (const m of text.matchAll(/([A-Za-z][\w-]*(?:\s+[A-Za-z][\w-]*){0,2})(?:,\s*| \()not built yet/g)) {
+  for (const m of text.matchAll(/([A-Za-z][\w-]*(?:\s+[A-Za-z][\w-]*){0,2})`?(?:,\s*| \()not built yet/g)) {
     unbuiltChecked++;
     // The whole phrase, articles and joining words dropped: "a code input" is `code input`, but "a toggle button" is a
     // toggle button, not Button, so a bare head noun never matches on its own. The phrase is split at capitals before it
     // is lowercased, the registry side's transform, so "(CodeInput, not built yet)" reads `code input` too.
     const phrase = m[1].replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/\s+/).filter((w, i, all) => !(all.slice(0, i + 1).every((x) => /^(a|an|the|or|and|with)$/.test(x)))).join(' ');
     {
-      const hit = builtPhrases.get(phrase);
-      if (hit) note(`NOT BUILT YET, BUT BUILT: \`${id}\` ${path} calls "${m[1]}" not built yet, and \`${hit}\` is a registered component — name it instead`);
+      // The words before the phrase may be a qualifier: "a toggle button with `aria-pressed`, not built yet" (#4530). So the
+      // clause from its opening bracket is read too, up to its " with ".
+      const clause = text.slice(0, m.index + m[1].length).split(/[(,;:.]\s*/).pop()!.toLowerCase().replace(/^(?:(?:a|an|the|or|and)\s+)+/, '').split(/\s+with\s/)[0].trim();
+      const hit = builtPhrases.get(phrase) ?? builtPhrases.get(clause);
+      if (hit) note(`NOT BUILT YET, BUT BUILT: \`${id}\` ${path} calls "${builtPhrases.has(phrase) ? m[1] : clause}" not built yet, and \`${hit}\` is a registered component — name it instead`);
     }
   }
 });
 if (unbuiltChecked < 5) note(`NOT BUILT YET floor: only ${unbuiltChecked} "…, not built yet" phrase(s) found in components.ai.json — the scan has stopped seeing them`);
+
+// ---- ARM H1: an unbuilt component offered as the alternative says so (#4530) -----------------------------------------
+// The other half of ARM H. A reader sent to "a combobox" with no marker looks for one. The names are typed here, not read
+// from `composition.planned`, so a def cannot drop its own check; one that ships fails below and leaves the list. Only the
+// forms that send a reader somewhere are read: "(a combobox)", "use a combobox", "that is a combobox", "(Select, or a combobox)".
+// A name used as a setting ("the slides of a carousel") sends nobody anywhere and is not read. A later sentence that says
+// "The combobox and number field are not built yet." marks both. Counter's "a number input" joins when its prose is marked (#4530).
+const UNBUILT = ['combobox', 'number field', 'date picker', 'rich-text editor', 'code editor', 'tree', 'meter', 'table'];
+let alternativesRead = 0;
+for (const u of UNBUILT) if (builtPhrases.has(u)) note(`UNBUILT LIST: \`${builtPhrases.get(u)}\` is registered, so "${u}" leaves UNBUILT and the prose names the component`);
+for (const [id, e] of Object.entries<any>(entries)) walkStrings(e, '', (text, path) => {
+  for (const u of UNBUILT) for (const m of text.matchAll(new RegExp(`(?:\\([^()]*?\\b(?:a|an)|\\buse an?|\\bthat is an?|\\bneeds an?)(?: [a-z-]+)? ${u}\\b`, 'gi'))) {
+    const rest = text.slice(m.index + m[0].length);
+    if (/^\s+[a-z]/i.test(rest) && !/^ (for|instead)\b/.test(rest)) continue; // "a table cell", "a table select-all"
+    alternativesRead++;
+    if (/^[^.;)]*not built yet/.test(rest) || /^ \(not built yet/.test(rest)) continue;
+    if (new RegExp(`\\bThe [^.]*\\b${u}\\b[^.]*\\bnot built yet`).test(rest)) continue;
+    note(`UNBUILT, NOT MARKED: \`${id}\` ${path} sends the reader to "${m[0].replace(/^.*[(,]\s*/, '')}" and does not say it is not built yet`);
+  }
+});
+if (alternativesRead < 12) note(`UNBUILT floor: only ${alternativesRead} unbuilt alternative(s) found in components.ai.json — the scan has stopped seeing them`);
 
 // ---- ARM H2: a `planned` relation names nothing that is built (#4376) ----------------------------------------------------
 // `composition.planned` ships in components.ai.json as work not done yet, so a built component left there tells an agent
