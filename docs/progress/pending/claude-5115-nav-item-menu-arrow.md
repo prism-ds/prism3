@@ -8,4 +8,6 @@
 
 **Trap: a warning in Update file is now untrue until PR 2.** `ARROW_LINE` in `nest-text-carry.ts` still says a horizontal Nav item "doesn't have one yet". Carrying old down arrows, and the replacement wording the owner approved (Q5 A), is the follow-up PR, by plan. Its tests pin the old words, so they were left alone.
 
+**Trap: the Studio catalog is not in `regen`.** A changed member count also needs `npx tsx apps/studio/gen-component-catalog.ts --write`; only `studio-test` catches a stale one.
+
 **Held.** The panel's layout, and whether `children` or the navigation holds it, stay with the parked navigation bar (#5651).

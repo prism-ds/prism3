@@ -2014,7 +2014,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 32,
+    "members": 48,
     "nests": [
       "icon",
       "badge",
