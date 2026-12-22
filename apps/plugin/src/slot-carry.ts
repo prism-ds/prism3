@@ -18,9 +18,9 @@
  * about 720 B per placed instance for a three-row Checkbox group (4316 B for 6) and about 145 B per instance for Banner's
  * text (1444 B for 10), so about 125 placed instances of one three-row set reach `CARRY_MAX_BYTES`, and fewer for List's
  * eight rows. A master file can hold that many, and Figma refuses an entry over 100 kB (`agent-protocol.ts`, `MAILBOX`).
- * So a capture over the bound is never written, and a write the host refuses is caught: either way the entry is cleared
- * and that set carries in memory only for this run, as before #3762, and its outcome names it (`CarryUnkept`). The run
- * goes on. Splitting the capture across entries was weighed and not taken: it adds a manifest and a torn state (a close
+ * So a capture over the bound is never written, and a write the host refuses is caught: either way that set carries in
+ * memory only for this run, as before #3762, and its outcome names it (`CarryUnkept`). The run goes on. The entry is
+ * cleared, except for the instances an earlier run kept: those stay (#4540, `keepCarry`). Splitting the capture across entries was weighed and not taken: it adds a manifest and a torn state (a close
  * between two chunk writes) for a case the in-memory fallback already covers as well as the plugin ever did.
  *
  * A KEPT ENTRY IS VALIDATED, field by field, before it is used (#3796 review B2). The key sits in the shared `prism3`
@@ -89,22 +89,36 @@ export const carryUnreadable = (set: unknown): CarryKind[] => (Object.keys(CARRY
 
 /**
  * Keep `capture` on `set`, narrowed to the instances in `only` when given; an empty capture removes the entry. NEVER
- * THROWS: a capture over `CARRY_MAX_BYTES`, or one the host refuses, clears the entry instead (best effort) and comes
- * back as `CarryUnkept`, so the caller carries it in memory for this run and names it. `null` when kept or cleared.
+ * THROWS: a capture over `CARRY_MAX_BYTES`, or one the host refuses, comes back as `CarryUnkept`, so the caller carries
+ * it in memory for this run and names it. `null` when kept or cleared.
+ *
+ * WHAT AN EARLIER RUN KEPT IS NEVER DROPPED FOR SIZE (#4540). The entry already on the set may be the only copy of an
+ * instance's content, so when the whole capture can't be kept, the instances that entry holds (and `only` still wants)
+ * are kept instead: as this run read them, or, if that is over the bound or refused too, as the entry has them. If the
+ * host refuses even that, the entry is left as it is. With no such instance the entry is cleared, as before.
  */
 export const keepCarry = <K extends CarryKind>(set: unknown, kind: K, capture: CaptureOf[K] | null, only?: ReadonlySet<string>): CarryUnkept | null => {
   const node = set as DataNode;
   const clear = (): void => { try { node.setSharedPluginData?.(NS, CARRY_KEY[kind], ''); } catch { /* nothing more to do: the entry is ignored if unreadable */ } };
-  const instances = (capture?.instances ?? []).filter((c: { id: string }) => !only || only.has(c.id));
+  const narrowed = (c: CaptureOf[K] | null, ids?: ReadonlySet<string>): { id: string }[] => (c?.instances ?? []).filter((x: { id: string }) => !ids || ids.has(x.id));
+  /** Write these instances under `from`'s own fields. `null` when written, else its size and the host's refusal. */
+  const write = (from: CaptureOf[K], instances: { id: string }[]): CarryUnkept | null => {
+    const json = JSON.stringify({ ...from, instances });
+    const bytes = utf8Bytes(json);
+    if (bytes > CARRY_MAX_BYTES) return { kind, bytes };
+    try { node.setSharedPluginData?.(NS, CARRY_KEY[kind], json); } catch (err) { return { kind, bytes, refused: failureDetail(err) }; }
+    return null;
+  };
+  const instances = narrowed(capture, only);
   if (!capture || !instances.length) { clear(); return null; }
-  const json = JSON.stringify({ ...capture, instances });
-  const bytes = utf8Bytes(json);
-  if (bytes > CARRY_MAX_BYTES) { clear(); return { kind, bytes }; }
-  try { node.setSharedPluginData?.(NS, CARRY_KEY[kind], json); } catch (err) {
-    clear();
-    return { kind, bytes, refused: failureDetail(err) };
-  }
-  return null;
+  const prior = keptCarry(set, kind);
+  const unkept = write(capture, instances);
+  if (!unkept) return null;
+  const wanted = new Set(instances.map((c) => c.id));
+  const held = narrowed(prior, wanted);
+  if (!prior || !held.length) { clear(); return unkept; }
+  if (write(capture, narrowed(capture, new Set(held.map((c) => c.id))))) write(prior, held);
+  return unkept;
 };
 
 /** A fresh capture with the kept one's instances added after it, for each id the fresh read no longer lists. */
