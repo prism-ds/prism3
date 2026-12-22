@@ -87,7 +87,7 @@ a multiple of the size, and so does the letter spacing when you set it as
   `--pds3-breakpoint-md` doesn't move it.
 - **It works in every theme**, on the page or on a subtree. Brand B's headings are italic, and stay italic on a phone.
 - **Your own override of a type style** has to come after the import. For a phone, put it under the same query, on
-  `:root, :root:not([data-theme]), [data-theme]`.
+  `:root, :root:not([data-theme]), [data-theme]`. An override you already have on plain `:root` needs this too.
 
 ```css
 h1 { font: var(--pds3-type-display-sm-max); }
@@ -117,7 +117,9 @@ gate below. It's a separate file so the gate's configuration never bends to suit
 
 The same build makes the token CSS for any brand the engine emits (#5117):
 `node sd.ship.mjs --brand <id> --in <dir> [--out <dir>]` reads that brand's files from `<dir>` and writes
-`<id>.css` and `<id>/<mode>.css`, with the brand's own root as prefix. `cli.ts --css` and the MCP's
+`<id>.css` and `<id>/<mode>.css`, with the brand's own root as prefix. A brand with a theme named `mobile` or
+`reduced-motion` keeps that name for the theme's file, and the block of the same name is in `<id>/mobile.media.css` or
+`<id>/reduced-motion.media.css`. `cli.ts --css` and the MCP's
 `export_theme` with `css` in `include` run it and write `css/<id>.css`. `check-package.mjs` builds
 `harbor`, a brand that isn't Prism3's, and holds every block of it to the same contract.
 `check-package.mjs` holds the installed CSS to `packages/engine/schema/token-contract.json`: every

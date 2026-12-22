@@ -25,11 +25,14 @@
  * widths are typed here.
  *
  * PLANTED BRANDS. No example brand re-sizes type in a mode, sets an upright mode over an italic base, or turns fluid type
- * off, so two brands made here do (`PLANTED`). Without them those rules would go unmeasured.
+ * off, so two brands made here do (`PLANTED`). Without them those rules would go unmeasured. A third has themes named
+ * `mobile` and `reduced-motion`, the names of the two media blocks' files: each theme must keep its own file and its
+ * rule in the joined CSS, beside the media block (#5791).
  *
  * MUTATIONS, each failing by name: `767.98px` written `767px` in `sd.ship.mjs` → `at 767.27px … font-size`; `768px` →
  * `at 768px … font-size`; `buildMobileMedia` returning no modes → `prism3 … data-theme=brand-b-light … font-style`;
- * mobile joined before the themes → `at 767px … data-theme=dark … font-size`.
+ * mobile joined before the themes → `at 767px … data-theme=dark … font-size`; `mediaFile` returning the plain name →
+ * `planted-names: the joined CSS has 0 [data-theme="mobile"] theme rules`, and the same for `reduced-motion`.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -48,6 +51,11 @@ const BRANDS = ['prism3', 'aurora', 'harbor', 'ref-legacy', 'ref-standard'];
 /** The first width that is not a phone (owner, 2026-12-22). */
 const SWITCH = 768;
 
+/** The two media blocks' file names, typed. */
+const MEDIA_NAMES = ['mobile', 'reduced-motion'];
+/** The file a media block is in: the plain name belongs to a theme of that name, when the brand has one. */
+const mediaPart = (name: string, modes: string[]): string => (modes.includes(name) ? `${name}.media` : name);
+
 const seed = { primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 } };
 const PLANTED: Array<{ id: string; input: BrandInput; mobile: boolean }> = [
   // Dark re-sizes two styles, so the system-dark rule needs phone values of its own; two added modes: `plain` is
@@ -58,6 +66,11 @@ const PLANTED: Array<{ id: string; input: BrandInput; mobile: boolean }> = [
     modeLevers: { dark: { typeSizes: { display: { '2xl': 112, '3xl': 128 }, title: { '2xl': 36 } } }, plain: { italicDefault: [] }, open: { letterSpacings: { tight: 'normal' } } },
   } as unknown as BrandInput },
   { id: 'planted-static', mobile: false, input: { id: 'planted-static', ...seed, modes: ['light', 'dark'], typography: { responsive: { fluid: false } } } as unknown as BrandInput },
+  // Two themes that take the media blocks' file names. Each re-sizes a style, so losing either also computes wrong.
+  { id: 'planted-names', mobile: true, input: { id: 'planted-names', ...seed, modes: ['light', 'dark'],
+    customModes: MEDIA_NAMES.map((name) => ({ name, base: 'dark' })),
+    modeLevers: Object.fromEntries(MEDIA_NAMES.map((name) => [name, { typeSizes: { title: { '2xl': 36 } } }])),
+  } as unknown as BrandInput },
 ];
 
 type Node = Record<string, any>;
@@ -163,9 +176,17 @@ try {
     for (const f of brandCssInputs(tree, id)) writeFileSync(join(inDir, f.name), f.text);
     const r = spawnSync(process.execPath, [SHIP, '--brand', id, '--in', inDir, '--out', dir], { encoding: 'utf8' });
     if (r.status !== 0) { failures.push(`${id}: the CSS build exited ${r.status}: ${(r.stderr || '').trim().split('\n').slice(-2).join(' ')}`); return; }
-    if (existsSync(join(dir, id, 'mobile.css')) !== mobile) failures.push(`${id}: mobile.css ${mobile ? 'is missing' : 'was written for a brand whose type is static'}`);
+    if (existsSync(join(dir, id, `${mediaPart('mobile', modes)}.css`)) !== mobile) failures.push(`${id}: ${mediaPart('mobile', modes)}.css ${mobile ? 'is missing' : 'was written for a brand whose type is static'}`);
     if (mobile !== styles.some((s) => s.at(null, true).size !== s.at(null, false).size)) failures.push(`${id}: premise: the tree ${mobile ? 'has no' : 'has a'} style whose phone size differs`);
-    brands.push({ id, styles, modes, themes: [['light', null], ...modes.map((m): [string, string] => [m, m])], joined: readFileSync(join(dir, `${id}.css`), 'utf8'), dir });
+    const joined = readFileSync(join(dir, `${id}.css`), 'utf8');
+    // A theme rule is the one that opens a line on its own selector: a media block's is nested, so indented.
+    for (const m of modes) {
+      const rules = joined.split('\n').filter((l) => l === `[data-theme="${m}"] {`).length;
+      if (rules !== 1) failures.push(`${id}: the joined CSS has ${rules} [data-theme="${m}"] theme rules, expected 1`);
+    }
+    const reduced = joined.split('@media (prefers-reduced-motion: reduce)').length - 1;
+    if (reduced !== 1) failures.push(`${id}: the joined CSS has ${reduced} reduced-motion blocks, expected 1`);
+    brands.push({ id, styles, modes, themes: [['light', null], ...modes.map((m): [string, string] => [m, m])], joined, dir });
   };
   for (const id of BRANDS) add(id, JSON.parse(readFileSync(join(here, 'out', `${id}.tokens.json`), 'utf8')), true);
   for (const p of PLANTED) add(p.id, JSON.parse(JSON.stringify(buildTree(brandTheme(p.input)).tree)), p.mobile);
@@ -193,10 +214,11 @@ try {
       }
       // The same blocks, imported one by one.
       const part = (name: string): string => { const f = join(b.dir, b.id, `${name}.css`); return existsSync(f) ? readFileSync(f, 'utf8') : ''; };
+      const [mobile, reduced] = MEDIA_NAMES.map((n) => mediaPart(n, b.modes)) as [string, string];
       const orders: Array<[string, string[]]> = [
-        ['blocks in README order', ['base', ...b.modes, 'mobile', 'reduced-motion']],
-        ['blocks, themes reversed', ['base', ...[...b.modes].reverse(), 'mobile', 'reduced-motion']],
-        ['blocks, media swapped', ['base', ...b.modes, 'reduced-motion', 'mobile']],
+        ['blocks in README order', ['base', ...b.modes, mobile, reduced]],
+        ['blocks, themes reversed', ['base', ...[...b.modes].reverse(), mobile, reduced]],
+        ['blocks, media swapped', ['base', ...b.modes, reduced, mobile]],
       ];
       for (const [label, names] of orders) {
         await page.setContent(html(names.map(part).join('\n')));
