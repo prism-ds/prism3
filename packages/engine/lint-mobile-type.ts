@@ -39,7 +39,7 @@ import { fileURLToPath } from 'node:url';
 import { brandCssInputs } from './brand-css';
 import { buildTree } from './tree';
 import { brandTheme, type BrandInput } from './theme';
-import { boundedEvaluate } from './shadcn-browser';
+import { boundedEvaluate, EVAL_MS } from '@prism3/engine/shadcn-browser';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SHIP = resolve(here, '../tokens/sd.ship.mjs');
@@ -227,7 +227,11 @@ try {
       }
       await context.close();
     }));
-  } finally { await Promise.all([main.close(), zoomed.close()]); }
+  } finally {
+    // Bounded, as every read is (#4657): a browser that does not close in time is left to the process's exit.
+    const closed = Promise.all([main.close(), zoomed.close()]).catch(() => {});
+    await Promise.race([closed, new Promise((r) => { setTimeout(r, EVAL_MS).unref(); })]);
+  }
   if (brands.length !== BRANDS.length + PLANTED.length) failures.push(`measured ${brands.length} brands, expected ${BRANDS.length + PLANTED.length}`);
   if (!moved) failures.push('no style measured has a phone size that differs from its desktop size, so nothing was proved');
 
