@@ -238,6 +238,42 @@ ok(same(dueOf(both, ['button', 'sign-in-button'], nowFor(pill, 43), printNow), {
   ok(readLedger(rr).dialog.panel === 6 && readLedger(rr).dialog.rev === 2, 'format due/kept: a write with no format keeps the file\'s');
 }
 
+console.log('\n5. #5879: a file an earlier build made is offered what changed since');
+{
+  // The record of a real file: `main`'s own output at the commit before #5769 (`record-before-5769.json`). The five ids
+  // are #5769's, typed here. The same record is read from shared data and, as before #5766, from this plugin's own.
+  const { record } = JSON.parse(readFileSync(new URL('./record-before-5769.json', import.meta.url), 'utf8')) as { record: object };
+  const FIVE = ['text-field', 'password-field', 'search-field', 'card-number-field', 'counter'];
+  const raw = JSON.stringify(record);
+  const at = materializerFor(brand);
+  const today = (id: string) => entryFor(at(defOf(id)), undefined, undefined, undefined, 'today');
+  const printed = (id: string) => printOf(figmaAnatomySet(at(defOf(id)), { swapTarget: SWAP_TARGET }));
+  for (const [where, r5769] of [
+    ['shared', { getSharedPluginData: () => raw, getPluginData: () => '' }],
+    ['private', { getSharedPluginData: () => '', getPluginData: (k: string) => (k === LEDGER_KEY ? raw : '') }],
+  ] as const) {
+    const due = dueOf(readLedger(r5769), FIVE, today, printed);
+    for (const id of FIVE) ok(due[id]?.state === 'due', `#5879 before #5769/${id} (${where} record): Update file offers it (${JSON.stringify(due[id])?.slice(0, 80)})`);
+  }
+
+  // A change to the code that makes plans: the def, the version and the revision stay, the plans move (#5672's Badge).
+  const by = (build: string | undefined, plans: readonly AnatomyPlan[]) => ({ button: entryFor(m(defOf('button')), plans, undefined, undefined, build) });
+  const nowIn = (build?: string) => (id: string) => entryFor(m(defOf(id)), undefined, undefined, undefined, build);
+  const due = { state: 'due', reason: 'engine', moved: { parts: [{ part: 'container', facets: ['size'] }, { part: 'label', facets: ['type'] }], added: [], dropped: [], set: false } };
+  const read = (l: ReturnType<typeof by>, build?: string) => { const ask = needsPrint(l, ['button'], nowIn(build)); return dueOf(l, ['button'], nowIn(build), (id) => (ask.includes(id) ? printNow(id) : null)).button; };
+  ok(same(read(by('one', older), 'two'), due), `#5879 plan moved/another build: due, naming what moved (${JSON.stringify(read(by('one', older), 'two'))})`);
+  ok(same(read(by(undefined, older), 'two'), due), '#5879 plan moved/no build recorded: an entry from before the build was recorded is due too');
+  ok(same(quietOf(by('one', older), { button: due as never }, (id) => ({ ...nowIn('two')(id), print: printNow(id) })), {}), '#5879 plan moved/quiet: it is not re-recorded, which would hide the change for good');
+  const plans = plansOf('button');
+  ok(same(read(by('one', plans), 'two'), { state: 'current' }) && same(needsPrint(by('two', plans), ['button'], nowIn('two')), []),
+    '#5879 same plan: another build with the same plans leaves the set current, and the same build prints nothing');
+  const again = quietOf(by('one', plans), { button: { state: 'current' } }, (id) => ({ ...nowIn('two')(id), print: printNow(id) }));
+  ok(!!again.button?.build && again.button.build === nowIn('two')('button').build, '#5879 same plan/quiet: the next write records it under today\'s build, so later opens print nothing');
+  const kept = root();
+  recordSets(kept, by('one', plans));
+  ok(readLedger(kept).button?.build === 'one', '#5879 record: an entry keeps its build when read back');
+}
+
 console.log('\n9. The published conventions name the shell\'s swap target');
 {
   // Independent of `emit-figma-conventions.ts`: the value read here is the plugin's own literal, not the emitter's constant.

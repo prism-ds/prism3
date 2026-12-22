@@ -175,6 +175,22 @@ ok(built3937?.type === 'component-result' && built3937.completed === true && bui
 ok((ledger3937().link as { panel?: unknown } | undefined)?.panel === PANEL_FORMAT && PANEL_FORMAT > 0,
   `#3937 build/panel recorded: the build recorded Link's panel format (${JSON.stringify({ link: (ledger3937().link as { panel?: unknown } | undefined)?.panel, want: PANEL_FORMAT })})`);
 
+// 3c. #5879: ANOTHER BUILD'S RECORD, THROUGH `main.ts`. The record is edited to what another build of the same version
+// leaves: its own build, and for Link another plan. Icon, whose plan is the same, stays current; Link reads due.
+{
+  const at = 'prism3:prism3:asBuilt';
+  const mine = sharedData.get(at)!;
+  const edited = JSON.parse(mine) as { sets: Record<string, { build?: string; print: { plan: string } }> };
+  ok(!!edited.sets.link.build && edited.sets.link.build === edited.sets.icon.build, `#5879 main/build recorded: each entry names the build that wrote it (${edited.sets.link.build})`);
+  edited.sets.link.build = edited.sets.icon.build = 'another';
+  edited.sets.link.print.plan = '0'.repeat(16);
+  sharedData.set(at, JSON.stringify(edited));
+  const other = (await send({ type: 'file-sets-request' }, ['file-sets']))?.due ?? {};
+  ok(other.link?.state === 'due' && other.link?.reason === 'engine', `#5879 main/plan moved: Link, drawn by another build from another plan, reads due (${JSON.stringify(other.link)})`);
+  ok(other.icon?.state === 'current', `#5879 main/same plan: Icon, drawn by another build from the same plan, reads current (${JSON.stringify(other.icon)})`);
+  sharedData.set(at, mine);
+}
+
 // 4. #4909: A BUILD OVER A STALE MEMBER RECORDS NOTHING. The ledger write (`buildComponents`) is guarded by
 // `built.stale === 0` (#2909 Q2909.8 A): a set holding a member from another plan still is what it was. Planted here as
 // a file that holds Link and Icon with no record (the ledger key gone, as a file built before the ledger) and one member
