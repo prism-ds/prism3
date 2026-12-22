@@ -6033,7 +6033,7 @@ section('transparent edge — a file built when it was an unbound black at 0% ta
 {
   // The old stroke, by the real executor: a literal black at alpha 0 is the paint the executor wrote before #5637, one solid
   // at opacity 0, bound to nothing. One set per shape of the change: a member root, a nested frame, a halo two frames down,
-  // per-side weights, and a root on literal provider colors. The counts are typed (`test-roundtrip.ts` holds all twenty).
+  // per-side weights, and a control on a 2px edge. The counts are typed (`test-roundtrip.ts` holds all twenty).
   const EDGE = 'color/border/transparent';
   const eachNode = (n: Node): Node[] => [n, ...(n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(eachNode))];
   type Paint = { type: string; color: { r: number; g: number; b: number }; opacity?: number; boundVariables?: { color?: { id: string } } };
@@ -6047,7 +6047,7 @@ section('transparent edge — a file built when it was an unbound black at 0% ta
     walk(q.root);
     return q;
   });
-  for (const [id, count] of [['icon-button', 144], ['step-item', 12], ['_slider-thumb', 12], ['nav-item', 36], ['wallet-button', 50]] as const) {
+  for (const [id, count] of [['icon-button', 144], ['step-item', 12], ['_slider-thumb', 12], ['nav-item', 36], ['checkbox-control', 36]] as const) {
     const now = plansOf(id);
     const w = await world(id, asBuiltBefore(now), { extraVars: [EDGE] });
     const edge = await varIdOf(w, EDGE);
