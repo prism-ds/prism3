@@ -429,13 +429,13 @@ export const fillSlots = async (setName: string, entry: SlotEntry, live: LiveRow
       }
     }
     if (out.misses.length > missed) {
-      for (const x of made) { try { x.remove?.(); } catch (err) { out.misses.push(`${where}: an item that didn't take its values could not be removed (${failureDetail(err)})`); } }
+      for (const x of made) { try { x.remove?.(); } catch (err) { out.misses.push(`${where}: removing an item that didn't take its values -> REFUSED (${failureDetail(err)})`); } }
       refused();
       continue;
     }
     out.misses.push(...aside);
     // The defaults go last, first to last: Figma may give a slot's layers new ids once it changes, so each is read afresh.
-    try { for (let d = 0; d < was; d++) slot.children?.[0]?.remove?.(); } catch (err) { out.misses.push(`${where}: a default item could not be removed (${failureDetail(err)})`); }
+    try { for (let d = 0; d < was; d++) slot.children?.[0]?.remove?.(); } catch (err) { out.misses.push(`${where}: removing a default item -> REFUSED (${failureDetail(err)})`); }
     // READ BACK: the count, the order, each item's variant and every value written.
     const now = slot.children ?? [];
     if (now.length !== c.rows.length) out.misses.push(`${where}: the slot holds ${now.length} item(s), ${c.rows.length} were carried`);
