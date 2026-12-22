@@ -126,6 +126,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Return focus to the control that opened the dialog
+- Move the panel's padding and gaps one step on the spacing scale with the brand's density: a centered panel's padding is 24px at the default density, 20px at compact and 32px at spacious, and below 480px it is 16, 12 and 20px
 
 ### Props
 

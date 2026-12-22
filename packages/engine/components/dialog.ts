@@ -112,6 +112,9 @@ export const dialog: ComponentDef = {
   axisKinds: { placement: 'authoring', footer: 'authoring', title: 'authoring' },
 
   paintKeys: ['{slot}'],
+  // The panel's padding and its three gaps follow the brand's density, one step each way, as Banner's and Toast's do
+  // (#4015, owner decision A). The title-to-close gap stays at or under the padding beside it at every density.
+  densitySpacing: ['placement.center.pad', 'placement.bottom.pad', 'placement.full.pad', 'placement.end.pad', 'gap', 'header-gap', 'title-gap'],
 
   // The brand style settings that reach this def, and where (#3698 R5: `ComponentLevers` in `component-schema.ts`).
   levers: { dialogTitleSize: { titleType: 'title-type' } },
@@ -523,6 +526,7 @@ export const dialog: ComponentDef = {
     ],
     implementation: [
       'Return focus to the control that opened the dialog',
+      'Move the panel\'s padding and gaps one step on the spacing scale with the brand\'s density: a centered panel\'s padding is 24px at the default density, 20px at compact and 32px at spacious, and below 480px it is 16, 12 and 20px',
     ],
     dont: [
       'Use a dialog for a passing message. Use a toast or a banner.',
@@ -571,6 +575,7 @@ export const dialog: ComponentDef = {
       'That a real Figma host keeps `clipsContent` and `overflowDirection = VERTICAL` on the body\'s native slot, and that its content then scrolls in a prototype (#3163). The component shim models both writes; no live file has read them back yet.',
     ],
     evolution: [
+      'Owner decision A (2026-12-22, #4015): the panel\'s padding, the gap between the header, body and footer, the title-to-close gap and the title-to-description gap follow density. They were fixed, so a compact brand\'s buttons tightened inside an unchanged panel. At a bottom or full placement the gap equals the padding at every density, as Q303 approved it.',
       'Owner decision A (2026-12-05, #4974): a Figma-only `header` switch on the header row, on by default. A pilot found that turning off both `show title` and `close` leaves the header band and the panel\'s gap above the body, because a hidden child cannot hide its parent; the switch hides the whole row. In code an empty header is not rendered, and the visually hidden title stays outside it as the name.',
       'Owner decision Q5475.2 A (2026-12-16, #5475): a Figma-only `title` variant axis, `title | both | description | none`, replaces the `show title` and `description` switches. On the host a layer\'s visibility binds to one boolean and a frame whose children are all hidden keeps its size, so with both switches off the title box kept a band beside the close. Each value draws exactly what it shows, and `none` builds no title box. The title\'s text property is named `↳ title text` in the panel. Both switches and the rename are in the ledger, so Update file re-maps placed instances; in code `hideTitle` and `description` are unchanged.',
       'Owner decision Q692 A (2026-10-25, #2895), the wireframe approved on every call (2026-11-18): a `show title` boolean, on by default, hides the title from view and keeps it as the accessible name (Q1 A); its code prop is `hideTitle`, off by default (owner decision B, 2026-11-18), the one hidden-label convention of Q-CC7 A. The description stays independent and moves up beside the close (Q2 A); the header collapses to its content (Q3 A); every placement takes it, the docs recommending it for full and bottom (Q4 A); an alertdialog always shows its title, code ignoring the prop and warning in development (Q5 A); the header divider is unchanged (Q6 A); the hidden title is a visually hidden `<h2>` that `aria-labelledby` still points at, and focus on open goes to the first body control (Q7 A). It replaces the hand-hidden title layer from the library page rebuild.',

@@ -94,7 +94,7 @@ export const FOCUS_EDGE_STATUS_NOTE =
  *     `toggle.pad-block`, the nested Button's zero block padding (#3347).
  * The Search field (#2888) adds three more, each spreading nothing when absent: `leading` and `trailing` start the glyph
  * slots at a named glyph (and `leading` may build its glyph shown), and `labelSwitch` puts the nested label behind a
- * Figma-only `label` switch.
+ * Figma-only `label` switch, off by default (#5577).
  * The Card number field (#2343 PR 4, #2429) adds a third edge:
  *   · `mark` — the box's trailing slot is a PAYMENT TILE, not a glyph: card-shaped (the tile's own proportion, through
  *     `aspectLock`), as tall as the icon rung (`size.{size}.mark-height`, the field's only added keys), keeping the
@@ -225,8 +225,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     // the padding it is ordered under (#325).
     // The stack spacing between label, control and message.
     'root-gap': 'space.100',
-    // The leading and trailing glyphs share one artboard rung.
-    'icon-size': 'icon.size.sm',
+    // The leading and trailing glyphs share one artboard rung per size (`size.{size}.icon`, with the size rungs below).
     // The edge weight per state (#3399): the 1px field hairline at rest, and the 2px focus edge at both focus states,
     // in place of the border rather than beside it. `fieldEdgeWidths` above has the rule.
     ...fieldEdgeWidths(['rest', 'hover', 'pending', 'filled', 'focus-visible', 'focus-visible-filled', 'disabled', 'read-only', 'empty']),
@@ -339,25 +338,32 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     'disabled.icon.on-fill': 'color.disabled.on-fill',
 
     // ── THE SIZE RUNGS (#2266) — projected since the field sizing system; the code API picks the same rung.
-    // HEIGHT: #1437's 44px interactive-target floor holds at every size (owner decision Q6). `size.md.min-height`
-    // = max(size.md.height, 44), so small and medium both bind it: small is smaller TYPE and padding, not a
-    // smaller target (`size.sm.height` is 36, under the floor). Large binds its own taller rung.
+    // HEIGHT (#4017, owner decision 2026-12-22, replacing Q6 for small only): small is the small Button's height,
+    // `size.sm.height` (36 at the default density), and does not grow on touch screens. Medium keeps #1437's 44px floor,
+    // `size.md.min-height` = max(size.md.height, 44), and is the size for touch. Large binds its own taller rung.
+    // ICONS (#4017): 16 / 18 / 20, both slots. A Select's caret is a step larger and centers on the same line.
+    // SMALL'S BLOCK PADDING is 4px, not 6: one line of 16px text (what small draws on touch) or of Arabic is 23 to 24px
+    // tall, and with the 1px edges only 4px above and below keeps it inside 36. A field that shows one line looks the
+    // same either way, because the height is the minimum.
     // TYPE: the input scales with the field (Q5, answering #862) — small 14, medium 16, large 18 — and the
     // nested label sits one body step below it (field-label's own ladder, 12 / 14 / 16). The caret is one line
     // of that type tall.
-    'size.small.height': 'size.md.min-height',
+    'size.small.height': 'size.sm.height',
+    'size.small.icon': 'icon.size.2xs',
     'size.small.pad-x': 'space.200',
-    'size.small.pad-y': 'space.075',
+    'size.small.pad-y': 'space.050',
     'size.small.gap': 'space.100',
     'size.small.type': 'type.body.sm.default',
     'size.small.caret-height': 'control.size.sm.line-box',
     'size.medium.height': 'size.md.min-height',
+    'size.medium.icon': 'icon.size.xs',
     'size.medium.pad-x': 'space.200',
     'size.medium.pad-y': 'space.100',
     'size.medium.gap': 'space.100',
     'size.medium.type': 'type.body.md.default',
     'size.medium.caret-height': 'control.size.md.line-box',
     'size.large.height': 'size.lg.height',
+    'size.large.icon': 'icon.size.sm',
     // #5185 (owner, 2026-12-08): large keeps the 16px inline padding the other two rungs use, so a large field's text
     // and glyphs line up with a medium one's; it was `space.300` (24px).
     'size.large.pad-x': 'space.200',
@@ -365,7 +371,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     'size.large.gap': 'space.100',
     'size.large.type': 'type.body.lg.default',
     'size.large.caret-height': 'control.size.lg.line-box',
-    // THE TILE'S HEIGHT (`edge: 'mark'` only, #2429 §2): the icon rung, 20 at small and medium and 24 at large, so the
+    // THE TILE'S HEIGHT (`edge: 'mark'` only, #2429 §2): its own ladder, 20 at small and medium and 24 at large, so the
     // tile is 32×20 or about 38×24 and never taller than the value line. The width follows the tile's proportion.
     ...(markEdge ? {
       'size.small.mark-height': 'icon.size.sm',
@@ -496,8 +502,8 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
       } satisfies Record<string, PartDef> : {}),
       // THE CONTROL — the bordered, interactive input box. The single target: it owns the hit area, the focus
       // ring and the stateful border. Paints its fill and border (`paintSlots`; no hover wash since #2926);
-      // fills the field's width (down to its 120 floor) and hugs its height above a minimum that is at least 44px
-      // (#1437) at every size (#1758, owner decision A1), as Select's does: one line measures the minimum, and larger
+      // fills the field's width (down to its 120 floor) and hugs its height above a minimum: at least 44px
+      // (#1437) at medium and large, the small Button's height at small (#4017), as Select's does (#1758, owner decision A1): one line measures the minimum, and larger
       // text grows the box. `test.ts` holds both by name ("#1758 one-line field height"). `content` grows across it (#1751), so the trailing affix
       // sits at the trailing edge at every value length.
       control: {
@@ -546,7 +552,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
       leadingVisual: {
         kind: 'slot',
         optional: true,
-        size: 'icon-size',
+        size: 'size.{size}.icon',
         nesting: { kind: 'swap' },
         ...leadingStart,
         note: 'An optional purpose glyph before the value, aria-hidden. Absent by default; the caller nominates the icon.',
@@ -640,7 +646,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
       trailingVisual: {
         kind: 'slot',
         optional: true,
-        size: 'icon-size',
+        size: 'size.{size}.icon',
         nesting: { kind: 'swap' },
         ...trailingStart,
         note: 'An optional trailing affix at the trailing edge (a clear / reveal glyph), aria-hidden as a glyph. Absent by default; the caller nominates the icon. Its interactive behavior is code-only.',
@@ -694,9 +700,9 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     //     a placed field shows no message line until a designer turns it on) and the `message` switch shows it.
     // Each shares its node with a swap where one exists (`visible` and `mainComponent` are different Figma fields).
     booleans: {
-      // The Search field's `label` switch (#2888, Q?4 A): Figma-only, because the code prop is `hideLabel`, which keeps
+      // The Search field's `label` switch (#2888, Q?4 A), off by default (#5577, owner decision 2026-12-22): Figma-only, because the code prop is `hideLabel`, which keeps
       // the label in the accessibility tree where the switch removes it from the member (the case is in `codeOnly`).
-      ...(spec.labelSwitch ? { showLabel: { part: 'label', figmaName: 'label', default: true, figmaOnly: true } } : {}),
+      ...(spec.labelSwitch ? { showLabel: { part: 'label', figmaName: 'label', default: false, figmaOnly: true } } : {}),
       leadingIcon: { part: 'leadingVisual', figmaName: 'leading icon', default: spec.leading?.shown ?? false },
       ...(toggle || markEdge ? {} : { trailingIcon: { part: 'trailingVisual', figmaName: 'trailing icon', default: false } }),
       // The tile's presence (`edge: 'mark'`), built shown: the field shows the generic tile before it knows the network.
@@ -775,7 +781,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     // In CODE this is an INTERACTIVE control (its own tab stop + accessible name — see `clearable`
     // and the a11y block); Figma projects only its GLYPH (a presence boolean + swap on an optional trailing
     // slot, exactly as `leadingIcon` models the leading glyph). See `anatomy.codeOnly`.
-    { name: 'trailingIcon', type: 'slot', required: false, description: 'An optional trailing glyph at the field\'s trailing edge — a decorative mark (aria-hidden), or the glyph of a clear / reveal action, which in code is a focusable button with its own accessible name. The decorative-vs-interactive split is load-bearing. As a button, its hit area is at least 24×24 px, drawn around the 20px glyph, and adds no height to the field. Hidden by default; the file nominates the swap target.' },
+    { name: 'trailingIcon', type: 'slot', required: false, description: 'An optional trailing glyph at the field\'s trailing edge — a decorative mark (aria-hidden), or the glyph of a clear / reveal action, which in code is a focusable button with its own accessible name. The decorative-vs-interactive split is load-bearing. As a button, its hit area is at least 24×24 px, drawn around the glyph (16, 18 or 20px by size), and adds no height to the field. Hidden by default; the file nominates the swap target.' },
     { name: 'clearable', type: 'boolean', default: false, required: false, description: 'Adds a labeled Clear button that announces the cleared state and returns focus to the input (the recurring trap is stranding focus).' },
     // `isPending`, not `loading` — the same concept Button's `isPending` names, spelled the same way
     // (#843). Button's own prop description already recorded the preference ("Preferred over `loading`")
@@ -783,7 +789,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     // measured, `props` reach no emitted artifact and no Figma property, so nothing downstream carries
     // this name. Renaming only the state would have left one def spelling one concept two ways.
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Async validation/value — a spinner replaces an adornment without reflow; sets aria-busy; does not block typing unless intended.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Three tiers that scale the input type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Every size keeps the 44px target: small is smaller type and padding, not a smaller target; large is taller. small is for fine pointers only: on a coarse pointer (@media (pointer: coarse)) the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The field\'s edge, outline or underline, is the brand\'s Field style setting, not a prop.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Three tiers that scale the input type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The field\'s edge, outline or underline, is the brand\'s Field style setting, not a prop.' },
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted, tying label→input and the aria-describedby chain.' },
     { name: 'name', type: 'string', required: false, description: 'A real <input name> so the field works uncontrolled, in a native <form>, with useFormStatus / Server Actions, and the Constraint Validation API.' },
   ],
@@ -806,7 +812,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
       class: 'responsive-layout',
       disposition: 'unsupported',
       description:
-        'the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field\'s input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input\'s font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4).',
+        'the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field\'s input is 14px. So under `@media (pointer: coarse)` the code sets the small input\'s font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. The text is all that changes: the small field stays the small Button\'s height and does not grow (#4017, owner decision 2026-12-22), so medium is the size to use for touch. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4).',
     },
     {
       class: 'not-projected',
@@ -818,7 +824,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
       class: 'not-projected',
       disposition: 'lowered',
       description:
-        'pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`.',
+        'pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, in the glyph\'s place and at its size (Spinner 16, 18 or 20px at small, medium and large), so nothing moves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`.',
     },
     {
       class: 'not-projected',
@@ -836,7 +842,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
       class: 'semantics',
       disposition: 'refused',
       description:
-        'the TRAILING AFFIX is an INTERACTIVE control in code — a clear or reveal button that is its own Tab stop with its own accessible name (see the `trailingIcon` / `clearable` props and the a11y block) and RETURNS focus to the input when it acts. Figma has no accessibility tree and no node-to-node reference, so `trailingVisual` projects ONLY the glyph: a member cannot express that the affix is focusable, labeled, or that activating it clears the field. The presence boolean + swap carry which glyph shows and whether it shows; the interaction is the host\'s. Its HIT AREA (WCAG 2.5.8, #2930) is at least 24×24 CSS px, drawn around the 20px glyph (`icon.size.sm`) and centered on it, inside the field\'s height, so it adds no height to the field. The button must meet 24px on its own: the 2.5.8 spacing exception cannot apply, because the button sits inside the input\'s own target, so a button sized to its glyph fails. A decorative glyph is not a target and takes no hit area.',
+        'the TRAILING AFFIX is an INTERACTIVE control in code — a clear or reveal button that is its own Tab stop with its own accessible name (see the `trailingIcon` / `clearable` props and the a11y block) and RETURNS focus to the input when it acts. Figma has no accessibility tree and no node-to-node reference, so `trailingVisual` projects ONLY the glyph: a member cannot express that the affix is focusable, labeled, or that activating it clears the field. The presence boolean + swap carry which glyph shows and whether it shows; the interaction is the host\'s. Its HIT AREA (WCAG 2.5.8, #2930) is at least 24×24 CSS px, drawn around the glyph (`size.{size}.icon`: 16, 18 or 20px) and centered on it, inside the field\'s height, so it adds no height to the field. The button must meet 24px on its own: the 2.5.8 spacing exception cannot apply, because the button sits inside the input\'s own target, so a button sized to its glyph fails. A decorative glyph is not a target and takes no hit area.',
     },
     {
       class: 'not-projected',
@@ -887,7 +893,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
   },
 
   docs: {
-    usage: 'Use for free-form, non-enumerable single-line input — names, titles, SKUs, identifiers, short queries. Always render a visible label; show the format in helper text before failure; keep validation timing with the form library. The field nests FieldLabel above and FieldMessage below; the host wires the ids and `aria-describedby` chain. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small input renders at 16px, because a smaller input makes iOS zoom the page on focus.',
+    usage: 'Use for free-form, non-enumerable single-line input — names, titles, SKUs, identifiers, short queries. Always render a visible label; show the format in helper text before failure; keep validation timing with the form library. The field nests FieldLabel above and FieldMessage below; the host wires the ids and `aria-describedby` chain. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one that lines up with small Buttons. Use medium for touch: small is under the 44px target and does not grow there. On a touch screen the small input\'s text renders at 16px, because smaller text makes iOS zoom the page on focus.',
     do: [
       'Always render a visible, associated label (FieldLabel) — visually-hidden only for search',
       'Distinguish `readOnly` (copyable, submitted, full-contrast) from disabled (silent, exempt)',

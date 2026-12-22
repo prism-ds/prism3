@@ -50,7 +50,7 @@ import { captureSlotMigration, keptLive, migrationLines, type MigNode, type Slot
 import { carryUnreadable, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
 import { captureNestText, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
 import { captureSlotText, holdsSlotText, keptTextLive, slotTextLines, type SlotTextMigration, type TextMigNode } from './slot-text-migration';
-import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, ledgerForMember, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
+import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, keptAxisValue, ledgerForMember, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
@@ -664,9 +664,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   }
   const planAxes = [...new Set([...planned.keys()].flatMap((k) => coordPairs(k).map(([a]) => a)))].sort();
   // The set's default variant is its first member (Figma's rule), so an axis the plan adds lands on the
-  // value the FIRST plan carries.
+  // value the FIRST plan carries, unless the ledger keeps another one for members built before the axis (#5577).
   const firstPlan = plans[0] ? coordKey(planComponentName(plans[0])) : null;
-  const planDefault = new Map(firstPlan ? coordPairs(firstPlan) : []);
+  const planDefault = new Map((firstPlan ? coordPairs(firstPlan) : []).map(([a, v]) => [a, keptAxisValue(defId, a, ledger) ?? v] as const));
 
   // ---- the existing members' coordinates --------------------------------------------------------------
   const byKey = new Map<string, HostMember[]>();
