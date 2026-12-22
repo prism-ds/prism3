@@ -1,0 +1,19 @@
+{
+  "model": "claude-sonnet-5-6",
+  "modelsUsed": [
+    "claude-sonnet-5-6"
+  ],
+  "fallbacks": [],
+  "cli": "2.1.354",
+  "turns": 1,
+  "costUsd": 0.359556,
+  "tokens": {
+    "input": 2,
+    "cacheWrite": 61949,
+    "cacheRead": 17960,
+    "output": 10996
+  },
+  "total": 90907,
+  "times12": 1090884,
+  "overCeiling": false
+}

@@ -3485,32 +3485,52 @@ section('single, marks — a mark built under its former kind is renamed in plac
 section('single, icons — a file built before the role rename has each icon renamed in place (#5123)');
 {
   // Typed from the owner's decision (the research comment's table), never read from COMPONENT_RENAMES: each current name
-  // and the name a file built before #5123 holds it under. Three renamed, by drawing (the triangle was `warning-triangle`),
-  // the swap placeholder among them, and one retired name, built as its twin's drawing under its own name.
-  const TYPED: Record<string, string> = { 'status-warning': 'warning-triangle', placeholder: 'FPO-default-icon', show: 'eye' };
-  const RETIRED = 'plus-filled';
-  const base = plansOf('icon').filter((p) => [...Object.keys(TYPED), 'plus', 'check'].includes(String(p.coord.name)));
-  const twin = base.find((p) => p.coord.name === 'plus')!;
-  const retired = { ...JSON.parse(JSON.stringify(twin)), coord: { ...twin.coord, name: RETIRED } } as AnatomyPlan;
-  const w = await singleWorld([...base, retired]);
+  // and the name a file built before #5123 holds it under. All 17 renamed, by drawing (the triangle was
+  // `warning-triangle`), and all 6 retired, each built as its twin's drawing under its own name. #5131 removed these names
+  // from the brand input and the defs; a file still holds them, so this path must outlive that removal. Mutation: a
+  // `value` or `drop` entry of #5123 deleted from `component-renames.ts` → `icons/rename: dry run` fails.
+  const TYPED: Record<string, string> = {
+    clear: 'close-filled', 'status-info': 'info-circle', 'status-info-solid': 'info-circle-filled', 'status-success': 'check-circle',
+    'status-success-solid': 'check-circle-filled', 'status-warning': 'warning-triangle', 'status-warning-solid': 'warning-triangle-filled',
+    'status-danger': 'error-circle', 'status-danger-solid': 'error-circle-filled', show: 'eye', hide: 'eye-off',
+    'more-horizontal': 'more-horizontal-filled', 'more-vertical': 'more-vertical-filled', 'external-link': 'external-link-filled',
+    play: 'play-circle', pause: 'pause-circle', placeholder: 'FPO-default-icon',
+  };
+  const RETIRED: Record<string, string> = { 'minus-filled': 'minus', 'plus-filled': 'plus', 'plus-circle': 'plus', 'plus-circle-filled': 'plus', 'eye-filled': 'show', 'eye-off-filled': 'hide' };
+  const base = plansOf('icon').filter((p) => [...Object.keys(TYPED), 'plus', 'minus', 'check'].includes(String(p.coord.name)));
+  const retired = Object.entries(RETIRED).map(([was, twin]) => {
+    const t = base.find((p) => p.coord.name === twin)!;
+    return { ...JSON.parse(JSON.stringify(t)), coord: { ...t.coord, name: was } } as AnatomyPlan;
+  });
+  const w = await singleWorld([...base, ...retired]);
   const FORMER: Record<string, string> = Object.fromEntries(Object.entries(TYPED).map(([now, was]) => [`icon/${now}`, `icon/${was}`]));
   for (const c of w.comps()) if (FORMER[String(c.name)]) c.name = FORMER[String(c.name)];
   const before = new Map(w.comps().map((c) => [String(c.name), { key: String(c.key), id: String(c.id) }] as const));
-  ok(Object.values(FORMER).every((n) => before.has(n)) && before.has(`icon/${RETIRED}`) && before.size === 6,
-    `premise: three icons sit under their former names and a retired one under its own (${[...before.keys()].join(', ')})`);
+  ok(Object.values(FORMER).every((n) => before.has(n)) && Object.keys(RETIRED).every((n) => before.has(`icon/${n}`)) && before.size === 26,
+    `premise: 17 icons sit under their former names, 6 retired ones under their own, and 3 current ones (${[...before.keys()].join(', ')})`);
   const t = { def: 'icon', plans: base, single: true };
   const pre = await previewUpdate(w.host, [t]);
   const c = pre.sets[0]?.counts;
-  ok(c?.rename === 3 && c.add === 0 && (c.drop ?? 0) === 1,
-    `icons/rename: dry run — the three former names read as icons to rename, the retired one as kept and marked deprecated, none to add (${JSON.stringify(c)})`);
+  ok(c?.rename === 17 && c.add === 0 && (c.drop ?? 0) === 6,
+    `icons/rename: dry run — the 17 former names read as icons to rename, the 6 retired ones as kept and marked deprecated, none to add (${JSON.stringify(c)})`);
   const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
   const after = new Map(w.comps().map((x) => [String(x.name), { key: String(x.key), id: String(x.id) }] as const));
   const kept = Object.entries(FORMER).every(([now, was]) => after.get(now)?.key === before.get(was)?.key && after.get(now)?.id === before.get(was)?.id);
   ok(applyVerdict(res).ok && Object.values(FORMER).every((n) => !after.has(n)) && kept,
     `icons/rename: apply — each icon renamed in place to its role name, keeping its key and id, so every placed instance stays linked (${applyVerdict(res).headline}; ${[...after.keys()].join(', ')})`);
-  const gone = w.comps().find((x) => String(x.name) === `icon/${RETIRED}`);
-  ok(after.get(`icon/${RETIRED}`)?.id === before.get(`icon/${RETIRED}`)?.id && String(gone?.description ?? '').startsWith(DEPRECATED_MARK),
-    `icons/retired: icon/${RETIRED} is kept, same id, and marked deprecated, never deleted (${String(gone?.description ?? '').slice(0, 60)})`);
+  const unkept = Object.keys(RETIRED).filter((n) => {
+    const gone = w.comps().find((x) => String(x.name) === `icon/${n}`);
+    return !gone || String(gone.id) !== before.get(`icon/${n}`)?.id || !String(gone.description ?? '').startsWith(DEPRECATED_MARK);
+  });
+  ok(unkept.length === 0, `icons/retired: each of the 6 retired icons is kept, same id, and marked deprecated, never deleted (not so: ${unkept.join(', ') || 'none'})`);
+
+  // #5131: A FILE'S STORED BRAND THAT STILL USES AN OLD NAME IS REFUSED, NOT HALF-READ. `materializerFor` falls back to
+  // default levers when `brandTheme` fails, so a refusal swallowed there would update the file as if it had no brand.
+  // Mutation: the `removedIconNameErrors` throw dropped from `applyIconMap` → `icons/old brand` fails.
+  const oldBrand = { ...parseDesignMd(readFileSync(new URL('../../packages/engine/examples/prism3.design.md', import.meta.url), 'utf8')).input, icons: { map: { eye: 'plus' } } } as BrandInput;
+  let why = '';
+  try { materializeForBrand(componentDefs.find((d) => d.id === 'button')!, oldBrand); } catch (e) { why = (e as Error).message; }
+  ok(why.includes('icons.map.eye') && why.includes("use 'show'"), `icons/old brand: a stored brand that maps eye is refused before any set is planned, naming show (${JSON.stringify(why)})`);
 }
 
 section('noop — a set already current is not written');
@@ -8922,7 +8942,7 @@ section('link selection — a Link built with the current-page axis updates in p
 // `selection` × `size` [medium, small], no state axis. The ledger renames the set in place (`kind: 'def'`), so the
 // medium members take NavItem's first `orientation`, `expansion` and `state` values (horizontal, none, rest) keeping
 // their ids, a placed current item stays current, the small members merge into the medium ones (`merge` on `size`), and
-// the other 30 NavItem members are added. The old set is today's horizontal, expansion-none, rest plans with those axes
+// the other 46 NavItem members are added. The old set is today's horizontal, expansion-none, rest plans with those axes
 // taken off and the old `size` put back; the counts are literals. Mutation: the `nav-item` `size` merge dropped from
 // `COMPONENT_RENAMES` → `page-nav-item/dry run`, `/apply`, `/current kept` (the small members collapse, the set is refused).
 section('page-nav-item — a PageNav.Item set is renamed to NavItem in place, keeping current, its small members merged into medium (#4981)');
@@ -8942,23 +8962,45 @@ section('page-nav-item — a PageNav.Item set is renamed to NavItem in place, ke
   const set = w.set();
   const names = membersOf(set).map((m) => String(m.name)).sort();
   const CUR = 'selection=selected, size=medium';
-  ok(JSON.stringify(names) === JSON.stringify(['selection=selected, size=medium', 'selection=selected, size=small', 'selection=unselected, size=medium', 'selection=unselected, size=small']) && next.length === 32,
-    `premise: a PageNav.Item set of 4 members on selection × size, and a NavItem plan of 32 (${JSON.stringify(names)} → ${next.length})`);
+  ok(JSON.stringify(names) === JSON.stringify(['selection=selected, size=medium', 'selection=selected, size=small', 'selection=unselected, size=medium', 'selection=unselected, size=small']) && next.length === 48,
+    `premise: a PageNav.Item set of 4 members on selection × size, and a NavItem plan of 48 (${JSON.stringify(names)} → ${next.length})`);
   const curNode = membersOf(set).find((m) => m.name === CUR)!, curId = String(curNode.id), curKey = String(curNode.key);
   const { pre, res } = await confirm(w, [{ def: 'nav-item', plans: next }]);
   const p = pre.sets[0];
-  ok(!!p && p.setRename?.from !== undefined && !p.blockers.length && p.counts.rename === 2 && p.counts.add === 30 && p.counts.drop === 0 && (p.merges?.length ?? 0) === 2
+  ok(!!p && p.setRename?.from !== undefined && !p.blockers.length && p.counts.rename === 2 && p.counts.add === 46 && p.counts.drop === 0 && (p.merges?.length ?? 0) === 2
     && p.merges!.every((x) => x.member.includes('size=small') && x.into === x.member.replace('size=small', 'size=medium')),
-    `page-nav-item/dry run: the set is renamed (${JSON.stringify(p?.setRename)}), 2 renamed in place, 2 small merged into medium, 30 added, none dropped or blocked (${p ? `${p.counts.rename} renamed, ${p.merges?.length ?? 0} merged, ${p.counts.add} added, ${p.counts.drop} dropped; ${p.blockers.join('; ') || 'no blockers'}` : 'no set'})`);
+    `page-nav-item/dry run: the set is renamed (${JSON.stringify(p?.setRename)}), 2 renamed in place, 2 small merged into medium, 46 added, none dropped or blocked (${p ? `${p.counts.rename} renamed, ${p.merges?.length ?? 0} merged, ${p.counts.add} added, ${p.counts.drop} dropped; ${p.blockers.join('; ') || 'no blockers'}` : 'no set'})`);
   const o = res.outcomes[0];
   ok(applyVerdict(res).ok && !res.refusedAll && o?.merged?.length === 2 && o.deprecated.length === 0,
     `page-nav-item/apply: ${applyVerdict(res).headline} (${o?.renamed} renamed, ${o?.merged?.length ?? 0} merged, ${o?.deprecated.length} deprecated${o?.refused ? `; ${o.refused}` : ''})`);
   const after = membersOf(w.set());
   const curNow = after.find((m) => String(m.id) === curId);
-  ok(after.length === 32 && !!curNow && curNow === curNode && String(curNow.key) === curKey && String(curNow.name) === 'orientation=horizontal, selection=selected, expansion=none, state=rest',
-    `page-nav-item/current kept: 32 members, and the current item is the same node, id and key kept, now ${curNow ? String(curNow.name) : 'gone'} (${after.length})`);
+  ok(after.length === 48 && !!curNow && curNow === curNode && String(curNow.key) === curKey && String(curNow.name) === 'orientation=horizontal, selection=selected, expansion=none, state=rest',
+    `page-nav-item/current kept: 48 members, and the current item is the same node, id and key kept, now ${curNow ? String(curNow.name) : 'gone'} (${after.length})`);
   const post = (await previewUpdate(w.host, [{ def: 'nav-item', plans: next }])).sets[0];
-  ok(post?.counts.current === 32 && !post.merges && !post.setRename, `page-nav-item/current: every member reads current after, nothing left to rename or merge (${JSON.stringify(post?.counts)})`);
+  ok(post?.counts.current === 48 && !post.merges && !post.setRename, `page-nav-item/current: every member reads current after, nothing left to rename or merge (${JSON.stringify(post?.counts)})`);
+}
+
+/* ── NavItem's 32 members when the menu arrow arrives (#5115) ────────────────────────────────────────────────── */
+// #5115 (owner decision Q1 A): horizontal items take `expansion`, so a file's 32-member set gains 16 members and its 32 stay
+// as they are: same names, same plans, nothing to rename, drop or write. The old set is every coordinate main built before
+// (vertical, or horizontal with no expansion); the counts are literals. Mutation: one existing member's binding moved for the
+// arrow (the row's gap keyed on `expansion`) is caught by the engine's `#5115 nav-item menu arrow`; an axis value renamed →
+// `nav-item menu arrow/dry run`.
+section('nav-item menu arrow — a 32-member Nav item set gains the 16 horizontal arrow members and keeps every placed one (#5115)');
+{
+  const next = plansOf('nav-item');
+  const before = next.filter((p) => p.coord.orientation === 'vertical' || p.coord.expansion === 'none');
+  const w = await world('nav-item', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], extraComps: [...new Set(next.flatMap((p) => planComps(p.root)))] });
+  const was = new Map(membersOf(w.set()).map((m) => [String(m.name), String(m.id)]));
+  const { pre, res } = await confirm(w, [{ def: 'nav-item', plans: next }]);
+  const c = pre.sets[0]?.counts;
+  ok(was.size === 32 && c?.current === 32 && c.add === 16 && c.rename === 0 && c.drop === 0 && !pre.sets[0]!.blockers.length,
+    `nav-item menu arrow/dry run: 32 members read current and 16 are added, none renamed or dropped (${was.size} before; ${JSON.stringify(c)})`);
+  const now = new Map(membersOf(w.set()).map((m) => [String(m.name), String(m.id)]));
+  const moved = [...was].filter(([n, id]) => now.get(n) !== id).map(([n]) => n);
+  ok(applyVerdict(res).ok && now.size === 48 && moved.length === 0,
+    `nav-item menu arrow/apply: ${applyVerdict(res).headline}; 48 members, and all 32 keep their name and id (${now.size}; ${moved.slice(0, 2).join('; ') || 'none moved'})`);
 }
 
 /* ── PageNav.Item's label and chevron across the re-point to NavItem (#5094) ─────────────────────────────────── */
@@ -9076,7 +9118,7 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     && v.causes.some((c) => c.kind === 'warn' && c.reasons.some((r) => r.endsWith(`: ${ARROW_WORDS}`))),
     `nav-item label carry/chevron named: the chevron a horizontal Nav item has no place for is named after the update and warned, and the item stays horizontal with expansion none, never moved to vertical (${named}; ${JSON.stringify(v.causes.map((c) => c.kind))})`);
   const post = (await previewUpdate(w.host, [{ def: 'nav-item', plans: next }])).sets[0];
-  ok(post?.counts.current === 32 && !post.nestTextCarry && !post.setRename && !post.merges,
+  ok(post?.counts.current === 48 && !post.nestTextCarry && !post.setRename && !post.merges,
     `nav-item label carry/settled: every member reads current after, and nothing is left to carry (${JSON.stringify(post?.counts)}; ${JSON.stringify(post?.nestTextCarry ?? null)})`);
 
   // ANY OTHER VALUE A NAV ITEM CAN'T HOLD, NO CHEVRON (#5099): an item whose nested Link was set to `state` hover. Its

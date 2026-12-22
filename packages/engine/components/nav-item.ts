@@ -10,8 +10,7 @@
  * group of Nav items (`COMPONENT_RENAMES`: the def renamed in place, its `size` axis merged into medium).
  *
  * Shape: `orientation` [horizontal, vertical] × `selection` [unselected, selected] (the code prop is `current`) ×
- * `expansion` [none, collapsed, expanded] × four states (rest, hover, pressed, focus-visible), less the horizontal ×
- * {collapsed, expanded} coordinates = 32 members. One size: the 44px floor, the 16px inline inset and
+ * `expansion` [none, collapsed, expanded] × four states (rest, hover, pressed, focus-visible) = 48 members. One size: the 44px floor, the 16px inline inset and
  * `type.label.md.*`, the #4975 measurement, so a plain row and an expandable row line up by construction.
  *
  *   - D1 — one item, two orientations. Both hug as built; a vertical item (side nav, drawer) is stretched to its
@@ -35,8 +34,13 @@
  *   - THE GAP (2026-12-06 confirmation 3): the horizontal bar sits 14px under the label — the 16px bottom padding
  *     (`space.200`) less the 2px bar — inside the 10–14px the owner asked for. It is padding, so it is there at rest
  *     too and the box never moves. Out of density on purpose: the gap is the decision, not a density step.
- *   - EXPANDABLE (D1, #4975): vertical only. A chevron at the row's end, down when collapsed and up when expanded;
- *     disclosure semantics in code, never `role=menu`.
+ *   - EXPANDABLE (D1, #4975): a vertical item's second level. A chevron at the row's end, down when collapsed and up
+ *     when expanded; disclosure semantics in code, never `role=menu`.
+ *   - THE MENU ARROW (#5115, owner decisions 2026-12-22, all the recommendations): a horizontal item that opens a menu
+ *     takes the same `expansion` values (Q1). Its arrow is 16px (`icon.size.xs`, Q2), 8px after the label and count, in
+ *     the item's own icon ink: 16px sits inside the 14px label's line, so an arrow item is as tall as a plain one, where
+ *     the vertical 20px chevron would make it 52px beside 48px. Open changes the arrow and nothing else (Q3). The item is
+ *     marked current while the current page is inside its menu, open or closed (Q4). The panel's layout is parked (#5651).
  *   - No visited, no disabled, no tone (the brief's §3).
  */
 import { ComponentDef } from '../component-schema';
@@ -51,16 +55,16 @@ export const navItem: ComponentDef = {
   tileGlyph: TILE_GLYPHS['nav-item'],
   summary: 'One destination in a navigation, neutral at rest, with a bar on the item for the current page.',
   description:
-    'One destination in a navigation: a header, a page navigation, a side navigation or a mobile drawer. The whole item is the link. It is neutral at rest and steps its text color at hover. The current page carries a 2px bar on the item and a bold label, never color alone, and every item keeps the width of its bold label, so marking one current never moves its neighbors. Horizontal items sit in a row with the bar along the bottom edge, a clear gap below the label. Vertical items fill their column, with the bar along the start edge and a light tint behind the current one. A vertical item can open a second level: it shows a chevron and expands in place. Every item in a list shares one height, inset and type, so plain and expandable rows line up.',
+    'One destination in a navigation: a header, a page navigation, a side navigation or a mobile drawer. The whole item is the link. It is neutral at rest and steps its text color at hover. The current page carries a 2px bar on the item and a bold label, never color alone, and every item keeps the width of its bold label, so marking one current never moves its neighbors. Horizontal items sit in a row with the bar along the bottom edge, a clear gap below the label. Vertical items fill their column, with the bar along the start edge and a light tint behind the current one. A vertical item can open a second level: it shows a chevron and expands in place. A horizontal item can open a menu of links: it shows a small arrow after its label, down when closed and up when open, and stays the same height as the items beside it. Every item in a list shares one height, inset and type, so plain and expandable rows line up.',
 
   props: [
     { name: 'label', type: 'string', required: true, description: 'The destination\'s name, as its page titles itself. One to three words.' },
-    { name: 'href', type: 'string', required: true, description: 'The destination\'s address. The current item keeps its href, so it stays a link. A row that only opens a second level is a button and has none.' },
-    { name: 'current', type: 'boolean', default: false, required: false, description: 'Marks the page the user is on: the bar, the bold label and aria-current="page". Usually set from the route by the navigation that holds the item.' },
+    { name: 'href', type: 'string', required: true, description: 'The destination\'s address. The current item keeps its href, so it stays a link. An item that only opens a second level or a menu is a button and has none.' },
+    { name: 'current', type: 'boolean', default: false, required: false, description: 'Marks the page the user is on: the bar, the bold label and aria-current="page". Also set it on a horizontal item whose menu holds the current page, open or closed: the item then carries aria-current="true". Usually set from the route by the navigation that holds the item.' },
     { name: 'orientation', type: "enum: 'horizontal' | 'vertical'", values: ['horizontal', 'vertical'], default: 'horizontal', required: false, description: 'Horizontal for a header or a page navigation, vertical for a side navigation or a drawer. Set by the navigation that holds the item.' },
-    { name: 'expanded', type: 'boolean', required: false, description: 'For a vertical item with a second level: whether the level is open. Leave it unset on an item with no second level.' },
-    { name: 'defaultExpanded', type: 'boolean', default: false, required: false, description: 'Whether a vertical item\'s second level starts open, when the item manages its own state.' },
-    { name: 'onExpandedChange', type: 'function', required: false, description: 'Called with the new value when a person opens or closes the second level.' },
+    { name: 'expanded', type: 'boolean', required: false, description: 'For an item that opens something: whether a vertical item\'s second level, or a horizontal item\'s menu, is open. Leave it unset on an item that opens nothing; it then shows no arrow.' },
+    { name: 'defaultExpanded', type: 'boolean', default: false, required: false, description: 'Whether a vertical item\'s second level or a horizontal item\'s menu starts open, when the item manages its own state.' },
+    { name: 'onExpandedChange', type: 'function', required: false, description: 'Called with the new value when a person opens or closes the second level or the menu.' },
     { name: 'children', type: 'slot', required: false, description: 'The second level: further Nav items, revealed when the item expands. Vertical items only.' },
     { name: 'leadingIcon', type: 'slot', required: false, description: 'An icon before the label. Decorative: the label carries the meaning. Common in a side navigation.' },
     { name: 'count', type: 'number', required: false, description: 'A count after the label, drawn as a count badge and read as part of the item\'s name, such as "Inbox, 3 unread".' },
@@ -73,7 +77,7 @@ export const navItem: ComponentDef = {
     orientation: ['horizontal', 'vertical'],
     // `unselected` first, as Link's and Tab's: the inserted item links to another page.
     selection: ['unselected', 'selected'],
-    // `none` first: an item with no second level, the code default.
+    // `none` first: an item that opens nothing, the code default. A second level when vertical, a menu when horizontal (#5115).
     expansion: ['none', 'collapsed', 'expanded'],
   },
   axisKinds: { orientation: 'authoring', selection: 'runtime', expansion: 'runtime' },
@@ -97,6 +101,10 @@ export const navItem: ComponentDef = {
     'gap': 'space.100',
     'reserve-height': 'space.0',
     'icon-size': 'icon.size.sm',
+    // The arrow per orientation. Horizontal: 16px, inside the label's line, so an arrow item is as tall as a plain one
+    // (#5115 Q2). Vertical: 20px, inside the 44px floor.
+    'orientation.horizontal.arrow-size': 'icon.size.xs',
+    'orientation.vertical.arrow-size': 'icon.size.sm',
     'type.unselected': 'type.label.md.default',
     'type.selected': 'type.label.md.emphasis',
     'bar-height': 'border-width.thick',
@@ -149,7 +157,7 @@ export const navItem: ComponentDef = {
         gap: 'gap',
         strokeEdges: { top: 'edge-none', right: 'edge-none', bottom: 'edge-none', left: 'edge-start.{orientation}.{selection}' },
         children: ['content', 'collapsedGlyph', 'expandedGlyph', 'bar', 'focusRing'],
-        note: 'The item: the whole box is the link. Horizontal items hug their label; vertical items stretch to their column, the chevron at the end. A current vertical item shows a 2px edge at its start and a light tint.',
+        note: 'The item: the whole box is the link. Horizontal items hug their label and any arrow; vertical items stretch to their column, the chevron at the end. A current vertical item shows a 2px edge at its start and a light tint.',
       },
       content: {
         kind: 'box', mirror: 'reverses',
@@ -160,7 +168,7 @@ export const navItem: ComponentDef = {
         note: 'The optional leading icon, the label and the optional count.',
       },
       leadingVisual: {
-        kind: 'slot',
+        kind: 'slot', mirror: 'per-glyph',
         optional: true,
         size: 'icon-size',
         nesting: { kind: 'swap' },
@@ -200,18 +208,18 @@ export const navItem: ComponentDef = {
         note: 'An optional count after the label, the shared count badge.',
       },
       collapsedGlyph: {
-        kind: 'vector',
+        kind: 'vector', mirror: 'never',
         glyph: 'chevron-down',
-        size: 'icon-size',
+        size: 'orientation.{orientation}.arrow-size',
         presentWhen: { expansion: ['collapsed'] },
-        note: 'The chevron of a closed vertical item that has a second level, at the end of the row.',
+        note: 'The down arrow of a closed item: at the end of the row on a vertical item with a second level, and after the label and count, smaller, on a horizontal item with a menu.',
       },
       expandedGlyph: {
-        kind: 'vector',
+        kind: 'vector', mirror: 'never',
         glyph: 'chevron-up',
-        size: 'icon-size',
+        size: 'orientation.{orientation}.arrow-size',
         presentWhen: { expansion: ['expanded'] },
-        note: 'The chevron of an open vertical item, at the end of the row.',
+        note: 'The up arrow of an open item, in the same place and at the same size as the down arrow.',
       },
       bar: {
         kind: 'box',
@@ -249,7 +257,7 @@ export const navItem: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
-          'The current page in code — current renders aria-current="page" on the <a>, never on the <li> and never as a class alone. Style off the attribute ([aria-current="page"]), so the look and the state cannot drift apart. It stays a real link with its href, in the Tab order. The item for the section the current page sits inside takes aria-current="true" and the same look.',
+          'The current page in code — current renders aria-current="page" on the <a>, never on the <li> and never as a class alone. Style off the attribute ([aria-current="page"]), so the look and the state cannot drift apart. It stays a real link with its href, in the Tab order. The item for the section the current page sits inside takes aria-current="true" and the same look: a horizontal item whose menu holds the current page takes it, menu open or closed, on its button, or on its link when the item is also a page, and the page\'s own link inside the menu keeps aria-current="page".',
       },
       {
         class: 'visual-treatment',
@@ -267,13 +275,13 @@ export const navItem: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
-          'The second level — a disclosure, never role=menu: a <button aria-expanded aria-controls> pointing at a nested <ul> of Nav items. A row that only groups is the button as a whole and never carries aria-current; a row that is also a page is the link plus an adjacent chevron button. Space or Enter toggles. Level-two items sit one inset step in from the row above.',
+          'The second level — a disclosure, never role=menu: a <button aria-expanded aria-controls> pointing at a nested <ul> of Nav items. A vertical row that only groups is the button as a whole and never carries aria-current; a row that is also a page is the link plus an adjacent chevron button. Space or Enter toggles. Level-two items sit one inset step in from the row above. A horizontal item that opens a menu is the same disclosure, over a list of links on the popover\'s panel surface: no aria-haspopup, no role=dialog and no role=menu. An item that only opens a menu is one <button aria-expanded aria-controls>. An item that is also a page is its <a href> plus a separate <button aria-expanded aria-controls> holding the arrow, named for the section ("Products menu", translated), so two Tab stops; both cases are drawn the same way in the design file. The arrow button fills the item\'s height and reaches from the gap to the item\'s edge, about 40 by 48px (8 + 16 + 16 wide), or about 34px wide at compact density. The simpler pattern is the one button, with the section\'s own page as the first link inside.',
       },
       {
         class: 'keyboard-and-focus',
         disposition: 'refused',
         description:
-          'Keyboard — tabbed, not roving: Tab moves through the links and disclosure buttons in order, Enter follows a link, Space or Enter toggles a second level. No arrow keys.',
+          'Keyboard — tabbed, not roving: Tab moves through the links and disclosure buttons in order, Enter follows a link, Space or Enter toggles a second level or a menu, and so does a click, never hover alone. Escape closes an open menu and returns focus to the button that opened it. No arrow keys.',
       },
       {
         class: 'runtime-behavior',
@@ -285,7 +293,7 @@ export const navItem: ComponentDef = {
         class: 'motion',
         disposition: 'refused',
         description:
-          'The color and the chevron — the text color step on motion.duration.fast; the second level opens with Accordion\'s height animation and the chevron turns with it. A page-to-page change does not slide the bar. Under prefers-reduced-motion both snap.',
+          'The color and the chevron — the text color step on motion.duration.fast; the second level opens with Accordion\'s height animation and the chevron turns with it. A horizontal item\'s arrow turns on motion.preset.move, both ways, and its panel plays popover/open and popover/close; the design file swaps the two arrows and animates neither. A page-to-page change does not slide the bar. Under prefers-reduced-motion the arrow swaps without turning, the second level snaps, the panel only fades, with no scale, and the text color steps on motion.duration-reduced.fast.',
       },
       {
         class: 'semantics',
@@ -297,7 +305,7 @@ export const navItem: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — logical properties move the vertical edge to the right of the row, the leading icon to the right of the label and the chevron to the left; the horizontal bar is unaffected.',
+          'RTL — logical properties move the vertical edge to the right of the row, the leading icon to the right of the label and the chevron to the left; the horizontal bar is unaffected. The row mirrors, so a horizontal item\'s arrow sits to the left of the label and its panel lines up with the item\'s right edge. The down and up arrows do not mirror. A leading icon flips only when it points a direction.',
       },
       {
         class: 'localization',
@@ -310,10 +318,9 @@ export const navItem: ComponentDef = {
 
   figmaProperties: {
     variantAxes: ['orientation', 'selection', 'expansion'],
-    // A second level is a vertical item's; a horizontal item that opens a panel is not this component's yet.
-    excludeCoordinates: [{ orientation: ['horizontal'], expansion: ['collapsed', 'expanded'] }],
-    // An expandable row carries the chevron in the flow, so it is one glyph and one gap wider than a plain row as built;
-    // stretched to its column (the case it is drawn for) the two are the same width.
+    // An item that opens something carries the arrow in the flow, so it is one glyph and one gap wider than a plain one as
+    // built. A vertical row stretched to its column (the case it is drawn for) is the same width either way; a
+    // horizontal one is 24px wider (8 + 16).
     footprintVaries: ['expansion'],
     stateAxis: { name: 'state', values: ['rest', 'hover', 'pressed', 'focus-visible'] },
     gridAxis: 'state',
@@ -326,7 +333,7 @@ export const navItem: ComponentDef = {
   },
 
   accessibility: {
-    role: 'listitem holding a link (a real `<a href>` that fills the item); a row that only opens a second level is a button with `aria-expanded`',
+    role: 'listitem holding a link (a real `<a href>` that fills the item); an item that only opens a second level or a menu is a button with `aria-expanded`',
     wcag: [
       '1.3.1 Info and Relationships (each destination is a list item in a named navigation)',
       '1.4.1 Use of Color (the current page carries a bar and a bold label, not only a color)',
@@ -335,12 +342,12 @@ export const navItem: ComponentDef = {
       '2.4.4 Link Purpose (the label is the destination\'s name)',
       '2.4.7 Focus Visible (the shared focus ring, distinct from the bar)',
       '2.4.8 Location (the current page is marked)',
-      '2.5.8 Target Size (Minimum) (the whole item is the target, at least 44px tall on comfortable and spacious density)',
-      '4.1.2 Name, Role, Value (the link role, and the expanded state of a second level)',
+      '2.5.8 Target Size (Minimum) (the whole item is the target, at least 44px tall on comfortable and spacious density; a separate arrow button is about 40px wide, 34px on compact)',
+      '4.1.2 Name, Role, Value (the link role, and the expanded state of a second level or a menu)',
     ],
-    keyboard: 'Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level. No arrow keys.',
+    keyboard: 'Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level or a menu, and Escape closes an open menu and returns focus to its button. An item that is both a page and a menu has two Tab stops, the link and then the arrow button. No arrow keys.',
     focus: 'The shared focus ring, drawn inside the item\'s edge at `:focus-visible`. It is a ring, not a bar, so it never reads as the current page.',
-    aria: 'aria-current="page" on the current page\'s link, never on the list item; aria-current="true" for the section the current page sits inside. A second level is a button with aria-expanded and aria-controls naming the nested list, never role=menu. A count is part of the item\'s name. The chevron and icons are aria-hidden. The label is translated; in right-to-left text the vertical edge moves to the right and the chevron and icon swap sides.',
+    aria: 'aria-current="page" on the current page\'s link, never on the list item; aria-current="true" for the section the current page sits inside. A second level is a button with aria-expanded and aria-controls naming the nested list, never role=menu. A horizontal item that only opens a menu is one button with aria-expanded and aria-controls; one that is also a page is a link plus a separate arrow button named for the section, such as "Products menu". Neither takes aria-haspopup: the menu is a list of links. When the current page is inside that menu, the item carries aria-current="true", open or closed, and the page\'s own link inside keeps aria-current="page". A count is part of the item\'s name. The chevron and icons are aria-hidden. The label and the arrow button\'s name are translated; in right-to-left text the vertical edge moves to the right and the chevron and icon swap sides.',
   },
 
   content: {
@@ -348,16 +355,21 @@ export const navItem: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use Nav items for every destination in a navigation that marks the current page: a header, a page navigation, a side navigation or a mobile drawer. Use horizontal items in a row and vertical items in a column. Build every row of a drawer from vertical Nav items, plain and expandable alike, so they line up. Use Link for a link in running text, a standalone link on its own line or a footer list with no current page, Tabs to switch panels in place, and Menu for commands.',
+    usage: 'Use Nav items for every destination in a navigation that marks the current page: a header, a page navigation, a side navigation or a mobile drawer. Use horizontal items in a row and vertical items in a column. When a horizontal item opens a menu of links, set its expansion to collapsed, or to expanded to show the menu open; only the arrow changes. Build every row of a drawer from vertical Nav items, plain and expandable alike, so they line up. Use Link for a link in running text, a standalone link on its own line or a footer list with no current page, Tabs to switch panels in place, and Menu for commands.',
     do: [
       'Mark the page the user is on as the current item',
       'Use each destination\'s page title as its label',
       'Build every row of a drawer from vertical Nav items',
       'Move items that do not fit in a horizontal row into a More disclosure',
+      'Mark a horizontal item as current when the current page is inside its menu, open or closed',
+      'Make a section\'s own page the first link in its menu, so the whole item can be one button',
     ],
     implementation: [
       'Put aria-current on the link, not the list item',
       'Use a disclosure button for a second level, not a menu',
+      'Open a horizontal item\'s menu on click, Enter or Space, never on hover alone; Escape closes it and returns focus to the button',
+      'When an item is both a page and a menu, render the link and a separate arrow button named for the section',
+      'Put `aria-current="true"` on the item whose menu holds the current page, and `aria-current="page"` on that page\'s link inside',
     ],
     dont: [
       'Mix Accordion headers and Link rows in one drawer; they do not line up',
@@ -370,10 +382,10 @@ export const navItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one destination in a navigation, with the current page marked by a bar on the item, a bold label and `aria-current="page"`.',
-    whenToUse: 'A row of a navigation that has a current location: a header item (horizontal), a page navigation item (horizontal, usually through PageNav), or a side navigation or mobile drawer row (vertical), including a row that expands to a second level.',
+    whenToUse: 'A row of a navigation that has a current location: a header item (horizontal), including one that opens a menu of links, a page navigation item (horizontal, usually through PageNav), or a side navigation or mobile drawer row (vertical), including a row that expands to a second level.',
     avoidWhen: 'A link in running text, a standalone link or a footer list with no current page (use Link), a breadcrumb ancestor (use Breadcrumbs), a panel that switches in place (use Tabs), a command (use Menu), or an action in a navigation column (use Button). For a row of sibling pages, generate PageNav, which places the items.',
     commonPartners: ['page-nav', 'icon', 'badge', 'link', 'tabs'],
-    triggerKeywords: ['nav item', 'navigation item', 'header navigation', 'header menu item', 'side navigation item', 'side nav link', 'drawer navigation row', 'mobile menu row', 'current page indicator', 'expandable navigation row'],
+    triggerKeywords: ['nav item', 'navigation item', 'header navigation', 'header menu item', 'side navigation item', 'side nav link', 'drawer navigation row', 'mobile menu row', 'current page indicator', 'expandable navigation row', 'navigation dropdown', 'header item with a menu arrow'],
     generationPriority: 2,
   },
 
@@ -386,15 +398,16 @@ export const navItem: ComponentDef = {
   },
 
   motion: {
-    enter: 'None. At hover and press the text color steps on motion.duration.fast. A second level opens with Accordion\'s height motion and the chevron turns with it.',
-    exit: 'None. A second level closes with Accordion\'s height motion.',
-    reduceMotion: 'The color changes on motion.duration-reduced.fast, and a second level opens and closes without the height motion.',
+    enter: 'None. At hover and press the text color steps on motion.duration.fast. A second level opens with Accordion\'s height motion and the chevron turns with it. A horizontal item\'s arrow turns up on motion.preset.move, and its menu plays the popover/open pattern.',
+    exit: 'None. A second level closes with Accordion\'s height motion. A horizontal item\'s arrow turns back on motion.preset.move, and its menu plays the popover/close pattern.',
+    reduceMotion: 'The color changes on motion.duration-reduced.fast, and a second level opens and closes without the height motion. The arrow swaps without turning, and a horizontal item\'s menu fades only, with no scale.',
   },
 
   notes: {
     contested: [
       'One item for both orientations (owner D1): the brief records Carbon and Primer splitting the horizontal and vertical items and GOV.UK keeping one. Split when orientation-only props outnumber shared ones.',
-      'The brief lists a horizontal item that opens a panel of destinations as a disclosure button; this build has a second level on vertical items only (the brief\'s has-children is vertical only), so the header dropdown is not projected yet.',
+      'The panel a horizontal item opens is not projected: its layout, and whether `children` or the navigation holds it, wait with the navigation bar (#5651).',
+      '`current` is one boolean, so on a horizontal item that is both a page and a menu it does not say whether the page itself or a page inside the menu is current; the host derives page or true from the route, as before.',
       'Level-two indentation: the brief indents level-two items one inset step. No `level` axis exists; the host (or the designer, with a frame) indents the nested list. Held for the owner.',
       'A surface axis for an item on an inverse band (#4871 gap 3) is not built: held with the page-nav surface question.',
     ],
@@ -404,6 +417,7 @@ export const navItem: ComponentDef = {
     ],
     evolution: [
       '2026-12-06 (#4981, owner decisions D1–D4, the 2026-12-06 confirmations and indicator Q1–Q6): built as its own component, separate from Link; re-points the retired PageNav.Item, so a placed page navigation item becomes a horizontal Nav item in place.',
+      '2026-12-22 (#5115, owner decisions Q1 A to Q4 A): a horizontal item that opens a menu takes `expansion`, with a 16px arrow that alone changes when open, and is marked current while the current page is inside its menu. 32 members became 48; the 32 keep their names and layouts. The brief already listed this item as a disclosure button.',
     ],
   },
 };

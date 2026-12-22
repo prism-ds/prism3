@@ -1,6 +1,6 @@
 # CodeInput
 
-> Field for a one-time code: one input, shown as a row of cells, one per character.
+> Field for a one-time code: one input, shown as a row of cells, one per character. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
 
 - **ID:** `code-input`
 - **Category:** form

@@ -783,14 +783,14 @@
     },
     "nav-item": {
       "set": {
-        "members": 32,
-        "assignments": 140,
-        "sha256": "b14265bad578ed6b15ae15f9d3475011cd51215ccb505679fcd1604f6e9fb129"
+        "members": 48,
+        "assignments": 212,
+        "sha256": "8ed46c6a8df73af7bad21f6ff77b46388721209cef282ae10c3b92b7cfebea65"
       },
       "grid": {
-        "members": 32,
-        "assignments": 121,
-        "sha256": "ac4023f3086256e432e4150858b3dbb306e84aae256b2961366f7450fbded19f"
+        "members": 48,
+        "assignments": 183,
+        "sha256": "82676bbf8bcce51fbad2b8d2b2d4db6eeda20eb5fc5b7a7dc962ba97dc849ebf"
       }
     },
     "page-nav": {

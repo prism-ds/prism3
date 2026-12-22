@@ -1336,6 +1336,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         detach(tmp);
         carryMain(tmp, node);
         if (tmp._main) node._main = tmp._main;
+        if (tmp._liveMain) Object.defineProperty(node, '_liveMain', { configurable: true, enumerable: false, writable: true, value: tmp._liveMain });
         node._swaps = ((node._swaps as number | undefined) ?? 0) + 1;
       },
       // Walks descendants for real. The executor finds each part by NAME inside every member to wire its
@@ -1805,7 +1806,21 @@ export const makeShim = (opts: ShimOpts = {}) => {
           // value names a component by key, so a nested component the slot prefers must have one, as on a real file).
           ...(opts.identities ? { key: `${opts.keyPrefix ?? 'K'}:${name}` } : {}),
           createInstance: () => {
-            const inst = created(mkNode('INSTANCE')); const vec = mkNode('VECTOR'); inst.findAll = () => [vec]; inst.findOne = () => null;
+            const inst = created(mkNode('INSTANCE')); const vec = mkNode('VECTOR'); inst.findOne = () => null;
+            // #2456 — ITS TEXT LAYERS, reached by a search as on the host, never as children (an instance's contents
+            // are its main's): the text of the main it points at NOW, so a swap moves them. A catalog component has one
+            // per TEXT property `compTexts` gives it, at the default metrics.
+            if (main) Object.defineProperty(inst, '_liveMain', { configurable: true, enumerable: false, writable: true, value: main });
+            const textsOf = (): Node[] => {
+              const live = inst._liveMain as Node | undefined;
+              const layer = (name: string, m: { fontSize?: unknown; lineHeight?: unknown }): Node => ({ name, type: 'TEXT', fontSize: m.fontSize, lineHeight: m.lineHeight }) as unknown as Node;
+              if (!live) return Object.keys(opts.compTexts?.[owner === PAGE_OWNER ? name : owner.name] ?? {}).map((k) => layer(k, DEFAULT_STYLE_METRICS));
+              const out: Node[] = [];
+              const take = (n: Node): void => { for (const c of (n.children as Node[] | undefined) ?? []) { if (c.type === 'TEXT') out.push(layer(String(c.name), c as never)); else if (c.type === 'INSTANCE') out.push(...((c.findAll as (f: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT'))); else take(c); } };
+              take(live);
+              return out;
+            };
+            inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...textsOf()].filter(pred) : [vec]);
             // #2645 — ITS PROPERTIES: a live member's are its set's (a plain live component's, its own), read when
             // asked, so a property the executor declares later is there; a catalog name's are `componentProps'`.
             // #2317 — an opaque component this run did not build, and `componentProps` does not declare, carries
@@ -1884,7 +1899,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
                 }
               };
               take(main);
-              if (items.length) inst.findAll = (pred?: (n: unknown) => boolean) => [vec, ...items].filter((k) => !pred || pred(k));
+              if (items.length) inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...items, ...textsOf()].filter(pred) : [vec, ...items]);
             }
             // AN INSTANCE INHERITS ITS MAIN COMPONENT'S ROOT BINDINGS (#1388, #1290) — the focus-ring
             // component binds width/height to its `nominal-side`, so a nested ring carries those bindings

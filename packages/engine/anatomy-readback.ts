@@ -491,14 +491,20 @@ export const FIELDS: Record<string, FieldCheck> = {
   // zero (the taller side sits on the row's top). Where the status draws no glyph, the row's own `minHeight` (the glyph's
   // size, bound) stands in for it, so the caption still starts where it does beside a glyph. An executor that dropped
   // the write, padded the wrong cell, or took the line off a rounded box reads back wrong here whatever the plan says.
+  // #2456: the text's cell may head a column of the row, and the text may be an INSTANCE, whose one text layer is reached
+  // through `findAll`, as an instance's vectors are (`literalTint`): a snapshot carries both, and no other child of it.
   firstLine: {
     show: (p) => `${(p as { glyphCell: string }).glyphCell} centered on ${(p as { text: string }).text}'s first line`,
     check: (p, n) => {
       const f = p as { text: string; glyphCell: string; textCell: string };
       const kids = (x: HostNode | undefined): HostNode[] => (Array.isArray(x?.children) ? (x!.children as HostNode[]) : []);
-      const tc = kids(n).find((k) => k.name === f.textCell), gc = kids(n).find((k) => k.name === f.glyphCell);
-      const t = kids(tc).find((k) => k.name === f.text);
-      if (!tc || !t) return `NO ${!tc ? f.textCell : f.text}`;
+      const tc = kids(n).find((k) => k.name === f.textCell) ?? kids(n).map((k) => kids(k)[0]).find((k) => k?.name === f.textCell);
+      const gc = kids(n).find((k) => k.name === f.glyphCell);
+      const part = kids(tc).find((k) => k.name === f.text);
+      if (!tc || !part) return `NO ${!tc ? f.textCell : f.text}`;
+      const texts = part.type !== 'INSTANCE' ? [part] : typeof part.findAll === 'function' ? (part.findAll as (q: (x: HostNode) => boolean) => HostNode[])((x) => x.type === 'TEXT') : [];
+      const t = texts[0];
+      if (!t || texts.length !== 1) return `${texts.length} text layers in ${f.text}, not one`;
       const lh = t.lineHeight as { unit?: string; value?: number } | undefined, fs = t.fontSize;
       const line = lh?.unit === 'PIXELS' ? lh.value : lh?.unit === 'PERCENT' && typeof fs === 'number' && typeof lh.value === 'number' ? (lh.value / 100) * fs : undefined;
       if (typeof line !== 'number') return `NO PIXEL LINE HEIGHT on ${f.text} (lineHeight ${str(lh)}, fontSize ${str(fs)})`;

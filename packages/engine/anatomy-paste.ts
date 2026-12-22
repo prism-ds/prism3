@@ -310,14 +310,20 @@ const hasCorner = (n: FigmaNodePlan): boolean => n.cornerInset !== undefined || 
  * text's line height is the host's, read off the node its style was applied to (`PIXELS` as is, `PERCENT` of the font
  * size); the glyph's size is its variable's value. The shorter of the two cells pads down by half the difference, so
  * the glyph's middle is the first line's middle. Frozen at paste like the reserved lines; read back within 0.01.
+ * #2456: a text cell that is no child of the row is the first child of one of its columns, and a text that is an INSTANCE
+ * gives the line of the one text layer inside it.
  * Lockstep with the plugin executor (`write-components.ts`).
  */
 const FIRST_LINE_SLOT = '__FIRST_LINE__';
 const PAYLOAD_FIRST_LINE = `  if(n.firstLine){
-    const f=n.firstLine,v=byName.get(f.glyph),tc=boxes.get(f.textCell),gc=boxes.get(f.glyphCell);
-    const t=tc&&(tc.children||[]).find(k=>k.name===f.text),lh=(t&&t.lineHeight)||{},fs=t&&t.fontSize;
+    const f=n.firstLine,v=byName.get(f.glyph),gc=boxes.get(f.glyphCell),named=(p,k)=>p&&(p.children||[]).find(x=>x.name===k);
+    const col=n.children.find(c=>c.children[0]&&c.children[0].name===f.textCell),tc=boxes.get(f.textCell)||(col&&named(boxes.get(col.name),f.textCell));
+    let t=named(tc,f.text),why=' has no px line height';
+    // DRAFT (#2456)
+    if(t&&t.type==='INSTANCE'){const ts=t.findAll(x=>x.type==='TEXT');t=ts[1]?undefined:ts[0];if(!t)why=' holds '+ts.length+' text layers, not one';}
+    const lh=(t&&t.lineHeight)||{},fs=t&&t.fontSize;
     const L=lh.unit==='PIXELS'?lh.value:lh.unit==='PERCENT'?lh.value/100*fs:NaN,G=v?v.resolveForConsumer(node).value:NaN;
-    if(!tc||!(L>0)||!(G>0))misses.push(n.name+'.firstLine -> '+(!tc?f.textCell+' not built':!(L>0)?f.text+' has no px line height':f.glyph+' resolved to '+JSON.stringify(G)+', not a size'));
+    if(!tc||!(L>0)||!(G>0))misses.push(n.name+'.firstLine -> '+(!tc?f.textCell+' not built':!(L>0)?f.text+why:f.glyph+' resolved to '+JSON.stringify(G)+', not a size'));
     else for(const [cell,pad] of [[tc,Math.max(0,(G-L)/2)],[gc,Math.max(0,(L-G)/2)]]){
       if(!cell)continue;
       cell.paddingTop=pad;

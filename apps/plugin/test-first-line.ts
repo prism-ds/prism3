@@ -1,0 +1,259 @@
+/**
+ * THE FIRST-LINE RULE THROUGH A NESTED TEXT AND A COLUMN'S FIRST CELL (#2456, PR 1 of the title row).
+ *
+ * `PartDef.firstLine` (#3360) centers a glyph on a text's first line by padding the shorter of two cells. Until #2456 the
+ * text had to be the row's own text, in a cell that was the row's own child. Now the text may be a nested component
+ * (its line is read off the one text layer its instance holds), and its cell may be the first child of a column, so the
+ * pad sits on a heading's cell and hides with it. No shipped def uses either reach yet, so the subject is a FIXTURE host
+ * and a fixture nested title, never registered: a row of [glyphCell, content], content a column of [titleBox, body],
+ * titleBox holding a nested title that follows the host's `size`.
+ *
+ * WHAT RUNS. Both executors, into the same host model (`component-shim.ts`, with its layout model on): the plugin's
+ * `applyComponentPlan`, and the engine's paste payload (`planSetToPluginJs`) run as the script it is. Then the round
+ * trip on live nodes and on snapshots, and in-place updates over a file built the way a def drew this row before.
+ *
+ * INDEPENDENCE (docs/34). The glyph's size, both type metrics and so both lines are typed HERE, and every expected pad
+ * and middle is worked from them. The measured side is where the built nodes sit. Neither executor is the other's oracle.
+ *
+ * Mutations, each failing by name: the lookup through the instance dropped from an executor →
+ * `first line through a nest (<executor>)`; its column lookup dropped → the same; the pad put on the column →
+ * `title off (<executor>)`; the kept-ids check dropped → `update/hand edit kept`; the snapshot's TEXT layers dropped →
+ * `snapshot reads as live` and `update/file built before`.
+ *
+ * Run: `npx tsx apps/plugin/test-first-line.ts`
+ */
+import { componentDefs, componentSpec, diffAnatomy, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, validateComponentDef, type AnatomyPlan, type ComponentDef, type HostNode } from '@prism3/engine/components';
+import { planSetToPluginJs } from '@prism3/engine/paste';
+import { applyComponentPlan, STAMP_KEY } from './src/write-components';
+import { SWAP_TARGET } from './src/build-deps';
+import { EXECUTOR_REVISION } from './src/executor-revision';
+import { snapshotMember } from './src/member-baseline';
+import { NS } from './src/persist-figma';
+import { hostPorts, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
+import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
+import { makeShim, type Node, type Page } from './component-shim';
+
+let failed = 0, executed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); }
+};
+
+// ---- the numbers, typed here -----------------------------------------------------------------------------------------
+const GLYPH = 20;
+/** The nested title's two sizes: one line shorter than the glyph and fractional (14 × 115%), one taller, in px. */
+const LINE: Record<string, number> = { small: 16.1, large: 26 };
+const STYLE: Record<string, string> = { small: 'label/md/emphasis', large: 'body/lg/default' };
+const BODY_STYLE = 'body/md/default', BODY_LINE = 24;
+const METRICS = {
+  [STYLE.small]: { fontSize: 14, lineHeight: { unit: 'PERCENT' as const, value: 115 } },
+  [STYLE.large]: { fontSize: 18, lineHeight: { unit: 'PIXELS' as const, value: 26 } },
+  [BODY_STYLE]: { fontSize: 16, lineHeight: { unit: 'PIXELS' as const, value: BODY_LINE } },
+};
+const near = (a: unknown, b: number): boolean => typeof a === 'number' && Math.abs(a - b) <= 0.01;
+const textPad = (size: string): number => Math.max(0, (GLYPH - LINE[size]) / 2);
+const glyphPad = (size: string): number => Math.max(0, (LINE[size] - GLYPH) / 2);
+
+// ---- the fixtures ----------------------------------------------------------------------------------------------------
+const rest = (id: string) => ({
+  id, name: id, aliases: [], category: 'feedback', status: 'draft', summary: 'A fixture.', description: 'A fixture, never registered.',
+  props: [{ name: 'size', type: "enum: 'small' | 'large'", values: ['small', 'large'], default: 'small', required: false, description: 'Size.' },
+    ...['label', 'extra', 'title', 'body'].map((name) => ({ name, type: 'string', required: false, description: 'Text.' }))],
+  states: [], variants: { size: ['small', 'large'] }, axisKinds: { size: 'authoring' },
+  paintKeys: ['{slot}'], accessibility: { role: 'group' }, docs: { usage: 'Fixture.', do: [], dont: [] },
+  ai: { primaryPurpose: 'Fixture.', whenToUse: 'Never.', avoidWhen: 'Always.' },
+});
+const codeOnly = [{ class: 'implementation', disposition: 'refused', description: 'Fixture, not a component.' }];
+const box = (direction: string, x: string, more: object) => ({ kind: 'box', role: 'presentation', layout: { direction, align: 'start', justify: 'start', sizing: { x, y: 'hug' } }, ...more });
+/** The nested title: its only content is one text, on a root that pads nothing. `second` adds another text. */
+const titleDef = (second = false): ComponentDef => ({
+  ...rest('fixture-title'),
+  tokens: { 'size.small.type': 'type.label.md.emphasis', 'size.large.type': 'type.body.lg.default', label: 'color.text.primary' },
+  anatomy: { root: 'root', codeOnly, parts: {
+    root: { ...box('column', 'hug', { children: second ? ['label', 'extra'] : ['label'] }), role: 'target' },
+    label: { kind: 'text', type: 'size.{size}.type', paintSlot: 'label' },
+    ...(second ? { extra: { kind: 'text', type: 'size.{size}.type', paintSlot: 'label' } } : {}),
+  } },
+  figmaProperties: { variantAxes: ['size'], booleans: {}, texts: { label: { part: 'label', default: 'Title' }, ...(second ? { extra: { part: 'extra', default: 'More' } } : {}) } },
+  composition: { composesWith: [] },
+}) as unknown as ComponentDef;
+const nest = (follow: boolean) => ({ kind: 'nest', nests: 'fixture-title', nesting: follow ? { kind: 'nest-fixed', variant: { size: 'large' }, follow: ['size'] } : { kind: 'nest-exposed', variant: { size: 'large' }, expose: ['size'] } });
+/** The host. `before` is the row as a def drew it before this rule reached it, Banner's shape: the title the host's own
+ *  text, its cell padded by a bound token, no `firstLine`. `follow: false` nests the large title at every size, its own size exposed. */
+const hostDef = (o: { before?: boolean; follow?: boolean; row?: object; parts?: Record<string, object> } = {}): ComponentDef => ({
+  ...rest('fixture-title-row'),
+  tokens: { 'glyph-size': 'icon.size.sm', gap: 'space.150', 'title-type': 'type.label.md.emphasis', 'body-type': 'type.body.md.default', label: 'color.text.primary', body: 'color.text.primary', icon: 'color.icon.primary', 'title-offset': 'space.050' },
+  anatomy: { root: 'row', codeOnly, parts: {
+    row: { ...box('row', 'fill', { gap: 'gap', children: ['glyphCell', 'content'], placementWidth: 320 }), role: 'target', ...(o.before ? {} : { firstLine: { glyph: 'glyph-size', text: 'title', glyphCell: 'glyphCell', textCell: 'titleBox' } }), ...o.row },
+    glyphCell: box('row', 'hug', { children: ['glyph'] }),
+    glyph: { kind: 'vector', glyph: 'status-info', size: 'glyph-size' },
+    content: box('column', 'hug', { grow: true, children: ['titleBox', 'body'] }),
+    titleBox: box('column', 'fill', { crossAxisFill: true, optional: true, children: ['title'], ...(o.before ? { paddingTop: 'title-offset' } : {}) }),
+    title: o.before ? { kind: 'text', type: 'title-type', paintSlot: 'label' } : nest(o.follow ?? true),
+    body: { kind: 'text', type: 'body-type', paintSlot: 'body', wrap: true },
+    ...o.parts,
+  } },
+  figmaProperties: { variantAxes: ['size'], booleans: { title: { part: 'titleBox', default: true } }, texts: { body: { part: 'body', default: 'Body' }, ...(o.before ? { title: { part: 'title', default: 'Title', figmaName: '↳ title text' } } : {}) } },
+  composition: { composesWith: o.before ? [] : ['fixture-title'] },
+}) as unknown as ComponentDef;
+
+const plansOf = (d: ComponentDef): AnatomyPlan[] => figmaAnatomySet(d, { swapTarget: SWAP_TARGET });
+type PlanNode = AnatomyPlan['root'];
+const targets = (n: PlanNode): string[] => [...(n.nestTarget ? [n.nestTarget] : []), ...n.children.flatMap(targets)];
+/** An empty file holding what `defs` bind. The nested title is a real set only once it is built into the file. */
+const file = (defs: ComponentDef[]) => {
+  const plans = defs.flatMap(plansOf);
+  const page: Page = { children: [] };
+  const api = makeShim({
+    vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
+    styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
+    effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
+    comps: [...new Set([SWAP_TARGET, ...plans.flatMap((p) => targets(p.root))])].filter((c) => c !== 'fixture-title'),
+    page, liveRoot: true, identities: true, scaleConstrained: true, layoutModel: true,
+    styleMetrics: METRICS, textLineBox: { [STYLE.small]: LINE.small, [STYLE.large]: LINE.large, [BODY_STYLE]: BODY_LINE },
+    varOverrides: { 'icon/size/sm': GLYPH }, varPx: { 'icon/size/sm': GLYPH, 'space/050': 4 },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
+  }) as any;
+  const host = {
+    ...api,
+    root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n) => n.type === 'COMPONENT_SET') : api.root.findAllWithCriteria(c)) },
+  } as unknown as ApplyHost;
+  const set = (name = 'fixture-title-row') => page.children.find((n) => n.type === 'COMPONENT_SET' && n.name === name) as Node;
+  return { api, host, set, members: (): Node[] => (set()?.children as Node[] | undefined) ?? [] };
+};
+type File = ReturnType<typeof file>;
+type Build = (f: File, d: ComponentDef) => Promise<string[]>;
+const AsyncFn = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<{ misses?: string[] }>;
+const EXECUTORS: [string, Build][] = [
+  ['plugin', async (f, d) => (await applyComponentPlan(plansOf(d), f.api)).misses],
+  ['paste', async (f, d) => (await new AsyncFn('figma', planSetToPluginJs(plansOf(d)))(f.api)).misses ?? ['the payload reported no misses array']],
+];
+const kid = (n: Node | undefined, name: string): Node | undefined => ((n?.children as Node[] | undefined) ?? []).find((c) => c.name === name);
+const at = (m: Node, ...path: string[]): Node | undefined => path.reduce<Node | undefined>((n, k) => kid(n, k), m);
+const sizeOf = (m: Node): string => /size=(\w+)/.exec(String(m.name))?.[1] ?? '';
+const yIn = (n: Node, member: Node): number => { let y = 0; for (let c: Node | null = n; c && c !== member; c = c.parent as Node | null) y += (c.y as number) || 0; return y; };
+/** Every way a member's row is off the expected pads or its two middles apart; `line` names the title's size in it. */
+const offLine = (m: Node, line = sizeOf(m)): string[] => {
+  const cell = at(m, 'glyphCell'), glyph = at(m, 'glyphCell', 'glyph'), content = at(m, 'content'), tb = at(m, 'content', 'titleBox'), title = at(m, 'content', 'titleBox', 'title');
+  if (!cell || !glyph || !content || !tb || !title) return [`${String(m.name)}: a part is missing`];
+  const gMid = yIn(glyph, m) + (glyph.height as number) / 2, tMid = yIn(title, m) + LINE[line] / 2;
+  return [
+    ...(near(tb.paddingTop, textPad(line)) ? [] : [`${String(m.name)}: titleBox pads ${String(tb.paddingTop)}, not ${textPad(line)}`]),
+    ...(near(cell.paddingTop, glyphPad(line)) ? [] : [`${String(m.name)}: glyphCell pads ${String(cell.paddingTop)}, not ${glyphPad(line)}`]),
+    ...(near(gMid, tMid) && (glyph.height as number) === GLYPH ? [] : [`${String(m.name)}: glyph middle ${gMid}, first line's ${tMid}`]),
+  ];
+};
+const list = (xs: string[]): string => (xs.length ? ` — ${xs.slice(0, 3).join('; ')}` : '');
+
+console.log('the first-line rule through a nest and a column cell (#2456)\n');
+const title = titleDef(), row = hostDef();
+
+// ---- the def ---------------------------------------------------------------------------------------------------------
+{
+  const errs = [title, row, hostDef({ before: true })].flatMap((d) => validateComponentDef(d).errors);
+  ok(errs.length === 0, `#2456 premise: the fixtures validate clean${list(errs)}`);
+  const says = (d: ComponentDef, re: RegExp): boolean => validateComponentDef(d).errors.some((e) => re.test(e));
+  const content = row.anatomy!.parts.content as unknown as Record<string, unknown>, tb = row.anatomy!.parts.titleBox as unknown as Record<string, unknown>;
+  const refused: [string, ComponentDef, RegExp][] = [
+    ['a text cell that is not the column\'s first child', hostDef({ parts: { content: { ...content, children: ['body', 'titleBox'] } } }), /firstLine textCell 'titleBox' is not one of its own/],
+    ['a column that pads itself', hostDef({ parts: { content: { ...content, paddingTop: 'title-offset' } } }), /firstLine column 'content' pads itself/],
+    ['a column packed to its end', hostDef({ parts: { content: { ...content, layout: { direction: 'column', align: 'start', justify: 'end', sizing: { x: 'hug', y: 'hug' } } } } }), /firstLine column 'content' pads itself or packs/],
+    ['a text cell under a row, not a column', hostDef({ parts: { content: { ...content, layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } } } } }), /firstLine textCell 'titleBox' is not one of its own/],
+    ['a text cell with its own padding', hostDef({ parts: { titleBox: { ...tb, paddingTop: 'title-offset' } } }), /firstLine textCell 'titleBox' declares its own padding/],
+    ['a nest whose padding the host overrides', hostDef({ parts: { title: { ...nest(true), nestPaddingBlock: 'title-offset' } } }), /firstLine text 'title' is a nest whose padding/],
+    ['a box as the text', hostDef({ parts: { title: box('row', 'hug', { children: [] }) } }), /firstLine text 'title' is not a 'text' child of 'titleBox', nor a 'nest'/],
+  ];
+  const missed = refused.filter(([, d, re]) => !says(d, re)).map(([what]) => what);
+  ok(missed.length === 0, `#2456 validator: refuses ${refused.length} rows whose first line would not sit at the row's top (${missed.join('; ') || 'all refused by name'})`);
+  // The spec sheet names the computed pad on the cell that carries it, one level down.
+  const pads = componentSpec(row).redlines.flatMap((r) => r.parts).filter((p) => (p.values as Record<string, { source?: string }>).paddingTop?.source === 'computed').map((p) => p.part);
+  ok(JSON.stringify([...new Set(pads)].sort()) === JSON.stringify(['row/content/titleBox', 'row/glyphCell']), `#2456 spec: the computed pad is on the glyph's cell and the title's, under its column (${[...new Set(pads)].join(', ')})`);
+}
+
+// ---- both executors, from an empty file --------------------------------------------------------------------------------
+for (const [name, build] of EXECUTORS) {
+  const f = file([title, row]);
+  const misses = [...await build(f, title), ...await build(f, row)];
+  const members = f.members();
+  const off = members.flatMap((m) => offLine(m));
+  ok(members.length === 2 && misses.length === 0 && off.length === 0,
+    `#2456 first line through a nest (${name}): the glyph centers on the nested title's first line, the pad on the title's cell under its column, with a ${LINE.small}px and a ${LINE.large}px line beside a ${GLYPH}px glyph (${members.length} members, ${misses.length} misses${list([...misses, ...off])})`);
+  // The pad is the heading's: with the title off, the column is exactly its body, starting at the row's top.
+  const small = members.find((m) => sizeOf(m) === 'small');
+  const content = small && at(small, 'content'), tb = small && at(small, 'content', 'titleBox');
+  if (tb) tb.visible = false;
+  ok(!!content && !!tb && near(content.height, BODY_LINE) && !content.paddingTop, `#2456 title off (${name}): no pad is left over the body (the column is ${String(content?.height)}px, one ${BODY_LINE}px body line)`);
+  if (tb) tb.visible = true;
+  // Read back, live and from a snapshot: the Update check and the verify after a write read the snapshot.
+  const ports = await hostPorts(f.host as unknown as UpdateHost);
+  const read = (nodes: HostNode[]) => diffAnatomy(plansOf(row), nodes, planComponentName, ports).filter((d) => d.field === 'firstLine').map((d) => `${d.member}: ${d.actual}`);
+  const snaps = async (): Promise<HostNode[]> => Promise.all(members.map(async (m) => (await snapshotMember(m)) as unknown as HostNode));
+  const live = read(members as unknown as HostNode[]), snap = read(await snaps());
+  ok(live.length === 0 && snap.length === 0, `#2456 snapshot reads as live (${name}): the round trip finds the nested line on both, and it agrees (${live.length} live, ${snap.length} snapshot${list([...live, ...snap])})`);
+  if (tb) tb.paddingTop = 0;
+  const wrong = [read(members as unknown as HostNode[]), read(await snaps())];
+  ok(wrong.every((w) => w.length === 1 && /size=small/.test(w[0])), `#2456 read-back can fail (${name}): a title's cell with its pad gone is named, live and from a snapshot (${wrong.map((w) => w.length).join(', ')})`);
+
+  // A nested component with two texts has no single first line: one miss a member, named, and no pad guessed.
+  const g = file([titleDef(true), row]);
+  await build(g, titleDef(true));
+  const two = await build(g, row);
+  ok(two.length === 2 && two.every((m) => m === 'row.firstLine -> title holds 2 text layers, not one') && g.members().every((m) => !at(m, 'content', 'titleBox')?.paddingTop),
+    `#2456 two texts (${name}): a nest holding two text layers is one named miss a member, and nothing is padded (${two.join(' | ')})`);
+}
+
+// ---- in-place updates ---------------------------------------------------------------------------------------------------
+const update = async (f: File, def: string, plans: AnatomyPlan[]) => {
+  const t: UpdateTarget[] = [{ def, plans }];
+  const pre = await previewUpdate(f.host as unknown as UpdateHost, t);
+  const res = await applyUpdate(f.host, f.api, t, previewHashOf(pre));
+  const post = await previewUpdate(f.host as unknown as UpdateHost, t);
+  return { pre: pre.sets[0], res, post: post.sets[0], faults: [...res.outcomes[0].misses, ...res.outcomes[0].content, ...res.outcomes[0].identity] };
+};
+const pd = (n: Node) => n as unknown as { getSharedPluginData(a: string, b: string): string; setSharedPluginData(a: string, b: string, c: string): void };
+/** The file as the revision before this one left it: every member's stamp names revision 90. */
+const stampBefore = (f: File, set: Node): void => { for (const m of set.children as Node[]) pd(m).setSharedPluginData(NS, STAMP_KEY, pd(m).getSharedPluginData(NS, STAMP_KEY).replace(/\|\d+$/, '|90')); };
+{
+  // A FILE BUILT BEFORE THE CHANGE, in Banner's shape: the title the host's own text, its cell padded by a bound 4px token.
+  const was = hostDef({ before: true });
+  const f = file([title, was, row]);
+  await applyComponentPlan(plansOf(title), f.api);
+  const first = await applyComponentPlan(plansOf(was), f.api);
+  stampBefore(f, f.set());
+  const bound = (m: Node) => (at(m, 'content', 'titleBox')?.boundVariables as Record<string, unknown> | undefined)?.paddingTop;
+  ok(first.misses.length === 0 && f.members().length === 2 && f.members().every((m) => !!bound(m) && at(m, 'content', 'titleBox', 'title')?.type === 'TEXT'),
+    `#2456 update/premise: the file holds 2 members drawn before the rule, the title a text in a cell padded by a token${list(first.misses)}`);
+  const ids = () => f.members().map((m) => [m, at(m, 'glyphCell'), at(m, 'glyphCell', 'glyph'), at(m, 'content'), at(m, 'content', 'titleBox'), at(m, 'content', 'body')].map((n) => String(n?.id)).join(','));
+  const before = ids();
+  const u = await update(f, 'fixture-title-row', plansOf(row));
+  const off = f.members().flatMap((m) => offLine(m));
+  ok(u.pre.counts.update === 2 && applyVerdict(u.res).ok && u.faults.length === 0 && off.length === 0 && f.members().every((m) => !bound(m)),
+    `#2456 update/file built before: one Update centers the glyph on the nested title's first line and takes the token off its cell (${JSON.stringify(u.pre.counts)}${list([...u.faults, ...off])})`);
+  ok(JSON.stringify(ids()) === JSON.stringify(before), '#2456 update/kept: every member and layer but the title itself, now an instance, keeps its id');
+  ok(u.post.counts.current === 2 && u.post.handEdits.length === 0, `#2456 update/settled: the next check reads both members current, no hand edit (${JSON.stringify(u.post.counts)})`);
+
+  // THE NESTED LINE MOVES, AND ONE CELL IS A DESIGNER'S. Every member now nests the large title, so `small` pads for the
+  // large line; the `large` member's title cell, set to 9 by hand, stays 9 though its row and column are updated.
+  const hand = f.members().find((m) => sizeOf(m) === 'large')!, moved = f.members().find((m) => sizeOf(m) === 'small')!;
+  at(hand, 'content', 'titleBox')!.paddingTop = 9;
+  const next = plansOf(hostDef({ follow: false, parts: { row: { ...(row.anatomy!.parts.row as object), gap: 'title-offset' } } }));
+  const v = await update(f, 'fixture-title-row', next);
+  const re = offLine(moved, 'large');
+  ok(re.length === 0 && textPad('small') !== textPad('large'), `#2456 update/nested size moved: the pads follow the title the row nests now (${v.pre.counts.update} updated${list(re)})`);
+  const gapOf = (m: Node) => JSON.stringify((m.boundVariables as Record<string, unknown>).itemSpacing);
+  ok(at(hand, 'content', 'titleBox')!.paddingTop === 9 && gapOf(hand) === gapOf(moved) && /space\/050/.test(gapOf(hand)) && v.pre.handEdits.some((h) => h.path === 'content/titleBox'),
+    `#2456 update/hand edit kept: a pad a designer set on the title's cell, under its column, is reported and stays, on a member the update rewrote (${String(at(hand, 'content', 'titleBox')!.paddingTop)}; ${v.pre.handEdits.map((h) => h.path).join(', ') || 'none reported'})`);
+}
+// THE SHIPPED USERS, in a file the revision before this one built: nothing they draw moved, so neither comes due.
+for (const id of ['field-message', 'menu-item']) {
+  const def = componentDefs.find((d) => d.id === id)!;
+  const f = file([def]);
+  await applyComponentPlan(plansOf(def), f.api);
+  stampBefore(f, f.set(id));
+  const count = (f.set(id).children as Node[]).length;
+  const s = (await previewUpdate(f.host as unknown as UpdateHost, [{ def: id, plans: plansOf(def) }])).sets[0];
+  ok(EXECUTOR_REVISION > 90 && count > 0 && s.counts.current === count, `#2456 shipped/${id}: a set revision 90 built reads current, all ${count} members (${JSON.stringify(s.counts)})`);
+}
+
+console.log(`\n${failed ? `❌ ${failed} FAILED` : '✅ ALL PASS'} — ${executed} assertions executed`);
+if (failed) process.exit(1);

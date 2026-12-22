@@ -808,7 +808,7 @@ export const CONTRACT_VERSION = '18.1.0';
  *  - `COMPONENT_CONTRACT_VERSION` — "can my file and my code still resolve the component API they reference?" The
  *                                   guaranteed component-API surface: each def's id and name, its props (name, type,
  *                                   required, default, values), its states, its variant axes and values, its
- *                                   slots, each standalone component's name and the icon set's deprecated aliases
+ *                                   slots, each standalone component's name and any deprecated alias
  *                                   (#5123).
  *
  * Neither is `CONTRACT_VERSION`: a component consumer and a token consumer hold different names, and one number for
@@ -876,9 +876,12 @@ export const CONTRACT_VERSION = '18.1.0';
  * 6.0.0 (the contract, MAJOR): `showStateLabel` removed from Switch.Control and Switch.Row (#5564, owner decision of
  *   2026-12-21), with the check and X it showed in the thumb. No successor: thumb position, track color and the stroke
  *   show the state, and the native `checked` carries it to assistive technology. No token name moves.
+ * 7.0.0 (the contract, MAJOR): the icon set's 23 deprecated names removed (#5131, owner decision of 2026-12-21). They
+ *   were `aliases` on `icon` since 5.0.0; a brand input or a def that uses one now fails, naming its successor
+ *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '6.0.0';
+export const COMPONENT_CONTRACT_VERSION = '7.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

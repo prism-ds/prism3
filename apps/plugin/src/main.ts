@@ -2065,13 +2065,14 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
  * set's plans only to read that name cost one full projection per set at open (Button's alone about 0.1 s in Node). A
  * single-component def (#2296) is read by its plans' coordinates, so its plans are projected, a member at a time, with
  * the thread handed back once about `PACE_MS` of it has run. `null` for a def this build does not know.
+ * #4280: `materialize` is the pass's own, so the brand's theme is built once a pass, at the first set that needs it.
  */
-const passTarget = async (id: string, tick: () => Promise<void>): Promise<UpdateTarget | null> => {
+const passTarget = async (id: string, materialize: () => ReturnType<typeof materializerFor>, tick: () => Promise<void>): Promise<UpdateTarget | null> => {
   const d = componentDefs.find((x) => x.id === id);
   if (!d?.figmaProperties) return null;
   if (!d.figmaProperties.emitAsComponents) return { def: d.id, plans: [] };
   try {
-    const m = materializeForBrand(d, brandOf(undefined));
+    const m = materialize()(d);
     const plans: AnatomyPlan[] = [];
     for (const p of figmaAnatomyMembers(m, { swapTarget: SWAP_TARGET })) { plans.push(p); await tick(); }
     return { def: d.id, plans: checkAnatomySet(m, plans), single: true };
@@ -2088,11 +2089,13 @@ const handEditsPass = async (): Promise<void> => {
     // #3170: each set is found in the read just made, never by a search of the whole file per set, each in its own turn.
     const host = { ...hostApi(), root: rootOver(read) } as unknown as UpdateHost;
     const tick = pacer(breathe);
+    let mat: ReturnType<typeof materializerFor> | undefined;
+    const materialize = () => mat ??= materializerFor(brandOf(undefined));
     // #3364: the file's variables as the pass reads under them, so a check after a value edit reads every set again.
     noteVariables(await variablesPrint(figma));
     for (const id of present) {
       if (stale()) return;
-      const t = await timed('plan', () => passTarget(id, tick));
+      const t = await timed('plan', () => passTarget(id, materialize, tick));
       if (!t) { await breathe(); continue; }
       await breathe();
       if (stale()) return;

@@ -195,7 +195,7 @@ export const pageNav: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use page navigation to move between two to six sibling pages that share a heading area, such as Log in and Create account, or an account\'s Overview, Orders and Profile pages. Each item is a link to its own page, so the browser\'s back button and bookmarks work. Use Tabs when the content switches in place on one page, and Breadcrumbs to show where a page sits in a hierarchy.',
+    usage: 'Use page navigation to move between two to six sibling pages that share a heading area, such as Log in and Create account, or an account\'s Overview, Orders and Profile pages. Each item is a link to its own page, so the browser\'s back button and bookmarks work. Leave every item\'s expansion at none: a page navigation item opens no menu. Use Tabs when the content switches in place on one page, and Breadcrumbs to show where a page sits in a hierarchy.',
     do: [
       'Mark the page the user is on as the current item',
       'Use each page\'s own title as its label',
@@ -209,6 +209,7 @@ export const pageNav: ComponentDef = {
       'Use page navigation as the site\'s main navigation',
       'Make more than one item current',
       'Put more than six pages in one row',
+      'Turn on an item\'s menu arrow; each item links to a page and opens nothing',
     ],
     contentGuidelines: 'Page titles in sentence case, matching each page heading.',
   },

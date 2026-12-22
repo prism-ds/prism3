@@ -1,7 +1,7 @@
 /**
  * Prism3 engine — ANALYSIS REPORTS (#2651, part of the docs effort #2637). Five reports read off the
- * component definitions and the emission, each as a Markdown page for people and a JSON twin for agents,
- * plus an index for each form.
+ * component definitions and the emission, and one off a recorded agent eval run (#665, `adherence-report.ts`), each as a
+ * Markdown page for people and a JSON twin for agents, plus an index for each form.
  *
  *   npx tsx packages/engine/emit-analysis-reports.ts
  *     → docs/public/reports/token-usage.{md,json}             every token: who binds it, on which part, where
@@ -9,6 +9,7 @@
  *     → docs/public/reports/component-comparison.{md,json}    states, axes, props, sizes and defaults side by side
  *     → docs/public/reports/props-vocabulary.{md,json}        every prop name: its components, types and value sets, and where they disagree
  *     → docs/public/reports/icon-usage.{md,json}              which glyphs each component draws
+ *     → docs/public/reports/agent-adherence.{md,json}         how well an agent followed Prism3 in one scored run, failures included
  *     → docs/public/reports/index.{md,json}                   the entry point, linked from docs/public/llms.txt
  *
  * Run as a `regen.ts` step, so `regen.ts --check` names a stale report by path (`REPORT_ARTIFACTS`).
@@ -53,10 +54,12 @@ import { parseDesignMd } from './design-md';
 import { brandTheme, weightAvailability } from './theme';
 import { componentDefs } from './components/index';
 import { ICON_NAMES } from './icon-glyphs';
+import { iconSlotManifest } from './icon-slots';
 import { COMPONENT_GLYPHS } from './component-glyphs';
 // The file list lives in `regen.ts`, which compares exactly these; `buildReports` refuses to write any other set.
 import { REPORT_ARTIFACTS, REPORTS_DIR } from './regen';
 import { isEntry } from './entry-point';
+import { adherenceReport, renderAdherence, type Notes } from './adherence-report';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..', '..');
@@ -546,10 +549,11 @@ const renderPropsVocabulary = (v: ReturnType<typeof propsVocabulary>) => {
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════
 // 4. ICON USAGE
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════
-const iconUsage = () => {
+/** Exported so `test.ts` reads the rows from the builder (#5179). */
+export const iconUsage = () => {
   const iconSet = new Set<string>(ICON_NAMES);
   const ownGlyphs = new Set(Object.keys(COMPONENT_GLYPHS));
-  type Use = { part: string; glyph: string; source: 'icon set' | 'component-owned' | 'any (prop)'; how: 'drawn' | 'swap default'; when?: Record<string, readonly string[]> };
+  type Use = { part: string; glyph: string; source: 'icon set' | 'component-owned' | 'any (prop)'; how: 'drawn' | 'swap default' | 'nested'; when?: Record<string, readonly string[]> };
   const components: Record<string, { glyphs: Use[]; iconSlots: string[] }> = {};
   for (const def of defs) {
     const glyphs: Use[] = [];
@@ -570,11 +574,16 @@ const iconUsage = () => {
         iconSlots.push(part);
         if (p.swapDefault) glyphs.push({ part, glyph: p.swapDefault, source: 'icon set', how: 'swap default', ...when });
       }
+      // #5179: an icon the def sets on a component it nests, such as the close button's `close`.
+      for (const glyph of Object.values(p.overrides?.swaps ?? {})) glyphs.push({ part, glyph, source: 'icon set', how: 'nested', ...when });
     }
     if (glyphs.length || iconSlots.length) components[def.id] = { glyphs, iconSlots };
   }
   const glyphNames = uniqSorted([...iconSet, ...ownGlyphs]);
-  const byGlyph = Object.fromEntries(glyphNames.map((g) => [g, uniqSorted(Object.entries(components).filter(([, c]) => c.glyphs.some((u) => u.glyph === g)).map(([id]) => id))]));
+  // An icon's users are the slot manifest's `usedBy` (`icon-slots.ts`), so this report and `icon-slots.json` can't disagree
+  // (#5179). A component-owned glyph is not in the manifest, so its users are read from the rows above.
+  const manifest = iconSlotManifest(defs).icons;
+  const byGlyph = Object.fromEntries(glyphNames.map((g) => [g, manifest[g]?.usedBy ?? uniqSorted(Object.entries(components).filter(([, c]) => c.glyphs.some((u) => u.glyph === g)).map(([id]) => id))]));
   return {
     iconSetSize: iconSet.size,
     components,
@@ -715,11 +724,11 @@ const renderComparison = (c: ReturnType<typeof comparison>) => {
 const renderIcons = (i: ReturnType<typeof iconUsage>) => {
   const data = {
     $schema: 'prism3-report/icon-usage/1', generated: true, sources: [...SOURCES.slice(0, 2), 'packages/engine/icon-glyphs.ts', 'packages/engine/component-glyphs.ts'],
-    note: 'components.<id>.glyphs: each part that draws a fixed glyph (how: drawn) or starts its icon slot at one (how: swap default); source is the icon set, a component-owned glyph, or any glyph chosen through a prop. iconSlots: parts that take any icon. glyphs: the inverse, per glyph. notDrawnByAnyComponent: icon-set glyphs no definition names; each one is still reachable through Icon and every icon slot.',
+    note: 'components.<id>.glyphs: each part that draws a fixed glyph (how: drawn), starts its icon slot at one (how: swap default), or sets one on a component it nests (how: nested); source is the icon set, a component-owned glyph, or any glyph chosen through a prop. iconSlots: parts that take any icon. glyphs: the inverse, per glyph. For an icon-set glyph it is usedBy in packages/engine/out/components/icon-slots.json, so placeholder lists each component with an icon slot that names no default. notDrawnByAnyComponent: icon-set glyphs no definition names; each one is still reachable through Icon and every icon slot.',
     ...i,
   };
   const md: string[] = header('Icon usage', [
-    `Which glyphs each component draws. The icon set holds ${i.iconSetSize} glyphs; a component draws a glyph from it at a fixed part, starts an icon slot at one, or draws a glyph it owns (the spinner ring), which is kept out of the icon set.`,
+    `Which glyphs each component draws. The icon set holds ${i.iconSetSize} glyphs; a component draws a glyph from it at a fixed part, starts an icon slot at one, sets one on a component it nests, or draws a glyph it owns (the spinner ring), which is kept out of the icon set.`,
   ], 'icon-usage.json');
   md.push('## By component', '', '| Component | Part | Glyph | Source | How | Shown when |', '|---|---|---|---|---|---|');
   for (const [id, c] of Object.entries(i.components)) {
@@ -727,11 +736,15 @@ const renderIcons = (i: ReturnType<typeof iconUsage>) => {
   }
   md.push('', '### Icon slots', '', 'Parts that take any icon from the set. The file nominates the default unless the definition names one (a swap default above).', '', '| Component | Slots |', '|---|---|');
   for (const [id, c] of Object.entries(i.components)) if (c.iconSlots.length) md.push(`| ${id} | ${c.iconSlots.join(', ')} |`);
-  md.push('', '## By glyph', '', '| Glyph | Drawn by |', '|---|---|');
+  md.push('', '## By glyph', '', '`placeholder` lists each component with an icon slot that names no default.', '', '| Glyph | Drawn by |', '|---|---|');
   for (const [g, ids] of Object.entries(i.glyphs)) if (ids.length) md.push(`| ${code(g)} | ${ids.join(', ')} |`);
   md.push('', `## Glyphs no component names (${i.notDrawnByAnyComponent.length})`, '', 'Each is still reachable through Icon and through every icon slot.', '', i.notDrawnByAnyComponent.map(code).join(', '), '');
   return { md: md.join('\n'), json: data };
 };
+
+/** The recorded agent eval run the report prints (#665), and its authored notes beside it. */
+const EVAL_RUN = 'tools/agent-adherence/runs/run-1';
+const evalNotes = (): Notes => JSON.parse(readFileSync(join(repo, `${EVAL_RUN}.notes.json`), 'utf8'));
 
 export const buildReports = (): Record<string, string> => {
   const t = { ...tokenUsage(), universe: universe.size };
@@ -742,12 +755,13 @@ export const buildReports = (): Record<string, string> => {
     { file: 'component-comparison', title: 'Component comparison', about: 'state sets, variant axes, props, size rungs and defaults side by side, with every difference between peers', ...renderComparison(comparison()) },
     { file: 'props-vocabulary', title: 'Props vocabulary', about: 'every prop name with its components, types and value sets, and where one name takes several value sets or two names read as one concept', ...renderPropsVocabulary(propsVocabulary(defs)) },
     { file: 'icon-usage', title: 'Icon usage', about: 'which glyphs each component draws, and which icon-set glyphs no component names', ...renderIcons(iconUsage()) },
+    { file: 'agent-adherence', title: 'Agent eval', about: 'how well a coding agent followed Prism3 in one recorded run, with and without the build-ui skill, every failure included', ...renderAdherence(adherenceReport(join(repo, EVAL_RUN), evalNotes()), EVAL_RUN, 'agent-adherence.json') },
   ];
   const out: Record<string, string> = {};
   for (const r of reports) { out[`${r.file}.md`] = r.md; out[`${r.file}.json`] = json(r.json); }
   out['index.md'] = [
     '# Analysis reports', '',
-    `Generated reports on the ${defs.length} registered components, read from their definitions and the emission. Each report is a page and a JSON twin with the same data; \`regen.ts --check\` fails when either is stale.`, '',
+    `Generated reports on the ${defs.length} registered components, read from their definitions and the emission, and one on a recorded agent eval. Each report is a page and a JSON twin with the same data; \`regen.ts --check\` fails when either is stale.`, '',
     '| Report | Covers | JSON |', '|---|---|---|',
     ...reports.map((r) => `| [${r.title}](${r.file}.md) | ${r.about} | [${r.file}.json](${r.file}.json) |`),
     '', 'For agents: [index.json](index.json) lists the same reports.', '',

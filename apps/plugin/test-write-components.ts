@@ -6327,7 +6327,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const set = page.children.find((c) => c.name === 'nav-item' && c.type === 'COMPONENT_SET') as Node | undefined;
   const members = ((set?.children as Node[] | undefined) ?? []);
   const kid = (n: Node, name: string): Node | undefined => ((n.children as Node[] | undefined) ?? []).find((c) => c.name === name);
-  ok(members.length === 32 && r.misses.length === 0, `nav-item bar build: the set builds 32 members with 0 misses (${members.length}; ${r.misses[0] ?? 'none'})`);
+  ok(members.length === 48 && r.misses.length === 0, `nav-item bar build: the set builds 48 members with 0 misses (${members.length}; ${r.misses[0] ?? 'none'})`);
   const off: string[] = [];
   const moved: string[] = [];
   let current = 0;
@@ -6344,9 +6344,9 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     const twin = members.find((x) => String(x.name) === name.replace('selection=selected', 'selection=unselected'));
     if (!twin || twin.width !== m.width || twin.height !== m.height) moved.push(`${name}: ${m.width}x${m.height} vs ${twin ? `${twin.width}x${twin.height}` : 'no twin'}`);
   }
-  ok(current === 4 && off.length === 0,
-    `nav-item bar foot: on all 4 current horizontal members the bar is ABSOLUTE, STRETCH/MAX, the item's full width (Full, the default since #4981), flush with its bottom and ${BAR}px high with the height still bound, and no other member has one (${current} current, ${off.length} off — ${off[0] ?? 'none'})`);
-  ok(current === 4 && moved.length === 0,
+  ok(current === 12 && off.length === 0,
+    `nav-item bar foot: on all 12 current horizontal members the bar is ABSOLUTE, STRETCH/MAX, the item's full width (Full, the default since #4981), flush with its bottom and ${BAR}px high with the height still bound, and no other member has one (${current} current, ${off.length} off — ${off[0] ?? 'none'})`);
+  ok(current === 12 && moved.length === 0,
     `nav-item bar footprint: every current horizontal member measures what its unselected twin measures, so the bar moves no box (${moved.length} moved — ${moved[0] ?? 'none'})`);
 }
 

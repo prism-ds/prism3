@@ -87,7 +87,9 @@ const shim = makeShim({
   vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
   styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
-  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true }) as Record<string, any>;
+  // `nestedItems`: Dialog and Popover swap the Cancel inside a nested Button.Group, so the host has to hold it (#2456: the
+  // shim used to answer that search with an unrelated vector, and the swap read as done).
+  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, nestedItems: true }) as Record<string, any>;
 const root = shim.root as Record<string, unknown>;
 const pluginData = new Map<string, string>();
 const sharedData = new Map<string, string>();

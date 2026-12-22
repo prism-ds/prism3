@@ -780,8 +780,16 @@ export type PartFields = {
    *  line, `max(0px, (glyph − 1lh) / 2)`. No token carries either number (owner Q-FM1.1 B: no tokens for one component).
    *
    *  The row stays top-aligned, as #1009 half 1 requires, so a wrapping text keeps the glyph beside its first line.
-   *  Refused on any other kind, on a row that is not `align: 'start'`, and on cells that are not this row's own `box`
-   *  children with a layout and no padding of their own (the executor writes their top padding). */
+   *  TWO REACHES (#2456, PR 1 of the title row). `text` may be a `nest`: the line is then the nested component's own,
+   *  read off the one text layer its instance holds, so nest a component whose only content is that text and whose root
+   *  pads nothing above it (the executor names an instance that holds any other number of texts; nothing checks the
+   *  padding). And `textCell` may sit one level down, as the FIRST child of a column that is this row's own child, for a
+   *  heading over a body: the pad is then on the heading's cell and hides with it.
+   *
+   *  Refused on any other kind, on a row that is not `align: 'start'`, on cells that are not this row's own `box`
+   *  children (or that first child of a column) with a layout and no padding of their own (the executor writes their top
+   *  padding), on a column that pads itself or packs its children anywhere but its top, and on a nest whose padding the
+   *  host overrides: each would move the first line off the row's top edge, which the pad is measured from. */
   firstLine?: { glyph: string; text: string; glyphCell: string; textCell: string };
   /** For `box` parts: the box is a NATIVE FIGMA SLOT (#2417), the region a designer fills with their own content
    *  on an instance, in place, with no component to make first. Its children are the slot's DEFAULT content (a
@@ -2553,7 +2561,8 @@ export type ComponentDef = {
    *  `contested` HOLDS ONLY OPEN OR ARGUED ITEMS (#1700). A decision this def has settled moves to
    *  `evolution`, which is where "why is it like this now" is answered. `validateComponentDef` refuses a
    *  `contested` entry with a sentence that opens with a verdict (`DECIDED_VERBS`: settled, resolved, closed,
-   *  decided, chosen, in any case; #1716), and an `unverified` entry with one that opens `resolved`. It reads every sentence, not only the entry's
+   *  decided, chosen, in any case; #1716), or with an owner-decision marker in any place (`decisionMarker`,
+   *  #4390), and an `unverified` entry with one that opens `resolved`. It reads every sentence, not only the entry's
    *  first word: the entries this rule was written for lead with the question and settle it in the
    *  second sentence ("Where the ring is drawn — … Settled here as the offset sibling"), so a first-word
    *  check passes the very case it exists for (`docs/34` shape 14).
@@ -2624,8 +2633,25 @@ export const verdictOpening = (entry: string, verbs: readonly string[]): string 
   return null;
 };
 
-export const summaryMaxOf = (def: Pick<ComponentDef, 'props'>): number =>
-  def.props?.some((p) => p.name === 'items' && p.type === 'slot') && def.props.some((p) => p.name === 'size') ? SUMMARY_MAX + ITEMS_SIZE_NOTE_LENGTH : SUMMARY_MAX;
+/** #4390 — the owner-decision marker a `notes` entry carries anywhere in its text ("owner decision Q22.1 A", "owner
+ *  decision 1 on the wireframe", "owner decision on 2026-12-21", "owner's decision Q9", "owner decided"), as written,
+ *  or null. An entry with a sentence that OPENS "Held for the owner" is still open and may cite an earlier decision, so
+ *  it carries no marker here; the words inside a sentence ("Not held for the owner") exempt nothing. "Open by owner
+ *  decision C" names no number and is prose. */
+export const decisionMarker = (entry: string): string | null =>
+  /(?:^|[.!?] )held for the owner\b/i.test(entry) ? null
+    : entry.match(/\bowner(?:'s)? decisions?,? (?:on )?(?:Q[\w.-]*|\d+)|\bowner[- ]decided\b/i)?.[0] ?? null;
+
+/** Whether a def passes its `size` to the items in a native slot (#4552): a content slot beside a `size` axis, whose
+ *  default children all nest a component that follows `size`. Read from the anatomy, because a host's code prop for
+ *  the items may have another name or none (Pagination builds them from `count`). */
+export const itemsFollowSize = (def: Pick<ComponentDef, 'variants' | 'anatomy'>): boolean => {
+  const parts = (def.anatomy?.parts ?? {}) as Record<string, any>;
+  return !!def.variants?.size && Object.values(parts).some((p) => p.contentSlot && p.children?.length > 0
+    && p.children.every((c: string) => !!parts[c]?.nests && parts[c].nesting?.follow?.includes('size')));
+};
+export const summaryMaxOf = (def: Pick<ComponentDef, 'variants' | 'anatomy'>): number =>
+  itemsFollowSize(def) ? SUMMARY_MAX + ITEMS_SIZE_NOTE_LENGTH : SUMMARY_MAX;
 
 export const statesOf = (def: ComponentDef): readonly string[] => def.states ?? [];
 /** The states a part's `when` names, one or a list (#2318): empty when it names none. */
@@ -2674,6 +2700,8 @@ export const validateComponentDef = (
   (def.notes?.contested ?? []).forEach((e, i) => {
     const w = verdictOpening(e, DECIDED_VERBS);
     if (w) errors.push(`notes.contested[${i}] has a sentence opening '${w}' — contested holds only open or argued items; a settled decision moves to notes.evolution (#1700, #1716)`);
+    const m = decisionMarker(e);
+    if (m) errors.push(`notes.contested[${i}] records a decision ('${m}') — contested holds only open or argued items; a decided one moves to notes.evolution, and one still open has a sentence that starts 'Held for the owner' (#4390)`);
   });
   (def.notes?.unverified ?? []).forEach((e, i) => {
     const w = verdictOpening(e, RESOLVED_VERBS);
@@ -4236,7 +4264,8 @@ export type State = (typeof STATES)[number];
  * clears the bar with the nearest defeated: `indicator` is a glyph that shows a state (open or closed); `style` is a
  * line treatment of the control itself; `type` is a content format. None says "the mark drawn between items", and
  * naming it `style` would put a link's placement and a trail's divider under one name, the #756 failure. An AUTHORING
- * axis. `lint-axis-values.ts` carries the two values, shared by Breadcrumbs, its item and the separator.
+ * axis. `lint-axis-values.ts` carries the two values, shared by Breadcrumbs and its item; the
+ * separator's own axis is `type`.
  */
 /*
  * ── `provider`: THE THIRTY-THIRD NAME, FOR WALLETBUTTON (#2343 proposal §2.3, owner decisions Q-B4 A and Q-B5 A) ──
@@ -5750,16 +5779,25 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' declares 'firstLine' but is not a row 'box' — the glyph and the text sit side by side in a row`);
       else if (p.layout.align !== 'start')
         e.push(`anatomy part '${n}' declares 'firstLine' on a row aligned '${p.layout.align}' — only a top-aligned row keeps the glyph on a wrapping text's first line (#1009 half 1)`);
+      // THE COLUMN the text's cell may head (#2456): a child of this row whose first child is that cell.
+      const column = (p.children ?? []).includes(f.textCell) ? undefined
+        : (p.children ?? []).find((k) => { const b = def.anatomy?.parts[k]; return b?.kind === 'box' && b.layout?.direction === 'column' && b.children?.[0] === f.textCell; });
+      const col = column ? def.anatomy?.parts[column] : undefined;
+      if (col && (col.padding || col.paddingTop !== undefined || (col.layout?.justify ?? 'start') !== 'start'))
+        e.push(`anatomy part '${n}' firstLine column '${column}' pads itself or packs its children away from its top — '${f.textCell}' has to start at the row's top edge, which the pad is measured from`);
       for (const [field, cell] of [['glyphCell', f.glyphCell], ['textCell', f.textCell]] as const) {
         const c = def.anatomy?.parts[cell];
-        if (!(p.children ?? []).includes(cell) || c?.kind !== 'box' || !c.layout)
+        if (!((p.children ?? []).includes(cell) || (field === 'textCell' && column)) || c?.kind !== 'box' || !c.layout)
           e.push(`anatomy part '${n}' firstLine ${field} '${cell}' is not one of its own 'box' children with a layout — the executor pads that cell`);
         else if (c.padding || c.paddingTop !== undefined)
           e.push(`anatomy part '${n}' firstLine ${field} '${cell}' declares its own padding — the executor writes its top padding, so a bound one would be overwritten`);
       }
       if (f.glyphCell === f.textCell) e.push(`anatomy part '${n}' firstLine names '${f.glyphCell}' as both cells`);
-      if (def.anatomy?.parts[f.text]?.kind !== 'text' || !(def.anatomy?.parts[f.textCell]?.children ?? []).includes(f.text))
-        e.push(`anatomy part '${n}' firstLine text '${f.text}' is not a 'text' child of '${f.textCell}' — its line height is what the glyph centers on`);
+      const t = def.anatomy?.parts[f.text];
+      if ((t?.kind !== 'text' && t?.kind !== 'nest') || !(def.anatomy?.parts[f.textCell]?.children ?? []).includes(f.text))
+        e.push(`anatomy part '${n}' firstLine text '${f.text}' is not a 'text' child of '${f.textCell}', nor a 'nest' there — its line height is what the glyph centers on`);
+      else if (t.kind === 'nest' && t.nestPaddingBlock !== undefined)
+        e.push(`anatomy part '${n}' firstLine text '${f.text}' is a nest whose padding this def overrides ('nestPaddingBlock') — the nested line would start below the cell's top, which the pad is measured from`);
       for (const g of def.anatomy?.parts[f.glyphCell]?.children ?? [])
         if (def.anatomy?.parts[g]?.size !== f.glyph)
           e.push(`anatomy part '${n}' firstLine glyph key '${f.glyph}' is not the size of '${g}' in '${f.glyphCell}' — the inset would center a glyph of another size`);
