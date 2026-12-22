@@ -220,13 +220,19 @@ export type NodeSpec = {
   /** An INSTANCE's main component, by its spec id. */
   main?: string;
   publish?: 'UNPUBLISHED' | 'CURRENT' | 'CHANGED';
+  /** #5556: shared plugin data the node holds, by `<namespace>/<key>`. */
+  data?: Record<string, string>;
+  /** #5556: `getInstancesAsync` throws for this component, as a host that cannot list them does. */
+  noInstances?: true;
+  /** #5556: a PAGE whose `loadAsync` throws, as one the host can't load does. */
+  noLoad?: true;
   unreadable?: true;
   png?: Uint8Array;
   [field: string]: unknown;
 };
 
 /** The methods a node or page may be asked without changing the file. Any OTHER method call is logged as a write. */
-const NODE_READS = new Set(['getMainComponentAsync', 'getPublishStatusAsync', 'getStyledTextSegments', 'findAllWithCriteria', 'findAll', 'findOne', 'exportAsync', 'loadAsync', 'getSharedPluginData', 'getPluginData', 'getSharedPluginDataKeys', 'getPluginDataKeys', 'toString', 'valueOf', 'toJSON', 'then', 'constructor', 'hasOwnProperty']);
+const NODE_READS = new Set(['getMainComponentAsync', 'getInstancesAsync', 'getPublishStatusAsync', 'getStyledTextSegments', 'findAllWithCriteria', 'findAll', 'findOne', 'exportAsync', 'loadAsync', 'getSharedPluginData', 'getPluginData', 'getSharedPluginDataKeys', 'getPluginDataKeys', 'toString', 'valueOf', 'toJSON', 'then', 'constructor', 'hasOwnProperty']);
 
 /**
  * A page tree of nodes behind Proxies that LOG EVERY WRITE: an assignment, a `defineProperty` or a `delete` on a node,
@@ -267,7 +273,7 @@ export class NodeShim {
   private make(spec: NodeSpec, parent: any): any {
     const shim = this;
     const raw: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(spec)) if (!['children', 'main', 'publish', 'unreadable', 'png'].includes(k)) raw[k] = v;
+    for (const [k, v] of Object.entries(spec)) if (!['children', 'main', 'publish', 'unreadable', 'png', 'data', 'noInstances', 'noLoad'].includes(k)) raw[k] = v;
     Object.defineProperty(raw, '__spec', { value: spec });
     raw.parent = parent;
     // #5316 part 2: the main component is this node's own, not the spec's, so a swap moves it without touching the fixture.
@@ -275,8 +281,16 @@ export class NodeShim {
     raw.getMainComponentAsync = async () => (main ? shim.byId.get(main) ?? null : null);
     raw.getPublishStatusAsync = async () => spec.publish ?? 'UNPUBLISHED';
     raw.exportAsync = async (settings: unknown) => { shim.exports.push({ id: spec.id, settings }); return spec.png ?? new Uint8Array(); };
-    raw.loadAsync = async () => undefined;
-    raw.getSharedPluginData = () => '';
+    raw.loadAsync = async () => { if (spec.noLoad) throw new Error('in loadAsync: the page could not be loaded'); };
+    raw.getSharedPluginData = (ns: string, k: string) => spec.data?.[`${ns}/${k}`] ?? '';
+    // #5556: every instance in the file whose main component is this one, layers of other instances included, as the host lists them.
+    raw.getInstancesAsync = async () => {
+      if (spec.noInstances) throw new Error('in getInstancesAsync: could not list instances');
+      const out: any[] = [];
+      const walk = async (n: any): Promise<void> => { for (const k of n.children ?? []) { let t: string; try { t = k.type; } catch { continue; } if (t === 'INSTANCE' && (await k.getMainComponentAsync())?.id === spec.id) out.push(k); await walk(k); } };
+      for (const p of shim.pages) await walk(p);
+      return out;
+    };
     raw.getPluginData = () => '';
     raw.findAllWithCriteria = (c: { types: string[] }) => {
       const out: any[] = [];
