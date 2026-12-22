@@ -1,5 +1,5 @@
 /**
- * DOCS' NONE, ALL OR CHOSEN COMPONENTS, FOR SPECS AND USAGE PANELS, THROUGH THE REAL `main.ts` (#5410,
+ * DOCS' NONE, ALL OR CHOSEN COMPONENTS, FOR SPECS AND USAGE PANELS, THROUGH THE REAL `main.ts` UNDER THE STRICT HOST (#5410,
  * #5411, #5412, #5416, #4876).
  *
  *   npx tsx apps/plugin/test-docs-choices.ts
@@ -75,7 +75,8 @@ const plans = componentDefs.flatMap((d) => [d, materializeForBrand(d, brand)]).f
 const THEME_VARS = [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))];
 const themeVars = new Set(THEME_VARS);
 const shim = makeShim({
-  looseHost: 'patches root.findAllWithCriteria to answer with the sets and panels on the pages themselves, as Figma does: a spec is drawn beside its set, on the set\'s own page',
+  // The sets on the pages themselves, whose parent and place a spec needs (#5412).
+  liveSets: true,
   liveVars: themeVars,
   // …and every text style the theme makes, which `_Doc-block` takes (`title/…`, `body/…`, `label/…`).
   styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((r) => r.name)])],
@@ -98,18 +99,6 @@ Object.assign(root, {
   setPluginData: (k: string, v: string) => { pluginData.set(k, v); },
 });
 for (const p of pages) p.parent = root;
-// A search answers with the page's own sets, whose parent and place a spec needs (the shim's are stand-ins with neither), their
-// members instanceable as the stand-ins' are; and with the frames carrying the shared data asked for.
-const shimFind = (root.findAllWithCriteria as (c?: { types?: string[] }) => any[]).bind(root);
-root.findAllWithCriteria = (c?: { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } }) => {
-  const top = pages.flatMap((p) => p.children), sets = top.filter((n) => n.type === 'COMPONENT_SET'), found = shimFind(c);
-  for (const ref of found.filter((n) => n.type === 'COMPONENT_SET')) for (const m of (sets.find((x) => x.name === ref.name)?.children as Node[] | undefined) ?? []) {
-    const make = ref.children.find((r: { name: string }) => r.name === m.name)?.createInstance;
-    if (make && !Object.getOwnPropertyDescriptor(m, 'createInstance')) Object.defineProperty(m, 'createInstance', { configurable: true, enumerable: false, value: make });
-  }
-  return [...found.filter((n) => n.type !== 'COMPONENT_SET'), ...(c?.types?.includes('COMPONENT_SET') ? sets : []),
-    ...(c?.types?.includes('FRAME') && c.sharedPluginData ? top.filter((n) => n.type === 'FRAME' && !found.includes(n) && c.sharedPluginData!.keys.some((k) => (n as any).getSharedPluginData?.(c.sharedPluginData!.namespace, k))) : [])];
-};
 const empty = async () => [];
 // What the host has and the shim does not. Each is a property the host lacks, so none is a patch.
 Object.assign(shim, {

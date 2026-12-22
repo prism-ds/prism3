@@ -12,4 +12,4 @@
 
 **Trap.** Nothing used to take usage panels off once added, because Docs saves its whole record on any change and could carry a stale "not added" (#4809). A save that names the choice (`usage`) is a person's, so it alone decides `panels`. A save without it still never lowers the added state.
 
-**Trap for tests.** The shim's file search answers with stand-ins for sets, which have no parent, so a spec found no place to go. `test-docs-choices.ts` answers with the page's own sets.
+**Trap for tests.** The shim's file search answers with stand-ins for sets, which have no parent, so a spec found no place to go. Its new `liveSets` option answers with the sets on the pages, and `test-docs-choices.ts` runs strict with it.

@@ -99,7 +99,7 @@ export const DOCS_COPY = {
   /** #5410, DRAFT for the owner: the file's choice for usage panels and for specs, its three answers and the line under each. */
   choice: { none: 'None', all: 'All components', chosen: 'Chosen components' } as Record<OutputChoice['choice'], string>,
   choiceLine: {
-    none: 'Update file draws none. Any already drawn stay until you remove them in Update file › Clean up.',
+    none: 'Update file draws none. Any already drawn stay until you remove them in Updates › Clean up.',
     all: 'Update file draws one for every component in this file, and for each one you build later.',
     chosen: 'Update file draws one for each component you choose here.',
   } as Record<OutputChoice['choice'], string>,

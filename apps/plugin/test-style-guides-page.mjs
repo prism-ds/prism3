@@ -766,7 +766,7 @@ console.log('\nNone, All or Chosen, for specs and usage panels (#5410, #5411, #5
     `#5410 all: All components keeps the chosen list, hides it, and Draw specs takes the page's two (${JSON.stringify({ s: s1?.specs, c })})`);
   await hooks.click(page.locator('[data-p3="docs-specs-choice-none"]'));
   s1 = await saves(3); c = await card();
-  ok(canon(s1?.specs) === canon({ choice: 'none', list: ['badge', 'divider'] }) && c.off === 'true' && c.where === 'The components on this page aren’t among the ones you chose above.' && c.line === 'Update file draws none. Any already drawn stay until you remove them in Update file › Clean up.',
+  ok(canon(s1?.specs) === canon({ choice: 'none', list: ['badge', 'divider'] }) && c.off === 'true' && c.where === 'The components on this page aren’t among the ones you chose above.' && c.line === 'Update file draws none. Any already drawn stay until you remove them in Updates › Clean up.',
     `#5410 none, #5416: with None, Draw specs is off and says why (${JSON.stringify({ s: s1?.specs, c })})`);
   await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); n?.removeAttribute('aria-disabled'); if (n) HTMLElement.prototype.click.call(n); });
   // The arrow keys move the choice, as every choice of one does: from None, left wraps to Chosen.
