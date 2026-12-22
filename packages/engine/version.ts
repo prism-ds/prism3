@@ -677,9 +677,10 @@ export const ENGINE_VERSION = '0.240.0';
  */
 /**
  * 14.12.0 (#3049, owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.3 A, Q3049.4, 2026-10-27): MINOR. `color.foreground.raised`
- * joins the guaranteed surface: the panel a dialog or sheet draws over the scrim, which Dialog's panel binds. It holds
- * the card surface's palette step unless the brand's `raisedSurface` sets it to the page or white, in light and
- * hc-light only. One added path; an added path cannot break a reference. Nothing is removed or retyped.
+ * joins the guaranteed surface: the panel a dialog or sheet draws over the scrim, which Dialog's panel binds. It held
+ * the card surface's palette step unless the brand's `raisedSurface` set it to the page or white, in light and
+ * hc-light only; since #3103 it is white there by default. One added path; an added path cannot break a reference.
+ * Nothing is removed or retyped.
  */
 /**
  * 14.13.0 (#3153, owner Q852 and Q853 A; Q3153.4 A, 2026-10-29): MINOR. `type.body.{xs,sm,md,lg}.line-box` and
@@ -889,9 +890,11 @@ export const CONTRACT_VERSION = '18.3.0';
  * 7.0.0 (the contract, MAJOR): the icon set's 23 deprecated names removed (#5131, owner decision of 2026-12-21). They
  *   were `aliases` on `icon` since 5.0.0; a brand input or a def that uses one now fails, naming its successor
  *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
+ * 7.1.0 (the contract, MINOR): a new component, `title` (#2456, owner decisions Q-TR1 to Q-TR11): one run of text with
+ *   `ramp`, `size`, `weight` and `surface`, for other components to nest. No component nests it yet, and no name moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '7.0.0';
+export const COMPONENT_CONTRACT_VERSION = '7.1.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

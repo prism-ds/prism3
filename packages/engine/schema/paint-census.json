@@ -889,6 +889,18 @@
         "sha256": "b81958886c20ab845356177fd7f01382b9263fa89faeb8600692ff7a18e4e4a4"
       }
     },
+    "title": {
+      "set": {
+        "members": 28,
+        "assignments": 28,
+        "sha256": "c8e732acb2142335d9b36a5f24814c6709939f25586820a5424b2e68a6123696"
+      },
+      "grid": {
+        "members": 28,
+        "assignments": 28,
+        "sha256": "80c1ee6d2864d3b2ecfa292a7be738255ece8d61982dd28d4ef6fef0d687f391"
+      }
+    },
     "tooltip": {
       "set": {
         "members": 4,

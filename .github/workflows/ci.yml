@@ -632,7 +632,8 @@ jobs:
       #
       # ARM 7 (#5564) is a RULE: each role paints only its own kind of paint (a border role a stroke, a text role
       # text, an icon role an icon, a fill role a fill), read off the emitted plans against a table typed in the
-      # gate. The approved crossings are exact rows, and a row nothing draws any more fails.
+      # gate. The approved crossings are exact rows, and a row nothing draws any more fails. It reads the components again
+      # under each brand setting that swaps one of their colors (field, tag and banner style, outline hover).
       #
       # ARM 8 (#2305) is a RULE at zero: no text part below WCAG's large-text size takes an ink that clears only 3:1.
       - name: Component paint is where the defs say it is
@@ -869,6 +870,9 @@ jobs:
       - name: The component nesting graph resolves and is acyclic
         run: npx tsx packages/engine/lint-nesting.ts
 
+      # #5577: the texts a variant shows are typed as marked or plain, a text under a switch is named `↳ <switch> text`,
+      # code and Figma list the variants in one order, and a box whose children can all be switched off has its own
+      # switch. The allowed boxes and names are typed rows with their reasons, and a row the plans no longer bear out fails.
       - name: A set lists each property under the switch that shows it
         run: npx tsx packages/engine/lint-property-order.ts
 

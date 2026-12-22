@@ -312,8 +312,13 @@
  * ITS LIMITS, STATED. A binding only code uses is never drawn, so it is not read (`UNREACHED_EXPLAINED` lists them). A
  * provider's literal colors carry no role. A nested component's paint is judged in its own def. And the table says
  * which KIND a role paints, not whether it is the right role of that kind: a brand fill on a neutral box passes.
- * Defs are read as authored, so paint a brand setting rebinds or moves afterward (banner, field and tag style, outline
- * interaction) is not read.
+ *
+ * BRAND SETTINGS. A setting can swap a def's colors after it is authored (field, tag and banner style, the outline
+ * hover, the text button's hover), so the same judge reads each def again under every option that changes one of its
+ * color bindings, and only those. The settings are found, not listed: every option in the lever manifest is applied to
+ * a minimal brand through `brandMaterializer`. `SETTINGS_THAT_SWAP_COLOR` is typed, and fails when one of its options
+ * stops swapping, so the search can't go empty unseen. Limits: one option at a time, never two together, and a setting
+ * with no fixed options, or one that moves a paint to another node and changes no binding, is not read.
  *
  * ── ARM 8: SMALL TEXT NEVER TAKES A LARGE-TEXT INK (a rule, asserted at zero — #2305) ───────────────────────
  *
@@ -337,10 +342,12 @@ import { join } from 'node:path';
 import { componentDefs } from './components/index';
 import { figmaAnatomySet, figmaAnatomyPlan, planComponentName, type FigmaNodePlan } from './anatomy-figma';
 import type { ComponentDef } from './component-schema';
+import { brandMaterializer } from './component-defs-export';
+import { leverManifest } from './levers';
 // Arm 4 only — the resolved token VALUES, which is the tier the def does not touch. Both are library
 // modules by #988's rule; importing a gate SCRIPT here would run its sweep (and possibly its exit)
 // during this file's import.
-import { corpus } from './token-contract';
+import { corpus, MINIMAL_BRAND } from './token-contract';
 import { resolveAllModes } from './modes';
 import { contrast, hexToRgb } from './color';
 import { localeFreeCompare } from './locale-free-order';
@@ -356,6 +363,8 @@ const CENSUS_PATH = join(repo, 'packages/engine/schema/paint-census.json');
  * asserting something untrue about the def it names.
  */
 const PROVENANCE_EXCEPTIONS: Record<string, string> = {
+  'title|label':
+    "The key is the PART's name (`label`, the slot the text draws in), not a coordinate: Title's one ink is keyed `{slot}` and paints both ramps alike, `text.primary` on the default surface (#2456). The ramp's value `label` is the same word, and it names a type family (`type.label.*`), never a color family.",
   // Link (#4981 D3): the interactive tone is the link color, which has no `interactive` segment.
   'link|interactive.label': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
   'link|interactive.label.hover': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
@@ -1459,7 +1468,7 @@ type Drawn = { at: string; type: string; kind: PaintKind | undefined; role: stri
 const PAINTS_ONLY: Record<PaintKind, string> = { fill: 'a fill', stroke: 'a stroke', text: 'text', icon: 'an icon' };
 
 /** Arm 7's judgment, over rows it is handed, so the self-check below drives the same code the corpus does. */
-const judgePaintKinds = (drawn: readonly Drawn[], exceptions: readonly KindException[]): string[] => {
+const judgePaintKinds = (drawn: readonly Drawn[], exceptions: readonly KindException[], stale = true): string[] => {
   const fails: string[] = [];
   const excepted = new Set(exceptions.flatMap((e) => e.rows));
   const used = new Set<string>();
@@ -1473,19 +1482,19 @@ const judgePaintKinds = (drawn: readonly Drawn[], exceptions: readonly KindExcep
     if (excepted.has(row)) { used.add(row); continue; }
     fails.push(`paint kind: '${d.role}' paints ${PAINTS_ONLY[d.kind]} on ${where} — family '${paintFamily(d.role)}' paints ${allowed.length ? `only ${allowed.map((k) => PAINTS_ONLY[k]).join(' or ')}` : 'nothing outside its listed exceptions'}`);
   }
-  for (const row of excepted) if (!used.has(row)) fails.push(`paint kind: the exception '${row}' is no longer drawn as a crossing — remove the row, it asserts something untrue`);
+  if (stale) for (const row of excepted) if (!used.has(row)) fails.push(`paint kind: the exception '${row}' is no longer drawn as a crossing — remove the row, it asserts something untrue`);
   return fails;
 };
 
 /** Arm 7's ACTUAL: every paint on every node, over the full declared grid and every member the Figma set projects. */
-const drawnPaints = (): { drawn: Drawn[]; texts: DrawnText[]; uninked: Set<string>; glyphs: Set<string>; members: number; fails: string[] } => {
+const drawnPaints = (defs: readonly ComponentDef[] = componentDefs): { drawn: Drawn[]; texts: DrawnText[]; uninked: Set<string>; glyphs: Set<string>; members: number; fails: string[] } => {
   const rows = new Map<string, Drawn>();
   const texts = new Map<string, DrawnText>();
   const uninked = new Set<string>();
   const glyphs = new Set<string>();
   const fails = new Set<string>();
   let members = 0;
-  for (const def of componentDefs) {
+  for (const def of defs) {
     if (!def.anatomy) {
       if (Object.values(def.tokens ?? {}).some((r) => typeof r === 'string' && r.startsWith('color.'))) fails.add(`paint kind: ${def.id} binds color roles and has no anatomy, so nothing it paints can be read`);
       continue;
@@ -1552,15 +1561,51 @@ const PLANTED_CROSSINGS: readonly (readonly [string, PaintKind])[] = [
   ['field.fill', 'stroke'], ['field.border.rest', 'fill'], ['field.placeholder', 'fill'], ['field.caret', 'text'], ['field.caret', 'fill'],
 ];
 
+/** COVERAGE: a def's own color bindings say what must have been read, so a narrowed walk fails here. It holds per def
+ *  and role, not per coordinate: a lost state whose role is also drawn elsewhere in the def is not seen. */
+const unreadBindings = (defs: readonly ComponentDef[], drawn: readonly Drawn[]): string[] =>
+  defs.flatMap((def) => Object.entries(def.tokens ?? {})
+    .filter(([key, ref]) => typeof ref === 'string' && ref.startsWith('color.') && !(`${def.id}|${key}` in UNREACHED_EXPLAINED) && !drawn.some((d) => d.at.startsWith(`${def.id}/`) && `color.${d.role}` === ref))
+    .map(([key, ref]) => `paint kind: ${def.id}|${key} -> ${ref} is bound and this arm never read it`));
+
+/** The options known to swap a component's colors (#5564), typed. Any other the search finds is read too. */
+const SETTINGS_THAT_SWAP_COLOR = [
+  'fieldStyle: underline', 'searchFieldStyle: underline', 'tagStyle: underline', 'bannerStyle: outlined',
+  'outlineInteraction: solid-tint', 'outlineInteraction: opaque-fill', 'outlineInteraction: none',
+] as const;
+
+/** Arm 7 again, under each brand setting that swaps a color: the defs it changes, as that brand builds them. */
+const settingPaintKinds = (): { fails: string[]; read: string[]; members: number } => {
+  const fails: string[] = [];
+  const read: string[] = [];
+  let members = 0;
+  const colors = (d: ComponentDef): string => JSON.stringify(Object.entries(d.tokens ?? {}).filter(([, r]) => typeof r === 'string' && r.startsWith('color.')).sort(([a], [b]) => localeFreeCompare(a, b)));
+  const plain = brandMaterializer(MINIMAL_BRAND);
+  const before = new Map(componentDefs.map((d) => [d.id, colors(plain(d))]));
+  for (const lever of leverManifest) for (const { value } of lever.options ?? []) {
+    const input = structuredClone(MINIMAL_BRAND) as unknown as Record<string, unknown>;
+    const path = lever.key.split('.');
+    let at = input;
+    for (const k of path.slice(0, -1)) at = (at[k] ??= {}) as Record<string, unknown>;
+    at[path[path.length - 1]!] = value;
+    const build = brandMaterializer(input as unknown as typeof MINIMAL_BRAND);
+    const changed = componentDefs.map(build).filter((d) => colors(d) !== before.get(d.id));
+    if (!changed.length) continue;
+    const name = `${lever.key}: ${value}`;
+    const plans = drawnPaints(changed);
+    members += plans.members;
+    read.push(`${name} (${changed.length})`);
+    for (const f of [...plans.fails, ...judgePaintKinds(plans.drawn, PAINT_KIND_EXCEPTIONS, false), ...unreadBindings(changed, plans.drawn)]) fails.push(`under '${name}', ${f}`);
+  }
+  for (const s of SETTINGS_THAT_SWAP_COLOR) if (!read.some((n) => n.startsWith(`${s} (`))) fails.push(`paint kind: '${s}' no longer changes any component's colors — if that is meant, remove it from SETTINGS_THAT_SWAP_COLOR; if not, the setting has stopped working or this arm has stopped reading it`);
+  return { fails, read, members };
+};
+
 const paintKinds = (plans: ReturnType<typeof drawnPaints>): { fails: string[]; drawn: number; members: number; exceptions: number } => {
   const { drawn, glyphs, members } = plans;
   const fails = [...plans.fails];
   fails.push(...judgePaintKinds(drawn, PAINT_KIND_EXCEPTIONS));
-  // COVERAGE: the def's own color bindings say what must have been read, so a narrowed walk fails here. It holds per
-  // def and role, not per coordinate: a lost state whose role is also drawn elsewhere in the def is not seen.
-  for (const def of componentDefs) for (const [key, ref] of Object.entries(def.tokens ?? {}))
-    if (typeof ref === 'string' && ref.startsWith('color.') && !(`${def.id}|${key}` in UNREACHED_EXPLAINED) && !drawn.some((d) => d.at.startsWith(`${def.id}/`) && `color.${d.role}` === ref))
-      fails.push(`paint kind: ${def.id}|${key} -> ${ref} is bound and this arm never read it`);
+  fails.push(...unreadBindings(componentDefs, drawn));
   for (const at of Object.keys(INLINE_GLYPHS)) if (!glyphs.has(at)) fails.push(`paint kind: INLINE_GLYPHS lists '${at}', which no member draws — remove the entry`);
 
   // A widened role keeps its exception only while its committed description still says so, in every brand and mode.
@@ -1863,6 +1908,9 @@ const main = (): void => {
   console.log(`  paint kinds … ${kinds.fails.length === 0 ? 'ok' : `${kinds.fails.length} violation(s)`} (${kinds.drawn} distinct paint(s) over ${kinds.members} planned member(s), each role on its own kind of paint; ${kinds.exceptions} approved exception row(s), ${PLANTED_CROSSINGS.length} planted crossing(s) named)`);
   for (const e of PAINT_KIND_EXCEPTIONS) console.log(`    excepted: ${e.rows.length} row(s) — ${e.why}`);
 
+  const swapped = settingPaintKinds();
+  fails.push(...swapped.fails);
+  console.log(`  paint kinds under brand settings … ${swapped.fails.length === 0 ? 'ok' : `${swapped.fails.length} violation(s)`} (${swapped.members} planned member(s) of the components each option recolors: ${swapped.read.join(', ')})`);
   // ── ARM 8 ─────────────────────────────────────────────────────────────────────────────────────
   const inks = textInks(plans.texts);
   fails.push(...inks.fails);

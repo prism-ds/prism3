@@ -242,6 +242,7 @@ const MUST_PROJECT = [
   'skeleton',
   'popover',
   'menu-item', 'menu-group', 'menu',
+  'title',
 ];
 
 /** Whether the def declares the floor. Read here, ONCE, off the def — the EXPECTED half. */

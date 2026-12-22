@@ -3632,8 +3632,8 @@ const updatesClosed = async (page) => {
 const updatesOpen = async (page) => {
   if (!(await page.locator('[data-p3="update-drawer"]').count())) await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
   await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
-  // #4992 S4: an opening shows the last run's Done receipt, or History while it holds something unseen; a case written
-  // for the Queue takes the receipt away (Done) and selects the Queue. Section 4992-S4 holds both openings by name.
+  // #4992 S4: an opening shows the Queue (#5824), on the last run's Done receipt when it holds one; a case written
+  // for the Queue takes the receipt away (Done). Section 4992-S4 holds both by name.
   if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
   if ((await page.locator('[data-p3="update-tab-queue"][aria-selected="true"]').count()) === 0) await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
 };
@@ -5180,6 +5180,24 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
     && Math.abs(moved.hue.value - want.h) <= 1 && Math.abs(moved.chroma.value - want.c) <= 0.0015,
   `neutral: after the pinned anchor changes to ${NEW_ANCHOR}, the read-only sliders show its hue ${want.h.toFixed(1)}° and chroma ${want.c.toFixed(4)} (read hue ${moved.hue?.value}, chroma ${moved.chroma?.value})`);
   ok(errors.length === 0, `edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+// #4472: an added brand's status color takes no extra pin (the engine refuses one), so no Add a color is drawn under it.
+// Its grays and an ordinary color keep theirs. The colors and which take a pin are typed here. Mutation: the `takesPins`
+// guard dropped in `color-palettes.ts`.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  const WANT = { 'two-neutral': 'yes', 'two-success': 'no', 'two-warning': 'no', 'two-danger': 'no', 'two-info': 'no', plain: 'yes' };
+  await page.evaluate((names) => window.__prism3TestEdit('brandColors', [...JSON.parse(localStorage.getItem('prism3:brandInput') ?? '{}').input?.brandColors ?? [],
+    ...names.map((name) => ({ name, oklch: { l: 0.5, c: 0.02, h: 60 }, ...(name === 'plain' ? {} : { ramp: name.slice(4) }) }))]), Object.keys(WANT));
+  await hooks.need(page, '[data-p3="brand-color-row"]');
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="brand-color-color"][aria-label="plain color"]'), null, { timeout: 5000 }).catch(() => {});
+  const drawn = await page.evaluate((names) => Object.fromEntries(names.map((name) => {
+    const r = document.querySelector(`[data-p3="brand-color-color"][aria-label="${name} color"]`)?.closest('[data-p3="brand-color-row"]');
+    return [name, !r ? 'no row' : r.nextElementSibling?.querySelector('[data-p3="pin-add"]') ? 'yes' : 'no'];
+  })), Object.keys(WANT));
+  ok(JSON.stringify(drawn) === JSON.stringify(WANT), `#4472 Add a color is under an added brand's grays and not its status colors (${JSON.stringify(drawn)})`);
+  ok(errors.length === 0, `#4472 added brand colors: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   await ctx.close();
 }
 } // 13
@@ -10330,6 +10348,7 @@ for (const host of ['web', 'figma']) {
       for (const [k, v, back, why, what] of [
         ['min', '1280', '375', 'The minimum viewport (1280px) must be smaller than the maximum viewport (1280px).', 'min equal to max'],
         ['max', '320', '1280', 'The minimum viewport (375px) must be smaller than the maximum viewport (320px).', 'max below min'],
+        ['min', '0', '375', 'The minimum viewport (0px) must be above 0px.', '#4538 a min of 0'],
       ]) {
         await hooks.fill(vp(k), v);
         await vp(k).evaluate((e) => e.blur());
@@ -14305,15 +14324,18 @@ for (const host of ['web', 'figma']) {
         await hooks.click(page.locator('[data-p3="dialog-options"] [data-p3="dialog-title-size-choice-large"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-title-size-choice-large"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
         ok((await persisted(page))?.dialogTitleSize === 'large', `#2958: Dialog options' Large writes dialogTitleSize: large (${(await persisted(page))?.dialogTitleSize})`);
-        // #3049: Dialog surface is brand-wide too: White from Dark writes the brand value, Card restores it.
-        await hooks.click(page.locator('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]'));
-        await page.waitForFunction(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
-        const dlgW = await persisted(page);
-        ok(dlgW?.raisedSurface === 'white' && JSON.stringify(dlgW?.modeLevers) === JSON.stringify(before?.modeLevers),
-          `#3049 Q54: previewing Dark, Dialog options' White writes raisedSurface: white and no per-mode value (${dlgW?.raisedSurface}, ${JSON.stringify(dlgW?.modeLevers)})`);
+        // #3049: Dialog surface is brand-wide too: Card from Dark writes the brand value, White restores it. White is
+        // the default (#3103), so it starts checked with nothing stored, and picking Card is stored as a choice.
+        const dlg0 = await page.evaluate(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]')?.getAttribute('aria-checked'));
+        ok(dlg0 === 'true' && (await persisted(page))?.raisedSurface === undefined, `#3103: a brand that never chose a Dialog surface shows White checked and stores nothing (${dlg0}, ${(await persisted(page))?.raisedSurface})`);
         await hooks.click(page.locator('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-card"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-card"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
-        ok((await persisted(page))?.raisedSurface === 'card', `#3049: Dialog options' Card writes raisedSurface: card (${(await persisted(page))?.raisedSurface})`);
+        const dlgC = await persisted(page);
+        ok(dlgC?.raisedSurface === 'card' && JSON.stringify(dlgC?.modeLevers) === JSON.stringify(before?.modeLevers),
+          `#3049 Q54: previewing Dark, Dialog options' Card writes raisedSurface: card and no per-mode value (${dlgC?.raisedSurface}, ${JSON.stringify(dlgC?.modeLevers)})`);
+        await hooks.click(page.locator('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]'));
+        await page.waitForFunction(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+        ok((await persisted(page))?.raisedSurface === 'white', `#3049: Dialog options' White writes raisedSurface: white (${(await persisted(page))?.raisedSurface})`);
         // #2924: Banner style is brand-wide too: Outlined from Dark writes the brand value, Tinted restores it.
         await hooks.click(page.locator('[data-p3="banner-options"] [data-p3="banner-style-choice-outlined"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="banner-options"] [data-p3="banner-style-choice-outlined"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
@@ -14856,6 +14878,24 @@ for (const { w, h } of WIDTHS) {
           });
           ok(li.shown && li.line === "This file's saved brand was updated to load in this version: Icons use their new names: 'eye' is now 'show'. Update file saves the change to the file." && li.brand.includes('legacy-icons'),
             `${where}: #5729 a stored brand with an old icon name loads, and the strip names the move (${JSON.stringify(li)})`);
+          // #4472, Q-HC2 A: a brand stored with a custom mode on a name generated high contrast takes loads, and the strip says so.
+          await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'mode-clash', overrides: undefined, modes: ['light', 'hc-light'],
+            customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }] });
+          await page.waitForFunction(() => /custom mode/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          const mc = await page.evaluate(() => ({ line: document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' }));
+          ok(mc.line === "This file's saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode. Update file saves the change to the file." && mc.brand.includes('mode-clash'),
+            `${where}: #4472 a stored brand whose custom mode clashes with generated high contrast loads, and the strip names the rename (${JSON.stringify(mc)})`);
+          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
+          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
+          // #4538 (owner decision 2026-12-22): a file saved with a minimum viewport of 0 opens at 1, and the strip says so.
+          await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'legacy-viewport', overrides: undefined, typography: { responsive: { minViewport: 0 } } });
+          await page.waitForFunction(() => /minimum viewport/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          const lv = await page.evaluate(() => {
+            const e = document.querySelector('[data-p3="error-bar"]');
+            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
+          });
+          ok(lv.shown && lv.line === "This file's saved brand was updated to load in this version: The minimum viewport moved from 0px to 1px, because it must be above 0px. Update file saves the change to the file." && lv.brand.includes('legacy-viewport'),
+            `${where}: #4538 a file's brand with a minimum viewport of 0 opens, and the strip says it is now 1 (${JSON.stringify(lv)})`);
           await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
           await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
         }
@@ -14887,6 +14927,55 @@ for (const { w, h } of WIDTHS) {
           await hooks.need(page, '[data-p3="frame"]');
           const w2 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, line: e?.textContent ?? '', blob: localStorage.getItem('prism3:brandInput') }; });
           ok(!w2.shown && w2.blob === saved, `${where}: #5068 the next reload shows no note and leaves the saved brand byte-identical (shown ${w2.shown}, bytes kept ${w2.blob === saved}, "${w2.line.slice(0, 60)}")`);
+          // #4538 (owner decision 2026-12-22): the same for a minimum viewport of 0, which Studio's own field saved: it opens at
+          // 1, the strip says so once, and the 1 is saved back.
+          const VP_NOTE = 'The saved brand was updated to load in this version: The minimum viewport moved from 0px to 1px, because it must be above 0px.';
+          await page.evaluate(() => {
+            const o = JSON.parse(localStorage.getItem('prism3:brandInput'));
+            o.input.typography = { ...(o.input.typography ?? {}), responsive: { ...(o.input.typography?.responsive ?? {}), minViewport: 0 } };
+            localStorage.setItem('prism3:brandInput', JSON.stringify(o));
+          });
+          const vpRead = async () => {
+            await page.reload({ waitUntil: 'networkidle' });
+            await hooks.need(page, '[data-p3="frame"]');
+            return page.evaluate(() => {
+              const e = document.querySelector('[data-p3="error-bar"]');
+              return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-p3="refused-brand"]'),
+                min: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.typography?.responsive?.minViewport ?? null };
+            });
+          };
+          const vp1 = await vpRead(), vp2 = await vpRead();
+          ok(vp1.shown && vp1.line === VP_NOTE && !vp1.refused && vp1.min === 1, `${where}: #4538 a saved web brand with a minimum viewport of 0 opens, the strip says it is now 1, and 1 is saved (${JSON.stringify(vp1)})`);
+          ok(!vp2.shown && !vp2.refused && vp2.min === 1, `${where}: #4538 the next reload shows no viewport note (${JSON.stringify(vp2)})`);
+          // #4472, Q-HC2 A: the same on the web, for a custom mode on a name Brand B's generated high contrast takes. Saved back at once.
+          await page.evaluate((v) => {
+            const o = JSON.parse(v);
+            o.input = { ...o.input, modes: ['light', 'hc-light'], customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }] };
+            for (const k of ['overrides', 'modeLevers', 'modeAnchors', 'modePalettes', 'surfaces', 'outlineHoverFill']) delete o.input[k];
+            localStorage.setItem('prism3:brandInput', JSON.stringify(o));
+          }, blob0);
+          await page.reload({ waitUntil: 'networkidle' });
+          await hooks.need(page, '[data-p3="frame"]');
+          const wm = await page.evaluate(() => ({ line: document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-p3="refused-brand"]'),
+            modes: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.customModes?.map((c) => c.name) ?? null }));
+          ok(wm.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode."
+            && !wm.refused && JSON.stringify(wm.modes) === '["brand-b-light","brand-b-hc-light-2"]', `${where}: #4472 a saved web brand whose custom mode clashes loads renamed, says so and is saved back (${JSON.stringify(wm)})`);
+          // #4538 with #4472: a saved brand that needs both opens with both, one strip names each, and the next reload is silent.
+          await page.evaluate((v) => {
+            const o = JSON.parse(v);
+            o.input = { ...o.input, modes: ['light', 'hc-light'], customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }],
+              typography: { ...(o.input.typography ?? {}), responsive: { minViewport: 0 } } };
+            for (const k of ['overrides', 'modeLevers', 'modeAnchors', 'modePalettes', 'surfaces', 'outlineHoverFill']) delete o.input[k];
+            localStorage.setItem('prism3:brandInput', JSON.stringify(o));
+          }, blob0);
+          const bothRead = async () => {
+            const r = await vpRead();
+            return { ...r, blob: await page.evaluate(() => localStorage.getItem('prism3:brandInput')) };
+          };
+          const bo1 = await bothRead(), bo2 = await bothRead();
+          ok(bo1.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode. The minimum viewport moved from 0px to 1px, because it must be above 0px."
+            && !bo1.refused && bo1.min === 1 && JSON.parse(bo1.blob).input.customModes[1].name === 'brand-b-hc-light-2', `${where}: #4538+#4472 a saved web brand that needs both changes opens with both, says so and is saved back (${JSON.stringify({ ...bo1, blob: undefined })})`);
+          ok(!bo2.shown && !bo2.refused && bo2.blob === bo1.blob, `${where}: #4538+#4472 the next reload shows no note and leaves the saved brand byte-identical (shown ${bo2.shown})`);
           // A compliant brand, stored in a form the serializer would not write (two-space indented), so any write at boot
           // changes its bytes (review of #5087: the Studio's own bytes read back the same whether rewritten or not).
           const spaced = JSON.stringify(JSON.parse(blob0), null, 2);
@@ -27061,7 +27150,8 @@ if (runs('3977')) {
     } finally { await ctx.close(); }
   }
 } // 3977
-// #4810 (the owner's option B, 2026-12-03): THE TOOL ACCENT, ON THE TOP TAB ROW'S SELECTED UNDERLINE ONLY. One chrome color that
+// #4810 (the owner's option B, 2026-12-03): THE TOOL ACCENT, ON THE TOP TAB ROW'S SELECTED UNDERLINE
+// (and, since #5825, the progress fills, which section 5825 measures). One chrome color that
 // belongs to the tool and never moves with the loaded brand: Prism3's own accent, `core.palette.accent.600` in light and
 // `core.palette.accent.300` in dark. Held on both hosts, both themes, at 1280, with Prism3 loaded and with Aurora, the
 // built-in example whose primary is a vivid violet:
@@ -27071,7 +27161,7 @@ if (runs('3977')) {
 //   · the other tab rows do not take it ("top tab underline only"): Inspect's and Export's on both hosts, and
 //     Documentation's and Update file's in the plugin, each open with its selected tab underlined in its own text ink;
 //   · no other chrome rule reads it: in the stylesheets the page runs, every declaration whose value reads
-//     `var(--p3-tool-accent)` is the one below, at the top level; and no chrome element outside brand content draws the
+//     `var(--p3-tool-accent)` is one of those below, at the top level; and no chrome element outside brand content draws the
 //     accent anywhere but the top tab row's selected underline.
 // EXPECTED, typed here from the owner's decision (docs/34): the two hex values as computed colors, and the one rule.
 // Nothing is read from `chrome/spec.mjs`, `chrome/tokens.mjs` or the emission, so a row pointed elsewhere fails here.
@@ -27088,7 +27178,9 @@ if (runs('3977')) {
 // moved the accent to sky; teal since, typed from the owner's accepted values.
 const TOOL_ACCENT = { light: 'rgb(0, 99, 135)', dark: 'rgb(62, 181, 234)' };   // #006387, #3eb5ea
 const rgbOfHex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
-const TOOL_ACCENT_RULE = { selector: '.p3-nav .p3-tab[aria-selected="true"]', prop: 'border-bottom-color' };
+// The tab's rule, then #5825's progress fills (owner decision, 2026-12-22). A bar's `background` shorthand holds a `var()`, and
+// Chromium drops the rule for the pseudo-element it does not know (Firefox's), so three are read.
+const TOOL_ACCENT_RULES = [['.p3-nav .p3-tab[aria-selected="true"]', 'border-bottom-color'], ['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-upd-ringfill', 'stroke']];
 // The other underline tab rows, each with how it opens, its selected tab and how it closes. Typed per host from the shell:
 // the web's rail has no Documentation and its bar no Update file (Q2909.9 A).
 // #5095 S2: Inspect's tab row went with Inspect.
@@ -27150,8 +27242,8 @@ if (runs('4810')) {
         for (const s of [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])]) { try { walk(s.cssRules, []); } catch { out.push({ at: 'an unreadable stylesheet', prop: null }); } }
         return out;
       });
-      ok(reads.length === 1 && reads[0].at === TOOL_ACCENT_RULE.selector && reads[0].prop === TOOL_ACCENT_RULE.prop,
-        `${where}: no other chrome rule reads the tool accent: one declaration, "${TOOL_ACCENT_RULE.selector}" ${TOOL_ACCENT_RULE.prop} (${JSON.stringify(reads)})`);
+      ok(JSON.stringify(reads.map((r) => [r.at, r.prop]).sort()) === JSON.stringify([...TOOL_ACCENT_RULES].sort()),
+        `${where}: no other chrome rule reads the tool accent: the selected tab's underline and the progress fills, ${JSON.stringify(TOOL_ACCENT_RULES)} (${JSON.stringify(reads)})`);
       step = 'every chrome element that draws the accent';
       const drawn = await page.evaluate((want) => {
         const PROPS = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor', 'fill', 'stroke', 'textDecorationColor', 'caretColor'];
@@ -27231,6 +27323,14 @@ if (runs('4810')) {
 //  (r) the `requestAnimationFrame` re-announce dropped → `#4872 … on open the status region's words are put back once`;
 //  (s) the key listener's `!tip.isConnected` guard dropped → `#4872 … once a rebuild takes the open tip out of the page, Escape is not swallowed`.
 // Its shadow ink is the emission's scrim, read by this file's own walk (DRAWER_SHADOW_INK, #3113); its geometry is typed.
+/** Counts Escape presses that reach the document's capture phase, below the window, and swallows them there, so a
+ *  press the tip let through changes nothing else on the page. */
+const ftEscWatch = (page, on) => page.evaluate((on) => {
+  if (on) { window.__ftEsc = 0; window.__ftEscFn = (e) => { if (e.key === 'Escape') { window.__ftEsc++; e.stopImmediatePropagation(); } }; document.addEventListener('keydown', window.__ftEscFn, true); return 0; }
+  document.removeEventListener('keydown', window.__ftEscFn, true);
+  return window.__ftEsc;
+}, on);
+const ftEscSeen = (page) => page.evaluate(() => window.__ftEsc);
 if (runs('4872')) {
 const FT_GAP = 8;   // space-100: the gap to the ⓘ, and the margin the tip keeps inside the window
 const FT_LOOK = { light: { bg: 'rgb(13, 13, 14)', ink: 'rgb(247, 247, 247)' }, dark: { bg: 'rgb(247, 247, 247)', ink: 'rgb(13, 13, 14)' } };
@@ -27241,14 +27341,6 @@ const FT_INFO = '[data-p3="levers-pane"] [data-p3="lever-info"]';
 const FT_SWEEP = { 'color-palettes': 4, 'color-contrast': 3 };   // the ⓘs each page draws today, a floor
 const FT_SHADOW = { x: 0, y: 6, blur: 20, spread: -4 };   // #4880: space-075 down, a space-250 blur, drawn in space-050
 const FT_NO_EDGE = 'rgba(0, 0, 0, 0)';   // the ×'s border at rest and under the pointer
-/** Counts Escape presses that reach the document's capture phase, below the window, and swallows them there, so a
- *  press the tip let through changes nothing else on the page. */
-const ftEscWatch = (page, on) => page.evaluate((on) => {
-  if (on) { window.__ftEsc = 0; window.__ftEscFn = (e) => { if (e.key === 'Escape') { window.__ftEsc++; e.stopImmediatePropagation(); } }; document.addEventListener('keydown', window.__ftEscFn, true); return 0; }
-  document.removeEventListener('keydown', window.__ftEscFn, true);
-  return window.__ftEsc;
-}, on);
-const ftEscSeen = (page) => page.evaluate(() => window.__ftEsc);
 console.log(`\n#4872: the ⓘ's floating tip\n${'='.repeat(78)}`);
 /** The `i`th drawn ⓘ in the levers pane and its tip, read together. */
 const ftRead = (page, i) => page.evaluate(([sel, i]) => {
@@ -27543,6 +27635,123 @@ for (const host of ['web', 'figma']) {
   }
 }
 } // 4872
+
+// ── #4872, the second half: Escape closes the hover and focus tooltips (WCAG 1.4.13 "dismissible") ──
+// The bar's and the rail foot's tiles, and the token pills whose resolved value shows on hover (`data-sgtip`; Brand's
+// preview here), on both hosts. Each closes on Escape with the pointer and focus where they were; the press goes on, so an
+// open menu, picker or search field closes with it (owner decision B, 2026-12-22); it comes back when the pointer or
+// keyboard focus returns, and a mouse press on the tile is neither.
+// INDEPENDENT OF ITS SUBJECT (docs/34): the tiles are typed here by hook, and a tile drawn that is not listed fails.
+// Mutations, each failing here by name: `escapeTip`'s call dropped from `tileParts` → `… Escape closes the hovered tile's
+// tooltip`; from `kit.ts` → `… Escape closes a token pill's hover value`; the press
+// stopped there → `… one Escape closes the tooltip and the open menu`; stopped with no tip drawn → `… Escape gets through when
+// no tooltip shows`; its `focus` listener dropped → `… Escape closes the focused tile's tooltip`; that listener's
+// `:focus-visible` check dropped → `… a click on a tile whose tooltip was just closed doesn't draw it again`.
+if (runs('4872-esc')) {
+console.log(`\n#4872: Escape closes the hover and focus tooltips\n${'='.repeat(78)}`);
+const ET_TILES = { web: ['bar-reset', 'docs-open', 'report-open', 'theme-toggle', 'verdict'], figma: ['agent-minimize', 'bar-reset', 'docs-open', 'report-open', 'theme-toggle', 'verdict'] };
+const etRead = (page, role) => page.evaluate((role) => {
+  const t = document.querySelector(`[data-p3="${role}"]`), tip = t?.querySelector('.p3-tile-tip');
+  return { drawn: !!tip && tip.getClientRects().length > 0, hovered: !!t?.matches(':hover'), focused: document.activeElement === t };
+}, role);
+const etAway = async (page) => { await page.mouse.move(640, 899); await settle(page); };
+for (const host of ['web', 'figma']) {
+  const where = `#4872 tooltips ${host} light 1280`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  let step = 'the tiles';
+  try {
+    const drawn = await page.evaluate(() => [...document.querySelectorAll('.p3-tile:has(> .p3-tile-tip)')].filter((n) => n.getClientRects().length > 0).map((n) => n.dataset.p3).sort());
+    ok(JSON.stringify(drawn) === JSON.stringify(ET_TILES[host]), `${where}: the tiles with a tooltip are the ones listed here (${drawn.join(', ')})`);
+    for (const role of ET_TILES[host]) {
+      step = `${role}, hovered`;
+      const loc = page.locator(`[data-p3="${role}"]`);
+      await etAway(page);
+      await page.evaluate(() => document.activeElement?.blur());
+      await hooks.hover(loc);
+      const h0 = await etRead(page, role);
+      await ftEscWatch(page, true);
+      await page.keyboard.press('Escape');
+      const h1 = await etRead(page, role), seen = await ftEscWatch(page, false);
+      ok(h0.drawn && !h1.drawn && h1.hovered && seen === 1,
+        `${where}: Escape closes the hovered tile's tooltip under a still pointer, and the press goes on (${role}: ${JSON.stringify({ h0, h1, seen })})`);
+      // The press alone, released off the tile, so no tile's own action runs.
+      await page.mouse.down();
+      const h3 = await etRead(page, role);
+      await etAway(page);
+      await page.mouse.up();
+      ok(!h3.drawn && h3.hovered && h3.focused, `${where}: a click on a tile whose tooltip was just closed doesn't draw it again (${role}: ${JSON.stringify(h3)})`);
+      await etAway(page);
+      await hooks.hover(loc);
+      const h2 = await etRead(page, role);
+      ok(h2.drawn, `${where}: the tooltip is back when the pointer returns (${role})`);
+      step = `${role}, focused`;
+      await etAway(page);
+      await loc.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const f0 = await etRead(page, role);
+      await page.keyboard.press('Escape');
+      const f1 = await etRead(page, role);
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const f2 = await etRead(page, role);
+      ok(f0.drawn && f0.focused && !f1.drawn && f1.focused && f2.drawn,
+        `${where}: Escape closes the focused tile's tooltip and focus stays on the tile; it is back when focus returns (${role}: ${JSON.stringify({ f0, f1, f2 })})`);
+    }
+    // One Escape closes the tooltip and what is open, each opened by keyboard with the pointer left on the Contrast tile.
+    const expanded = (hk) => page.evaluate((hk) => document.querySelector(`[data-p3="${hk}"]`)?.getAttribute('aria-expanded') === 'true', hk);
+    const both = async (what, isOpen) => {
+      await hooks.hover(page.locator('[data-p3="verdict"]'));
+      const b0 = { tip: (await etRead(page, 'verdict')).drawn, open: await isOpen() };
+      await page.keyboard.press('Escape');
+      const b1 = { tip: (await etRead(page, 'verdict')).drawn, open: await isOpen() };
+      ok(b0.tip && b0.open && !b1.tip && !b1.open, `${where}: with a tile hovered, one Escape closes the tooltip and the open ${what} (${JSON.stringify({ b0, b1 })})`);
+      await etAway(page);
+    };
+    const byKey = async (sel) => { await page.locator(sel).first().focus(); await page.keyboard.press('Enter'); };
+    step = 'a menu under a tooltip';
+    await byKey('[data-p3="theme-toggle"]');
+    await hooks.need(page, '[data-p3="theme-menu"]');
+    await both('menu', () => expanded('theme-toggle'));
+    step = 'the search field under a tooltip';
+    await byKey('[data-p3="search-open"]');
+    await page.keyboard.type('color');
+    await both('search field', () => expanded('search-open'));
+    step = 'the step picker under a tooltip';
+    await goPlace(page, 'color-fills');
+    await byKey('[data-p3="levers-pane"] [data-p3="surface-base-pick"]');
+    await hooks.need(page, '[data-p3="levers-pane"] [data-p3="step-picker"]');
+    await both('picker', async () => (await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"]').count()) > 0);
+    step = "a tile's own menu, no tooltip showing";
+    await hooks.click(page.locator('[data-p3="theme-toggle"]'));
+    await hooks.need(page, '[data-p3="theme-menu"]');
+    const n0 = { tip: (await etRead(page, 'theme-toggle')).drawn, open: await expanded('theme-toggle') };
+    await page.keyboard.press('Escape');
+    const n1 = { open: await expanded('theme-toggle'), focused: (await etRead(page, 'theme-toggle')).focused };
+    ok(!n0.tip && n0.open && !n1.open && n1.focused, `${where}: Escape gets through when no tooltip shows, and closes a tile's own menu (${JSON.stringify({ n0, n1 })})`);
+    await etAway(page);
+    step = 'a token pill';
+    await goPlace(page, 'brand');
+    const pill = page.locator('.tpill:not(button)[data-sgtip]').filter({ visible: true }).first();
+    await hooks.scrollIntoView(pill);
+    const id = await pill.evaluateHandle((n) => n);
+    const pRead = () => id.evaluate((n) => { const c = getComputedStyle(n, '::after').content; return { shown: c !== 'none' && c !== 'normal', hovered: n.matches(':hover') }; });
+    await hooks.hover(pill);
+    const p0 = await pRead();
+    await page.keyboard.press('Escape');
+    const p1 = await pRead();
+    await etAway(page);
+    const at = await id.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.move(at.x, at.y);   // its hook attribute is gone while closed, so the pointer returns by position
+    const p2 = await pRead();
+    ok(p0.shown && !p1.shown && p1.hovered && p2.shown,
+      `${where}: Escape closes a token pill's hover value under a still pointer, and it is back when the pointer returns (${JSON.stringify({ p0, p1, p2 })})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4872-esc
 // =============================================================================================
 // §4889 — A CHECK ROW DRAWS NO HOVER; ONLY ITS BOX ANSWERS THE POINTER (#4889, owner decision B, 2026-12-03)
 // =============================================================================================
@@ -30446,8 +30655,8 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
 //     button's name, the button that opens History, never does.
 //   · #4987: a run whose update reads "⚠ Updated 1 set · 1 to draw" (27 characters, past the 24 the pill had) and one
 //     stopped with a longer headline: History draws each step's words whole, wrapping, never clipped.
-//   · B12 for History: a result that lands outside a run while History is not shown puts the dot on the button; an
-//     opening with nothing else to show opens on History, and showing it clears the dot.
+//   · B12 for History: a result that lands outside a run while History is not shown puts the dot on the button and,
+//     since #5824, a mark on the History tab; the drawer opens on the Queue, and showing History clears both.
 //   · The read after open heads the Queue while it goes, and the polite line beside the top bar says it.
 // #4465: NO SCRIPT SCROLL INSIDE A FRAME CALLBACK. Every fingerprinted stall on #4465 (merge-queue, PR and stall-stress
 // runs, 2026-12-08 to -13) is the renderer's main thread in an untimed `WaitForCommitCompletion`, entered from the
@@ -30747,6 +30956,8 @@ const s4Read = (page) => page.evaluate(() => {
     idle: b?.querySelector('.p3-pend-idle')?.checkVisibility() ? txt(b.querySelector('.p3-pend-idle')).replace(/\s+/g, ' ').trim() : null,
     unseen: b?.querySelector('[data-p3="update-unseen"]')?.hidden === false ? [txt(b.querySelector('[data-p3="update-unseen"]')), b.querySelector('[data-p3="update-unseen"] svg')?.dataset.glyph ?? null] : null,
     btnName: b?.getAttribute('aria-label') ?? null, dot: b?.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
+    // #5824: the History tab's mark: its state, its glyph (null for the dot) and the tab's name.
+    mark: ((m) => m && [m.dataset.state, m.dataset.glyph ?? null, m.closest('[role="tab"]').getAttribute('aria-label')])(d?.querySelector('[data-p3="update-tab-history"] [data-p3="update-history-mark"]') ?? null),
     receipt: rc ? [rc.dataset.kind, txt(rc.querySelector('[data-p3="update-receipt-verdict"]')), txt(rc.querySelector('[data-p3="update-receipt-sub"]'))] : null,
     receiptGroups: [...(d?.querySelectorAll('[data-p3="update-receipt-group"] [data-p3="update-group-title"]') ?? [])].map(txt),
     receiptRows: [...(d?.querySelectorAll('[data-p3="update-receipt-row"]') ?? [])].map((r) => [r.dataset.id, r.querySelector('.p3-upd-setname')?.textContent ?? null, txt(r.querySelector('[data-p3="update-receipt-word"]')), r.querySelector(':scope > svg')?.dataset.glyph ?? null]),
@@ -30807,6 +31018,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: `readingEl` never drawn → this arm, by name.
     ok(JSON.stringify(r0.reading) === '["Reading this file… · page 2 of 5",true]' && r0.status === 'Reading this file…',
       `${where}: the read after open heads the Queue, "Reading this file… · page 2 of 5" with its bar, and the polite line beside the top bar says "Reading this file…" (${JSON.stringify([r0.reading, r0.status])})`);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const rh = await s4Read(page);
+    // MUTATION: `readingEl()` back at the head of `historyBody` → this arm, by name.
+    ok(rh.tab === 'History' && rh.histShown && rh.reading === null, `${where}: #5824: the read's progress shows on the Queue, not on History (${JSON.stringify([rh.tab, rh.reading])})`);
+    await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
     await postMsg(page, { ...S4_FILE, atOpen: true });
     await postMsg(page, { type: 'run-progress', run: 'read', phase: 'finish', item: null, done: 5, total: 5 });
     step = 'the Queue';
@@ -31026,10 +31243,17 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await settle(page);
     const x1 = await s4Read(page);
-    // MUTATION: an opening always on the Queue (`firstTab` → 'queue') → this arm, by name. #5198 slice 5: the new failure is
-    // the newest run, and it opens on its receipt (`expand`), as its row opened before.
-    ok(x1.tab === 'History' && x1.histShown && JSON.stringify(x1.histRows[0]) === '["apply","bad","true"]' && x1.histRows.slice(1).every((x) => x[2] === 'false') && x1.dot === 'none' && !(x1.btnName ?? '').includes('new failure'),
-      `${where}: opened with nothing else to show, the drawer opens on History, on the failure's receipt; seen, the dot goes (${JSON.stringify([x1.tab, x1.histShown, x1.histRows, x1.dot, x1.btnName])})`);
+    // #5824 (owner decision, 2026-12-22, replacing S4's opening on History): the drawer opens on the Queue, and the failure
+    // marks the History tab, its glyph and its name.
+    // MUTATION: an opening on History while it holds something unseen (`tab = 'queue'` in `show` → S4's rule) → this arm.
+    ok((x1.tab ?? '').startsWith('Queue') && !x1.histShown && x1.dot === 'bad' && JSON.stringify(x1.mark) === '["bad","error","History, a new failure"]',
+      `${where}: #5824: with a failure nobody has seen, the drawer opens on the Queue, and the History tab carries the failure glyph, named "History, a new failure" (${JSON.stringify([x1.tab, x1.histShown, x1.dot, x1.mark])})`);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const xh = await s4Read(page);
+    // #5198 slice 5: the new failure is the newest run, and History shows it on its receipt (`expand`).
+    ok(xh.tab === 'History' && xh.histShown && JSON.stringify(xh.histRows[0]) === '["apply","bad","true"]' && xh.histRows.slice(1).every((x) => x[2] === 'false') && xh.dot === 'none' && xh.mark === null && !(xh.btnName ?? '').includes('new failure'),
+      `${where}: the History tab shows the failure's receipt; seen, the button's dot and the tab's mark go (${JSON.stringify([xh.tab, xh.histShown, xh.histRows, xh.dot, xh.btnName])})`);
     // ── #5251 (the owner, 2026-12-10): History's dot at the button's top end corner, green for a result nobody has seen ──
     step = 'the dot for a new result';
     // #5198 slice 5: Escape from the failure's receipt steps back to the list, then closes.
@@ -31056,6 +31280,13 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: the glyph's `position: relative` back (the dot on the glyph again) → this arm, by name.
     ok(!!y0 && y0.fromCorner.every((x) => x >= 0 && x <= y0.size) && (y0.glyph === null || y0.glyph > y0.size),
       `${where}: #5251: History's dot sits at the button's top end corner, its center within one dot of that corner, not on the glyph (${JSON.stringify(y0)})`);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await settle(page);
+    const y1 = await s4Read(page);
+    // MUTATION: the tab's mark drawn for a failure alone (`hs.unseen` → `hs.unseen === 'bad'`) → this arm, by name.
+    ok((y1.tab ?? '').startsWith('Queue') && JSON.stringify(y1.mark) === '["unread",null,"History, new result"]',
+      `${where}: #5824: with a clean result nobody has seen, the drawer opens on the Queue, and the History tab carries the dot, not the failure's glyph, named "History, new result" (${JSON.stringify([y1.tab, y1.mark])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -31109,6 +31340,78 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 4992-S4
+// #5825 (owner decision, 2026-12-22): PROGRESS DRAWS IN THE TOOL ACCENT. The plugin's run bar and the rail's ring, as drawn:
+// pixels read off a screenshot, since a `::-webkit-progress-value` has no computed style to read. The fill is the accent typed
+// in TOOL_ACCENT, 3:1 or more on its track and on the panel beside it, in both themes; under forced colors it is Highlight on
+// Canvas, with the track still drawn.
+if (runs('5825')) {
+console.log(`\n#5825 — progress in the tool accent\n${'='.repeat(78)}`);
+/** The colors down the middle of box `sel` at the fractions `at` of its width, and just outside it, from a screenshot. */
+const p25Read = async (page, sel, at) => {
+  const b = await page.locator(sel).first().boundingBox();
+  const clip = { x: Math.floor(b.x), y: Math.floor(b.y) - 6, width: Math.ceil(b.width), height: Math.ceil(b.height) + 12 };
+  const png = (await page.screenshot({ clip })).toString('base64');
+  return page.evaluate(async ([src, pts]) => {
+    const img = new Image(); img.src = `data:image/png;base64,${src}`; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    return pts.map(([x, y]) => [...g.getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3));
+  }, [png, at(clip)]);
+};
+const p25Ratio = (a, b) => {
+  const l = (c) => { const [r, g, u] = c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * u; };
+  const [hi, lo] = [l(a), l(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const p25Near = (a, b, tol = 3) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
+for (const theme of ['light', 'dark']) {
+  const where = `#5825 figma ${theme} 1280`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+  let step = 'the bar';
+  try {
+    const want = TOOL_ACCENT[theme].match(/\d+/g).map(Number);
+    // The read after open, half done: a bar in the drawer, a ring in the rail.
+    await postMsg(page, { type: 'run-progress', run: 'read', phase: 'work', item: null, done: 30, total: 60 });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-reading-bar"]', WAIT);
+    await settle(page);
+    const bar = () => p25Read(page, '[data-p3="update-reading-bar"]', (c) => [[c.width * 0.25, c.height / 2], [c.width * 0.75, c.height / 2], [c.width * 0.25, 1]]);
+    // The ring's circle is 36 units wide with r 15: a point on the right is filled at half, one on the left is track; the
+    // corner is the panel. The fill is read off the circle's own line, where forced colors draw the hairline track under it.
+    const ring = () => p25Read(page, '[data-p3="update-rail-ring"]', (c) => [[c.width * (34.3 / 36), c.height / 2], [c.width * (3 / 36), c.height / 2], [1, 1]]);
+    for (const [what, read] of [['bar', bar], ['ring', ring]]) {
+      step = `the ${what}`;
+      if (what === 'ring') { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); await hooks.need(page, '[data-p3="update-rail-ring"]', WAIT); await settle(page); }
+      const [fill, track, panel] = await read();
+      // MUTATION: the fill back in the icon ink (`--p3-icon`, the rule and its SCOPED_ALLOW row) → this arm, by name.
+      ok(p25Near(fill, want), `${where}: the ${what}'s fill draws the tool accent ${TOOL_ACCENT[theme]} (${JSON.stringify(fill)})`);
+      ok(p25Ratio(fill, track) >= 3 && p25Ratio(fill, panel) >= 3 && !p25Near(track, fill),
+        `${where}: the ${what}'s fill is 3:1 or more on its track and on the panel (${p25Ratio(fill, track).toFixed(2)}, ${p25Ratio(fill, panel).toFixed(2)}; ${JSON.stringify([fill, track, panel])})`);
+    }
+    step = 'forced colors';
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-color-scheme', value: theme }] });
+    // A pixel holds Highlight over Canvas, so it is read off a drawn swatch, not from the keyword's own alpha.
+    await page.evaluate(() => { const d = document.createElement('div'); d.id = 'p25'; d.style.cssText = 'position:fixed;left:200px;top:200px;width:40px;height:20px;z-index:999;background:linear-gradient(Highlight,Highlight),Canvas;forced-color-adjust:none'; document.body.append(d); });
+    const [H] = await p25Read(page, '#p25', (c) => [[c.width / 2, c.height / 2]]);
+    await page.evaluate(() => document.getElementById('p25').remove());
+    for (const [what, read] of [['ring', ring], ['bar', bar]]) {
+      step = `forced colors, the ${what}`;
+      if (what === 'bar') { await hooks.click(page.locator('[data-p3="update-expand"]'), WAIT); await hooks.need(page, '[data-p3="update-reading-bar"]', WAIT); await settle(page); }
+      const [fill, track, panel] = await read();
+      // MUTATION: the forced-colors progress rules dropped → this arm, by name.
+      // The emulated Highlight is translucent, so the hairline's antialiased edge under the arc shifts it a little: 16 of 255.
+      ok(p25Near(fill, H, 16) && p25Ratio(fill, panel) >= 3 && !p25Near(track, fill, 16),
+        `${where}: forced colors: the ${what}'s fill draws Highlight ${JSON.stringify(H)}, 3:1 or more on the panel and apart from its track (${p25Ratio(fill, panel).toFixed(2)}; ${JSON.stringify([fill, track, panel])})`);
+    }
+    const edge = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('[data-p3="update-reading-bar"]')); return [c.outlineStyle, parseFloat(c.outlineWidth)]; });
+    ok(edge[0] === 'solid' && edge[1] >= 1, `${where}: forced colors: the bar's track keeps an edge (${JSON.stringify(edge)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5825
 if (runs('4992-S5')) {
 console.log(`\n#4992 S5 — agent runs in the Updates drawer (boards B7–B10 on #4932)\n${'='.repeat(78)}`);
 // A set-up file with nothing out of date and nothing queued: the Queue is empty (board B6).

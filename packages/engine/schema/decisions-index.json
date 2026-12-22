@@ -677,6 +677,272 @@
       "title": "the Grids & layouts page (Q3171.1–7, all A)",
       "doc": "docs/45-style-guide-generator.md",
       "section": null
+    },
+    {
+      "date": "2026-09-07",
+      "issue": 1326,
+      "title": "a switch spells its selection axis `[off, on]`; checkbox and radio keep `[unchecked, checked]`",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.1"
+    },
+    {
+      "date": "2026-09-07",
+      "issue": 1326,
+      "title": "a DOM-backed boolean prop is bare, and a synthetic-state boolean takes `is`",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.2"
+    },
+    {
+      "date": "2026-09-08",
+      "issue": 1330,
+      "title": "a composed component exposes its nested component's properties instead of multiplying them into its own set",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.3"
+    },
+    {
+      "date": "2026-09-09",
+      "issue": 1380,
+      "title": "an icon in the Figma panel is a presence property and, under it, a `↳ swap` property, both lowercase, with the text property first",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.4"
+    },
+    {
+      "date": "2026-09-13",
+      "issue": 1339,
+      "title": "a disabled field's label dims with it, through one mechanism",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.5"
+    },
+    {
+      "date": "2026-09-14",
+      "issue": 1331,
+      "title": "a part's presence is a Figma boolean that shows or hides the node",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.6"
+    },
+    {
+      "date": "2026-09-16",
+      "issue": 1443,
+      "title": "an interactive control's hit target clears 44px at comfortable and spacious, with the small button and compact density as named exceptions",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.7"
+    },
+    {
+      "date": "2026-09-17",
+      "issue": 1471,
+      "title": "glyph ink binds an icon role, never the `text` role",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.8"
+    },
+    {
+      "date": "2026-09-18",
+      "issue": 1517,
+      "title": "warning and success swap a field's border, as error does",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.9"
+    },
+    {
+      "date": "2026-09-28",
+      "issue": 1743,
+      "title": "a control selected in place shows a subtle tint and a 2px outline, and its label keeps its weight",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.10"
+    },
+    {
+      "date": "2026-10-08",
+      "issue": 2350,
+      "title": "flush alignment is for text buttons only (Q143)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.11"
+    },
+    {
+      "date": "2026-10-10",
+      "issue": 2501,
+      "title": "axis values take one order in every component (Q213)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.12"
+    },
+    {
+      "date": "2026-10-14",
+      "issue": 2649,
+      "title": "repeating children sit in a native slot named `items`, never behind a boolean per child (Q307)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.13"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "Figma property names are lowercase everywhere (Q345)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.14"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "a border never binds an icon or text color role, and every disabled border binds `color.disabled.border` (Q346)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.15"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "a group exposes its label's emphasis and weight, as a field does, with bold as the default (Q348)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.16"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "a part that shouldn't be used outside its parent takes the `_` prefix (Q349)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.17"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "part names follow one naming table, kept in the build-component skill (Q350)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.18"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "a state a consumer sets has a prop on the component the consumer places (Q351)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.19"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2706,
+      "title": "every control that can be invalid uses the fields' `status` axis, never an `error` state (Q354)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.20"
+    },
+    {
+      "date": "2026-10-15",
+      "issue": 2752,
+      "title": "the member Figma inserts carries the code default on every axis (Q347)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.21"
+    },
+    {
+      "date": "2026-10-16",
+      "issue": 2752,
+      "title": "every size axis leads with medium, and Button's icon axes lead with `false` (Q1 B, Q2 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.22"
+    },
+    {
+      "date": "2026-10-16",
+      "issue": 2759,
+      "title": "the main text is `label`, a glyph layer ends in `Glyph`, and root names come from a closed list (Q365)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.23"
+    },
+    {
+      "date": "2026-10-16",
+      "issue": 2665,
+      "title": "Pagination's current page is marked, not filled (Q381)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.24"
+    },
+    {
+      "date": "2026-10-17",
+      "issue": 2783,
+      "title": "a slot's preferred item never takes the `_` prefix (Q394)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.25"
+    },
+    {
+      "date": "2026-11-03",
+      "issue": 3346,
+      "title": "a selection mark binds its own shape role, `interactive.<c>.indicator.*`, and no shape binds a text role (Q1 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.26"
+    },
+    {
+      "date": "2026-11-03",
+      "issue": 3383,
+      "title": "a component gets a variant only when its layout or structure changes (Q3 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.27"
+    },
+    {
+      "date": "2026-11-11",
+      "issue": 3554,
+      "title": "Pagination's current-page underline is a selection mark and binds the indicator role (Q-CC12 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.28"
+    },
+    {
+      "date": "2026-11-11",
+      "issue": 3554,
+      "title": "the indicator role is for a mark on the page; a mark on a fill takes the fill's side (Q-CC13 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.29"
+    },
+    {
+      "date": "2026-11-11",
+      "issue": 3554,
+      "title": "a current page in a row may take the bold label, with its width reserved (Q-CC14 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.30"
+    },
+    {
+      "date": "2026-11-11",
+      "issue": 3554,
+      "title": "a glyph an axis picks is named for the axis value, and a fixed glyph for its shape (Q-CC27 A)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.31"
+    },
+    {
+      "date": "2026-11-15",
+      "issue": 3765,
+      "title": "Counter doesn't follow Control shape (Q-CS4 B)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.32"
+    },
+    {
+      "date": "2026-12-06",
+      "issue": 4981,
+      "title": "a navigation item's current page takes the indicator role Tabs uses, with a bold label whose width is reserved (Q1, Q4)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.33"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 1758,
+      "title": "in code, a control's height is a minimum that grows with its text (A1)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.34"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 1758,
+      "title": "text wraps by default, as a Prism3 rule stricter than WCAG, and no shipped component truncates or clamps (E1, D3)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.35"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 1758,
+      "title": "a one-line label's fallback comes first, at 320px and at 200% text, and wrapping is the last resort (C2)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.36"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5564,
+      "title": "the text cursor binds its own role, `color.field.caret` (D3)",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.37"
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 3103,
+      "title": "white is the default Dialog surface",
+      "doc": "docs/06-surface-and-content-color-model.md",
+      "section": null
     }
   ]
 }

@@ -29,12 +29,13 @@ import { conflictKey, resolveCollisions, type CollisionChoices, type ChoiceTally
 const RESOLVE_PASSES = 8;
 import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
-import { persistInput, restoreInput } from './persist-figma';
+import { pendingModeRenames, persistInput, restoreInput } from './persist-figma';
+import { beforeMoves, modeMovesOf, modeStyleRules } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
 import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
-import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree } from '@prism3/engine/figma';
+import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree, STYLE_RENAMES } from '@prism3/engine/figma';
 import { writeBrandTwins, bindBrandTwins } from './write-brand';
 import { staleModesOf, supersededBrandMode, supersededBrandModes } from './prune-figma';
 import { brandTheme, type BrandInput } from '@prism3/engine';
@@ -141,12 +142,17 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // field style moved (`field-style-note.ts`). An unreadable store reads as none, as every other restore here does.
   let before: BrandInput | null = null;
   try { before = restoreInput(host.root); } catch { /* untrusted/absent → none */ }
+  // A CUSTOM MODE RENAMED AT LOAD (Q-HC2): the file's own mode takes the new name in place, below, before any writer
+  // looks for it. Found here because the capacity check counts it as the mode the file already has.
+  const renames = pendingModeRenames(host.root);
+  const plan = preflightPlanOf(exec, names);
+  const moves = renames.length ? modeMovesOf(await host.variables.getLocalVariableCollectionsAsync(), plan.modes ?? [], renames) : [];
   // THE PRE-FLIGHT (#506): read everything the write below will touch, BEFORE the first write, and on
   // any conflict — a same-named collection or style Prism3 did not create, or a variable of another
   // type — write NOTHING and report every conflict. The rename pre-pass is inside the guarded write
   // because it renames collections, so it is a write too. See `preflight.ts`.
   const guarded = await guardApply(
-    preflightPlanOf(exec, names),
+    beforeMoves(plan, moves),
     preflightApiOf(host),
     async () => {
       // THE NAMED VERSION (#2828), after the pre-flight passed and before the first write, so a refused apply saves none.
@@ -170,6 +176,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // `beginMigration` is independent of how many entries the map holds, and a future entry can
       // reintroduce a chain without a change on this line.
       const mig = await beginMigration(host.variables);
+      for (const m of moves) m.collection.renameMode(m.modeId, m.to);
       // THE BINDING TARGETS' COLLECTIONS (#1904): the ones the pre-flight checked, so every style, text-style and wash
       // binding below resolves where it looked. After the rename pre-pass, so each carries the name the writers find.
       const bindIn = bindingCollectionsOf(preflightPlanOf(exec, names));
@@ -192,7 +199,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       await pace?.stage('styles', 2);
       // THE STYLE RENAME PASS (#1040): a style the engine renamed takes its new name in place first, so the writer
       // finds it under that name and the layers using it follow. A no-op while the record is empty.
-      const sr = await renameStylesForPlan(stylesPlan, host);
+      const sr = await renameStylesForPlan(stylesPlan, host, renames.length ? [...modeStyleRules(renames), ...STYLE_RENAMES] : undefined);
       const s = await applyStylesPlan(stylesPlan, host, pace?.tick, bindIn);
       // GRID STYLES (#1480): one reusable Figma Grid Style per breakpoint (`sm`, …; renamed in place from `Grid / sm`, #2467), sourced from
       // the same layout data as the numeric `layout` collection. STATIC — a grid style cannot mode-switch
