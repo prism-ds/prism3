@@ -30,6 +30,10 @@ import { BRAND_KEY, ORIGIN_KEY, persistInput, restoreSession, type LocalStore } 
 import { stashBefore, stillOffered } from './src/state/undo-load';
 import { canReset, savedFrom } from './src/state/reset-brand';
 import { leaveGuard, type LeaveTarget } from './src/state/leave-guard';
+import * as D from './src/state/depth-motion-input';
+import * as S from './src/state/shape-input';
+import * as T from './src/state/type-input';
+import { setSurfaceBase, setRoleOverride } from './src/state/fills-input';
 
 let failed = 0;
 let executed = 0;
@@ -615,6 +619,89 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   ok(savedFrom(null) === null && savedFrom('{}') === null, '#4808 savedFrom: no brand, or not an object, is none');
   ok(savedFrom({ ...structuredClone(shipped), primary: { l: 'not a number' } }) === null, '#4808 savedFrom: a blob the engine refuses is none');
   ok(same(savedFrom(JSON.parse(JSON.stringify(applied))), applied), '#4808 savedFrom: a stored brand comes back as stored');
+}
+
+// ---- #5734 (owner option B): a setting edited in an added brand's mode is written to all of that brand's modes ---------
+// docs/47 §2.16: a brand's modes hold the same non-color settings, and the engine refuses a brand whose modes differ.
+// EXPECTED is typed here: the two mode names, each setting's path and value, and "the engine takes it" is `brandTheme`
+// called directly. Every setting a page can set per mode is listed, through the page's own writer. Mutations that fail
+// here BY NAME: `setModeLever` writing `mode` alone → `#5734 tempo: …`; `resolve` keeping the refused setting →
+// `#5734 a refused setting leaves the working brand`; `resolve` dropping it whatever else failed →
+// `#5734 beside an earlier refused edit, a good setting stays`.
+{
+  const shipped = (exampleBrands as Record<string, BrandInput>).prism3;
+  const [L, K] = ['brand-b-light', 'brand-b-dark'];
+  const boot = (): void => store.initSession(structuredClone(shipped), { kind: 'example', id: 'prism3' });
+  const takes = (): boolean => { try { brandTheme(structuredClone(store.brandState)); return true; } catch { return false; } };
+  const levers = (m: string): unknown => (store.brandState.modeLevers as Record<string, unknown> | undefined)?.[m];
+  /** Brand B's own settings as shipped, with `add` laid over them. */
+  const SHIPPED = { families: { display: 'Instrument Serif', title: 'Instrument Serif' }, italicDefault: ['display', 'title'], weights: { max: 400 } };
+  const over = (a: Record<string, unknown>, b: Record<string, unknown>): Record<string, unknown> => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])]
+    .map((k) => [k, b[k] === undefined ? a[k] : typeof b[k] === 'object' ? over((a[k] ?? {}) as Record<string, unknown>, b[k] as Record<string, unknown>) : b[k]]));
+  const both = (add: Record<string, unknown>): boolean => same(levers(L), over(SHIPPED, add)) && same(levers(K), over(SHIPPED, add));
+  boot();
+  ok(both({}), `#5734 premise: Brand B's modes hold the settings restated here (${JSON.stringify([levers(L), levers(K)])})`);
+  ok(same((store.brandState.customModes ?? []).map((m) => [m.name, m.brand]), [[L, 'brand-b'], [K, 'brand-b']]), '#5734 premise: Prism3 holds one added brand with two modes');
+  const SETTINGS: [string, Record<string, unknown>, (m: string, on: boolean) => void][] = [
+    ['tempo', { tempo: 'relaxed' }, (m, on) => D.setTempo(m, on ? 'relaxed' : undefined)],
+    ['easing', { easings: { exit: 'linear' } }, (m, on) => D.setEasingRole(m, 'exit', on ? 'linear' : undefined)],
+    ['shadow softness', { shadow: { softness: 1.7 } }, (m, on) => { D.setShadowSoftness(m, on ? 1.7 : undefined); }],
+    ['shadow tint', { shadow: { tint: { hue: 12 } } }, (m, on) => { D.setShadowTint(m, 'hue', on ? 12 : undefined); }],
+    ['density', { density: 'compact' }, (m, on) => S.setDensity(m, on ? 'compact' : undefined)],
+    ['radius', { radius: 1.6 }, (m, on) => S.setRadiusScale(m, on ? 1.6 : undefined)],
+    ['font family', { families: { body: 'Georgia' } }, (m, on) => T.setFamily(m, 'body', on ? 'Georgia' : undefined)],
+    ['font weight', { weights: { strong: 800 } }, (m, on) => T.setWeightRole(m, 'strong', on ? 800 : undefined)],
+    ['line height', { lineHeights: { normal: 'relaxed' } }, (m, on) => T.setRepoint(m, 'lineHeights', 'normal', on ? 'relaxed' : undefined)],
+    ['letter spacing', { letterSpacings: { normal: 'wide' } }, (m, on) => T.setRepoint(m, 'letterSpacings', 'normal', on ? 'wide' : undefined)],
+    ['heading size', { typeSizes: { title: { xl: 36 } } }, (m, on) => T.setSizePin(m, 'title', 'xl', on ? 36 : undefined)],
+  ];
+  for (const [name, want, set] of SETTINGS) for (const mode of [L, K]) {
+    boot();
+    const loaded = JSON.stringify(store.brandState);
+    set(mode, true);
+    store.rebuild();
+    ok(both(want) && takes() && store.lastError === null && levers('dark') === undefined,
+      `#5734 ${name}: set in ${mode}, both of the brand's modes hold it, the engine takes it, and Dark is untouched (${JSON.stringify([levers(L), levers(K)])}; ${store.lastError ?? 'no error'})`);
+    set(mode, false);
+    store.rebuild();
+    ok(JSON.stringify(store.brandState) === loaded, `#5734 ${name}: Auto in ${mode} clears both, byte-identical to the brand as loaded`);
+  }
+  // Color differs per appearance, so it stays in the mode edited; and the file's own Dark is its own mode.
+  boot();
+  const twinColor = JSON.stringify([store.brandState.surfaces?.[K], store.brandState.overrides?.[K]]);
+  const ownColor = JSON.stringify([store.brandState.surfaces?.[L], store.brandState.overrides?.[L]]);
+  setSurfaceBase(L, '100');
+  setRoleOverride(L, 'border.primary', 'neutral', '500');
+  ok(JSON.stringify([store.brandState.surfaces?.[L], store.brandState.overrides?.[L]]) !== ownColor && JSON.stringify([store.brandState.surfaces?.[K], store.brandState.overrides?.[K]]) === twinColor,
+    '#5734 color: a surface and a role set in brand-b-light leave brand-b-dark as it was');
+  boot();
+  D.setTempo('dark', 'relaxed');
+  ok(same(levers('dark'), { tempo: 'relaxed' }) && both({}), "#5734 a setting in the main brand's Dark stays in Dark");
+
+  // A setting the engine still refuses (radius 5, over its limit of 2) says so and leaves the working brand.
+  boot();
+  D.setTempo(L, 'snappy'); store.rebuild();
+  const good = JSON.stringify(store.brandState);
+  S.setRadiusScale(K, 5); store.rebuild();
+  ok(/radius 5 is out of range/.test(store.lastError ?? '') && JSON.stringify(store.brandState) === good, `#5734 a refused setting leaves the working brand, and the refusal is still said (${store.lastError})`);
+  D.setTempo('light', 'relaxed'); store.rebuild();
+  ok(store.lastError === null && store.lastGoodInput.motionPersonality?.tempo === 'relaxed', '#5734 after a refusal in the added brand, the main brand\'s next edit lands');
+
+  // Beside an earlier refused edit of another kind, which stays as it always has, a good setting is not the one dropped.
+  boot();
+  store.setPath(store.brandState, 'radiusScale', 9); store.rebuild();
+  D.setTempo(L, 'snappy'); store.rebuild();
+  ok(store.lastError !== null && both({ tempo: 'snappy' }), '#5734 beside an earlier refused edit, a good setting stays');
+  store.setPath(store.brandState, 'radiusScale', 1); store.rebuild();
+  ok(store.lastError === null && both({ tempo: 'snappy' }) && same(store.lastGoodInput, store.brandState), '#5734 once the other edit is fixed, the setting lands with it');
+
+  // Reset and its Undo each move both modes in one step.
+  boot();
+  D.setTempo(L, 'snappy'); store.rebuild();
+  const undo = store.resetToSaved(null, 'Prism3');
+  ok(undo !== null && both({}), '#5734 one Reset takes the setting out of both modes');
+  store.restoreInput(undo!.input, undo!.provenance, undo!.lastGood, true);
+  ok(both({ tempo: 'snappy' }), '#5734 one Undo reset puts it back in both');
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

@@ -171,6 +171,9 @@ The engine records which custom modes belong to an added brand in `customModes[]
 each have a different base and hold the same non-color settings, because those are the brand's, not an appearance's.
 The brand layer's mode name lives in `brandLayerModeName`, and a twin's path in `brandTwinName` (§4.1).
 
+**Editing them (owner decision 2026-12-22, #5734, option B).** In the Studio and the plugin, a non-color setting edited
+while an added brand is picked is written to all of that brand's modes at once. Color stays in the appearance edited.
+
 ### 2.17 Decided (2026-12-09, #4472): appearance stays a separate, file-wide axis on `color`; a brand starts from light, dark is generated, high contrast is always generated
 
 Owner, #4472 comment 7561990911. Light, dark, hc-light and hc-dark stay on `color`, and the brand sits on the brand

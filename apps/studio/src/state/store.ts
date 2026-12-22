@@ -207,16 +207,27 @@ export const initSession = (input: BrandInput, origin: Origin, baseline?: BrandI
 /** Re-resolve from the current brandState. On failure keep the last-good theme/rp and
  *  record the message (the render stays coherent; the edit is what's flagged). */
 const resolve = (): void => {
-  try {
+  const was = brandLevers;
+  brandLevers = null;
+  const take = (): [Theme, ResolvedPreview] => {
     const t = brandTheme(brandState);
-    rp = resolvePreview(t, undefined, resolvedModes(t));   // the verdict's cached copy: one resolve per edit (#4234)
-    theme = t;
+    return [t, resolvePreview(t, undefined, resolvedModes(t))];   // the verdict's cached copy: one resolve per edit (#4234)
+  };
+  try {
+    [theme, rp] = take();
     lastGoodInput = structuredClone(brandState);   // M-16: anchor badges read this, not the (maybe failing) live state
     noteBrandWords(lastGoodInput);   // #3883
     lastError = null;
     writePersist();   // persist the last-good brand (web only — the plugin injects no writer; best-effort)
   } catch (e) {
     lastError = studioMessage((e as Error).message, brandState);   // a floor refusal in the studio's words (Q67 B)
+    // #5734: a setting refused in an added brand's modes leaves the working brand, so it can't block the next edit. Only
+    // when the brand resolves without it: beside an earlier refused edit (a pin, say), the setting is not what failed.
+    if (was?.of === brandState) {
+      const now = brandState.modeLevers;
+      brandState.modeLevers = was.levers;
+      try { take(); } catch { brandState.modeLevers = now; }
+    }
   }
 };
 export const rebuild = (): void => {
@@ -434,9 +445,21 @@ export const pruneModeLevers = (mode: string): void => {
   if (e) { dropEmpties(e); if (!Object.keys(e).length) delete ml[mode]; }
   if (!Object.keys(ml).length) brandState.modeLevers = undefined;
 };
+/** `modeLevers` as it was before the settings written to an added brand since the last resolve, and the brand they were
+ *  written in: what `resolve` puts back when the engine refuses them (#5734). */
+let brandLevers: { readonly of: BrandInput; readonly levers: BrandInput['modeLevers'] } | null = null;
 /** Set `modeLevers[mode].<path>` to `value` (creating the nested maps), or delete it when `value` is
- *  undefined / '' — then prune empties. Does NOT re-render (callers pick apply/applyFull). */
+ *  undefined / '' — then prune empties. Does NOT re-render (callers pick apply/applyFull).
+ *  In an added brand's mode it writes every mode of that brand (#5734, owner option B): these settings are the brand's,
+ *  not an appearance's (docs/47 §2.16), and the engine refuses a brand whose modes differ. Any other mode is its own. */
 export const setModeLever = (mode: string, path: string, value: unknown): void => {
+  const customs = brandState.customModes ?? [];
+  const brand = customs.find((m) => m.name === mode)?.brand;
+  if (brand === undefined) { writeModeLever(mode, path, value); return; }
+  if (brandLevers?.of !== brandState) brandLevers = { of: brandState, levers: structuredClone(brandState.modeLevers) };
+  for (const m of customs) if (m.brand === brand) writeModeLever(m.name, path, value);
+};
+const writeModeLever = (mode: string, path: string, value: unknown): void => {
   const ml = brandState.modeLevers ?? (brandState.modeLevers = {});
   const e: any = ml[mode] ?? (ml[mode] = {});
   const parts = path.split('.');
