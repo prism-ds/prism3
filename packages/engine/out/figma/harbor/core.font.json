@@ -3,6 +3,18 @@
   "$mode": "Default",
   "variables": [
     {
+      "name": "hds/core/font/typeface/inter",
+      "resolvedType": "STRING",
+      "scopes": [],
+      "description": "Font family — Inter",
+      "value": "Inter",
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-font-typeface-inter)"
+      }
+    },
+    {
       "name": "hds/core/font/family/display",
       "resolvedType": "STRING",
       "scopes": [
@@ -10,7 +22,10 @@
       ],
       "description": "Display font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--hds-core-font-family-display)"
@@ -24,7 +39,10 @@
       ],
       "description": "Title font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, Helvetica, …",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--hds-core-font-family-title)"
@@ -38,7 +56,10 @@
       ],
       "description": "Body font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, Helvetica, …",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--hds-core-font-family-body)"
@@ -52,7 +73,10 @@
       ],
       "description": "Label font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, Helvetica, …",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--hds-core-font-family-label)"
@@ -66,7 +90,10 @@
       ],
       "description": "Caption font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--hds-core-font-family-caption)"
@@ -80,7 +107,10 @@
       ],
       "description": "Eyebrow font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--hds-core-font-family-eyebrow)"
