@@ -3647,7 +3647,7 @@ const specPage = async (name: string) => {
   const { p, set, api, usage } = await specPage('↳ Specs blocked');
   p.appendChild!(mk('FRAME', 'Notes', [], { x: Number(usage.x) + Number(usage.width) + 200, y: Number(usage.y) + 60, _w: 200, _h: 80 }));
   const r = await drawSpecPanel(api, set, def('button'));
-  ok(!r.drawn && specPanelsOn(p).length === 0 && specItems(r)[0] === 'No spec panel for button: "Notes" sits where the panel goes, right of the usage panel. Move it, then draw specs again',
+  ok(!r.drawn && specPanelsOn(p).length === 0 && specItems(r)[0] === 'No spec panel for button: "Notes" sits where the panel goes. Move it, then draw specs again',
     `specs/blocked: a layer where the panel goes keeps it from being drawn ("${specItems(r)[0]}")`);
 }
 {
