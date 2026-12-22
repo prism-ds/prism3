@@ -22164,7 +22164,7 @@ const S_IN_FILE = [
 // #4112: the Toggle button page's two roots split too.
 const S_SPLIT_SETS = ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'provider-logo', 'menu', 'menu-group', 'menu-item'];
 // #3306 Q3306.2–4 A: the needed sets, worked out by hand from the catalog's nests: Dialog and Banner (queued) both nest
-// Flush icon button Neutral, and Banner nests Link; the file lacks both.
+// Flush icon button, and Banner nests Link; the file lacks both.
 const S_NEEDED = { 'flush-icon-button': 'FlushIconButton, needed by 2 sets', link: 'Link, needed by Banner' };
 const S_CHECK = { type: 'update-check', previewHash: 'H-3129', missing: [], refused: [], sets: [
   { def: 'button', hash: 'a', members: 576, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: true },
@@ -22312,7 +22312,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
           const row = b.parentElement;
           return [row.dataset.set, b.getAttribute('aria-checked'), b.getAttribute('aria-label'), b.title, [...row.querySelectorAll('[data-p3="cp-status-tag"]')].map((t) => [t.dataset.status, t.textContent])];
         }),
-        // #5391: the flush icon button's sets joined Icon button's page, so its family row is Icon button's.
+        // #5391: the flush icon button's set joined Icon button's page, so its family row is Icon button's.
         flush: fam('components|Icon button')?.getAttribute('aria-checked') ?? 'none',
         // Link is a section of one row, so the section's box is the row's (R5, Q8 A), held as the row's would be.
         linkSec: (() => { const b = sec('links'); return b ? [b.getAttribute('aria-checked'), b.getAttribute('aria-disabled'), b.getAttribute('aria-label'), b.title] : null; })(),
@@ -22522,8 +22522,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: #5198 slice 1: the Queue's groups: Theme, Components, Docs, each titled at one level (${JSON.stringify({ groups: u.groups, level: u.level, subtitles: u.subtitles })})`);
     ok(JSON.stringify(u.rows) === JSON.stringify(S_ORDER), `${where}: Q833 A: To add lists the queue in Components' order, with its names (${JSON.stringify(u.rows)})`);
     // #4992 S1 (board B1): the sets a chosen one needs sit under its own row, "+ …", out of their family too: Dialog and
-    // Banner need Flush icon button Neutral, and Banner Link (S_NEEDED). No Also adds line: the file holds _Doc-block.
-    ok(JSON.stringify(u.also) === JSON.stringify([['dialog', '+ Flush icon button Neutral'], ['banner', '+ Link, Flush icon button Neutral']]),
+    // Banner need Flush icon button, and Banner Link (S_NEEDED). No Also adds line: the file holds _Doc-block.
+    ok(JSON.stringify(u.also) === JSON.stringify([['dialog', '+ Flush icon button'], ['banner', '+ Link, Flush icon button']]),
       `${where}: Q3306.5 A, #4992 S1: each chosen set's row names the sets it needs, out of their family too, while the badge counts the chosen ones (${JSON.stringify(u.also)})`);
     ok(u.ticks === S_ORDER.length && u.removes.length === 0 && JSON.stringify(u.mores) === JSON.stringify(S_ORDER.map(([, n]) => `More actions for ${n}`)) && u.removeAll === 'More actions for Components' && u.removeAllBtn === 0,
       `${where}: Q3129.8 A, #5198 slice 1: a queued set has a checkbox, checked, and its Remove from queue in a ⋯ named for it, closed; Remove all is in the Components label's ⋯ (owner, 2026-12-09), not a button (${JSON.stringify({ ticks: u.ticks, removes: u.removes.length, mores: u.mores, removeAll: u.removeAll, removeAllBtn: u.removeAllBtn })})`);
@@ -27910,7 +27910,7 @@ console.log(`\n#4992 S1, #5198 slice 1 — Updates: the top bar's button, the dr
 // Unchanged and Updates off closed at the end; the foot "Updating k of n changes", Cancel and Update file; an overlay
 // about 540 wide over a dimmed page, which it no longer pushes, still covering the page at the narrow tier.
 // The file: Button, Tag, Icon and Focus ring in it, Tag due on its settings; Banner and Badge queued. Banner nests Link and
-// Flush icon button Neutral, which the file lacks (#3129's S_NEEDED): "+ …" under it. The button counts 2 to add and 1 due: " · 3".
+// Flush icon button, which the file lacks (#3129's S_NEEDED): "+ …" under it. The button counts 2 to add and 1 due: " · 3".
 // Mutations, each failing by name (#5198 slice 1):
 //   · the held row dropped from its group (`pickRow` skipping a row with `held`) → `… Tag held: …`;
 //   · the master never mixed (`masterOf` returning 'off' between) → `… Tag held: …`, by its aria-checked;
@@ -28120,7 +28120,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(o.groups) === JSON.stringify(['Theme', 'Components']), `${where}: open: the Queue's group labels, in order: Theme, Components (${JSON.stringify(o.groups)})`);
     // Typed: [name, second line, status word, checkbox, held, ⋯]. Theme unchecked with no word (no recount measured it) and
     // no ⋯; Components' order (Banner before Badge), Banner's "+ …", Tag's check line and "Brand settings".
-    const wantRows = [['Variables and styles', '', null, 'false', false, false], ['Banner', '+ Link, Flush icon button Neutral', 'Added', 'true', false, true],
+    const wantRows = [['Variables and styles', '', null, 'false', false, false], ['Banner', '+ Link, Flush icon button', 'Added', 'true', false, true],
       ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 members change', 'Brand settings', 'true', false, true]];
     ok(JSON.stringify(o.rows) === JSON.stringify(wantRows), `${where}: open: each row's name, its line, its status word, its checkbox and its ⋯ (${JSON.stringify(o.rows)})`);
     ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 40), `${where}: open: every row is 40px tall at least (${JSON.stringify(o.rowH)})`);

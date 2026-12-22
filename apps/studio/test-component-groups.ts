@@ -106,7 +106,7 @@ const WIRE_COMPONENTS: [string, string[]][] = [
   // Avatar (#4110) joins after the wireframe: its own page beside Badge.
   ['Accordion', ['Accordion', 'Accordion.Indicator']], ['Avatar', ['Avatar']], ['Badge', ['Badge']], ['Breadcrumbs', ['BreadcrumbItem', 'Breadcrumbs', 'BreadcrumbSeparator']],
   ['Checkbox', ['Checkbox.Control', 'Checkbox.Group', 'Checkbox.Row']], ['Counter', ['Counter']], ['Divider', ['Divider']],
-  // #5391 (owner decision 2026-12-14): the flush icon button's three sets join Icon button's page and row, alphabetical
+  // #5391 (owner decision 2026-12-14): the flush icon button's set joins Icon button's page and row, alphabetical
   // by component name as every family's sets are (note 2).
   ['Icon button', ['FlushIconButton', 'IconButton', 'IconButton.Destructive', 'IconButton.Neutral']], ['List', ['List', 'List.Item']],
   // Pagination (#2665) joins after the wireframe: its own page, the row and its item, a family.
@@ -285,7 +285,7 @@ console.log('\n2b. A box per set, needed sets (#3306, Q3306.1–6 A)');
 // rule: [label, its roots].
 const WIRE_SPLITS: [string, string[]][] = [
   ['Buttons', ['button-destructive', 'button-group', 'button-neutral']],
-  // #5391: the flush icon button's three roots share Icon button's row now, one family of six roots.
+  // #5391: the flush icon button's root shares Icon button's row now, one family of four roots.
   ['Icon button', ['flush-icon-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral']],
   // #4007: Menu.Group is a root of its own, placed in a Menu's slot rather than nested by default.
   ['Menu', ['menu', 'menu-group']],
@@ -432,7 +432,7 @@ const c4 = costOf(catalog, four);
 ok(c4.sets === 4 && c4.variants === 576 + 576 + 64 + 84 && c4.components === 0, `four sets cost ${c4.variants} variants (Dialog's 64: its end placement, #2877, and fill footer, #2880, with the width-only size off the variants since #3392 A, and its four titles since #5475)`);
 const ci = costOf(catalog, ['icon', 'badge']);
 ok(ci.variants === 50 && ci.components === 63, `a set built as separate components counts as components, not variants (Icon: ${ci.components}, 63 since the additions, #5123 slice 2; Badge's 50 members, its contained status label at two sizes and three emphases since #2983 and its inline style since #3199: ${ci.variants})`);
-ok(JSON.stringify(alsoBuilds(catalog, four)) === JSON.stringify(['Icon', 'Spinner', 'Focus ring', 'Flush icon button Neutral', 'Divider', 'Button Group', 'Field label', 'Field message']),
+ok(JSON.stringify(alsoBuilds(catalog, four)) === JSON.stringify(['Icon', 'Spinner', 'Focus ring', 'Flush icon button', 'Divider', 'Button Group', 'Field label', 'Field message']),
   `idea 7: the sets a build makes first, transitively, minus the selection, named as the list names them (Q392 on #2812) (${alsoBuilds(catalog, four).join(', ')})`);
 ok(displayNameOf(catalog, 'button-destructive') === 'Button Destructive' && displayNameOf(catalog, 'tab-item') === 'Tab Item' && displayNameOf(catalog, 'image') === 'Image',
   `a part set reads as its base and its part, a set alone on its row as the row (${displayNameOf(catalog, 'button-destructive')}, ${displayNameOf(catalog, 'tab-item')}, ${displayNameOf(catalog, 'image')})`);
