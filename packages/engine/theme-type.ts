@@ -83,8 +83,7 @@ export type FacePin = { family: string; style: string };
  *  mode of the `script` collection in Figma. A second one is a name here and its rows in the schema. */
 export const SCRIPT_NAMES = ['arabic'] as const;
 export type ScriptName = typeof SCRIPT_NAMES[number];
-/** One script's type. Only the font is required: the rest replaces the engine's scale (`scriptSizesOf`,
- *  `SCRIPT_LINE_HEIGHT`) where the brand names a value. */
+/** One script's type. Only the font is required: the rest replaces the engine's scale (`emit-figma-script.ts`) where the brand names a value. */
 export type ScriptInput = {
   font: string;
   /** Size by text type and size name (`{ body: { md: 18 } }`), each a step on the size ladder. */
@@ -94,8 +93,6 @@ export type ScriptInput = {
   /** Weight number by weight role. An unset role keeps the brand's own number. */
   weights?: Partial<Record<WeightRoleName, number>>;
 };
-/** A script as the emitters read it: every line height and weight settled, and the sizes the brand named. */
-export type ResolvedScript = { name: ScriptName; font: string; sizes: Record<string, number>; lineHeights: Record<TypeGroup, number>; weights: Record<WeightRoleName, number> };
 
 /** #1296 — does a Figma STYLE NAME name an italic cut? A face pin that does is refused (`buildComposites`):
  *  italic belongs to the italics levers, which also put `fontStyle: 'italic'` into the tokens, whereas a
@@ -202,7 +199,7 @@ export type Typography = {
    *  declaration leaves this absent and the artifact byte-identical. */
   typeSizesByMode?: Record<string, Record<string, Record<string, number>>>;
   /** #5510 — the scripts the brand sets type for. Absent with none, so such a brand's output is byte-identical. */
-  scripts?: ResolvedScript[];
+  scripts?: [ScriptName, ScriptInput][];
 };
 
 const SANS_FALLBACK = ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'];
@@ -1140,50 +1137,21 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}): FontFamil
   return out;
 };
 
-/** The line height each text type takes in another script, as a multiple of its size (Q1 A: taller lines). */
-const SCRIPT_LINE_HEIGHT: Record<TypeGroup, number> = { display: 1.45, title: 1.45, label: 1.45, eyebrow: 1.45, body: 1.55, caption: 1.55, code: 1.55 };
-/** The sizes that stay as they are in Latin (Q1 A's table): display and code whole, and the largest title and eyebrow. */
-const SCRIPT_KEEPS_SIZE = new Set(['display', 'code', 'title/2xl', 'eyebrow/lg']);
-/** A text size in another script, `[desktop, mobile]`: the brand's own where it names one (its mobile size derived as a
- *  Latin heading's is), else one step up the ladder for titles and smaller text (Q1 A). `latin` is the size's own pair. */
-export const scriptSizesOf = (s: ResolvedScript, ladder: number[], group: TypeGroup, size: string, latin: readonly [number, number]): [number, number] => {
-  const set = s.sizes[`${group}/${size}`];
-  if (set !== undefined) return [set, latin[0] === latin[1] ? set : mobileEndpoint(ladder, group, set)];
-  if (SCRIPT_KEEPS_SIZE.has(group) || SCRIPT_KEEPS_SIZE.has(`${group}/${size}`)) return [...latin];
-  const up = (px: number): number => ladder[ladder.indexOf(px) + 1] ?? px;
-  return [up(latin[0]), up(latin[1])];
-};
-/** The brand's `scripts`, checked and settled. DRAFT wording throughout, listed in the PR body. */
-const resolveScripts = (t: TypographyInput, ladder: number[], composites: readonly TypeComposite[], roles: Record<WeightRoleName, number>): ResolvedScript[] => {
-  const known = (at: string, k: string, all: readonly string[]): void => {
-    if (!all.includes(k)) throw new Error(`${at}: '${k}' is not one of ${all.join(', ')}.`);
-  };
-  return Object.entries(t.scripts ?? {}).filter(([, s]) => s !== undefined).map(([name, s]) => {
-    const at = `typography.scripts.${name}`;
-    known('typography.scripts', name, SCRIPT_NAMES);
-    if (typeof s?.font !== 'string' || !s.font.trim()) throw new Error(`${at}.font: name the font this script uses, such as 'Noto Sans Arabic'.`);
-    const sizes: Record<string, number> = {};
-    for (const [g, rungs] of Object.entries(s.sizes ?? {})) for (const [size, px] of Object.entries(rungs ?? {})) {
-      known(`${at}.sizes`, g, TYPE_GROUPS);
-      known(`${at}.sizes.${g}`, size, [...new Set(composites.filter((c) => c.group === g).map((c) => c.variant))]);
-      if (!ladder.includes(px)) throw new Error(`${at}.sizes.${g}.${size}: ${px}px is not a step on this brand's size ladder (${ladder.join(', ')}).`);
-      sizes[`${g}/${size}`] = px;
-    }
-    for (const [g, v] of Object.entries(s.lineHeights ?? {})) {
-      known(`${at}.lineHeights`, g, TYPE_GROUPS);
-      if (!(LINE_HEIGHT_LADDER as readonly number[]).includes(v)) throw new Error(`${at}.lineHeights.${g}: ${v} is not a line height step (${LINE_HEIGHT_LADDER.join(', ')}).`);
-    }
-    for (const [r, v] of Object.entries(s.weights ?? {})) {
-      known(`${at}.weights`, r, WEIGHT_ROLE_ORDER);
-      if (!Number.isInteger(v) || v < 1 || v > 1000) throw new Error(`${at}.weights.${r}: ${v} is not a font weight. Use a whole number from 1 to 1000.`);
-    }
-    return { name: name as ScriptName, font: s.font.trim(), sizes, lineHeights: { ...SCRIPT_LINE_HEIGHT, ...s.lineHeights }, weights: { ...roles, ...s.weights } };
+/** The brand's `scripts`, checked by name where only the resolved brand can tell: a size it ships, on its own ladder. The
+ *  schema holds the rest (`theme-schema.json`), and the emitter refuses it again (`emit-figma-script.ts`), so the panel,
+ *  which carries this, stays small. DRAFT wording, listed in the PR. */
+const checkScripts = (t: TypographyInput, ladder: number[], composites: readonly TypeComposite[]): [ScriptName, ScriptInput][] =>
+  (Object.entries(t.scripts ?? {}) as [ScriptName, ScriptInput][]).map(([name, s]) => {
+    if (!s?.font?.trim()) throw new Error(`typography.scripts.${name}.font: name a font, such as 'Noto Sans Arabic'.`);
+    for (const [g, rungs] of Object.entries(s.sizes ?? {})) for (const [size, px] of Object.entries(rungs))
+      if (!ladder.includes(px) || !composites.some((c) => c.group === g && c.variant === size))
+        throw new Error(`typography.scripts.${name}.sizes: ${g}.${size} at ${px}px is not a size this brand has (${ladder.join(', ')}).`);
+    return [name, s];
   });
-};
 /** Every font the brand names that no text type binds: its library, then each script's font (#5510), so a script's font is
  *  a `font.typeface.*` token like any other (#5642). */
 export const stagedFonts = (t: TypographyInput | undefined): string[] =>
-  [...(t?.typefaceLibrary ?? []), ...Object.values(t?.scripts ?? {}).flatMap((s) => (s ? [s.font] : []))];
+  [...(t?.typefaceLibrary ?? []), ...Object.values(t?.scripts ?? {}).map((s) => s.font)];
 
 type FontNamed = { typography?: TypographyInput; modeLevers?: Record<string, { families?: TypographyInput['families'] } | undefined> };
 
@@ -1235,7 +1203,7 @@ export const oneSpellingPerFont = <T extends FontNamed>(input: T): T => {
     out.typography = { ...t };
     if (t.families) out.typography.families = families(t.families);
     if (Array.isArray(t.typefaceLibrary)) out.typography.typefaceLibrary = t.typefaceLibrary.map(respell);
-    if (t.scripts) out.typography.scripts = Object.fromEntries(Object.entries(t.scripts).map(([n, s]) => [n, s && { ...s, font: respell(s.font) }]));
+    if (t.scripts) out.typography.scripts = Object.fromEntries(Object.entries(t.scripts).map(([n, s]) => [n, { ...s, font: respell(s?.font) }]));
     // A face pin names its category's family (#1368), so it takes the same spelling.
     if (t.faces) out.typography.faces = Object.fromEntries(Object.entries(t.faces).map(([g, roles]) =>
       [g, roles && Object.fromEntries(Object.entries(roles).map(([r, pin]) => [r, pin && { ...pin, family: respell(pin.family) }]))]));
@@ -1370,7 +1338,7 @@ export const buildTypography = (t: TypographyInput = {}): Typography => {
     throw new Error(`The minimum viewport (${vpMin}px) must be smaller than the maximum viewport (${vpMax}px).`);
   const ladder = fontSizeLadder(t.sizeFloor ?? 10);
   const composites = buildComposites(ladder, t, fluid, families);
-  const scripts = resolveScripts(t, ladder, composites, wr);
+  const scripts = checkScripts(t, ladder, composites);
   return {
     families,
     typefaces: deriveTypefaces(stagedFonts(t), families),

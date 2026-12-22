@@ -35680,7 +35680,7 @@ arm: {
 // ── #5510 (owner decisions 2026-12-21: Q1 A, Q3 A) — THE `scripts` SETTING ───────────────────────────────────────────
 // What the setting takes, refuses and emits. The values of the approved table are held in `test-write-script.ts`, where a
 // file is written, and the pixel rule in `lint-lineheight-bake.ts` F. Expected values here are typed (docs/34 shape 1).
-// Mutations: a check dropped from `resolveScripts` → `#5510(b)` naming it; `s.sizes` ignored in `scriptSizesOf` → `#5510(c)`; the
+// Mutations: a check dropped from `checkScripts` or `checkValues` → `#5510(b)` naming it; `s.sizes` ignored in `scriptSizesOf` → `#5510(c)`; the
 // script's font left out of `stagedFonts` → `#5510(d)`; `scripts` marked `mode` in `TYPOGRAPHY_FATE` → `#5510(e)`.
 {
   const base = readExampleBrand('./examples/prism3.design.md');
@@ -35694,11 +35694,11 @@ arm: {
   // (b) REFUSED BY NAME.
   const REFUSED: [string, unknown, string][] = [
     ['an unknown script', { greek: { font: 'Inter' } }, "'greek' is not one of arabic"], ['no font', { arabic: {} }, 'scripts.arabic.font'], ['a blank font', { arabic: { font: ' ' } }, 'scripts.arabic.font'],
-    ['an unknown text type', { arabic: { font: 'X', sizes: { heading: { md: 18 } } } }, "'heading' is not one of"], ['a size the brand lacks', { arabic: { font: 'X', sizes: { body: { '3xl': 18 } } } }, "'3xl' is not one of"],
-    ['a size off the ladder', { arabic: { font: 'X', sizes: { body: { md: 17 } } } }, '17px is not a step'], ['a line height off the ladder', { arabic: { font: 'X', lineHeights: { body: 1.52 } } }, '1.52 is not a line height step'],
-    ['a weight that is no weight', { arabic: { font: 'X', weights: { strong: 1200 } } }, '1200 is not a font weight'],
+    ['an unknown text type', { arabic: { font: 'X', sizes: { heading: { md: 18 } } } }, 'heading.md at 18px is not a size'], ['a size the brand lacks', { arabic: { font: 'X', sizes: { body: { '3xl': 18 } } } }, 'body.3xl at 18px is not a size'],
+    ['a size off the ladder', { arabic: { font: 'X', sizes: { body: { md: 17 } } } }, 'body.md at 17px is not a size'], ['a line height off the ladder', { arabic: { font: 'X', lineHeights: { body: 1.52 } } }, "'1.52' is not one of 1, 1.05"],
+    ['a weight that is no weight', { arabic: { font: 'X', weights: { strong: 1200 } } }, '1200 is not a whole number'],
   ];
-  const slipped = REFUSED.flatMap(([what, scripts, says]) => { try { brandTheme(withScripts(scripts)); return [`${what}: built`]; } catch (e) { return (e as Error).message.includes(says) ? [] : [`${what}: ${(e as Error).message}`]; } });
+  const slipped = REFUSED.flatMap(([what, scripts, says]) => { try { files(withScripts(scripts)); return [`${what}: built`]; } catch (e) { return (e as Error).message.includes(says) ? [] : [`${what}: ${(e as Error).message}`]; } });
   ok(!slipped.length, `#5510(b) each wrong scripts setting is refused by name (${JSON.stringify(slipped)})`);
   // (c) A BRAND'S OWN SIZE, LINE HEIGHT AND WEIGHT replace the engine's, and a heading's mobile size follows as in Latin.
   const own = files(withScripts({ arabic: { font: 'Noto Sans Arabic', sizes: { body: { md: 20 }, title: { xl: 48 } }, lineHeights: { body: 1.45 }, weights: { strong: 700 } } }));
@@ -35710,7 +35710,7 @@ arm: {
   // (d) THE FONT IS A TYPEFACE TOKEN, one spelling with any other place that names it, whatever modes the brand has.
   const spelled = brandTheme(withScripts({ arabic: { font: 'noto sans arabic' } }, { typefaceLibrary: ['Noto Sans Arabic'] }));
   const faces = (buildTree(spelled).tree as any).pds3.core.font.typeface;
-  ok(faces['noto-sans-arabic']?.$value === 'Noto Sans Arabic' && spelled.typography.scripts?.[0]?.font === 'Noto Sans Arabic', `#5510(d) the script's font is one typeface token, spelled one way (${JSON.stringify([faces['noto-sans-arabic']?.$value, spelled.typography.scripts?.[0]?.font])})`);
+  ok(faces['noto-sans-arabic']?.$value === 'Noto Sans Arabic' && spelled.typography.scripts?.[0]?.[1].font === 'Noto Sans Arabic', `#5510(d) the script's font is one typeface token, spelled one way (${JSON.stringify([faces['noto-sans-arabic']?.$value, spelled.typography.scripts?.[0]?.[1].font])})`);
   const moded = brandTheme({ ...withScripts({ arabic: { font: 'Noto Sans Arabic' } }), modeLevers: { ...base.modeLevers, dark: { families: { body: 'Georgia' } } } } as BrandInput);
   ok(moded.typography.typefaces.some((t) => t.slug === 'noto-sans-arabic') && moded.typography.typefaces.some((t) => t.slug === 'georgia'), '#5510(d) it stays one where a mode sets its own family');
   // (e) AN ADDED BRAND uses the file's own Arabic font, and the import says so.
