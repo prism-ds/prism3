@@ -152,7 +152,7 @@ Keyed by `size`.
 | `container/content` | `space.0` / `space.200` / `space.0` / `space.200` | `space.100` | — | — | — | — |
 | `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
-| `container/indicator` | — | — | `border-width.thick` | — | — | — |
+| `container/indicator` | — | — | `border-width.thick` | — | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.thick`; left stroke `border-width.none` |
 
 **size=small**
 
@@ -162,7 +162,7 @@ Keyed by `size`.
 | `container/content` | `space.0` / `space.150` / `space.0` / `space.150` | `space.075` | — | — | — | — |
 | `container/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
-| `container/indicator` | — | — | `border-width.thick` | — | — | — |
+| `container/indicator` | — | — | `border-width.thick` | — | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.thick`; left stroke `border-width.none` |
 
 **size=large**
 
@@ -172,7 +172,7 @@ Keyed by `size`.
 | `container/content` | `space.0` / `space.250` / `space.0` / `space.250` | `space.100` | — | — | — | — |
 | `container/content/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
-| `container/indicator` | — | — | `border-width.thick` | — | — | — |
+| `container/indicator` | — | — | `border-width.thick` | — | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.thick`; left stroke `border-width.none` |
 
 ### Type
 
@@ -212,7 +212,7 @@ Keyed by `selection`, `state`.
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
-| `container/indicator` | `color.border.secondary` | — | — | — |
+| `container/indicator` | — | `color.border.secondary` | — | — |
 
 **selection=unselected, state=pressed**
 
@@ -221,7 +221,7 @@ Keyed by `selection`, `state`.
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
-| `container/indicator` | `color.border.secondary` | — | — | — |
+| `container/indicator` | — | `color.border.secondary` | — | — |
 
 **selection=unselected, state=focus-visible**
 
@@ -246,7 +246,7 @@ Keyed by `selection`, `state`.
 | `container/content/leadingVisual` | — | — | — | `color.interactive.primary.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.primary.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.primary.text.rest` | — |
-| `container/indicator` | `color.interactive.primary.indicator.rest` | — | — | — |
+| `container/indicator` | — | `color.interactive.primary.indicator.rest` | — | — |
 
 **selection=selected, state=hover**
 
@@ -255,7 +255,7 @@ Keyed by `selection`, `state`.
 | `container/content/leadingVisual` | — | — | — | `color.interactive.primary.icon.hover` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.primary.text.hover` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.primary.text.hover` | — |
-| `container/indicator` | `color.interactive.primary.indicator.hover` | — | — | — |
+| `container/indicator` | — | `color.interactive.primary.indicator.hover` | — | — |
 
 **selection=selected, state=pressed**
 
@@ -264,7 +264,7 @@ Keyed by `selection`, `state`.
 | `container/content/leadingVisual` | — | — | — | `color.interactive.primary.icon.pressed` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.primary.text.pressed` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.primary.text.pressed` | — |
-| `container/indicator` | `color.interactive.primary.indicator.pressed` | — | — | — |
+| `container/indicator` | — | `color.interactive.primary.indicator.pressed` | — | — |
 
 **selection=selected, state=focus-visible**
 
@@ -273,7 +273,7 @@ Keyed by `selection`, `state`.
 | `container/content/leadingVisual` | — | — | — | `color.interactive.primary.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.primary.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.primary.text.rest` | — |
-| `container/indicator` | `color.interactive.primary.indicator.rest` | — | — | — |
+| `container/indicator` | — | `color.interactive.primary.indicator.rest` | — | — |
 
 **selection=selected, state=disabled**
 
@@ -282,7 +282,7 @@ Keyed by `selection`, `state`.
 | `container/content/leadingVisual` | — | — | — | `color.disabled.icon` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.disabled.text` | — |
 | `container/content/labelBox/label` | — | — | `color.disabled.text` | — |
-| `container/indicator` | `color.disabled.border` | — | — | — |
+| `container/indicator` | — | `color.disabled.border` | — | — |
 
 ### Nesting and properties
 

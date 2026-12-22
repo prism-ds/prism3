@@ -71,6 +71,9 @@ import { verifyReadback, verifyFloatReadback, verifyTypographyReadback, Readback
 import { tailOf } from './figma-names';
 import { serializeBrandInput, deserializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError } from './persist-input';
 import { rtlNote, withMirrors } from './rtl-mirror';
+import { glyphInkBox } from './icon-map';
+import { standaloneComponentNames } from './anatomy-figma';
+import { mirrorPath, mirrorPlan, rtlAnatomySets, type RtlNodePlan, type RtlPlan } from './rtl-plan';
 import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, ICON_ALIASES, resolveIconName } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
@@ -8429,12 +8432,10 @@ arm: {
   // surface-emphasis fill keys ONLY (#2983): it is the ground that label brings with it, and no other key binds it.
   const BADGE_COLOR_FAMILIES = ['color.foreground.', 'color.text.', 'color.border.', 'color.inverse.foreground.', 'color.inverse.text.'];
   const isSurfaceFill = (k: string, r: string) => /^[a-z]+\.status\.contained\.surface\.fill$/.test(k) && r === 'color.background.primary';
-  // The inline style's dot (#3199, owner Q5 A) is a graphic, so it binds the tone's ICON role, and only that key does.
-  const isInlineDot = (k: string, r: string) => /^[a-z]+\.status\.inline\.subtle\.indicator$/.test(k) && r.startsWith('color.icon.');
-  const offFamily = colorRefs.filter(([k, r]) => !BADGE_COLOR_FAMILIES.some((f) => r.startsWith(f)) && !isSurfaceFill(k, r) && !isInlineDot(k, r));
+  const offFamily = colorRefs.filter(([k, r]) => !BADGE_COLOR_FAMILIES.some((f) => r.startsWith(f)) && !isSurfaceFill(k, r));
   // 60 since #3199: the 50 contained refs, and the inline label and dot in each of the 5 tones.
   ok(interactive.length === 0 && offFamily.length === 0 && colorRefs.length === 60,
-    `badge binds no interactive role: all ${colorRefs.length} of 60 color refs are foreground.*, text.* or border.*, or their inverse twins, or the surface emphasis's page fill, or the inline dot's icon role${offFamily.length ? ` — ${offFamily.map(([k, r]) => `${k} → ${r}`).join('; ')}` : ''}`);
+    `badge binds no interactive role: all ${colorRefs.length} of 60 color refs are foreground.*, text.* or border.*, or their inverse twins, or the surface emphasis's page fill${offFamily.length ? ` — ${offFamily.map(([k, r]) => `${k} → ${r}`).join('; ')}` : ''}`);
 
   // THE PAINT TABLE (owner decisions, 2026-09-28), member by member. SUBTLE status: the tone's tint under the
   // tone's text ink, edged in the tone's border role; neutral is the second surface under the primary text,
@@ -8465,15 +8466,15 @@ arm: {
     .filter((slot) => bound(at(m, slot)) !== want[slot]).map((slot) => `${at(m, slot)} → ${bound(at(m, slot)) ?? 'unbound'} (want ${want[slot] ?? 'unbound'})`));
   ok(Object.keys(PAINT).length === 25 && wrongPaint.length === 0,
     `badge: each of the 25 paint members paints its own fill, ink and edge, and a bold member binds no edge${wrongPaint.length ? ` — ${wrongPaint.join('; ')}` : ''}`);
-  // THE INLINE PAINT TABLE (#3199, owner decisions Q3 A and Q5 A), written from the issue: the label is `text.primary`
-  // in every tone, and the dot is the tone's icon role, neutral `icon.secondary`. No fill and no edge: an inline member
+  // THE INLINE PAINT TABLE (#3199 Q3 A, and #5564 D6), written from the owner's calls: the label is `text.primary`
+  // in every tone, and the dot is the `dot` type's role for the tone, neutral `inverse.foreground.tertiary`. No fill and no edge: an inline member
   // that resolved a fill or border key would paint a container the style does not have.
   const INLINE_PAINT: Record<string, { label: string; indicator: string }> = {
-    neutral: { label: 'text.primary', indicator: 'icon.secondary' },
-    info: { label: 'text.primary', indicator: 'icon.info' },
-    success: { label: 'text.primary', indicator: 'icon.success' },
-    warning: { label: 'text.primary', indicator: 'icon.warning' },
-    danger: { label: 'text.primary', indicator: 'icon.danger' },
+    neutral: { label: 'text.primary', indicator: 'inverse.foreground.tertiary' },
+    info: { label: 'text.primary', indicator: 'foreground.info' },
+    success: { label: 'text.primary', indicator: 'foreground.success' },
+    warning: { label: 'text.primary', indicator: 'foreground.warning' },
+    danger: { label: 'text.primary', indicator: 'foreground.danger' },
   };
   const inlineKey = (t: string, slot: string) => `${t}.status.inline.subtle.${slot}`;
   const wrongInline = TONES.flatMap((t) => [
@@ -8481,7 +8482,21 @@ arm: {
     ...['fill', 'border'].filter((slot) => bound(inlineKey(t, slot)) !== undefined).map((slot) => `${inlineKey(t, slot)} → ${bound(inlineKey(t, slot))} (want unbound)`),
   ]);
   ok(Object.keys(INLINE_PAINT).length === 5 && wrongInline.length === 0,
-    `badge inline paint (#3199): each of the 5 tones inks its label text.primary and its dot the tone's icon role (neutral icon.secondary), and binds no fill or edge${wrongInline.length ? ` — ${wrongInline.join('; ')}` : ''}`);
+    `badge inline paint (#3199): each of the 5 tones inks its label text.primary and its dot the dot type's role (neutral inverse.foreground.tertiary), and binds no fill or edge${wrongInline.length ? ` — ${wrongInline.join('; ')}` : ''}`);
+  // ONE TONE, ONE DOT COLOR (#5564 D6): the inline status dot and the `dot` type resolve to the same role. The expected
+  // role is a literal here, not read from either binding (docs/34), so the two moving together still fails.
+  const DOT_ROLE: Record<string, string> = {
+    neutral: 'inverse.foreground.tertiary',
+    info: 'foreground.info',
+    success: 'foreground.success',
+    warning: 'foreground.warning',
+    danger: 'foreground.danger',
+  };
+  for (const [t, want] of Object.entries(DOT_ROLE)) {
+    const status = bound(inlineKey(t, 'indicator')), dot = bound(`${t}.dot.contained.bold.fill`);
+    ok(status === want && dot === want,
+      `badge dots agree (#5564, ${t}): the inline status dot and the dot type both bind ${want} (status ${status ?? 'unbound'}, dot ${dot ?? 'unbound'})`);
+  }
   const surfacePart: any = badgeDef.anatomy!.parts['surface'];
   const slots = Object.values(badgeDef.anatomy!.parts).flatMap((p: any) => p.paintSlots ?? []);
   // The inline dot paints through `indicator` (#3199), its own slot, so it never shares the root's `fill`.
@@ -8769,11 +8784,28 @@ arm: {
     ok(dot.measured === INLINE_CELLS && dot.low.length === 0,
       `badge inline dot contrast (${t}): ${dotInk} clears 3:1 against background.primary, background.secondary, foreground.primary and foreground.raised in all ${dot.measured} of ${INLINE_CELLS} brand × mode × tier cells, as design intent (not required by 1.4.11)${dot.low.length ? ` — ${dot.low.slice(0, 6).join('; ')}` : ''}`);
   }
+  // BOTH DOTS ON THE PAGE (#5564 D6): the inline status dot and the dot type, each measured on what it binds, at 3:1
+  // against background.primary.
+  for (const t of TONES) {
+    const low: string[] = [];
+    let measured = 0;
+    for (const [which, ink] of [['status dot', bound(inlineKey(t, 'indicator'))], ['dot type', bound(`${t}.dot.contained.bold.fill`)]] as const) {
+      for (const [brand, th] of themes) for (const m of resolveAllModes(th)) {
+        const x = m.roles[ink ?? ''], y = m.roles['background.primary'];
+        if (!x?.hex || !y?.hex) { low.push(`${which} ${brand}/${m.mode}: missing`); continue; }
+        const r = contrast(hexToRgb(x.hex), hexToRgb(y.hex));
+        measured++;
+        if (r < 3) low.push(`${which} ${brand}/${m.mode} ${r.toFixed(2)}`);
+      }
+    }
+    ok(measured === CELLS * 2 && low.length === 0,
+      `badge dots on the page (#5564, ${t}): the status dot and the dot type each clear 3:1 against background.primary in all ${measured} of ${CELLS * 2} dot × brand × mode cells${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''}`);
+  }
   console.log(`  · badge inline (#3199): lowest label ${lowest.label.toFixed(2)}:1, lowest dot ${lowest.dot.toFixed(2)}:1 across ${INLINE_CELLS} brand × mode × tier cells`);
 
   // PROJECTION: every inline member, read off the projected plan against the issue's literal geometry. No padding, no
   // corner, no fill, no edge on the root; the gap per size; a dot cell one LINE BOX tall (fixed) leading the label and
-  // centering an 8px round dot in the tone's icon role; the label in the size's rung and text.primary. A key that
+  // centering an 8px round dot in the dot type's role; the label in the size's rung and text.primary. A key that
   // fell through to the contained member's (its padding, its corner, its subtle tint) fails here by member name.
   // The rungs are owner decision Q93 B on #3475, replacing #3199's body roles: the contained label's rung at each size,
   // at the default weight (`label.sm` at medium, `caption.md` at small), and the cell is that rung's line box.
@@ -8805,7 +8837,7 @@ arm: {
     return JSON.stringify(got) === JSON.stringify(exp) ? [] : [`${name}: ${Object.keys(exp).filter((k) => (got as any)[k] !== (exp as any)[k]).map((k) => `${k} ${(got as any)[k]} (want ${(exp as any)[k]})`).join(', ')}`];
   });
   ok(inlinePlans.length === 10 && wrongInlinePlan.length === 0,
-    `badge inline members (#3199, #3475): all 10 lead with a fixed dot cell one line box tall centering an 8px space/100 dot in the tone's icon role, set the label in the size's contained rung at the default weight and text.primary, and have no padding, corner, fill or edge (got ${inlinePlans.length}${wrongInlinePlan.length ? ` — ${wrongInlinePlan.slice(0, 3).join(' | ')}` : ''})`);
+    `badge inline members (#3199, #3475): all 10 lead with a fixed dot cell one line box tall centering an 8px space/100 dot in the dot type's role, set the label in the size's contained rung at the default weight and text.primary, and have no padding, corner, fill or edge (got ${inlinePlans.length}${wrongInlinePlan.length ? ` — ${wrongInlinePlan.slice(0, 3).join(' | ')}` : ''})`);
   // The line box behind the cell is the label's own: 14px for label.sm at medium in every example brand, and for
   // caption.md at small 15px, 14px on the reference brand, whose caption.md is the 10px step rather than 11px (measured
   // at #3475; caption's cozy leading makes the small line the taller of the two). A cell bound to another rung, or a
@@ -8959,7 +8991,7 @@ arm: {
       const tone = /tone=(\w+)/.exec(name)?.[1] ?? '';
       const width = /edge=([\w-]+)/.exec(name)?.[1] ?? '';
       const MAX: Record<string, number> = tone === 'neutral' ? { contained: 448, 'full-bleed': 928 } : { contained: 412, 'full-bleed': 892 };
-      const row = find(m.root, 'bodyRow'), text = find(m.root, 'bodyText'), link = find(m.root, 'link'), rich = find(m.root, 'richBody');
+      const row = find(m.root, 'bodyRow'), text = find(m.root, 'bodyText'), link = find(m.root, 'link'), rich = find(m.root, 'body content');
       if (row?.layoutWrap !== 'WRAP' || row?.counterAxisAlignItems !== 'BASELINE' || row?.layoutMode !== 'HORIZONTAL' || row?.visible === false || row?.visibleProp !== 'body')
         bodyWrong.push(`${name} body row ${row?.layoutMode}/${row?.layoutWrap}/${row?.counterAxisAlignItems}/${row?.visibleProp}/${row?.visible}`);
       if (JSON.stringify((row?.children ?? []).map((c: any) => c.name)) !== JSON.stringify(['bodyText', 'link'])) bodyWrong.push(`${name} body row holds ${(row?.children ?? []).map((c: any) => c.name).join('+')}`);
@@ -15774,7 +15806,7 @@ arm: {
     ['divider separator (decorative=false)', divider, 'separator.rule.border', 'color.border.tertiary'],
     // #3382: the default strength, bold, keeps the decorative rung the divider always painted.
     ['divider decorative default', divider, 'bold.border', 'color.border.secondary'],
-    ['tab hover bar', tab, 'unselected.fill.hover', 'color.border.secondary'],
+    ['tab hover bar', tab, 'unselected.border.hover', 'color.border.secondary'],
   ];
   const wrongBind = BIND_2569.filter(([, def, k, want]) => tokOf(def, k) !== want).map(([what, def, k, want]) => `${what}: ${k} → ${tokOf(def, k) ?? 'unbound'} (want ${want})`);
   ok(wrongBind.length === 0,
@@ -22390,7 +22422,7 @@ arm: {
         tabMembers.find((m) => m.coord.selection === selection && (m.size ?? m.coord.size) === size && m.coord.state === state);
 
       // (1) THE BAR — geometry and color per selection and state (Q178.1 A, Q178.2 B). One 2px box, `indicator`,
-      // at every member; its fill is the selected primary bar, the unselected neutral hover bar, or nothing.
+      // at every member; its stroke (#5564 T1) is the selected primary bar, the unselected neutral hover bar, or nothing.
       const BAR: Record<string, Record<string, string | undefined>> = {
         // #3346 (owner Q1 revised A): the selected bar is the selection mark, `interactive.primary.indicator`.
         selected: { rest: 'color/interactive/primary/indicator/rest', hover: 'color/interactive/primary/indicator/hover', pressed: 'color/interactive/primary/indicator/pressed', 'focus-visible': 'color/interactive/primary/indicator/rest', disabled: 'color/disabled/border' },
@@ -22404,9 +22436,9 @@ arm: {
       for (const selection of ['unselected', 'selected']) for (const size of SIZES) for (const state of STATES5) {
         const m = memberOf(selection, size, state);
         const bar = m && findIn(m.root, 'indicator');
-        const fill = bar?.paints?.fills;
-        if (!bar || bar.bound?.height !== 'border-width/thick' || fill !== BAR[selection][state])
-          barOff.push(`${selection}/${size}/${state}: ${bar ? `height ${String(bar.bound?.height)}, fill ${String(fill)}` : 'no indicator'} (want border-width/thick, ${String(BAR[selection][state])})`);
+        const stroke = bar?.paints?.strokes;
+        if (!bar || bar.bound?.height !== 'border-width/thick' || stroke !== BAR[selection][state])
+          barOff.push(`${selection}/${size}/${state}: ${bar ? `height ${String(bar.bound?.height)}, stroke ${String(stroke)}` : 'no indicator'} (want border-width/thick, ${String(BAR[selection][state])})`);
         const ink = m && findIn(m.root, 'label')?.paints?.fills;
         if (ink !== LABEL[selection][state]) labelOff.push(`${selection}/${size}/${state}: ${String(ink)} (want ${LABEL[selection][state]})`);
       }
@@ -22434,8 +22466,8 @@ arm: {
       // cells are literals. Four brands × four modes, stated, so a missing export fails here.
       const BAR_BRANDS = ['aurora', 'ref-legacy', 'prism3', 'ref-standard'];
       const BAR_MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
-      const hoverBar = findIn(memberOf('unselected', 'medium', 'hover')!.root, 'indicator')?.paints?.fills;
-      const selectedBar = findIn(memberOf('selected', 'medium', 'rest')!.root, 'indicator')?.paints?.fills;
+      const hoverBar = findIn(memberOf('unselected', 'medium', 'hover')!.root, 'indicator')?.paints?.strokes;
+      const selectedBar = findIn(memberOf('selected', 'medium', 'rest')!.root, 'indicator')?.paints?.strokes;
       const toRgb = (c: { r: number; g: number; b: number }): RGB => ({ r: c.r * 255, g: c.g * 255, b: c.b * 255 });
       const cells: { cell: string; ratio: number; selected: number }[] = [];
       const barMissing: string[] = [];
@@ -22514,7 +22546,7 @@ arm: {
           if (n?.visibleProp !== undefined || n?.visible === false) bad.push(`${t} visibleProp ${String(n?.visibleProp)}, visible ${String(n?.visible)}`);
         });
         const base = findIn(m.root, 'baseline');
-        if (base?.paints?.fills !== 'color/border/primary' || base?.bound?.height !== 'border-width/hairline') bad.push(`baseline ${JSON.stringify(base?.paints)} ${JSON.stringify(base?.bound)}`);
+        if (base?.paints?.strokes !== 'color/border/primary' || base?.bound?.height !== 'border-width/hairline') bad.push(`baseline ${JSON.stringify(base?.paints)} ${JSON.stringify(base?.bound)}`);
         return bad.length ? [`${planComponentName(m)}: ${bad.join('; ')}`] : [];
       });
       // 6 since #2518 (owner decision Q222 A): size 3 × alignment 2 (start, center).
@@ -22751,7 +22783,7 @@ arm: {
       // it would map the readout to the starting value. One `notes.projection` entry must say the keying is not a prop mapping. The
       // phrases are literals here, never read off the def.
       const keyNote = (sliderDef.notes?.projection ?? []).filter((e) => /range text/.test(e) && /defaultValue/.test(e) && /not a prop mapping/.test(e) && /Code Connect/.test(e));
-      ok(sliderDef.figmaProperties?.texts?.defaultValue?.figmaName === 'range text' && keyNote.length === 1,
+      ok(sliderDef.figmaProperties?.texts?.defaultValue?.figmaName === '↳ range text' && keyNote.length === 1,
         `#2967 slider: range text is keyed to defaultValue, and one notes.projection entry says the keying is mechanical, not a prop mapping, for a Code Connect projection (${keyNote.length} entries)`);
       const msOff = sMembers.flatMap((m) => {
         const ms = findIn(m.root, 'milestones');
@@ -25601,13 +25633,13 @@ arm: {
       `#1338 field-label projects 24 members — the boolean toggles a part in place and does not multiply the grid (got ${set.length})`);
 
     // (4) planSetProperties declares `required` as a BOOLEAN defaulting FALSE (the built visibility, #1699),
-    //     beside its `required marker` TEXT sibling (one prop, two Figma properties on one node).
+    //     beside its `↳ required text` TEXT sibling (one prop, two Figma properties on one node).
     const props = planSetProperties(set);
     const req = props.find((p) => p.name === 'required');
     ok(!!req && req.type === 'BOOLEAN' && req.default === false,
       `#1338 planSetProperties declares 'required' as a BOOLEAN defaulting false (the built visibility, #1699) — got ${JSON.stringify(req)}`);
-    ok(props.some((p) => p.name === '↳ required marker' && p.type === 'TEXT' && p.default === '*'),
-      '#1338 the marker TEXT projects as `↳ required marker` (#5476) defaulting `*` (Prism 2\'s `_Form label` required content)');
+    ok(props.some((p) => p.name === '↳ required text' && p.type === 'TEXT' && p.default === '*'),
+      '#1338 the marker TEXT projects as `↳ required text` (#5577) defaulting `*` (Prism 2\'s `_Form label` required content)');
 
     // (5) BEHAVIOR MUTATION (docs/34) — the boolean is what keeps the marker present. Drop it and the
     //     (optional) marker is DROPPED at every member (present() returns !optional), flipping (2) BY NAME.
@@ -28838,7 +28870,7 @@ arm: {
           };
           // #2646 — a SLOT property's constraints and preferred values, bounded as `component-shim.ts` bounds them (the
           // typings' rules), and stored as written so the payload's read-back reads what the host kept.
-          set.editComponentProperty = (key: string, edit: { slotSettings?: unknown; preferredValues?: unknown; defaultValue?: unknown }) => {
+          set.editComponentProperty = (key: string, edit: { name?: string; slotSettings?: unknown; preferredValues?: unknown; defaultValue?: unknown }) => {
             const d = defs[key] as Record<string, unknown> | undefined;
             if (!d) throw new Error(`in editComponentProperty: Could not find a component property with name: '${key}'`);
             if (edit.slotSettings !== undefined && d.type !== 'SLOT') throw new Error('in editComponentProperty: slotSettings is only supported for SLOT properties');
@@ -28846,7 +28878,16 @@ arm: {
             if (edit.slotSettings !== undefined) d.slotSettings = { ...(edit.slotSettings as Record<string, unknown>) };
             if (edit.preferredValues !== undefined) d.preferredValues = (edit.preferredValues as Record<string, unknown>[]).map((v) => ({ ...v }));
             if (edit.defaultValue !== undefined) d.defaultValue = edit.defaultValue;
-            return key;
+            if (edit.name === undefined) return key;
+            // A rename keeps the property's id and moves every reference to the new key, as `component-shim.ts` does.
+            const renamed = `${edit.name}#${key.split('#')[1]}`;
+            delete defs[key];
+            defs[renamed] = d as (typeof defs)[string];
+            for (const n of (set.findAll as () => Record<string, unknown>[])()) {
+              const refs = n.componentPropertyReferences as Record<string, string> | null;
+              if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) refs[f] = renamed;
+            }
+            return renamed;
           };
           set.declaredIds = () => Object.keys(defs);
           // Called at RUN time (the payload runs after this whole closure is built), so the reference
@@ -31064,6 +31105,23 @@ arm: {
           && cells.every((n) => (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slotDefs[0][0])
           && cells.every((n) => ((n.children as Record<string, unknown>[]) ?? []).map((c) => String(c.name)).join() === 'closeGlyph'),
           `#2417 paste: the paste executor builds each dismiss cell as a native SLOT holding its glyph, and the set holds one SLOT property they all reference (${cells.length} cells, ${[...new Set(cells.map((n) => n.type))].join('/')}; ${slotDefs.map(([k]) => k).join(', ') || 'no SLOT property'}${run.misses.length ? `; misses ${JSON.stringify(run.misses.slice(0, 2))}` : ''})`);
+        // #5577 — A SLOT A SWITCH SHOWS, through the paste executor: Banner's property takes the arrow and its layers do not.
+        // Mutation: `PAYLOAD_SLOT_NAMES` not shipped → this arm (the property reads `body content`).
+        {
+          const bg = figmaAnatomySet(componentDefs.find((d) => d.id === 'banner')!, { swapTarget: 'placeholder' });
+          const bPage = { children: [] as Record<string, unknown>[] };
+          await runPayload(planSetToPluginJs(bg), {
+            vars: bg.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), styles: bg.flatMap((p) => planTextStyles(p.root)),
+            comps: [...new Set(bg.flatMap((p) => { const walk = (n: { swapTarget?: string; nestTarget?: string; children: unknown[] }): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...(n.children as (typeof n)[]).flatMap(walk)]; return walk(p.root); }))],
+            page: bPage,
+          });
+          const bSet = bPage.children.find((c) => c.type === 'COMPONENT_SET') as Record<string, unknown> | undefined;
+          const bSlots = every(bSet ?? {}).filter((n) => n.type === 'SLOT');
+          const bKeys = Object.entries(((bSet?.componentPropertyDefinitions ?? {}) as Record<string, { type: string }>)).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
+          ok(bKeys.length === 1 && bKeys[0].split('#')[0] === '↳ body content' && bSlots.length === 10
+            && bSlots.every((n) => n.name === 'body content' && (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === bKeys[0]),
+            `#5577 paste: Banner's slot property is '↳ body content', and its ${bSlots.length} slot layers, named 'body content', point at it (${bKeys.join(', ') || 'no SLOT property'})`);
+        }
         // A SLOT'S TEXT IS LITERAL (#2417): Figma refuses a component-property reference on a slot sublayer (measured), so
         // a text part inside a slot carries its own `characters`, and a TEXT property claiming one is refused, as is
         // literal copy anywhere outside a slot. Mutations: the in-slot claim rule dropped → `#2417 validator: a TEXT
@@ -44460,8 +44518,9 @@ arm: {
   // Banner's own entries, typed from the decision.
   const bnText = slotTextMigrationOf('banner');
   ok(!!bnText && bnText.slot === 'body' && bnText.text === 'placeholder' && bnText.property === '↳ body text' && bnText.show === 'rich body' && bnText.hide === 'body' && bnText.issue === 3225
-    && partRenames('banner').get('body') === 'richBody' && renameProperty('banner', 'body') === 'richBody',
-    `#3225 COMPONENT_RENAMES: Banner's slot text moves into ↳ body text (#5476) (rich body shows the slot, body hides the sentence), and the slot layer and its SLOT property are renamed body to richBody in place (${JSON.stringify(bnText)})`);
+    && partRenames('banner').get('body') === 'body content' && partRenames('banner').get('richBody') === 'body content'
+    && renameProperty('banner', 'body') === '↳ body content' && renameProperty('banner', 'richBody') === '↳ body content',
+    `#3225 COMPONENT_RENAMES: Banner's slot text moves into ↳ body text (#5476) (rich body shows the slot, body hides the sentence), and the slot layer is renamed to body content and its SLOT property to ↳ body content in place, from body and from richBody (#5577) (${JSON.stringify(bnText)})`);
 }
 
 // #3225 — THE SCHEMA'S NEW LAYOUT FIELDS, refused where they mean nothing (owner Q-BN4.1 A). A wrapping row, and a text
@@ -46737,7 +46796,7 @@ arm: {
     const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
       fill: wash, stroke: undefined, kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
       chev: ['NESTED_INSTANCE', `icon/chevron-${prev ? 'left' : 'right'}`, `icon/size/${GLYPH[size]}`, `icon/size/${GLYPH[size]}`, icon],
-      word: labeled ? [prev ? 'Previous' : 'Next', prev ? 'previous label' : 'next label', `label/${RUNG[size]}/default`, ink] : undefined };
+      word: labeled ? [prev ? 'Previous' : 'Next', prev ? '↳ previous label' : '↳ next label', `label/${RUNG[size]}/default`, ink] : undefined };
     if (JSON.stringify(got) !== JSON.stringify(exp)) stepOff.push(`${planComponentName(m)}: ${JSON.stringify(got)} (want ${JSON.stringify(exp)})`);
   }
   ok(stepCells.length === 60 && stepOff.length === 0,
@@ -47513,6 +47572,227 @@ arm: {
     : !['packages/engine', 'apps/plugin'].some((d) => existsSync(join(HERE, '..', '..', d, g))));
   ok(citedGates.length >= 50 && strayGates.length === 0,
     `#3986: every gate rtl-mirror.ts and component-schema.ts cite exists (${citedGates.length} cited, floor 50)${strayGates.length ? ` — no such file: ${strayGates.map(([f, g]) => `${f} → ${g}`).join(', ')}` : ''}`);
+}
+
+// ------------------------------------------------------------------- #5510: the right-to-left plan
+// `rtl-plan.ts` mirrors a component's Figma plan by its parts' `mirror` fields. EXPECTED is typed here by hand (three
+// members' trees, the glyph names, the drawings, the parts that state nothing); ACTUAL is the projected and mirrored plan.
+{
+  type N = RtlNodePlan;
+  const defOf = (id: string): ComponentDef => componentDefs.find((d) => d.id === id)!;
+  const memberOf = (plans: readonly RtlPlan[], ...parts: string[]): RtlPlan => {
+    const hit = plans.filter((p) => parts.every((x) => planComponentName(p as AnatomyPlan).split(', ').includes(x)));
+    if (hit.length !== 1) throw new Error(`#5510: ${hit.length} members at ${parts.join(', ')}`);
+    return hit[0];
+  };
+  const rtlSet = (d: ComponentDef): RtlPlan[] => rtlAnatomySets([d]).get(d.id)!;
+  // What a designer would see move, one line a node: layout and alignment, left|right padding, placement, what it holds.
+  const drawn = (n: N, depth = 0): string[] => [
+    `${'  '.repeat(depth)}${n.name}`
+      + (n.layoutMode ? ` ${n.layoutMode === 'HORIZONTAL' ? 'row' : 'column'} ${n.primaryAxisAlignItems}/${n.counterAxisAlignItems}` : '')
+      + (n.bound.paddingLeft ? ` pad ${n.bound.paddingLeft}|${n.bound.paddingRight}` : '')
+      + (n.nestTarget ? ` -> ${n.nestTarget}` : '') + (n.characters ? ` "${n.characters}"` : ''),
+    ...n.children.flatMap((c) => drawn(c, depth + 1))];
+  const expectTree = (what: string, plan: RtlPlan, want: string[]) => {
+    const got = drawn(plan.root);
+    const at = want.findIndex((l, i) => l !== got[i]);
+    ok(got.length === want.length && at < 0, `#5510 ${what} mirrors as written by hand${at >= 0 || got.length !== want.length ? ` — line ${at < 0 ? want.length : at}: want "${want[at]}", got "${got[at < 0 ? want.length : at]}"` : ''}`);
+  };
+
+  // ---- three components, by hand
+  const btn = rtlSet(button);
+  const BTN = ['appearance=filled', 'surface=default', 'inset=default', 'size=medium'];
+  expectTree('Button with a leading icon', memberOf(btn, ...BTN, 'state=rest', 'leading icon=true', 'trailing icon=false'), [
+    'container row CENTER/CENTER pad space/200|space/150',
+    '  label "Button"',
+    '  leadingVisual',
+  ]);
+  expectTree('Button, disabled, with a trailing icon', memberOf(btn, ...BTN, 'state=disabled', 'leading icon=false', 'trailing icon=true'), [
+    'container row CENTER/CENTER pad space/150|space/200',
+    '  trailingVisual',
+    '  label "Button"',
+  ]);
+  expectTree('Text field', memberOf(rtlSet(textField), 'status=default', 'size=medium', 'state=rest'), [
+    'container column MIN/MIN',
+    '  label -> field-label',
+    '  control row SPACE_BETWEEN/CENTER pad space/200|space/200',
+    '    trailingVisual',
+    '    content row MAX/CENTER',
+    '      entry row MIN/CENTER',
+    '        placeholder "Placeholder"',
+    '      leadingVisual',
+    '  message -> field-message',
+  ]);
+  expectTree('Dialog', memberOf(rtlSet(defOf('dialog')), 'placement=center', 'footer=inline', 'title=title'), [
+    'panel column MIN/MIN pad space/0|space/0',
+    '  header row MAX/MIN pad space/300|space/300',
+    '    close -> flush-icon-button-neutral',
+    '    titleBox column MIN/MIN',
+    '      title "Dialog title"',
+    '  headerDivider -> divider',
+    '  body column MIN/MIN pad space/300|space/300',
+    '    placeholder "Dialog content. Replace this with the text or components the dialog holds."',
+    '  footerDivider -> divider',
+    '  footer column MIN/MIN pad space/300|space/300',
+    '    actionsInline -> button-group',
+  ]);
+
+  // ---- what is placed out of the flow
+  const edged = applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, () => 20);
+  const pinAt = [...BTN, 'state=rest', 'leading icon=true', 'trailing icon=false'];
+  const pinned = memberOf(rtlSet(edged), ...pinAt).root, unpinned = memberOf(figmaAnatomySet(edged), ...pinAt).root;
+  const pinOf = (n: N) => n.children.find((c) => c.name === 'leadingVisual')?.pin;
+  ok(pinOf(unpinned)?.edge === 'MIN' && pinOf(pinned)?.edge === 'MAX' && pinOf(pinned)?.inset === pinOf(unpinned)?.inset
+    && unpinned.paddingPx?.paddingLeft !== undefined && pinned.paddingPx?.paddingRight === unpinned.paddingPx.paddingLeft && pinned.paddingPx?.paddingLeft === unpinned.paddingPx.paddingRight,
+    `#5510 a leading icon pinned to the left edge pins to the right one, with the padding that reserves its room (${JSON.stringify(pinned.paddingPx)})`);
+  const presence = memberOf(rtlSet(defOf('avatar')), 'shape=circular', 'type=initials', 'size=medium').root.children;
+  ok(presence.map((c) => `${c.name}:${c.cornerEdge ?? '-'}`).join() === 'mask:-,presenceRing:MIN',
+    `#5510 Avatar's presence dot moves to the bottom left corner and stays above the photo (${presence.map((c) => `${c.name}:${c.cornerEdge ?? '-'}`).join()})`);
+  const focusField = memberOf(figmaAnatomySet(textarea), 'status=default', 'footer=none', 'size=medium', 'state=focus-visible');
+  const control = mirrorPlan(textarea, focusField).root.children.find((c) => c.name === 'body')!.children[0];
+  ok(control.children.map((c) => `${c.name}:${c.nextEdge ?? c.cornerEdge ?? '-'}`).join() === 'caret:MAX,placeholder:-,gripGlyph:MIN',
+    `#5510 Textarea's caret moves to the right edge of its text (${control.children.map((c) => `${c.name}:${c.nextEdge ?? c.cornerEdge ?? '-'}`).join()})`);
+  // A caret starts at the sibling AFTER it, so it travels with that sibling; a ring keeps its place in the list.
+  const box = (name: string, extra: Partial<N> = {}): N => ({ name, type: 'FRAME', bound: {}, children: [], ...extra });
+  const rowOf = (...children: N[]): string => {
+    const row = box('control', { layoutMode: 'HORIZONTAL', primaryAxisAlignItems: 'MIN', children });
+    return mirrorPlan(textarea, { ...focusField, root: row }).root.children.map((c) => c.name).join();
+  };
+  ok(rowOf(box('caret', { atNextStart: true }), box('a'), box('b'), box('ring', { absoluteInset: 'x' })) === 'b,caret,a,ring',
+    '#5510 a row reverses its flow only: the caret stays before its sibling and the focus ring stays last');
+  const lone = memberOf(rtlSet(defOf('progress')), 'shape=linear', 'type=indeterminate', 'status=active', 'size=medium').root.children[0];
+  ok(lone.name === 'header' && lone.children.length === 1 && lone.primaryAxisAlignItems === 'MAX',
+    `#5510 Progress's header holds its lone label at the right, where SPACE_BETWEEN would leave it at the left (${lone.primaryAxisAlignItems})`);
+
+  const listBox = rtlSet(defOf('list'))[0].root;
+  ok(drawn(listBox)[0] === 'container column MIN/MAX', `#5510 List's column aligns its items to the right (${drawn(listBox)[0]})`);
+  // Nav item's current-page mark in a vertical nav is its left edge.
+  const nav = figmaAnatomySet(defOf('nav-item')).find((p) => p.root.bound.strokeLeftWeight === 'border-width/thick')!;
+  const navSides = (p: RtlPlan): string => `${p.root.bound.strokeLeftWeight}|${p.root.bound.strokeRightWeight}`;
+  ok(navSides(nav) === 'border-width/thick|border-width/none' && navSides(mirrorPlan(defOf('nav-item'), nav)) === 'border-width/none|border-width/thick',
+    `#5510 Nav item's edge mark moves to the right (${navSides(mirrorPlan(defOf('nav-item'), nav))})`);
+
+  // No def reverses a box with uneven corners yet, so Slider's bar is told to here: its rounded end moves to the right.
+  const barred = withMirrors(defOf('slider'), { bar: 'reverses' });
+  const barOf = (n: N): N | undefined => (n.name === 'bar' ? n : n.children.map(barOf).find((x) => x !== undefined));
+  const corners = (n: N): string => ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].map((k) => n.bound[k]).join();
+  const roundLeft = figmaAnatomySet(barred).find((p) => corners(barOf(p.root)!) === 'radius/round,radius/none,radius/round,radius/none')!;
+  ok(!!roundLeft && corners(barOf(mirrorPlan(barred, roundLeft).root)!) === 'radius/none,radius/round,radius/none,radius/round',
+    `#5510 a box rounded at the left is rounded at the right (${roundLeft ? corners(barOf(mirrorPlan(barred, roundLeft).root)!) : 'no such member'})`);
+
+  // ---- glyphs
+  const DIRECTIONAL = ['arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up-left', 'arrow-up-right',
+    'chevron-double-left', 'chevron-double-right', 'chevron-left', 'chevron-right', 'external-link'];
+  const svgOf = (n: N): string | undefined => n.glyphSvg ?? n.children.map(svgOf).find((x) => x !== undefined);
+  const iconLtr = figmaAnatomySet(icon), iconRtl = rtlSet(icon);
+  const flipped = iconRtl.filter((p, i) => svgOf(p.root) !== svgOf(iconLtr[i].root)).map((p) => p.coord.name).sort();
+  ok(JSON.stringify(flipped) === JSON.stringify(DIRECTIONAL) && iconRtl.map((p) => p.coord.name).join() === iconLtr.map((p) => p.coord.name).join(),
+    `#5510 the directional glyphs, and only those, are redrawn under their own names (${flipped.length} of ${iconRtl.length}: ${flipped.join(', ')})`);
+  // The set draws these pairs as each other's mirror image, so its own right-pointing drawing is the oracle for the left one.
+  const numbers = (d: string): number[] => (d.match(/-?[\d.]+/g) ?? []).map(Number).sort((a, b) => a - b);
+  const drawnAs = (name: string): number[] => numbers(/ d="([^"]*)"/.exec(svgOf(iconRtl.find((p) => p.coord.name === name)!.root)!)![1]);
+  const pairOff = [['chevron-left', 'chevron-right'], ['chevron-double-left', 'chevron-double-right'], ['arrow-left', 'arrow-right']]
+    .flatMap(([l, r]) => [[l, r], [r, l]]).filter(([a, b]) => {
+      const got = drawnAs(a), want = numbers(ICON_PATHS[b as keyof typeof ICON_PATHS]);
+      return got.length !== want.length || got.some((x, i) => Math.abs(x - want[i]) > 0.001);
+    }).map(([a, b]) => `${a} is not ${b}`);
+  ok(pairOff.length === 0, `#5510 a mirrored left glyph is the set's own right one, and the reverse${pairOff.length ? ` — ${pairOff.join('; ')}` : ''}`);
+  // Arcs, relative commands and packed flags, by hand; the box of what it draws is measured by `glyphInkBox`, not by the mirror.
+  ok(mirrorPath('m1.5.5h2a1 2 30 01.5.5L5-3z', 24) === 'm22.5 .5h-2a1 2 -30 0 0-0.5 .5L19-3z' && mirrorPath('M10 6V8H5', 24) === 'M14 6V8H19',
+    `#5510 a path mirrors command by command (${mirrorPath('m1.5.5h2a1 2 30 01.5.5L5-3z', 24)})`);
+  const arcOf = (p: RtlPlan) => { const b = glyphInkBox(/ d="([^"]*)"/.exec(svgOf(p.root.children.flatMap((c) => c.children).flatMap((c) => [c, ...c.children]).find((c) => c.name === 'arcGlyph')!)!)![1]); if (typeof b === 'string') throw new Error(b); return b; };
+  const RING = ['shape=circular', 'type=determinate', 'status=active', 'size=medium'];
+  const arcL = arcOf(memberOf(figmaAnatomySet(defOf('progress')), ...RING)), arcR = arcOf(memberOf(rtlSet(defOf('progress')), ...RING));
+  ok(arcL.maxX > 23.9 && arcL.minX > 10 && arcR.minX < 0.1 && arcR.maxX < 14 && Math.abs(arcL.minY - arcR.minY) < 0.01 && Math.abs(arcL.maxY - arcR.maxY) < 0.01,
+    `#5510 Progress's half ring fills the left half, not the right (${arcL.minX.toFixed(1)}..${arcL.maxX.toFixed(1)} -> ${arcR.minX.toFixed(1)}..${arcR.maxX.toFixed(1)})`);
+  const refused = ['L1 2', 'M1', 'M1 2 X3', 'M1 2Z3'].filter((d) => { try { mirrorPath(d, 24); return false; } catch { return true; } });
+  ok(refused.length === 4, `#5510 a path the mirror cannot read is refused, never drawn in part (${refused.length} of 4)`);
+
+  // ---- every def: nothing lost, nothing invented, and back again
+  const corpus = [...componentDefs, edged];
+  const walk = (n: N, path = ''): [string, N][] => [[`${path}/${n.name}`, n], ...n.children.flatMap((c) => walk(c, `${path}/${n.name}`))];
+  const sorted = (r: Record<string, unknown> | undefined): string => JSON.stringify(Object.entries(r ?? {}).map(([k, v]) => `${k.replace(/Left|Right/, 'Side')}=${v}`).sort());
+  // A node without what mirroring may change; padding, corners and strokes keep their values, whichever side they are on.
+  const kept = ([path, n]: [string, N]): string => {
+    const { children: _c, primaryAxisAlignItems: _p, counterAxisAlignItems: _a, cornerEdge: _e, nextEdge: _n, loneSpaceBetween: _l, bound, paddingPx, glyphSvg, pin, ...rest } = n;
+    return JSON.stringify([path, rest, sorted(bound), sorted(paddingPx), glyphSvg?.replace(/ d="[^"]*"/g, ''), pin?.inset]);
+  };
+  const notBack: string[] = [], lost: string[] = [], strayed: string[] = [], unturned: string[] = [];
+  const flowOf = (n: N): string[] => n.children.filter((c) => !c.pin && !c.absoluteInset && !c.absoluteCenter && !c.cornerInset && !c.footPin && !c.atNextStart).map((c) => c.name);
+  let members = 0, turned = 0;
+  for (const d of corpus) for (const ltr of figmaAnatomySet(d)) {
+    members++;
+    const where = `${d.id} ${planComponentName(ltr)}`, rtl = mirrorPlan(d, ltr);
+    if (JSON.stringify(mirrorPlan(d, rtl)) !== JSON.stringify(ltr)) notBack.push(where);
+    const a = walk(ltr.root), b = walk(rtl.root);
+    if (JSON.stringify(a.map(kept).sort()) !== JSON.stringify(b.map(kept).sort()) || JSON.stringify({ ...ltr, root: 0 }) !== JSON.stringify({ ...rtl, root: 0 })) lost.push(where);
+    const was = new Map(a);
+    for (const [path, n] of b) {
+      const o = was.get(path)!, says = d.anatomy?.parts[n.name]?.mirror;
+      if (says === 'reverses') { if (n.layoutMode === 'HORIZONTAL' && flowOf(o).length > 1) { turned++; if (flowOf(n).join() !== flowOf(o).reverse().join()) unturned.push(`${where} ${n.name}`); } }
+      else if (JSON.stringify([n.bound, n.paddingPx, n.primaryAxisAlignItems, n.counterAxisAlignItems, flowOf(n)]) !== JSON.stringify([o.bound, o.paddingPx, o.primaryAxisAlignItems, o.counterAxisAlignItems, flowOf(o)])
+        || (says === undefined && n.glyphSvg !== o.glyphSvg)) strayed.push(`${where} ${n.name}`);
+    }
+  }
+  const few = (xs: string[]): string => (xs.length ? ` — ${xs.length}: ${xs.slice(0, 3).join(' | ')}` : '');
+  ok(notBack.length === 0 && members >= 5000, `#5510 mirroring twice gives every member back (${members})${few(notBack)}`);
+  ok(lost.length === 0, `#5510 no part, binding, text, paint or property is lost or added by mirroring${few(lost)}`);
+  ok(unturned.length === 0 && turned >= 1000, `#5510 every row that says reverses is reversed (${turned})${few(unturned)}`);
+  ok(strayed.length === 0, `#5510 a part that does not say reverses keeps its order, alignment and sides${few(strayed)}`);
+
+  // ---- the cut-down set holds everything it nests
+  const statesOf5510 = (plans: readonly RtlPlan[]): string => [...new Set(plans.map((p) => p.coord.state ?? 'none'))].sort().join();
+  const alone = componentDefs.map((d) => [d.id, statesOf5510(rtlSet(d))] as const).filter(([, s]) => !['disabled,rest', 'rest', 'none'].includes(s));
+  const rtlSets = rtlAnatomySets(componentDefs);
+  // Built together, the one state a nested instance needs past those two: Slider's inputs are Text fields holding a value.
+  const extra = [...rtlSets].map(([id, plans]) => [id, statesOf5510(plans)] as const).filter(([, s]) => !['disabled,rest', 'rest', 'none'].includes(s)).map(([id, s]) => `${id}:${s}`);
+  const sizes = [btn.length, rtlSet(textField).length, rtlSet(defOf('dialog')).length].join();
+  ok(alone.length === 0 && sizes === '192,24,64', `#5510 a right-to-left set carries default and disabled only (Button, Text field, Dialog: ${sizes})${alone.length ? ` — ${alone.join(' | ')}` : ''}`);
+  ok(extra.join() === 'text-field:disabled,filled,rest', `#5510 built together, only Text field keeps a third state, the filled one Slider nests (${extra.join(' | ') || 'none'})`);
+  const standalone = new Set(componentDefs.flatMap(standaloneComponentNames));
+  const namesOf = new Map([...rtlSets].map(([id, plans]) => [id, plans.map((p) => planComponentName(p as AnatomyPlan))]));
+  const resolves = (target: string, variant: Record<string, string> | undefined): boolean =>
+    standalone.has(target) || nestVariantMatch(variant ?? {}, namesOf.get(target) ?? []) !== null;
+  const unresolved = new Set<string>();
+  let nested = 0;
+  for (const [id, plans] of rtlSets) for (const p of plans) for (const [, n] of walk(p.root)) {
+    const need = (t: string | undefined, v?: Record<string, string>) => { if (t === undefined) return; nested++; if (!resolves(t, v)) unresolved.add(`${id}.${n.name} -> ${t} ${JSON.stringify(v ?? {})}`); };
+    need(n.nestTarget, n.nestVariant); need(n.nestPrefer, n.nestVariant); need(n.swapTarget);
+    for (const i of n.nestItemPrefer ?? []) need(i.prefer, i.variant);
+    for (const o of n.nestOverrides ?? []) if (o.type === 'INSTANCE_SWAP') need(o.value);
+  }
+  ok(unresolved.size === 0 && nested >= 1000, `#5510 every nested instance resolves inside the right-to-left sets, by its left-to-right name (${nested})${few([...unresolved])}`);
+
+  // ---- where the contract says nothing and the member comes out wrong
+  // Each of these parts holds something that sits at a start or an end, and its def states no `mirror` for it, so the
+  // mirrored member leaves it as drawn. Typed here, so a new one fails, and so does one that has since been stated.
+  const RTL_UNSTATED = [
+    'accordion.titleRow', 'banner.bodyRow', 'banner.content', 'breadcrumbs.container', 'card-number-field.control',
+    'checkbox-row.content', 'checkbox-row.textStack', 'code-input.container', 'counter.container', 'list-item.markerBox',
+    'nav-item.labelBox', 'pagination.items', 'pagination.simpleRow', 'password-field.content', 'progress.container',
+    'progress.ringRow', 'radio-row.content', 'radio-row.textStack', 'search-field.control', 'slider.bar', 'slider.header',
+    'slider.inputs', 'slider.milestones', 'switch-row.textStack', 'tag.content', 'tag.labelCheck',
+    // The owner decided `mirrors` (Q4005.1 A); the field is not filled yet, so the grip moves corner and keeps its drawing.
+    'textarea.gripGlyph',
+    'toast.content', 'toast.controls', 'tooltip.container',
+  ];
+  const unstated = new Set<string>();
+  for (const d of componentDefs) for (const p of rtlSets.get(d.id) ?? []) for (const [, n] of walk(p.root)) {
+    const says = d.anatomy?.parts[n.name]?.mirror;
+    const flow = n.children.filter((c) => flowOf(n).includes(c.name));
+    // A left stroke as wide as its box fills it (Step item's vertical line), so it has no side.
+    const uneven = [n.bound, n.paddingPx ?? {}].some((r: Record<string, unknown>) => Object.keys(r).some((k) => k.includes('Left') && r[k] !== r[k.replace('Left', 'Right')] && !(k === 'strokeLeftWeight' && r[k] === r.width)));
+    const row = n.layoutMode === 'HORIZONTAL' && (flow.length > 1
+      || (flow.length === 1 && n.primaryAxisAlignItems !== 'CENTER' && n.primaryAxisSizingMode === 'FIXED' && !flow[0].layoutGrow));
+    const column = n.layoutMode === 'VERTICAL' && n.counterAxisAlignItems !== 'CENTER' && flow.some((c) => c.layoutAlign !== 'STRETCH')
+      && (n.counterAxisSizingMode === 'FIXED' || flow.length > 1);
+    // An icon whose drawing mirrors, held by a part that does not say so, or the reverse.
+    const glyph = n.nestTarget?.startsWith('icon/') && (DIRECTIONAL.includes(n.nestTarget.slice(5)) !== (says === 'mirrors') || !!n.cornerInset);
+    if (glyph || (says === undefined && (uneven || row || column))) unstated.add(`${d.id}.${n.name}`);
+  }
+  const found = [...unstated].sort();
+  const fresh = found.filter((x) => !RTL_UNSTATED.includes(x)), stale = RTL_UNSTATED.filter((x) => !unstated.has(x));
+  ok(fresh.length === 0 && stale.length === 0, `#5510 the parts that hold a start or an end and state no mirror are the ones listed (${found.length})${fresh.length ? ` — not listed: ${fresh.join(', ')}` : ''}${stale.length ? ` — listed and now stated: ${stale.join(', ')}` : ''}`);
 }
 
 // ------------------------------------------------------------------- #2661: the Button group
@@ -48303,7 +48583,7 @@ arm: {
   // THE PANEL (Q?3 A, Q?4 A): the properties in panel order, each default typed here.
   const props = planSetProperties(sfPlans).map((p: any) => `${p.name}:${p.type}:${p.default ?? p.swapTarget}`);
   // Since #5476 (Q5476.3 A) the label switch, which has no children, follows the two icon groups.
-  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'value:TEXT:Entered text', 'leading icon:BOOLEAN:true',
+  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'entered text:TEXT:Entered text', 'leading icon:BOOLEAN:true',
     '↳ swap leading icon:INSTANCE_SWAP:icon/search', 'trailing icon:BOOLEAN:false', '↳ swap trailing icon:INSTANCE_SWAP:icon/clear', 'label:BOOLEAN:true', 'message:BOOLEAN:false'];
   ok(JSON.stringify(props) === JSON.stringify(WANT_PROPS),
     `#2888 search-field panel: the label switch on, the search glyph shown, the clear glyph clear and hidden, the message off (#2926) (got ${JSON.stringify(props)})`);
@@ -48546,7 +48826,7 @@ arm: {
     `#2343 PR 4 card-number-field members: the generic tile at the box's trailing edge, shown, behind the card mark switch, fixed-paint and aspect-locked, and no trailing glyph, on all 84${memberBad.length ? ` — WRONG on ${memberBad.length}: ${planComponentName(memberBad[0])}` : ''}`);
   // THE PANEL, in order, each default typed here, the tile's swap starting at a generic tile.
   const props = planSetProperties(cfPlans).map((p: any) => `${p.name}:${p.type}:${String(p.default ?? p.swapTarget).replace(/^provider-logo\/[a-z]+\//, 'provider-logo/<tiles>/')}`);
-  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'value:TEXT:1234 5678 9012 3456', 'leading icon:BOOLEAN:false', '↳ swap leading icon:INSTANCE_SWAP:placeholder',
+  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'entered text:TEXT:1234 5678 9012 3456', 'leading icon:BOOLEAN:false', '↳ swap leading icon:INSTANCE_SWAP:placeholder',
     'card mark:BOOLEAN:true', '↳ swap card mark:INSTANCE_SWAP:provider-logo/<tiles>/generic', 'message:BOOLEAN:false'];
   ok(JSON.stringify(props) === JSON.stringify(WANT_PROPS),
     `#2343 PR 4 card-number-field panel: the card mark switch on and its swap at the generic tile, under the value, the leading glyph hidden, the message off (got ${JSON.stringify(props)})`);
@@ -48866,8 +49146,8 @@ arm: {
   ok(linkInks.size === 14 && linkCells.length === 16 * 14 && linkMiss.length === 0 && linkLow.length === 0,
     `#2715 link contrast: the 14 link inks (interactive: 4 states × 2 surfaces; neutral: 3 inks × 2 surfaces, #4981) each clear 4.5:1 on their ground in all 16 brand × mode cells (${linkCells.length} measured, neutral lowest ${neutralLo.toFixed(2)}, ${linkLow.length} under — ${linkLow.slice(0, 3).join('; ') || 'none'}${linkMiss.length ? `; missing ${linkMiss.slice(0, 2).join(', ')}` : ''})`);
 
-  // TABS (#2416, owner decisions Q177, Q178, Q226). (4) The list paints one thing, the baseline: a fill of the
-  // decorative hairline border (color/border/primary), no stroke. The container, the row of tabs and every other
+  // TABS (#2416, owner decisions Q177, Q178, Q226). (4) The list paints one thing, the baseline: a stroke of the
+  // decorative hairline border (color/border/primary), no fill (#5564 T1). The container, the row of tabs and every other
   // Tabs-owned node paint nothing; the tabs nested in it paint themselves.
   const tabs = componentDefs.find((d) => d.id === 'tabs')!;
   const tabsMembers = figmaAnatomySet(tabs, {});
@@ -48875,14 +49155,38 @@ arm: {
   for (const m of tabsMembers) {
     const painted: string[] = [];
     walk(m.root as PN, (n) => { if (!n.nestTarget && Object.keys(n.paints ?? {}).length) painted.push(`${n.name} ${JSON.stringify(n.paints)}`); });
-    if (JSON.stringify(painted) !== JSON.stringify(['baseline {"fills":"color/border/primary"}'])) tabsOff.push(`${planComponentName(m)}: ${painted.join(', ') || 'nothing'}`);
+    if (JSON.stringify(painted) !== JSON.stringify(['baseline {"strokes":"color/border/primary"}'])) tabsOff.push(`${planComponentName(m)}: ${painted.join(', ') || 'nothing'}`);
   }
   ok(tabsMembers.length === 6 && tabsOff.length === 0,
-    `#2715 tabs paint: on all 6 members the only node Tabs paints is the baseline, filled color/border/primary with no stroke (${tabsMembers.length} members, ${tabsOff.length} off — ${tabsOff[0] ?? 'none'})`);
+    `#2715 tabs paint: on all 6 members the only node Tabs paints is the baseline, stroked color/border/primary with no fill (${tabsMembers.length} members, ${tabsOff.length} off — ${tabsOff[0] ?? 'none'})`);
+  // (4b) #5564 T1 — THE LINES ARE BOTTOM STROKES THAT FILL THEIR BOX. On every member of both sets the line's bottom
+  // weight is the width its box's height binds, and the other three sides are 0, so the stroke covers the box the fill
+  // covered. The bar's paint per coordinate is the owner's table on #5564, typed here. Mutation: put the bar back on
+  // `paintSlots: ['fill']` with `fill` keys, or bind its top side to the bar's width → `#5564 tab lines`.
+  const lineOff: string[] = [];
+  const line = (name: string, n: PN | undefined, w: string, stroke: string | undefined): void => {
+    const got = JSON.stringify([n?.bound?.height, n?.bound?.strokeTopWeight, n?.bound?.strokeRightWeight, n?.bound?.strokeBottomWeight, n?.bound?.strokeLeftWeight, n?.paints ?? {}]);
+    const none = 'border-width/none';
+    const want = JSON.stringify([w, none, none, w, none, stroke ? { strokes: stroke } : {}]);
+    if (got !== want) lineOff.push(`${name}: ${got} (want ${want})`);
+  };
+  for (const m of tabsMembers) line(planComponentName(m), findIn(m.root as PN, 'baseline'), 'border-width/hairline', 'color/border/primary');
+  const tabMembers = figmaAnatomySet(componentDefs.find((d) => d.id === 'tab-item')!, {});
+  const SEL = (st: string) => `color/interactive/primary/indicator/${st}`;
+  const BARS: Record<string, string | undefined> = {
+    'selected rest': SEL('rest'), 'selected hover': SEL('hover'), 'selected pressed': SEL('pressed'), 'selected focus-visible': SEL('rest'), 'selected disabled': 'color/disabled/border',
+    'unselected hover': 'color/border/secondary', 'unselected pressed': 'color/border/secondary',
+  };
+  for (const m of tabMembers) {
+    const c = m.coord as Record<string, string>;
+    line(planComponentName(m), findIn(m.root as PN, 'indicator'), 'border-width/thick', BARS[`${c.selection} ${c.state}`]);
+  }
+  ok(tabsMembers.length === 6 && tabMembers.length === 30 && lineOff.length === 0,
+    `#5564 tab lines: the baseline (6 members) and the bar (30) are each a bottom stroke as thick as their box, none on the other sides, no fill, in the owner's roles (${lineOff.length} off — ${lineOff.slice(0, 2).join('; ') || 'none'})`);
   // (5) MEASURED: the baseline is the faint line and the selected bar reads above it. Against the page, the selected
   // bar (color/interactive/primary/indicator/rest, Q226 A, #3346) measures higher contrast than the baseline in every cell, so
   // the underline is never lost in the line it sits on. The baseline's variable is read off the plan, the bar's typed.
-  const baseVar = findIn(tabsMembers[0].root as PN, 'baseline')?.paints?.fills;
+  const baseVar = findIn(tabsMembers[0].root as PN, 'baseline')?.paints?.strokes;
   const BAR = 'color/interactive/primary/indicator/rest';
   const tabsCells: { cell: string; base: number; bar: number }[] = [];
   const tabsMiss: string[] = [];
@@ -49323,7 +49627,7 @@ arm: {
   // (4) THE FIVE MARKS BIND THE INDICATOR (Q1 revised A, E1 A), each key a literal. MUTATION: put any of them back on
   // `interactive.*.border.*` and this arm fails by name.
   const MARKS: [string, string, string][] = [
-    ...STATES3.map((st, i) => ['tab-item', ['selected.fill', 'selected.fill.hover', 'selected.fill.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
+    ...STATES3.map((st, i) => ['tab-item', ['selected.border', 'selected.border.hover', 'selected.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['radio-control', ['checked.border', 'checked.border.hover', 'checked.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['tag', ['selected.border', 'selected.border.hover', 'selected.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['switch-control', ['off.indicator', 'off.indicator.hover', 'off.indicator.pressed'][i], `color.interactive.neutral.indicator.${st}`] as [string, string, string]),

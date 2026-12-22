@@ -562,10 +562,11 @@ export const textarea: ComponentDef = {
     // format (`docs.contentGuidelines`).
     texts: {
       // TWO TEXT PROPERTIES (Option C, owner decision 2026-09-26), text-field's: `placeholder` drives the
-      // placeholder layer and `value` the value layer, each with its own default.
+      // placeholder layer and `entered text` (#5577) the value layer, each with its own default. `↳ count` shows only where
+      // the `footer` variant draws the counter, so it takes the arrow.
       placeholder: { part: 'placeholder', default: 'Placeholder' },
-      value: { part: 'value', default: 'Entered text' },
-      maxLength: { part: 'counter', figmaName: 'count', default: '0 / 200' },
+      value: { part: 'value', default: 'Entered text', figmaName: 'entered text' },
+      maxLength: { part: 'counter', figmaName: '↳ count', default: '0 / 200' },
     },
     booleans: {
       // The message and the counter are no switches since #5424: the `footer` axis draws them (the header's last section).

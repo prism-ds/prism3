@@ -1599,8 +1599,9 @@ export type PartFields = {
    *
    *  WHY A FILLED BOX AND NOT THE PARENT'S BOTTOM STROKE (`strokeEdges`). A stroke binds a STROKE-scoped role, and a
    *  stroke never binds an ink role (Q346, `lint-paint.ts` arm 5). Link's bar is in the link ICON role, which is
-   *  scoped to fills, so the bar is a fill, as Tab's bar is. And a stroke would sit on every member, a filled box only
-   *  where `presentWhen` puts it.
+   *  scoped to fills, so the bar is a fill. And a stroke would sit on every member, a filled box only
+   *  where `presentWhen` puts it. A foot bar in a BORDER role is the other case (#5564, Tab's bar and Tabs' baseline):
+   *  it keeps its own box and draws the line as that box's own bottom stroke, never the parent's.
    *
    *  WHY NOT `absolute`. That kind is an INSTANCE of a shared component sized by its parent on all four sides (a
    *  focus ring); this is the def's own frame, one bound dimension high and the parent's width across.
@@ -1612,7 +1613,7 @@ export type PartFields = {
    *  draws it as a positioned pseudo-element or an inset shadow, never a border that adds height.
    *
    *  Refused on a non-`box`, on the root, without a `height`, beside `width`, `size`, `layout` or `children` (a bar
-   *  draws nothing but its fill), and under a parent that is not an auto-layout box. */
+   *  draws nothing but its fill or its stroke), and under a parent that is not an auto-layout box. */
   foot?: true;
   /** For a `foot` bar: draw it at this SHARE of the parent's width, centered, rather than across it (#3345, owner
    *  decision 2026-11-03: the brand's current-page indicator at Partial is round(0.5 × the title's width), centered

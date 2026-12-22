@@ -31,7 +31,7 @@
  * FLOOR (docs/34 shape 9). Every arm passes over an empty list, so the run requires at least `MIN_SETS` defs that
  * author properties, and at least one swap held to `SWAP_TARGET`; a file or registry that stops yielding them fails.
  *
- * STATED LIMITS. Slots are left out: their panel name is the layer's, they sit in the file's `nativeSlots`, and
+ * STATED LIMITS. Slots are left out: `lint-property-order.ts` holds their names, they sit in the file's `nativeSlots`, and
  * `figmaProperties` does not author them. The arm does not hold properties the file lists beyond the authored ones
  * (the projector adds none today; a new kind would show up in `emit-figma-conventions --check`'s diff).
  *
@@ -41,7 +41,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentDefs } from './components/index';
-import { expectedParents, orderFailures } from './lint-property-order';
+import { expectedParents, orderFailures, slotSwitches } from './lint-property-order';
 import { isEntry } from './entry-point';
 import { SWAP_TARGET } from '../../apps/plugin/src/build-deps';
 import type { ComponentDef } from './component-schema';
@@ -78,7 +78,7 @@ export const conventionsFailures = (def: ComponentDef, listed: readonly Listed[]
     if (!got) bad.push(`${def.id}: '${a.name}' is authored but absent from ${FILE}`);
     else if (got.type !== a.type) bad.push(`${def.id}: '${a.name}' is authored as ${a.type} but listed as ${got.type}`);
   }
-  bad.push(...orderFailures(def.id, listed, expectedParents(def)));
+  bad.push(...orderFailures(def.id, listed, expectedParents(def), slotSwitches(def)));
   const parts = (def.anatomy?.parts ?? {}) as Record<string, { swapDefault?: string }>;
   const swapPartOf = new Map(authored.filter((a) => a.type === 'INSTANCE_SWAP').map((a) => [a.name, a.part!]));
   for (const p of listed) {

@@ -157,8 +157,8 @@
       "close": "BOOLEAN",
       "icon": "BOOLEAN",
       "rich body": "BOOLEAN",
-      "richBody": "SLOT",
       "title": "BOOLEAN",
+      "↳ body content": "SLOT",
       "↳ body text": "TEXT",
       "↳ link": "BOOLEAN",
       "↳ title text": "TEXT"
@@ -376,10 +376,10 @@
     "members": 84,
     "properties": {
       "card mark": "BOOLEAN",
+      "entered text": "TEXT",
       "leading icon": "BOOLEAN",
       "message": "BOOLEAN",
       "placeholder": "TEXT",
-      "value": "TEXT",
       "↳ swap card mark": "INSTANCE_SWAP",
       "↳ swap leading icon": "INSTANCE_SWAP"
     }
@@ -604,7 +604,7 @@
     "properties": {
       "label": "TEXT",
       "required": "BOOLEAN",
-      "↳ required marker": "TEXT"
+      "↳ required text": "TEXT"
     }
   },
   "field-message": {
@@ -1143,8 +1143,8 @@
     "members": 87,
     "properties": {
       "label": "TEXT",
-      "next label": "TEXT",
-      "previous label": "TEXT"
+      "↳ next label": "TEXT",
+      "↳ previous label": "TEXT"
     }
   },
   "password-field": {
@@ -1172,10 +1172,10 @@
     },
     "members": 84,
     "properties": {
+      "entered text": "TEXT",
       "leading icon": "BOOLEAN",
       "message": "BOOLEAN",
       "placeholder": "TEXT",
-      "value": "TEXT",
       "↳ swap leading icon": "INSTANCE_SWAP"
     }
   },
@@ -1411,12 +1411,12 @@
     },
     "members": 84,
     "properties": {
+      "entered text": "TEXT",
       "label": "BOOLEAN",
       "leading icon": "BOOLEAN",
       "message": "BOOLEAN",
       "placeholder": "TEXT",
       "trailing icon": "BOOLEAN",
-      "value": "TEXT",
       "↳ swap leading icon": "INSTANCE_SWAP",
       "↳ swap trailing icon": "INSTANCE_SWAP"
     }
@@ -1569,11 +1569,11 @@
       "inputs": "BOOLEAN",
       "message": "BOOLEAN",
       "milestones": "BOOLEAN",
-      "range text": "TEXT",
-      "value text": "TEXT",
       "↳ max label": "TEXT",
       "↳ milestone": "TEXT",
-      "↳ min label": "TEXT"
+      "↳ min label": "TEXT",
+      "↳ range text": "TEXT",
+      "↳ value text": "TEXT"
     }
   },
   "spinner": {
@@ -1784,11 +1784,11 @@
     },
     "members": 84,
     "properties": {
+      "entered text": "TEXT",
       "leading icon": "BOOLEAN",
       "message": "BOOLEAN",
       "placeholder": "TEXT",
       "trailing icon": "BOOLEAN",
-      "value": "TEXT",
       "↳ swap leading icon": "INSTANCE_SWAP",
       "↳ swap trailing icon": "INSTANCE_SWAP"
     }
@@ -1824,10 +1824,10 @@
     },
     "members": 336,
     "properties": {
-      "count": "TEXT",
+      "entered text": "TEXT",
       "placeholder": "TEXT",
       "resize handle": "BOOLEAN",
-      "value": "TEXT"
+      "↳ count": "TEXT"
     }
   },
   "toast": {
