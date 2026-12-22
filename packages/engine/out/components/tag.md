@@ -96,6 +96,14 @@ Keep the label to one word where possible. Use the words the data or the user su
 
 - **Labels:** One word where possible; two or three short words only for a specific entity, such as a name, an email address or a category. Sentence case, or the casing the user typed, the same across the set. The remove control is "Remove" followed by the label.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | 1 words, at most 3 | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Built from:** `focus-ring`

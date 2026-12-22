@@ -109,6 +109,12 @@
  *                  bar is named by a warning carrying that partner in `against`. Measured from the
  *                  two hex values; the engine stores no ratio for the pair, so arm A has nothing to
  *                  hold, and B's confession is keyed apart so one pair cannot excuse the other.
+ *   H. FLOOR     — every role carries at least the minimum `FLOORS` types for it, against a named ground, and every
+ *                  role `NO_FLOOR` lists carries none (#1063). Arms A, B and F choose what to check by reading the
+ *                  role's own `min` and `alsoAgainst`, so a family that lost either left every arm at once: `min` set
+ *                  to 0 on `inverse.text.*` read clean with 3,192 fewer ratios. EXPECTED here is typed in this file,
+ *                  never read off the role. `HELD_PAIRS` does the same for second pairs. A role in neither table
+ *                  fails, so a new family is classified the day it is emitted.
  *
  * ── `against: 'self'` COVERS TWO CASES, AND THIS GATE CHECKS NEITHER (#1045) ────────────────────
  *
@@ -218,7 +224,93 @@ const OVERRIDE_CASES = (): Array<{ label: string; ground: string; input: BrandIn
       input: { ...MINIMAL_BRAND, overrides: { light: { [ground]: { palette: 'neutral', step } } } } as BrandInput,
     })));
 
+/**
+ * ARM H's EXPECTED (#1063): the least each role's `min` may be, in the standard modes and in high contrast. Typed by hand,
+ * never derived from `modes.ts`: a table built from the role's own `min` would shrink with it (docs/34 shape 15). A new
+ * role joins a row here or in `NO_FLOOR`. Lowering a number or moving a row to `NO_FLOOR` gives up a contrast promise,
+ * which is the owner's call and never the way to make this arm pass.
+ *
+ * `icon: true` marks the icons that follow their text unless the brand declares `iconContrast: '3:1'`, WCAG 1.4.11's bar
+ * for non-text. That is the brand's input, not something the derivation writes on the role.
+ */
+type Floor = { what: string; roles: RegExp; standard: number; hc: number; icon?: true };
+const FLOORS: readonly Floor[] = [
+  { what: 'the strongest ink', roles: /^(inverse\.)?((text|icon)\.primary|field\.caret)$/, standard: 7, hc: 15 },
+  { what: 'body text', roles: /^(inverse\.)?text\.(secondary|brand|success|warning|danger|info|link\.\w+)$/, standard: 4.5, hc: 7 },
+  { what: 'icons beside body text', roles: /^(inverse\.)?icon\.(secondary|brand|success|warning|danger|info|link\.\w+)$/, standard: 4.5, hc: 7, icon: true },
+  { what: 'large text and quiet icons', roles: /^(inverse\.)?(text|icon)\.(tertiary|\w+-subtle)$/, standard: 3, hc: 4.5 },
+  { what: 'ink on a status fill', roles: /^(text|icon)\.on-\w+$/, standard: 4.5, hc: 4.5 },
+  { what: 'ink on a control fill', roles: /^(inverse\.)?interactive\.\w+\.on-fill$/, standard: 4.5, hc: 4.5 },
+  { what: 'control text and icons', roles: /^(inverse\.)?interactive\.\w+\.(text|icon)\.\w+$/, standard: 4.5, hc: 7 },
+  { what: 'ink over a control wash', roles: /^(inverse\.)?interactive\.\w+\.(overlay\.\w+|subtle-fill\.hover)$/, standard: 4.5, hc: 7 },
+  { what: 'control edges and marks', roles: /^(inverse\.)?interactive\.\w+\.(border|indicator)\.\w+$/, standard: 3, hc: 4.5 },
+  { what: 'a solid control fill on the page', roles: /^interactive\.(primary|destructive)\.fill\.\w+$/, standard: 3, hc: 7 },
+  { what: 'a solid control fill on the inverse surface', roles: /^inverse\.interactive\.\w+\.fill\.\w+$/, standard: 3, hc: 4.5 },
+  { what: 'a solid status fill', roles: /^(inverse\.)?foreground\.(brand|success|warning|danger|info)$/, standard: 3, hc: 7 },
+  { what: 'disabled ink and edges', roles: /^(inverse\.)?disabled\.(on-fill|text|icon|border)$/, standard: 3, hc: 4.5 },
+  { what: 'field edges', roles: /^(inverse\.)?field\.border\.\w+$/, standard: 3, hc: 4.5 },
+  { what: 'placeholder text', roles: /^(inverse\.)?field\.placeholder$/, standard: 4.5, hc: 7 },
+  { what: 'a meaningful edge', roles: /^(border\.tertiary|(inverse\.)?border\.(brand|success|warning|danger|info|focus))$/, standard: 3, hc: 4.5 },
+  { what: 'the raised inverse surface', roles: /^inverse\.foreground\.tertiary$/, standard: 3, hc: 4.5 },
+  { what: 'the track under a value mark', roles: /^track\.fill$/, standard: 3, hc: 3 },
+];
+/** ARM H: the roles that carry no minimum of their own, and why. One that gains a minimum moves to `FLOORS`. */
+const NO_FLOOR: ReadonlyArray<{ roles: RegExp; why: string }> = [
+  { roles: /^(inverse\.)?background\.\w+$|^foreground\.(primary|secondary|tertiary|raised)$|^inverse\.foreground\.(primary|secondary)$/, why: 'a surface: the inks on it carry the minimum' },
+  { roles: /^(inverse\.)?(foreground\.\w+-subtle|disabled\.fill|field\.fill)$/, why: 'a quiet fill: the ink or the edge on it carries the minimum' },
+  { roles: /^interactive\.neutral\.fill\.\w+$/, why: 'the quiet neutral fill: `interactive.neutral.on-fill` carries the minimum' },
+  { roles: /^(inverse\.)?interactive\.\w+\.hover-fill\.\w+$/, why: 'a quiet fill: the ink on it carries the pair, held by HELD_PAIRS' },
+  { roles: /^(inverse\.)?interactive\.\w+\.subtle-fill\.(pressed|selected)$/, why: 'measured and published, with no minimum (#1281)' },
+  { roles: /^interactive\.\w+\.indicator\.halo\.\w+$/, why: 'a decorative ring around a mark that carries its own minimum' },
+  { roles: /^(inverse\.)?border\.(primary|secondary)$|^inverse\.border\.tertiary$|^border\.transparent$/, why: 'a decorative edge' },
+  { roles: /^(scrim|glass)\.\w+$/, why: 'a cover with no ink of its own' },
+  { roles: /^veil\.\w+\.\w+$/, why: 'its contract is against a photograph, held in test.ts §9c (see the header)' },
+];
+/** ARM H, second pairs: the partner each role must also be measured against, wherever the mode emits that partner. */
+const HELD_PAIRS: ReadonlyArray<{ roles: RegExp; partner?: string; standard: number; hc: number; icon?: true }> = [
+  { roles: /^(inverse\.)?text\.(brand|success|warning|danger|info)$/, partner: '$1foreground.$2-subtle', standard: 4.5, hc: 7 },
+  { roles: /^(inverse\.)?icon\.(brand|success|warning|danger|info)$/, partner: '$1foreground.$2-subtle', standard: 4.5, hc: 7, icon: true },
+  { roles: /^((?:inverse\.)?interactive\.\w+)\.(?:text|icon)\.(hover|pressed)$/, partner: '$1.hover-fill.$2', standard: 4.5, hc: 7 },
+  { roles: /^inverse\.foreground\.tertiary$/, partner: 'inverse.text.primary', standard: 4.5, hc: 4.5 },
+  { roles: /^track\.fill$/, partner: 'interactive.neutral.indicator.rest', standard: 3, hc: 3 },
+  // No partner named: the engine picks the lowest of five grounds, and which one that is moves with the brand.
+  { roles: /^border\.tertiary$/, standard: 3, hc: 4.5 },
+];
+type FloorRole = { against?: string; ratio?: number; min?: number; alsoAgainst?: { against: string; min: number } };
+const STANDARD_MODES = ['light', 'dark'], HC_MODES = ['hc-light', 'hc-dark'];
+/** ARM H's judgment, over roles it is handed, so the self-check below drives the code the sweep does. `used` collects
+ *  each table row that classified a role, so a row nothing matches is reported as stale. */
+const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonText: boolean, used: Set<object>): string[] => {
+  const hc = HC_MODES.includes(mode);
+  if (!hc && !STANDARD_MODES.includes(mode)) return [`FLOOR: mode '${mode}' is neither a standard nor a high contrast mode this arm knows, so no minimum was checked in it`];
+  const least = (f: { standard: number; hc: number; icon?: true }): number => f.icon && iconAtNonText ? (hc ? 4.5 : 3) : hc ? f.hc : f.standard;
+  const out: string[] = [];
+  for (const [key, r] of Object.entries(roles)) {
+    const floors = FLOORS.filter((f) => f.roles.test(key)), none = NO_FLOOR.filter((f) => f.roles.test(key));
+    for (const f of [...floors, ...none]) used.add(f);
+    if (floors.length + none.length !== 1) out.push(`FLOOR: '${key}' matches ${floors.length + none.length} rows of FLOORS and NO_FLOOR, and needs exactly one: say what minimum the role carries, or why it carries none`);
+    else if (none.length) {
+      if (r.min) out.push(`FLOOR: '${key}' carries a ${r.min}:1 minimum, and NO_FLOOR says it has none (${none[0].why}): move it to FLOORS, so losing the minimum fails here`);
+    } else {
+      const want = least(floors[0]);
+      if (!((r.min ?? 0) >= want)) out.push(`FLOOR: '${key}' carries a minimum of ${r.min ?? 'nothing'}, and ${floors[0].what} needs ${want}:1: without it no arm checks this role's contrast (#1063)`);
+      else if (!r.against || r.against === 'self' || r.ratio == null) out.push(`FLOOR: '${key}' has a ${r.min}:1 minimum and ${r.ratio == null ? 'no recorded ratio' : `is measured against ${r.against ? "'self'" : 'nothing'}`}, so arm A skips it: name the ground it sits on (#1063)`);
+    }
+    for (const h of HELD_PAIRS) if (h.roles.test(key)) {
+      const partner = h.partner && key.replace(h.roles, h.partner);
+      if (partner && !(partner in roles)) continue;
+      used.add(h);
+      const got = r.alsoAgainst, want = least(h);
+      if (!got || (partner && got.against !== partner) || !(got.min >= want))
+        out.push(`FLOOR: '${key}' must also clear ${want}:1 against ${partner ? `'${partner}'` : 'its second ground'}, and carries ${got ? `${got.min}:1 against '${got.against}'` : 'no second pair'}: arm F reads only what the role carries, so this pair would go unchecked (#1063)`);
+    }
+  }
+  return out;
+};
+
 const failures: string[] = [];
+const floorRowsUsed = new Set<object>();
+let floorRoles = 0;
 let checked = 0, confessions = 0, alsoChecked = 0, alsoConfessions = 0;
 
 // ARM G — the formula (#4246). Every other arm recomputes ratios with the engine's own `contrast()`, so a wrong WCAG
@@ -291,6 +383,9 @@ const sweep = (label: string, theme: ReturnType<typeof brandTheme>, ctx?: Overri
     // (#2097 item 3), so it is keyed with the role's own pair, which is the ground it is about. Before that
     // it carried the ground in `against` and was read here as a second-pair confession for a pair that
     // does not exist. Arm C still reports the row itself, since its `against` resolves to nothing.
+    // ARM H first: whether each role still carries what makes the arms below look at it.
+    floorRoles += Object.keys(roles).length;
+    for (const f of judgeFloors(m.mode, roles, theme.iconContrast === '3:1', floorRowsUsed)) failures.push(`${label}/${m.mode}: ${f}`);
     const warned = new Set((m.warnings ?? []).filter((w) => w.against == null).map((w) => w.role));
     const warnedAlso = new Set((m.warnings ?? []).filter((w) => w.against != null).map((w) => `${w.role} @ ${w.against}`));
     for (const [key, r] of Object.entries(roles)) {
@@ -473,6 +568,34 @@ for (const [ground, field] of Object.entries(GROUND_INPUT)) {
     failures.push(`overrides['${ground}'] was refused, but the message does not name \`${field}\` — a refusal that does not say where to go instead is a dead end, which is the half of this rule that makes it usable: "${threw.slice(0, 120)}…"`);
 }
 
+// ARM H — a row no role matched is a rename or a removed family, and it holds nothing.
+for (const f of [...FLOORS, ...NO_FLOOR, ...HELD_PAIRS])
+  if (!floorRowsUsed.has(f)) failures.push(`FLOOR: no emitted role matches ${f.roles}, so its row checks nothing: a family was renamed or removed`);
+// ARM H SELF-CHECK, through the same judge, on roles written here: each way out of the arms above is named.
+{
+  const sound = { against: 'background.primary', ratio: 5, min: 4.5 };
+  const planted: ReadonlyArray<readonly [string, string, Record<string, FloorRole>, boolean, string | null]> = [
+    ['a sound role', 'light', { 'text.secondary': sound }, false, null],
+    ['a minimum of 0', 'light', { 'inverse.text.secondary': { ...sound, min: 0 } }, false, 'carries a minimum of 0'],
+    ['no minimum', 'light', { 'text.secondary': { ...sound, min: undefined } }, false, 'carries a minimum of nothing'],
+    ['a minimum below the row', 'light', { 'text.secondary': { ...sound, min: 3 } }, false, 'carries a minimum of 3'],
+    ['the standard minimum in high contrast', 'hc-dark', { 'text.secondary': sound }, false, 'needs 7:1'],
+    ['a minimum against itself', 'light', { 'text.secondary': { ...sound, against: 'self' } }, false, "measured against 'self'"],
+    ['no recorded ratio', 'light', { 'text.secondary': { ...sound, ratio: undefined } }, false, 'no recorded ratio'],
+    ['a role in no row', 'light', { 'text.planted': sound }, false, 'matches 0 rows'],
+    ['a NO_FLOOR role with a minimum', 'light', { 'border.primary': { ...sound, min: 3 } }, false, 'NO_FLOOR says it has none'],
+    ['a lost second pair', 'light', { 'text.danger': sound, 'foreground.danger-subtle': { against: 'self', ratio: 1, min: 0 } }, false, 'no second pair'],
+    ['an icon at 3:1 with no brand setting', 'light', { 'icon.secondary': { ...sound, min: 3 } }, false, 'needs 4.5:1'],
+    ["an icon at 3:1 under iconContrast '3:1'", 'light', { 'icon.secondary': { ...sound, min: 3 } }, true, null],
+    ['a mode this arm does not know', 'planted', { 'text.secondary': sound }, false, 'neither a standard nor'],
+  ];
+  for (const [what, mode, roles, iconAtNonText, want] of planted) {
+    const got = judgeFloors(mode, roles, iconAtNonText, new Set());
+    if (want === null ? got.length > 0 : !got.some((g) => g.includes(want)))
+      failures.push(`FLOOR self-check: ${what} should ${want === null ? 'pass' : `fail with "${want}"`}, and gave ${got.length ? `"${got[0]}"` : 'nothing'}`);
+  }
+}
+
 // FLOOR — `docs/34` shape 9. A scan that finds nothing to check reports a clean zero that is
 // indistinguishable from a clean tree. The corpus alone contributes thousands of gated roles; if this
 // drops off the vocabulary moved and the gate is asserting over an empty set.
@@ -505,7 +628,7 @@ if (committedOnStep === 0)
 if (confessions === 0)
   failures.push(`arm B never fired: no case produced a role below its minimum, so "complies or confesses" was never tested. CASES needs a ground the ramp genuinely cannot serve (a mid-grey base is the reliable one).`);
 
-console.log(`Prism3 reported-ratio truth — ${checked} gated ratio(s) recomputed from final colors across ${corpus().length} corpus brand(s) + ${CASES.length} declared-surface case(s), ${checkedOnStep} of them on a palette-step ground (${corpusOnStep} in the corpus, ${committedOnStep} read from ${committedRead.size} committed tree(s)); ${confessions} below-minimum role(s), all confessed; ${alsoChecked} second pair(s), ${alsoConfessions} below minimum and confessed`);
+console.log(`Prism3 reported-ratio truth — ${checked} gated ratio(s) recomputed from final colors across ${corpus().length} corpus brand(s) + ${CASES.length} declared-surface case(s), ${checkedOnStep} of them on a palette-step ground (${corpusOnStep} in the corpus, ${committedOnStep} read from ${committedRead.size} committed tree(s)); ${confessions} below-minimum role(s), all confessed; ${alsoChecked} second pair(s), ${alsoConfessions} below minimum and confessed; ${floorRoles} role(s) held to ${FLOORS.length} authored minimum(s), ${NO_FLOOR.length} no-minimum row(s) and ${HELD_PAIRS.length} second-pair row(s)`);
 
 if (failures.length) {
   console.error(`\n❌ ${failures.length} ratio-truth failure(s):\n`);

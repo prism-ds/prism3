@@ -566,6 +566,12 @@ export const tag: ComponentDef = {
     labelPattern: 'One word where possible; two or three short words only for a specific entity, such as a name, an email address or a category. Sentence case, or the casing the user typed, the same across the set. The remove control is "Remove" followed by the label.',
   },
 
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). The budget is the label's own "one word where possible, two or three
+  // for a specific entity". A long label wraps and the tag grows taller (codeOnly: text expansion).
+  contentModel: {
+    label: { kind: 'text', budget: { unit: 'words', target: 1, max: 3 }, overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use a tag for something a user acts on in place. Use a select tag for a lightweight filter or choice the user toggles; use a dismissible tag for an applied filter they can remove, or a recipient or keyword entered into a field. Put tags in a group with at least 8px between them, and let the group own selection, arrow-key movement and focus after removal. If nobody acts on it, it is a badge; if it runs an action, it is a button.',
     do: [

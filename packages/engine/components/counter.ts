@@ -364,6 +364,11 @@ export const counter: ComponentDef = {
     labelPattern: 'The label is a noun ("Quantity"). The button names are a verb with the object ("Decrease quantity", "Increase quantity"). A limit message states the limit and its reason ("Limit 5 per order").',
   },
 
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). The value is a number; the label and message are the nested field parts'.
+  contentModel: {
+    value: { kind: 'number' },
+  },
+
   docs: {
     usage: 'Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.',
     do: [

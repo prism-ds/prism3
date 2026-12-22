@@ -79,6 +79,14 @@ The group name says what the tags filter or hold; the tags carry the short value
 
 - **Labels:** Name the group for the decision its tags answer ("Filter by color"). Each tag keeps its own short label, one word where possible, in the same casing across the set.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `tag`, 1 or more | — | `wrap`: the items wrap onto more rows |
+
 ## Related components
 
 - **Built from:** `tag`

@@ -311,6 +311,12 @@ export const segmentedControlSegment: ComponentDef = {
     labelPattern: 'A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase.',
   },
 
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). The 2-word budget is the option's own "one or two words". `grow`, as
+  // Tab's label: one line, never truncated; the control becomes a select first (#1758, C2).
+  contentModel: {
+    label: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'grow' },
+  },
+
   docs: {
     usage: 'Use inside SegmentedControl only. An option names one value; selecting it changes the current view or the form value in place.',
     do: ['Give every option in a control the same kind of content: all labels, or all labels with icons', 'Keep labels to short nouns ("Daily", "Weekly")', 'Let the control set selected from its value'],
@@ -548,6 +554,12 @@ export const segmentedControl: ComponentDef = {
 
   content: {
     labelPattern: 'Short nouns or noun phrases, one line each, in sentence case: "List", "Grid". The same kind of content in every option. The control label names what is being chosen ("View", "Time range").',
+  },
+
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). Options that do not fit become a select, and no overflow word says
+  // that, so none is stated.
+  contentModel: {
+    items: { kind: 'items' },
   },
 
   docs: {
