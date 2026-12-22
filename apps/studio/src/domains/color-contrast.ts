@@ -23,7 +23,6 @@
  */
 import { normalizeDisabledStrategy } from '@prism3/engine';
 import { brandState, currentMode, getPath, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
-import { isDerived } from '../state/verdict';
 import {
   SURFACE_TOKENS, clearFloorReset, hasSubtleInks, floorAutoFollows, floorAutoLabel, floorAutoShortLabel, floorGroundSteps, floorGroups, floorResetNotice, rolesIn,
   setSurfaceFloor, stepHex, stepOfPath, stepsOf, surfaceSourceOf,

@@ -6684,6 +6684,37 @@ if (runs('18')) {
     ok(false, `#3050 Scrim: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 } // 18-scrim
+// #4274 (owner decision O3 C): previewing a custom mode, its surfaces are edited where they are shown: the page, tier,
+// inverse and floor controls are on, no line says they are kept as they were made, and a pick writes that mode's own
+// `surfaces` key and no other's. The default theme's Brand B Dark is a custom mode (#4472). The step picked is a literal;
+// ACTUAL is the persisted brand and the DOM. MUTATION: `surfaceSourceOf`'s custom mode back to `editable: false` →
+// `#4274 …: every surface control is on …`, by name.
+if (runs('18')) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const PANE = '[data-p3="levers-pane"]';
+  const off = (hks) => page.evaluate((qs) => qs.filter((q) => { const n = document.querySelector(`[data-p3="levers-pane"] [data-p3="${q}"]`); return !n || n.disabled; }), hks);
+  const keptLine = () => page.evaluate(() => /keep the surfaces they were given/.test(document.querySelector('[data-p3="levers-pane"]')?.textContent ?? ''));
+  try {
+    await goPlace(page, 'color-fills');
+    await pickMode(page, 'brand-b-dark');
+    const offFills = await off(['surface-base-pick', 'surface-secondary-pick', 'surface-tertiary-pick', 'surface-band-palette', 'surface-band-step-pick', 'surface-inverse-secondary-pick', 'surface-inverse-tertiary-pick']);
+    ok(offFills.length === 0 && !await keptLine(), `#4274 Surfaces & fills, previewing Brand B Dark: every surface control is on, and no line says they are kept as made (off ${JSON.stringify(offFills)})`);
+    const before = (await persisted(page))?.surfaces ?? {};
+    await hooks.click(page.locator(`${PANE} [data-p3="surface-base-pick"]`));
+    await hooks.click(page.locator(`${PANE} [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="800"]`));
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.surfaces?.['brand-b-dark']?.base === 800, null, { timeout: 5000 }).catch(() => {});
+    const after = (await persisted(page))?.surfaces ?? {};
+    const drop = (x) => JSON.stringify(Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'brand-b-dark')));
+    ok(after['brand-b-dark']?.base === 800 && drop(after) === drop(before), `#4274 a page picked there is written to surfaces.brand-b-dark alone (${JSON.stringify(after)}, before ${JSON.stringify(before)})`);
+    await page.keyboard.press('Escape');
+    await goPlace(page, 'color-contrast');
+    const offFloor = await off(['surface-floor-pick']);
+    ok(offFloor.length === 0 && !await keptLine(), `#4274 Contrast, previewing Brand B Dark: the floor's picker is on, and no line says it is kept as made (off ${JSON.stringify(offFloor)})`);
+    ok(errors.length === 0, `#4274: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#4274: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+} // 18-custom-mode
 // #3339 (owner C; DRAFT copy): Surfaces & fills › Background fills › Controls sit on. Two chips, Every surface checked on
 // a brand without the setting; The page only writes `interactiveGround: 'page'`, Every surface writes 'floor'. The labels
 // are literals from the build PR's draft; ACTUAL is the persisted brand and the DOM.
@@ -28649,6 +28680,33 @@ const s5Words = (page) => page.evaluate((at) => {
   return { older: day(at.older), clock: { today: clock(at.today), yesterday: clock(at.yesterday), older: clock(at.older) },
     when: { today: `${day(at.today)}, ${clock(at.today)}`, yesterday: `${day(at.yesterday)}, ${clock(at.yesterday)}` } };
 }, S5_AT);
+// #4560: History left hidden while the day changes, then shown. The labels are read against the day it is shown on, so
+// today's run sits under "Yesterday". The page's clock is moved a day on (its timers untouched, `pinPageDay`'s way); the
+// words are typed, the older dates the browser's own `Intl`. MUTATION: `shown` in `activity.ts` not painting →
+// `#4560 …`, by name.
+{
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    await postMsg(page, S5_KEPT);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const d0 = await s5Read(page);
+    await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
+    await page.clock.setSystemTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const d1 = await s5Read(page);
+    const day = (iso) => page.evaluate((x) => new Date(x).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), iso);
+    const want = ['Yesterday', await day(S5_AT.yesterday), await day(S5_AT.older)];
+    ok(d0.days[0] === 'Today' && JSON.stringify(d1.days) === JSON.stringify(want) && d1.rows.length === 3,
+      `#4560 figma: History shown again a day later reads its runs against that day, ${JSON.stringify(want)} (before ${JSON.stringify(d0.days)}, after ${JSON.stringify(d1.days)})`);
+    ok(errors.length === 0, `#4560 figma: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#4560 figma: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const where = `5198-S5 figma ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });

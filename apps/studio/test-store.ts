@@ -615,6 +615,15 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   ok(savedFrom(null) === null && savedFrom('{}') === null, '#4808 savedFrom: no brand, or not an object, is none');
   ok(savedFrom({ ...structuredClone(shipped), primary: { l: 'not a number' } }) === null, '#4808 savedFrom: a blob the engine refuses is none');
   ok(same(savedFrom(JSON.parse(JSON.stringify(applied))), applied), '#4808 savedFrom: a stored brand comes back as stored');
+  // #5509: a file's brand `brandTheme` takes and the resolution refuses (an override on a ground, `test-build-verdict.mjs`'s
+  // refused brand). Taken by `brandTheme` alone, Reset put it in and the store kept the brand before it on screen.
+  // MUTATION: `savedFrom` back on `brandTheme` alone → `#5509 …`, by name.
+  const halfTaken = { ...structuredClone(shipped), overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } } as BrandInput;
+  let themeTakes = true;
+  try { brandTheme(structuredClone(halfTaken)); } catch { themeTakes = false; }
+  store.loadInput(structuredClone(halfTaken), { kind: 'file' });
+  ok(themeTakes && store.lastError !== null, `#5509 premise: the theme takes this brand and the store refuses it (${store.lastError})`);
+  ok(savedFrom(halfTaken) === null, '#5509 a stored brand the store would refuse is no last save, so Reset returns to the last load');
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);
