@@ -37,6 +37,7 @@
 import { contrast, contrastOnSurface, hexToRgb } from '@prism3/engine';
 import { escapeTip } from '../../shell/dom';
 import { fmtRatio } from '../../ui/step-picker';
+import { glyph } from '../../shell/dom';
 import { copyButton } from './copy';
 
 export { fmtRatio };
@@ -233,6 +234,16 @@ export type SgCtx = {
   readonly painted: <E extends HTMLElement>(n: E, k: string, prop: 'background' | 'border' | 'color', m?: string) => E;
 };
 
+/** A ratio badge's mark (#5827): the drawn check or cross the levers' ratios and Contrast draw, named, since the number
+ *  beside it doesn't say which. */
+const ratioMark = (below: boolean): HTMLElement => {
+  const mk = el('span', 'sg-ratio-mk');
+  mk.append(glyph(below ? 'x' : 'check'));
+  mk.setAttribute('role', 'img');
+  mk.setAttribute('aria-label', below ? 'Below floor' : 'Pass');
+  return mk;
+};
+
 /** The ratio badge (owner decision Q5): beside a role's token chip, the ratio the engine measured it at
  *  against what it is measured on, a check when it clears a floor, a cross when it is below its floor.
  *  A role measured against itself (a ground) has no ratio and gets no badge; a role with no floor (a
@@ -245,7 +256,7 @@ export const ratioBadge = (k: string, r: SgRole | undefined, againstHex: string 
   b.dataset.role = k;
   if (below) b.dataset.below = 'true';
   b.append(el('span', 'sg-ratio-n', fmtRatio(r.ratio)));
-  if (floor !== null) b.append(el('span', 'sg-ratio-mk', below ? '✗' : '✓'));
+  if (floor !== null) b.append(ratioMark(below));
   b.title = `${fmtRatio(r.ratio)} against ${r.against}${againstHex ? ` (${againstHex})` : ''}${floor !== null ? `, floor ${floor}:1${below ? ', below floor' : ''}` : ', no floor'}`;
   return b;
 };
@@ -265,7 +276,7 @@ export const onFillRatioBadge = (chip: string, ink: string, fill: string, roles:
   b.dataset.pair = `${ink} on ${fill}`;
   if (below) b.dataset.below = 'true';
   b.append(el('span', 'sg-ratio-n', fmtRatio(ratio)));
-  if (floor !== null) b.append(el('span', 'sg-ratio-mk', below ? '✗' : '✓'));
+  if (floor !== null) b.append(ratioMark(below));
   b.title = `${fmtRatio(ratio)}, ${ink} on ${fill} (${inkRole.hex} on ${fillRole.hex}${fillRole.tint ? ` at ${fillRole.tint.opacity}%` : ''})${floor !== null ? `, floor ${floor}:1${below ? ', below floor' : ''}` : ''}`;
   return b;
 };

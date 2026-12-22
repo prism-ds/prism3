@@ -270,7 +270,10 @@ const LEGIBILITY_PROBE = async (rootSel) => {
   for (const el of root.querySelectorAll('*')) {
     // OWN text only. Measuring an ancestor's `textContent` would attribute a child's ink to the
     // parent's color and report pairings that are drawn nowhere.
-    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    // The ratio badge's mark is a drawn icon since #5827, in this node's ink. It is read as the character it replaced, so
+    // `NON_TEXT_MARKS` holds the icon to the floor the character had (#5197).
+    const icon = { check: '✓', x: '✗' }[el.matches('.sg-ratio-mk') ? el.querySelector('svg')?.dataset.glyph : ''];
+    if (!icon && ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     const cs = getComputedStyle(el);
     const op = drawn(el, cs);
     if (op === null) continue;
@@ -290,7 +293,7 @@ const LEGIBILITY_PROBE = async (rootSel) => {
       offCtl, ink: cs.color, canary: el.closest('[data-ccanary]') !== null,
       ratio: round(ratio(over({ ...col, a: col.a * op }, ground), ground)),
       cls: name(el),
-      text: [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').slice(0, 44),
+      text: icon ?? [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').slice(0, 44),
       // The node's hook, when it has one — how a section asserts that a SPECIFIC node was measured.
       hook: el.getAttribute('data-p3'),
       // The opacity chain, reported so a failure can say WHY the ratio is low (#1069): a faded node
@@ -1283,8 +1286,8 @@ const gapSeen = new Map(KNOWN_CONTRAST_GAPS.map((k) => [k, { drawn: 0, under: 0 
  * is all `fontAvailable` reads: Inter's width widened, any other family's the bare base's.
  */
 const FONT_STATUS = { place: 'type', labels: [
-  { cls: 'span.tf-stat.ok', text: '✓ Installed', role: 'text.success' },
-  { cls: 'span.tf-stat.no', text: '⚠ Not installed', role: 'text.warning' },
+  { cls: 'span.tf-stat.ok', icon: 'check', text: 'Installed', role: 'text.success' },
+  { cls: 'span.tf-stat.no', icon: 'warn', text: 'Not installed', role: 'text.warning' },
 ] };
 const INTER_INSTALLED = () => {
   const measure = CanvasRenderingContext2D.prototype.measureText;
@@ -1415,13 +1418,13 @@ for (const brand of BRANDS) {
       if (place === FONT_STATUS.place) {
         // Specimen-marked since #2103 (painted inline in a brand role), so read from every row, not the chrome rows.
         const drawn = await page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] span.tf-stat')]
-          .map((n) => ({ text: n.textContent, role: n.dataset.sgRole ?? null, color: getComputedStyle(n).color, family: n.closest('tr')?.children[1]?.textContent.trim() ?? null })));
+          .map((n) => ({ text: n.textContent.trim(), icon: n.querySelector('svg')?.dataset.glyph ?? null, role: n.dataset.sgRole ?? null, color: getComputedStyle(n).color, family: n.closest('tr')?.children[1]?.textContent.trim() ?? null })));
         // #2867: which face gets which label. The expected label is the stub's own forcing (`INTER_INSTALLED`: Inter there,
         // every other family absent), never `fontAvailable`'s answer; the family is the row's own Family cell.
         // MUTATION: `fontAvailable`'s comparison inverted (`ui/fonts.ts`) → this arm, by name.
-        const mislabeled = drawn.filter((d) => !d.family || d.text !== (d.family === 'Inter' ? '✓ Installed' : '⚠ Not installed'));
-        ok(drawn.some((d) => d.family === 'Inter') && mislabeled.length === 0, `${where}: #2867 Inter's rows read "✓ Installed" and every other face's "⚠ Not installed", in all ${drawn.length} place(s)${
-          mislabeled.length ? ` — ${mislabeled.slice(0, 4).map((d) => `${d.family} reads "${d.text}"`).join(', ')}` : ''}`);
+        const mislabeled = drawn.filter((d) => !d.family || `${d.icon} ${d.text}` !== (d.family === 'Inter' ? 'check Installed' : 'warn Not installed'));
+        ok(drawn.some((d) => d.family === 'Inter') && mislabeled.length === 0, `${where}: #2867 Inter's rows read "Installed" after the drawn check and every other face's "Not installed" after the drawn warning (#5827), in all ${drawn.length} place(s)${
+          mislabeled.length ? ` — ${mislabeled.slice(0, 4).map((d) => `${d.family} reads "${d.icon} ${d.text}"`).join(', ')}` : ''}`);
         for (const lab of FONT_STATUS.labels) {
           const st = rows.filter((r) => r.cls === lab.cls && r.text === lab.text);
           fontStatusSeen.set(`${brand} / ${mode} / ${lab.text}`, { drawn: st.length, worst: st.length ? Math.min(...st.map((r) => r.ratio)) : null });
@@ -2017,7 +2020,7 @@ const readSections = (page, hostSel) => page.evaluate((sel) => {
   // A badge inside the Text color grid reports its COLUMN, by its cell's position (0: the page's mode, 1: the
   // opposite mode, 2: the token column), never by anything the section writes about it (S4d, Q46).
   const colOf = (b) => { const cell = b.closest('.sg-tc'); const grid = cell?.parentElement?.classList.contains('sg-tcg') ? cell.parentElement : null; return grid ? [...grid.children].indexOf(cell) % 3 : null; };
-  const badges = [...(host?.querySelectorAll('[data-p3="ratio-badge"]') ?? [])].map((b) => ({ role: b.dataset.role, text: b.querySelector('.sg-ratio-n')?.textContent ?? '', below: b.dataset.below === 'true', mark: b.querySelector('.sg-ratio-mk')?.textContent ?? '', col: colOf(b), section: b.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null, pair: b.dataset.pair ?? null }));
+  const badges = [...(host?.querySelectorAll('[data-p3="ratio-badge"]') ?? [])].map((b) => ({ role: b.dataset.role, text: b.querySelector('.sg-ratio-n')?.textContent ?? '', below: b.dataset.below === 'true', mark: b.querySelector('.sg-ratio-mk svg')?.dataset.glyph ?? '', col: colOf(b), section: b.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null, pair: b.dataset.pair ?? null }));
   // The Text color section's graded inks, by row: the token in the third column, and the column of each badge in that row.
   const tcRows = [...(host?.querySelectorAll('.sg-tcg') ?? [])].flatMap((g) => {
     const cells = [...g.children].slice(3);
@@ -2270,7 +2273,7 @@ for (const brand of BRANDS) {
         const card = cw.querySelector('.sg-card'), lab = card?.querySelector('.sg-lab');
         const b = cw.querySelector('[data-p3="ratio-badge"][data-pair]');
         return { fillRole: card?.dataset.sgRole ?? null, inkRole: lab?.dataset.sgRole ?? null, fill: card ? getComputedStyle(card).backgroundColor : null,
-          ink: lab ? getComputedStyle(lab).color : null, badge: b ? b.querySelector('.sg-ratio-n')?.textContent ?? '' : null, mark: b ? b.querySelector('.sg-ratio-mk')?.textContent ?? null : null, pair: b?.dataset.pair ?? null };
+          ink: lab ? getComputedStyle(lab).color : null, badge: b ? b.querySelector('.sg-ratio-n')?.textContent ?? '' : null, mark: b ? b.querySelector('.sg-ratio-mk svg')?.dataset.glyph ?? null : null, pair: b?.dataset.pair ?? null };
       }), SG_FILLS);
     const offDrawn = [];
     for (const [fillRole, inkRole] of ON_FILL_CARDS) {
@@ -2289,7 +2292,7 @@ for (const brand of BRANDS) {
       const want = wcag(hexRgb(inkHex), hexRgb(fillHex));
       if (!(Math.abs(parseFloat(d.badge) - floor2(want)) <= 0.011)) offDrawn.push(`${inkRole} on ${fillRole} prints ${d.badge}, the drawn ${inkHex} on ${fillHex} measures ${want.toFixed(3)}:1`);
       // #2121: and its mark is the verdict of that measured ratio against the text's minimum, typed here (ON_FILL_MIN).
-      const wantMark = want + 1e-9 < ON_FILL_MIN(mode, inkRole) ? '✗' : '✓';
+      const wantMark = want + 1e-9 < ON_FILL_MIN(mode, inkRole) ? 'x' : 'check';
       if (d.mark !== wantMark) offDrawn.push(`${inkRole} on ${fillRole} marks ${JSON.stringify(d.mark)}, the drawn ${want.toFixed(3)}:1 against the ${ON_FILL_MIN(mode, inkRole)}:1 minimum is ${wantMark}`);
       fillsDrawnPairs++;
     }
