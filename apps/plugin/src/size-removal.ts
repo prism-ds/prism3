@@ -5,9 +5,12 @@
  * file and not in the plan. It is no drop: Prism3 still builds it for a brand that keeps it. So it is its own case, counted
  * apart, and it goes only when the person ticks it in the Queue, as an unused icon does (`icon-retire.ts`).
  *
- *   removed   nothing in the file uses it.
- *   retired   something does: kept, marked deprecated, and listed with where. So is one edited by hand, and one with no
- *             as-built record, since an edit on it could not be told.
+ *   removed   nothing in the file uses any variant of it.
+ *   retired   something does: kept, marked deprecated, and listed with where. So is one with a variant edited by hand, or
+ *             with no as-built record, since an edit on it could not be told.
+ *
+ * A SIZE GOES WHOLE OR STAYS WHOLE. Its variants link to each other (the hover of a large Tag is another large Tag), so a
+ * size with some taken out would break the prototype links of a placed instance, and read as edited by hand from then on.
  *
  * WHAT COUNTS AS A USE: an instance on any page, a layer of another instance, or a component property that starts on the
  * variant or lists it. What does not: an instance inside a variant this run removes too (a row's control, both off), and
@@ -15,8 +18,8 @@
  * whose nests are all kept sizes afterwards.
  *
  * THE CHECK SAYS, THE REMOVAL DECIDES. The removal runs after every set is written, so what the update re-points is clear,
- * and in the reverse of the update's order, so a parent goes before what it nests. Each variant is counted again, and
- * nothing is awaited between its count and its `remove()`. A stopped run removes nothing.
+ * and in the reverse of the update's order, so a parent goes before what it nests. Each size is counted again, all
+ * its variants at once, and nothing is awaited between that count and the first `remove()`. A stopped run removes nothing.
  *
  * WHAT IT CANNOT SEE: files that use the published library. No plugin call lists their instances, so the row says so.
  *
@@ -46,9 +49,15 @@ export const sizesLeftOut = async (def: ComponentDef, plan: SizePlan | null, pla
   return off.size ? { off, ...(plan.keptFor[def.id] ? { keptFor: plan.keptFor[def.id] } : {}) } : null;
 };
 
-/** One turned-off variant in the file. `why`: kept whatever uses it. `uses` and `places`: what uses it, and where, each
- *  place once. `done`: kept and already marked, so nothing is left to do. */
-export type SizeOff = { member: string; id: string; why?: string; uses?: number; places?: string[]; done?: true };
+/** One turned-off variant in the file. `why`: a reason to keep its size whatever uses it. `uses` and `places`: what uses it,
+ *  and where, each place once. `kept`: its size stays, because of it or of another variant of the size. */
+export type SizeOff = { member: string; id: string; why?: string; uses?: number; places?: string[]; kept?: true };
+export const sizeOf = (member: string): string => coordPairs(coordKey(member) ?? '').find(([a]) => a === 'size')?.[1] ?? '';
+export const bySize = (off: readonly SizeOff[]): Map<string, SizeOff[]> => {
+  const out = new Map<string, SizeOff[]>();
+  for (const s of off) { const k = sizeOf(s.member); out.set(k, [...(out.get(k) ?? []), s]); }
+  return out;
+};
 
 const PLACES = 20;
 const placeOf = (x: Live): string => {
@@ -67,8 +76,8 @@ export const namedIn = (root: Root): Named => {
   }
   return out;
 };
-/** What uses `c` now, written onto `s`. True when nothing does. */
-export const readUses = async (s: SizeOff, c: Live, named: Named, gone: (id: string) => boolean): Promise<boolean> => {
+/** What uses `c` now, written onto `s`. */
+const readUses = async (s: SizeOff, c: Live, named: Named, gone: (id: string) => boolean): Promise<void> => {
   const l = await instancesOf(c);
   const by = named.get(c.id) ?? named.get(c.key ?? '');
   const uses = l?.filter((x) => !above(x).some((p) => gone(p.id) || isLivePanel(p as unknown as PNode) || isLiveSpecPanel(p)));
@@ -76,14 +85,20 @@ export const readUses = async (s: SizeOff, c: Live, named: Named, gone: (id: str
   if (!uses) s.why = RETIRE_COPY.uncounted;
   else if (uses.length) { s.uses = uses.length; s.places = [...new Set(uses.map(placeOf))].slice(0, PLACES); }
   else if (by) s.why = RETIRE_COPY.named([by]);
-  return !s.why && !s.uses;
+};
+/** One size read whole, all its variants asked at once: true when nothing keeps any of them. Else each reads `kept`. */
+export const readSize = async (l: readonly SizeOff[], nodes: ReadonlyMap<string, unknown>, named: Named, gone: (id: string) => boolean = () => false): Promise<boolean> => {
+  await Promise.all(l.map((s) => (s.why ? undefined : readUses(s, nodes.get(s.id) as Live, named, gone))));
+  const free = l.every((s) => !s.why && !s.uses);
+  for (const s of l) if (free) delete s.kept; else s.kept = true;
+  return free;
 };
 /** THE CHECK'S READ over every set with a size off, parents first. `rewrites`: the variants this update writes from the plan. */
 export const readSizes = async (sets: readonly { off: SizeOff[]; nodes: ReadonlyMap<string, unknown> }[], root: Root, rewrites: ReadonlySet<string>, breathe?: () => Promise<void>): Promise<void> => {
   if (!sets.length) return;
   const named = namedIn(root), gone = new Set(rewrites), tick = breathe && pacer(breathe);
-  for (const { off, nodes } of sets) for (const s of off) {
-    if (!s.why && await readUses(s, nodes.get(s.id) as Live, named, (id) => gone.has(id))) gone.add(s.id);
+  for (const { off, nodes } of sets) for (const l of bySize(off).values()) {
+    if (await readSize(l, nodes, named, (id) => gone.has(id))) for (const s of l) gone.add(s.id);
     await tick?.();
   }
 };
@@ -93,19 +108,24 @@ export const readSizes = async (sets: readonly { off: SizeOff[]; nodes: Readonly
 export const holdsFreed = async (set: Live, plan: SizePlan, def: string, record: string, root: Root): Promise<boolean> => {
   let listed: Set<string>;
   try { listed = new Set((JSON.parse(record) as string[]).map((x) => coordKey(x) ?? '')); } catch { return false; }
-  let named: Named | undefined;
-  for (const c of set.children ?? []) {
+  const nodes = new Map((set.children ?? []).map((c) => [c.id, c] as const));
+  const off = [...nodes.values()].flatMap((c) => {
     const size = sizeOf(c.name);
-    if (!listed.has(coordKey(c.name) ?? '') || (plan.kept[def]?.includes(size) && !plan.nestedOnly[def]?.[size])) continue;
-    if (!await readUses({ member: c.name, id: c.id }, c, named ??= namedIn(root), () => false)) continue;
-    const rec = readBaseline(c), d = rec && baselineDiff(rec, baselineOf(await snapshotMember(c)));
-    if (d && !(d.changed.length + d.added.length + d.removed.length)) return true;
+    return !listed.has(coordKey(c.name) ?? '') || (plan.kept[def]?.includes(size) && !plan.nestedOnly[def]?.[size]) ? [] : [{ member: c.name, id: c.id }];
+  });
+  const named = off.length ? namedIn(root) : new Map<string, string>();
+  for (const l of bySize(off).values()) {
+    if (!await readSize(l, nodes, named)) continue;
+    const edited = await Promise.all(l.map(async (x) => {
+      const c = nodes.get(x.id)!, rec = readBaseline(c), d = rec && baselineDiff(rec, baselineOf(await snapshotMember(c)));
+      return !d || d.changed.length + d.added.length + d.removed.length > 0;
+    }));
+    if (!edited.includes(true)) return true;
   }
   return false;
 };
 
 const n = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 's'}`;
-export const sizeOf = (member: string): string => coordPairs(coordKey(member) ?? '').find(([a]) => a === 'size')?.[1] ?? '';
 /** DRAFT wording, pre-approved on #5556. */
 export const SIZES_COPY = {
   due: (k: number): string => `${k} to be removed by the Sizes setting`,
@@ -116,16 +136,14 @@ export const SIZES_COPY = {
   how: 'To remove them, open Updates in the panel and choose Remove sizes turned off.',
   nested: (set: string, size: string, by: readonly string[]): string => `${set} ${size} stays where ${by.join(', ')} ${by.length === 1 ? 'nests' : 'nest'} it.`,
 } as const;
-/** Each size kept, with why, one line per size and reason: "button large kept (3 variants): 5 instances use it (…)". */
-export const keptSizeLines = (set: string, off: readonly SizeOff[]): string[] => {
-  const by = new Map<string, SizeOff[]>();
-  for (const s of off) if (s.why || s.uses) { const k = `${sizeOf(s.member)}\n${s.why ?? ''}`; by.set(k, [...(by.get(k) ?? []), s]); }
-  return [...by].map(([k, l]) => {
-    const [size, why] = k.split('\n');
-    const at = [...new Set(l.flatMap((s) => s.places ?? []))], used = l.reduce((a, s) => a + (s.uses ?? 0), 0);
-    return `${set} ${size} kept (${n(l.length, 'variant')}): ${why || `${n(used, 'instance')} ${used === 1 ? 'uses' : 'use'} it (${at.slice(0, 8).join(', ')}${at.length > 8 ? `, and ${at.length - 8} more` : ''})`}.`;
-  });
-};
+/** Each size kept, on a line: "tag large kept (15 variants): 5 instances use it (Filters on Cards); edited by hand (1 variant)." */
+export const keptSizeLines = (set: string, off: readonly SizeOff[]): string[] => [...bySize(off.filter((s) => s.kept))].map(([size, l]) => {
+  const at = [...new Set(l.flatMap((s) => s.places ?? []))], used = l.reduce((a, s) => a + (s.uses ?? 0), 0);
+  const why = new Map<string, number>();
+  for (const s of l) if (s.why) why.set(s.why, (why.get(s.why) ?? 0) + 1);
+  const said = [used ? `${n(used, 'instance')} ${used === 1 ? 'uses' : 'use'} it (${at.slice(0, 8).join(', ')}${at.length > 8 ? `, and ${at.length - 8} more` : ''})` : '', ...[...why].map(([w, k]) => `${w} (${n(k, 'variant')})`)].filter(Boolean);
+  return `${set} ${size} kept (${n(l.length, 'variant')}): ${said.join('; ')}.`;
+});
 
 /** What the check posts to the panel: per set, the sizes a removal would take, and each size kept, as a line. */
 export const sizesOfferOf = (sets: readonly { p: SetPreview; def: string }[]): { sizes?: SizesOffer } => {

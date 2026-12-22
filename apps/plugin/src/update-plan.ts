@@ -1931,8 +1931,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // #5556: what still uses each turned-off size, once every set has been read. One kept and already marked is done.
   await readSizes(sizing, host.root as Root, rewrites, breathe);
   for (const { p, off, marked } of sizing) {
-    const done = off.filter((x) => (x.why || x.uses) && marked.has(x.id));
-    for (const x of done) x.done = true;
+    const done = off.filter((x) => x.kept && marked.has(x.id));
     if (off.length > done.length) p.counts.sizesOff = off.length - done.length; else delete p.counts.sizesOff;
     if (done.length) p.counts.retained = (p.counts.retained ?? 0) + done.length;
   }
@@ -2308,7 +2307,7 @@ export const furnitureParts = (d: FurnitureDue | undefined, draw: string, clear:
 };
 
 /** #5556 — the turned-off members nothing uses, which a chosen removal takes. */
-export const removable = (p: Pick<SetPreview, 'sizesOff' | 'blockers' | 'updatesOff'>): SizeOff[] => (p.blockers.length || p.updatesOff ? [] : (p.sizesOff ?? []).filter((x) => !x.why && !x.uses));
+export const removable = (p: Pick<SetPreview, 'sizesOff' | 'blockers' | 'updatesOff'>): SizeOff[] => (p.blockers.length || p.updatesOff ? [] : (p.sizesOff ?? []).filter((x) => !x.kept));
 /** #5556 — each turned-off size that stays, with why, and each kept for the components that nest it. */
 export const sizeLines = (p: SetPreview): string[] => (p.blockers.length || p.updatesOff || !p.sizesOff ? [] : [...keptSizeLines(p.set, p.sizesOff), ...Object.entries(p.sizesFor ?? {}).map(([size, by]) => SIZES_COPY.nested(p.set, size, by))]);
 

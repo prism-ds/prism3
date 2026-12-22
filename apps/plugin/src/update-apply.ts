@@ -78,7 +78,7 @@ import type { Cause } from './messages';
 import { cause, runCause, mergeCauses, CAUSE_WHAT } from './causes';
 import { andList } from '../../studio/src/state/update-scope';
 import { UPDATES_OFF_COPY, writeUpdatesOff, type UpdatesOff } from './updates-off';
-import { SIZES_COPY, closeUp, keptSizeLines, namedIn, readUses, type SizeOff } from './size-removal';
+import { SIZES_COPY, closeUp, keptSizeLines, bySize, namedIn, readSize, type SizeOff } from './size-removal';
 import { RETIRE_COPY, holdUnproven, noneRetired, retiredLines, retireFaults, retireIcons, type IconsRetired, type Live as IconLive, type Root } from './icon-retire';
 import { COVER_NAME, coverIsWork, coverLine, coverPageOnlyLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 
@@ -783,16 +783,13 @@ const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: S
     const take = asked.has(t.def);
     const kept: SizeOff[] = [];
     const planned = new Set(t.plans.map((x) => planComponentName(x)));
+    // The host deletes a set with no children, so a planned member must be there before any goes.
+    const safe = t.single || kidsOf(live).some((x) => planned.has(String(x.name ?? '')));
     let removed = 0, left = 0;
-    for (const was of p.sizesOff!) {
-      const c = kids.get(was.id) as unknown as IconLive | undefined;
-      if (!c) continue;
-      const s = { ...was };
-      // The host deletes a set with no children, so a planned member must be there before any goes.
-      const unused = s.why ? false : take ? await readUses(s, c, named, () => false) : !s.uses;
-      if (!unused) kept.push(s);
-      else if (!take || !(t.single || kidsOf(live).some((x) => planned.has(String(x.name ?? ''))))) left++;
-      else try { c.remove(); removed++; } catch (e) { left++; o.misses.push(`${was.member} -> NOT REMOVED (${failureDetail(e)})`); }
+    for (const l of bySize(p.sizesOff!.filter((s) => kids.has(s.id)).map((s) => ({ ...s }))).values()) {
+      if (take ? !await readSize(l, kids, named) : l[0].kept) kept.push(...l);
+      else if (!take || !safe) left += l.length;
+      else for (const s of l) try { (kids.get(s.id) as unknown as IconLive).remove(); removed++; } catch (e) { left++; o.misses.push(`${s.member} -> NOT REMOVED (${failureDetail(e)})`); }
       await tick?.();
     }
     retire(live, kept.map((s) => coordOf(String((kids.get(s.id) as LiveNode).name ?? ''))), coordOf);
