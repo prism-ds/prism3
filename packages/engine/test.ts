@@ -49027,8 +49027,9 @@ arm: {
     const on = (name: string, axis: string): string => [...new Set(byName.get(name)!.plans.map((p) => p.coord[axis]))].join();
     ok(on('rtl/text-field', 'state') === 'rest,filled,disabled' && on('rtl/textarea', 'footer') === 'none,both' && on('_rtl/field-label', 'state') === 'rest,disabled',
       `#5510(h) fields are built at rest, filled and disabled, and Textarea with no footer or both (${on('rtl/text-field', 'state')} | ${on('rtl/textarea', 'footer')} | ${on('_rtl/field-label', 'state')})`);
+    const grip = byName.get('_rtl/icon/resize-grip');
     const hidden = full.filter((x) => x.hidden).map((x) => x.name), off = full.filter((x) => x.hidden !== x.name.startsWith('_') || x.plans.some((p) => p.component !== (x.source === 'icon' ? '_rtl/icon' : x.name)));
-    ok(hidden.length === 3 && !off.length && standaloneComponentName(byName.get('_rtl/icon/resize-grip')!.plans[0]!.component, 'resize-grip') === '_rtl/icon/resize-grip',
+    ok(hidden.length === 3 && !off.length && !!grip && standaloneComponentName(grip.plans[0]!.component, 'resize-grip') === '_rtl/icon/resize-grip',
       `#5510(h) only the three parts are hidden by a leading underscore, and every member is named for its own set (${hidden.join(', ')}${off.length ? ` — off: ${off.map((x) => x.name).join(', ')}` : ''})`);
     // Parts come along by themselves, and nothing a list doesn't need is built. Order is a build order.
     const names = (ids: string[]): string => rtlSets(ids, componentDefs).map((x) => x.name).join();
@@ -49042,7 +49043,7 @@ arm: {
       'rtl/textarea': '_rtl/field-label _rtl/field-message _rtl/icon/resize-grip', 'rtl/checkbox-row': 'checkbox-control', 'rtl/radio-row': 'radio-control',
       'rtl/checkbox-group': '_rtl/field-label _rtl/field-message rtl/checkbox-row', 'rtl/radio-group': '_rtl/field-label _rtl/field-message rtl/radio-row',
       '_rtl/field-label': '', '_rtl/icon/resize-grip': '' };
-    const wrongNests = Object.entries(NESTS).filter(([k, v]) => nestsOf(byName.get(k)!) !== v).map(([k]) => `${k}: ${nestsOf(byName.get(k)!)}`);
+    const wrongNests = Object.entries(NESTS).map(([k, v]) => [k, byName.has(k) ? nestsOf(byName.get(k)!) : 'no such set', v] as const).filter(([, got, v]) => got !== v).map(([k, got]) => `${k}: ${got}`);
     ok(!wrongNests.length, `#5510(i) each set holds the right-to-left version of what it nests, and the same Checkbox control, Radio control and icons as before${few(wrongNests)}`);
     // What is reused as it is has nothing to mirror.
     const reused = ['checkbox-control', 'radio-control'].filter((id) => figmaAnatomySet(defOf(id)).some((p) => JSON.stringify(mirrorPlan(defOf(id), p)) !== JSON.stringify(p)));
@@ -49082,8 +49083,8 @@ arm: {
         if (x.source !== 'icon') for (const p of x.plans) { compared++; if (JSON.stringify(mirrorPlan(d, { ...p, component: d.id, root: undo(p.root) })) !== ltr.get(planComponentName(p as AnatomyPlan))) moved.push(`${brand}: ${x.name} ${planComponentName(p as AnatomyPlan)}`); }
       }
       if (brand === 'own icons') {
-        const g = built.find((x) => x.source === 'icon')!, path = / d="([^"]*)"/.exec(svgOf(g.plans[0]!.root)!)![1];
-        ok(g.name === '_rtl/icon/corner' && path === 'M4 20H14L4 10Z', `#5510(j) a brand's own resize grip is the one drawn mirrored (${g.name}: ${path})`);
+        const g = built.find((x) => x.source === 'icon'), path = g && / d="([^"]*)"/.exec(svgOf(g.plans[0]!.root)!)![1];
+        ok(g?.name === '_rtl/icon/corner' && path === 'M4 20H14L4 10Z', `#5510(j) a brand's own resize grip is the one drawn mirrored (${g?.name ?? 'none built'}: ${path})`);
       }
     }
     ok(!astray.length && nested >= 2000, `#5510(j) every nested name resolves to exactly one variant, over ${BRANDS.length} brands (${nested})${few(astray)}`);
