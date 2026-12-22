@@ -167,21 +167,6 @@ ok(pristine(), 'setEasingRole(dark, emphasized, Auto) prunes the mode and modeLe
 D.setEasingRole('dark', 'exit', 'linear'); D.setEasingRole('dark', 'exit', undefined);
 ok(pristine(), 'setEasingRole(dark, exit, undefined) is Auto too');
 
-console.log("\n1b. An added brand's setting is written to each of its modes, so the engine takes it (#5372, docs/47 §2.16)");
-// The two mode names are typed here, not read from the store's own grouping.
-for (const [mode, twin] of [['brand-b-light', 'brand-b-dark'], ['brand-b-dark', 'brand-b-light']] as const) {
-  store.initSession(structuredClone((exampleBrands as Record<string, BrandInput>).prism3), { kind: 'example', id: 'prism3' });   // the shipped brand, Brand B kept
-  loaded = JSON.stringify(store.brandState);
-  const was = engine().motion.duration.normal;
-  D.setTempo(mode, 'relaxed');
-  ok(D.tempoOverride(mode) === 'relaxed' && D.tempoOverride(twin) === 'relaxed' && takes(), `#5372: setTempo(${mode}, relaxed) reaches ${twin} too, and the engine takes it`);
-  const by = takes() ? engine().motion.motionByMode : undefined;
-  ok(!!by?.[mode] && by[mode].duration.normal !== was && by[mode].duration.normal === by[twin]?.duration.normal, `the engine runs ${mode} and ${twin} at the same new tempo`);
-  ok(D.tempoOverride('dark') === undefined, `setTempo(${mode}) leaves the file's own Dark alone`);
-  D.setTempo(mode, undefined);
-  ok(pristine(), `setTempo(${mode}, Auto) clears both: byte-identical to the brand as loaded`);
-}
-
 console.log('\n2. A pure-gray pin has no hue: the hue slider draws None, never the converter noise (#2184, owner Q58 B)');
 // The value the Depth & motion hue slider and every mode's Auto draw from is `brandShadowValue('tint.hue')`, the
 // engine's resolved hue. Under a pure-gray pin (r = g = b), picked through the studio's own `oklchOf` (the stored form,

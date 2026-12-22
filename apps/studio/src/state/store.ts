@@ -434,21 +434,9 @@ export const pruneModeLevers = (mode: string): void => {
   if (e) { dropEmpties(e); if (!Object.keys(e).length) delete ml[mode]; }
   if (!Object.keys(ml).length) brandState.modeLevers = undefined;
 };
-/** The modes a setting edited in `mode` is written to. An added brand's non-color settings are the brand's, not an
- *  appearance's (docs/47 §2.16), and the engine refuses a brand whose modes differ, so the edit reaches each of them
- *  (#5372). Any other mode is its own. */
-const leverModes = (mode: string): string[] => {
-  const all = brandState.customModes ?? [];
-  const brand = all.find((m) => m.name === mode)?.brand;
-  return brand === undefined ? [mode] : all.filter((m) => m.brand === brand).map((m) => m.name);
-};
 /** Set `modeLevers[mode].<path>` to `value` (creating the nested maps), or delete it when `value` is
- *  undefined / '' — then prune empties; in an added brand's mode, for every mode of that brand (`leverModes`).
- *  Does NOT re-render (callers pick apply/applyFull). */
+ *  undefined / '' — then prune empties. Does NOT re-render (callers pick apply/applyFull). */
 export const setModeLever = (mode: string, path: string, value: unknown): void => {
-  for (const m of leverModes(mode)) setOneModeLever(m, path, value);
-};
-const setOneModeLever = (mode: string, path: string, value: unknown): void => {
   const ml = brandState.modeLevers ?? (brandState.modeLevers = {});
   const e: any = ml[mode] ?? (ml[mode] = {});
   const parts = path.split('.');
