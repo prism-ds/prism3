@@ -5948,6 +5948,79 @@
       "sizeDefault": "medium"
     },
     {
+      "id": "title",
+      "name": "Title",
+      "category": "foundations",
+      "states": [],
+      "projectedStates": [],
+      "axes": {
+        "ramp": [
+          "label",
+          "body"
+        ],
+        "size": [
+          "medium",
+          "x-small",
+          "small",
+          "large"
+        ],
+        "weight": [
+          "regular",
+          "bold"
+        ],
+        "surface": [
+          "default",
+          "inverse"
+        ]
+      },
+      "props": [
+        {
+          "name": "title"
+        },
+        {
+          "name": "ramp",
+          "default": "label",
+          "values": [
+            "label",
+            "body"
+          ]
+        },
+        {
+          "name": "size",
+          "default": "medium",
+          "values": [
+            "x-small",
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "name": "weight",
+          "default": "regular",
+          "values": [
+            "regular",
+            "bold"
+          ]
+        },
+        {
+          "name": "surface",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        }
+      ],
+      "sizes": [
+        "medium",
+        "x-small",
+        "small",
+        "large"
+      ],
+      "sizeDefault": "medium"
+    },
+    {
       "id": "toast",
       "name": "Toast",
       "category": "feedback",
@@ -7154,6 +7227,17 @@
         ]
       }
     ],
+    "ramp": [
+      {
+        "values": [
+          "body",
+          "label"
+        ],
+        "components": [
+          "title"
+        ]
+      }
+    ],
     "ratio": [
       {
         "values": [
@@ -7348,7 +7432,8 @@
           "link",
           "list",
           "list-item",
-          "spinner"
+          "spinner",
+          "title"
         ]
       },
       {
@@ -7535,7 +7620,8 @@
           "icon-button",
           "icon-button-destructive",
           "icon-button-neutral",
-          "link"
+          "link",
+          "title"
         ]
       }
     ],
@@ -7717,7 +7803,8 @@
           "regular"
         ],
         "components": [
-          "field-label"
+          "field-label",
+          "title"
         ]
       },
       {
@@ -10018,6 +10105,16 @@
         ]
       }
     ],
+    "ramp": [
+      {
+        "id": "title",
+        "default": "label",
+        "values": [
+          "label",
+          "body"
+        ]
+      }
+    ],
     "ratio": [
       {
         "id": "image",
@@ -10903,6 +11000,16 @@
         ]
       },
       {
+        "id": "title",
+        "default": "medium",
+        "values": [
+          "x-small",
+          "small",
+          "medium",
+          "large"
+        ]
+      },
+      {
         "id": "toggle-button",
         "default": "medium",
         "values": [
@@ -11168,6 +11275,14 @@
           "default",
           "inverse"
         ]
+      },
+      {
+        "id": "title",
+        "default": "default",
+        "values": [
+          "default",
+          "inverse"
+        ]
       }
     ],
     "textValue": [
@@ -11192,6 +11307,9 @@
       },
       {
         "id": "popover"
+      },
+      {
+        "id": "title"
       }
     ],
     "tone": [
@@ -11734,6 +11852,14 @@
           "emphasis",
           "default"
         ]
+      },
+      {
+        "id": "title",
+        "default": "regular",
+        "values": [
+          "regular",
+          "bold"
+        ]
       }
     ],
     "width": [
@@ -12204,11 +12330,12 @@
         "tag-group",
         "text-field",
         "textarea",
+        "title",
         "toggle-button",
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "the size axis takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "the size axis takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "axis values",
@@ -12292,9 +12419,10 @@
       "subject": "axis weight",
       "components": [
         "field-label",
-        "link"
+        "link",
+        "title"
       ],
-      "detail": "the weight axis takes 2 value sets — [bold, regular] in field-label; [default, emphasis] in link"
+      "detail": "the weight axis takes 2 value sets — [bold, regular] in field-label, title; [default, emphasis] in link"
     },
     {
       "kind": "size order",
@@ -12698,6 +12826,14 @@
     },
     {
       "kind": "size order",
+      "subject": "title",
+      "components": [
+        "title"
+      ],
+      "detail": "title declares its sizes as [medium, x-small, small, large], not smallest first"
+    },
+    {
+      "kind": "size order",
       "subject": "toggle-button",
       "components": [
         "toggle-button"
@@ -12726,7 +12862,7 @@
       "components": [
         "field-label"
       ],
-      "detail": "field-label defaults size to small; 54 of 55 sized components default to medium"
+      "detail": "field-label defaults size to small; 55 of 56 sized components default to medium"
     },
     {
       "kind": "prop default",

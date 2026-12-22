@@ -2076,12 +2076,13 @@ Type: color. Bound by 1 component(s).
 
 ### `color.inverse.text.primary`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | badge | `neutral.count.contained.bold.label`, `neutral.status.contained.bold.label` | count | emphasis: bold · size: medium · style: contained · tone: neutral · type: count (1 of 50) |
 |  |  | label | emphasis: bold · style: contained · tone: neutral · type: status (2 of 50) |
+| title | (projection only) | label | surface: inverse (14 of 28) |
 | toast | `label` | message | every member (2 of 2) |
 | tooltip | `label` | label | every member (4 of 4) |
 
@@ -2188,7 +2189,7 @@ Type: color. Bound by 1 component(s).
 
 ### `color.text.primary`
 
-Type: color. Bound by 24 component(s).
+Type: color. Bound by 25 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2232,6 +2233,7 @@ Type: color. Bound by 24 component(s).
 |  |  | value | state: filled, focus-visible-filled, read-only (36 of 84) |
 | textarea | `caret`, `label` | caret | state: focus-visible (48 of 336) |
 |  |  | value | state: filled, focus-visible-filled, read-only (144 of 336) |
+| title | `label` | label | surface: default (14 of 28) |
 
 ### `color.text.secondary`
 
@@ -3732,7 +3734,7 @@ Type: dimension. Bound by 2 component(s).
 
 ### `type.body.lg.default`
 
-Type: typography. Bound by 10 component(s).
+Type: typography. Bound by 11 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3753,6 +3755,7 @@ Type: typography. Bound by 10 component(s).
 |  |  | value | size: large · state: filled, focus-visible-filled, read-only (12 of 84) |
 | textarea | `size.large.type` | placeholder | size: large · state: disabled, focus-visible, hover, rest (64 of 336) |
 |  |  | value | size: large · state: filled, focus-visible-filled, read-only (48 of 336) |
+| title | `size.large.body.regular.text` | label | ramp: body · size: large · weight: regular (2 of 28) |
 
 ### `type.body.lg.default-link`
 
@@ -3764,11 +3767,12 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.lg.strong`
 
-Type: typography. Bound by 1 component(s).
+Type: typography. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | link | `size.large.type.emphasis.standalone.rest` | label | size: large · state: rest · style: standalone · weight: emphasis (4 of 256) |
+| title | `size.large.body.bold.text` | label | ramp: body · size: large · weight: bold (2 of 28) |
 
 ### `type.body.lg.strong-link`
 
@@ -3780,7 +3784,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.md.default`
 
-Type: typography. Bound by 18 component(s).
+Type: typography. Bound by 19 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3811,6 +3815,7 @@ Type: typography. Bound by 18 component(s).
 |  |  | value | size: medium · state: filled, focus-visible-filled, read-only (12 of 84) |
 | textarea | `size.medium.type` | placeholder | size: medium · state: disabled, focus-visible, hover, rest (64 of 336) |
 |  |  | value | size: medium · state: filled, focus-visible-filled, read-only (48 of 336) |
+| title | `size.medium.body.regular.text` | label | ramp: body · size: medium · weight: regular (2 of 28) |
 
 ### `type.body.md.default-link`
 
@@ -3834,13 +3839,14 @@ Type: dimension. Bound by 3 component(s).
 
 ### `type.body.md.strong`
 
-Type: typography. Bound by 2 component(s).
+Type: typography. Bound by 3 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | field-label | `size.large.bold.text` | indicator | size: large · weight: bold (4 of 24) |
 |  |  | label | size: large · weight: bold (4 of 24) |
 | link | `size.medium.type.emphasis.standalone.rest` | label | size: medium · state: rest · style: standalone · weight: emphasis (4 of 256) |
+| title | `size.medium.body.bold.text` | label | ramp: body · size: medium · weight: bold (2 of 28) |
 
 ### `type.body.md.strong-link`
 
@@ -3852,7 +3858,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.sm.default`
 
-Type: typography. Bound by 22 component(s).
+Type: typography. Bound by 23 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3891,6 +3897,7 @@ Type: typography. Bound by 22 component(s).
 |  |  | value | size: small · state: filled, focus-visible-filled, read-only (12 of 84) |
 | textarea | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (64 of 336) |
 |  |  | value | size: small · state: filled, focus-visible-filled, read-only (48 of 336) |
+| title | `size.small.body.regular.text` | label | ramp: body · size: small · weight: regular (2 of 28) |
 | toast | `type` | message | every member (2 of 2) |
 | tooltip | `type` | label | every member (4 of 4) |
 
@@ -3918,13 +3925,14 @@ Type: dimension. Bound by 5 component(s).
 
 ### `type.body.sm.strong`
 
-Type: typography. Bound by 2 component(s).
+Type: typography. Bound by 3 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | field-label | `size.medium.bold.text` | indicator | size: medium · weight: bold (4 of 24) |
 |  |  | label | size: medium · weight: bold (4 of 24) |
 | link | `size.small.type.emphasis.standalone.rest` | label | size: small · state: rest · style: standalone · weight: emphasis (4 of 256) |
+| title | `size.small.body.bold.text` | label | ramp: body · size: small · weight: bold (2 of 28) |
 
 ### `type.body.sm.strong-link`
 
@@ -3936,7 +3944,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.xs.default`
 
-Type: typography. Bound by 7 component(s).
+Type: typography. Bound by 8 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3954,6 +3962,7 @@ Type: typography. Bound by 7 component(s).
 |  |  | minLabel | every member (120 of 120) |
 | switch-row | `description.medium.text`, `description.small.text`, `size.small.text` | description | every member (4 of 4) |
 |  |  | label | size: small (2 of 4) |
+| title | `size.x-small.body.regular.text` | label | ramp: body · size: x-small · weight: regular (2 of 28) |
 
 ### `type.body.xs.default-link`
 
@@ -3976,13 +3985,14 @@ Type: dimension. Bound by 4 component(s).
 
 ### `type.body.xs.strong`
 
-Type: typography. Bound by 2 component(s).
+Type: typography. Bound by 3 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | field-label | `size.small.bold.text` | indicator | size: small · weight: bold (4 of 24) |
 |  |  | label | size: small · weight: bold (4 of 24) |
 | link | `size.x-small.type.emphasis.standalone.rest` | label | size: x-small · state: rest · style: standalone · weight: emphasis (4 of 256) |
+| title | `size.x-small.body.bold.text` | label | ramp: body · size: x-small · weight: bold (2 of 28) |
 
 ### `type.body.xs.strong-link`
 
@@ -4020,7 +4030,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.label.lg.default`
 
-Type: typography. Bound by 5 component(s).
+Type: typography. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4031,10 +4041,11 @@ Type: typography. Bound by 5 component(s).
 |  |  | previousText | labeled: true · selection: unselected · size: large · style: border · type: previous (5 of 87) |
 | segmented-control-segment | `size.large.type.unselected` | label | selection: unselected · size: large (5 of 30) |
 | tab-item | `size.large.type.unselected` | label | selection: unselected · size: large (5 of 30) |
+| title | `size.large.label.regular.text` | label | ramp: label · size: large · weight: regular (2 of 28) |
 
 ### `type.label.lg.emphasis`
 
-Type: typography. Bound by 11 component(s).
+Type: typography. Bound by 12 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4052,6 +4063,7 @@ Type: typography. Bound by 11 component(s).
 | tab-item | `size.large.type.selected` | label | selection: selected · size: large (5 of 30) |
 |  |  | labelReserve | size: large (10 of 30) |
 | tag | `size.large.type` | label | size: large (15 of 45) |
+| title | `size.large.label.bold.text` | label | ramp: label · size: large · weight: bold (2 of 28) |
 | toggle-button | `size.large.outline.type`, `size.large.text.type` | label | size: large (40 of 120) |
 
 ### `type.label.lg.emphasis-link`
@@ -4066,7 +4078,7 @@ Type: typography. Bound by 3 component(s).
 
 ### `type.label.md.default`
 
-Type: typography. Bound by 8 component(s).
+Type: typography. Bound by 9 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4080,10 +4092,11 @@ Type: typography. Bound by 8 component(s).
 |  |  | previousText | labeled: true · selection: unselected · size: medium · style: border · type: previous (5 of 87) |
 | segmented-control-segment | `size.medium.type.unselected` | label | selection: unselected · size: medium (5 of 30) |
 | tab-item | `size.medium.type.unselected` | label | selection: unselected · size: medium (5 of 30) |
+| title | `size.medium.label.regular.text` | label | ramp: label · size: medium · weight: regular (2 of 28) |
 
 ### `type.label.md.emphasis`
 
-Type: typography. Bound by 14 component(s).
+Type: typography. Bound by 15 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4105,6 +4118,7 @@ Type: typography. Bound by 14 component(s).
 | tab-item | `size.medium.type.selected` | label | selection: selected · size: medium (5 of 30) |
 |  |  | labelReserve | size: medium (10 of 30) |
 | tag | `size.medium.type` | label | size: medium (15 of 45) |
+| title | `size.medium.label.bold.text` | label | ramp: label · size: medium · weight: bold (2 of 28) |
 | toggle-button | `size.medium.outline.type`, `size.medium.text.type` | label | size: medium (40 of 120) |
 
 ### `type.label.md.emphasis-link`
@@ -4127,7 +4141,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `type.label.sm.default`
 
-Type: typography. Bound by 6 component(s).
+Type: typography. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4139,10 +4153,11 @@ Type: typography. Bound by 6 component(s).
 |  |  | previousText | labeled: true · selection: unselected · size: small · style: border · type: previous (5 of 87) |
 | segmented-control-segment | `size.small.type.unselected` | label | selection: unselected · size: small (5 of 30) |
 | tab-item | `size.small.type.unselected` | label | selection: unselected · size: small (5 of 30) |
+| title | `size.small.label.regular.text` | label | ramp: label · size: small · weight: regular (2 of 28) |
 
 ### `type.label.sm.emphasis`
 
-Type: typography. Bound by 13 component(s).
+Type: typography. Bound by 14 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4163,6 +4178,7 @@ Type: typography. Bound by 13 component(s).
 | tab-item | `size.small.type.selected` | label | selection: selected · size: small (5 of 30) |
 |  |  | labelReserve | size: small (10 of 30) |
 | tag | `size.small.type` | label | size: small (15 of 45) |
+| title | `size.small.label.bold.text` | label | ramp: label · size: small · weight: bold (2 of 28) |
 | toggle-button | `size.small.outline.type`, `size.small.text.type` | label | size: small (40 of 120) |
 
 ### `type.label.sm.emphasis-link`
@@ -4702,6 +4718,14 @@ Declared, not drawn: `color.border.focus`
 29 token(s); 336 design-file member(s).
 
 `border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.disabled.text`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.icon.secondary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.xs`, `radius.sm`, `space.075`, `space.100`, `space.200`, `space.300`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`, `type.caption.md.default`
+
+### title
+
+16 token(s); 28 design-file member(s).
+
+`color.inverse.text.primary`, `color.text.primary`, `type.body.lg.default`, `type.body.lg.strong`, `type.body.md.default`, `type.body.md.strong`, `type.body.sm.default`, `type.body.sm.strong`, `type.body.xs.default`, `type.body.xs.strong`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
+
+Drawn, not declared: `color.inverse.text.primary`
 
 ### toast
 
