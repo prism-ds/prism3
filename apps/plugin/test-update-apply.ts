@@ -2969,7 +2969,7 @@ section('single, marks — the provider logos, read and updated in place as sing
   ok(JSON.stringify(next) !== JSON.stringify(square), 'premise: the recolor changes the plan');
   const t = { def: 'provider-logo', plans: next, single: true };
   const pre = await previewUpdate(w.host, [t]);
-  ok(pre.sets[0]?.counts.update === 1 && pre.sets[0].counts.add === 0, `marks/dry run: the resized mark is the one read out of date (${JSON.stringify(pre.sets[0]?.counts)})`);
+  ok(pre.sets[0]?.counts.update === 1 && pre.sets[0].counts.add === 0, `marks/dry run: the recolored mark is the one read out of date (${JSON.stringify(pre.sets[0]?.counts)})`);
   const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
   const v = applyVerdict(res);
   ok(v.ok && res.outcomes[0]?.updated.length === 1 && res.outcomes[0].added === 0, `marks/apply: the recolor is taken in place (${v.headline}; ${JSON.stringify(res.outcomes[0]?.updated)})`);
@@ -2981,7 +2981,7 @@ section('single, marks — the provider logos, read and updated in place as sing
   const marked = w.comps().find((c) => String(c.name) === `provider-logo/${MARK}`);
   const fills = marked ? vectorsOf(marked).flatMap(hexes) : [];
   ok(fills.includes('1A73E8') && !fills.includes('4285F4'),
-    `marks/apply: the resized mark's vector carries the new fill, #1A73E8, and not the old #4285F4 (${JSON.stringify(fills)})`);
+    `marks/apply: the recolored mark's vector carries the new fill, #1A73E8, and not the old #4285F4 (${JSON.stringify(fills)})`);
   const after = new Map(w.comps().map((c) => [String(c.name), { key: String(c.key), id: String(c.id) }] as const));
   ok(after.size === square.length && [...before].every(([n, b]) => after.get(n)?.key === b.key && after.get(n)?.id === b.id), 'marks/keys: every mark keeps its key and id');
   const post = (await previewUpdate(w.host, [t])).sets[0];
@@ -3060,7 +3060,7 @@ section('single, lone — Scrim, one component with no axes, read and updated in
   const pre = await previewUpdate(w.host, [t]);
   const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
   const red = w.comps().filter((c) => ((c.children as Node[]) ?? []).some((k) => k.type === 'VECTOR' && Math.abs(((k.fills as { color?: { r: number } }[])?.[0]?.color?.r ?? 0) - 0xaa / 255) < 1e-6));
-  ok(applyVerdict(res).ok && red.length === 1, `recolor/taken: the resized glyph takes the new import's color, and no other changes (${red.length} red; ${applyVerdict(res).headline})`);
+  ok(applyVerdict(res).ok && red.length === 1, `recolor/taken: the recolored glyph takes the new import's color, and no other changes (${red.length} red; ${applyVerdict(res).headline})`);
 }
 const pdOf = (n: Node, k: string): string => (n.getSharedPluginData as (a: string, b: string) => string)(NS, k);
 const putPd = (n: Node, k: string, v: string): void => (n.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, k, v);
@@ -4330,10 +4330,15 @@ section('Select caret — a set built before the caret had its own cell updates 
     `select caret/dry run: nothing added, dropped or replaced, and both hand edits are reported (${JSON.stringify(p?.counts)}, ${p?.handEdits.length} hand edits)`);
   const after = identityOf(w.set());
   const moved = [...before.members].filter(([n, b]) => after.members.get(n)?.key !== b.key || after.members.get(n)?.id !== b.id).map(([n]) => n);
-  // Every layer but the caret keeps its id: the caret is drawn again inside its new cell.
-  const kids = [...before.members].flatMap(([n, b]) => [...b.kids].filter(([path, id]) => !path.includes('chevronGlyph') && after.members.get(n)?.kids.get(path) !== id).map(([path]) => `${n}/${path}`));
+  // Every layer keeps its id, the caret too: it is moved into its new cell, never drawn again, which is what keeps a
+  // designer's overrides on it. So ids are compared anywhere under the member, not at the path they had. Mutation: the
+  // executor rebuilding a moved layer → this arm, by name.
+  const kids = [...before.members].flatMap(([n, b]) => {
+    const now = new Set(after.members.get(n)?.kids.values());
+    return [...b.kids].filter(([, id]) => !now.has(id)).map(([path]) => `${n}/${path}`);
+  });
   ok(applyVerdict(res).ok && after.set.join() === before.set.join() && moved.length === 0 && kids.length === 0,
-    `select caret/in place: the set, every member and every layer but the caret keeps its key and id (${applyVerdict(res).headline}; ${moved.length} members, ${kids.length} layers moved: ${kids.slice(0, 2).join('; ')})`);
+    `select caret/in place: the set, every member and every layer, the caret included, keeps its key and id (${applyVerdict(res).headline}; ${moved.length} members, ${kids.length} layers lost: ${kids.slice(0, 2).join('; ')})`);
   const wrong = membersOf(w.set()).filter((m) => m !== edited && m !== resized).filter((m) => {
     const c = childNamed(m, 'control'), cells = (c.children as Node[]).filter((k) => k.name === 'chevronCell'), loose = (c.children as Node[]).filter((k) => k.name === 'chevronGlyph');
     const caret = (cells[0]?.children as Node[] | undefined) ?? [], want = CARET[/size=(\w+)/.exec(String(m.name))![1]];

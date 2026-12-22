@@ -6658,8 +6658,8 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     // silently) or not aspect-locked (a non-uniform resize stretches the square glyph).
     // `stackCentered` (#2670): a glyph drawn over its parent's in-flow child. Each arm is a way to author it so it
     // validates and draws somewhere else: on a kind the projector does not read it on, on the root, beside another
-    // placement, under a parent Figma ignores `layoutPositioning` in, at a size other than the parent's (it would sit
-    // off the drawing under it), or with nothing in the flow to draw over.
+    // placement, under a parent Figma ignores `layoutPositioning` in, with no size of its own, or at a size
+    // other than the parent's while an in-flow child sits under it. Alone in its cell, it may be any size (#4017).
     // `mirror` (#3986): each value on the kinds it can describe. A row reverses only in a box; a text or a box has no
     // shape to flip; `per-glyph` is the Icon's own glyph (its name is a template) or a slot that holds an icon.
     if (p.mirror !== undefined) {
