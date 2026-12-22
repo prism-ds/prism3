@@ -10331,8 +10331,11 @@ arm: {
 // INDEPENDENCE: the inputs are written with seven-place values in every field a note interpolates, and the expected
 // whole-degree hue is rounded from the INPUT, not read back from the note. The scan covers every note of every case
 // rather than the lines this fix touched, so a note added later with a raw number fails here too.
+// The crafted cases reach only the branches their inputs take, so a second scan (#2288) reads what every corpus brand and
+// the default example ship, `$extensions.prism3.decisions` in the built tree.
 {
-  const LONG = /\d\.\d{5,}/;   // more than 4 decimal places
+  // More than 4 decimal places, with the text around it: the whole number is in the failure line, wherever it sits.
+  const longNumbers = (note: string): string[] => [...note.matchAll(/\d+\.\d{5,}/g)].map((m) => `"…${note.slice(Math.max(0, m.index - 40), m.index + m[0].length + 20)}…"`);
   const cases: [string, any][] = [
     ['A (Follow primary, long brand color and status hues)', { id: 'n2242a', root: 'prism', primary: { l: 0.55, c: 0.1234567, h: 262.1234567 },
       neutral: { hue: 40, chroma: 0.006, auto: true }, brandColors: [{ name: 'accent', oklch: { l: 0.6, c: 0.1234567, h: 150.1234567 } }],
@@ -10346,9 +10349,20 @@ arm: {
       typography: { responsive: { fluid: true, minViewport: 375.1234567, maxViewport: 1280.1234567 } } }],
   ];
   const offenders: string[] = [];
-  for (const [name, input] of cases) for (const n of brandTheme(input).notes) if (LONG.test(n)) offenders.push(`${name}: "${n.slice(0, 110)}…"`);
+  for (const [name, input] of cases) for (const n of brandTheme(input).notes) for (const at of longNumbers(n)) offenders.push(`${name}: ${at}`);
   ok(offenders.length === 0,
     `#2242 no decisions-log note prints a number with more than 4 decimal places (${offenders.length} offending: ${offenders.slice(0, 3).join(' | ')})`);
+  const shipped = [...corpus(), ...loadedRows([{ id: 'prism3', theme: exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput)) }], 'theme')] as { id: string; theme: Theme }[];
+  const unread: string[] = [], shippedLong: string[] = [];
+  for (const { id, theme } of shipped) {
+    const decisions: unknown = (buildTree(theme).tree as any).$extensions?.prism3?.decisions;
+    if (!Array.isArray(decisions) || !decisions.length) { unread.push(id); continue; }
+    for (const n of decisions) for (const at of longNumbers(String(n))) shippedLong.push(`${id.split(' ')[0]}: ${at}`);
+  }
+  ok(shipped.length >= 12 && !unread.length,
+    `#2288 the scan reads the shipped notes of every corpus brand and the default example (${shipped.length} brands, at least 12; no notes: ${unread.join(', ') || 'none'})`);
+  ok(shippedLong.length === 0,
+    `#2288 no shipped decisions-log note prints a number with more than 4 decimal places (${shippedLong.length} offending: ${shippedLong.slice(0, 3).join(' | ')})`);
   const a = brandTheme(cases[0][1]);
   const shadowNote = a.notes.find((n) => n.startsWith('shadow:')) ?? '';
   const want = `tinted to hue ${Math.round(cases[0][1].primary.h)} at`;
