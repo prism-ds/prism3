@@ -10,11 +10,11 @@
 
 ## Overview
 
-A control for free-form text expected to wrap across multiple lines — comments, descriptions, messages, feedback. Shares the form-field substrate with TextField (label, helper/error, the aria-describedby wiring); differs in the sizing model, the prominence of the character counter, and who owns the Enter key. Not single-line (TextField), not formatted or structured (a rich-text editor), not code (a code editor), not a value from a known set (Select, or a combobox, not built yet).
+A control for free-form text expected to wrap across multiple lines — comments, descriptions, messages, feedback. Shares the form-field substrate with TextField (label, helper/error, the aria-describedby wiring); differs in the sizing model, the prominence of the character counter, and who owns the Enter key. Not single-line (TextField), not formatted or structured (a rich-text editor, not built yet), not code (a code editor, not built yet), not a value from a known set (Select, or a combobox, not built yet).
 
 - **Purpose:** Capture multi-line free-form text with an associated label, an optional soft character limit, and a stated sizing model.
 - **Use when:** Comments, descriptions, messages, feedback, notes, commit-message bodies, a multi-line address — any input that predictably runs past the ~40–60 characters a single-line field shows comfortably, or that legitimately needs user-authored line breaks.
-- **Avoid when:** The value is a single line (TextField — and do not substitute a one-row Textarea, the Enter semantics differ), needs formatting or structure such as bold, links, @-mentions or embedded media (a rich-text editor — a `<textarea>` holds a plain string and nothing else), is source code (a real code editor, for syntax highlighting and bracket matching), or comes from a known set (Select, or a combobox, not built yet). Also avoid reaching for it as a general "big box of text" when the content is genuinely structured — that is the rich-text signal.
+- **Avoid when:** The value is a single line (TextField — and do not substitute a one-row Textarea, the Enter semantics differ), needs formatting or structure such as bold, links, @-mentions or embedded media (a rich-text editor, not built yet — a `<textarea>` holds a plain string and nothing else), is source code (a real code editor, not built yet, for syntax highlighting and bracket matching), or comes from a known set (Select, or a combobox, not built yet). Also avoid reaching for it as a general "big box of text" when the content is genuinely structured — that is the rich-text signal.
 
 ## Anatomy
 
@@ -57,7 +57,7 @@ Use for free-form text expected to exceed one line — comments, descriptions, m
 - Offer horizontal or both resize — it shatters grid and flex layouts and breaks responsive viewports
 - Use the native maxlength attribute for substantial text — it silently swallows pasted overflow with no feedback
 - Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible hint
-- Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead
+- Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead, not built yet
 - Drop in a one-row Textarea as a "bigger input" — the semantics and the Enter behavior differ from TextField
 
 ## Accessibility

@@ -2846,7 +2846,7 @@
         {
           "class": "platform-owned",
           "disposition": "REFUSED",
-          "description": "the OPEN MENU / listbox — the whole option list is the platform's (a native `<select>`'s popup is OS-drawn; a custom one is a separate listbox/popover surface). This def models the CLOSED control only, so there is no `expanded` state and no option-list anatomy. A designer building the open menu reaches for a menu/listbox component, not a variant of this one."
+          "description": "the OPEN MENU / listbox — the whole option list is the platform's (a native `<select>`'s popup is OS-drawn; a custom one is a separate listbox/popover surface). This def models the CLOSED control only, so there is no `expanded` state and no option-list anatomy. A designer building the open menu reaches for a listbox component (not built yet), not a variant of this one."
         },
         {
           "class": "semantics",
