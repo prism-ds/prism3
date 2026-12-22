@@ -100,7 +100,9 @@
  * a timeout taken as an accept → `elicit/timeout`; the injected timeout ignored → `elicit/timeout`) · elicit/timeout-withdrawn (#5352: a timeout
  * is told apart from a failure to ask, names the wait and where the question may show, and withdraws the question.
  * MUTATIONS, each failing by name: the timeout read as an error → `elicit/timeout`, `unrecorded/timeout`; the SDK's timer
- * replaced by a bridge timer that never cancels the question → `elicit/timeout-withdrawn`) (#4646 step 3: the person is asked before update-components overwrites hand edits, only at
+ * replaced by a bridge timer that never cancels the question → `elicit/timeout-withdrawn`) · elicit/timeout-minutes (#5363: the
+ * default wait reads in minutes, which the 4-second bridge above never reaches. MUTATION: `'minute'` → `'min'` in
+ * `waitedFor` → `elicit/timeout-minutes`) (#4646 step 3: the person is asked before update-components overwrites hand edits, only at
  * 2025-06-18 or later with a form-elicitation client. MUTATIONS, each failing by name: the revision check dropped →
  * `handshake/2024-11-05-elicitation`, `…/2025-03-26-elicitation`; the client check dropped → `elicit/no-capability`, `elicit/url-only`;
  * any non-decline taken as accept → `elicit/cancel`; per-set choices ignored → `elicit/per-set`; the nothing-lost skip dropped →
@@ -232,7 +234,7 @@ import type { AgentResult, AgentLinkState } from './src/agent-protocol';
 import { createBridgeRelay, BRIDGE_PORT, BRIDGE_URL } from './src/agent-bridge-relay';
 import type { WsLike } from './src/agent-bridge-relay';
 import { pairPromptText, agentLinkWord, agentLinkStatusText } from './src/agent-link-ui';
-import { bridgeTransport, createPairing, createProgressCounter, loadSecret, RESOURCES, openSaveRoot, checkSaveTarget, saveResult, readCodeFile } from '../../tools/figma-bridge/server';
+import { bridgeTransport, createPairing, createProgressCounter, loadSecret, RESOURCES, openSaveRoot, checkSaveTarget, saveResult, readCodeFile, waitedFor, overwriteRefusal, ELICIT_TIMEOUT_MS } from '../../tools/figma-bridge/server';
 import { HANDSHAKE_PROBES, SERVER_INFO as ENGINE_SERVER } from '@prism3/engine/harness';
 import { READ_COMMANDS, AGENT_COMMANDS } from './src/agent-protocol';
 import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, contextExpected } from './agent-read-fixture';
@@ -2415,6 +2417,13 @@ section('elicitation — the person is asked before update-components overwrites
     const reached = await until(() => confirms() > sent, 1500);
     ok(up && withdrawn && !reached,
       `elicit/cancel-call: #4678: a figma_run cancelled while its question is open withdraws the question, and a late accept writes nothing (${up ? 'asked' : 'not asked'}; ${withdrawn ? 'withdrawn' : 'not withdrawn'}; ${reached ? 'sent' : 'not sent'})`);
+  }
+  // #5363: the bridge under test waits seconds, so the whole-minutes form is read here, against literals.
+  {
+    const ten = overwriteRefusal('timeout', waitedFor(ELICIT_TIMEOUT_MS), 'update-components');
+    ok(ten === "No one answered the question within 10 minutes, so update-components wasn't sent and nothing was written. The question may show only on the machine this session runs on. Don't send it again unless the person asks.",
+      `elicit/timeout-minutes: #5363: after the default 10-minute wait, the answer names "10 minutes" (${ten})`);
+    ok(waitedFor(60_000) === '1 minute', `elicit/timeout-minutes: #5363: one minute is singular (${waitedFor(60_000)})`);
   }
   // #4678: a real timeout. Nobody answers; after the bridge's injected timeout, figma_run says so and nothing is sent.
   {
