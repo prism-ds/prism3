@@ -331,7 +331,7 @@ import { dirname, join } from 'node:path';
 import { ensureStyleGuideCells } from './src/style-guide-cells';
 import type { CellsApi } from './src/style-guide-cells';
 import { STYLE_GUIDE_GROUPS, styleGuideGroupOf } from '@prism3/engine/figma';
-import { planStyleGuide, runStyleGuide, removeRetiredTables, fingerprintOf, styleGuideSummary, contrastText, humanizeName, varKind, sizeByPadding, catalogFor, isSetUp, tableMovesDue, relocateTables, placeAt, unplacedMiss } from './src/style-guide';
+import { planStyleGuide, runStyleGuide, removeRetiredTables, untouchedTables, fingerprintOf, styleGuideSummary, contrastText, humanizeName, varKind, sizeByPadding, catalogFor, isSetUp, tableMovesDue, relocateTables, placeAt, unplacedMiss } from './src/style-guide';
 import { createRunGuard, busyMessage } from './src/run-guard';
 import type { StyleGuideApi, SgNode, SgCatalog, SgCollection, SgVariable, SgTable, TableOutcome, StyleGuideResult, StyleGuideRun, StyleGuideOptions, StyleGuideProgress } from './src/style-guide';
 import { parseDesignMd, brandTheme, resolveAllModes } from '@prism3/engine';
@@ -4635,6 +4635,65 @@ const main = async (): Promise<void> => {
     const rEmpty = await removeRetiredTables(empty.c.api, contract, [String(empty.old.id)]);
     ok(!empty.old.removed && rEmpty.removed.length === 0 && JSON.stringify(rEmpty.left) === JSON.stringify([String(empty.old.id)]),
       `38: a confirmed table is left in place when the plan draws nothing, by id (${JSON.stringify(rEmpty)})`);
+  }
+
+  console.log('38b. #5411: Docs\' style guides set to None, Clean up takes only the tables nobody changed');
+  {
+    // Drawn with the Name cell on, then: a cell's text edited, a table dragged, a copy made, a row named by hand, a group
+    // retitled. Each is a designer's. Mutations, each failing by name: `hasOwnNames` always false → `38b names`; the print
+    // not compared → `38b edits`; `none` left false → `38b removed`; the group's title not read → `38b group`.
+    const f = await fullFile();
+    const nameTextOf = (w: N): unknown => inside(inside(w, (c) => { const id = c.pluginData['prism3-style-guide-name']; return !!id && id !== '#header'; }), (c) => c.type === 'TEXT')?.characters;
+    await draw(f.api, contract, { titleCell: true });
+    const all = [...tablesOn(f.prim), ...tablesOn(f.sem)];
+    const find = (t: string): N => all.find((w) => w.name === `Style guide — ${t}`)!;
+    const inside = (n: N, pred: (c: N) => boolean): N => n.findOne((c: any) => pred(c)) as unknown as N;
+    const edited = find('Neutral'), dragged = find('Accent'), source = find('Success'), named = find('Text');
+    const pages = f.api.root.children as unknown as Parameters<typeof untouchedTables>[0];
+    const before = await untouchedTables(pages);
+    ok(before.length === all.length && all.length === 31, `38b fixture: just drawn, all 31 tables are untouched (${before.length} of ${all.length})`);
+    const cell = inside(edited, (c) => c.type === 'TEXT' && /^#[0-9A-F]{6}/i.test(String(c.characters)));
+    cell.characters = 'my own note';
+    f.prim.appendChild(dragged); dragged.x = -4000;   // out of its group, onto the page
+    const copy = new N('FRAME'); copy.name = 'Style guide — Success copy'; copy.pluginData = { ...source.pluginData };
+    f.prim.appendChild(copy);
+    const nameCell = inside(named, (c) => { const id = c.pluginData['prism3-style-guide-name']; return !!id && id !== '#header'; });
+    const nameText = inside(nameCell, (c) => c.type === 'TEXT');
+    nameText.characters = 'Body copy ink';
+    const free = await untouchedTables(pages);
+    const names = free.map((t) => t.name);
+    ok(!names.includes(edited.name) && !names.includes(dragged.name) && !free.some((t) => t.id === String(copy.id)),
+      `38b edits: a table with an edited cell, a dragged one and a copy are not offered (${free.length} of 32)`);
+    ok(!names.includes(named.name) && names.includes(source.name) && free.length === 28, `38b names: a table whose only change is a row named by hand is not offered either (${free.length})`);
+    // Asked for by id with the file not on None: a table Prism3 draws is never removed. Then on None, every id asked for.
+    const ids = [...all, copy].map((w) => String(w.id));
+    const refused = await removeRetiredTables(f.api, contract, ids);
+    ok(refused.removed.length === 0 && all.every((w) => !w.removed), '38b not None: with style guides kept, no table Prism3 draws is removed, whatever is asked');
+    const group = f.sem.children.find((n: any) => n.name === 'Style guides — Inverse colors') as unknown as N;
+    ok(!!group, '38b fixture: the inverse guides sit in their own group');
+    group.name = 'Dark band';
+    const done = await removeRetiredTables(f.api, contract, ids, true);
+    const left = [...all, copy].filter((w) => !w.removed).map((w) => w.name).sort();
+    ok(done.removed.length === 28 && JSON.stringify(left) === JSON.stringify([edited.name, dragged.name, named.name, copy.name].sort()),
+      `38b removed: on None, the 28 untouched tables go, and the four a designer changed stay, asked for or not (${JSON.stringify(left)})`);
+    ok(cell.characters === 'my own note' && nameText.characters === 'Body copy ink' && !group.removed, '38b group: the words typed are still there, and so is a group a designer renamed');
+    // None, then All again: the missing tables are drawn, and the kept edits are still in the file.
+    await draw(f.api, contract, { titleCell: true });
+    const back = [...tablesOn(f.prim), ...tablesOn(f.sem)].filter((w) => !w.removed);
+    ok(back.length === 32 && !named.removed && !edited.removed && nameTextOf(named) === 'Body copy ink',
+      `38b back: drawn again after None, the file holds every table, and the row a designer named keeps its name (${back.length}, ${nameTextOf(named)})`);
+    // #5413: the copy's original was removed above, so it is the only frame with that key. The table is drawn anew beside it.
+    // (mutation: the run taking any frame with the key → `38b #5413 copy`)
+    ok(!copy.removed && copy.name === 'Style guide — Success copy' && !!tableFrame(f.prim, 'Success') && copy.pluginData['prism3-style-guide-mark'].endsWith(`|${String(source.id)}`),
+      `38b #5413 copy: a table that comes back is drawn anew, never over a designer's copy of it (${copy.name}, ${copy.pluginData['prism3-style-guide-mark']})`);
+    // A name typed before the Name cell was turned off lives in the record alone.
+    const g2 = await fullFile();
+    await draw(g2.api, contract, { titleCell: true });
+    const t2 = tablesOn(g2.sem).find((w) => w.name === 'Style guide — Text')!;
+    (inside(inside(t2, (c) => { const id = c.pluginData['prism3-style-guide-name']; return !!id && id !== '#header'; }), (c) => c.type === 'TEXT')).characters = 'Body copy ink';
+    await draw(g2.api, contract, { titleCell: false });
+    const free2 = await untouchedTables(g2.api.root.children as unknown as Parameters<typeof untouchedTables>[0]);
+    ok(free2.length === 30 && !free2.some((t) => t.id === String(t2.id)), `38b names: with the Name cell turned off since, the table still holds the name, so it is not offered (${free2.length})`);
   }
 
   console.log('39. the measured file (owner decision, 2026-10-19): inverse guides moved out of a group you made into Inverse colors below it; never clipped; never overlapping');

@@ -2339,6 +2339,82 @@ export const drawnRowsIn = (pages: readonly SgPage[], names: ReadonlySet<string>
   }
   return out;
 };
+/** `n` sits directly on page `p`. */
+const onPage = sitsOn;
+/** The page-level frame `n` sits in (itself when it is on the page), or null when it is on no page. */
+const topOf = (n: SgNode, p: SgPage): SgNode | null => {
+  let cur: SgNode = n;
+  for (let i = 0; i < 256; i++) {
+    if (onPage(cur, p)) return cur;
+    const par = cur.parent as SgNode | null | undefined;
+    if (!par) return null;
+    cur = par;
+  }
+  return null;
+};
+/** A group Prism3 drew, and not a designer's copy of it. */
+const isOurGroup = (n: SgNode): boolean => n.type === 'FRAME' && !!readRecord(n, GROUP_KEY) && markedOwn(n, GROUP_MARK_KEY);
+const guidesGridOf = (g: SgNode): SgNode | null => (((g.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'guides') ?? null);
+/** A group Prism3 drew that holds no guide, and nothing a designer put there. */
+const emptyGroup = (g: SgNode): boolean => {
+  const grid = guidesGridOf(g);
+  return !g.findOne?.((n) => !!readRecord(n as SgNode, TABLE_KEY))
+    && ((g.children ?? []) as SgNode[]).every((n) => readRecord(n, PART_KEY) === 'group-header' || (n === grid && !(grid.children ?? []).length));
+};
+/** Where the generator last put `n`, or null with no record. */
+const recordOf = (n: SgNode): { x: number; y: number } | null => {
+  const s = readRecord(n, AT_KEY);
+  const [x, y] = s.split(',').map(Number);
+  return s && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+};
+/** Whether a designer changed the table `f` on page `p` since the generator last wrote it, and how: what a run asks of a
+ *  superseded table, and Clean up of every table once Docs' style guides are None (#5411). */
+const touchedOf = async (f: SgNode, p: SgPage): Promise<'unrecorded' | 'copied' | 'moved' | 'edited' | 'unedited'> => {
+  const print = readRecord(f, PRINT_KEY);
+  if (!print) return 'unrecorded';
+  const mark = readRecord(f, MARK_KEY);
+  const bar = mark.lastIndexOf('|');
+  if (mark.slice(bar + 1) !== String(f.id)) return 'copied';
+  if (bar < 0 || mark.slice(0, bar) !== String(p.id)) return 'moved';
+  // A GUIDE IN A GROUP (#2801) is where the generator left it while it is still in the group it was last found in,
+  // on its page: the group's layout places it, so its x and y are not a record. Moved to another group, or dragged
+  // out, it was moved by a designer.
+  const inGroup = readRecord(f, IN_GROUP_KEY);
+  if (inGroup) {
+    const top = topOf(f, p);
+    if (!top || top === f || String(top.id) !== inGroup) return 'moved';
+  } else {
+    const at = recordOf(f);
+    if (!onPage(f, p) || !at || !near(num(f.x), at.x) || !near(num(f.y), at.y)) return 'moved';
+  }
+  return (await tablePrintMatches(f, print)) ? 'unedited' : 'edited';
+};
+/** Whether a row's name in `f` is a designer's own. The print leaves names out (owner decision 15), so a table edited only
+ *  there reads as unedited; removing it would lose the words, which a rerun keeps. Read from the cells and the record, which
+ *  holds a name typed before the Name cell was turned off. */
+const hasOwnNames = (f: SgNode): boolean => {
+  let names: Record<string, { auto: string; text: string }>;
+  try { names = JSON.parse(readRecord(f, NAMES_KEY) || '{}') as typeof names; } catch { return true; }
+  if (Object.values(names).some((n) => n.text !== n.auto)) return true;
+  return !!f.findOne?.((c) => {
+    const id = readRecord(c as SgNode, NAME_CELL_KEY);
+    if (!id || id === NAME_HEADER) return false;
+    const texts = ((c as SgNode).findAll?.((t) => t.type === 'TEXT') ?? []) as SgNode[];
+    const t = texts.find((x) => String(x.name).toLowerCase() === 'text') ?? texts[0];
+    return !!t && Object.prototype.hasOwnProperty.call(names, id) && t.characters !== names[id].auto;
+  });
+};
+/** #5411: every table Prism3 drew that nobody has changed, by node id and name: what Clean up offers once Docs' style guides
+ *  are None. An edited, moved, copied or renamed table is not one (owner decision 2026-12-22, A, as usage panels are). */
+export const untouchedTables = async (pages: readonly SgPage[], tick: () => Promise<void> = async () => undefined): Promise<{ id: string; name: string }[]> => {
+  const out: { id: string; name: string }[] = [];
+  for (const p of pages) for (const f of framesIn(p)) {
+    if (!readRecord(f, TABLE_KEY)) continue;
+    if (f.remove && !hasOwnNames(f) && await touchedOf(f, p) === 'unedited') out.push({ id: String(f.id), name: String(f.name) });
+    await tick();
+  }
+  return out;
+};
 /** A table that is where the generator puts one: directly on the page, or inside a group Prism3 drew there. */
 const whereDrawn = (f: SgNode, p: SgPage): boolean => {
   if (sitsOn(f, p)) return true;
@@ -2703,29 +2779,10 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   //     counterpart when that cell is free. A hand-made group's guides are appended as its layout allows.
   const fullPlan = options.tables ? planStyleGuide(catalog, contract, { ...options, tables: undefined }) : plan;
   const groupByKey = new Map(fullPlan.tables.map((t) => [t.key, t.group ?? null]));
-  const onPage = (n: SgNode, p: SgPage): boolean => { const par = n.parent as { id?: unknown } | null | undefined; return !!par && (par === p || (p.id !== undefined && par.id === p.id)); };
-  /** The page-level frame `n` sits in (itself when it is on the page), or null when it is on no page. */
-  const topOf = (n: SgNode, p: SgPage): SgNode | null => {
-    let cur: SgNode = n;
-    for (let i = 0; i < 256; i++) {
-      if (onPage(cur, p)) return cur;
-      const par = cur.parent as SgNode | null | undefined;
-      if (!par) return null;
-      cur = par;
-    }
-    return null;
-  };
-  /** A group Prism3 drew, and not a designer's copy of it. */
-  const isOurGroup = (n: SgNode): boolean => {
-    if (n.type !== 'FRAME' || !readRecord(n, GROUP_KEY)) return false;
-    const mark = readRecord(n, GROUP_MARK_KEY);
-    return mark.slice(mark.lastIndexOf('|') + 1) === String(n.id);
-  };
   const groupAt = (n: SgNode): boolean => {
     const [x, y] = readRecord(n, GROUP_AT_KEY).split(',').map(Number);
     return Number.isFinite(x) && Number.isFinite(y) && !!readRecord(n, GROUP_AT_KEY) && near(num(n.x), x) && near(num(n.y), y);
   };
-  const guidesGridOf = (g: SgNode): SgNode | null => (((g.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'guides') ?? null);
   // Where the page's groups stack from (Q2 A), read BEFORE anything is drawn: the groups Prism3 left in place, else
   // the guides an earlier build drew loose (its category rows), so a file drawn before groups is grouped where its
   // tables were. A page with neither stacks from where its first new group lands.
@@ -2885,7 +2942,10 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     if (!page) { skip(t, 'no-page'); return; }
     const collection = collectionById.get(t.collectionId);
 
-    let wrap = framesOn(page).find((n) => readRecord(n, TABLE_KEY) === t.key) ?? null;
+    // #5413: a designer's copy of a table is never the table, or bringing a deleted one back would draw over the copy. Its
+    // mark names this page and another frame; one pasted from another file names that file's page, and is updated as before.
+    const mine = (n: SgNode): boolean => { const [on, id] = readRecord(n, MARK_KEY).split('|'); return !id || on !== String(page.id) || id === String(n.id); };
+    let wrap = framesOn(page).find((n) => readRecord(n, TABLE_KEY) === t.key && mine(n)) ?? null;
     const created = !wrap;
     if (wrap) {
       // A RERUN refreshes the words this build wrote — the frame name and the header's title and description —
@@ -3371,12 +3431,6 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // only around what it drew. Every write after the stop would be one the designer asked not to happen.
   const partial = !!options.tables || !!stopped;
 
-  const recordOf = (n: SgNode): { x: number; y: number } | null => {
-    const s = readRecord(n, AT_KEY);
-    const [x, y] = s.split(',').map(Number);
-    return s && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
-  };
-
   // SUPERSEDED TABLES (owner decision, 2026-09-28: "delete superseded tables if unedited"). A table an earlier run
   // wrote that this run does not draw — its group is gone (stale), or it is now drawn as narrower tables (replaced).
   // Only tables this run could have drawn are candidates: its types, and its collections (by ID, the key's second
@@ -3403,26 +3457,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const verdictOf = async (f: SgNode, p: SgPage, colId: string): Promise<KeepReason | 'unedited'> => {
     if (!collectionIds.has(colId)) return 'no-collection';
     if (!plan.tables.length) return 'nothing-drawn';
-    const print = readRecord(f, PRINT_KEY);
-    if (!print) return 'unrecorded';
-    const mark = readRecord(f, MARK_KEY);
-    const bar = mark.lastIndexOf('|');
-    if (mark.slice(bar + 1) !== String(f.id)) return 'copied';
-    // A GUIDE IN A GROUP (#2801) is where the generator left it while it is still in the group it was last found in,
-    // on its page: the group's layout places it, so its x and y are not a record. Moved to another group, or dragged
-    // out, it was moved by a designer.
-    const inGroup = readRecord(f, IN_GROUP_KEY);
-    if (inGroup) {
-      const top = topOf(f, p);
-      if (!top || top === f || String(top.id) !== inGroup || bar < 0 || mark.slice(0, bar) !== String(p.id)) return 'moved';
-      return (await tablePrintMatches(f, print)) ? 'unedited' : 'edited';
-    }
-    const parent = f.parent as { id?: unknown } | null | undefined;
-    if (!parent || (parent !== p && (p.id === undefined || parent.id !== p.id))) return 'moved';
-    if (bar < 0 || mark.slice(0, bar) !== String(p.id)) return 'moved';
-    const at = recordOf(f);
-    if (!at || !near(num(f.x), at.x) || !near(num(f.y), at.y)) return 'moved';
-    return (await tablePrintMatches(f, print)) ? 'unedited' : 'edited';
+    return touchedOf(f, p);
   };
   // A REMOVED TABLE'S SUBTREE IS NEVER READ AGAIN (#2704). `framesOn` is gathered before the loop and holds every frame
   // on the page, the frames inside each table too (its grid, its cells, its header instance's sublayers). The host
@@ -3607,9 +3642,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     freedGroupsOn.set(p, freedGroups);
     for (const g of (p.children as readonly SgNode[]).filter((n) => isOurGroup(n))) {
       const grid = guidesGridOf(g);
-      const hasGuide = !!g.findOne?.((n) => !!readRecord(n as SgNode, TABLE_KEY));
-      const own = (n: SgNode): boolean => readRecord(n, PART_KEY) === 'group-header' || (n === grid && !(grid.children ?? []).length);
-      if (!hasGuide && ((g.children ?? []) as SgNode[]).every(own)) {
+      if (emptyGroup(g)) {
         const name = String(g.name);
         if (groupAt(g)) freedGroups.push({ x: num(g.x), y: num(g.y) });
         g.remove?.();
@@ -3926,9 +3959,11 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
  * Prune stale pattern: the run's result is the dry list, and this acts only on a fresh read. A table is removed only
  * when it is one of `ids`, still carries the generator's key, the generator still does not draw it (an unfiltered plan
  * of the file as it is now), the file still holds its collection, and the plan draws something (a file whose variables
- * moved to a library reads an empty catalog). Anything else is left, and its id comes back in `left`.
+ * moved to a library reads an empty catalog). Anything else is left, and its id comes back in `left`. `none` (#5411): Docs'
+ * style guides are None, so a table the plan draws may go too, but only while nobody has changed it (`untouchedTables`,
+ * read again here).
  */
-export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[]): Promise<{ removed: string[]; left: string[] }> => {
+export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContract | null, ids: readonly string[], none = false): Promise<{ removed: string[]; left: string[] }> => {
   await api.loadAllPagesAsync();
   const { catalog } = await readCatalog(api.variables, api.getLocalTextStylesAsync ? () => api.getLocalTextStylesAsync!() : undefined, {
     effect: api.getLocalEffectStylesAsync ? () => api.getLocalEffectStylesAsync!() : undefined,
@@ -3940,21 +3975,35 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
   const planned = new Set(plan.tables.map((t) => t.key));
   const collectionIds = collectionIdsOf(catalog);
   const want = new Set(ids);
+  const free = new Set(none ? (await untouchedTables(api.root.children)).map((t) => t.id) : []);
   const removed: string[] = [];
   // A removed table's subtree is never read again (#2704).
   const gone = new Set<string>();
   for (const p of api.root.children) {
+    const from = new Set<SgNode>();
     const frames = ((p.findAllWithCriteria ? p.findAllWithCriteria({ types: ['FRAME'] }) : p.children) as readonly SgNode[]).filter((n) => n.type === 'FRAME');
     for (const f of frames) {
       const id = f.id === undefined ? '' : String(f.id);
       if (gone.has(id) || !want.has(id)) continue;
       const k = readRecord(f, TABLE_KEY);
-      if (!k || planned.has(k) || !plan.tables.length || !collectionIds.has(k.split('|')[1]) || !f.remove) continue;
+      if (!k || !f.remove || !(free.has(id) || (!planned.has(k) && plan.tables.length && collectionIds.has(k.split('|')[1])))) continue;
       const name = String(f.name);
+      const top = topOf(f, p);
+      if (top && top !== f && isOurGroup(top)) from.add(top);
       for (const d of (f.findAll?.(() => true) ?? []) as SgNode[]) if (d.id !== undefined) gone.add(String(d.id));
       f.remove();
       want.delete(id);
       removed.push(name);
+    }
+    // A group the removal emptied goes with its last guide, as a run's own does, unless a designer retitled it; one still
+    // holding some closes up.
+    for (const g of from) {
+      const grid = guidesGridOf(g);
+      const wrote = readRecord(g, GROUP_TITLE_KEY);
+      const texts = (((g.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'group-header')?.findAll?.((t) => t.type === 'TEXT') ?? []) as SgNode[];
+      const title = texts.find((t) => String(t.name).toLowerCase() === 'title');
+      if (emptyGroup(g)) { if (g.name === `Style guides — ${wrote}` && (!title || title.characters === wrote)) g.remove?.(); }
+      else if (grid?.layoutMode === 'GRID') closeGrid(grid);
     }
   }
   return { removed, left: [...want] };
