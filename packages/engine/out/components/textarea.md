@@ -1365,8 +1365,8 @@ Keyed by `status`, `footer`, `state`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `placeholder` | text | `Placeholder` |
-| `value` | text | `Entered text` |
-| `count` | text | `0 / 200` |
+| `entered text` | text | `Entered text` |
+| `↳ count` | text | `0 / 200` |
 | `resize handle` | boolean | `true` |
 
 ---

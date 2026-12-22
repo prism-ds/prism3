@@ -303,7 +303,7 @@ export const navItem: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'text expansion — a horizontal item never wraps: the host moves items that do not fit into a More disclosure. A vertical item wraps to two lines at most, then the label is rewritten.',
+          'text expansion — a horizontal item stays on one line: the host first moves items that do not fit into a More disclosure (PageNav wraps whole items onto a second line instead), at 320 CSS px and at 200% text alike. A horizontal label wraps only when its one item is still wider than the row. A vertical item wraps to two lines at most, then the label is rewritten.',
       },
     ],
   },
@@ -331,7 +331,7 @@ export const navItem: ComponentDef = {
       '1.3.1 Info and Relationships (each destination is a list item in a named navigation)',
       '1.4.1 Use of Color (the current page carries a bar and a bold label, not only a color)',
       '1.4.3 Contrast (targets 4.5:1 for the label against the page, at rest and when current)',
-      '1.4.11 Non-text Contrast (targets 3:1 for the bar against the page)',
+      '1.4.11 Non-text Contrast (targets 3:1 for the current-page line, horizontal and vertical, on background.primary, background.secondary, background.tertiary, foreground.primary, foreground.secondary, foreground.tertiary and foreground.raised; the vertical line is measured against its selection tint on each)',
       '2.4.4 Link Purpose (the label is the destination\'s name)',
       '2.4.7 Focus Visible (the shared focus ring, distinct from the bar)',
       '2.4.8 Location (the current page is marked)',

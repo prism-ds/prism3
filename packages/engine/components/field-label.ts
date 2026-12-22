@@ -448,18 +448,18 @@ export const fieldLabel: ComponentDef = {
       // The marker's TEXT (`*`, #1338), keyed on the `required` prop like the boolean below — ONE consumer
       // prop backing TWO Figma properties on ONE node (its `characters` and its `visible`), exactly as
       // select's `leadingIcon` backs a swap AND a boolean. The two Figma FIELDS differ (`characters` vs
-      // `visible`), so they coexist on the node; the panel names differ (`required marker` vs `required`),
+      // `visible`), so they coexist on the node; the panel names differ (`↳ required text` vs `required`, #5577),
       // so they do not collide. `characters` is REQUIRED for the marker to render at all (#798) — a text
       // node with no TEXT property projects blank — and `*` is Prism 2's `_Form label` `required` content.
       // The property stays editable in Figma, so a brand can carry `(required)` or another glyph.
-      required: { part: 'indicator', figmaName: '↳ required marker', default: '*' },
+      required: { part: 'indicator', figmaName: '↳ required text', default: '*' },
     },
     // #1338 — THE `required` PRESENCE BOOLEAN (Prism 2's `Required`). The `indicator` node is emitted at
     // every member and HIDDEN by default since #1699 (built `visible: false` — `default: false` is both the
     // built visibility and the boolean's own default, "as built"); turning the switch on shows the marker in
     // place. NOT a variant axis: it toggles `visible`, so the set does not grow (select's leading glyph works
     // the same way and defaults hidden too). Panel name is the prop key `required`; its marker-text sibling
-    // above is `required marker`.
+    // above is `↳ required text`.
     booleans: { required: { part: 'indicator', default: false } },
   },
 
@@ -533,13 +533,14 @@ export const fieldLabel: ComponentDef = {
     contested: [
       'Whether to mark required or optional — the field settled on Prism 2\'s `Required` boolean, reconciling away the old none/required/optional axis (#1338); a brand marking the optional minority instead leaves `required` off. The DEFAULT is off since #1699 (owner-delegated), where Prism 2 defaults it on: every host\'s own `required` prop defaults off, and a marker shown by default claims a requirement the field has not declared.',
       'Floating vs static label; static top-aligned is the default here (brief §2, §13).',
-      'Where the Figma name wraps (#1762, owner-decided 2026-09-30, changing #1757 decision 2): it hugs its text and wraps at a max width, so the required marker sits right after the name (after its last word on one line, beside the wrapped name on more) rather than at the row\'s trailing edge. The max width is the root `placementWidth` (320) less the row gap before the marker (4px) = 316; the marker\'s own width is not subtracted, because it is a brand-font advance the engine does not hold. Accepted tradeoffs: a field stretched wider in Figma does not widen the wrap point, and a long required name overruns 320 by the marker\'s width. The alternatives were keeping the trailing marker (option 1) and a two-colored run inside one text node (option 2, which retires the `indicator` paint slot and the node-visibility boolean).',
     ],
     unverified: [
       'That Figma wraps an auto-width (`WIDTH_AND_HEIGHT`) text layer at its `maxWidth`, and places the next sibling in the row right after the clamped box, on the baseline the row aligns (#1762). The offline shims model the width and the position; no live file has measured either yet. The live check is in the #1762 PR.',
     ],
     // KB text-field brief §13, the items about the label.
     evolution: [
+      // Moved from `contested` (#4390): decided, so it is evolution.
+      'Where the Figma name wraps (#1762, owner-decided 2026-09-30, changing #1757 decision 2): it hugs its text and wraps at a max width, so the required marker sits right after the name (after its last word on one line, beside the wrapped name on more) rather than at the row\'s trailing edge. The max width is the root `placementWidth` (320) less the row gap before the marker (4px) = 316; the marker\'s own width is not subtracted, because it is a brand-font advance the engine does not hold. Accepted tradeoffs: a field stretched wider in Figma does not widen the wrap point, and a long required name overruns 320 by the marker\'s width. The alternatives were keeping the trailing marker (option 1) and a two-colored run inside one text node (option 2, which retires the `indicator` paint slot and the node-visibility boolean).',
       'FLOATING LABELS OUT OF FAVOR: the static top-aligned label is now the assumed default for accessibility, i18n and density; Material 3 keeps floating as an option (KB text-field brief §13).',
       'PLACEHOLDER-AS-LABEL is universally an anti-pattern — settled, though legacy code persists. This part is the visible label that replaces it.',
     ],
