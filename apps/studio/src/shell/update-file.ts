@@ -86,7 +86,7 @@ import type { KeptRow } from '../../../plugin/src/history-record';
 import type { UpdateProgress } from '../state/host-session';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail, ValueKind } from '../../../plugin/src/theme-detail';
-import { armEnter, entering, glyph, h, holdInert, hook, pendingLabel, setBusy, tileGlyph, trapTab, type Glyph } from './dom';
+import { armEnter, entering, glyph, h, holdInert, hook, marked, pendingLabel, setBusy, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
@@ -922,7 +922,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #3712 (Q-UD2): in the boxed warning, with its glyph, not in danger ink.
     if (r.stopped) {
       const warn = hook(h('div', 'p3-sg-note p3-sg-warn p3-upd-warn'), 'update-stopped');
-      warn.append(glyph('warn'), h('span', 'p3-sg-warn-text', UPDATE_COPY.stopped(STEP_TITLE[r.stopped.step], r.stopped.headline)));
+      warn.append(glyph('warn'), h('span', 'p3-sg-warn-text', UPDATE_COPY.stopped(STEP_TITLE[r.stopped.step], unmarked(r.stopped.headline))));
       body.push(warn);
     }
     if (fresh) body.push(h('p', 'p3-sub p3-upd-lead', UPDATE_COPY.leadFresh));
@@ -1589,7 +1589,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       list.tabIndex = 0;
       list.setAttribute('role', 'region');
       list.setAttribute('aria-label', UPDATE_COPY.libraryList);
-      for (const l of lib.lines) list.append(hook(h('p', 'p3-sub', l), 'update-library-line'));
+      for (const l of lib.lines) list.append(hook(h('p', 'p3-sub', unmarked(l)), 'update-library-line'));
       text.append(show, list);
       call.append(glyph('warn'), text);
       messages.push(call);
@@ -1786,12 +1786,17 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #3712 (Q-UD2): a line Clean up says alone (checking, an older host's summary, Remove's answer) is a card.
     const card = (...nodes: HTMLElement[]): HTMLElement => { const c = h('section', 'p3-upd-card'); c.append(...nodes); return c; };
     if (p.busy) body.push(card(hook(h('p', 'p3-upd-line', UPDATE_COPY.cleanChecking), 'clean-checking')));
-    else if (p.preview && !p.preview.groups) body.push(card(hook(h('p', 'p3-upd-summary', p.preview.summary), 'clean-prune-summary')));
+    else if (p.preview && !p.preview.groups) {
+      const sum = hook(h('p', 'p3-upd-summary'), 'clean-prune-summary');
+      sum.append(...marked(p.preview.summary));
+      body.push(card(sum));
+    }
     else if (p.verdict) {
       // #4217: focusable from script only, so Remove's answer can take focus where Remove was.
       // #5262 review F2: "Nothing stale" only for a check that ran and found nothing. A check or a Remove the plugin refused
       // (no brand in the file, one this build can't read, a file that moved, no version saved) says the plugin's reason.
-      const res = hook(h('p', 'p3-upd-summary', p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied ? UPDATE_COPY.cleanNone : p.verdict.summary), 'clean-prune-result');
+      const res = hook(h('p', 'p3-upd-summary'), 'clean-prune-result');
+      res.append(...marked(p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied ? UPDATE_COPY.cleanNone : p.verdict.summary));
       res.dataset.key = 'prune-result';
       res.tabIndex = -1;
       body.push(card(res));
