@@ -53935,7 +53935,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(JSON.stringify(plan.nestedOnly.button?.small?.appearance) === '["text"]' && !plan.nestedOnly.button?.small?.surface?.includes('x'),
     `componentSizes: Button small kept for nests keeps only the text appearance (got ${JSON.stringify(plan.nestedOnly.button)})`);
   ok(plan.kept['flush-icon-button-neutral']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
-    'componentSizes: Flush icon button neutral keeps small; Button neutral drops it');
+    'componentSizes: Flush icon button neutral keeps small; Button neutral, which Banner only prefers, drops it');
   const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
   ok(members(allOffDefs) - base === -2948, `componentSizes: every size that can go off, off, removes 2,948 members — got ${members(allOffDefs) - base}`);
   const btn = allOffDefs.find((d) => d.id === 'button')!;
@@ -53953,6 +53953,16 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const nests = sizeNests(componentDefs);
   ok(JSON.stringify(nests['flush-icon-button-neutral']?.small) === JSON.stringify(['Banner', 'BreadcrumbItem', 'Popover', 'Toast']) && JSON.stringify(nests.button?.medium) === '["Button.Group"]',
     `componentSizes: the fixed nests are the plan's (got ${JSON.stringify(nests)})`);
+  // Banner prefers Button neutral small, never needs it (owner, 2026-12-22): off, the action is the default Button.
+  const bannerAction = (cs: Record<string, string[]>): string[] => {
+    const d = applySizePlan(componentDefs.find((x) => x.id === 'banner')!, resolveComponentSizes(cs, componentDefs));
+    type N = { name: string; nestTarget?: string; nestPrefer?: string; nestVariant?: Record<string, string>; children?: N[] };
+    const walk = (n: N): N[] => [n, ...(n.children ?? []).flatMap(walk)];
+    return [...new Set(figmaAnatomySet(d, { swapTarget: 'placeholder' }).flatMap((p) => walk(p.root as unknown as N)).filter((n) => n.name === 'action' && n.nestTarget).map((n) => `${n.nestTarget}/${n.nestVariant?.size}, prefers ${n.nestPrefer ?? 'nothing'}`))];
+  };
+  const neutralOff = bannerAction({ 'button-neutral': ['medium', 'large'] }), neutralOn = bannerAction({ 'button-neutral': ['small', 'medium'] });
+  ok(neutralOff.join(' | ') === 'button/small, prefers nothing', `#5556: with Button neutral small off, Banner's action is a default Button small and prefers nothing (got ${neutralOff.join(' | ')})`);
+  ok(neutralOn.join(' | ') === 'button/small, prefers button-neutral', `#5556: with Button neutral small kept, Banner's action still prefers Button neutral (got ${neutralOn.join(' | ')})`);
   // Refusals, by name.
   const refuse = (v: unknown, re: RegExp, what: string): void => {
     let e: string[] = [], threw = '';

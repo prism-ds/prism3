@@ -30,10 +30,13 @@
  * coordinate the nests ask for (Button small "nested only": the text appearance, on both surfaces and both insets);
  * a size a FOLLOW nest brings back is kept whole, because the parent can be any of its own members.
  *
+ * A PREFERENCE IS NOT A NEED (owner, 2026-12-22): Banner's action prefers Button.Neutral small and nests Button small.
+ * With Button.Neutral small off, no size is kept for it: the preference is dropped and the action is a default Button.
+ *
  * STATED LIMIT: the slot axes (`leading icon`, `trailing icon`) cannot be narrowed by `excludeCoordinates`
  * (`figmaPropertyErrors` refuses a slot axis), so Button small "nested only" keeps the text members with and
  * without icons: 96 of the 192 small members, not the 24 with no icon. Narrowing the slots needs the projector's
- * own slot-presence mechanism, a separate change.
+ * own slot-presence mechanism, a separate change (#5701).
  *
  * PURE: no `node:*`, no import of the component catalog. The materializers pass the defs in.
  */
@@ -253,9 +256,32 @@ export const narrowSizes = (def: ComponentDef, sizes: readonly string[], nestedO
   };
 };
 
+/** `def` without each nest preference (`prefersWhenBuilt`) whose size the brand turned off on the preferred component
+ *  (owner, 2026-12-22): Banner's action prefers Button.Neutral, so with Button.Neutral small off it is built from the
+ *  Button it nests. The plan then asks for no sibling, so the write reports no miss. A preference is never a need, so
+ *  the closure keeps no size for one. The identity when every preferred size is kept. */
+const dropUnkeptPreferences = (def: ComponentDef, plan: SizePlan): ComponentDef => {
+  const parts = Object.entries(def.anatomy?.parts ?? {});
+  const unkept = (p: (typeof parts)[number][1]): boolean => {
+    const kept = p.prefersWhenBuilt ? plan.kept[p.prefersWhenBuilt] : undefined;
+    const size = (p.nesting as { variant?: Record<string, string> } | undefined)?.variant?.size;
+    return !!kept && size !== undefined && !kept.includes(size);
+  };
+  if (!parts.some(([, p]) => unkept(p))) return def;
+  const next = Object.fromEntries(parts.map(([n, p]) => {
+    if (!unkept(p)) return [n, p];
+    const { prefersWhenBuilt: _off, ...rest } = p;
+    return [n, rest];
+  }));
+  return { ...def, anatomy: { ...def.anatomy, parts: next } as ComponentDef['anatomy'] };
+};
+
 /** The materializer step: `def` narrowed by a resolved plan. */
-export const applySizePlan = (def: ComponentDef, plan: SizePlan | null): ComponentDef =>
-  plan && plan.kept[def.id] ? narrowSizes(def, plan.kept[def.id]!, plan.nestedOnly[def.id]) : def;
+export const applySizePlan = (def: ComponentDef, plan: SizePlan | null): ComponentDef => {
+  if (!plan) return def;
+  const d = dropUnkeptPreferences(def, plan);
+  return plan.kept[d.id] ? narrowSizes(d, plan.kept[d.id]!, plan.nestedOnly[d.id]) : d;
+};
 
 /** Every FIXED nest in `defs`, as child → size → the components that nest it there (Button small: Banner,
  *  PasswordField, Toast). What a surface shows as "always kept for …" before any size is turned off. */

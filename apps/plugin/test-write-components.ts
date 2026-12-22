@@ -3963,6 +3963,30 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 }
 
 // =============================================================================================
+// #5556 (owner, 2026-12-22) — BUTTON.NEUTRAL SMALL OFF: BANNER'S ACTION IS THE DEFAULT BUTTON, AND NO MISS IS REPORTED
+// =============================================================================================
+// Button.Neutral built first, then Banner, as `main.ts` builds, for one brand with and without the size. Owners are
+// LITERALS. Mutation: make `applySizePlan` keep the preference → the `off` arm reports a `nestPrefer` miss.
+for (const [label, sizes, want] of [['off', ['medium', 'large'], 'button'], ['kept', ['small', 'medium'], 'button-neutral']] as const) {
+  const brand = { ...(exampleBrands as Record<string, BrandInput>).prism3, componentSizes: { 'button-neutral': [...sizes] } } as BrandInput;
+  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, brand), { swapTarget: SWAP });
+  const f = fullFor(componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } }));
+  const page: Page = { children: [] };
+  const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, identities: true, nestedItems: true });
+  const misses: string[] = [];
+  const build = async (d: ComponentDef) => { const r = await applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents }); misses.push(...r.misses); return r; };
+  for (const id of ['button-neutral', 'banner']) { const d = componentDefs.find((x) => x.id === id)!; await prebuildDependencies(d, { defs: componentDefs, project, host: shim as any, build }); await build(d); }
+  const flat = (n: Node): Node[] => [n, ...((n.children as Node[] | undefined) ?? []).flatMap(flat)];
+  const banner = page.children.find((c) => c.name === 'banner' && c.type === 'COMPONENT_SET') as Node | undefined;
+  const mains = ((banner?.children as Node[] | undefined) ?? []).flatMap(flat).filter((n) => n.type === 'INSTANCE' && n.name === 'action').map((n) => n.mainComponent as Node | undefined);
+  const owners = [...new Set(mains.map((m) => String((m?.parent as Node | undefined)?.name ?? '')))];
+  ok(mains.length > 0 && owners.join() === want && mains.every((m) => /appearance=text/.test(String(m?.name)) && /size=small/.test(String(m?.name))),
+    `#5556 Button.Neutral small ${label}: every Banner action is a small text ${want} (${mains.length} found, from ${owners.join(', ') || 'none'})`);
+  const nest = misses.filter((m) => /\.nest(Target|Variant|Prefer|ItemPrefer) ->/.test(m));
+  ok(nest.length === 0, `#5556 Button.Neutral small ${label}: Banner builds with no nest miss (${nest.slice(0, 2).join(' | ') || 'none'})`);
+}
+
+// =============================================================================================
 // #1623 sign-off — THE DEF'S `summary` IS THE FIGMA DESCRIPTION
 // =============================================================================================
 // The plugin writes one line per built component: the set's description (or each component's, in
