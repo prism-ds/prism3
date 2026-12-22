@@ -271,7 +271,7 @@ export const segmentedControlSegment: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'text expansion — a label never wraps or truncates; the control renders a select instead when the longest translated label no longer fits.',
+          'text expansion — the control first renders a select instead when the longest translated label no longer fits, at 320 CSS px and at 200% text alike. A label wraps only when its one option is still wider than the container, and it never truncates.',
       },
     ],
   },
@@ -308,7 +308,7 @@ export const segmentedControlSegment: ComponentDef = {
   docs: {
     usage: 'Use inside SegmentedControl only. An option names one value; selecting it changes the current view or the form value in place.',
     do: ['Give every option in a control the same kind of content: all labels, or all labels with icons', 'Keep labels to short nouns ("Daily", "Weekly")', 'Let the control set selected from its value'],
-    dont: ['Place an option outside a segmented control', 'Set selected on an option inside a control by hand', 'Wrap a label onto a second line; it breaks the shared track and makes the options uneven'],
+    dont: ['Place an option outside a segmented control', 'Set selected on an option inside a control by hand', 'Wrap a label onto a second line to make room; it breaks the shared track and makes the options uneven'],
     contentGuidelines: 'One or two words, a noun, sentence case.',
   },
 
@@ -497,7 +497,7 @@ export const segmentedControl: ComponentDef = {
         class: 'responsive-layout',
         disposition: 'unsupported',
         description:
-          'Overflow — the control never wraps or scrolls; when the options do not fit, render a select instead.',
+          'Overflow — the control never scrolls or wraps its options onto a second row; when the options do not fit, first render a select instead, at 320 CSS px and at 200% text alike. A label wraps only when its one option is still wider than the container.',
       },
       {
         class: 'right-to-left',

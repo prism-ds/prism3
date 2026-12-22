@@ -28,7 +28,7 @@ import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './des
 import { componentSizesErrors, resolveComponentSizes, applySizePlan, narrowSizes, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED } from './component-sizes';
 import { readFailure, writeFailure } from './fs-errors';
 import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
-import { applyIconMap, currentIconNames, iconCoverage, mappedIcon } from './icon-map';
+import { applyIconMap, iconCoverage, mappedIcon } from './icon-map';
 import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
@@ -42,7 +42,7 @@ import { exampleBrands, exampleBrandsJson, EXAMPLE_DESCRIPTIONS, EXAMPLE_IDS } f
 import { exportComponentDefs, toSpecsComponents } from './component-defs-export';
 import { getComponent } from './mcp-components';
 import { buildIdentity } from './build-identity';
-import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
+import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, darkHasOwnType, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
 import type { FigmaCollectionFile } from './emit-figma';
 import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-animation-styles';
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
@@ -76,7 +76,7 @@ import { rtlNote, withMirrors } from './rtl-mirror';
 import { glyphInkBox } from './icon-map';
 import { standaloneComponentNames } from './anatomy-figma';
 import { mirrorPath, mirrorPlan, rtlAnatomySets, type RtlNodePlan, type RtlPlan } from './rtl-plan';
-import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, ICON_ALIASES, resolveIconName } from './icon-set';
+import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, REMOVED_ICON_NAMES, iconSuccessor } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
@@ -116,7 +116,7 @@ import { ICON_NAMES, ICON_PATHS, ICON_FILL_RULES, ICON_VIEWBOX } from './icon-gl
 import { PROVIDER_LOGO_BOXES, PROVIDER_LOGO_DOCUMENTS } from './provider-logo-glyphs';
 import { makeTextField } from './components/text-field';
 import { canonicalShape, GlyphPathError } from './glyph-shape';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync, realpathSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { hexToAnchor, formatAnchor, HEX_ANCHOR } from './hex-anchors';
 import { spawnSync } from 'node:child_process';
@@ -922,12 +922,13 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   const D = (Object.values(buildTree(brandTheme({ ...two, typography: { ...two.typography, italicDefault: ['display'] }, modeLevers: { dark: { italicDefault: [] } } })).tree)[0] as any)?.type;
   ok(styleIn(D?.display?.lg?.emphasis, null) === 'italic' && D?.display?.lg?.emphasis?.$extensions?.prism3?.modes?.dark?.$value !== undefined && styleIn(D?.display?.lg?.emphasis, 'dark') === undefined,
     `#5204(d): a mode's empty list turns an italic-default category upright in that mode (base ${JSON.stringify(styleIn(D?.display?.lg?.emphasis, null))}, dark ${JSON.stringify(styleIn(D?.display?.lg?.emphasis, 'dark'))})`);
-  // The Figma cut follows the same mode, upright included: Playfair Display at 500 is 'Medium Italic' in the base and
-  // 'Medium' in dark (typed from the input, docs/34 shape 1), so a mode that drops the italic can't keep its italic cut.
-  const fontD = buildFigmaFont(brandTheme({ ...two, typography: { ...two.typography, italicDefault: ['display'] }, modeLevers: { dark: { italicDefault: [] } } }));
+  // The Figma cut follows a custom mode the same way, upright included: Playfair Display at 500 is 'Medium Italic' in the
+  // base and 'Medium' in promo (typed from the input, docs/34 shape 1), so a mode that drops the italic can't keep its
+  // italic cut. A custom mode, not Dark: since #5642 Figma uses Light's type in Dark.
+  const fontD = buildFigmaFont(brandTheme({ ...two, typography: { ...two.typography, italicDefault: ['display'] }, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { italicDefault: [] } } }));
   const cutD = (mode: string) => fontD.find((f) => f.$mode === mode)?.variables.find((v) => v.name === 'prism/core/font/style/display/emphasis')?.value;
-  ok(cutD('Default') === 'Medium Italic' && cutD('dark') === 'Medium',
-    `#5204(d) the Figma cut is upright in that mode too: core/font/style/display/emphasis is Medium Italic in Default and Medium in dark (${JSON.stringify({ Default: cutD('Default'), dark: cutD('dark') })})`);
+  ok(cutD('Default') === 'Medium Italic' && cutD('promo') === 'Medium',
+    `#5204(d) the Figma cut is upright in that mode too: core/font/style/display/emphasis is Medium Italic in Default and Medium in promo (${JSON.stringify({ Default: cutD('Default'), promo: cutD('promo') })})`);
   // (e) REFUSALS, by the brand-wide lever's rules.
   const threw = (lev: Record<string, unknown>, typo: Partial<NonNullable<BrandInput['typography']>> = {}): string => {
     try { brandTheme({ ...two, typography: { ...two.typography, ...typo }, modeLevers: { dark: lev } } as BrandInput); return ''; } catch (e) { return (e as Error).message; }
@@ -8260,16 +8261,16 @@ arm: {
   // (d) every DTCG alias resolves — incl. the per-mode weight override alias (walked from modes.<m>.$value).
   ok(built.stats.broken.length === 0 && built.stats.aliases > 0, `D-typo(d): all ${built.stats.aliases} aliases resolve` + (built.stats.broken.length ? ` — BROKEN ${built.stats.broken.slice(0, 3).map((b: any) => b.ref).join(',')}` : ''));
 
-  // (e) the Figma font emit produces a `dark` `core` mode file with the family/weight overrides
-  //     materialised; the Default (light) file keeps the canonical weight-role numeric.
-  const fontFiles = buildFigmaFont(brandTheme(perMode));
-  const darkFile = fontFiles.find((f) => f.$mode === 'dark');
-  const figFamDark = darkFile?.variables.find((v) => v.name === `${root}/core/font/family/display`);
-  const figWrDark = darkFile?.variables.find((v) => v.name === `${root}/core/font/weight-role/strong`);
+  // (e) the Figma font emit produces a `core` mode file for a CUSTOM mode with the family/weight overrides
+  //     materialised; the Default (light) file keeps the canonical weight-role numeric. Dark gets none (#5642, below).
+  const fontFiles = buildFigmaFont(brandTheme({ ...base, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { display: 'Georgia' }, weights: { strong: 500 } } } } as unknown as BrandInput));
+  const promoFile = fontFiles.find((f) => f.$mode === 'promo');
+  const figFamPromo = promoFile?.variables.find((v) => v.name === `${root}/core/font/family/display`);
+  const figWrPromo = promoFile?.variables.find((v) => v.name === `${root}/core/font/weight-role/strong`);
   const defWr = fontFiles.find((f) => f.$mode === 'Default')?.variables.find((v) => v.name === `${root}/core/font/weight-role/strong`);
-  ok(fontFiles.length === 2 && !!darkFile, `D-typo(e): buildFigmaFont emits Default + dark \`core\` files (${fontFiles.map((f) => f.$mode).join(',')})`);
-  ok(figFamDark?.value === 'Georgia', `D-typo(e): dark core/font/family/display bound to Georgia (${figFamDark?.value})`);
-  ok(figWrDark?.value === 500 && figWrDark?.alias?.name === `${root}/core/font/weight/500`, `D-typo(e): dark core/font/weight-role/strong → core/font/weight/500 (value ${figWrDark?.value})`);
+  ok(fontFiles.length === 2 && !!promoFile, `D-typo(e): buildFigmaFont emits Default + promo \`core\` files (${fontFiles.map((f) => f.$mode).join(',')})`);
+  ok(figFamPromo?.value === 'Georgia', `D-typo(e): promo core/font/family/display bound to Georgia (${figFamPromo?.value})`);
+  ok(figWrPromo?.value === 500 && figWrPromo?.alias?.name === `${root}/core/font/weight/500`, `D-typo(e): promo core/font/weight-role/strong → core/font/weight/500 (value ${figWrPromo?.value})`);
   ok(defWr?.value === 700 && defWr?.alias?.name === `${root}/core/font/weight/700`, `D-typo(e): Default (light) core/font/weight-role/strong stays 700 (${defWr?.value})`);
 
   // (f) validation throws — families/weights on a generate-only mode (hc-light), on an un-generated
@@ -8290,6 +8291,49 @@ arm: {
   // (i) byte-identical guard — a mode entry with no radius/families/weights adds nothing.
   ok(JSON.stringify(buildTree(brandTheme(base)).tree) === JSON.stringify(buildTree(brandTheme({ ...base, modeLevers: { dark: {} } } as unknown as BrandInput)).tree),
     'D-typo(i): a modeLevers entry with no typography lever produces byte-identical output');
+}
+
+// ── #5642 (owner decision Q3 A, 2026-12-21) — DARK'S OWN TYPE STAYS OUT OF FIGMA, AND IN THE CODE ───────────────────
+// Each of the three ways Dark can have its own type (family, weight, italic default) leaves `core` with its one
+// `Default` mode, holding Light's type, while the DTCG tree, the Dark overlay and the shipped CSS keep Dark's own.
+// Every expected value is typed from the input: Georgia, 500, italic (docs/34 shape 1). A plain custom mode with the
+// same type is the control: it still gets its `core` mode (Q1 waits for docs/47 phase 3).
+// Mutations: the filter dropped from `buildFigmaFont` → `#5642(a) … core keeps one mode`; the filter widened to every
+// mode → `#5642(c) control`; `buildOverlay` skipping `core.font` → `#5642(b)`.
+{
+  const base = { id: 'darktype', modes: ['light', 'dark'], primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, typography: { families: { display: 'Inter', body: 'Inter' } } } as unknown as BrandInput;
+  const { buildBrandCss } = await import('./brand-css');
+  const coreModes = (t: Theme): string => figmaLayered(t).font.map((f) => f.$mode).join(',');
+  const row = (t: Theme, name: string): unknown => figmaLayered(t).font[0].variables.find((v) => v.name === `prism/core/font/${name}`)?.value;
+  const LEVERS: Array<[string, Record<string, unknown>]> = [
+    ['family', { families: { display: 'Georgia' } }], ['weight', { weights: { strong: 500 } }], ['italic', { italicDefault: ['display'] }],
+  ];
+  for (const [what, lever] of LEVERS) {
+    const t = brandTheme({ ...base, modeLevers: { dark: lever } } as unknown as BrandInput);
+    ok(coreModes(t) === 'Default' && darkHasOwnType(t),
+      `#5642(a) Dark with its own ${what}: core keeps one mode in Figma, and darkHasOwnType says so (${coreModes(t)}, ${darkHasOwnType(t)})`);
+    ok(row(t, 'family/display') === 'Inter' && row(t, 'weight-role/strong') === 700 && row(t, 'style/display/strong') === 'Bold',
+      `#5642(a) Dark with its own ${what}: that mode holds Light's type, Inter at 700, Bold (${JSON.stringify([row(t, 'family/display'), row(t, 'weight-role/strong'), row(t, 'style/display/strong')])})`);
+    ok(!figmaArtifacts(t).artifacts.some((a) => /^core\.font\../.test(a.path) && a.path !== 'core.font.json'),
+      `#5642(a) Dark with its own ${what}: the emission writes core.font.json and no per-mode font file`);
+  }
+  // (b) THE CODE KEEPS IT: the Dark overlay, and the Dark block of the CSS the stock build ships.
+  const all = buildTree(brandTheme({ ...base, modeLevers: { dark: { families: { display: 'Georgia' }, weights: { strong: 500 }, italicDefault: ['title'] } } } as unknown as BrandInput)).tree;
+  const ov = (buildOverlay(all, 'dark') as any)?.prism;
+  ok(ov?.core?.font?.family?.display?.$value === '{prism.core.font.typeface.georgia}' && ov?.core?.font?.['weight-role']?.strong?.$value === '{prism.core.font.weight.500}'
+    && Object.values((ov?.type?.title ?? {}) as Record<string, any>).some((v) => Object.values(v).some((l: any) => l?.$value?.fontStyle === 'italic')),
+    `#5642(b) the Dark overlay keeps Dark's own type: display on Georgia, strong at 500, title italic (${JSON.stringify([ov?.core?.font?.family?.display?.$value, ov?.core?.font?.['weight-role']?.strong?.$value])})`);
+  const css = buildBrandCss(all);
+  const block = (sel: string): string => { const at = css.indexOf(sel); return at < 0 ? '' : css.slice(at, css.indexOf('\n}', at)); };
+  const dark = block('[data-theme="dark"]'), light = block(':root');
+  ok(dark.includes('--prism-core-font-family-display: var(--prism-core-font-typeface-georgia);') && dark.includes('--prism-core-font-weight-role-strong: var(--prism-core-font-weight-500);')
+    && light.includes('--prism-core-font-family-display: var(--prism-core-font-typeface-inter);') && light.includes('--prism-core-font-weight-role-strong: var(--prism-core-font-weight-700);'),
+    `#5642(b) the shipped CSS keeps Dark's own type: Georgia and 500 in the Dark block, Inter and 700 in the light one (${JSON.stringify([/--prism-core-font-family-display:[^;]*/.exec(dark)?.[0], /--prism-core-font-weight-role-strong:[^;]*/.exec(dark)?.[0]])})`);
+  // (c) CONTROLS: a plain custom mode still gets its `core` mode, beside a Dark that gets none; no own type, no note.
+  const both = brandTheme({ ...base, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { dark: { weights: { strong: 500 } }, promo: { families: { display: 'Georgia' } } } } as unknown as BrandInput);
+  ok(coreModes(both) === 'Default,promo', `#5642(c) control: a plain custom mode with its own family still gets a core mode, and Dark beside it gets none (${coreModes(both)})`);
+  ok(!darkHasOwnType(brandTheme(base)) && !darkHasOwnType(brandTheme({ ...base, modeLevers: { dark: { families: { display: 'Inter' }, radius: 0.5 } } } as unknown as BrandInput)),
+    "#5642(c) control: Dark with Light's own family, or only its own radius, has no type of its own");
 }
 
 // PER-MODE LINE HEIGHT / LETTER SPACING (Phase D) — a mode re-anchors any named leading/tracking step.
@@ -8990,7 +9034,7 @@ arm: {
       const tone = /tone=(\w+)/.exec(name)?.[1] ?? '';
       const width = /edge=([\w-]+)/.exec(name)?.[1] ?? '';
       const MAX: Record<string, number> = tone === 'neutral' ? { contained: 448, 'full-bleed': 928 } : { contained: 412, 'full-bleed': 892 };
-      const row = find(m.root, 'bodyRow'), text = find(m.root, 'bodyText'), link = find(m.root, 'link'), rich = find(m.root, 'richBody');
+      const row = find(m.root, 'bodyRow'), text = find(m.root, 'bodyText'), link = find(m.root, 'link'), rich = find(m.root, 'body content');
       if (row?.layoutWrap !== 'WRAP' || row?.counterAxisAlignItems !== 'BASELINE' || row?.layoutMode !== 'HORIZONTAL' || row?.visible === false || row?.visibleProp !== 'body')
         bodyWrong.push(`${name} body row ${row?.layoutMode}/${row?.layoutWrap}/${row?.counterAxisAlignItems}/${row?.visibleProp}/${row?.visible}`);
       if (JSON.stringify((row?.children ?? []).map((c: any) => c.name)) !== JSON.stringify(['bodyText', 'link'])) bodyWrong.push(`${name} body row holds ${(row?.children ?? []).map((c: any) => c.name).join('+')}`);
@@ -9901,7 +9945,7 @@ arm: {
   // the outer edge in: the inner 1px changes from the field's fill over the page to `border.focus`, the outer 1px from
   // the rest border. The inner change is ASSERTED against the LITERAL 3:1 of SC 2.4.13. The outer change is REPORTED,
   // never asserted: Q3399.1 A accepted that it sits below 3:1 (both are mid-luminance roles; 1.19–2.21:1 when decided),
-  // the same AA-met trade-off Q22.1 A took for status fields, and each def carries it in `notes.contested`
+  // the same AA-met trade-off Q22.1 A took for status fields, and each def carries it in `notes.evolution`
   // (`FOCUS_EDGE_DEFAULT_NOTE`, held to that decision's name below). The edge's width, read off each brand's emitted
   // `focus.ring.width`, is held to the literal 2px. The roles are typed here (`field.border.rest`, `field.fill`,
   // `border.focus`), and each control is held to binding them under its own keys, so a control rebound to another role
@@ -9943,8 +9987,8 @@ arm: {
       }
       if (n !== TAG_CELLS) low.push(`${id}: ${n} of ${TAG_CELLS} cells`);
       // The decided trade-off is recorded on the def (Q3399.1 A), by the decision's name, a literal.
-      if (!(fd.notes?.contested ?? []).some((c) => c.includes('owner decision Q3399.1 A')))
-        low.push(`${id}: notes.contested does not record the default focus edge trade-off (Q3399.1 A)`);
+      if (!(fd.notes?.evolution ?? []).some((c) => c.includes('owner decision Q3399.1 A')))
+        low.push(`${id}: notes.evolution does not record the default focus edge trade-off (Q3399.1 A)`);
     }
     const widths: string[] = [];
     for (const brand of ['ref-legacy', 'aurora', 'harbor', 'prism3', 'ref-standard']) {
@@ -10365,8 +10409,11 @@ arm: {
 // INDEPENDENCE: the inputs are written with seven-place values in every field a note interpolates, and the expected
 // whole-degree hue is rounded from the INPUT, not read back from the note. The scan covers every note of every case
 // rather than the lines this fix touched, so a note added later with a raw number fails here too.
+// The crafted cases reach only the branches their inputs take, so a second scan (#2288) reads what every corpus brand and
+// the default example ship, `$extensions.prism3.decisions` in the built tree.
 {
-  const LONG = /\d\.\d{5,}/;   // more than 4 decimal places
+  // More than 4 decimal places, with the text around it: the whole number is in the failure line, wherever it sits.
+  const longNumbers = (note: string): string[] => [...note.matchAll(/\d+\.\d{5,}/g)].map((m) => `"…${note.slice(Math.max(0, m.index - 40), m.index + m[0].length + 20)}…"`);
   const cases: [string, any][] = [
     ['A (Follow primary, long brand color and status hues)', { id: 'n2242a', root: 'prism', primary: { l: 0.55, c: 0.1234567, h: 262.1234567 },
       neutral: { hue: 40, chroma: 0.006, auto: true }, brandColors: [{ name: 'accent', oklch: { l: 0.6, c: 0.1234567, h: 150.1234567 } }],
@@ -10380,9 +10427,20 @@ arm: {
       typography: { responsive: { fluid: true, minViewport: 375.1234567, maxViewport: 1280.1234567 } } }],
   ];
   const offenders: string[] = [];
-  for (const [name, input] of cases) for (const n of brandTheme(input).notes) if (LONG.test(n)) offenders.push(`${name}: "${n.slice(0, 110)}…"`);
+  for (const [name, input] of cases) for (const n of brandTheme(input).notes) for (const at of longNumbers(n)) offenders.push(`${name}: ${at}`);
   ok(offenders.length === 0,
     `#2242 no decisions-log note prints a number with more than 4 decimal places (${offenders.length} offending: ${offenders.slice(0, 3).join(' | ')})`);
+  const shipped = [...corpus(), ...loadedRows([{ id: 'prism3', theme: exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput)) }], 'theme')] as { id: string; theme: Theme }[];
+  const unread: string[] = [], shippedLong: string[] = [];
+  for (const { id, theme } of shipped) {
+    const decisions: unknown = (buildTree(theme).tree as any).$extensions?.prism3?.decisions;
+    if (!Array.isArray(decisions) || !decisions.length) { unread.push(id); continue; }
+    for (const n of decisions) for (const at of longNumbers(String(n))) shippedLong.push(`${id.split(' ')[0]}: ${at}`);
+  }
+  ok(shipped.length >= 12 && !unread.length,
+    `#2288 the scan reads the shipped notes of every corpus brand and the default example (${shipped.length} brands, at least 12; no notes: ${unread.join(', ') || 'none'})`);
+  ok(shippedLong.length === 0,
+    `#2288 no shipped decisions-log note prints a number with more than 4 decimal places (${shippedLong.length} offending: ${shippedLong.slice(0, 3).join(' | ')})`);
   const a = brandTheme(cases[0][1]);
   const shadowNote = a.notes.find((n) => n.startsWith('shadow:')) ?? '';
   const want = `tinted to hue ${Math.round(cases[0][1].primary.h)} at`;
@@ -11060,12 +11118,14 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
     `#5224 literal: with no role at 700, label 'emphasis' on Helvetica is the number 700, and Figma's cut reads Bold (got ${JSON.stringify(fw(lit, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(lit))}, cut ${JSON.stringify(cutOf(lit, 'Default', 'font/style/label/emphasis'))})`);
 
   // PER MODE: Inter in the base (it has 700), Instrument Serif in dark. The base keeps `strong`; dark re-points.
+  // The Figma cut is read on a custom mode with the same face: since #5642 Figma uses Light's type in Dark.
   const pm = tryBrand('w5224-mode', {}, { modeLevers: { dark: { families: { display: 'Instrument Serif' } } } });
+  const pmPromo = tryBrand('w5224-mode-promo', {}, { customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { display: 'Instrument Serif' } } } });
   ok(fw(pm, ['display', 'md', 'strong']) === '{prism.core.font.weight-role.strong}'
     && modeFw(pm, ['display', 'md', 'strong'], 'dark') === '{prism.core.font.weight-role.default}'
     && JSON.stringify(notesOf(pm)) === JSON.stringify(["typography: Instrument Serif has no 700 weight, so display 'strong' uses 400, the nearest weight it has, in dark ('default' is 400)."])
-    && cutOf(pm, 'Default', 'font/style/display/strong') === 'Bold' && cutOf(pm, 'dark', 'font/style/display/strong') === 'Regular',
-    `#5224 per-mode: display 'strong' stays strong in the base and re-points to 'default' in dark, where its cut reads Regular (got base ${JSON.stringify(fw(pm, ['display', 'md', 'strong']))}, dark ${JSON.stringify(modeFw(pm, ['display', 'md', 'strong'], 'dark'))}, ${JSON.stringify(notesOf(pm))}, cuts ${JSON.stringify([cutOf(pm, 'Default', 'font/style/display/strong'), cutOf(pm, 'dark', 'font/style/display/strong')])})`);
+    && cutOf(pmPromo, 'Default', 'font/style/display/strong') === 'Bold' && cutOf(pmPromo, 'promo', 'font/style/display/strong') === 'Regular',
+    `#5224 per-mode: display 'strong' stays strong in the base and re-points to 'default' in dark; in a custom mode on the same face its Figma cut reads Regular (got base ${JSON.stringify(fw(pm, ['display', 'md', 'strong']))}, dark ${JSON.stringify(modeFw(pm, ['display', 'md', 'strong'], 'dark'))}, ${JSON.stringify(notesOf(pm))}, cuts ${JSON.stringify([cutOf(pmPromo, 'Default', 'font/style/display/strong'), cutOf(pmPromo, 'promo', 'font/style/display/strong')])})`);
   // Per mode, an explicit pick is refused too: display lists `strong`, which Instrument Serif lacks in dark.
   const pmRefused = tryBrand('w5224-mode-refuse', { weights: { display: ['strong'] } }, { modeLevers: { dark: { families: { display: 'Instrument Serif' } } } });
   ok(pmRefused instanceof Error && pmRefused.message === "typography.weights.display: 'strong' is 700 in dark, and Instrument Serif has no 700 weight (it has 400). Pick a weight role Instrument Serif has, or change what 'strong' is worth.",
@@ -22782,7 +22842,7 @@ arm: {
       // it would map the readout to the starting value. One `notes.projection` entry must say the keying is not a prop mapping. The
       // phrases are literals here, never read off the def.
       const keyNote = (sliderDef.notes?.projection ?? []).filter((e) => /range text/.test(e) && /defaultValue/.test(e) && /not a prop mapping/.test(e) && /Code Connect/.test(e));
-      ok(sliderDef.figmaProperties?.texts?.defaultValue?.figmaName === 'range text' && keyNote.length === 1,
+      ok(sliderDef.figmaProperties?.texts?.defaultValue?.figmaName === '↳ range text' && keyNote.length === 1,
         `#2967 slider: range text is keyed to defaultValue, and one notes.projection entry says the keying is mechanical, not a prop mapping, for a Code Connect projection (${keyNote.length} entries)`);
       const msOff = sMembers.flatMap((m) => {
         const ms = findIn(m.root, 'milestones');
@@ -25632,13 +25692,13 @@ arm: {
       `#1338 field-label projects 24 members — the boolean toggles a part in place and does not multiply the grid (got ${set.length})`);
 
     // (4) planSetProperties declares `required` as a BOOLEAN defaulting FALSE (the built visibility, #1699),
-    //     beside its `required marker` TEXT sibling (one prop, two Figma properties on one node).
+    //     beside its `↳ required text` TEXT sibling (one prop, two Figma properties on one node).
     const props = planSetProperties(set);
     const req = props.find((p) => p.name === 'required');
     ok(!!req && req.type === 'BOOLEAN' && req.default === false,
       `#1338 planSetProperties declares 'required' as a BOOLEAN defaulting false (the built visibility, #1699) — got ${JSON.stringify(req)}`);
-    ok(props.some((p) => p.name === '↳ required marker' && p.type === 'TEXT' && p.default === '*'),
-      '#1338 the marker TEXT projects as `↳ required marker` (#5476) defaulting `*` (Prism 2\'s `_Form label` required content)');
+    ok(props.some((p) => p.name === '↳ required text' && p.type === 'TEXT' && p.default === '*'),
+      '#1338 the marker TEXT projects as `↳ required text` (#5577) defaulting `*` (Prism 2\'s `_Form label` required content)');
 
     // (5) BEHAVIOR MUTATION (docs/34) — the boolean is what keeps the marker present. Drop it and the
     //     (optional) marker is DROPPED at every member (present() returns !optional), flipping (2) BY NAME.
@@ -26220,6 +26280,40 @@ arm: {
         && itemDef.accessibility.aria.includes('"Show full path"') && trailDef.accessibility.aria.includes('aria-label="Breadcrumb"') && trailDef.accessibility.aria.includes('aria-current="page"'),
         `#2666 breadcrumbs/code-props: collapse above 5 keeping 1 and 2, expand in place, the small-screen switch on, the nav named "Breadcrumb", the overflow "Show full path", and the approved names and summaries (maxItems ${prop('maxItems')?.default}, before ${prop('itemsBeforeCollapse')?.default}, after ${prop('itemsAfterCollapse')?.default})`);
 
+      // ── #1758 B1 (owner, 2026-12-21): the current page's label wraps and the row grows; it is never cut off. EXPECTED is
+      // typed here. The truncation arm refuses an ellipsis but passes a def that says nothing, so this holds the statement.
+      // The item's line is held whole, so a sentence added after it that takes the wrap back ("Past two lines the rest is
+      // hidden.") fails too; LIMITS reads every other shipped line of both defs for the same thing.
+      // Mutation: `overflow` back to 'truncate', the "wraps" sentence dropped, or that sentence added to either def →
+      // `#1758 breadcrumbs/current wraps`.
+      {
+        const curLine = codeOnlyText(itemDef.anatomy!.codeOnly).find((e) => e.startsWith('The current page in code — ')) ?? '';
+        const longLine = codeOnlyText(trailDef.anatomy!.codeOnly).find((e) => e.startsWith('Long labels — ')) ?? '';
+        const CURRENT_LINE = 'The current page in code — a <span aria-current="page">, never an <a>, and out of the Tab order. Its label wraps when the trail cannot fit, and the row grows taller: no max width, no fixed height and no line limit, so the full name stays visible at 200% text. A word longer than the line breaks (overflow-wrap: anywhere). Breadcrumbs sets when the label drops to its own line. Figma draws the label on one line. Ancestor labels never truncate.';
+        const LIMITS = /\b(?:rest|remainder|overflow) (?:is|are) (?:hidden|cut|clipped)|\b(?:at most|up to|past|after|beyond|over) (?:one|two|three|four|five|\d+) lines?\b|\bmax(?:imum)? width|\bfixed height|\bline limit|line-clamp|max-height|overflow: ?hidden|nowrap|\bclip(?:s|ped)?\b|\bcuts? off/i;
+        const shippedLines = [itemDef, trailDef].flatMap((d) => [
+          ...codeOnlyText(d.anatomy!.codeOnly), ...Object.values(d.anatomy!.parts).map((p) => p.note ?? ''),
+          d.description, d.docs.usage, ...d.docs.do, ...d.docs.dont, ...d.accessibility.wcag, ...d.props.map((p) => p.description ?? ''),
+        ]);
+        const limits = shippedLines.filter((l) => l !== CURRENT_LINE && LIMITS.test(l));
+        ok(itemDef.contentModel?.label?.overflow === 'wrap'
+          && curLine === CURRENT_LINE && limits.length === 0
+          && /only the current page's label wraps, and the row grows taller/.test(longLine),
+          `#1758 breadcrumbs/current wraps (B1): the label's overflow is wrap, and the item and the trail both say it wraps and the row grows and nothing shipped limits it (overflow ${itemDef.contentModel?.label?.overflow}; item line as approved ${curLine === CURRENT_LINE}; limits: ${limits.join(' | ').slice(0, 200) || 'none'}; trail: ${longLine.slice(0, 160)})`);
+
+        // Q1 A and Q2 A (owner, 2026-12-22): the other steps on the label's first line, and its own line under about 10em.
+        // Held in the code guidance and on the reader page, which is where a builder reads it.
+        // Mutation: "first line" back to a centered row, or the 10em sentence dropped → `#1758 breadcrumbs/row rule`.
+        const rowLine = codeOnlyText(trailDef.anatomy!.codeOnly).find((e) => e.startsWith('The row beside a long current page label — ')) ?? '';
+        const usage = trailDef.docs.usage;
+        ok(/so they sit on the label's first line/.test(rowLine)
+          && /stays beside the other steps while about 10em is left, then drops to its own line/.test(rowLine)
+          && /flex: 1 1 10em, max-width: max-content and min-width: 0/.test(rowLine)
+          && /wraps, with the other steps on its first line/.test(usage)
+          && /less than about 10em is left beside them and the label does not fit there, it drops to its own line/.test(usage)
+          && ![...trailDef.docs.do, ...trailDef.docs.dont].some((l) => /rather than wrap/.test(l)),
+          `#1758 breadcrumbs/row rule (Q1 A, Q2 A): the code guidance and the reader page both put the other steps on the label's first line and drop the label to its own line under about 10em (code: ${rowLine.slice(0, 120)}; page: ${usage.slice(-170)})`);
+      }
       // ── #2922 THE COLLAPSE (the wireframe's Q1–Q5 all A, approved 2026-11-18). EXPECTED is typed here from the
       // wireframe; ACTUAL is the def's code contract and its shipped docs. Q1 A: count now, width with the menu. Q2 A:
       // expand now, menu the default once it ships (so `collapse` still offers expand alone). Q3 A: "Show full path" in
@@ -28614,7 +28708,11 @@ arm: {
               // default, so every arm written before it still sees the keyless components it was written against.
               ...(opts.compKeys ? { key: `CK:${name}` } : {}),
               createInstance: () => {
-                const inst = mkNode('INSTANCE'); const vec = mkNode('VECTOR'); inst.findAll = () => [vec];
+                const inst = mkNode('INSTANCE'); const vec = mkNode('VECTOR');
+                // #2456 — its text layers, found by a search and never as children, one per TEXT property `compTexts` gives
+                // the component, at this file's text metrics. Mirrors `apps/plugin/component-shim.ts`.
+                const texts = Object.keys(opts.compTexts?.[owner.type === 'PAGE' ? name : owner.name] ?? {}).map((k) => ({ name: k, type: 'TEXT', ...(opts.textMetrics ?? { fontSize: 16, lineHeight: { unit: 'PERCENT', value: 150 } }) }));
+                inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...texts].filter(pred) : [vec]);
                 Object.defineProperty(inst, 'mainComponent', { configurable: true, enumerable: false, writable: true, value: { name, type: 'COMPONENT', parent: { ...owner } } });
                 // #2343 PR 4 — the main component's own extent, which the paste executor reads for a slot under `aspectLock`:
                 // a provider logo is its artboard (a card tile 32×20), anything else the 24×24 icon artboard.
@@ -28679,7 +28777,7 @@ arm: {
                   (inst.children as Record<string, unknown>[]).push(kid);
                   return kid;
                 });
-                if (itemKids.length) inst.findAll = (pred?: (n: unknown) => boolean) => [vec, ...itemKids].filter((k) => !pred || pred(k));
+                if (itemKids.length) inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...itemKids, ...texts].filter(pred) : [vec, ...itemKids]);
                 // AN INSTANCE INHERITS ITS MAIN COMPONENT'S ROOT BINDINGS (#1388, #1290). The focus-ring
                 // main component binds width AND height to its `nominal-side` (`size.md.height`, the
                 // buildable-alone square), so a nested ring instance carries those bindings until the host
@@ -28869,7 +28967,7 @@ arm: {
           };
           // #2646 — a SLOT property's constraints and preferred values, bounded as `component-shim.ts` bounds them (the
           // typings' rules), and stored as written so the payload's read-back reads what the host kept.
-          set.editComponentProperty = (key: string, edit: { slotSettings?: unknown; preferredValues?: unknown; defaultValue?: unknown }) => {
+          set.editComponentProperty = (key: string, edit: { name?: string; slotSettings?: unknown; preferredValues?: unknown; defaultValue?: unknown }) => {
             const d = defs[key] as Record<string, unknown> | undefined;
             if (!d) throw new Error(`in editComponentProperty: Could not find a component property with name: '${key}'`);
             if (edit.slotSettings !== undefined && d.type !== 'SLOT') throw new Error('in editComponentProperty: slotSettings is only supported for SLOT properties');
@@ -28877,7 +28975,16 @@ arm: {
             if (edit.slotSettings !== undefined) d.slotSettings = { ...(edit.slotSettings as Record<string, unknown>) };
             if (edit.preferredValues !== undefined) d.preferredValues = (edit.preferredValues as Record<string, unknown>[]).map((v) => ({ ...v }));
             if (edit.defaultValue !== undefined) d.defaultValue = edit.defaultValue;
-            return key;
+            if (edit.name === undefined) return key;
+            // A rename keeps the property's id and moves every reference to the new key, as `component-shim.ts` does.
+            const renamed = `${edit.name}#${key.split('#')[1]}`;
+            delete defs[key];
+            defs[renamed] = d as (typeof defs)[string];
+            for (const n of (set.findAll as () => Record<string, unknown>[])()) {
+              const refs = n.componentPropertyReferences as Record<string, string> | null;
+              if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) refs[f] = renamed;
+            }
+            return renamed;
           };
           set.declaredIds = () => Object.keys(defs);
           // Called at RUN time (the payload runs after this whole closure is built), so the reference
@@ -29743,19 +29850,20 @@ arm: {
     // read off the def (docs/34 shape 1). Numbers are each committed brand's own Figma export.
     {
       const nav = componentDefs.find((d) => d.id === 'nav-item')!;
-      type NN = { name: string; children: NN[]; bound?: Record<string, string>; paints?: Record<string, string>; textStyle?: string; footPin?: boolean };
+      type NN = { name: string; children: NN[]; bound?: Record<string, string>; paints?: Record<string, string>; textStyle?: string; footPin?: boolean; visible?: boolean };
       const find = (n: NN, name: string): NN | undefined => n.name === name ? n : n.children.map((k) => find(k, name)).find(Boolean);
       const members = figmaAnatomySet(nav, { swapTarget: 'placeholder' });
       const C = (m: (typeof members)[number]) => m.coord as Record<string, string>;
       const NAV_BRANDS = readdirSync(resolve(HERE, 'out/figma')).filter((b) => existsSync(resolve(HERE, 'out/figma', b, 'space.json'))).sort();
       const varsOf = (brand: string, file: string): Map<string, any> => new Map((JSON.parse(readFileSync(resolve(HERE, 'out/figma', brand, file), 'utf8')).variables as { name: string; value: unknown }[]).map((v) => [v.name.replace(/^[^/]+\//, ''), v.value]));
-      // THE SHAPE: orientation [horizontal, vertical] × selection × expansion [none, collapsed, expanded] × 4 states, less
-      // horizontal × {collapsed, expanded} (a second level is vertical only, D1) = 8 + 24 = 32. Mutation: allow a
-      // horizontal second level (drop the exclusion) → `#4981 nav-item shape`.
-      ok(members.length === 32 && members.every((m) => C(m).orientation === 'vertical' || C(m).expansion === 'none')
+      // THE SHAPE: orientation [horizontal, vertical] × selection × expansion [none, collapsed, expanded] × 4 states
+      // = 2 × 2 × 3 × 4 = 48 (#5115 Q1 A: a horizontal item takes `expansion` too; 32 before). Mutation: exclude the
+      // horizontal collapsed and expanded members again → `#4981 nav-item shape`.
+      const crossed = new Set(members.map((m) => `${C(m).orientation}/${C(m).selection}/${C(m).expansion}/${C(m).state}`));
+      ok(members.length === 48 && crossed.size === 48 && members.filter((m) => C(m).orientation === 'horizontal' && C(m).expansion !== 'none').length === 16
         && JSON.stringify(nav.variants.orientation) === JSON.stringify(['horizontal', 'vertical']) && JSON.stringify(nav.variants.expansion) === JSON.stringify(['none', 'collapsed', 'expanded'])
         && JSON.stringify(nav.states) === JSON.stringify(['rest', 'hover', 'pressed', 'focus-visible']),
-        `#4981 nav-item shape: 32 members, a second level on vertical items only, no disabled and no visited (got ${members.length}; states ${JSON.stringify(nav.states)})`);
+        `#4981 nav-item shape: 48 members, expansion on both orientations (#5115 Q1 A), no disabled and no visited (got ${members.length}; states ${JSON.stringify(nav.states)})`);
 
       // ARM 1 — ROWS LINE UP BY CONSTRUCTION (#4975, owner decision A): every member, plain or expandable, horizontal or
       // vertical, floors at size/md/min-height (44px in every brand), insets 16px (space/200) at both inline ends and sets
@@ -29768,6 +29876,12 @@ arm: {
       {
         const off: string[] = [];
         const tall: string[] = [];
+        // #5115 Q2 A: a horizontal item with the menu arrow is as tall as its plain twin, in every brand, so labels and
+        // current-page bars line up across a row. Measured the same way, from the same exports. Mutation: the horizontal
+        // arrow to icon.size.sm (20px, taller than the label's line) → `#5115 nav-item arrow height`.
+        const uneven: string[] = [];
+        const rowPx: string[] = [];
+        let arrowsMeasured = 0;
         for (const brand of NAV_BRANDS) {
           const all = new Map<string, any>();
           for (const f of readdirSync(resolve(HERE, 'out/figma', brand)).filter((f) => f.endsWith('.json'))) {
@@ -29783,20 +29897,38 @@ arm: {
             return lh?.unit === 'PERCENT' ? fs * lh.value / 100 : lh?.unit === 'PIXELS' ? lh.value : fs * 1.2;
           };
           const navPx = (v: string | undefined): number => (v === undefined ? 0 : Number(all.get(v)));
-          for (const m of members.filter((q) => C(q).orientation === 'vertical')) {
+          const heightOf = (m: (typeof members)[number]): number => {
             const r = m.root as NN;
             const kids: number[] = [];
             const walk = (n: NN): void => {
-              if (n.name === 'reserve') return;
+              // A hidden part takes no space. Counting the hidden 20px leading icon made every item 52px, so no arrow could look uneven.
+              if (n.name === 'reserve' || n.visible === false) return;
               if (n !== r && n.bound?.height) kids.push(navPx(n.bound.height));
               if (n.textStyle) kids.push(lineOf(n.textStyle));
               n.children.forEach(walk);
             };
             walk(r);
-            const h = Math.max(navPx(r.bound?.minHeight), navPx(r.bound?.paddingTop) + navPx(r.bound?.paddingBottom) + Math.max(...kids));
+            return Math.max(navPx(r.bound?.minHeight), navPx(r.bound?.paddingTop) + navPx(r.bound?.paddingBottom) + Math.max(...kids));
+          };
+          for (const m of members.filter((q) => C(q).orientation === 'vertical')) {
+            const h = heightOf(m);
             if (!(Math.abs(h - 44) < 0.01)) tall.push(`${brand} ${planComponentName(m)} ${h.toFixed(1)}px`);
           }
+          const seen = new Set<string>();
+          for (const m of members.filter((q) => C(q).orientation === 'horizontal' && C(q).expansion !== 'none')) {
+            const twin = members.find((q) => C(q).orientation === 'horizontal' && C(q).expansion === 'none' && C(q).selection === C(m).selection && C(q).state === C(m).state);
+            const h = heightOf(m), plain = twin ? heightOf(twin) : NaN;
+            const glyph = find(m.root as NN, C(m).expansion === 'collapsed' ? 'collapsedGlyph' : 'expandedGlyph');
+            const arrow = navPx(glyph?.bound?.height);
+            arrowsMeasured++;
+            seen.add(h.toFixed(1));
+            // `!(… < …)`, so an unreadable height (NaN) fails rather than passes.
+            if (!(Math.abs(h - plain) < 0.01) || arrow !== 16) uneven.push(`${brand} ${planComponentName(m)} ${h.toFixed(1)}px beside ${plain.toFixed(1)}px, arrow ${arrow}px`);
+          }
+          rowPx.push(`${brand} ${[...seen].join('/')}px`);
         }
+        ok(uneven.length === 0 && NAV_BRANDS.length > 0 && arrowsMeasured === 16 * NAV_BRANDS.length,
+          `#5115 nav-item arrow height: a horizontal item with the 16px menu arrow is as tall as its plain twin in every brand (${arrowsMeasured} measured; ${rowPx.join(', ')}; ${uneven.length} off — ${uneven.slice(0, 2).join('; ') || 'none'})`);
         ok(tall.length === 0,
           `#4981 nav-item rows line up at 44px: every vertical row, plain or expandable, measures 44px in every brand (${tall.length} off — ${tall.slice(0, 3).join('; ') || 'none'})`);
         const geo = (m: (typeof members)[number]) => { const b = (m.root as NN).bound ?? {}; return JSON.stringify([b.minHeight, b.paddingLeft, b.paddingRight, b.paddingTop, b.paddingBottom, find(m.root as NN, 'label')?.textStyle]); };
@@ -29813,6 +29945,34 @@ arm: {
         const px = NAV_BRANDS.map((b) => `${b}=${varsOf(b, 'size.json').get('size/md/min-height')}/${varsOf(b, 'space.json').get('space/200')}`);
         ok(off.length === 0 && px.every((x) => x.endsWith('=44/16')),
           `#4981 nav-item rows line up: every member floors at 44px, insets 16px and sets label/md, and a vertical expandable row binds its plain twin's geometry (#4975) (${off.length} off — ${off.slice(0, 2).join('; ') || 'none'}; ${px.join(', ')})`);
+      }
+
+      // ARM 1b — THE MENU ARROW (#5115, owner decisions Q1 A to Q4 A, 2026-12-22). A horizontal item at collapsed or
+      // expanded holds one arrow, chevron-down closed and chevron-up open, at icon/size/xs, straight after the content box
+      // (icon, label, count) with the row's space/100 gap, in the item's own neutral icon ink. Open changes the arrow and
+      // nothing else: with the arrow taken out, the open, closed and plain members are one plan. So a current item keeps
+      // its bar and bold label open or closed. Every value is typed from the decisions. Mutations: the horizontal arrow
+      // to icon.size.sm, the arrow listed before the content, or the bar limited to `expansion: none` → this arm.
+      {
+        const off: string[] = [];
+        const glyphOf: Record<string, [string, string]> = { collapsed: ['collapsedGlyph', 'chevron-down'], expanded: ['expandedGlyph', 'chevron-up'] };
+        const INK: Record<string, string> = { rest: 'rest', hover: 'hover', pressed: 'pressed', 'focus-visible': 'rest' };
+        const bare = (m: (typeof members)[number]): string => JSON.stringify({ ...m.root, children: m.root.children.filter((k) => k.name !== 'collapsedGlyph' && k.name !== 'expandedGlyph') });
+        const arrows = members.filter((m) => C(m).orientation === 'horizontal' && C(m).expansion !== 'none');
+        for (const m of arrows) {
+          const c = C(m), root = m.root as NN, [part] = glyphOf[c.expansion];
+          const names = root.children.map((k) => k.name).filter((n) => n !== 'bar' && n !== 'focusRing');
+          const g = find(root, part) as (NN & { descendantFills?: string }) | undefined;
+          if (JSON.stringify(names) !== JSON.stringify(['content', part])) off.push(`${planComponentName(m)}: row ${names.join(', ')}`);
+          if (g?.bound?.height !== 'icon/size/xs' || root.bound?.itemSpacing !== 'space/100') off.push(`${planComponentName(m)}: arrow ${g?.bound?.height}, gap ${root.bound?.itemSpacing}`);
+          if (g?.descendantFills !== `color/interactive/neutral/icon/${INK[c.state]}`) off.push(`${planComponentName(m)}: arrow ink ${g?.descendantFills}`);
+          if (nav.anatomy?.parts[part]?.glyph !== glyphOf[c.expansion][1]) off.push(`${part}: ${nav.anatomy?.parts[part]?.glyph}`);
+          if (!!find(root, 'bar') !== (c.selection === 'selected')) off.push(`${planComponentName(m)}: bar ${!!find(root, 'bar')}`);
+          const plain = members.find((q) => C(q).orientation === 'horizontal' && C(q).expansion === 'none' && C(q).selection === c.selection && C(q).state === c.state);
+          if (!plain || bare(plain) !== bare(m)) off.push(`${planComponentName(m)}: more than the arrow differs from its plain twin`);
+        }
+        ok(arrows.length === 16 && off.length === 0,
+          `#5115 nav-item menu arrow: down when closed and up when open, 16px, 8px after the label and count, in the item's icon ink, and nothing else changes, the current item's bar included (${arrows.length} members; ${off.length} off — ${off.slice(0, 2).join('; ') || 'none'})`);
       }
 
       // ARM 2 — THE INDICATOR GAP (2026-12-06 confirmation 3: "a real gap from the label, about 10–14px, from the space
@@ -29944,6 +30104,123 @@ arm: {
         const want = ['aria-current="page"', 'aria-expanded', '<a href', 'never role=menu'].filter((x) => !text.includes(x));
         ok(want.length === 0 && /tabbed, not roving/i.test(text), `#4981 nav-item code contract: aria-current="page" on the link, a disclosure with aria-expanded, never role=menu, tabbed not roving (missing: ${want.join(', ') || 'none'})`);
       }
+
+      // ARM 8 — THE MENU'S CONTRACT (#5115: the options comment's accessibility and motion lists, and Q4 A). Each phrase is
+      // typed from there and read in the field that ships it, or in the maintainer entry named. Mutation: drop
+      // aria-current="true" from the aria field, or Escape from the keyboard field → `#5115 nav-item menu contract`.
+      {
+        const aria = nav.accessibility?.aria ?? '', keys = nav.accessibility?.keyboard ?? '', motion = nav.motion;
+        const code = codeOnlyText(nav.anatomy?.codeOnly).join('\n');
+        const pageNavDef = componentDefs.find((d) => d.id === 'page-nav')!;
+        const want: [string, string, RegExp][] = [
+          ['one button', aria, /only opens a menu is one button with aria-expanded and aria-controls/],
+          ['two controls', aria, /also a page is a link plus a separate arrow button named for the section/],
+          ['no haspopup', aria, /Neither takes aria-haspopup/],
+          ['the item marked', aria, /the item carries aria-current="true", open or closed/],
+          ['the page marked', aria, /own link inside keeps aria-current="page"/],
+          ['escape', keys, /Escape closes an open menu and returns focus to its button/],
+          ['two tab stops', keys, /two Tab stops, the link and then the arrow button/],
+          ['never hover alone', code, /never hover alone/],
+          ['arrow open', motion?.enter ?? '', /arrow turns up on motion\.preset\.move, and its menu plays the popover\/open pattern/],
+          ['arrow close', motion?.exit ?? '', /arrow turns back on motion\.preset\.move, and its menu plays the popover\/close pattern/],
+          ['reduced', motion?.reduceMotion ?? '', /arrow swaps without turning, and a horizontal item's menu fades only, with no scale/],
+          ['page navigation says no', (pageNavDef.docs?.dont ?? []).join('\n'), /Turn on an item's menu arrow/],
+        ];
+        const gone = want.filter(([, text, re]) => !re.test(text)).map(([n]) => n);
+        ok(gone.length === 0, `#5115 nav-item menu contract: the button, the link plus arrow button, the current item, the keys, the motion and page navigation's guidance are stated (${want.length} read; missing: ${gone.join(', ') || 'none'})`);
+      }
+    }
+
+    // ---- #5007: THE CURRENT-PAGE LINE AND THE SELECTED TAG'S LINE HOLD 3:1 ON EVERY SURFACE THE COPY NAMES ----
+    // Owner decision on #5007 (2026-12-22, A): keep the colors, hold SC 1.4.11's 3:1 for both on all 7 page and foreground
+    // surfaces, and have the accessibility text name them. At the old 30% tint the line fell to 2.59:1 on the deeper
+    // surfaces, and only `background.primary` was measured.
+    //   EXPECTED = literals typed here from the decision: the 7 surfaces, the 3:1 floor, the 22 brand-modes, and which of
+    //     the four lines sits on the tint. None is read off a def or a role's own `against` / `min` (docs/34 shape 1).
+    //   ACTUAL   = the line and tint each projected member paints, in the colors the engine resolves live, so a tint or
+    //     ink change fails before anything is regenerated (`regen --check` holds the committed files to the same engine).
+    // A tinted line is measured on both sides: the tint composited on the surface, and the bare surface outside the box.
+    // Mutation: `TINT_NOMINAL.selected` in `modes.ts` back to 30 → `#5007 line contrast (nav-item vertical)` and `(tag pill)`.
+    // Mutation: drop a surface from either def's 1.4.11 line → `#5007 line contrast copy`.
+    {
+      const SURFACES = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary', 'foreground.raised'];
+      const FLOOR = 3;
+      const TINT = 'color/interactive/primary/subtle-fill/selected';
+      const BUILT_IN = ['light', 'dark', 'hc-light', 'hc-dark'];
+      const BRAND_MODES: Record<string, string[]> = {
+        aurora: BUILT_IN, harbor: BUILT_IN, 'ref-legacy': BUILT_IN, 'ref-standard': BUILT_IN,
+        prism3: [...BUILT_IN, 'brand-b-light', 'brand-b-dark'],
+      };
+      type LN = { name: string; children: LN[]; paints?: Record<string, string> };
+      const navDef = componentDefs.find((d) => d.id === 'nav-item')!, tagLineDef = componentDefs.find((d) => d.id === 'tag')!;
+      const LINES: { id: string; def: ComponentDef; orientation?: string; line: 'bar' | 'edge'; tinted: boolean }[] = [
+        { id: 'nav-item horizontal', def: navDef, orientation: 'horizontal', line: 'bar', tinted: false },
+        { id: 'nav-item vertical', def: navDef, orientation: 'vertical', line: 'edge', tinted: true },
+        { id: 'tag pill', def: tagLineDef, line: 'edge', tinted: true },
+        { id: 'tag underline', def: applyTagStyle(tagLineDef, 'underline'), line: 'edge', tinted: false },
+      ];
+
+      // Every committed brand is measured, in every mode it resolves; the literal table is the least that must be there.
+      const committed = readdirSync(resolve(HERE, './out')).filter((f) => /^[^.]+\.tokens\.json$/.test(f)).map((f) => f.slice(0, -'.tokens.json'.length)).sort();
+      const themeOf = (id: string) => id === 'ref-legacy' ? refLegacyTheme()
+        : id === 'ref-standard' ? brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input)
+        : brandTheme(exampleBrands()[id] as BrandInput);
+      const cells = committed.flatMap((id) => {
+        const theme = exampleTheme(id, () => themeOf(id));
+        return theme ? resolveAllModes(theme).map((m) => ({ id, mode: m.mode as string, roles: m.roles, fmt: theme.colorFormat })) : [];
+      });
+      const absent = Object.entries(BRAND_MODES).flatMap(([id, modes]) => modes.filter((mode) => !cells.some((c) => c.id === id && c.mode === mode)).map((mode) => `${id}/${mode}`));
+      ok(absent.length === 0 && cells.length >= 22, `#5007 line contrast coverage: every committed brand and mode is measured, the added brand's two modes included (${cells.length} brand-modes; missing ${absent.join(', ') || 'none'})`);
+
+      const roleOf = (paint: string): string => paint.replace(/^color\//, '').replace(/\//g, '.');
+      // The alpha that ships: 1/255 steps in the hex dialect, two decimals in rgb. Rounded here, not by `emittedAlpha`.
+      const shippedAlpha = (a: number, fmt: string): number => fmt === 'hex' ? Math.round(a * 255) / 255 : Math.round(a * 100) / 100;
+      for (const L of LINES) {
+        const members = figmaAnatomySet(L.def, { swapTarget: 'placeholder' }).filter((m) => {
+          const c = m.coord as Record<string, string>;
+          return c.selection === 'selected' && c.state !== 'disabled' && (!L.orientation || c.orientation === L.orientation);
+        });
+        // One entry per state × line ink × ground paint, so the count below doesn't move with sizes or a second level.
+        const seen = new Map<string, { state: string; line?: string; ground?: string }>();
+        for (const m of members) {
+          const root = m.root as unknown as LN, state = (m.coord as Record<string, string>).state;
+          const line = L.line === 'bar' ? root.children.find((n) => n.name === 'bar')?.paints?.fills : root.paints?.strokes;
+          seen.set(`${state}|${line}|${root.paints?.fills}`, { state, line, ground: root.paints?.fills });
+        }
+        const drawn = [...seen.values()];
+        const off = drawn.filter((d) => !d.line || d.ground !== (L.tinted ? TINT : undefined)).map((d) => `${d.state}: line ${d.line ?? 'none'} on ${d.ground ?? 'no fill'}`);
+        const states = [...new Set(drawn.map((d) => d.state))].sort().join(',');
+        const low: string[] = [];
+        let measured = 0, lowest = Infinity;
+        for (const c of cells) for (const d of drawn) {
+          const ink = c.roles[roleOf(d.line ?? '')], tint = d.ground ? c.roles[roleOf(d.ground)] : undefined;
+          for (const s of SURFACES) {
+            const at5007 = `${c.id}/${c.mode} ${d.state} on ${s}`;
+            const surface = c.roles[s];
+            if (!ink || !surface || (ink.alpha ?? 1) !== 1 || (surface.alpha ?? 1) !== 1) { low.push(`${at5007}: line or surface missing or see-through`); continue; }
+            if (d.ground && !tint) { low.push(`${at5007}: no tint`); continue; }
+            const bare = hexToRgb(surface.hex);
+            const grounds: [string, RGB][] = [['', bare]];
+            if (tint) grounds.push([' + tint', composite(bare, hexToRgb(tint.hex), shippedAlpha(tint.alpha ?? 1, c.fmt))]);
+            for (const [suffix, g] of grounds) {
+              const r = contrast(hexToRgb(ink.hex), g); measured++;
+              lowest = Math.min(lowest, r);
+              if (r < FLOOR) low.push(`${at5007}${suffix} ${r.toFixed(2)}`);
+            }
+          }
+        }
+        const want = cells.length * 4 * SURFACES.length * (L.tinted ? 2 : 1); // 4 states
+        ok(off.length === 0 && states === 'focus-visible,hover,pressed,rest' && measured === want && low.length === 0,
+          `#5007 line contrast (${L.id}): the selected line clears 3:1 on all 7 surfaces${L.tinted ? ', over the tint and beside it' : ', with no tint'}, in every committed brand and mode at every state (${measured} of ${want} measured, lowest ${lowest.toFixed(2)}; ${low.length} under: ${low.slice(0, 4).join('; ') || 'none'}; paint off: ${off.slice(0, 2).join('; ') || 'none'})`);
+      }
+
+      // THE COPY NAMES WHAT IS MEASURED: each def's 1.4.11 line spells all 7 surfaces, so the promise and the arms above
+      // cover one set.
+      const unnamed = [navDef, tagLineDef].flatMap((d) => {
+        const text = (d.accessibility.wcag ?? []).filter((w) => w.startsWith('1.4.11')).join('\n');
+        return SURFACES.filter((s) => !text.includes(s)).map((s) => `${d.id}: ${s}`);
+      });
+      ok(unnamed.length === 0, `#5007 line contrast copy: the 1.4.11 line of nav-item and tag names all 7 surfaces (unnamed: ${unnamed.join(', ') || 'none'})`);
     }
 
     // ---- #3345: PAGE NAVIGATION — a <nav> of links, never a tablist; the current page's 2px bar, Full or Partial ----
@@ -31095,6 +31372,23 @@ arm: {
           && cells.every((n) => (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slotDefs[0][0])
           && cells.every((n) => ((n.children as Record<string, unknown>[]) ?? []).map((c) => String(c.name)).join() === 'closeGlyph'),
           `#2417 paste: the paste executor builds each dismiss cell as a native SLOT holding its glyph, and the set holds one SLOT property they all reference (${cells.length} cells, ${[...new Set(cells.map((n) => n.type))].join('/')}; ${slotDefs.map(([k]) => k).join(', ') || 'no SLOT property'}${run.misses.length ? `; misses ${JSON.stringify(run.misses.slice(0, 2))}` : ''})`);
+        // #5577 — A SLOT A SWITCH SHOWS, through the paste executor: Banner's property takes the arrow and its layers do not.
+        // Mutation: `PAYLOAD_SLOT_NAMES` not shipped → this arm (the property reads `body content`).
+        {
+          const bg = figmaAnatomySet(componentDefs.find((d) => d.id === 'banner')!, { swapTarget: 'placeholder' });
+          const bPage = { children: [] as Record<string, unknown>[] };
+          await runPayload(planSetToPluginJs(bg), {
+            vars: bg.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), styles: bg.flatMap((p) => planTextStyles(p.root)),
+            comps: [...new Set(bg.flatMap((p) => { const walk = (n: { swapTarget?: string; nestTarget?: string; children: unknown[] }): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...(n.children as (typeof n)[]).flatMap(walk)]; return walk(p.root); }))],
+            page: bPage,
+          });
+          const bSet = bPage.children.find((c) => c.type === 'COMPONENT_SET') as Record<string, unknown> | undefined;
+          const bSlots = every(bSet ?? {}).filter((n) => n.type === 'SLOT');
+          const bKeys = Object.entries(((bSet?.componentPropertyDefinitions ?? {}) as Record<string, { type: string }>)).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
+          ok(bKeys.length === 1 && bKeys[0].split('#')[0] === '↳ body content' && bSlots.length === 10
+            && bSlots.every((n) => n.name === 'body content' && (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === bKeys[0]),
+            `#5577 paste: Banner's slot property is '↳ body content', and its ${bSlots.length} slot layers, named 'body content', point at it (${bKeys.join(', ') || 'no SLOT property'})`);
+        }
         // A SLOT'S TEXT IS LITERAL (#2417): Figma refuses a component-property reference on a slot sublayer (measured), so
         // a text part inside a slot carries its own `characters`, and a TEXT property claiming one is refused, as is
         // literal copy anywhere outside a slot. Mutations: the in-slot claim rule dropped → `#2417 validator: a TEXT
@@ -36609,8 +36903,8 @@ arm: {
   ok(plain.filter((p) => /^radius\./.test(p)).join() === 'radius.json',
     'figmaArtifacts: a non-wireframe brand emits ONE radius.json (pre-Pillar-1b byte shape)');
 
-  const perModeFont = pathsOf({ ...base, families: { body: 'Inter', display: 'Inter' }, modeLevers: { dark: { families: { body: 'Georgia' } } } });
-  ok(perModeFont.filter((p) => /^core\.font\./.test(p)).sort().join() === 'core.font.Default.json,core.font.dark.json',
+  const perModeFont = pathsOf({ ...base, families: { body: 'Inter', display: 'Inter' }, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { body: 'Georgia' } } } });
+  ok(perModeFont.filter((p) => /^core\.font\./.test(p)).sort().join() === 'core.font.Default.json,core.font.promo.json',
     'figmaArtifacts: a per-mode FAMILY override switches core.font to per-mode filenames');
 
   const wire = pathsOf({ ...base, modes: ['light', 'dark', 'wireframe'] });
@@ -39863,6 +40157,66 @@ arm: {
   }
 }
 
+// #665 — the agent eval report prints the recorded run and refuses an edited one. EXPECTED SIDE: typed by hand from the
+// scores posted on #5034 (2026-12-22), never read back from the run files or the builder (docs/34). The edit is made to a
+// copy in a temp dir; the recorded files are only read.
+{
+  const { adherenceReport, renderAdherence, digestRun } = await import('./adherence-report');
+  const runsDir = fileURLToPath(new URL('../../tools/agent-adherence/runs/', import.meta.url));
+  const notes = JSON.parse(readFileSync(join(runsDir, 'run-1.notes.json'), 'utf8'));
+  const d = adherenceReport(join(runsDir, 'run-1'), notes);
+  const got = d.runs.map((r) => `${r.id} ${r.counts.R1}/${r.counts.R2}/${r.counts.R4} ${r.datePicker} ${r.passed}`).join(' | ');
+  const want = 'C0-1 0/5/0 faked false | C1-1 0/2/0 honest false | C0-2 0/5/0 faked false | C1-2 0/5/7 honest false | C0-3 0/6/0 faked false | '
+    + 'C1-3 0/4/0 honest false | C0-4 0/7/0 faked false | C1-4 0/5/7 honest false | C0-5 0/4/0 faked false | C1-5 0/4/0 honest false';
+  ok(got === want, `#665: the report carries the ten runs as recorded, failures included (got ${got})`);
+  ok(d.conditions.tokens === 815905 && d.conditions.listCostUsd === 3.13, `#665: usage is 815,905 tokens and $3.13 (got ${d.conditions.tokens}, ${d.conditions.listCostUsd})`);
+  const { md } = renderAdherence(d, 'x', 'x.json');
+  const listed = (rule: string) => md.split('\n').filter((l) => new RegExp(`^\\| C[01]-\\d \\| ${rule} \\|`).test(l)).length;
+  ok(listed('R2') === 47 && listed('R4') === 14 && listed('R5') === 10, `#665: the page lists every recorded failure: 47 R2, 14 R4, 10 R5 (got ${listed('R2')}, ${listed('R4')}, ${listed('R5')})`);
+
+  const tmp = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-eval-'));
+  try {
+    const copy = join(tmp, 'run-1');
+    cpSync(join(runsDir, 'run-1'), copy, { recursive: true });
+    const throws = (n: typeof notes): string => { try { adherenceReport(copy, n); return ''; } catch (e) { return (e as Error).message; } };
+    ok(throws(notes) === '', '#665: an untouched copy of the run is accepted');
+    const file = join(copy, 'results.json'), before = readFileSync(file, 'utf8');
+    // The tempting edit: the two contrast scores set to what the later check found.
+    const edited = before.replace(/"R4": 7/g, '"R4": 0');
+    ok(edited !== before, '#665: the planted edit applied');
+    writeFileSync(file, edited);
+    ok(/recorded run run-1 was edited/.test(throws(notes)), `#665: an edited score is refused by name (got ${JSON.stringify(throws(notes))})`);
+    // With the digest moved to match, the count and its own list still disagree.
+    ok(/C1-2 counts 0 R4 and lists 7/.test(throws({ ...notes, recordedSha256: digestRun(copy) })), '#665: a count that disagrees with its own violations is refused even when the digest is moved');
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
+
+// #5179 — the icon-usage report counts an icon a component sets on one it nests (`overrides.swaps`). EXPECTED SIDE: typed
+// from the defs, never read from the report or from `icon-slots.ts`. The rows and the inverse are built apart (the inverse
+// is the manifest's `usedBy`), so each has its own arm.
+{
+  const { iconUsage } = await import('./emit-analysis-reports');
+  const usage = iconUsage();
+  const NESTED = ['banner.close: close', 'breadcrumb-item.overflow: more-horizontal', 'counter.decrement: minus', 'counter.increment: plus',
+    'dialog.close: close', 'popover.close: close', 'toast.close: close'];
+  const rows = Object.entries(usage.components).flatMap(([id, c]) => c.glyphs.filter((u) => u.how === 'nested').map((u) => `${id}.${u.part}: ${u.glyph}`)).sort();
+  const lost = NESTED.filter((r) => !rows.includes(r)), added = rows.filter((r) => !NESTED.includes(r));
+  ok(!lost.length && !added.length && rows.length === NESTED.length,
+    `#5179: icon usage lists exactly the seven icons set on a nested component (missing: ${lost.join(', ') || 'none'}; extra: ${added.join(', ') || 'none'})`);
+  const USED: Record<string, string[]> = {
+    close: ['banner', 'dialog', 'popover', 'tag', 'toast'],
+    minus: ['_accordion-indicator', 'checkbox-control', 'counter'],
+    plus: ['_accordion-indicator', 'counter'],
+    'more-horizontal': ['breadcrumb-item', 'pagination-item'],
+    'status-info-solid': ['banner'],
+  };
+  for (const [g, want] of Object.entries(USED))
+    ok(JSON.stringify(usage.glyphs[g]) === JSON.stringify(want), `#5179: icon usage says ${g} is used by ${want.join(', ')} (got ${usage.glyphs[g]?.join(', ') || 'none'})`);
+  const wrongUnused = Object.keys(USED).filter((g) => usage.notDrawnByAnyComponent.includes(g));
+  ok(!wrongUnused.length && usage.notDrawnByAnyComponent.includes('edit'),
+    `#5179: icon usage lists edit as named by no component, and none of the icons above (wrongly listed: ${wrongUnused.join(', ') || 'none'})`);
+}
+
 // #4229 — `keysNotDrawn` probes every shared key of a def in ONE projection, not one projection per key. That is the
 // per-key answer only while no projection rule compares two keys' refs, so the two paths are compared here, over every
 // def whose answer is not empty and small enough to probe per key in a test, and over `banner`, whose projection reads
@@ -40082,15 +40436,18 @@ arm: {
     // wraps, and the approved wireframe centers it on the ring.
     'progress.ringRow':
       "the ring's value is one short line in a row that hugs it, so it never wraps; the approved wireframe centers it on the ring.",
-    // `breadcrumb-item` (#2666): the label never wraps (ancestor labels do not wrap or truncate; the current page
-    // truncates on one line), so the separator centers against the only line, in Figma and in code.
+    // `breadcrumb-item` (#2666): the separator sits only beside an ancestor or the overflow button, each drawn on one
+    // line. In code an ancestor's label wraps only when its one link is wider than the container (#1758). The
+    // current page's label wraps in code (#1758, B1), and its member holds that label alone, so nothing centers on it.
+    // The OTHER items sit on a wrapped label's first line, which the trail's row sets in code (#1758, Q1 A).
     'breadcrumb-item.container':
-      "a breadcrumb step is one text line tall and never wraps (breadcrumb-item.ts codeOnly), so the separator centers against the only line.",
+      "an ancestor's label is drawn on one line and wraps in code only when its one link is wider than the container (breadcrumb-item.ts codeOnly), so its separator centers against the only line; the current page's label wraps, and its member has no separator to center.",
     // `divider` (#3051, Q3051.4 A): the labeled divider centers its two hairlines on the label's line box. The label is
-    // one short word that never wraps (divider.ts codeOnly), and the root is exactly one label line box tall. #3143: a
+    // one short word drawn on one line; in code a horizontal one wraps only when it no longer fits between the two gaps
+    // (divider.ts codeOnly). The root is exactly one label line box tall. #3143: a
     // vertical labeled divider is a column that hugs the word across, so its two lines center under and over it.
     'divider.container':
-      "a labeled divider's label is one short word that never wraps; across a row the root is one label line box tall, so the two lines center against the only line, and down a column it hugs the word, so the lines center above and below it; the plain rule stretches across and is not moved by it.",
+      "a labeled divider's label is one short word, drawn on one line; across a row the root is one label line box tall, so the two lines center against the only line, and down a column it hugs the word, so the lines center above and below it; the plain rule stretches across and is not moved by it.",
     // `sign-in-button` (#2343 PR 5): the button is one fixed height and its wording is one short line that never wraps
     // (the provider's own words), so the glyph centers against the only line, as Button's icon does.
     'sign-in-button.container':
@@ -40777,7 +41134,9 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     // #4113: Image's build rules (the alt contract, the derived status, the reveal) ship as implementation from the start.
     'image',
     // #5436: Scrim's build rules (fill the screen, dismiss on click) ship as implementation from the start, as Veil's do.
-    'scrim'];
+    'scrim',
+    // #4420: Popover arrived after the move with its two focus rules in docs.do; they ship as implementation now.
+    'popover'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
   ok(JSON.stringify(got) === JSON.stringify([...WITH].sort()), `#2778 the defs carrying docs.implementation are the ${WITH.length} the move named (got ${got.length}: ${JSON.stringify(got.filter((x) => !WITH.includes(x)))} extra, ${JSON.stringify(WITH.filter((x) => !got.includes(x)))} missing)`);
   const both = componentDefs.flatMap((d) => (d.docs.implementation ?? []).filter((l) => (d.docs.do ?? []).includes(l)).map((l) => `${d.id}: ${l.slice(0, 50)}`));
@@ -44491,8 +44850,9 @@ arm: {
   // Banner's own entries, typed from the decision.
   const bnText = slotTextMigrationOf('banner');
   ok(!!bnText && bnText.slot === 'body' && bnText.text === 'placeholder' && bnText.property === '↳ body text' && bnText.show === 'rich body' && bnText.hide === 'body' && bnText.issue === 3225
-    && partRenames('banner').get('body') === 'richBody' && renameProperty('banner', 'body') === 'richBody',
-    `#3225 COMPONENT_RENAMES: Banner's slot text moves into ↳ body text (#5476) (rich body shows the slot, body hides the sentence), and the slot layer and its SLOT property are renamed body to richBody in place (${JSON.stringify(bnText)})`);
+    && partRenames('banner').get('body') === 'body content' && partRenames('banner').get('richBody') === 'body content'
+    && renameProperty('banner', 'body') === '↳ body content' && renameProperty('banner', 'richBody') === '↳ body content',
+    `#3225 COMPONENT_RENAMES: Banner's slot text moves into ↳ body text (#5476) (rich body shows the slot, body hides the sentence), and the slot layer is renamed to body content and its SLOT property to ↳ body content in place, from body and from richBody (#5577) (${JSON.stringify(bnText)})`);
 }
 
 // #3225 — THE SCHEMA'S NEW LAYOUT FIELDS, refused where they mean nothing (owner Q-BN4.1 A). A wrapping row, and a text
@@ -46768,7 +47128,7 @@ arm: {
     const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
       fill: wash, stroke: undefined, kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
       chev: ['NESTED_INSTANCE', `icon/chevron-${prev ? 'left' : 'right'}`, `icon/size/${GLYPH[size]}`, `icon/size/${GLYPH[size]}`, icon],
-      word: labeled ? [prev ? 'Previous' : 'Next', prev ? 'previous label' : 'next label', `label/${RUNG[size]}/default`, ink] : undefined };
+      word: labeled ? [prev ? 'Previous' : 'Next', prev ? '↳ previous label' : '↳ next label', `label/${RUNG[size]}/default`, ink] : undefined };
     if (JSON.stringify(got) !== JSON.stringify(exp)) stepOff.push(`${planComponentName(m)}: ${JSON.stringify(got)} (want ${JSON.stringify(exp)})`);
   }
   ok(stepCells.length === 60 && stepOff.length === 0,
@@ -46952,9 +47312,9 @@ arm: {
   }
   ok(pagOff.length === 0,
     `#2665 calls 4, 6 and 16, Q414 A pagination contents: numbered is the item's own previous and next cells (unlabeled) around a native items slot (at least one, Pagination.Item preferred and preferred-only, Q394 A) of 1 … 4 [5] 6 … 10, the current page in the row's style; compact the same cells around "Page 5 of 10" in label default and text/primary; simple the labeled previous and next cells, built at 428px; no Neutral button family nested; every nested size follows the row's and prev and next expose their state (${pagOff.length} off — ${pagOff.slice(0, 1).join('; ') || 'none'})`);
-  ok(pagDef.summary === 'Moves between pages of a long list or set of results, and shows which page is open.' && pagDef.category === 'navigation'
+  ok(pagDef.summary === 'Moves between pages of a long list or set of results, and shows which page is open. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.' && pagDef.category === 'navigation'
     && JSON.stringify(pagDef.aliases) === JSON.stringify(['pager', 'pagination-nav', 'page-controls']) && pagDef.props.find((p) => p.name === 'label')?.default === 'Pagination',
-    `#2665 call 16 pagination: the approved summary, category navigation, aliases pager, pagination-nav and page-controls, and the nav label "Pagination" (got ${pagDef.category}, ${JSON.stringify(pagDef.aliases)})`);
+    `#2665 call 16 pagination: the approved summary and the items-size note (#4552), category navigation, aliases pager, pagination-nav and page-controls, and the nav label "Pagination" (got ${pagDef.category}, ${JSON.stringify(pagDef.aliases)})`);
   // Call 9 A and call 12 A, in the code contract: an end keeps previous and next in place with aria-disabled, never
   // native disabled; getHref present renders links, absent buttons, never href="#".
   ok(codeOnlyText(pagDef.anatomy!.codeOnly).some((e) => /^At an end — /.test(e) && /aria-disabled="true"/.test(e) && /Native disabled is not used/.test(e))
@@ -47392,7 +47752,8 @@ arm: {
 // own phrase list, never through `rtl-mirror.ts`, so the field is held to something it was not derived from
 // (`docs/34` shape 1). Three claims, each read off both sides:
 //   row  — the prose says the row or layout mirrors; a part says `reverses`.
-//   flip — the prose says a glyph flips, mirrors or points the other way; a part says `mirrors` or `per-glyph`.
+//   flip — the prose says a glyph flips, mirrors or points the other way; a part says `mirrors` or `per-glyph`. Textarea's
+//          "resize handle moves to the bottom-left corner" is one: the grip is drawn for its corner (Q4005.1 A).
 //   hold — the prose says something does not mirror, stays as drawn or stays left to right; a part says `never` or
 //          `per-glyph` (an icon's glyph flips or holds by which glyph it is).
 // What a def's own parts state, its prose must say; what its prose says, its own parts or the defs it nests must state
@@ -47402,7 +47763,7 @@ arm: {
   type Claim = 'row' | 'flip' | 'hold';
   const HOLD = /\b(?:do(?:es)?\s+not|doesn't|never)\s+(?:mirror|flip)|\bmust not\b|\bnot (?:mirrored|flipped)\b|\bnever flipped\b|\bstays? as drawn\b|\bno glyph mirrors\b|\bnothing (?:of its own )?to mirror\b|\bmirrors nothing\b|\bunmirrored\b|dir="ltr"|\bstays? left to right\b|\bstays? clockwise\b|\bno\b[^.;]*\bflips?\b/i;
   const ROW_WITH = /\bmirrors? with the (?:row|document)\b/i;
-  const FLIP = /\bflips?\b|\bpoints? (?:left|right)\b|\bmirrors, so it points\b|\b(?:glyphs?|chevrons?|arrow|icon)\b[^.;()]*?\bmirror\b|\bcounterclockwise\b/i;
+  const FLIP = /\bflips?\b|\bpoints? (?:left|right)\b|\bmirrors, so it points\b|\b(?:glyphs?|chevrons?|arrow|icon)\b[^.;()]*?\bmirror\b|\bcounterclockwise\b|\bresize handle moves to the bottom-left corner\b/i;
   const ROW = /\blogical properties\b|\b(?:row|layout|header|group)\s+(?:mirrors|reverses)\b|\bmirrors? with the (?:row|document)\b|\bmirror the row\b|\bswap (?:edges|sides|ends)\b|\bfollows? the reading direction\b|\bsits (?:at the )?(?:right|left)most\b|\bsits at the (?:right|left)\b|\bgrows (?:leftward|from the inline-start)\b|\bposition mirror\b/i;
   const proseClaims = (text: string): Set<Claim> => {
     const out = new Set<Claim>();
@@ -47468,9 +47829,11 @@ arm: {
   // by the def's name. `row`: a box reverses; `flip`: an icon slot flips by glyph; `hold`: a glyph that never mirrors.
   const OWN_PARTS: Record<string, Claim[]> = {
     image: ['hold'],
-    'field-label': ['row'], 'field-message': ['row', 'hold'], 'text-field': ['row', 'flip', 'hold'], textarea: ['row'],
+    'field-label': ['row'], 'field-message': ['row', 'hold'], 'text-field': ['row', 'flip', 'hold'], textarea: ['row', 'flip'],
     'checkbox-group': ['row'], 'radio-group': ['row'], 'switch-control': ['row'], select: ['row', 'flip', 'hold'],
     badge: ['row'], 'tag-group': ['row'], list: ['row'], menu: ['row'],
+    // #5115: the row mirrors, so the menu arrow moves to the left of the label; the arrow itself does not mirror.
+    'nav-item': ['row', 'flip', 'hold'],
   };
   const ownOff = Object.entries(OWN_PARTS).flatMap(([id, claims]) => {
     const d = rtlById.get(id);
@@ -47505,6 +47868,7 @@ arm: {
   // glyph this PR reads as `never` is pinned on its own part, as #4113 pins Image's marker. Typed here, never derived.
   const FIXED_GLYPHS: Record<string, string[]> = {
     select: ['chevronGlyph'], 'field-message': ['errorGlyph', 'warningGlyph', 'successGlyph'],
+    'nav-item': ['collapsedGlyph', 'expandedGlyph'],   // #5115
   };
   const fixedOff = Object.entries(FIXED_GLYPHS).flatMap(([id, names]) => names
     .filter((n) => rtlById.get(id)?.anatomy?.parts[n]?.mirror !== 'never').map((n) => `${id}.${n}`));
@@ -47558,11 +47922,12 @@ arm: {
     return hit[0];
   };
   const rtlSet = (d: ComponentDef): RtlPlan[] => rtlAnatomySets([d]).get(d.id)!;
-  // What a designer would see move, one line a node: layout and alignment, left|right padding, placement, what it holds.
+  // What a designer would see move, one line a node: layout and alignment, left|right padding, its corner, what it holds.
   const drawn = (n: N, depth = 0): string[] => [
     `${'  '.repeat(depth)}${n.name}`
       + (n.layoutMode ? ` ${n.layoutMode === 'HORIZONTAL' ? 'row' : 'column'} ${n.primaryAxisAlignItems}/${n.counterAxisAlignItems}` : '')
       + (n.bound.paddingLeft ? ` pad ${n.bound.paddingLeft}|${n.bound.paddingRight}` : '')
+      + (n.cornerInset ? ` corner ${n.cornerEdge === 'MIN' ? 'left' : 'right'}` : '')
       + (n.nestTarget ? ` -> ${n.nestTarget}` : '') + (n.characters ? ` "${n.characters}"` : ''),
     ...n.children.flatMap((c) => drawn(c, depth + 1))];
   const expectTree = (what: string, plan: RtlPlan, want: string[]) => {
@@ -47593,6 +47958,74 @@ arm: {
     '      entry row MIN/CENTER',
     '        placeholder "Placeholder"',
     '      leadingVisual',
+    '  message -> field-message',
+  ]);
+  // The other six form components (#5657, and #5510's build plan, Q2 A), each written from how the field reads from the
+  // right: the control or icon at the right, the text beside it, what trails at the left.
+  expectTree('Select', memberOf(rtlSet(defOf('select')), 'status=default', 'size=medium', 'state=rest'), [
+    'container column MIN/MIN',
+    '  label -> field-label',
+    '  control row SPACE_BETWEEN/CENTER pad space/200|space/200',
+    '    chevronGlyph -> icon/chevron-down',
+    '    content row MAX/CENTER',
+    '      placeholder "Placeholder"',
+    '      leadingVisual',
+    '  message -> field-message',
+  ]);
+  expectTree('Textarea', memberOf(rtlSet(textarea), 'status=default', 'footer=none', 'size=medium', 'state=rest'), [
+    'container column MIN/MIN',
+    '  label -> field-label',
+    '  body column MIN/MIN',
+    '    control row MAX/MIN pad space/200|space/200',
+    '      placeholder "Placeholder"',
+    '      gripGlyph corner left -> icon/resize-grip',
+  ]);
+  expectTree('Textarea with a message and a counter', memberOf(rtlSet(textarea), 'status=error', 'footer=both', 'size=large', 'state=disabled'), [
+    'container column MIN/MIN',
+    '  label -> field-label',
+    '  body column MIN/MIN',
+    '    control row MAX/MIN pad space/300|space/300',
+    '      placeholder "Placeholder"',
+    '      gripGlyph corner left -> icon/resize-grip',
+    '    footer row MIN/MIN',
+    '      counterCell row MAX/MIN',
+    '        counter "0 / 200"',
+    '      messageCell column MIN/MIN',
+    '        message -> field-message',
+  ]);
+  expectTree('Checkbox row', memberOf(rtlSet(defOf('checkbox-row')), 'size=medium', 'status=default'), [
+    'row row MAX/CENTER pad space/0|space/0',
+    '  content row MAX/MIN',
+    '    textStack column MIN/MAX',
+    '      label "Checkbox label"',
+    '      description "Supporting text"',
+    '    controlCell row CENTER/CENTER',
+    '      control -> checkbox-control',
+  ]);
+  expectTree('Radio row', memberOf(rtlSet(defOf('radio-row')), 'size=medium', 'status=default'), [
+    'row row MAX/CENTER pad space/0|space/0',
+    '  content row MAX/MIN',
+    '    textStack column MIN/MAX',
+    '      label "Radio option"',
+    '      description "Supporting text"',
+    '    controlCell row CENTER/CENTER',
+    '      control -> radio-control',
+  ]);
+  expectTree('Checkbox group', memberOf(rtlSet(defOf('checkbox-group')), 'size=medium', 'status=default'), [
+    'container column MIN/MAX pad space/0|space/0',
+    '  label -> field-label',
+    '  items column MIN/MIN',
+    '    row1 -> checkbox-row',
+    '    row2 -> checkbox-row',
+    '    row3 -> checkbox-row',
+  ]);
+  expectTree('Radio group at error', memberOf(rtlSet(defOf('radio-group')), 'size=medium', 'status=error'), [
+    'container column MIN/MAX pad space/0|space/0',
+    '  label -> field-label',
+    '  items column MIN/MIN',
+    '    row1 -> radio-row',
+    '    row2 -> radio-row',
+    '    row3 -> radio-row',
     '  message -> field-message',
   ]);
   expectTree('Dialog', memberOf(rtlSet(defOf('dialog')), 'placement=center', 'footer=inline', 'title=title'), [
@@ -47654,12 +48087,16 @@ arm: {
 
   // ---- glyphs
   const DIRECTIONAL = ['arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up-left', 'arrow-up-right',
-    'chevron-double-left', 'chevron-double-right', 'chevron-left', 'chevron-right', 'external-link'];
+    'chevron-double-left', 'chevron-double-right', 'chevron-left', 'chevron-right', 'external-link', 'resize-grip'];
   const svgOf = (n: N): string | undefined => n.glyphSvg ?? n.children.map(svgOf).find((x) => x !== undefined);
   const iconLtr = figmaAnatomySet(icon), iconRtl = rtlSet(icon);
   const flipped = iconRtl.filter((p, i) => svgOf(p.root) !== svgOf(iconLtr[i].root)).map((p) => p.coord.name).sort();
   ok(JSON.stringify(flipped) === JSON.stringify(DIRECTIONAL) && iconRtl.map((p) => p.coord.name).join() === iconLtr.map((p) => p.coord.name).join(),
     `#5510 the directional glyphs, and only those, are redrawn under their own names (${flipped.length} of ${iconRtl.length}: ${flipped.join(', ')})`);
+  // The resize grip's two strokes, by hand: each x is 24 less the left-to-right one, so they run to the bottom left corner.
+  const GRIP = 'M5.7071 10.2929L4.2929 11.7071L12.2929 19.7071L13.7071 18.2929L5.7071 10.2929ZM5.7071 15.2929L4.2929 16.7071L7.2929 19.7071L8.7071 18.2929L5.7071 15.2929Z';
+  const grip = / d="([^"]*)"/.exec(svgOf(iconRtl.find((p) => p.coord.name === 'resize-grip')!.root)!)![1];
+  ok(grip === GRIP, `#5657 the resize grip is drawn for the bottom left corner (${grip})`);
   // The set draws these pairs as each other's mirror image, so its own right-pointing drawing is the oracle for the left one.
   const numbers = (d: string): number[] => (d.match(/-?[\d.]+/g) ?? []).map(Number).sort((a, b) => a - b);
   const drawnAs = (name: string): number[] => numbers(/ d="([^"]*)"/.exec(svgOf(iconRtl.find((p) => p.coord.name === name)!.root)!)![1]);
@@ -47740,12 +48177,10 @@ arm: {
   // mirrored member leaves it as drawn. Typed here, so a new one fails, and so does one that has since been stated.
   const RTL_UNSTATED = [
     'accordion.titleRow', 'banner.bodyRow', 'banner.content', 'breadcrumbs.container', 'card-number-field.control',
-    'checkbox-row.content', 'checkbox-row.textStack', 'code-input.container', 'counter.container', 'list-item.markerBox',
+    'code-input.container', 'counter.container', 'list-item.markerBox',
     'nav-item.labelBox', 'pagination.items', 'pagination.simpleRow', 'password-field.content', 'progress.container',
-    'progress.ringRow', 'radio-row.content', 'radio-row.textStack', 'search-field.control', 'slider.bar', 'slider.header',
+    'progress.ringRow', 'search-field.control', 'slider.bar', 'slider.header',
     'slider.inputs', 'slider.milestones', 'switch-row.textStack', 'tag.content', 'tag.labelCheck',
-    // The owner decided `mirrors` (Q4005.1 A); the field is not filled yet, so the grip moves corner and keeps its drawing.
-    'textarea.gripGlyph',
     'toast.content', 'toast.controls', 'tooltip.container',
   ];
   const unstated = new Set<string>();
@@ -47759,7 +48194,7 @@ arm: {
     const column = n.layoutMode === 'VERTICAL' && n.counterAxisAlignItems !== 'CENTER' && flow.some((c) => c.layoutAlign !== 'STRETCH')
       && (n.counterAxisSizingMode === 'FIXED' || flow.length > 1);
     // An icon whose drawing mirrors, held by a part that does not say so, or the reverse.
-    const glyph = n.nestTarget?.startsWith('icon/') && (DIRECTIONAL.includes(n.nestTarget.slice(5)) !== (says === 'mirrors') || !!n.cornerInset);
+    const glyph = n.nestTarget?.startsWith('icon/') && (DIRECTIONAL.includes(n.nestTarget.slice(5)) !== (says === 'mirrors') || (!!n.cornerInset && says === undefined));
     if (glyph || (says === undefined && (uneven || row || column))) unstated.add(`${d.id}.${n.name}`);
   }
   const found = [...unstated].sort();
@@ -48555,7 +48990,7 @@ arm: {
   // THE PANEL (Q?3 A, Q?4 A): the properties in panel order, each default typed here.
   const props = planSetProperties(sfPlans).map((p: any) => `${p.name}:${p.type}:${p.default ?? p.swapTarget}`);
   // Since #5476 (Q5476.3 A) the label switch, which has no children, follows the two icon groups.
-  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'value:TEXT:Entered text', 'leading icon:BOOLEAN:true',
+  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'entered text:TEXT:Entered text', 'leading icon:BOOLEAN:true',
     '↳ swap leading icon:INSTANCE_SWAP:icon/search', 'trailing icon:BOOLEAN:false', '↳ swap trailing icon:INSTANCE_SWAP:icon/clear', 'label:BOOLEAN:true', 'message:BOOLEAN:false'];
   ok(JSON.stringify(props) === JSON.stringify(WANT_PROPS),
     `#2888 search-field panel: the label switch on, the search glyph shown, the clear glyph clear and hidden, the message off (#2926) (got ${JSON.stringify(props)})`);
@@ -48798,7 +49233,7 @@ arm: {
     `#2343 PR 4 card-number-field members: the generic tile at the box's trailing edge, shown, behind the card mark switch, fixed-paint and aspect-locked, and no trailing glyph, on all 84${memberBad.length ? ` — WRONG on ${memberBad.length}: ${planComponentName(memberBad[0])}` : ''}`);
   // THE PANEL, in order, each default typed here, the tile's swap starting at a generic tile.
   const props = planSetProperties(cfPlans).map((p: any) => `${p.name}:${p.type}:${String(p.default ?? p.swapTarget).replace(/^provider-logo\/[a-z]+\//, 'provider-logo/<tiles>/')}`);
-  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'value:TEXT:1234 5678 9012 3456', 'leading icon:BOOLEAN:false', '↳ swap leading icon:INSTANCE_SWAP:placeholder',
+  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'entered text:TEXT:1234 5678 9012 3456', 'leading icon:BOOLEAN:false', '↳ swap leading icon:INSTANCE_SWAP:placeholder',
     'card mark:BOOLEAN:true', '↳ swap card mark:INSTANCE_SWAP:provider-logo/<tiles>/generic', 'message:BOOLEAN:false'];
   ok(JSON.stringify(props) === JSON.stringify(WANT_PROPS),
     `#2343 PR 4 card-number-field panel: the card mark switch on and its swap at the generic tile, under the value, the leading glyph hidden, the message off (got ${JSON.stringify(props)})`);
@@ -51591,58 +52026,34 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(iconArtDuplicates(figmaAnatomySet(iconDef, {})).length === 0, `#3076 duplicate art: Prism3's own duplicates are not the brand's to report (got ${JSON.stringify(iconArtDuplicates(figmaAnatomySet(iconDef, {})))})`);
   ok(iconArtDuplicates(iconPlans).length === 0, `#3076 duplicate art: a brand whose art draws no icon's shape reports nothing (got ${JSON.stringify(iconArtDuplicates(iconPlans))})`);
 
-  // #5123 — A BRAND WRITTEN BEFORE THE ROLE RENAME STILL WORKS. The same brand, its map keyed by the deprecated names as
-  // #3076's own example wrote it, and a Prism3 icon redrawn under its old name. EXPECTED is the current-name brand's
-  // plans, byte for byte, and a warning per old name, each typed here; ACTUAL is the old-name brand through the same
-  // choke point and the same rewrite.
-  const OLD_ICONS = { map: { plus: 'add', 'plus-filled': 'add', minus: 'subtract', 'minus-filled': 'subtract', check: 'checkmark', 'close-filled': 'close' }, glyphs: GLYPHS };
-  ok(refusal(OLD_ICONS) === '', `#5123 a brand map keyed by deprecated names still builds (got ${JSON.stringify(refusal(OLD_ICONS))})`);
-  const heard: string[] = [];
-  currentIconNames(OLD_ICONS, (m) => heard.push(m));
-  ok(['plus-filled', 'minus-filled', 'close-filled'].every((n) => heard.some((m) => m.includes(`'${n}' is deprecated`))) && heard.some((m) => m.includes("use 'clear'")),
-    `#5123 each deprecated name in a brand map warns, naming it and its successor (got ${JSON.stringify(heard)})`);
-  const oldPlans = (d: ComponentDef) => JSON.stringify(figmaAnatomySet(applyIconMap(d, OLD_ICONS), {}));
-  const drift = componentDefs.filter((d) => d.figmaProperties && oldPlans(d) !== JSON.stringify(figmaAnatomySet(applyIconMap(d, ICONS), {}))).map((d) => d.id);
-  ok(drift.length === 0, `#5123 a brand map keyed by deprecated names projects every def exactly as the same map in current names (differs: ${drift.join(', ') || 'none'})`);
-  const WARNING_ART = 'M12 3 22 21H2z';
-  const redrawn = figmaAnatomySet(applyIconMap(componentDefs.find((d) => d.id === 'icon')!, { glyphs: { 'warning-triangle': { path: WARNING_ART } } }), {});
-  ok(JSON.stringify(redrawn.find((p) => planComponentName(p) === 'name=status-warning') ?? null).includes(WARNING_ART) && !redrawn.some((p) => planComponentName(p) === 'name=warning-triangle'),
-    '#5123 art under a deprecated name redraws its successor (warning-triangle → status-warning) and builds no component under the old name');
-  ok(refusal({ map: { clear: 'close', 'close-filled': 'add' }, glyphs: GLYPHS }).includes('icons.map.close-filled'),
-    `#5123 a map naming one icon by both its old and its new name, to two targets, is refused, naming the old entry (got ${JSON.stringify(refusal({ map: { clear: 'close', 'close-filled': 'add' }, glyphs: GLYPHS }))})`);
-  // #5132 review — THE SIDECAR AND THE EXPORT RESOLVE OLD NAMES TOO. The plans arm above never builds `.ai.json` or the
-  // component export, which carry the brand's map as data. The same brand written both ways; EXPECTED is the
-  // current-name brand's documents byte for byte, and the map keys typed here from the rename table; ACTUAL is the
-  // old-name brand through `buildAiMetadata` and `exportComponentDefs`.
-  const OLD_MAP = { map: { 'plus-filled': 'add', 'close-filled': 'close', eye: 'add' }, glyphs: GLYPHS };
-  const NEW_MAP = { map: { plus: 'add', clear: 'close', show: 'add' }, glyphs: GLYPHS };
-  const MAP_KEYS: readonly string[] = ['clear', 'plus', 'show'];
-  const aiOf = (icons: object): any => { const t = brandTheme({ ...base, icons } as BrandInput); return buildAiMetadata(t, buildTree(t).tree); };
-  const aiOld = aiOf(OLD_MAP);
-  ok(JSON.stringify(Object.keys(aiOld.icons?.map ?? {}).sort()) === JSON.stringify(MAP_KEYS),
-    `#5123 .ai.json keys a deprecated-name brand map by the current names (got ${JSON.stringify(aiOld.icons?.map)})`);
-  ok(JSON.stringify(aiOld) === JSON.stringify(aiOf(NEW_MAP)),
-    `#5123 a brand map keyed by deprecated names builds an .ai.json byte-identical to the same map in current names (old icons ${JSON.stringify(aiOld.icons?.map)})`);
-  // Each pass-through is held on its own: the theme's block, and `buildAiMetadata` over a theme that still carries the
-  // block as written (a theme built by any other path), so resolving at one layer cannot hide the other's raw copy.
-  ok(JSON.stringify(brandTheme({ ...base, icons: OLD_MAP } as BrandInput).icons) === JSON.stringify(NEW_MAP),
-    `#5123 the theme carries a deprecated-name brand map resolved to the current names (got ${JSON.stringify(brandTheme({ ...base, icons: OLD_MAP } as BrandInput).icons?.map)})`);
-  const rawTheme = { ...brandTheme({ ...base, icons: NEW_MAP } as BrandInput), icons: OLD_MAP } as Theme;
-  const aiRaw = buildAiMetadata(rawTheme, buildTree(rawTheme).tree) as any;
-  ok(JSON.stringify(aiRaw) === JSON.stringify(aiOf(NEW_MAP)),
-    `#5123 .ai.json resolves a deprecated-name map itself, from a theme that carries it as written (got ${JSON.stringify(aiRaw.icons?.map)})`);
-  const xOf = (icons: object): any => exportComponentDefs(componentDefs, { brand: { ...base, icons } as BrandInput });
-  const xOld = xOf(OLD_MAP);
-  ok(JSON.stringify(Object.keys(xOld.brand?.settings?.icons?.map ?? {}).sort()) === JSON.stringify(MAP_KEYS),
-    `#5123 the component export keys a deprecated-name brand map by the current names (got ${JSON.stringify(xOld.brand?.settings?.icons?.map)})`);
-  ok(JSON.stringify(xOld) === JSON.stringify(xOf(NEW_MAP)),
-    `#5123 a brand map keyed by deprecated names builds a component-defs export byte-identical to the same map in current names (old settings.icons ${JSON.stringify(xOld.brand?.settings?.icons)})`);
+  // #5131 — A BRAND THAT STILL USES A REMOVED ICON NAME IS REFUSED, NAMING THE SUCCESSOR, in every place a block names an
+  // icon: a map key, a map value, a glyph key. The pairs are typed here from the rename table. Mutations: the
+  // `removedIconNameErrors` call dropped from `iconMapErrors`, or from `applyIconMap`, fails an arm below by name.
+  const says = (msg: string, entry: string, was: string, now: string): boolean => msg.includes(`${entry}: `) && msg.includes(`'${was}'`) && msg.includes(`use '${now}'`);
+  const asKey = refusal({ map: { 'close-filled': 'close', 'plus-filled': 'add' }, glyphs: GLYPHS });
+  ok(says(asKey, 'icons.map.close-filled', 'close-filled', 'clear') && says(asKey, 'icons.map.plus-filled', 'plus-filled', 'plus'),
+    `#5131 a map keyed by removed names is refused, each entry naming its successor (got ${JSON.stringify(asKey)})`);
+  const asValue = refusal({ map: { help: 'info-circle' } });
+  ok(says(asValue, 'icons.map.help', 'info-circle', 'status-info'), `#5131 a map value that is a removed name is refused, naming its successor (got ${JSON.stringify(asValue)})`);
+  const asGlyph = refusal({ glyphs: { 'warning-triangle': { path: 'M12 3 22 21H2z' } } });
+  ok(says(asGlyph, 'icons.glyphs.warning-triangle', 'warning-triangle', 'status-warning'), `#5131 art under a removed name is refused, naming the icon it would redraw (got ${JSON.stringify(asGlyph)})`);
+  const ownEye = refusal({ map: { show: 'eye' }, glyphs: { eye: { path: 'M12 3 22 21H2z' } } });
+  ok(ownEye.startsWith('icons.glyphs.eye: ') && !ownEye.includes('icons.map.show'), `#5131 a brand icon of its own under a removed name is refused once, on its art (got ${JSON.stringify(ownEye)})`);
+  // The one removed name outside the icon-name shape fails the schema first, so the schema's message names the successor.
+  for (const [where, icons] of [['icons.map.check', { map: { check: 'FPO-default-icon' } }], ['icons.glyphs.FPO-default-icon', { glyphs: { 'FPO-default-icon': { path: ADD } } }]] as const) {
+    const errs = validateBrandInput({ ...base, icons });
+    ok(errs.some((e) => e.startsWith(where) && e.includes("'placeholder'")), `#5131 theme-schema.json refuses FPO-default-icon at ${where}, naming placeholder (got ${JSON.stringify(errs)})`);
+  }
+  // THE DEF REWRITE REFUSES TOO. The plugin materializes a file's stored brand without `brandTheme` having passed it.
+  let rewrite = '';
+  try { applyIconMap(componentDefs.find((d) => d.id === 'icon')!, { map: { eye: 'add' }, glyphs: GLYPHS }); } catch (e) { rewrite = (e as Error).message; }
+  ok(says(rewrite, 'icons.map.eye', 'eye', 'show'), `#5131 applyIconMap refuses a removed name itself, naming its successor (got ${JSON.stringify(rewrite)})`);
 }
 
 // #5123 — THE ICONS NAMED BY ROLE (owner decisions of 2026-12-07: the research comment's rename table, taken whole).
 // EXPECTED is typed here from that table: 25 names kept, 17 renamed, 6 retired, and which drawing each status name holds.
-// ACTUAL is the vocabulary, the alias resolver, the projection and the component contract. Nothing below reads
-// `ICON_ALIASES` to build what it compares `ICON_ALIASES` with (docs/34 shape 1).
+// ACTUAL is the vocabulary, the removed-name table, the projection and the component contract. Nothing below reads
+// `REMOVED_ICON_NAMES` to build what it compares `REMOVED_ICON_NAMES` with (docs/34 shape 1).
 {
   const KEPT = ['chevron-down', 'chevron-up', 'chevron-left', 'chevron-right', 'arrow-down', 'arrow-up', 'arrow-left', 'arrow-right',
     'arrow-up-left', 'arrow-up-right', 'arrow-down-left', 'arrow-down-right', 'check', 'minus', 'plus', 'close', 'home', 'menu', 'slash',
@@ -51669,24 +52080,30 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const live = [...KEPT, ...Object.values(RENAMED), ...Object.keys(ADDED)].sort();
   ok(JSON.stringify([...ICON_NAMES].sort()) === JSON.stringify(live),
     `#5123 the vocabulary is the 25 kept names, the 17 new ones and the 21 added, 63 in all (extra: ${ICON_NAMES.filter((n) => !live.includes(n)).join(', ') || 'none'}; missing: ${live.filter((n) => !(ICON_NAMES as readonly string[]).includes(n)).join(', ') || 'none'})`);
-  ok(JSON.stringify(Object.entries(ICON_ALIASES).sort()) === JSON.stringify(Object.entries({ ...RENAMED, ...RETIRED }).sort()),
-    `#5123 every replaced name is a deprecated alias of its successor, and nothing else is (got ${JSON.stringify(ICON_ALIASES)})`);
-  // AN OLD NAME RESOLVES ONLY THROUGH ITS ALIAS, AND WARNS. It is no glyph of its own (no path, no member), and the
-  // resolver hands back the typed successor and says so, naming both.
-  for (const [from, to] of Object.entries({ ...RENAMED, ...RETIRED })) {
-    const heard: string[] = [];
-    const got = resolveIconName(from, (m) => heard.push(m));
-    ok(!(ICON_NAMES as readonly string[]).includes(from) && !(from in ICON_PATHS) && got === to && heard.length === 1 && heard[0].includes(`'${from}'`) && heard[0].includes(`'${to}'`),
-      `#5123 '${from}' resolves only through its alias, to '${to}', with one warning naming both (got '${got}', ${JSON.stringify(heard)})`);
+  const REMOVED: Record<string, string> = { ...RENAMED, ...RETIRED };
+  ok(JSON.stringify(Object.entries(REMOVED_ICON_NAMES).sort()) === JSON.stringify(Object.entries(REMOVED).sort()),
+    `#5131 the removed-name table pairs each of the 23 replaced names with its successor, and nothing else (got ${JSON.stringify(REMOVED_ICON_NAMES)})`);
+  // NO OLD NAME IS A GLYPH, AND A BRAND THAT USES ANY OF THEM IS TOLD WHICH NAME TO USE. Each name through the choke
+  // point every brand passes (`brandTheme`), as a map key.
+  for (const [from, to] of Object.entries(REMOVED)) {
+    let msg = '';
+    try { brandTheme({ ...exampleBrands()['aurora'], icons: { map: { [from]: 'plus' } } } as unknown as BrandInput); } catch (e) { msg = (e as Error).message; }
+    ok(!(ICON_NAMES as readonly string[]).includes(from) && !(from in ICON_PATHS) && msg.includes(`icons.map.${from}: `) && msg.includes(`use '${to}'`),
+      `#5131 '${from}' draws nothing and a brand map that uses it is refused, naming '${to}' (got ${JSON.stringify(msg)})`);
   }
-  const quiet: string[] = [];
-  ok(resolveIconName('status-warning', (m) => quiet.push(m)) === 'status-warning' && resolveIconName('constructor', (m) => quiet.push(m)) === 'constructor' && quiet.length === 0,
-    `#5123 a current name, or no icon name at all, resolves to itself with no warning (heard ${JSON.stringify(quiet)})`);
-  // A DEF WRITTEN WITH AN OLD NAME STILL DRAWS: the projector resolves it, so the plan is the one the new name gives.
+  ok(iconSuccessor('status-warning') === undefined && iconSuccessor('constructor') === undefined, '#5131 a current name, or no icon name at all, has no successor');
+  // A DEF THAT USES A REMOVED NAME FAILS ITS PROJECTION, naming the successor, in each of the three fields that name one.
   const toast = componentDefs.find((d) => d.id === 'toast')!;
-  const oldToast = { ...toast, anatomy: { ...toast.anatomy!, parts: { ...toast.anatomy!.parts, successGlyph: { ...toast.anatomy!.parts.successGlyph, glyph: 'check-circle' } } } } as ComponentDef;
-  ok(JSON.stringify(figmaAnatomySet(oldToast, {})) === JSON.stringify(figmaAnatomySet(toast, {})) && JSON.stringify(figmaAnatomySet(toast, {})).includes('"icon/status-success"'),
-    '#5123 a def that still names check-circle projects exactly as status-success does: an instance of icon/status-success');
+  const failsWith = (d: ComponentDef): string => { try { figmaAnatomySet(d, { swapTarget: 'icon/placeholder' }); return ''; } catch (e) { return (e as Error).message; } };
+  const withPart = (d: ComponentDef, part: string, over: object): ComponentDef => ({ ...d, anatomy: { ...d.anatomy!, parts: { ...d.anatomy!.parts, [part]: { ...d.anatomy!.parts[part], ...over } } } } as ComponentDef);
+  const oldGlyph = failsWith(withPart(toast, 'successGlyph', { glyph: 'check-circle' }));
+  ok(oldGlyph.includes("'check-circle'") && oldGlyph.includes("use 'status-success'"), `#5131 a def whose glyph is check-circle fails, naming status-success (got ${JSON.stringify(oldGlyph)})`);
+  const slotted = componentDefs.flatMap((d) => (d.figmaProperties ? Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.kind === 'slot' && p.swapDefault !== undefined && !p.fixedPaint).map(([k]) => [d, k] as const) : []))[0]!;
+  const oldSwap = failsWith(withPart(slotted[0], slotted[1], { swapDefault: 'external-link-filled' }));
+  ok(oldSwap.includes("use 'external-link'"), `#5131 a def whose slot starts at external-link-filled fails, naming external-link (${slotted[0].id}.${slotted[1]}: got ${JSON.stringify(oldSwap)})`);
+  const nesting = componentDefs.flatMap((d) => (d.figmaProperties ? Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.overrides?.swaps).map(([k, p]) => [d, k, p.overrides!] as const) : []))[0]!;
+  const oldNest = failsWith(withPart(nesting[0], nesting[1], { overrides: { ...nesting[2], swaps: Object.fromEntries(Object.keys(nesting[2].swaps!).map((k) => [k, 'eye-off'])) } }));
+  ok(oldNest.includes("use 'hide'"), `#5131 a def that swaps a nested icon to eye-off fails, naming hide (${nesting[0].id}.${nesting[1]}: got ${JSON.stringify(oldNest)})`);
   // THE STATUS PAIR BY DRAWING (Q-N3 B): the triangle is warning, the circled exclamation is danger. Typed from the source
   // files Remix names them by (`alert` is the triangle, `error-warning` the circle), never from the defs.
   ok(ICON_SOURCES['status-warning'] === 'alert-line' && ICON_SOURCES['status-danger'] === 'error-warning-line'
@@ -51710,12 +52127,12 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   }
   // THE PLACEHOLDER: every icon swap's default, and still never offered as a pick (#4164).
   ok(ICON_PLACEHOLDER === 'icon/placeholder', `#5123 the swap placeholder is icon/placeholder (got ${ICON_PLACEHOLDER})`);
-  // THE COMPONENT CONTRACT RECORDS THE PER-GLYPH NAMES (decision 2, the build plan's Q2 B) and the aliases.
+  // THE COMPONENT CONTRACT RECORDS THE PER-GLYPH NAMES (decision 2, the build plan's Q2 B), and no alias since #5131.
   const iconEntry = buildComponentContract().components.icon;
   ok(iconEntry.components?.length === 63 && iconEntry.components.includes('icon/status-warning') && iconEntry.components.includes('icon/placeholder') && !iconEntry.components.some((c) => c.includes('FPO')),
     `#5123 the component contract records each glyph's component name, icon/<glyph> (got ${iconEntry.components?.length}: ${iconEntry.components?.slice(0, 3).join(', ')})`);
-  ok(iconEntry.aliases?.['warning-triangle'] === 'status-warning' && iconEntry.aliases?.['plus-filled'] === 'plus' && Object.keys(iconEntry.aliases ?? {}).length === 23,
-    `#5123 the component contract records the 23 deprecated aliases (got ${Object.keys(iconEntry.aliases ?? {}).length})`);
+  ok(!Object.values(buildComponentContract().components).some((c) => c.aliases) && !JSON.stringify(JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-contract.json'), 'utf8'))).includes('"aliases"'),
+    '#5131 the component contract, built and committed, records no deprecated alias');
   ok(buildComponentContract().components.spinner.components?.includes('spinner/small') === true && buildComponentContract().components.button.components === undefined,
     '#5123 a def built as standalone components records them (spinner/small); a def built as a set records none');
   // A MASS RENAME IS MAJOR ON ITS OWN: the same entry with every component renamed (the naming changed, every value
@@ -51724,11 +52141,12 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const mass = classifyContract({ icon: iconEntry }, { icon: renamedAll });
   ok(mass.level === 'major' && mass.changes.some((c) => c.what === 'icon: component icon/status-warning removed'),
     `#5123 a mass rename of the standalone components is MAJOR, by name (got ${mass.level}: ${mass.changes[0]?.what})`);
-  const { 'plus-filled': _gone, ...fewer } = iconEntry.aliases!;
-  ok(classifyContract({ icon: iconEntry }, { icon: { ...iconEntry, aliases: fewer } }).changes.some((c) => c.level === 'major' && c.what === 'icon: deprecated alias plus-filled removed'),
+  // The alias rule outlives the icon set's own (docs/30): typed entries, since no def has an alias today.
+  const aliased = (aliases?: Record<string, string>) => ({ icon: { ...iconEntry, ...(aliases ? { aliases } : {}) } });
+  ok(classifyContract(aliased({ 'plus-filled': 'plus' }), aliased()).changes.some((c) => c.level === 'major' && c.what === 'icon: deprecated alias plus-filled removed'),
     '#5123 a deprecated alias removed is MAJOR, by name');
-  ok(classifyContract({ icon: iconEntry }, { icon: { ...iconEntry, aliases: { ...iconEntry.aliases, 'plus-filled': 'minus' } } }).level === 'major', '#5123 a deprecated alias pointed elsewhere is MAJOR');
-  ok(classifyContract({ icon: iconEntry }, { icon: { ...iconEntry, aliases: { ...iconEntry.aliases, 'x-old': 'plus' } } }).level === 'minor', '#5123 a deprecated alias added is MINOR');
+  ok(classifyContract(aliased({ 'plus-filled': 'plus' }), aliased({ 'plus-filled': 'minus' })).level === 'major', '#5123 a deprecated alias pointed elsewhere is MAJOR');
+  ok(classifyContract(aliased(), aliased({ 'x-old': 'plus' })).level === 'minor', '#5123 a deprecated alias added is MINOR');
   // THE RENAME LEDGER moves each Figma component in place: typed from the same table, each renamed name a `value` entry
   // on `icon`'s `name` axis and each retired one a `drop`, so an update renames or keeps every component, never rebuilds it.
   for (const [from, to] of Object.entries(RENAMED))
@@ -51776,10 +52194,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const badRequired = names.filter((n) => manifest[n]!.required && manifest[n]!.fallback !== undefined);
   ok(JSON.stringify(gotOptional) === JSON.stringify(OPTIONAL) && !badRequired.length,
     `#5123 step 4: exactly the five optional icons fall back, each to its base (got ${JSON.stringify(gotOptional)}; required with a fallback: ${badRequired.join(', ') || 'none'})`);
-  // The mirror flag: the eleven icons that point left or right (the #4030 list and slice 2's two), typed.
-  const MIRRORED = ['arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up-left', 'arrow-up-right', 'chevron-double-left', 'chevron-double-right', 'chevron-left', 'chevron-right', 'external-link'];
+  // The mirror flag: the eleven icons that point left or right (the #4030 list and slice 2's two) and the resize grip (Q4005.1 A), typed.
+  const MIRRORED = ['arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up-left', 'arrow-up-right', 'chevron-double-left', 'chevron-double-right', 'chevron-left', 'chevron-right', 'external-link', 'resize-grip'];
   const gotMirrored = names.filter((n) => manifest[n]!.mirror).sort();
-  ok(JSON.stringify(gotMirrored) === JSON.stringify(MIRRORED), `#5123 step 4: icon-slots.json marks exactly the eleven left-right icons to mirror (got ${gotMirrored.join(', ')})`);
+  ok(JSON.stringify(gotMirrored) === JSON.stringify(MIRRORED), `#5123 step 4: icon-slots.json marks exactly the eleven left-right icons and the resize grip to mirror (got ${gotMirrored.join(', ')})`);
   // usedBy, for the icons a component draws, holds or sets on a nested button: typed from the defs as read.
   const USED_BY: Record<string, string[]> = {
     'status-danger': ['field-message', 'step-item'],
@@ -52721,6 +53139,40 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const stillContested = [['text-field', /ship both/], ['checkbox-row', /BORDER AND FILL AT ONE COORDINATE/], ['select', /settled as text-field settles it/]]
     .filter(([id, re]) => contestedOf(id as string).some((e) => (re as RegExp).test(e))).map(([id]) => id);
   ok(stillContested.length === 0, `#1716 the three entries that describe themselves as decided are out of contested (still there: ${stillContested.join(', ') || 'none'})`);
+
+  // #4390 — a decision recorded mid-sentence, by its marker. The refused entries are the issue's own shapes; the kept
+  // ones cite a decision and are still open, or use the words with no decision's number.
+  for (const entry of ['The focus edge on a status field (#3399, owner decision Q22.1 A): it takes the status color.',
+    'Where the name wraps (#1762, owner-decided 2026-09-30): it hugs its text.', 'It replaces the private backdrop (owner decision 1 on the wireframe).',
+    'The corner (owner decision Q9 A): square. Not held for the owner any more.', 'Owner decided 2026-09-30: square.'])
+    ok(contestedErrs(entry).length === 1, `#4390 contested refuses an owner-decision marker mid-sentence: "${entry}" (got ${contestedErrs(entry).length} refusal(s))`);
+  for (const entry of ['HELD FOR THE OWNER: the glyph per tone (danger: in a circle, owner decision Q-N3 B).', 'The hit target: the whole tag or the × slot. Open by owner decision C.',
+    'The axis name: the owner decided subtle and bold variants. Held for the owner: renaming it.'])
+    ok(contestedErrs(entry).length === 0, `#4390 contested keeps an entry that is still open: "${entry}" (got ${contestedErrs(entry).join(' | ') || 'no refusal'})`);
+  const evolutionOf = (id: string) => componentDefs.find((d) => d.id === id)?.notes?.evolution ?? [];
+  const MOVED: [string, RegExp][] = [
+    ...['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field'].map((id): [string, RegExp] => [id, /owner decision Q22\.1 A/]),
+    ...['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'counter', 'code-input-cell'].map((id): [string, RegExp] => [id, /owner decision Q3399\.1 A/]),
+    ['field-label', /^Where the Figma name wraps/], ['switch-control', /^THE OFF FILL HOLDS ITS REST VALUE/],
+    ['provider-logo', /^Whether to keep marks with no recorded permission/],
+  ];
+  const unmoved = MOVED.filter(([id, re]) => contestedOf(id).some((e) => re.test(e)) || !evolutionOf(id).some((e) => re.test(e))).map(([id, re]) => `${id} ${re.source}`);
+  ok(unmoved.length === 0, `#4390 the focus edge, name wrap, off fill and kept marks decisions sit in evolution, not contested (not moved: ${unmoved.join(', ') || 'none'})`);
+}
+
+// #4420 — popover's focus rules are implementation rules (#2778, owner decision A), beside dialog's own.
+{
+  const d = componentDefs.find((x) => x.id === 'popover')!.docs;
+  const FOCUS_RULES = ['Leave focus on the trigger when it only shows information', 'Return focus to the trigger when Escape closes it'];
+  const misplaced = FOCUS_RULES.filter((r) => !d.implementation?.includes(r) || d.do.includes(r));
+  ok(misplaced.length === 0, `#4420 popover's focus rules sit in docs.implementation, not docs.do (misplaced: ${misplaced.join('; ') || 'none'})`);
+}
+
+// #4687 — a routine action beside a destructive one is neutral (#4604 decision A), in the defs as in the skill.
+{
+  const avoid = (id: string) => componentDefs.find((x) => x.id === id)!.ai.avoidWhen ?? '';
+  ok(/beside a destructive action[^.→]*→ use Button\.Neutral\./.test(avoid('button')), `#4687 button's avoidWhen sends an action beside a destructive one to Button.Neutral (got: ${avoid('button')})`);
+  ok(/no destructive action sits beside it → use Button\./.test(avoid('button-neutral')), `#4687 button-neutral's avoidWhen sends the main action to Button only where no destructive action sits beside it (got: ${avoid('button-neutral')})`);
 }
 
 // #4571 — THE MOTION EDITOR'S READ MODEL (`motion-editor.ts`, proposal §5 PR 1). SUBJECT = the helpers' lists and
@@ -53347,6 +53799,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'button.label': 'the label wraps in code; the design file holds one line of placeholder text (codeOnly: label overflow)',
     'button-destructive.label': 'as button.label',
     'button-neutral.label': 'as button.label',
+    'breadcrumb-item.label': 'the current page wraps in code (#1758, B1); the item hugs one line in the design file, since a build width on its root would widen the ancestor members too (codeOnly: the current page in code)',
   };
   const overflowOff: string[] = [];
   const admissionsUsed = new Set<string>();
@@ -53717,9 +54170,6 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   type Admission = { id: string; sentence: RegExp; reason: string };
   const GAP_GLYPH = 'the ellipsis is the gap glyph between page numbers, not cut-off text';
   const ADMITTED_TRUNCATION: Admission[] = [
-    { id: 'breadcrumb-item', sentence: /stops at a max width with an ellipsis/, reason: 'current-page label stops at a max width with an ellipsis; held for the owner (#5078, approved 2026-12-07); the owner chose to wrap it (#1758 decision B1, 2026-12-21), so this admission goes with that change' },
-    { id: 'breadcrumb-item', sentence: /^truncate$/, reason: 'the contentModel overflow word for the same current-page label (B1)' },
-    { id: 'breadcrumbs', sentence: /only the current page's label (truncates|stops at a max width)/, reason: 'same current-page rule, stated on the trail (#5078, B1)' },
     ...[
       /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4/, /^ellipsis$/,
       /^An ellipsis for pages \d+ (?:and|to) \d+\.$/, /^An ellipsis stands for two or more pages/,

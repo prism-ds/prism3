@@ -45,7 +45,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ICON_ALIASES, ICON_NAME_SHAPE, ICON_SOURCES } from './icon-set';
+import { ICON_NAME_SHAPE, ICON_SOURCES, REMOVED_ICON_NAMES } from './icon-set';
 import { localeFreeCompare } from './locale-free-order';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -88,14 +88,14 @@ for (const [name, source] of Object.entries(ICON_SOURCES)) {
   seen.set(source, name);
 }
 // THE NAMES THEMSELVES (#5123, rule 8): lowercase words joined by hyphens, the shape a brand's own names are held
-// to (`ICON_NAME_SHAPE`), so no core name needs an exception in the brand map's rules. And the deprecated names stay
-// out of the vocabulary: an alias that is also a live name would resolve to two things.
+// to (`ICON_NAME_SHAPE`), so no core name needs an exception in the brand map's rules. And the removed names stay
+// out of the vocabulary (#5131): every use of one is refused, so a live one could never be mapped or drawn.
 for (const name of Object.keys(ICON_SOURCES)) {
   if (!ICON_NAME_SHAPE.test(name)) errors.push(`'${name}' is not an icon name: lowercase words joined by hyphens (icon-set.ts, rule 8)`);
 }
-for (const [from, to] of Object.entries(ICON_ALIASES)) {
-  if (from in ICON_SOURCES) errors.push(`'${from}' is both a deprecated alias and a live name in icon-set.ts — it would resolve to two glyphs`);
-  if (!(to in ICON_SOURCES)) errors.push(`the deprecated alias '${from}' resolves to '${to}', which is no name in icon-set.ts`);
+for (const [from, to] of Object.entries(REMOVED_ICON_NAMES)) {
+  if (from in ICON_SOURCES) errors.push(`'${from}' is both a removed name and a live name in icon-set.ts — a brand that uses it would be refused`);
+  if (!(to in ICON_SOURCES)) errors.push(`the removed name '${from}' points to '${to}', which is no name in icon-set.ts`);
 }
 if (errors.length) fail(errors);
 

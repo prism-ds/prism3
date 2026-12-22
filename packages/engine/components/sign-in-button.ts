@@ -297,6 +297,12 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
       },
       {
         class: 'responsive-layout',
+        disposition: 'lowered',
+        description:
+          'the height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed.',
+      },
+      {
+        class: 'responsive-layout',
         disposition: 'unsupported',
         description:
           'the width — the button hugs its label with a 140px floor, Apple\'s minimum and the largest of the three, and fullWidth makes it fill its column.',

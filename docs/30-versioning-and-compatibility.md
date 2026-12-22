@@ -646,9 +646,9 @@ tell an added variant from a renamed one, and these two numbers can.
 type, whether it is required, its default, its values, `deprecated`, and a slot prop's `anyOf`,
 `minItems` and `maxItems`; the def's states; its variant axes and their values; and its slot parts.
 For a def built as standalone components (the icons, the provider logos, the spinner) it also records
-each component's name, `icon/status-warning`, because a placed instance and an import hold that name;
-and for the icon set, each deprecated name that still resolves and the name it resolves to (#5123, owner
-decision of 2026-12-07). An enum prop's type is recorded as `enum`, because its values already carry the
+each component's name, `icon/status-warning`, because a placed instance and an import hold that name
+(#5123, owner decision of 2026-12-07). A deprecated alias, while one exists, is recorded with the name it
+resolves to. An enum prop's type is recorded as `enum`, because its values already carry the
 API. Prose, tokens and geometry are not recorded: they are values, and values are not versioned.
 
 **What the component schema records** is the shape of one published entry, read from
@@ -697,11 +697,15 @@ closes that hole for the token contract by reading the merge base; the component
 **Renames** keep going through `component-renames.ts`, which migrates Figma instances in place. A rename
 recorded there is still MAJOR here: a name in code or in an agent's notes does not move with it.
 
-**A renamed name can stay as a deprecated alias for one major** (#5123). The icon set's role rename kept
-every old glyph name in `ICON_ALIASES` (`icon-set.ts`): it resolves to its successor with a warning, in a
-def and in a brand's icon map (the code tier, #3408, reads the same table), and the contract records each
-alias, so the major that removes them is its own recorded MAJOR. The Figma component is renamed in place, so a placed instance never
-needs the alias.
+**A renamed name can stay as a deprecated alias for one major** (#5123). While it does, it resolves to its
+successor with a warning and the contract records it, so the release that removes it is its own MAJOR. The icon
+set's role rename kept its 23 old names this way, and #5131 removed them (owner decision, 2026-12-21). No alias
+exists today.
+
+A removed name is refused, never ignored: `REMOVED_ICON_NAMES` (`icon-set.ts`) pairs each of the 23 with its
+successor, and a brand's icon map or a def that still uses one fails with a message naming it. The Figma
+component is renamed in place, so a placed instance never needed the alias, and `component-renames.ts` keeps
+those entries for files that still hold the old names.
 
 ## What this does *not* cover
 

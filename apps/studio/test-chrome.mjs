@@ -7697,7 +7697,7 @@ const COLUMN_ROWS = (c) => [
   `interactive.${c}.on-fill`, `inverse.interactive.${c}.on-fill`,
 ];
 /** #5428: the Disabled colors rows, by role and label, in the owner's section below Links. Literal. */
-const DISABLED_COLOR_ROLES = [['disabled.fill', 'Fill'], ['disabled.on-fill', 'Text on fill'], ['disabled.text', 'Text'], ['disabled.icon', 'Icon'], ['disabled.border', 'Border']];
+const DISABLED_COLOR_ROLES = [['disabled.fill', 'Fill'], ['disabled.on-fill', 'Label or mark on fill'], ['disabled.text', 'Text'], ['disabled.icon', 'Icon'], ['disabled.border', 'Border']];
 const INTERACTIVE_ROW_ROLES = [...INTERACTIVE_COLUMNS.flatMap(([c]) => COLUMN_ROWS(c)),
   'text.link.default', 'inverse.text.link.default', 'icon.link.default', 'inverse.icon.link.default'];
 if (runs('19')) ok(INTERACTIVE_ROW_ROLES.length === 3 * (DEFAULT_WASH || DEFAULT_SUBTLE_FILL ? 22 : 20) + 4, `the literal row list names ${INTERACTIVE_ROW_ROLES.length} rows (3 columns × ${DEFAULT_WASH || DEFAULT_SUBTLE_FILL ? 22 : 20}, and 4 link families)`);
@@ -8138,8 +8138,13 @@ if (runs('19')) {
     const label = (role) => page.evaluate((r) => document.querySelector(`[data-p3="levers-pane"] [data-p3="int-pick"][data-role="${r}"] .p3-btn-label`)?.textContent ?? null, role);
     const drawn = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-section="disabled-colors"] [data-p3="int-pick"]')].map((b) => b.dataset.role));
     ok(JSON.stringify(drawn) === JSON.stringify(DISABLED_COLOR_ROLES.map(([r]) => r)), `#5428: the Disabled colors section draws a row for each disabled role, in order — drew ${JSON.stringify(drawn)}`);
+    // #5688 (the owner's decision of 2026-12-21): `disabled.on-fill` reads "Label or mark on fill", since it also paints the
+    // Slider's bar and thumb and the Switch's thumb. Read off the page, whole (not cut), and the button's name says the same.
+    // MUTATION: the label back to "Text on fill" in `DISABLED_ROWS` → `#5688: each disabled row shows its label`, by name.
+    const named = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-section="disabled-colors"] .p3-fillrow[data-role]')].map((r) => { const l = r.querySelector('.p3-fill-label'); return { role: r.dataset.role, text: l?.textContent ?? null, whole: !!l && l.scrollWidth <= l.clientWidth + 1, aria: r.querySelector('[data-p3="int-pick"]')?.getAttribute('aria-label')?.split(':')[0] ?? null }; }));
+    ok(JSON.stringify(named) === JSON.stringify(DISABLED_COLOR_ROLES.map(([role, text]) => ({ role, text, whole: true, aria: text }))), `#5688: each disabled row shows its label, uncut, and its button is named by it — ${JSON.stringify(named)}`);
     const follow = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="levers-pane"] [data-section="disabled-colors"] [data-p3="int-pick"]')].map((b) => [b.dataset.role, b.dataset.follows ?? null])));
-    ok(follow['disabled.on-fill'] === 'disabled.fill' && /· follows fill$/.test(await label('disabled.on-fill') ?? ''), `#5428: the Text on fill row follows Fill until overridden, and says so (follows ${follow['disabled.on-fill']}, "${await label('disabled.on-fill')}")`);
+    ok(follow['disabled.on-fill'] === 'disabled.fill' && /· follows fill$/.test(await label('disabled.on-fill') ?? ''), `#5428: the Label or mark on fill row follows Fill until overridden, and says so (follows ${follow['disabled.on-fill']}, "${await label('disabled.on-fill')}")`);
     ok(['disabled.fill', 'disabled.text', 'disabled.icon', 'disabled.border'].every((r) => follow[r] === null), `#5428: no other disabled row claims to follow (the border's follow is held for the owner) — ${JSON.stringify(follow)}`);
     for (const [role, name] of DISABLED_COLOR_ROLES) {
       await hooks.click(pick(role));
@@ -8148,7 +8153,7 @@ if (runs('19')) {
       await page.waitForFunction((r) => /^Override/.test(document.querySelector(`[data-p3="int-pick"][data-role="${r}"] .p3-btn-label`)?.textContent ?? ''), role, { timeout: 5000 }).catch(() => {});
       const w = (await persisted(page))?.overrides?.light?.[role];
       ok(w?.step === '300' && typeof w?.palette === 'string', `#5428: the ${name} row's pick writes overrides.light["${role}"] (wrote ${JSON.stringify(w)})`);
-      if (role === 'disabled.on-fill') ok(!(await page.evaluate(() => document.querySelector('[data-p3="int-pick"][data-role="disabled.on-fill"]')?.dataset.follows)), '#5428: an overridden Text on fill no longer says it follows Fill');
+      if (role === 'disabled.on-fill') ok(!(await page.evaluate(() => document.querySelector('[data-p3="int-pick"][data-role="disabled.on-fill"]')?.dataset.follows)), '#5428: an overridden Label or mark on fill no longer says it follows Fill');
       await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
       await page.waitForFunction((r) => /^Auto/.test(document.querySelector(`[data-p3="int-pick"][data-role="${r}"] .p3-btn-label`)?.textContent ?? ''), role, { timeout: 5000 }).catch(() => {});
       ok((await persisted(page))?.overrides?.light?.[role] === undefined, `#5428: the ${name} row's Return to Auto clears overrides.light["${role}"] (${JSON.stringify((await persisted(page))?.overrides)})`);
@@ -8173,6 +8178,17 @@ if (runs('19')) {
     await page.waitForFunction(landed, null, { timeout: 5000 }).catch(() => {});
     const land = await page.evaluate(() => { const sec = document.querySelector('[data-p3="levers-pane"] [data-section="disabled-colors"]'); const pane = document.querySelector('[data-p3="levers-pane"]'); const r = sec?.getBoundingClientRect(), pr = pane?.getBoundingClientRect(); return { inView: !!r && !!pr && r.top >= pr.top - 1 && r.top < pr.bottom, focus: document.activeElement?.closest('[data-section="disabled-colors"]') === sec && !!sec }; });
     ok(land.inView && land.focus, `#5428: the link opens Color › Interactive on the Disabled colors section, focus on its title (${JSON.stringify(land)})`);
+    // #5688: the row's old label still finds it in settings search, though the row no longer shows those words.
+    // MUTATION: `alsoSays` dropped from the row in `DISABLED_ROWS`, or from `said` in `rowOf` → `#5688: searching "text on
+    // fill" finds the disabled.on-fill row`, by name.
+    await hooks.click(page.locator('[data-p3="search-open"]'));
+    await hooks.need(page, '[data-p3="search-input"]');
+    await page.locator('[data-p3="search-input"]').fill('text on fill');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="search-status"]')?.textContent, null, { timeout: 5000 }).catch(() => {});
+    const found = await page.evaluate(() => ({
+      rows: [...document.querySelectorAll('[data-p3="levers-pane"] [data-section="disabled-colors"] .p3-fillrow[data-role]')].filter((r) => r.getBoundingClientRect().height > 0).map((r) => r.dataset.role),
+      status: document.querySelector('[data-p3="search-status"]')?.textContent ?? '' }));
+    ok(JSON.stringify(found.rows) === JSON.stringify(['disabled.on-fill']), `#5688: searching "text on fill" finds the disabled.on-fill row, and no other disabled row — ${JSON.stringify(found)}`);
     ok(errors.length === 0, `#5428 disabled colors: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `#5428 disabled colors: the case stopped at a step that threw — ${stopped(e)}`);

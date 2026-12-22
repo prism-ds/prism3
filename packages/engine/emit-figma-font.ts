@@ -166,7 +166,19 @@ const collectCutSlots = (composites: Array<{ leaf: any }>): CutSlot[] => {
   return [...bySlug.values()];
 };
 
-// The font primitives are a PER-MODE collection (Phase D — same convention as `radius`): a customizable
+/** DARK'S OWN TYPE STAYS OUT OF FIGMA (#5642, owner decision Q3 A, 2026-12-21). `core` keeps one mode, and switching a
+ *  frame to Dark never moved its type unless `core` was switched too, so Figma uses Light's type in Dark. The token files
+ *  keep Dark's own. Only the built-in `dark`: a custom mode is not covered (Q1 waits for docs/47 phase 3). */
+const LIGHT_TYPE_IN_FIGMA = 'dark';
+
+/** Does this theme's Dark set its own family, weight or italic default? Apply Theme's run log says what Figma does then. */
+export const darkHasOwnType = (theme: Theme): boolean => {
+  const ty = theme.typography;
+  return !!(ty.familiesByMode?.[LIGHT_TYPE_IN_FIGMA] || ty.weightRolesByMode?.[LIGHT_TYPE_IN_FIGMA]
+    || ty.composites.some((c) => c.italicDefaultByMode?.[LIGHT_TYPE_IN_FIGMA] !== undefined));
+};
+
+// The font primitives are a PER-MODE collection (Phase D — same convention as `radius`): a custom
 // mode that overrides the font FAMILY (`core/font/family/*`) or WEIGHT (`core/font/weight-role/*`) via
 // `modeLevers` gets its own mode file. A brand with no per-mode typography returns a single
 // `[{$mode:'Default',…}]` entry — byte-identical to the pre-D world. Each mode file carries the FULL
@@ -184,7 +196,8 @@ export const buildFigmaFont = (theme: Theme): FigmaCollectionFile[] => {
   // per-mode value (a derived cut follows a mode's re-pointed weight) is resolved inside varsFor.
   const cutSlots = collectCutSlots(collectComposites(tree[root].type, ''));
   // #5204 — a mode that only sets a category italic (or upright) moves its cuts and nothing else, so it needs a mode too.
-  const fontModes = [...new Set([...Object.keys(familiesByMode), ...Object.keys(weightRolesByMode), ...cutSlots.flatMap((s) => Object.keys(s.slantedByMode))])];
+  // #5642 — but never the built-in Dark (`LIGHT_TYPE_IN_FIGMA`).
+  const fontModes = [...new Set([...Object.keys(familiesByMode), ...Object.keys(weightRolesByMode), ...cutSlots.flatMap((s) => Object.keys(s.slantedByMode))])].filter((m) => m !== LIGHT_TYPE_IN_FIGMA);
 
   /** Every name in this collection is assembled from keys rather than walked, so the namespace and the
    *  primitive tier go on explicitly (#1097 + #1102) — `<root>/core/font/size/16` for the DTCG path

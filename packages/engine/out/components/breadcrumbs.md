@@ -20,7 +20,7 @@ Shows where the current page sits in the site's hierarchy: a row of links to the
 Shown on the default member: path `full`, separator `chevron`, size `medium`.
 
 1. **Container** — The navigation: a row that hugs the trail, or the one link up to the parent, with no padding and no fill.
-2. **Items** — The trail: a native slot holding BreadcrumbItem instances in a row, two ancestors and the current page by default.
+2. **Items** — The trail: a native slot holding BreadcrumbItem instances in a row, two ancestors and the current page by default. In code the row wraps, so a long current page label can take its own line.
 3. **Item1** — The first step, a link to the root page.
 4. **Item2** — A second step, a link to the parent page.
 5. **Item3** — The current page, last and not a link.
@@ -37,7 +37,7 @@ Shown on the default member: path `full`, separator `chevron`, size `medium`.
 
 ## Usage guidelines
 
-Use breadcrumbs on a site three or more levels deep, to show where a page sits and to climb back up. They follow the site's structure, not the visitor's history, and supplement the main navigation. For a one or two level site, use a single link back, or nothing. To go back in history, use the browser's Back or a Link. To switch between peers at one level, use Tabs. A trail of six steps collapses to four: Home, the overflow button, the parent and the current page. Pressing the button shows all six in place, and focus moves to the first step it revealed.
+Use breadcrumbs on a site three or more levels deep, to show where a page sits and to climb back up. They follow the site's structure, not the visitor's history, and supplement the main navigation. For a one or two level site, use a single link back, or nothing. To go back in history, use the browser's Back or a Link. To switch between peers at one level, use Tabs. A trail of six steps collapses to four: Home, the overflow button, the parent and the current page. Pressing the button shows all six in place, and focus moves to the first step it revealed. A long current page label wraps, with the other steps on its first line. When less than about 10em is left beside them and the label does not fit there, it drops to its own line.
 
 **In RTL.** The layout mirrors: the start edge is on the right. The back glyph flips to point the other way.
 
@@ -46,7 +46,7 @@ Use breadcrumbs on a site three or more levels deep, to show where a page sits a
 - Start at the root and end at the current page
 - Use each page's own title as its label
 - Place breadcrumbs above the page heading
-- Let a long trail collapse its middle rather than wrap
+- Let a long trail collapse its middle, and let a long current page label wrap
 - Show a collapsed trail in a design by setting a middle item to overflow and removing the steps it stands for
 
 ### Don't

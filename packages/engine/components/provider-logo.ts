@@ -213,7 +213,6 @@ export const providerLogo: ComponentDef = {
   notes: {
     contested: [
       'social/google-mono ships because the owner asked for the full social set in full color and one color (Q782), while Google publishes no one-color G for sign-in (Q-B2 A). Flagged on PR 3 of #2343; the brand trims the set once it confirms what it uses.',
-      'Whether to keep marks with no recorded permission from their owners: they stay, as standard UI-kit artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E), which replaces the condition on Q-B1 B. Prism3 claims no rights in them and grants none. This doesn\'t cover payment/generic, which is Prism3\'s own card. Anyone who uses a mark must follow its owner\'s own terms. Recorded in marks/NOTICE.md and marks/provenance.json.',
     ],
     unverified: [
       'The artwork\'s original sources and their terms are not recorded (owner decision, 2026-10-27): the owner assembled it from several public sources and hand-edited it. It is included by owner decision (#5153, Q-PM1 E), and the gates check only what provenance.json records.',
@@ -223,6 +222,7 @@ export const providerLogo: ComponentDef = {
       'Payment tiles (Q720 A, 2026-10-26): the tile files are full-bleed, square corners and no border, and the component draws the corner radius and the edge from tokens, so every tile has the same edge at every size and mode. The placeholders were re-exported full-bleed before the provider files arrive.',
       'The owner\'s artwork (PR 3 of #2343, 2026-10-27) replaced the placeholders, with four kinds: payment (32 by 20 tiles, renamed from card, Q780 A), logo (24 high, hugging the artwork, renamed from wallet, Q783 A), social (the full set, each with a one-color form, Q782) and provider (the sign-in glyphs). payment/generic is the owner\'s own card, a silhouette with no ground, so its record says it is not full-bleed.',
       'Edges and glyph colors (#3134, 2026-10-28): a payment tile draws its edge only when its own fill is under 3:1 against a white page, so Amex, Shop Pay, Venmo and the generic card lose it. provider/apple and provider/facebook are drawn black, where they were white and vanished on the canvas.',
+      'Whether to keep marks with no recorded permission from their owners: they stay, as standard UI-kit artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E), which replaces the condition on Q-B1 B. Prism3 claims no rights in them and grants none. This doesn\'t cover payment/generic, which is Prism3\'s own card. Anyone who uses a mark must follow its owner\'s own terms. Recorded in marks/NOTICE.md and marks/provenance.json.',
     ],
     projection: [
       'In Figma each mark is a standalone provider-logo/<kind>/<name> component, built from its SVG document by the importer, with every fill literal: no variable, no style and no host ink. A payment tile\'s frame is the one exception, and it is the frame, not the artwork: its corner radii and stroke weight are bound variables, its stroke the border color, and it clips the artwork to its corners.',

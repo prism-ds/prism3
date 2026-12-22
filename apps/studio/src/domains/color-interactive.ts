@@ -383,7 +383,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     sw.dataset.content = '';
     const nm = tokenLabel(r.role, label);
     const wrap = h('div', 'p3-fillrow-wrap');
-    const said = `${r.group} ${label} ${r.role}${hf ? ` ${hf.col} outline hover fill` : ''}`.toLowerCase();
+    const said = `${r.group} ${label} ${r.role}${hf ? ` ${hf.col} outline hover fill` : ''}${r.alsoSays ? ` ${r.alsoSays}` : ''}`.toLowerCase();
 
     // A translucent wash (#1210): painted over the ground it declares, and read out, never picked.
     if (r.write === 'readout') {

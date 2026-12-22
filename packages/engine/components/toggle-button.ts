@@ -262,6 +262,12 @@ export const toggleButton: ComponentDef = {
           'focus-ring-offset — as on Button: the ring projects as an absolute sibling nesting the shared `focus-ring`, and its position is frozen at paste from `focus.ring.offset` plus `focus.ring.width`.',
       },
       {
+        class: 'responsive-layout',
+        disposition: 'carried',
+        description:
+          'Height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame\'s minimum.',
+      },
+      {
         class: 'localization',
         disposition: 'lowered',
         description:

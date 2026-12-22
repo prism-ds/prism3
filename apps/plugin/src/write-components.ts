@@ -2999,16 +2999,27 @@ const writeComponentSet = async (
     // text node its style was applied to (`PIXELS` as is, `PERCENT` of the font size), and the glyph's size is its
     // variable's value; the shorter cell pads down by half the difference. Frozen at paste, like the reserved lines: a
     // padding binds one variable, never a max or a half of two. Lockstep with the paste executor (`PAYLOAD_FIRST_LINE`).
+    // #2456: a text cell that is no child of the row is the first child of one of its columns, and a text that is an
+    // INSTANCE gives the line of the one text layer inside it.
     if (n.firstLine) {
-      const f = n.firstLine, v = byName.get(f.glyph), tc = byPart.get(f.textCell), gc = byPart.get(f.glyphCell);
-      const t = tc ? ((tc.children ?? []) as Wr[]).find((k) => k.name === f.text) : undefined;
+      const f = n.firstLine, v = byName.get(f.glyph), gc = byPart.get(f.glyphCell);
+      const named = (p: Wr | undefined, k: string): Wr | undefined => ((p?.children ?? []) as Wr[]).find((x) => x.name === k);
+      const col = n.children.find((c) => c.children[0]?.name === f.textCell);
+      const tc = byPart.get(f.textCell) ?? (col ? named(byPart.get(col.name), f.textCell) : undefined);
+      let t = named(tc, f.text), why = 'has no px line height';
+      if (t?.type === 'INSTANCE') {
+        const texts = (t.findAll?.((x) => x.type === 'TEXT') ?? []) as Wr[];
+        t = texts.length === 1 ? texts[0] : undefined;
+        if (!t) why = `holds ${texts.length} text layers, not one`;   // DRAFT (#2456)
+      }
       const lh = (t?.lineHeight ?? {}) as { unit?: string; value?: number }, fs = t?.fontSize;
       const L = lh.unit === 'PIXELS' ? lh.value ?? NaN : lh.unit === 'PERCENT' && typeof fs === 'number' && typeof lh.value === 'number' ? (lh.value / 100) * fs : NaN;
       const G = v ? v.resolveForConsumer(node).value : NaN;
       if (!tc || !(L > 0) || typeof G !== 'number' || !(G > 0))
-        misses.push(`${n.name}.firstLine -> ${!tc ? `${f.textCell} not built` : !(L > 0) ? `${f.text} has no px line height` : `${f.glyph} resolved to ${JSON.stringify(G)}, not a size`}`);
+        misses.push(`${n.name}.firstLine -> ${!tc ? `${f.textCell} not built` : !(L > 0) ? `${f.text} ${why}` : `${f.glyph} resolved to ${JSON.stringify(G)}, not a size`}`);
       else for (const [cell, pad] of [[tc, Math.max(0, (G - L) / 2)], [gc, Math.max(0, (L - G) / 2)]] as [Wr | undefined, number][]) {
-        if (!cell || held.has(cell)) continue;
+        // A cell under a column is not this node's own child, so a hand edit on it is read from the run's kept ids.
+        if (!cell || held.has(cell) || (cell.id != null && keptIds.has(String(cell.id)))) continue;
         cell.paddingTop = pad;
         if (!(Math.abs((cell.paddingTop as number) - pad) <= 0.01)) misses.push(`${cell.name}.paddingTop -> DISCARDED (set ${pad} for the first line, reads ${cell.paddingTop})`);
       }
@@ -3874,16 +3885,29 @@ const writeComponentSet = async (
   // `slotContentId` at another SLOT property is accepted, and the property it leaves can be deleted, with a
   // designer's content kept across a switch (also measured). So: the first property of each name is kept, every
   // slot of that name points at it, and the rest are deleted. A no-op on a fresh build, which the combine merged.
+  // Where the property's name is not the layer's (`layer`, #5577), one named for the layer counts as the same property,
+  // the one already under the plan's name is kept, and the kept one is then renamed in place, so it keeps its id.
   if (readable) {
     let consolidated = false;
     for (const p of props) {
       if (p.type !== 'SLOT') continue;
-      const keys = Object.keys(defs).filter((k) => defs[k].type === 'SLOT' && k.split('#')[0] === p.name);
-      if (keys.length < 2) continue;
+      const layer = p.layer ?? p.name;
+      const named = (k: string, name: string): boolean => defs[k].type === 'SLOT' && k.split('#')[0] === name;
+      const keys = Object.keys(defs).filter((k) => named(k, p.name));
+      if (layer !== p.name) keys.push(...Object.keys(defs).filter((k) => named(k, layer)));
+      if (!keys.length) continue;
       const keep = keys[0];
+      const rename = (): void => {
+        if (named(keep, p.name)) return;
+        const edit = liveSet().editComponentProperty;
+        if (!edit) { misses.push(`property ${p.name} -> NOT RENAMED from ${layer} (this host cannot edit a component property)`); return; }
+        try { edit.call(liveSet(), keep, { name: p.name }); consolidated = true; }
+        catch (err) { misses.push(`property ${p.name} -> NOT RENAMED from ${layer}, REFUSED (${failureDetail(err)})`); }
+      };
+      if (keys.length < 2) { rename(); continue; }
       for (const m of (liveSet().children ?? []) as CompNode[])
         for (const n of [m, ...((m.findAll?.(() => true) ?? []) as CompNode[])]) {
-          if (n.type !== 'SLOT' || n.name !== p.name) continue;
+          if (n.type !== 'SLOT' || n.name !== layer) continue;
           const r = (n.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
           if (r?.slotContentId === keep) continue;
           try { wr(n).componentPropertyReferences = { ...(r ?? {}), slotContentId: keep }; }
@@ -3893,6 +3917,7 @@ const writeComponentSet = async (
         try { liveSet().deleteComponentProperty?.(k); consolidated = true; }
         catch (err) { misses.push(`property ${k} -> a second SLOT property named ${p.name}, NOT DELETED (${failureDetail(err)})`); }
       }
+      rename();
     }
     if (consolidated) { try { defs = liveSet().componentPropertyDefinitions ?? defs; } catch { /* the read-back below reports an unreadable set */ } }
   }

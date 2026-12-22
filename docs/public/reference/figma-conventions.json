@@ -1519,7 +1519,7 @@
             "type": "BOOLEAN"
           },
           {
-            "name": "↳ required marker",
+            "name": "↳ required text",
             "type": "TEXT"
           }
         ],
@@ -1597,7 +1597,7 @@
             "type": "TEXT"
           },
           {
-            "name": "value",
+            "name": "entered text",
             "type": "TEXT"
           },
           {
@@ -1688,11 +1688,11 @@
             "type": "TEXT"
           },
           {
-            "name": "value",
+            "name": "entered text",
             "type": "TEXT"
           },
           {
-            "name": "count",
+            "name": "↳ count",
             "type": "TEXT"
           },
           {
@@ -3009,7 +3009,7 @@
             "type": "TEXT"
           },
           {
-            "name": "value",
+            "name": "entered text",
             "type": "TEXT"
           },
           {
@@ -3278,11 +3278,11 @@
             "type": "TEXT"
           },
           {
-            "name": "previous label",
+            "name": "↳ previous label",
             "type": "TEXT"
           },
           {
-            "name": "next label",
+            "name": "↳ next label",
             "type": "TEXT"
           }
         ],
@@ -3441,7 +3441,7 @@
             "type": "TEXT"
           },
           {
-            "name": "value",
+            "name": "entered text",
             "type": "TEXT"
           },
           {
@@ -3527,7 +3527,7 @@
             "type": "TEXT"
           },
           {
-            "name": "value",
+            "name": "entered text",
             "type": "TEXT"
           },
           {
@@ -3617,15 +3617,15 @@
             "type": "BOOLEAN"
           },
           {
-            "name": "rich body",
-            "type": "BOOLEAN"
-          },
-          {
             "name": "actions",
             "type": "BOOLEAN"
           },
           {
             "name": "close",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "rich body",
             "type": "BOOLEAN"
           }
         ],
@@ -3709,11 +3709,11 @@
         ],
         "properties": [
           {
-            "name": "value text",
+            "name": "↳ value text",
             "type": "TEXT"
           },
           {
-            "name": "range text",
+            "name": "↳ range text",
             "type": "TEXT"
           },
           {
@@ -3850,7 +3850,7 @@
         "kind": "component set",
         "page": "↳ Page navigation",
         "section": "Components",
-        "members": 32,
+        "members": 48,
         "variantProperties": [
           {
             "name": "orientation",
@@ -4300,7 +4300,7 @@
     ]
   },
   "nativeSlots": {
-    "rule": "A native slot is a region a designer fills in place on an instance. The set has one SLOT property named for the part. Its default content is a placeholder, and text inside it is literal: Figma accepts no component property on a slot sublayer. Settings left out take Figma's defaults: no child limit, any content, default content shown.",
+    "rule": "A native slot is a region a designer fills in place on an instance. The set has one SLOT property named for the part, with a leading ↳ where a switch shows the slot; the layer keeps the plain name. Its default content is a placeholder, and text inside it is literal: Figma accepts no component property on a slot sublayer. Settings left out take Figma's defaults: no child limit, any content, default content shown.",
     "source": "packages/engine/component-schema.ts#contentSlot?: true",
     "slots": [
       {
@@ -4415,7 +4415,7 @@
       },
       {
         "component": "banner",
-        "property": "richBody"
+        "property": "↳ body content"
       },
       {
         "component": "code-input",

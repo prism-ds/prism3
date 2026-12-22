@@ -68,10 +68,10 @@ ok(!real.armed(), '#3982 loading over the edit, the untouched brand disarms it')
 
 // ── the wiring and the draft copy, read from the source ─────────────────────────────────────────────
 const main = readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
-ok(/leaving\?\.sync\(needsOverwriteConfirm\(brandState, provenance\)\)/.test(main), '#3982 main.ts syncs the prompt on the replace confirm\'s own rule');
+ok(/leaveGuard\(window\)\)\.sync\(needsOverwriteConfirm\(brandState, provenance\)\)/.test(main), '#3982 main.ts syncs the prompt on the replace confirm\'s own rule');
 const subs = ['brand', 'identity', 'origin'].filter((t) => main.includes(`subscribe('${t}', syncLeaving)`));
 ok(subs.length === 3, `#3982 main.ts re-syncs the prompt on every topic that moves the brand or its origin (${JSON.stringify(subs)})`);
-ok(/const leaving = commit\.isFigma \? null : leaveGuard\(window\)/.test(main), '#3982 the prompt is the web\'s only');
+ok(/if \(!commit\.isFigma\) \(leaving \?\?= leaveGuard\(window\)\)/.test(main), '#3982 the prompt is the web\'s only');
 const bar = readFileSync(new URL('./src/shell/bar.ts', import.meta.url), 'utf8');
 ok(bar.includes('SAVE_FIRST.brief') && bar.includes('SAVE_FIRST.tokens'), '#3982 the confirm draws both download labels');
 ok(SAVE_FIRST.brief === 'Download design.md' && SAVE_FIRST.tokens === 'Download tokens', `#3982 the draft labels (${JSON.stringify(SAVE_FIRST)})`);

@@ -56,7 +56,7 @@ Use inside Tabs only. A tab names one panel of related content; selecting it sho
 
 - Use a tab to go to another page; that is a link in PageNav
 - Set selected on a tab inside a list by hand
-- Wrap a label onto a second line; shorten it, or reconsider how many tabs the list needs
+- Wrap a label onto a second line to make room; shorten it, or reconsider how many tabs the list needs
 
 ## Accessibility
 
@@ -111,7 +111,7 @@ Write to the length given; past it, the last column says what the component does
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `label` | string | — | yes | The tab text: a short noun, one or two words. One line; a tab list that runs out of room scrolls rather than wrapping. |
+| `label` | string | — | yes | The tab text: a short noun, one or two words. One line; a tab list that runs out of room scrolls first, and a label wraps only when its one tab is still wider than the list. |
 | `value` | string | — | yes | The key that ties this tab to its panel. The tab list selects by key, never by position. |
 | `selected` | boolean | `false` | no | Whether this tab is the selected one. Set by the tab list from its value; do not set it on a tab inside a list. |
 | `leadingIcon` | slot | — | no | An icon before the label. Decorative when a label is present. |

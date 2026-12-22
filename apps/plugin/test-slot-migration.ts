@@ -71,6 +71,7 @@
  *     `refused/mid no false hand edit`, `refused/no false hand edit`.
  *   · the size bound dropped from `keepCarry` → `kept/too large not written`, `kept/too large named`;
  *   · the try around `keepCarry`'s write dropped → `kept/refused run completes`, `kept/refused filled`, `kept/refused named`;
+ *   · the narrowed writes dropped from `keepCarry` (#4540) → `kept/over entry`, `kept/over carried`, `kept/over direct`;
  *   · the kept entry's validation back to `Array.isArray(instances)` → `kept/malformed preview (…)`, `kept/malformed apply (…)`,
  *     `kept/malformed up to date`, `kept/malformed text read`;
  *   · the apply's clear of an unreadable entry dropped → `kept/malformed cleared alone`;
@@ -578,7 +579,7 @@ section('kept/edges — a kept instance gone from the file, and a row component 
 section('stopped/text — a Banner set that stops part-way still fills each body whose properties exist, and names the rest (#3697 H1)');
 {
   // The slot-text half of H1. The new properties (`↳ body text`, `rich body`, `body`) are the SET's, added after the member
-  // pass, and the `body` slot is renamed `richBody` in every member BEFORE that pass. So a stop either comes after the
+  // pass, and the `body` slot is renamed `body content` in every member BEFORE that pass. So a stop either comes after the
   // properties exist, and every captured instance is filled (one skipped is content lost: the capture is in memory
   // only), or comes inside the pass, and none can be: each is then a named miss, never silent. Carrying the second
   // case's text is #3761. Mutations: the stopped set not filled (`!o.stopped` back on the text fill) →
@@ -586,7 +587,7 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   const banner = materializeForBrand(defOf('banner'), null);
   const P = banner.anatomy!.parts;
   // The base's banner (#3225), as `test-roundtrip.ts` types it: the body a native slot holding one text, `placeholder`.
-  const { bodyRow: _r, bodyText: _t, link: _l, richBody: _s, ...keep } = P;
+  const { bodyRow: _r, bodyText: _t, link: _l, 'body content': _s, ...keep } = P;
   const OLD_COPY = 'Body text. Say what happened and what to do next.';
   const old: ComponentDef = {
     ...banner,
@@ -751,6 +752,73 @@ section('kept/bound — a capture too large to keep, or one the host refuses, ca
   let u: ReturnType<typeof keepCarry> = null, threwDirect = '';
   try { u = keepCarry(node, 'rows', cap); } catch (e) { threwDirect = (e as Error).message; }
   ok(!threwDirect && u?.refused === 'Error: refused' && calls.at(-1) === '', `kept/refused direct: a refused write is caught, reported and the entry cleared (${threwDirect || JSON.stringify(u)}; ${JSON.stringify(calls.map((c) => c.length))})`);
+}
+
+section('kept/over — a merged capture over the bound still keeps what an interrupted run kept (#4540)');
+{
+  // Run 1 is closed part-way and keeps every instance's rows. Before run 2, a designer places one instance whose content
+  // alone is over the bound, so run 2's merged capture can't be kept; then run 2 is closed too. Everything run 1 kept,
+  // the instances it reached and those only run 2 reached, must still be there for run 3. Every expected label is typed
+  // here. Mutation: the narrowed writes dropped from `keepCarry` (over the bound, clear) → `kept/over entry`,
+  // `kept/over carried`, `kept/over direct`.
+  const target: UpdateTarget = { def: 'checkbox-group', plans: figmaAnatomySet(defOf('checkbox-group'), { swapTarget: SWAP_TARGET }) };
+  const w = await world(LEGACY['checkbox-group'](), target.plans);
+  const members = w.set().children as Node[];
+  const placed = members.map((m, i) => w.put(place(`Kept ${i + 1}`, m, w.set(), {}, { row1: { props: { 'Label#1:0': `Email ${i + 1}` } } }), m));
+  const labelOf = (inst: Placed): unknown => (slotOf(inst)?.children ?? []).map((x) => (x.componentProperties as Record<string, { value: Val }>)['Label#1:0']?.value)[0];
+  const raw = (): string => (w.set().getSharedPluginData as (ns: string, k: string) => string)('prism3', 'slotCarry');
+  const idsIn = (json: string): string[] => (json ? (JSON.parse(json) as { instances: { id: string }[] }).instances.map((c) => c.id).sort() : []);
+  /** A run closed at its `at`th member yield (see `closed`). */
+  const closedRun = async (at: number): Promise<number> => {
+    const pre = await previewUpdate(w.host, [target]);
+    let yields = 0;
+    const never = new Promise<void>(() => {});
+    void applyUpdate(w.host, w.api as any, [target], previewHashOf(pre), { chunk: 1, yieldTo: async () => { if (++yields >= at) await never; } });
+    for (let i = 0; i < 500 && yields < at; i++) await new Promise((r) => setTimeout(r, 0));
+    return yields;
+  };
+  const y1 = await closedRun(3);
+  const reached1 = placed.filter((p) => !!slotOf(p));
+  const first = raw();
+  const all = placed.map((p) => p.id).sort();
+  ok(y1 >= 3 && reached1.length > 0 && reached1.length < placed.length && JSON.stringify(idsIn(first)) === JSON.stringify(all),
+    `kept/over premise 1: the first run closed with ${reached1.length} of ${placed.length} instances reached, and kept all of them (${idsIn(first).length} kept)`);
+  const last = members[members.length - 1];
+  const late = w.put(place('Late', last, w.set(), {}, { row1: { props: { 'Label#1:0': 'L'.padEnd(CARRY_MAX_BYTES + 1_000, 'x') } } }), last);
+  const y2 = await closedRun(4);
+  const reached2 = placed.filter((p) => !!slotOf(p));
+  ok(y2 >= 4 && reached2.length > reached1.length && !slotOf(late),
+    `kept/over premise 2: the second run closed too, having reached ${reached2.length - reached1.length} more, and not the late one`);
+  const second = raw();
+  ok(JSON.stringify(idsIn(second)) === JSON.stringify(all) && second.length <= CARRY_MAX_BYTES,
+    `kept/over entry: the over-bound second run leaves the first run's ${placed.length} instances on the set, within the bound (${idsIn(second).length} kept; ${second.length} chars)`);
+  const pre = await previewUpdate(w.host, [target]);
+  const o = (await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre))).outcomes[0];
+  const wrong = placed.filter((p, i) => labelOf(p) !== `Email ${i + 1}`).map((p) => `${p.name}=${JSON.stringify(labelOf(p))}`);
+  ok(!!o && !o.stopped && wrong.length === 0, `kept/over carried: the third run fills every instance the first run kept with its own label (${o?.stopped ?? 'finished'}; wrong: ${wrong.join(', ') || 'none'})`);
+  ok(String(labelOf(late)).length === CARRY_MAX_BYTES + 1_000 && raw() === '', `kept/over settles: the late instance is filled too, and no entry is left (${raw().length} chars left)`);
+
+  // The write itself, directly. `A` and `B` were kept earlier; `C` is new and alone over the bound.
+  const inst = (id: string, name: string) => ({ id, name, page: '', member: '', rows: [], hidden: [], lost: [] });
+  const huge = 'x'.repeat(CARRY_MAX_BYTES + 1);
+  const store = (refuse: (v: string) => boolean = () => false) => {
+    let v = JSON.stringify({ slot: 'items', instances: [inst('A', 'a1'), inst('B', 'b1')] });
+    return { node: { getSharedPluginData: () => v, setSharedPluginData: (_n: string, _k: string, x: string) => { if (refuse(x)) throw new Error('refused'); v = x; } },
+      names: () => (v ? (JSON.parse(v) as { instances: { name: string }[] }).instances.map((c) => c.name).join() : '') };
+  };
+  const capOf = (...instances: ReturnType<typeof inst>[]) => ({ slot: 'items', instances });
+  const cases: [string, ReturnType<typeof store>, ReturnType<typeof capOf>, Set<string> | undefined, string][] = [
+    ['new one too large: the kept two as this run read them', store(), capOf(inst('C', huge), inst('A', 'a2'), inst('B', 'b1')), undefined, 'a2,b1'],
+    ['a kept one now too large itself: the kept two as they were', store(), capOf(inst('A', huge), inst('B', 'b2')), undefined, 'a1,b1'],
+    ['one kept instance since filled: only the other stays', store(), capOf(inst('C', huge), inst('A', 'a2'), inst('B', 'b2')), new Set(['C', 'B']), 'b2'],
+    ['the full write refused: the kept two', store((x) => x.includes('"C"')), capOf(inst('C', 'c1'), inst('A', 'a2'), inst('B', 'b1')), undefined, 'a2,b1'],
+    ['every write refused: the entry is left alone', store((x) => x !== ''), capOf(inst('C', 'c1'), inst('A', 'a2'), inst('B', 'b1')), undefined, 'a1,b1'],
+    ['no kept instance still wanted: cleared', store(), capOf(inst('C', huge), inst('A', 'a2')), new Set(['C']), ''],
+  ];
+  for (const [what, st, cap, only, want] of cases) {
+    const u = keepCarry(st.node, 'rows', cap, only);
+    ok(!!u && u.kind === 'rows' && st.names() === want, `kept/over direct (${what}): the set holds ${want || 'nothing'}, and the capture is still named unkept (${st.names() || 'nothing'}; ${JSON.stringify(u)})`);
+  }
 }
 
 section('kept/malformed — an entry this version can\'t read is ignored, named, and cleared by the set\'s next write (#3796 review B2)');
@@ -1088,7 +1156,7 @@ section('report — a placed instance\'s name, page and text stay out of Report 
   const blind = { ...(w.host as object), getNodeByIdAsync: async () => null } as unknown as ApplyHost;
   const rows = applyVerdict(await applyUpdate(blind, w.api as any, [target], previewHashOf(await previewUpdate(blind, [target])))).lines;
   const textEntry = slotTextMigrationOf('banner', COMPONENT_RENAMES)!;
-  const bodies = await fillSlotText('banner', textEntry, 'richBody', new Map([['T:1', { id: 'T:1', name: 'Checkout Hero', setProperties: () => {},
+  const bodies = await fillSlotText('banner', textEntry, 'body content', new Map([['T:1', { id: 'T:1', name: 'Checkout Hero', setProperties: () => {},
     componentProperties: { 'body text#9:0': { type: 'TEXT', value: 'Members only' } } }]]), { slot: textEntry.slot, property: textEntry.property, show: textEntry.show, hide: textEntry.hide,
     instances: [{ id: 'T:1', name: 'Checkout Hero', page: 'Unannounced', member: 'm', case: { kind: 'move', characters: 'Spring Sale' } },
       { id: 'T:2', name: 'Unannounced', page: '', member: 'm', case: { kind: 'empty' } }] });

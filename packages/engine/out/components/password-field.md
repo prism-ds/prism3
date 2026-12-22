@@ -667,7 +667,7 @@ Keyed by `status`, `state`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `placeholder` | text | `Placeholder` |
-| `value` | text | `••••••••` |
+| `entered text` | text | `••••••••` |
 | `leading icon` | boolean | `false` |
 | `↳ swap leading icon` | instance swap | — |
 | `message` | boolean | `false` |
