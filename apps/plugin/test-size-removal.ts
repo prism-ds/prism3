@@ -546,12 +546,12 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   }
   const nested = (c: any): any => flat(c).find((n: any) => n.type === 'INSTANCE');
   {
-    // Typed while the variant's own record is being read: the icon is read first, and the label after it.
+    // Typed while the variant's own record is being read: the icon is read first, and the frame beside it after.
     let x: any;
     await stillEdited('property/edited as itself recorded: a variant edited while its own record is read keeps its old one', () => {
       const n = nested(checked()[0]), own = Object.getOwnPropertyDescriptor(n, 'getMainComponentAsync'), real = n.getMainComponentAsync?.bind(n) ?? (async () => n.mainComponent);
       let k = 0;
-      const undo = asSaved(() => { n.getMainComponentAsync = async () => { if (++k === 2) { x = checked()[0]; (flat(x).find((t: any) => t.name === 'label') as any).characters = 'Ours'; } return real(); }; })();
+      const undo = asSaved(() => { n.getMainComponentAsync = async () => { if (++k === 2) { x = checked()[0]; (flat(x).find((t: any) => t.name === 'labelCheck') as any).opacity = 0.5; } return real(); }; })();
       return () => { undo(); if (own) Object.defineProperty(n, 'getMainComponentAsync', own); else delete n.getMainComponentAsync; };
     }, () => x);
   }
