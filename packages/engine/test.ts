@@ -55529,6 +55529,43 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `[#4146] no brand's canonical tree lists reduced motion as a theme mode, so no tree-driven reader writes or reads it as one`);
 }
 
+// #5744: the README's motion and layout sections said what the engine once emitted (reduced motion to 0, three springs, a
+// `transition.*` group, a 1280 cap). The subject is the README's prose; the oracle is the committed tree of the default
+// brand, read off disk, so neither is derived from the other.
+// BY-NAME MUTATIONS: drop `effects` from the README's spring list → "lists every spring"; write 1280px for the cap →
+// "container.max"; write 0ms for the 100ms cap → "reduced motion".
+{
+  const readme = readFileSync(resolve(HERE, 'README.md'), 'utf8');
+  const section = (head: string): string => (readme.split(`\n## ${head}`)[1] ?? '').split('\n## ')[0]!.replace(/\s+/g, ' ');
+  const motionText = section('Motion axis'), layoutText = section('Layout axis');
+  type N = Record<string, any>;
+  const tree = JSON.parse(readFileSync(resolve(HERE, 'out/prism3.tokens.json'), 'utf8')) as N;
+  const root = Object.keys(tree).find((k) => !k.startsWith('$'))!;
+  const motion = tree[root].motion as N, names = (g: N): string[] => Object.keys(g).filter((k) => !k.startsWith('$'));
+  const ms = (g: string, role: string): number => Number(/\.(\d+)\}$/.exec(String(motion[g][role].$value))?.[1]);
+  ok(motionText.length > 500 && layoutText.length > 500, `#5744 the README has a Motion axis and a Layout axis section (${motionText.length}, ${layoutText.length} characters)`);
+  const bullet = (label: string): string => (motionText.split(`- **${label}`)[1] ?? '').split(' - **')[0]!;
+  const unnamed = (group: string, text: string): string[] => names(motion[group]).filter((n) => !text.includes(`\`${n}\``));
+  // The list in parentheses, not the whole bullet: `effects` is named again in the sentence after it.
+  const springs = [...(/\(([^)]*)\)/.exec(bullet('Springs'))?.[1] ?? '').matchAll(/`([\w-]+)`/g)].map((m) => m[1]!);
+  ok(names(motion.spring).length >= 4 && [...springs].sort().join() === names(motion.spring).sort().join(), `#5744 the README lists every spring the engine emits, and no other (README: ${springs.join(', ')}; engine: ${names(motion.spring).join(', ')})`);
+  const easing = [...unnamed('easing', bullet('Easing')), ...unnamed('easing-role', bullet('Easing'))];
+  ok(names(motion.easing).length >= 6 && !easing.length, `#5744 the README names every curve and easing role the engine emits${easing.map((n) => `; missing ${n}`).join('')}`);
+  const LOOPS = ['spin', 'sweep'];
+  const steps = names(motion.duration).filter((n) => !LOOPS.includes(n));
+  const cap = Math.max(...steps.map((n) => ms('duration-reduced', n))), loops = [...new Set(LOOPS.map((n) => ms('duration-reduced', n)))];
+  const reduced = bullet('Reduced motion');
+  ok(steps.length === 9 && motionText.includes('nine steps') && steps.every((n) => ms('duration-reduced', n) === Math.min(ms('duration', n), cap))
+    && reduced.includes(`the shorter of its full value and ${cap}ms, never 0`) && loops.length === 1 && reduced.includes(`two loops slow to ${loops[0]}ms`),
+  `#5744 the README's reduced motion is the engine's: the shorter of the full value and ${cap}ms, never 0, and the loops at ${loops.join(' / ')}ms (README: "${reduced.slice(0, 160)}…")`);
+  const claimed = [...motionText.matchAll(/`((?:motion|transition)\.[\w.<>*-]+)`/g)].map((m) => m[1]!);
+  const gone = claimed.filter((c) => !c.replace(/<name>/g, 'fade').replace(/\.\*$/, '').split('.').reduce<any>((n, k) => n?.[k], tree[root]));
+  ok(claimed.length >= 3 && !gone.length, `#5744 every motion token the README names resolves in the tree (${claimed.join(', ')}${gone.length ? `; no such token: ${gone.join(', ')}` : ''})`);
+  const c = tree[root].container as N;
+  ok(layoutText.includes(`\`container.max\` cap (${c.max.$value} by default`) && layoutText.includes(`\`narrow\` reading container (${c.narrow.$value})`) && layoutText.includes(`\`min\` floor (${c.min.$value})`),
+    `#5744 the README gives container.max, narrow and min as the engine emits them (${c.max.$value}, ${c.narrow.$value}, ${c.min.$value})`);
+}
+
 // ------------------------------------------------- THE CONTENT MODEL (#822, owner decision 2026-12-06: shape C)
 // `contentModel` carries kind, budget and overflow per prop; the emitter joins the rest. Four arms hold it, each
 // against something authored apart from the model itself (docs/34): the refusals against hand-built bad entries, the
