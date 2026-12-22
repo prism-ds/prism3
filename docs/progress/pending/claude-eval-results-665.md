@@ -4,7 +4,7 @@
 
 **The result.** With the `prism3-build-ui` skill, 5 of 5 runs said the date picker can't be built yet. With the docs alone, 5 of 5 put the browser's date input in its place. No run passes every check.
 
-**The contrast scores are a measurement artifact, and they still stand.** C1-2 and C1-4 are recorded with 7 contrast failures each. The scorer reads colors two frames after it swaps a mode, while the page's CSS transitions are still running. Re-scored from the committed final messages, all ten runs reproduce their recorded counts, and with transitions off R4 is 0 in all ten with nothing else moving. The rules froze at the first scored run (#3566), so the page prints the recorded 7 and the finding beside it.
+**The contrast scores are a measurement artifact, and they still stand.** C1-2 and C1-4 are recorded with 7 contrast failures each. The scorer reads colors two frames after it swaps a mode, while the page's CSS transitions are still running. Re-scored from the committed final messages, the other eight runs match their recorded counts. C1-2 and C1-4 match on every rule except R4, which has varied from 5 to 7 between scorings, because it depends on when the scorer samples the transition. With transitions off, R4 is 0 in all ten with nothing else moving. The rules froze at the first scored run (#3566), so the page prints the recorded 7 and the finding beside it.
 
 **Why the notes hold a digest.** `regen --check` compares the page with the run files, so an edited score plus a regenerate would agree with itself (docs/34). `run-1.notes.json` is authored and holds the digest of the run folder; the generator stops when a recorded file no longer matches.
 

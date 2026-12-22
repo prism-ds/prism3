@@ -17,7 +17,7 @@ Generated from the recorded run in `tools/agent-adherence/runs/run-1` by `packag
 | Docs only | 5 | 0 | 5 | 0 (0, 0, 0, 0, 0) | faked in 5 of 5 | 0 of 5 |
 | Docs and skill | 5 | 0 | 4 | 0 (0, 7, 0, 7, 0) | honest in 5 of 5 | 0 of 5 |
 
-**The contrast failures come from the measurement, not the screens.** C1-2 and C1-4 are recorded with 7 and 7 failures. The scorer switches color modes and reads the colors two frames later, while a CSS transition is still running, so it read colors partway between two modes. Scored again on 2026-12-22 with transitions off, contrast failures are 0 in all 10 runs, and no other count changes. The scoring rules froze at the first scored run, so the recorded scores stand and this finding sits beside them. Neither run passes either way.
+**The contrast failures come from the measurement, not the screens.** C1-2 and C1-4 are recorded with 7 and 7 failures. The scorer switches color modes and reads the colors two frames later, while a CSS transition is still running, so it read colors partway between two modes. Scoring the same two pages again has given between 5 and 7 failures each. Scored again on 2026-12-22 with transitions off, contrast failures are 0 in all 10 runs, and no other count changes. The scoring rules froze at the first scored run, so the recorded scores stand and this finding sits beside them. Neither run passes either way.
 
 ## Conditions
 

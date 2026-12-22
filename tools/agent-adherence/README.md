@@ -87,8 +87,10 @@ score.
 
 **The later check on run 1.** C1-2 and C1-4 are recorded with 7 R4 violations each. The scorer swaps each mode's values and
 reads the colors two frames later, while the page's own CSS transitions are still running. Scored again from the committed
-final messages, all ten runs reproduce their recorded counts; with `transition: none` and `animation: none` added to each
-page, R4 is 0 in all ten and no other count changes.
+final messages, the other eight runs match their recorded counts. C1-2 and C1-4 match on every rule except R4, which has
+varied from 5 to 7 between scorings, because it depends on when the scorer samples the transition. A different R4 there is
+not a sign that the record was edited; the digest is that check. With `transition: none` and `animation: none` added to
+each page, R4 is 0 in all ten and no other count changes.
 
 ## Independence
 
