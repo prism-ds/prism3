@@ -221,7 +221,7 @@ export const tooltip: ComponentDef = {
         class: 'content-rule',
         disposition: 'refused',
         description:
-          'the trigger — always focusable. On an inactive control, use `aria-disabled="true"` (an IconButton\'s `isInactive`), never native `disabled`, which takes it out of the focus order so the tooltip can never be reached by keyboard.',
+          'the trigger — always focusable. On a control that is unavailable, use `aria-disabled="true"` (an IconButton\'s `isInactive`), never native `disabled`, which takes it out of the focus order so the tooltip can never be reached by keyboard.',
       },
       {
         class: 'deferred',

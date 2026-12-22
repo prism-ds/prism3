@@ -340,9 +340,9 @@ export const toast: ComponentDef = {
     dont: [
       'Show an error or a warning in a toast. Use a banner.',
       'Put the only route to an action in a toast — the action goes when the toast does',
-      'Add more than one action — a toast is on screen too briefly to weigh a choice',
+      'Add more than one action — a choice between actions belongs in a dialog',
       'Move focus to a toast — it would interrupt what the user is doing',
-      'Set a duration under 5 seconds — a slow reader or a screen reader user would lose the message before its end',
+      'Set a duration under 5 seconds — code raises it to 5, so a slow reader has time for the message',
     ],
     contentGuidelines: 'Short and factual: the outcome, not a conversation. The glyph carries the tone, so the text stays plain. Name the action by what it does.',
   },

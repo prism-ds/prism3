@@ -25215,7 +25215,8 @@ arm: {
       if (NEUTRAL_EXAMPLES.test(d.ai.whenToUse)) c2Bad.push(`${d.id} whenToUse names a neutral-only example: "${d.ai.whenToUse.slice(0, 70)}"`);
     for (const d of [iconButtonNeutral, flushIconButtonNeutral])
       if (!NEUTRAL_EXAMPLES.test(d.ai.whenToUse)) c2Bad.push(`${d.id} whenToUse lost the examples the other siblings send it`);
-    if (NEUTRAL_EXAMPLES.test(flushIconButtonDestructive.docs.usage ?? '')) c2Bad.push('flush-icon-button-destructive usage names a neutral-only example');
+    for (const d of [iconButton, iconButtonDestructive, flushIconButton, flushIconButtonDestructive])
+      if (NEUTRAL_EXAMPLES.test(d.docs.usage ?? '')) c2Bad.push(`${d.id} usage names a neutral-only example`);
     for (const fam of [[button, buttonDestructive, buttonNeutral], [iconButton, iconButtonDestructive, iconButtonNeutral], [flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral]]) {
       if (new Set(fam.map((d) => d.ai.whenToUse)).size !== 3) c2Bad.push(`${fam[0].id} family shares a whenToUse`);
       for (const d of fam) if (/\bdeletes or removes something\b/.test(d.ai.whenToUse) !== d.id.endsWith('-destructive')) c2Bad.push(`${d.id} whenToUse ${d.id.endsWith('-destructive') ? 'does not say' : 'says'} the action deletes or removes something`);
@@ -53387,6 +53388,23 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const offAxis = nestedStates.filter((n) => !n.onAxis);
   ok(['decrement', 'increment'].every((id) => nestedStates.some((n) => n.id === id)) && offAxis.length === 0,
     `#4204 Counter's designer-set button state names a value on the nested button's state axis (${offAxis.map((n) => `${n.id}: "${n.word}" not in ${n.values}`).join('; ') || `${nestedStates.length} hold`})`);
+}
+
+// #4204, from the reviews of its two PRs: three lines gave a reason their own component contradicts. No gate can judge a
+// reason, so each is held here against the fact it got wrong. Mutations: Toast's "too briefly" reason back → `toast reason`;
+// Focus ring's "Every component" back → `focus-ring claim`.
+{
+  const at = (id: string) => componentDefs.find((d) => d.id === id)!;
+  // A toast with an action has no timer, so time is never the reason against a second one.
+  const second = at('toast').docs.dont.find((l) => l.startsWith('Add more than one action')) ?? '';
+  const untimed = (at('toast').anatomy!.codeOnly ?? []).some((c) => c.description.startsWith('timing, with an action — no timer.'));
+  ok(untimed && second === 'Add more than one action — a choice between actions belongs in a dialog',
+    `#4204 toast reason: a toast with an action stays until it is used or closed, so its limit of one is not about time (no timer ${untimed}; "${second}")`);
+  // The fields draw their own focus edge, so no line on the ring says every focusable component nests it.
+  const drawsItsOwn = ['text-field', 'textarea', 'select', 'code-input-cell'].filter((id) => !Object.values(at(id).anatomy!.parts).some((p) => (p as { nests?: string }).nests === 'focus-ring'));
+  const ring = at('focus-ring'), claims = [ring.ai.whenToUse, ring.docs.usage ?? ''].filter((t) => /\b(?:every|all|any)\b[^.]*\bfocus/i.test(t));
+  ok(drawsItsOwn.length === 4 && claims.length === 0 && /other than a field/.test(ring.ai.whenToUse),
+    `#4204 focus-ring claim: the fields draw their own edge (${drawsItsOwn.join(', ')}), so the ring's guidance leaves them out (${claims.map((t) => `"${t.slice(0, 60)}"`).join(' | ') || 'none claims all'})`);
 }
 
 // #4193 decision 1 (owner, 2026-11-19): each lever's ⓘ in the UI is one line of at most 90 characters (voice standard

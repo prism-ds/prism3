@@ -10,4 +10,6 @@
 
 **The checks.** Two arms in `lint-component-docs.ts`. READER WORD reads the JSON and the page prose against a list typed in the gate. DON'T WITH NO REASON reads the shape of each don't: something has to follow the rule. It cannot judge whether the reason is a good one. 45 other definitions still hold 88 bare don'ts, so each has a ceiling that only goes down; #4204 named seven components, and those are at none.
 
-**Trap.** Three definitions' plan digests moved with no drawing change, because a code-only note's text is part of the plan `lint-component-surface.ts` hashes.
+**False reasons (review of this PR).** Toast's limit of one action was put down to its short time on screen, but a toast with an action has no timer. Focus ring's `whenToUse` still said every focusable component nests it, which the fields don't. `test.ts` holds both against the component's own facts.
+
+**Trap.** A code-only note's text is part of the plan `lint-component-surface.ts` hashes, and Update file compares the same plan. Rewording one makes the set due with nothing for a designer to see, so the notes on Radio.Group, Divider and Tooltip keep `main`'s words.

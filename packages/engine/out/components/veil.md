@@ -75,7 +75,6 @@ The veil holds no copy. Where its variants surface in a UI, name the polarity an
 ## Building it in code
 
 - Mark the veil aria-hidden — it is a presentational background layer
-- Size the veil to its media container, and place the text and any controls as siblings on top of it, not inside it
 
 ### Props
 

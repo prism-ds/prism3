@@ -731,7 +731,7 @@
       },
       "ai": {
         "primaryPurpose": "Render the shared keyboard-focus indicator for a focusable control.",
-        "whenToUse": "Every component that can receive keyboard focus nests it as an absolute sibling and picks its surface and offset. It is never placed in a layout on its own.",
+        "whenToUse": "A focusable component other than a field nests it as an absolute sibling and picks its surface and offset. It is never placed in a layout on its own.",
         "avoidWhen": "As a standalone element, as a decorative outline, or as a hover/selected treatment. It is not a border and not an emphasis ring: rendering it outside `:focus-visible` destroys the one signal keyboard users navigate by. Never re-author a per-component focus treatment instead of nesting this — that is how a system ends up with N rings and N contrast bugs. Fields draw their own focus edge instead.",
         "commonPartners": [
           "button",
@@ -2510,7 +2510,7 @@
         "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Edit\", \"More actions\") — never the icon's shape (\"X\", \"three dots\"). A tooltip shows the accessible name: in label mode it is the name, through `aria-labelledby`, and the button carries no `aria-label`."
       },
       "docs": {
-        "usage": "Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, a close affordance, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.",
+        "usage": "Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.",
         "do": [
           "Always give it an accessible name (a verb)",
           "Use recognizable, conventional icons (close = ×, more = ⋯); pair novel icons with a visible label instead"
@@ -2778,7 +2778,7 @@
         "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Edit\", \"More actions\") — never the icon's shape (\"X\", \"three dots\"). A tooltip shows the accessible name: in label mode it is the name, through `aria-labelledby`, and the button carries no `aria-label`."
       },
       "docs": {
-        "usage": "Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, a close affordance, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.",
+        "usage": "Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.",
         "do": [
           "Always give it an accessible name (a verb)",
           "Use recognizable, conventional icons (close = ×, more = ⋯); pair novel icons with a visible label instead",
@@ -3047,7 +3047,7 @@
         "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Edit\", \"More actions\") — never the icon's shape (\"X\", \"three dots\"). A tooltip shows the accessible name: in label mode it is the name, through `aria-labelledby`, and the button carries no `aria-label`."
       },
       "docs": {
-        "usage": "Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, a close affordance, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.",
+        "usage": "Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.",
         "do": [
           "Always give it an accessible name (a verb)",
           "Use recognizable, conventional icons (close = ×, more = ⋯); pair novel icons with a visible label instead"
@@ -7798,8 +7798,7 @@
           "Set text in the clear half of a directional wash — the intensity holds only at the named edge, so text away from it sits on the unmuted photo"
         ],
         "implementation": [
-          "Mark the veil aria-hidden — it is a presentational background layer",
-          "Size the veil to its media container, and place the text and any controls as siblings on top of it, not inside it"
+          "Mark the veil aria-hidden — it is a presentational background layer"
         ],
         "contentGuidelines": "The veil holds no copy. Where its variants surface in a UI, name the polarity and magnitude (\"Dark, strong\") rather than a contrast floor."
       },
@@ -12642,9 +12641,9 @@
         "dont": [
           "Show an error or a warning in a toast. Use a banner.",
           "Put the only route to an action in a toast — the action goes when the toast does",
-          "Add more than one action — a toast is on screen too briefly to weigh a choice",
+          "Add more than one action — a choice between actions belongs in a dialog",
           "Move focus to a toast — it would interrupt what the user is doing",
-          "Set a duration under 5 seconds — a slow reader or a screen reader user would lose the message before its end"
+          "Set a duration under 5 seconds — code raises it to 5, so a slow reader has time for the message"
         ],
         "implementation": [],
         "contentGuidelines": "Short and factual: the outcome, not a conversation. The glyph carries the tone, so the text stays plain. Name the action by what it does."

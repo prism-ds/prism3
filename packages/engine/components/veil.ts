@@ -258,7 +258,6 @@ export const veil: ComponentDef = {
     ],
     implementation: [
       'Mark the veil aria-hidden — it is a presentational background layer',
-      'Size the veil to its media container, and place the text and any controls as siblings on top of it, not inside it',
     ],
     dont: [
       'Read the intensity as a contrast promise — a stronger wash mutes the image more, but whether text clears its floor depends on the photo',
