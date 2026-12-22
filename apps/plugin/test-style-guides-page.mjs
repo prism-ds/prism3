@@ -811,7 +811,7 @@ console.log('\nNone, All or Chosen, for specs and usage panels (#5410, #5411, #5
   ok(c.where === 'Draws specs for Badge.' && c.off === null, `#5416 page: Draw specs names only the chosen component of the two on the page (${JSON.stringify(c.where)})`);
   await hooks.click(page.locator('[data-p3="docs-specs-pick"][data-id="divider"]'));
   let s1 = await saves(1);
-  ok(canon(s1) === canon({ ...record, specs: { choice: 'chosen', list: ['badge', 'divider'] } }), `#5410 pick: choosing Divider saves the whole record, Badge still chosen (${JSON.stringify(s1)})`);
+  ok(canon(s1) === canon({ ...record, cover: null, specs: { choice: 'chosen', list: ['badge', 'divider'] } }), `#5410 pick: choosing Divider saves the whole record, Badge still chosen, and says nothing of the cover (${JSON.stringify(s1)})`);
   await hooks.click(page.locator('[data-p3="docs-specs-choice-all"]'));
   s1 = await saves(2); c = await card();
   ok(canon(s1?.specs) === canon({ choice: 'all', list: ['badge', 'divider'] }) && c.picks === null && c.line === 'Update file draws one for every component in this file, and for each one you build later.' && c.where === 'Draws specs for Badge and Avatar.',
