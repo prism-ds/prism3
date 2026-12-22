@@ -389,7 +389,7 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   ok(ag.next.agentRun?.op === 'layeredits', `layer-edits/run: an agent's set-properties runs the Layer edits operation (op ${ag.next.agentRun?.op})`);
   // #5316 part 2: the other two node writes are the same operation (typed here). Mutation: either dropped from AGENT_OP →
   // `layer-edits/run (<cmd>)`.
-  for (const cmd of ['swap-instances', 'restyle-text']) {
+  for (const cmd of ['swap-instances', 'restyle-text', 'rename-layers', 'set-layout', 'annotate', 'set-text']) {
     const j = step(init, { kind: 'agent-started', id: `l-${cmd}`, cmd, writes: true });
     ok(j.next.agentRun?.op === 'layeredits', `layer-edits/run (${cmd}): an agent's ${cmd} runs the Layer edits operation (op ${j.next.agentRun?.op})`);
   }

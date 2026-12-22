@@ -26,7 +26,8 @@
  *     route the host has to a spec field (`setBoundVariable('paddingLeft', …)`, `setFillStyleIdAsync`, `setRangeFills`,
  *     and whatever the host adds next), and the one it missed would pass. The allowlist misses nothing by construction:
  *     a command that needs a new call on an instance adds it here, in a diff a reviewer reads. `SPEC_FIELDS` and
- *     `SPEC_METHODS` only choose the message a breach carries.
+ *     `SPEC_METHODS` only choose the message a breach carries. A field assigned on an instance is allowed the same way, by
+ *     name in `INSTANCE_SETS_BY_CMD` (#5317): `rename-layers` its `name`, `annotate` its `annotations`.
  *
  * A breach of the last two is a defect in a command, not the agent's mistake: `write` throws `GuardBreach`, which the
  * dispatcher answers as `handler-threw`, and nothing more is written. The rest are the agent's to read: each refused
@@ -52,7 +53,11 @@ export type WriteHost = {
   getLocalTextStylesAsync?(): Promise<TextStyleLike[]>;
   getStyleByIdAsync?(id: string): Promise<TextStyleLike | { id: string; name: string } | null>;
   loadFontAsync?(font: { family: string; style: string }): Promise<void>;
+  /** #5317: the file's own number variables, which `set-layout` binds by name. */
+  variables?: { getLocalVariablesAsync?(type: 'FLOAT'): Promise<VariableLike[]>; getVariableByIdAsync?(id: string): Promise<{ name: string } | null> };
 };
+/** The slice of a variable `set-layout` reads. */
+export type VariableLike = { id: string; name: string };
 /** The slice of a text style `restyle-text` reads. */
 export type TextStyleLike = { id: string; name: string; type?: string; fontName?: { family: string; style: string } | symbol; fontSize?: number | symbol };
 
@@ -61,7 +66,9 @@ export type ProtectRule = 'final' | 'locked' | 'original' | 'protect';
 // Owner-approved wording (#5316, 2026-12-13): the reason and rule words below are agent-facing (each command's `refused` list).
 export type Refused = {
   id: string;
-  reason: 'not-found' | 'unreadable' | 'protected' | 'not-instance' | 'unknown-property' | 'bad-value';
+  reason: 'not-found' | 'unreadable' | 'protected' | 'not-instance' | 'unknown-property' | 'bad-value'
+    // DRAFT (#5317): the layer writes' own reasons.
+    | 'in-instance' | 'not-a-layer' | 'not-text' | 'mixed' | 'font-unavailable';
   rule?: ProtectRule; at?: string; prop?: string; detail?: string;
 };
 
@@ -85,6 +92,11 @@ export const INSTANCE_CALLS_BY_CMD: Readonly<Record<string, ReadonlySet<string>>
   'set-properties': new Set(['setProperties']),
   'swap-instances': new Set(['swapComponent']),
   'restyle-text': new Set(['setTextStyleIdAsync']),
+};
+/** #5317: the fields a command may assign on an instance or a layer inside one. None is a spec field. */
+export const INSTANCE_SETS_BY_CMD: Readonly<Record<string, ReadonlySet<string>>> = {
+  'rename-layers': new Set(['name']),
+  annotate: new Set(['annotations']),
 };
 /** Every command's instance calls together. */
 export const INSTANCE_CALLS: ReadonlySet<string> = new Set(Object.values(INSTANCE_CALLS_BY_CMD).flatMap((c) => [...c]));
@@ -179,7 +191,7 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
         const spec = specFieldOf(op);
         if (spec) throw new GuardBreach(`${run.cmd}: ${spec} on ${t.id} would be a spec override on an instance`);
         // Owner-approved wording (#5316, 2026-12-13).
-        if (!('call' in op) || !INSTANCE_CALLS_BY_CMD[run.cmd]?.has(op.call)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} is not a write an agent command makes on an instance`);
+        if (!('call' in op ? INSTANCE_CALLS_BY_CMD : INSTANCE_SETS_BY_CMD)[run.cmd]?.has(name)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} is not a write an agent command makes on an instance`);
       }
       await saveOnce();
       wrote++;

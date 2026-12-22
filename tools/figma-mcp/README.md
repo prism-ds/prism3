@@ -155,6 +155,11 @@ npx tsx tools/figma-mcp/agent-link.ts send context                              
 npx tsx tools/figma-mcp/agent-link.ts send set-properties '{"version":"Before rebind","edits":[{"id":"12:34","props":{"Size":"lg"}}]}'
 npx tsx tools/figma-mcp/agent-link.ts send swap-instances '{"version":"Before swap","swaps":[{"id":"12:34","to":{"key":"<component key>"}}]}'
 npx tsx tools/figma-mcp/agent-link.ts send restyle-text '{"version":"Before restyle","mode":"match-style","ids":["12:40","12:41"]}'
+npx tsx tools/figma-mcp/agent-link.ts send rename-layers '{"version":"Before renames","rule":"component-name","ids":["12:34"]}'   # a preview
+npx tsx tools/figma-mcp/agent-link.ts send rename-layers '{"version":"Before renames","rule":"component-name","ids":["12:34"],"confirm":true,"previewHash":"<from the preview>"}'
+npx tsx tools/figma-mcp/agent-link.ts send set-layout '{"version":"Before spacing","edits":[{"id":"12:50","itemSpacing":"space/16","padding":{"top":"space/24"},"sizing":{"h":"FILL"}}]}'
+npx tsx tools/figma-mcp/agent-link.ts send annotate '{"version":"Before notes","add":[{"id":"12:50","label":"Gap: no divider component"}]}'
+npx tsx tools/figma-mcp/agent-link.ts send set-text '{"version":"Before copy","edits":[{"id":"12:40","characters":"Pay now"}]}'
 npx tsx tools/figma-mcp/agent-link.ts read <id>                          # the result, or where the command is
 npx tsx tools/figma-mcp/agent-link.ts read <id> --path result.data.apply.misses
 npx tsx tools/figma-mcp/agent-link.ts done <id>                          # after --path reads: the plugin may clear it
@@ -247,6 +252,22 @@ Rules:
   the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is
   left as it is and listed in `result.data.unmatched` with its `reason`; `already` lists layers that had the style.
   `version`, the protected layers, `protect`, `busy` and Layer edits work as for `set-properties`.
+- **`rename-layers`, `set-layout`, `annotate` and `set-text` preview first, then write through the same guard** (#5317).
+  Send one without `confirm`: it writes nothing and saves no version, and `result.data` holds `planned` (each value before
+  and after), `refused`, `already` and a `previewHash`. Check `planned`, then send the same args with `"confirm": true` and
+  that `previewHash`. If the edits differ, or a listed layer changed since, it is refused `bad-args` and writes nothing:
+  preview again. `version`, the protected layers, `protect`, `busy` and Layer edits work as for `set-properties`; a
+  preview is also answered `busy` while another write runs. Read `changed` for what was written.
+  - `rename-layers` takes `renames` (`[{ id, name }]`), or `ids` with `"rule": "component-name"`, which puts each instance
+    back to its component's name. It never renames a page.
+  - `set-layout` binds `itemSpacing` and each side of `padding` to a number variable by its exact name in this file, and
+    sets `sizing` (`h`, `v`: `FILL`, `HUG` or `FIXED`). A raw number is refused, and so is an instance or anything inside
+    one: put the spacing on the layout around it. A variable that is only in a library is not found by name.
+  - `annotate` takes `add`, `update` and `remove`. An `index` is the annotation's place on its layer, from 0;
+    `result.data.annotations` lists each layer's annotations, so a preview shows which index is which. Every annotation you
+    don't list is kept.
+  - `set-text` sets text outside instances and keeps its style. For text inside an instance use `set-properties`. A layer
+    that mixes text styles is refused, and so is one whose font can't be loaded.
 - **No `cleanup` command exists**, because no panel action removes components. Use §4's scripts.
 - **Read each result once, whole, or finish with `done`.** A result is cleared about a second after a full read
   (#4747). One you never read stays until 20 newer results push it out, so read each before sending 20 more commands.

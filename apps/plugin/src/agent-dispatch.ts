@@ -40,6 +40,7 @@ import { allLeaves, leafPageName } from './file-taxonomy';
 import { inspect, componentKeys, auditFrames, snapshot, context, ReadRefusal, KnownThrow } from './agent-reads';
 import type { ReadHost, ContextFacts } from './agent-reads';
 import { setProperties, swapInstances, restyleText, type NodeWriteResult } from './agent-writes';
+import { renameLayers, setLayout, annotate, setText } from './agent-layer-writes';
 import type { WriteHost } from './agent-write-guard';
 
 /** Where a handler sends what it would show the designer, and the structured facts behind it. */
@@ -227,8 +228,17 @@ const readHost = (d: Deps, cmd: string): ReadHost => {
   return d.host();
 };
 
-/** Per-command routes into the table. The ONLY place a command meets a handler — see the header. */
 type Route = (c: ValidCommand, a: AgentActions, sink: ActionSink, d: Deps) => Promise<void>;
+/** #5317: a layer write that previews first. The preview writes nothing, so it runs outside Layer edits, with no hold and no
+ *  Activity row; the confirm is a node write like any other. */
+const previewed = <C extends 'rename-layers' | 'set-layout' | 'annotate' | 'set-text'>(cmd: C, write: (host: WriteHost, args: AgentArgs[C]) => Promise<NodeWriteResult & Record<string, unknown>>): Route =>
+  async (c, a, sink, d) => {
+    const args = c.args as AgentArgs[C];
+    const run = () => write(writeHost(d, cmd), args);
+    if (args.confirm === true) await a.layerEdits(cmd, run, sink); else sink.data(await run());
+  };
+
+/** Per-command routes into the table. The ONLY place a command meets a handler — see the header. */
 export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   status: async (_c, _a, sink, d) => { sink.data(await d.status()); },
   // #4994 PR B: with Apply's collision choices when the agent sends them, as the panel's `apply-theme` carries them.
@@ -269,6 +279,11 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   // #5316 part 2: the other two node writes, each its own run through the same Layer edits entry (one operation).
   'swap-instances': (c, a, sink, d) => a.layerEdits('swap-instances', () => swapInstances(writeHost(d, c.cmd), (c as Extract<ValidCommand, { cmd: 'swap-instances' }>).args), sink),
   'restyle-text': (c, a, sink, d) => a.layerEdits('restyle-text', () => restyleText(writeHost(d, c.cmd), (c as Extract<ValidCommand, { cmd: 'restyle-text' }>).args), sink),
+  // #5317: the Phase 2c layer writes, previewed, then confirmed through the same Layer edits entry.
+  'rename-layers': previewed('rename-layers', renameLayers),
+  'set-layout': previewed('set-layout', setLayout),
+  annotate: previewed('annotate', annotate),
+  'set-text': previewed('set-text', setText),
   // #3309: read-only, from the main thread's memory of what the Activity drawer was told.
   activity: async (c, _a, sink, d) => {
     if (!d.activity) throw new Error('this plugin build keeps no activity log');
