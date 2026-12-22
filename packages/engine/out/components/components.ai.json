@@ -9272,7 +9272,7 @@
           "name": "label",
           "type": "string",
           "required": true,
-          "description": "The tab text: a short noun, one or two words. One line; a tab list that runs out of room scrolls rather than wrapping."
+          "description": "The tab text: a short noun, one or two words. One line; a tab list that runs out of room scrolls first, and a label wraps only when its one tab is still wider than the list."
         },
         {
           "name": "value",
@@ -9385,7 +9385,7 @@
         "dont": [
           "Use a tab to go to another page; that is a link in PageNav",
           "Set selected on a tab inside a list by hand",
-          "Wrap a label onto a second line; shorten it, or reconsider how many tabs the list needs"
+          "Wrap a label onto a second line to make room; shorten it, or reconsider how many tabs the list needs"
         ],
         "implementation": [
           "Let the tab list set selected from its value"
@@ -10774,7 +10774,7 @@
         "dont": [
           "Place an option outside a segmented control",
           "Set selected on an option inside a control by hand",
-          "Wrap a label onto a second line; it breaks the shared track and makes the options uneven"
+          "Wrap a label onto a second line to make room; it breaks the shared track and makes the options uneven"
         ],
         "implementation": [],
         "contentGuidelines": "One or two words, a noun, sentence case."

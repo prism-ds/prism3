@@ -40152,15 +40152,17 @@ arm: {
     // wraps, and the approved wireframe centers it on the ring.
     'progress.ringRow':
       "the ring's value is one short line in a row that hugs it, so it never wraps; the approved wireframe centers it on the ring.",
-    // `breadcrumb-item` (#2666): the label never wraps (ancestor labels do not wrap or truncate; the current page
-    // truncates on one line), so the separator centers against the only line, in Figma and in code.
+    // `breadcrumb-item` (#2666): a step is drawn on one line. In code an ancestor label wraps only as a last resort,
+    // when its one link is still wider than the container (breadcrumb-item.ts codeOnly), and the current page truncates
+    // on one line, so the separator centers against the only line in every other case.
     'breadcrumb-item.container':
-      "a breadcrumb step is one text line tall and never wraps (breadcrumb-item.ts codeOnly), so the separator centers against the only line.",
+      "a breadcrumb step is one text line tall and drawn on one line, so the separator centers against the only line; in code an ancestor label wraps only when its one link is still wider than the container (breadcrumb-item.ts codeOnly).",
     // `divider` (#3051, Q3051.4 A): the labeled divider centers its two hairlines on the label's line box. The label is
-    // one short word that never wraps (divider.ts codeOnly), and the root is exactly one label line box tall. #3143: a
+    // one short word drawn on one line; in code a horizontal one wraps only when it no longer fits between the two gaps
+    // (divider.ts codeOnly). The root is exactly one label line box tall. #3143: a
     // vertical labeled divider is a column that hugs the word across, so its two lines center under and over it.
     'divider.container':
-      "a labeled divider's label is one short word that never wraps; across a row the root is one label line box tall, so the two lines center against the only line, and down a column it hugs the word, so the lines center above and below it; the plain rule stretches across and is not moved by it.",
+      "a labeled divider's label is one short word, drawn on one line; across a row the root is one label line box tall, so the two lines center against the only line, and down a column it hugs the word, so the lines center above and below it; the plain rule stretches across and is not moved by it.",
     // `sign-in-button` (#2343 PR 5): the button is one fixed height and its wording is one short line that never wraps
     // (the provider's own words), so the glyph centers against the only line, as Button's icon does.
     'sign-in-button.container':
