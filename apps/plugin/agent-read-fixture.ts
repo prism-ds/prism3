@@ -166,8 +166,7 @@ export const EXPECTED = {
  * #5556 — `size-usage`'s OWN FILE: Prism3's sets by their ids, and every kind of place an instance can be. The expected
  * counts are typed by hand from the tree.
  *   button   small: one on a screen, one in a designer's own component, one a layer of a placed Toast. Medium: one on a
- *            screen. Large: nothing uses its one plain variant; another's instances can't be listed. Small is the start of
- *            a designer's swap property.
+ *            screen. Large: nothing uses its one plain variant; another's instances can't be listed.
  *   toast    (no size axis, so not counted itself) holds a small Button: a layer of a component Prism3 built.
  *   switch-control   not in this file, so it is missing.
  */
@@ -193,7 +192,7 @@ const SIZE_PAGES: NodeSpec[] = [
       { id: 'SF2', type: 'INSTANCE', name: 'Cancel', main: 'BM' },
       { id: 'SF3', type: 'INSTANCE', name: 'Saved', main: 'TN', children: [{ id: 'SF3b', type: 'INSTANCE', name: 'action', main: 'BSm' }] },
     ] },
-    { id: 'CARD', type: 'COMPONENT', name: 'Card', key: 'k-card', componentPropertyDefinitions: { 'Action#1:0': { type: 'INSTANCE_SWAP', defaultValue: 'BSm' } }, children: [
+    { id: 'CARD', type: 'COMPONENT', name: 'Card', key: 'k-card', children: [
       { id: 'CARDb', type: 'INSTANCE', name: 'action', main: 'BSm' },
     ] },
   ] },
@@ -205,7 +204,7 @@ export const SIZES_EXPECTED = {
     def: 'button', name: 'Button', id: 'BS', page: 'Buttons', published: true, canTurnOff: ['small', 'large'],
     nestedBy: { small: ['Banner', 'PasswordField', 'Toast'], medium: ['Button.Group'] },
     sizes: [
-      { size: 'small', variants: 1, placed: 2, inPrism3: 1, inInstances: 1, namedBy: ['Card'], where: [{ place: 'Checkout on Screens', instances: 1 }, { place: 'Card on Screens', instances: 1 }] },
+      { size: 'small', variants: 1, placed: 2, inPrism3: 1, inInstances: 1, where: [{ place: 'Checkout on Screens', instances: 1 }, { place: 'Card on Screens', instances: 1 }] },
       { size: 'medium', variants: 1, placed: 1, inPrism3: 1, inInstances: 0, where: [{ place: 'Checkout on Screens', instances: 1 }] },
       { size: 'large', variants: 2, placed: 0, inPrism3: 0, inInstances: 0, uncounted: 1 },
     ],

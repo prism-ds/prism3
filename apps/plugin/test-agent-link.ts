@@ -2186,8 +2186,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     ok(shot.r.ok && asked?.format === 'PNG' && asked?.constraint?.type === 'SCALE' && asked?.constraint?.value === 2, `snapshot/scale: the export is asked for a PNG at the scale sent (${JSON.stringify(asked)})`);
   }
   // #5556: `size-usage` over a file that holds Prism3's sets, against counts typed by hand (`SIZES_EXPECTED`).
-  // (mutations: `prism3Built` always false → `sizes/fixture`; a failed list read as an empty one → `sizes/uncounted`;
-  // `namedBy` never filled → `sizes/fixture`)
+  // (mutations: the stamp test always false → `sizes/fixture`; a failed list read as an empty one → `sizes/uncounted`)
   {
     const sx = sizesFixture();
     root.children = sx.pages;

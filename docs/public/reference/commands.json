@@ -1615,7 +1615,7 @@
       {
         "name": "size-usage",
         "args": "{ defs?: string[] }",
-        "description": "Writes nothing. How many instances of each size of each component set this file holds, so a brand can see which sizes are unused before its `componentSizes` turns one off. `defs` keeps only those component ids. Per set { def, name, id, page, published, canTurnOff, follows?, nestedBy?, sizes: [{ size, variants, placed, inPrism3, inInstances, uncounted?, namedBy?, where?: [{ place, instances }], morePlaces? }] }: `placed` were put there by a person, `inPrism3` are layers of components Prism3 built, `inInstances` are layers of other instances. Files that use this library are not counted. Result data: { components, missing, unreadable, otherFiles }.",
+        "description": "Writes nothing. How many instances of each size of each component set this file holds, so a brand can see which sizes are unused before its `componentSizes` turns one off. `defs` keeps only those component ids. Per set { def, name, id, page, published, canTurnOff, follows?, nestedBy?, sizes: [{ size, variants, placed, inPrism3, inInstances, uncounted?, where?: [{ place, instances }], morePlaces? }] }: `placed` were put there by a person, `inPrism3` are layers of components Prism3 built, `inInstances` are layers of other instances. Files that use this library are not counted. Result data: { components, missing, unreadable, otherFiles }.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.size-usage",
         "writes": "Nothing. Reads every component set's sizes and lists their instances, page by page; pages are loaded, never switched to.",
         "refuses": [
