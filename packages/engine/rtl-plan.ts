@@ -28,7 +28,7 @@
  *    - `never`, or absent: as drawn.
  */
 import type { AnatomyPlan, FigmaNodePlan } from './anatomy-figma';
-import { ICON_DEF_ID, figmaAnatomySet, iconComponentName, standaloneComponentName } from './anatomy-figma';
+import { ICON_DEF_ID, figmaAnatomySet, iconComponentName, planSetProperties, standaloneComponentName } from './anatomy-figma';
 import type { ComponentDef, PartDef } from './component-schema';
 import { RTL_MIRRORED_GLYPHS } from './icon-set';
 import { RTL_CHOICES } from './rtl-components';
@@ -236,7 +236,7 @@ export const rtlSets = (ids: readonly string[] | undefined, defs: readonly Compo
     if (sets.has(id)) return name;
     const def = defOf(id), parts = def.anatomy?.parts ?? {};
     const cut = Object.entries(RTL_CHOICES[id]?.cut ?? {});
-    const plans: RtlPlan[] = figmaAnatomySet(def, opts).filter((p) => hidden
+    const plans = figmaAnatomySet(def, opts).filter((p) => hidden
       || ((p.coord.state === undefined || RTL_STATES.includes(p.coord.state)) && cut.every(([axis, values]) => values.includes(p.coord[axis]!))));
     const unstated = unstatedParts(def, plans);
     if (unstated.length) throw new Error(`rtlSets: '${id}' can't be built right to left yet; its ${unstated.join(', ')} ${unstated.length > 1 ? "don't" : "doesn't"} say how to mirror`);
@@ -252,7 +252,9 @@ export const rtlSets = (ids: readonly string[] | undefined, defs: readonly Compo
       if (n.slotPreferredWhenBuilt) out.slotPreferredWhenBuilt = n.slotPreferredWhenBuilt.map(nameOf);
       return out;
     };
-    const built = plans.map((p) => { const m = mirrorPlan(def, p); return { ...m, component: name, root: point(m.root) }; });
+    // The panel lists the properties as the left-to-right set does (owner, 2026-12-22, Q-RC1 A).
+    const propertyOrder = planSetProperties(plans).map((x) => x.name);
+    const built = plans.map((p) => { const m = mirrorPlan(def, p); return { ...m, component: name, propertyOrder, root: point(m.root) }; });
     // Set here, after `point` has made what these plans nest, so the map's order is a build order.
     sets.set(id, { name, source: id, mirrors: id, hidden, plans: built });
     return name;

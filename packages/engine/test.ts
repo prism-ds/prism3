@@ -49105,7 +49105,7 @@ arm: {
           if (hits !== 1) astray.push(`${brand}: ${x.name}.${n.name} -> ${t} ${want.join(', ')} (${hits})`);
         }
         const d = defs.find((y) => y.id === x.source)!, ltr = new Map(figmaAnatomySet(d, SWAP).map((p) => [planComponentName(p), JSON.stringify(p)]));
-        if (x.source !== 'icon') for (const p of x.plans) { compared++; if (JSON.stringify(mirrorPlan(d, { ...p, component: d.id, root: undo(p.root) })) !== ltr.get(planComponentName(p as AnatomyPlan))) moved.push(`${brand}: ${x.name} ${planComponentName(p as AnatomyPlan)}`); }
+        if (x.source !== 'icon') for (const p of x.plans) { compared++; if (JSON.stringify(mirrorPlan(d, { ...p, propertyOrder: undefined, component: d.id, root: undo(p.root) })) !== ltr.get(planComponentName(p as AnatomyPlan))) moved.push(`${brand}: ${x.name} ${planComponentName(p as AnatomyPlan)}`); }
       }
       if (brand === 'own icons') {
         const g = built.find((x) => x.source === 'icon'), path = g && / d="([^"]*)"/.exec(svgOf(g.plans[0]!.root)!)![1];
@@ -49120,6 +49120,13 @@ arm: {
     const texts = full.flatMap((x) => x.plans.flatMap((p) => walk(p.root)).filter(([, n]) => n.type === 'TEXT').map(([, n]) => [x.name, n] as const));
     const left = texts.filter(([, n]) => n.textAlignHorizontal !== 'RIGHT').map(([name, n]) => `${name}.${n.name}`);
     ok(!left.length && texts.length >= 250, `#5510(k) every text of a right-to-left set aligns right (${texts.length})${few(left)}`);
+
+    // (o) THE PROPERTY PANEL READS AS THE LEFT-TO-RIGHT ONE DOES (owner, 2026-12-22, Q-RC1 A). Text field's list is typed.
+    // Mutation: `propertyOrder` not set in `rtlSets` → `#5510(o)`, with the trailing icon first.
+    const panel = (plans: readonly RtlPlan[]): string => planSetProperties(plans as AnatomyPlan[]).map((x) => x.name).join(' | ');
+    const FIELD = 'placeholder | entered text | leading icon | ↳ swap leading icon | trailing icon | ↳ swap trailing icon | message';
+    const reordered = full.filter((x) => x.source !== 'icon' && panel(x.plans) !== panel(figmaAnatomySet(defOf(x.source), SWAP))).map((x) => `${x.name}: ${panel(x.plans)}`);
+    ok(panel(byName.get('rtl/text-field')!.plans) === FIELD && !reordered.length, `#5510(o) each set lists its properties in the left-to-right order, leading icon first (${panel(byName.get('rtl/text-field')!.plans)})${few(reordered)}`);
 
     // (m) refused by name
     const defsWithout = (id: string, part: string): ComponentDef[] => componentDefs.map((d) => {

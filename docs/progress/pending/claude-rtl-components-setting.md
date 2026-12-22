@@ -11,4 +11,4 @@
 - **Only the seven are offered.** Another component joins with a row in `RTL_CHOICES` and a name in the schema, once its mirror data is complete.
 - **Slider's exception is gone.** `rtlAnatomySets` kept `filled` on Text field only when Slider nested it. `filled` is now one of the states every set keeps, so `rtlSets` replaces it.
 
-**Traps for the next step.** `textAlignHorizontal` and `cornerEdge` are on the plans and no executor reads them. Text field's icon properties come out trailing first, because the projector lists properties in layer order and the row is reversed; that order is a question for the owner on #5510.
+**Traps for the next step.** `textAlignHorizontal` and `cornerEdge` are on the plans and no executor reads them. The projector lists a set's properties in layer order, so a reversed row would put Text field's trailing icon first. The owner wants the left-to-right order (Q-RC1 A), so each plan carries `propertyOrder` and `planSetProperties` follows it. Placeholder text stays in English (Q-RC2 A).
