@@ -17,7 +17,7 @@
  *  · THE LEADING GLYPH IS `search` AND SHOWN by default (Prism 2's `leadingIcon: true`).
  *  · THE CLEAR BUTTON (Q?3 A) is TextField's trailing glyph, starting at `clear` and built hidden; a designer
  *    shows it on a filled instance. The code behavior is in `codeOnly`.
- *  · THE LABEL (Q?4 A) is visible by default. `hideLabel` hides it visually in code and keeps it in the accessibility
+ *  · THE LABEL is hidden by default (#5577, owner decision 2026-12-22; Q?4 A had it visible). `hideLabel` hides it visually in code and keeps it in the accessibility
  *    tree; in Figma a `label` switch removes it from the member.
  *  · NO SUBMIT BUTTON (Q?5 A): Enter submits the host's form. FOUR STATUSES (Q?6 A): size(3) × status(4) × state(7)
  *    = 84 members, TextField's count. THE FIELD ONLY (Q?7 A): suggestions come later on a combobox (#2899).
@@ -42,7 +42,7 @@ const built: ComponentDef = makeTextField({
 
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'The persistent label (rendered as FieldLabel), usually "Search" or what is searched ("Search products"). Required, even when hidden. Never the placeholder.' },
-    { name: 'hideLabel', type: 'boolean', default: false, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the field keeps its name. For a search whose purpose is plain from where it sits, such as a site header. Never display: none.' },
+    { name: 'hideLabel', type: 'boolean', default: true, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the field keeps its name. On by default: the search glyph and the place it sits usually say what it is. Set it to false to show the label above the field. Never display: none.' },
     { name: 'value', type: 'string', required: false, description: 'Controlled value; pair with onChange.' },
     { name: 'defaultValue', type: 'string', required: false, description: 'Uncontrolled initial value.' },
     { name: 'onChange', type: 'function', required: false, description: 'Change handler (also onBlur / onFocus). Also fires with an empty value when the clear button clears the field.' },
@@ -180,9 +180,9 @@ const built: ComponentDef = makeTextField({
   },
 
   docs: {
-    usage: 'Use for a query that finds or filters: a site search, a search within a section, a filter over a long list. The field nests FieldLabel above the box and FieldMessage below it; the box starts with the search glyph and ends with a clear button while it holds a value. Wrap a site or section search in a search landmark. Keep the label visible in a form; hide it only where the field\'s purpose is plain from where it sits, and it still names the field. In a site header, as an example and not a separate component: on a wide screen a small field sits inline in the header with its label hidden; on a narrow screen an Icon button named "Search" opens a search row under the header with a Cancel button, focus moves into the field, and Cancel closes the row and returns focus to the Search button.',
+    usage: 'Use for a query that finds or filters: a site search, a search within a section, a filter over a long list. The field nests FieldLabel above the box and FieldMessage below it; the box starts with the search glyph and ends with a clear button while it holds a value. Wrap a site or section search in a search landmark. The label is hidden by default and still names the field; show it where the search sits in a form, where a page has more than one search, or where nothing around it says what it searches. In a site header, as an example and not a separate component: on a wide screen a small field sits inline in the header; on a narrow screen an Icon button named "Search" opens a search row under the header with a Cancel button, focus moves into the field, and Cancel closes the row and returns focus to the Search button.',
     do: [
-      'Keep a label on every search field, visually hidden where the context makes it plain',
+      'Keep a label on every search field, and show it where the context does not say what is searched',
     ],
     implementation: [
       'Wrap a site or section search in a search landmark',
@@ -232,6 +232,7 @@ const built: ComponentDef = makeTextField({
       // Moved from `contested` (#4390): decided, so it is evolution.
       FOCUS_EDGE_STATUS_NOTE,
       FOCUS_EDGE_DEFAULT_NOTE,
+      'The label is hidden by default (#5577, owner decision 2026-12-22). It was visible by default (owner decision Q514 taking Q?4 A).',
       'Its own style lever (owner decision Q514 taking Q?1 A), rather than a `style` variant on the set (B: 168 members, and style as a code coordinate, which #2721 kept out of every field) or both (C).',
       'Phase 2 (owner decision Q514 taking Q?7 A): suggestions as the user types, on the planned generic combobox (#2899).',
     ],

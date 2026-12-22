@@ -143,7 +143,8 @@ export const select: ComponentDef = {
     'A control for choosing one value from a known, bounded set — the closed, native-first field: label, a bordered control showing the current value or a placeholder with a trailing chevron, and a helper/validation message below. Composes the shared FieldLabel and FieldMessage. The open menu is the platform\'s (native or a separate listbox), not modeled here. Single-choice only: a choice of several values is a Checkbox.Group, or a multi-select, not built yet. Not free-form text (TextField), not a small always-visible set (Radio.Group, or SegmentedControl), not a set the user filters by typing (a combobox, not built yet).',
 
   props: [
-    { name: 'label', type: 'string | node', required: true, description: 'The visible, persistent label, rendered as the nested FieldLabel. Required — a select always carries a programmatic name. Never the placeholder.' },
+    { name: 'label', type: 'string | node', required: true, description: 'The persistent label, rendered as the nested FieldLabel. Required, even when hidden: a select always carries a programmatic name. Never the placeholder.' },
+    { name: 'hideLabel', type: 'boolean', default: false, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the select keeps its name. For a select whose purpose is plain from where it sits, such as a sort order above a list. Never display: none.' },
     // #1242 — the Figma TEXT property is `value`, a designer-facing name, not a React-ism. It is the
     // displayed text: the selected option's label, or the placeholder when nothing is chosen. The
     // controlled selection is wired in code via `onChange` and the option set. LOWERCASE per #1333.
@@ -420,6 +421,8 @@ export const select: ComponentDef = {
         // containers FILL). Field-label's name wraps at its own max width inside it (#1762, owner; it wrapped at
         // the field's width under #1757), so a long name wraps instead of running past the field.
         crossAxisFill: true,
+        // The `label` switch hides it (#5577); `optional` is the anatomy half of that boolean.
+        optional: true,
         // Maintainer detail, out of the reader caption (#3610): The accessible name, composed rather than re-
         // declared. Nest-exposed (#1438): its label text, required marker and size/emphasis/weight surface on the
         // select so a designer sets them here; a fix to FieldLabel still reaches this without a copy. Starts primary
@@ -581,6 +584,12 @@ export const select: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
+          'the HIDDEN LABEL (#5577, owner decision 2026-12-22) — `hideLabel` keeps the <label> in the DOM and clips it from view (the visually-hidden technique: a 1px clipped box, never `display: none` or `visibility: hidden`), so the control keeps its accessible name. In Figma the `label` switch removes the nested label from the member, the closest a static member comes; the switch off stands for `hideLabel` in code, never for a field with no label.',
+      },
+      {
+        class: 'semantics',
+        disposition: 'refused',
+        description:
           'the label / describedby WIRING — the host generates ids (useId), ties the FieldLabel to the control, stitches the FieldMessage into aria-describedby, and sets aria-invalid on error. Figma has no accessibility tree and no node-to-node reference, so the nested label and message sit near the control and are associated by proximity alone (the same ceiling `field-label` and `field-message` each hit). aria-expanded / aria-haspopup describe the popup this def does not model.',
       },
       {
@@ -640,8 +649,8 @@ export const select: ComponentDef = {
       placeholder: { part: 'placeholder', default: 'Placeholder' },
       value: { part: 'value', default: 'Selected option' },
     },
-    // TWO NODE-VISIBILITY BOOLEANS (#1331/#1426), neither a variant axis — both toggle a part's `visible`
-    // in place, so neither multiplies the set (still 84 members).
+    // THREE NODE-VISIBILITY BOOLEANS (#1331/#1426/#5577), none a variant axis — each toggles a part's `visible`
+    // in place, so none multiplies the set (still 84 members).
     //   · `leadingIcon` (#1331): `leadingVisual` is emitted at every member with `visible: false` (hidden by
     //     default, matching the prop's "Hidden by default"), and the `leading icon` switch toggles it. Panel
     //     label `leading icon` (the #1380 canon, preserved from the retired slot axis); the code prop stays
@@ -655,6 +664,9 @@ export const select: ComponentDef = {
     //     of the mechanism on a `nest` part.
     booleans: {
       leadingIcon: { part: 'leadingVisual', figmaName: 'leading icon', default: false },
+      // The label (#5577, owner decision 2026-12-22): shown by default, and a designer can hide it. Figma-only, because the
+      // code prop is `hideLabel`, which keeps the label in the accessibility tree.
+      showLabel: { part: 'label', figmaName: 'label', default: true, figmaOnly: true },
       showMessage: { part: 'message', figmaName: 'message', default: false },
     },
     // The leading glyph's CONTENT — orthogonal to its presence boolean above. `figmaName` gives it the canon
@@ -695,9 +707,9 @@ export const select: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use to choose one value from a known, bounded set where the options are not worth showing all at once. Always render a visible label (the nested FieldLabel); show the constraint in helper text before failure; drive the nested FieldMessage\'s status from the validation state. The open menu is the platform\'s — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small control renders at 16px, because a smaller control makes iOS zoom the page on focus.',
+    usage: 'Use to choose one value from a known, bounded set where the options are not worth showing all at once. Keep the label (the nested FieldLabel) visible in a form; hide it only where the select\'s purpose is plain from where it sits, such as a sort order above a list, and it still names the select. Show the constraint in helper text before failure; drive the nested FieldMessage\'s status from the validation state. The open menu is the platform\'s — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small control renders at 16px, because a smaller control makes iOS zoom the page on focus.',
     do: [
-      'Render a visible, associated label (FieldLabel) above the control',
+      'Keep a label on every select, visually hidden only where the context makes its purpose plain',
       'Show a muted placeholder as a prompt, never as the label or a real option',
       'Drive validation through the status axis so the border and the nested message agree',
     ],
