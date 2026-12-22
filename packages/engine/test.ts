@@ -14047,6 +14047,155 @@ arm: {
   ok(unreached.length === 0,
     `#689 every role in the typed corpus is built by some example brand (the corpus does not rot)` + (unreached.length ? ` — UNREACHED: ${unreached.slice(0, 8).join(', ')}` : ''));
 }
+// #689 (owner decision A, 2026-12-22) — AN ENTRY HELPS AN AGENT CHOOSE. The bar holds where a set of tokens offers a choice:
+//   · GENERIC: two tokens of one set say the same thing, where swapping only a token's own name is no difference.
+//   · CIRCULAR: the text adds almost nothing to the token's name and `meaning`.
+//   · EXAMPLES: a component is named only for a token it binds, read from the component defs and the motion patterns.
+//   · UNUSED: an entry says "No Prism3 component uses it" exactly when no def binds it.
+// Independence (docs/34): the text is read from the COMMITTED `out/<brand>.ai.json`; the sets, the exemptions and the claims
+// are typed here and never read `ai-metadata.ts`'s tables. An entry in no typed set fails, so a new family can't arrive unread.
+//   MUTATIONS: give every `radius.*` "Corner rounding of surfaces and controls." → `#689 generic` names radius; make
+//   `radius.xl` "The xl corner." → `#689 circular`; say a toast in `radius.2xl` → `#689 examples`; bind a def to `shadow.md`,
+//   or drop the sentence from its entry → `#689 unused`.
+{
+  const BRANDS = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
+  type Entry = { text: string; meaning: string };
+  // The sets an agent chooses within. Group 1, where there is one, splits a family into the sets a reader compares.
+  const SETS: RegExp[] = [
+    /^space\./, /^radius\./, /^border-width\./, /^focus\.ring\./, /^size\./, /^control\.size\.([a-z]+)\./, /^icon\.size\./, /^grid\./, /^blur\./,
+    /^type\.[a-z]+\.[a-z0-9]+\.line-box$/, /^motion\.duration\./, /^motion\.duration-reduced\./, /^motion\.easing-role\./, /^motion\.preset\./,
+    /^motion\.delay\./, /^motion\.distance\./, /^motion\.stagger(?:\.|$)/, /^shadow\./, /^((?:inverse\.)?(?:background|foreground))\.(?:primary|secondary|tertiary)$/,
+  ];
+  // Where sharing a sentence is fine, and why. Each must still be needed: one with nothing to excuse fails as stale.
+  const SHARED_OK: [RegExp, string][] = [
+    [/^space\./, 'a component\'s spec sets the step, and the sentence says so'],
+    [/^grid\./, 'the breakpoint is the choice, and the name says it'],
+    [/^size\.[a-z0-9]+\.height$/, 'the step is the component\'s own size'],
+    [/^type\.[a-z]+\.[a-z0-9]+\.line-box$/, 'the step is the type size it measures'],
+    [/^motion\.duration-reduced\./, 'the twin of a `motion.duration.*` step, never chosen on its own'],
+    [/^motion\.preset\./, 'the slots of a preset, chosen by the preset'],
+    [/^icon\.size\./, 'being renamed under #4017; its sentences follow that rename (#5741)'],
+  ];
+  const sharedOk = (k: string) => SHARED_OK.find(([re]) => re.test(k));
+  const setOf = (k: string): string | undefined => { const i = SETS.findIndex((re) => re.test(k)); return i < 0 ? undefined : `${i}:${SETS[i].exec(k)![1] ?? ''}`; };
+  const whole = (w: string) => new RegExp(`(?<![\\w-])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'gi');
+  const nameless = (k: string, t: string) => [k, ...k.split('.')].sort((a, b) => b.length - a.length).reduce((x, w) => x.replace(whole(w), '·'), t).toLowerCase();
+  const genericIn = (es: Record<string, Entry>, excused = new Set<RegExp>()): string[] => {
+    const groups = new Map<string, string[]>();
+    for (const [k, e] of Object.entries(es)) { const g = `${setOf(k)}|${nameless(k, e.text)}`; groups.set(g, [...(groups.get(g) ?? []), k]); }
+    return [...groups.values()].filter((ks) => ks.length > 1 && !ks.every((k) => { const x = sharedOk(k); if (x) excused.add(x[0]); return x; })).map((ks) => ks.join(' = '));
+  };
+  const STOP = new Set('a an the of or and in on at to for from by with is it its as that this which up'.split(' '));
+  const wordsOf = (t: string) => t.toLowerCase().match(/[a-z0-9]+(?:'s)?/g) ?? [];
+  // How many words the text adds. Two is the floor: "The inner dot of a radio at the sm step" names the control, and the grid's
+  // "The gutter of the page layout grid from the lg breakpoint up", the audit's circular example, adds one.
+  const adds = (k: string, e: Entry) => { const known = new Set([...wordsOf(k), ...wordsOf(e.meaning)]); return new Set(wordsOf(e.text).filter((w) => !STOP.has(w) && !known.has(w))).size; };
+  // "Panels / nested containers." is short and useful, the audit's own example of why length is a poor test; its `meaning`
+  // happens to list panels and containers too.
+  const TERSE_OK = 'Panels / nested containers.';
+  const circularIn = (es: Record<string, Entry>): string[] => Object.entries(es).filter(([k, e]) => !sharedOk(k) && e.text !== TERSE_OK && adds(k, e) < 2).map(([k, e]) => `${k}: "${e.text}"`);
+
+  // Each claim: the words, then the def slot that makes them true, and the token it binds when that isn't the entry's own.
+  // `shape` reads the slot under that brand control shape. A whole-word component name outside these phrases fails.
+  type Claim = [phrase: string, def: string, slot: string, token?: string, shape?: 'pill' | 'hairline'];
+  const CLAIMS: Record<string, Claim[]> = {
+    'radius.none': [['an image', 'image', 'frame-radius'], ['a full-bleed banner', 'banner', 'edge.full-bleed.radius'], ['a full-screen dialog', 'dialog', 'placement.full.radius-top']],
+    'radius.sm': [['The corner of a field', 'text-field', 'radius'], ['a status badge', 'badge', 'contained.status.radius'], ['Buttons start from `radius.md`', 'button', 'radius', 'radius.md']],
+    'radius.md': [['a tooltip', 'tooltip', 'radius'], ['a contained banner', 'banner', 'edge.contained.radius'], ['of a button', 'button', 'radius'], ['Fields start from `radius.sm`', 'text-field', 'radius', 'radius.sm'], ['a popover uses `radius.lg`', 'popover', 'radius', 'radius.lg']],
+    'radius.lg': [['The corner of a menu', 'menu', 'radius'], ['a popover', 'popover', 'radius'], ['A tooltip uses `radius.md`', 'tooltip', 'radius', 'radius.md'], ['a toast uses `radius.xl`', 'toast', 'radius', 'radius.xl']],
+    'radius.xl': [['The corner of a toast', 'toast', 'radius'], ['A menu or a popover uses `radius.lg`', 'menu', 'radius', 'radius.lg'], ['A menu or a popover uses `radius.lg`', 'popover', 'radius', 'radius.lg'], ['a dialog uses `radius.2xl`', 'dialog', 'placement.center.radius-top', 'radius.2xl']],
+    'radius.2xl': [['The corner of a dialog', 'dialog', 'placement.center.radius-top'], ['Buttons start from `radius.md`', 'button', 'radius', 'radius.md'], ['fields from `radius.sm`', 'text-field', 'radius', 'radius.sm']],
+    'radius.3xl': [['than a dialog has', 'dialog', 'placement.center.radius-top', 'radius.2xl'], ['a dialog uses `radius.2xl`', 'dialog', 'placement.center.radius-top', 'radius.2xl']],
+    'radius.round': [['a radio', 'radio-control', 'radius'], ['a switch track', 'switch-control', 'radius'], ['a count badge', 'badge', 'contained.count.radius'], ['A pill button uses `radius.capsule`', 'button', 'radius', 'radius.capsule', 'pill']],
+    'radius.capsule': [['a progress bar', 'progress', 'radius'], ['a button when the brand\'s control shape is pill', 'button', 'radius', undefined, 'pill'], ['A radio or a switch track uses `radius.round`', 'radio-control', 'radius', 'radius.round'], ['A radio or a switch track uses `radius.round`', 'switch-control', 'radius', 'radius.round']],
+    'radius.hairline': [['button, field or checkbox when the brand\'s control shape is hairline', 'button', 'radius', undefined, 'hairline'], ['button, field or checkbox when the brand\'s control shape is hairline', 'text-field', 'radius', undefined, 'hairline'], ['button, field or checkbox when the brand\'s control shape is hairline', 'checkbox-control', 'size.medium.radius', undefined, 'hairline'], ['buttons use `radius.md`', 'button', 'radius', 'radius.md'], ['fields use `radius.sm`', 'text-field', 'radius', 'radius.sm']],
+    'border-width.none': [['the sides of a full-bleed banner', 'banner', 'edge.full-bleed.edge-side']],
+    'border-width.hairline': [['a divider', 'divider', 'rule.stroke'], ['a field at rest', 'text-field', 'border-width.rest'], ['a contained banner', 'banner', 'edge.contained.edge-side'], ['A checkbox or a selected tag uses `border-width.thick`', 'checkbox-control', 'border-width', 'border-width.thick'], ['A checkbox or a selected tag uses `border-width.thick`', 'tag', 'selected.border-width', 'border-width.thick']],
+    'border-width.thick': [['a checkbox', 'checkbox-control', 'border-width'], ['a radio', 'radio-control', 'border-width'], ['a selected tag', 'tag', 'selected.border-width'], ['the line under the selected tab', 'tab-item', 'indicator-height'], ['A divider uses `border-width.hairline`', 'divider', 'rule.stroke', 'border-width.hairline']],
+    'border-width.heavy': [['a progress track', 'progress', 'track-height'], ['a medium slider\'s track', 'slider', 'size.medium.thickness']],
+    'border-width.x-heavy': [['a large slider\'s track', 'slider', 'size.large.thickness'], ['A medium slider\'s track uses `border-width.heavy`', 'slider', 'size.medium.thickness', 'border-width.heavy']],
+    'focus.ring.width': [['the thickness of the focus ring', 'focus-ring', 'width'], ['a field\'s border while the field has focus', 'text-field', 'border-width.focus-visible']],
+    'focus.ring.offset': [['a button', 'button', 'ring-offset'], ['a checkbox', 'checkbox-control', 'ring-offset'], ['a link', 'link', 'ring-offset'], ['An accordion header or a navigation item uses `focus.ring.offset-field`', 'accordion', 'ring-offset', 'focus.ring.offset-field'], ['An accordion header or a navigation item uses `focus.ring.offset-field`', 'nav-item', 'ring-offset', 'focus.ring.offset-field']],
+    'focus.ring.offset-field': [['an accordion header', 'accordion', 'ring-offset'], ['a navigation item', 'nav-item', 'ring-offset'], ['A button uses `focus.ring.offset`', 'button', 'ring-offset', 'focus.ring.offset']],
+    'focus.ring.style': [['The line style of the focus ring', 'focus-ring', 'style']],
+    'size.md.min-height': [['A small or medium field', 'text-field', 'size.small.height'], ['A small or medium field', 'text-field', 'size.medium.height'], ['a menu item', 'menu-item', 'min-height'], ['a navigation item', 'nav-item', 'min-height'], ['a slider', 'slider', 'control-height'], ['A button takes the height of its own step, such as `size.sm.height`', 'button', 'size.small.height', 'size.sm.height']],
+    'shadow.xs': [], 'shadow.sm': [],
+    'shadow.md': [['below a menu', 'menu', 'shadow', 'shadow.lg'], ['a menu uses `shadow.lg`', 'menu', 'shadow', 'shadow.lg']],
+    'shadow.lg': [['a menu, popover or toast', 'menu', 'shadow'], ['a menu, popover or toast', 'popover', 'shadow'], ['a menu, popover or toast', 'toast', 'shadow'], ['A dialog uses `shadow.xl`', 'dialog', 'shadow', 'shadow.xl']],
+    'shadow.xl': [['a dialog', 'dialog', 'shadow'], ['A menu, popover or toast uses `shadow.lg`', 'menu', 'shadow', 'shadow.lg'], ['A menu, popover or toast uses `shadow.lg`', 'popover', 'shadow', 'shadow.lg'], ['A menu, popover or toast uses `shadow.lg`', 'toast', 'shadow', 'shadow.lg']],
+    'shadow.2xl': [['above a dialog', 'dialog', 'shadow', 'shadow.xl'], ['a dialog uses `shadow.xl`', 'dialog', 'shadow', 'shadow.xl']],
+  };
+  // An easing's example is a motion pattern: the words, the pattern, and the element that moves.
+  const MOVES: Record<string, [string, string, string][]> = {
+    'motion.easing-role.default': [['a hover', 'hover', 'control'], ['a switch thumb moving', 'switch/toggle', 'thumb'], ['an accordion opening', 'accordion/expand', 'panel']],
+    'motion.easing-role.enter': [['a dialog, toast or tooltip opening', 'dialog/enter', 'panel'], ['a dialog, toast or tooltip opening', 'toast/enter', 'toast'], ['a dialog, toast or tooltip opening', 'tooltip/show', 'tooltip']],
+    'motion.easing-role.exit': [['a dialog, toast or tooltip closing', 'dialog/exit', 'panel'], ['a dialog, toast or tooltip closing', 'toast/exit', 'toast'], ['a dialog, toast or tooltip closing', 'tooltip/hide', 'tooltip']],
+    'motion.easing-role.emphasized': [],
+  };
+  const has = (t: string, phrase: string) => new RegExp(whole(phrase).source, 'i').test(t);
+  // Component names, from the registry. The first word of an id that is also an ordinary word is left out; "field" and
+  // "navigation" are how the guidance says text-field and nav-item.
+  const ORDINARY = new Set(['text', 'focus', 'icon', 'page', 'step', 'steps', 'title', 'code', 'card', 'list', 'flush', 'nav', 'sign', 'provider', 'search', 'password', 'scrim', 'toggle']);
+  const NOUNS = [...new Set([...componentDefs.map((d) => d.id.replace(/^_/, '').split('-')[0]).filter((w) => !ORDINARY.has(w)), 'field', 'navigation'])];
+  const bindingOf = ([, id, slot, , shape]: Claim): string | undefined => {
+    const d = componentDefs.find((x) => x.id === id);
+    return d && ((shape ? applyControlShape(d, shape) : d).tokens as Record<string, string>)[slot];
+  };
+  const bound = new Set(componentDefs.flatMap((d) => [d, applyControlShape(d, 'pill'), applyControlShape(d, 'boxed'), applyControlShape(d, 'hairline')]).flatMap((d) => Object.values(d.tokens as Record<string, string>)));
+
+  const generic: string[] = [], circular: string[] = [], unset: string[] = [], examples: string[] = [], unused: string[] = [];
+  const excused = new Set<RegExp>();
+  let read = 0, claims = 0, sample: Record<string, Entry> = {};
+  for (const b of BRANDS) {
+    const ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8'));
+    const es: Record<string, Entry> = {};
+    for (const [k, e] of Object.entries<any>({ ...ai.layout, ...ai.motion })) es[k] = { text: e.when_to_use, meaning: e.meaning };
+    for (const [k, e] of Object.entries<any>(ai.primitives)) if (/^shadow\./.test(k)) es[k] = { text: e.consume, meaning: e.meaning };
+    for (const [k, e] of Object.entries<any>(ai.color)) if (setOf(k)) es[k] = { text: e.when_to_use, meaning: e.meaning };
+    if (b === 'prism3') sample = es;
+    read += Object.keys(es).length;
+    for (const k of Object.keys(es)) if (!setOf(k)) unset.push(`${b} ${k}`);
+    generic.push(...genericIn(es, excused).map((x) => `${b} ${x}`));
+    circular.push(...circularIn(es).map((x) => `${b} ${x}`));
+    for (const k of Object.keys(es)) if (/^(radius|border-width|focus\.ring|motion\.easing-role)\./.test(k) || /^shadow\.(?!inset$)/.test(k) || k === 'size.md.min-height') if (!CLAIMS[k] && !MOVES[k]) examples.push(`${b} ${k}: no typed claims`);
+    for (const [k, rows] of Object.entries(CLAIMS)) {
+      const t = es[k]?.text ?? '';
+      for (const c of rows) {
+        claims++;
+        if (!has(t, c[0])) examples.push(`${b} ${k}: does not say "${c[0]}"`);
+        if (bindingOf(c) !== (c[3] ?? k)) examples.push(`${b} ${k}: says "${c[0]}", but ${c[1]}'s ${c[2]} binds ${bindingOf(c)}`);
+      }
+      const says = /No Prism3 component uses it/.test(t);
+      if (says === bound.has(k)) unused.push(`${b} ${k}: ${says ? 'says no component uses it, and one binds it' : 'no component binds it, and the entry does not say so'}`);
+    }
+    for (const [k, rows] of Object.entries(MOVES)) for (const [phrase, pattern, element] of rows) {
+      claims++;
+      const preset = ai.motion_patterns[pattern]?.tracks.find((x: any) => x.element === element)?.preset.replace('motion.preset.', '') ?? '';
+      const p = ai.motion_presets[preset.replace(/\.exit$/, '')], at = (preset.endsWith('.exit') ? p?.exit : p)?.resolves_to.easing;
+      if (!has(es[k]?.text ?? '', phrase)) examples.push(`${b} ${k}: does not say "${phrase}"`);
+      if (at !== k) examples.push(`${b} ${k}: says "${phrase}", but ${pattern} runs on ${at}`);
+    }
+    for (const [k, rows] of [...Object.entries(CLAIMS), ...Object.entries(MOVES)]) {
+      const rest = [...rows].map((r) => r[0]).sort((x, y) => y.length - x.length).reduce((t, p) => t.replace(whole(p), ' '), es[k]?.text ?? '');
+      for (const n of NOUNS) if (new RegExp(`\\b${n}(?:s|es)?\\b`, 'i').test(rest)) examples.push(`${b} ${k}: names "${n}" in no typed claim`);
+    }
+    const loud = Object.entries<any>(ai.motion_presets).filter(([, p]) => [p, p.exit].some((x) => x?.resolves_to?.easing === 'motion.easing-role.emphasized')).map(([n]) => n);
+    if (loud.length || !/No Prism3 motion preset uses it/.test(es['motion.easing-role.emphasized']?.text ?? '')) unused.push(`${b} motion.easing-role.emphasized: used by ${loud.join(', ') || 'no preset'}`);
+  }
+  for (const [re, why] of SHARED_OK) if (!excused.has(re)) generic.push(`stale exemption ${re} (${why})`);
+  const say = (xs: string[]) => (xs.length ? ` — ${xs.length}: ${xs.slice(0, 5).join(' | ')}` : '');
+  ok(unset.length === 0 && read > 1_000, `#689 every layout, motion and shadow entry sits in a typed set (${read} entries)${say(unset)}`);
+  ok(generic.length === 0, `#689 generic: no two tokens of a set share a sentence, a swapped name aside${say(generic)}`);
+  ok(circular.length === 0, `#689 circular: every entry says more than its name and meaning${say(circular)}`);
+  ok(examples.length === 0 && claims > 250, `#689 examples: a component is named only for a token it binds (${claims} claims)${say(examples)}`);
+  ok(unused.length === 0, `#689 unused: an entry says no component uses it exactly when none does${say(unused)}`);
+  // The two detectors on the sentences the audit found, so neither can go quiet.
+  const put = (re: RegExp, f: (k: string) => string) => Object.fromEntries(Object.entries(sample).map(([k, e]) => [k, re.test(k) ? { ...e, text: f(k) } : e]));
+  const old = genericIn(put(/^radius\./, () => 'Corner rounding of surfaces and controls.')), swapped = genericIn(put(/^radius\./, (k) => `The corner of a part that uses \`${k}\`, the ${k.split('.')[1]} step.`));
+  ok(old.length === 1 && old[0].split(' = ').length === 10 && swapped.length === 1 && swapped[0].split(' = ').length === 10, `#689 generic catches the shared corner sentence, and one that swaps only the name (${old.length}, ${swapped.length})`);
+  const round = circularIn(put(/^radius\.xl$/, () => 'The xl corner radius role.'));
+  ok(round.length === 1 && round[0].startsWith('radius.xl:') && adds('grid.lg.gutter', sample['grid.lg.gutter']) < 2, `#689 circular catches a sentence that repeats the name, and the grid sentence the audit quotes${say(round)}`);
+}
 // (5) STANDARD dialect — the brand-skills / google-labs design.md path (docs/07 §11):
 // the reader + colour-role classifier + x-prism3 levers, on the real ref-standard file.
 arm: {
