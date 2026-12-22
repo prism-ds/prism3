@@ -54,6 +54,7 @@ Use for a small whole-number quantity that usually changes by one, such as the i
 
 ### Don't
 
+- Turn on the label's required marker; a counter always holds a value, so it can't be left empty
 - Use it for a large or precise number, such as a price or a measurement; use a number input
 - Use it for a count shown on another element, such as unread messages; use Badge
 - Put the minus and plus buttons in the Tab order; the arrow keys already step the value
