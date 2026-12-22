@@ -399,14 +399,6 @@
           "type": "string"
         },
         {
-          "id": "flush-icon-button-destructive",
-          "type": "string"
-        },
-        {
-          "id": "flush-icon-button-neutral",
-          "type": "string"
-        },
-        {
           "id": "icon-button",
           "type": "string"
         },
@@ -444,14 +436,6 @@
       "components": [
         {
           "id": "flush-icon-button",
-          "type": "string"
-        },
-        {
-          "id": "flush-icon-button-destructive",
-          "type": "string"
-        },
-        {
-          "id": "flush-icon-button-neutral",
           "type": "string"
         },
         {
@@ -1157,16 +1141,6 @@
         },
         {
           "id": "flush-icon-button",
-          "type": "boolean",
-          "default": false
-        },
-        {
-          "id": "flush-icon-button-destructive",
-          "type": "boolean",
-          "default": false
-        },
-        {
-          "id": "flush-icon-button-neutral",
           "type": "boolean",
           "default": false
         },
@@ -1887,14 +1861,6 @@
           "type": "slot"
         },
         {
-          "id": "flush-icon-button-destructive",
-          "type": "slot"
-        },
-        {
-          "id": "flush-icon-button-neutral",
-          "type": "slot"
-        },
-        {
           "id": "icon-button",
           "type": "slot"
         },
@@ -2314,16 +2280,6 @@
         },
         {
           "id": "flush-icon-button",
-          "type": "boolean",
-          "default": false
-        },
-        {
-          "id": "flush-icon-button-destructive",
-          "type": "boolean",
-          "default": false
-        },
-        {
-          "id": "flush-icon-button-neutral",
           "type": "boolean",
           "default": false
         },
@@ -3692,14 +3648,6 @@
           "type": "function"
         },
         {
-          "id": "flush-icon-button-destructive",
-          "type": "function"
-        },
-        {
-          "id": "flush-icon-button-neutral",
-          "type": "function"
-        },
-        {
           "id": "icon-button",
           "type": "function"
         },
@@ -4676,24 +4624,6 @@
           ]
         },
         {
-          "id": "flush-icon-button-destructive",
-          "type": "enum: 'flush' | 'round'",
-          "default": "flush",
-          "values": [
-            "flush",
-            "round"
-          ]
-        },
-        {
-          "id": "flush-icon-button-neutral",
-          "type": "enum: 'flush' | 'round'",
-          "default": "flush",
-          "values": [
-            "flush",
-            "round"
-          ]
-        },
-        {
           "id": "icon-button",
           "type": "enum: 'square' | 'circular'",
           "default": "square",
@@ -4762,17 +4692,6 @@
         },
         {
           "values": [
-            "flush",
-            "round"
-          ],
-          "components": [
-            "flush-icon-button",
-            "flush-icon-button-destructive",
-            "flush-icon-button-neutral"
-          ]
-        },
-        {
-          "values": [
             "circle",
             "rect",
             "text"
@@ -4788,6 +4707,15 @@
           ],
           "components": [
             "progress"
+          ]
+        },
+        {
+          "values": [
+            "flush",
+            "round"
+          ],
+          "components": [
+            "flush-icon-button"
           ]
         }
       ]
@@ -5174,26 +5102,6 @@
         },
         {
           "id": "flush-icon-button",
-          "type": "enum: 'small' | 'medium' | 'large'",
-          "default": "medium",
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ]
-        },
-        {
-          "id": "flush-icon-button-destructive",
-          "type": "enum: 'small' | 'medium' | 'large'",
-          "default": "medium",
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ]
-        },
-        {
-          "id": "flush-icon-button-neutral",
           "type": "enum: 'small' | 'medium' | 'large'",
           "default": "medium",
           "values": [
@@ -5602,8 +5510,6 @@
             "dialog",
             "field-label",
             "flush-icon-button",
-            "flush-icon-button-destructive",
-            "flush-icon-button-neutral",
             "icon-button",
             "icon-button-destructive",
             "icon-button-neutral",
@@ -6063,24 +5969,6 @@
           ]
         },
         {
-          "id": "flush-icon-button-destructive",
-          "type": "enum: 'default' | 'inverse'",
-          "default": "default",
-          "values": [
-            "default",
-            "inverse"
-          ]
-        },
-        {
-          "id": "flush-icon-button-neutral",
-          "type": "enum: 'default' | 'inverse'",
-          "default": "default",
-          "values": [
-            "default",
-            "inverse"
-          ]
-        },
-        {
           "id": "focus-ring",
           "type": "enum: 'default' | 'inverse'",
           "default": "default",
@@ -6149,8 +6037,6 @@
             "button-destructive",
             "button-neutral",
             "flush-icon-button",
-            "flush-icon-button-destructive",
-            "flush-icon-button-neutral",
             "focus-ring",
             "icon-button",
             "icon-button-destructive",
@@ -6242,6 +6128,15 @@
           ]
         },
         {
+          "id": "flush-icon-button",
+          "type": "enum: 'neutral' | 'primary'",
+          "default": "neutral",
+          "values": [
+            "neutral",
+            "primary"
+          ]
+        },
+        {
           "id": "icon",
           "type": "enum: 'inherit' | a semantic ink token",
           "default": "inherit",
@@ -6271,7 +6166,8 @@
         "enum: 'info' | 'success' | 'warning' | 'danger' | 'neutral'",
         "enum: 'inherit' | a semantic ink token",
         "enum: 'interactive' | 'neutral'",
-        "enum: 'neutral' | 'info' | 'success' | 'warning' | 'danger'"
+        "enum: 'neutral' | 'info' | 'success' | 'warning' | 'danger'",
+        "enum: 'neutral' | 'primary'"
       ],
       "valueSets": [
         {
@@ -6310,6 +6206,15 @@
           ],
           "components": [
             "link"
+          ]
+        },
+        {
+          "values": [
+            "neutral",
+            "primary"
+          ],
+          "components": [
+            "flush-icon-button"
           ]
         }
       ]
@@ -6407,26 +6312,6 @@
         },
         {
           "id": "flush-icon-button",
-          "type": "enum: 'button' | 'submit' | 'reset'",
-          "default": "button",
-          "values": [
-            "button",
-            "submit",
-            "reset"
-          ]
-        },
-        {
-          "id": "flush-icon-button-destructive",
-          "type": "enum: 'button' | 'submit' | 'reset'",
-          "default": "button",
-          "values": [
-            "button",
-            "submit",
-            "reset"
-          ]
-        },
-        {
-          "id": "flush-icon-button-neutral",
           "type": "enum: 'button' | 'submit' | 'reset'",
           "default": "button",
           "values": [
@@ -6583,8 +6468,6 @@
             "button-destructive",
             "button-neutral",
             "flush-icon-button",
-            "flush-icon-button-destructive",
-            "flush-icon-button-neutral",
             "icon-button",
             "icon-button-destructive",
             "icon-button-neutral"
@@ -7387,15 +7270,13 @@
       "components": [
         "avatar",
         "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral",
         "icon-button",
         "icon-button-destructive",
         "icon-button-neutral",
         "progress",
         "skeleton"
       ],
-      "detail": "shape takes 4 value sets — [circular, square] in avatar, icon-button, icon-button-destructive, icon-button-neutral; [flush, round] in flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral; [circle, rect, text] in skeleton; [circular, linear] in progress"
+      "detail": "shape takes 4 value sets — [circular, square] in avatar, icon-button, icon-button-destructive, icon-button-neutral; [circle, rect, text] in skeleton; [circular, linear] in progress; [flush, round] in flush-icon-button"
     },
     {
       "kind": "value sets",
@@ -7421,8 +7302,6 @@
         "dialog",
         "field-label",
         "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral",
         "icon",
         "icon-button",
         "icon-button-destructive",
@@ -7461,7 +7340,7 @@
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "size takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in icon, link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "size takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in icon, link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "value sets",
@@ -7492,10 +7371,11 @@
       "components": [
         "badge",
         "banner",
+        "flush-icon-button",
         "icon",
         "link"
       ],
-      "detail": "tone takes 3 value sets — [danger, info, neutral, success, warning] in badge, banner; [brand, danger, info, inherit, primary, secondary, success, tertiary, warning] in icon; [interactive, neutral] in link"
+      "detail": "tone takes 4 value sets — [danger, info, neutral, success, warning] in badge, banner; [brand, danger, info, inherit, primary, secondary, success, tertiary, warning] in icon; [interactive, neutral] in link; [neutral, primary] in flush-icon-button"
     },
     {
       "kind": "value sets",
@@ -7507,8 +7387,6 @@
         "button-destructive",
         "button-neutral",
         "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral",
         "icon-button",
         "icon-button-destructive",
         "icon-button-neutral",
@@ -7522,7 +7400,7 @@
         "tag",
         "text-field"
       ],
-      "detail": "type takes 11 value sets — [button, reset, submit] in button, button-destructive, button-neutral, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral; [icon, ordered, unordered] in list, list-item; [action, checkbox, radio, submenu] in menu-item; [chevron, slash] in _breadcrumb-separator; [compact, numbered, simple] in pagination; [count, dot, status] in badge; [determinate, indeterminate] in progress; [dismissible, select] in tag; [ellipsis, next, page, previous] in pagination-item; [email, password, search, tel, text, url] in text-field; [range, single] in slider"
+      "detail": "type takes 11 value sets — [button, reset, submit] in button, button-destructive, button-neutral, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral; [icon, ordered, unordered] in list, list-item; [action, checkbox, radio, submenu] in menu-item; [chevron, slash] in _breadcrumb-separator; [compact, numbered, simple] in pagination; [count, dot, status] in badge; [determinate, indeterminate] in progress; [dismissible, select] in tag; [ellipsis, next, page, previous] in pagination-item; [email, password, search, tel, text, url] in text-field; [range, single] in slider"
     },
     {
       "kind": "value sets",
@@ -7598,12 +7476,13 @@
       "components": [
         "badge",
         "banner",
+        "flush-icon-button",
         "icon",
         "link",
         "menu-item",
         "toast"
       ],
-      "detail": "intent is declared by menu-item, toast; tone by badge, banner, icon, link"
+      "detail": "intent is declared by menu-item, toast; tone by badge, banner, flush-icon-button, icon, link"
     },
     {
       "kind": "synonyms",
@@ -7623,11 +7502,12 @@
         "badge",
         "banner",
         "breadcrumb-item",
+        "flush-icon-button",
         "icon",
         "link",
         "tooltip"
       ],
-      "detail": "kind is declared by breadcrumb-item, tooltip; tone by badge, banner, icon, link"
+      "detail": "kind is declared by breadcrumb-item, tooltip; tone by badge, banner, flush-icon-button, icon, link"
     },
     {
       "kind": "synonyms",
@@ -7704,8 +7584,6 @@
         "code-input-cell",
         "counter",
         "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral",
         "icon-button",
         "icon-button-destructive",
         "icon-button-neutral",
@@ -7731,7 +7609,7 @@
         "toggle-icon-button",
         "tooltip"
       ],
-      "detail": "disabled is declared by _slider-thumb, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, menu-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, switch-control, switch-row, tab-item, tag, text-field, textarea, toggle-button, toggle-icon-button, tooltip; isInactive by button, button-destructive, button-neutral, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination-item, toggle-button, toggle-icon-button"
+      "detail": "disabled is declared by _slider-thumb, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, counter, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, menu-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, switch-control, switch-row, tab-item, tag, text-field, textarea, toggle-button, toggle-icon-button, tooltip; isInactive by button, button-destructive, button-neutral, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, pagination-item, toggle-button, toggle-icon-button"
     },
     {
       "kind": "synonyms",
@@ -7741,8 +7619,6 @@
         "card-number-field",
         "field-message",
         "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral",
         "icon-button",
         "icon-button-destructive",
         "icon-button-neutral",
@@ -7758,7 +7634,7 @@
         "text-field",
         "toggle-icon-button"
       ],
-      "detail": "icon is declared by banner, field-message, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, list-item, toggle-icon-button; leadingIcon by card-number-field, menu-item, nav-item, password-field, search-field, segmented-control-segment, select, tab-item, tag, text-field"
+      "detail": "icon is declared by banner, field-message, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, list-item, toggle-icon-button; leadingIcon by card-number-field, menu-item, nav-item, password-field, search-field, segmented-control-segment, select, tab-item, tag, text-field"
     },
     {
       "kind": "synonyms",

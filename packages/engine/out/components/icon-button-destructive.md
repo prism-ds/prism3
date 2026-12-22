@@ -89,7 +89,7 @@ The accessible name is a verb naming the action ("Close", "More actions"), never
 ## Related components
 
 - **Built from:** `focus-ring`, `spinner`
-- **Instead, consider:** `button-destructive`, `flush-icon-button-destructive`
+- **Instead, consider:** `button-destructive`
 - **Often used with:** `icon`, `popover`, `menu`, `tooltip`
 - **Replaces:**
   - `div[role=button]` wrapping an icon

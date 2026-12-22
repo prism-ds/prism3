@@ -72,8 +72,6 @@ Parts that take any icon from the set. The file nominates the default unless the
 | button-neutral | leadingVisual, trailingVisual |
 | card-number-field | leadingVisual |
 | flush-icon-button | icon |
-| flush-icon-button-destructive | icon |
-| flush-icon-button-neutral | icon |
 | icon-button | icon |
 | icon-button-destructive | icon |
 | icon-button-neutral | icon |
@@ -110,7 +108,7 @@ Parts that take any icon from the set. The file nominates the default unless the
 | `more-horizontal` | breadcrumb-item, pagination-item |
 | `organization` | avatar |
 | `person` | avatar |
-| `placeholder` | button, button-destructive, button-neutral, card-number-field, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, password-field, segmented-control-segment, select, tab-item, tag, text-field, toggle-button, toggle-icon-button |
+| `placeholder` | button, button-destructive, button-neutral, card-number-field, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, password-field, segmented-control-segment, select, tab-item, tag, text-field, toggle-button, toggle-icon-button |
 | `plus` | _accordion-indicator, counter |
 | `progress-arc-determinate-medium` | progress |
 | `progress-arc-determinate-small` | progress |

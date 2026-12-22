@@ -61,7 +61,7 @@
  *
  *   · THE TONE IS THE GHOST INK of the IconButton of that color: the glyph `interactive.<tone>.icon.*` and, on round,
  *     the wash `interactive.<tone>.overlay.{hover,pressed}`. The round edge is the decorative
- *     `color.border.secondary` on both (Q305.1 A), so it is keyed by shape alone. `test.ts` holds each against literals.
+ *     `color.border.secondary` on both (Q305.1 A). `test.ts` holds each against literals.
  *   · `tone` IS THE LAST AXIS and neutral its first value, so an update gives every member of the old neutral set
  *     `tone=neutral`, its look today, and every host's nested button stays linked.
  *   · A FILE THAT HOLDS THE OLD SETS moves through `COMPONENT_RENAMES`'s `combine` entry (`component-renames.ts`).
@@ -71,15 +71,20 @@ import { TILE_GLYPHS } from '../tile-glyphs';
 
 type Tone = 'neutral' | 'primary';
 
-/** One tone's paint: the IconButton ghost's glyph ink, the same on both shapes, and its wash, on round only. */
+/** One tone's paint: the IconButton ghost's glyph ink, the same on both shapes, and on round its wash and the edge. */
 const tonePaint = (tone: Tone): Record<string, string> => ({
   // THE GLYPH INK, walking state (#1427, #2324). On flush this is the whole of the hover and pressed treatment.
-  [`${tone}.icon`]: `color.interactive.${tone}.icon.rest`,
-  [`${tone}.icon.hover`]: `color.interactive.${tone}.icon.hover`,
-  [`${tone}.icon.pressed`]: `color.interactive.${tone}.icon.pressed`,
+  ...Object.fromEntries(['flush', 'round'].flatMap((shape) => [
+    [`${tone}.${shape}.icon`, `color.interactive.${tone}.icon.rest`],
+    [`${tone}.${shape}.icon.hover`, `color.interactive.${tone}.icon.hover`],
+    [`${tone}.${shape}.icon.pressed`, `color.interactive.${tone}.icon.pressed`],
+  ])),
   // ROUND ONLY (Q287 A).
   [`${tone}.round.overlay.hover`]: `color.interactive.${tone}.overlay.hover`,
   [`${tone}.round.overlay.pressed`]: `color.interactive.${tone}.overlay.pressed`,
+  // The edge is DECORATIVE: the decorative rung of the edge ladder (#2569, Q259 C), not a 3:1 border, because the glyph
+  // carries the control. The same at both tones: IconButton's ghost draws no edge to take a color from (Q305.1 A).
+  [`${tone}.round.border`]: 'color.border.secondary',
 });
 
 export const flushIconButton: ComponentDef = {
@@ -124,9 +129,8 @@ export const flushIconButton: ComponentDef = {
   },
   axisKinds: { shape: 'authoring', size: 'authoring', surface: 'authoring', tone: 'authoring' },
 
-  // The glyph ink is keyed by tone alone, the same on both shapes. Every box paint key names `round`, so a flush member
-  // resolves no box paint; the wash is per tone and the edge is not.
-  paintKeys: ['{tone}.{shape}.{slot}.{state}', '{tone}.{slot}.{state}', '{tone}.{slot}', '{shape}.{slot}'],
+  // Every box paint key names `round`, so a flush member resolves no box paint.
+  paintKeys: ['{tone}.{shape}.{slot}.{state}', '{tone}.{shape}.{slot}'],
 
   // The brand style settings that reach this def, and where (#3698 R5: `ComponentLevers` in `component-schema.ts`).
   // #576 Q6 (owner decision 2026-11-19): "Outline button border" reaches the round shape's edge, as it does IconButton's
@@ -152,16 +156,12 @@ export const flushIconButton: ComponentDef = {
     'border-width': 'border-width.hairline',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
-    // THE PAINT, PER TONE (#5629): the glyph ink on both shapes and the round wash.
+    // THE PAINT, PER TONE (#5629): the glyph ink on both shapes, and the round wash and edge.
     ...tonePaint('neutral'),
     ...tonePaint('primary'),
     'disabled.icon': 'color.disabled.icon',
-    // ROUND ONLY (Q287 A). The edge is DECORATIVE: the decorative rung of the edge ladder (#2569, Q259 C), not a
-    // 3:1 border, because the glyph carries the control. It is the same at both tones: IconButton's ghost draws
-    // no edge, so there is no colored edge to follow (Q305.1 A).
-    'round.border': 'color.border.secondary',
     // The disabled edge. The cross-cutting `disabled.*` branch applies a structural paint only where the shape has
-    // it at rest, so flush (no `flush.border`) still draws no edge at disabled.
+    // it at rest, so flush (no edge key) still draws no edge at disabled.
     'disabled.border': 'color.disabled.border',
   },
 

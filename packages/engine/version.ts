@@ -892,9 +892,14 @@ export const CONTRACT_VERSION = '18.3.0';
  *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
  * 7.1.0 (the contract, MINOR): a new component, `title` (#2456, owner decisions Q-TR1 to Q-TR11): one run of text with
  *   `ramp`, `size`, `weight` and `surface`, for other components to nest. No component nests it yet, and no name moves.
+ * 8.0.0 (the contract, MAJOR): Flush icon button is one component (#5629, owner decision C of 2026-12-22).
+ *   `flush-icon-button-neutral` and `flush-icon-button-destructive` are removed, and `flush-icon-button` gains `tone`, neutral
+ *   (the default) or primary. The bare id was the primary component, so its default color changes too: a primary use sets
+ *   `tone="primary"`. Destructive has no successor here (IconButton.Destructive draws one with a box). Figma files are
+ *   carried by the rename register's `combine` entry. No token name moves, and no code used any of the three.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '7.1.0';
+export const COMPONENT_CONTRACT_VERSION = '8.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

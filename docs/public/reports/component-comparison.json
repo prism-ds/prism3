@@ -2044,6 +2044,10 @@
         "surface": [
           "default",
           "inverse"
+        ],
+        "tone": [
+          "neutral",
+          "primary"
         ]
       },
       "props": [
@@ -2094,197 +2098,11 @@
           ]
         },
         {
-          "name": "isInactive",
-          "default": false
-        },
-        {
-          "name": "disabled",
-          "default": false
-        }
-      ],
-      "sizes": [
-        "medium",
-        "small",
-        "large"
-      ],
-      "sizeDefault": "medium"
-    },
-    {
-      "id": "flush-icon-button-destructive",
-      "name": "FlushIconButton.Destructive",
-      "category": "form",
-      "states": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled",
-        "inactive"
-      ],
-      "projectedStates": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled"
-      ],
-      "axes": {
-        "shape": [
-          "flush",
-          "round"
-        ],
-        "size": [
-          "medium",
-          "small",
-          "large"
-        ],
-        "surface": [
-          "default",
-          "inverse"
-        ]
-      },
-      "props": [
-        {
-          "name": "icon"
-        },
-        {
-          "name": "aria-label"
-        },
-        {
-          "name": "aria-labelledby"
-        },
-        {
-          "name": "onClick"
-        },
-        {
-          "name": "type",
-          "default": "button",
+          "name": "tone",
+          "default": "neutral",
           "values": [
-            "button",
-            "submit",
-            "reset"
-          ]
-        },
-        {
-          "name": "shape",
-          "default": "flush",
-          "values": [
-            "flush",
-            "round"
-          ]
-        },
-        {
-          "name": "size",
-          "default": "medium",
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ]
-        },
-        {
-          "name": "surface",
-          "default": "default",
-          "values": [
-            "default",
-            "inverse"
-          ]
-        },
-        {
-          "name": "isInactive",
-          "default": false
-        },
-        {
-          "name": "disabled",
-          "default": false
-        }
-      ],
-      "sizes": [
-        "medium",
-        "small",
-        "large"
-      ],
-      "sizeDefault": "medium"
-    },
-    {
-      "id": "flush-icon-button-neutral",
-      "name": "FlushIconButton.Neutral",
-      "category": "form",
-      "states": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled",
-        "inactive"
-      ],
-      "projectedStates": [
-        "rest",
-        "hover",
-        "pressed",
-        "focus-visible",
-        "disabled"
-      ],
-      "axes": {
-        "shape": [
-          "flush",
-          "round"
-        ],
-        "size": [
-          "medium",
-          "small",
-          "large"
-        ],
-        "surface": [
-          "default",
-          "inverse"
-        ]
-      },
-      "props": [
-        {
-          "name": "icon"
-        },
-        {
-          "name": "aria-label"
-        },
-        {
-          "name": "aria-labelledby"
-        },
-        {
-          "name": "onClick"
-        },
-        {
-          "name": "type",
-          "default": "button",
-          "values": [
-            "button",
-            "submit",
-            "reset"
-          ]
-        },
-        {
-          "name": "shape",
-          "default": "flush",
-          "values": [
-            "flush",
-            "round"
-          ]
-        },
-        {
-          "name": "size",
-          "default": "medium",
-          "values": [
-            "small",
-            "medium",
-            "large"
-          ]
-        },
-        {
-          "name": "surface",
-          "default": "default",
-          "values": [
-            "default",
-            "inverse"
+            "neutral",
+            "primary"
           ]
         },
         {
@@ -6471,16 +6289,6 @@
     },
     {
       "kind": "variant family",
-      "name": "FlushIconButton",
-      "members": [
-        "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral"
-      ],
-      "basis": "components named FlushIconButton or FlushIconButton.<variant>, where the suffix is not a role"
-    },
-    {
-      "kind": "variant family",
       "name": "IconButton",
       "members": [
         "icon-button",
@@ -6546,7 +6354,6 @@
       "name": "button",
       "members": [
         "button",
-        "flush-icon-button",
         "icon-button"
       ],
       "basis": "button and every component that inherits from it, directly or through another"
@@ -6556,7 +6363,6 @@
       "name": "button-destructive",
       "members": [
         "button-destructive",
-        "flush-icon-button-destructive",
         "icon-button-destructive"
       ],
       "basis": "button-destructive and every component that inherits from it, directly or through another"
@@ -6566,7 +6372,7 @@
       "name": "button-neutral",
       "members": [
         "button-neutral",
-        "flush-icon-button-neutral",
+        "flush-icon-button",
         "icon-button-neutral",
         "toggle-button",
         "toggle-icon-button"
@@ -6600,8 +6406,6 @@
       "counter",
       "field-label",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
@@ -6655,8 +6459,6 @@
       "code-input-cell",
       "counter",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
@@ -6703,8 +6505,6 @@
       "code-input",
       "code-input-cell",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
@@ -6734,8 +6534,6 @@
       "button-destructive",
       "button-neutral",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
@@ -6767,8 +6565,6 @@
       "checkbox-control",
       "checkbox-row",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
@@ -6814,8 +6610,6 @@
       "counter",
       "field-label",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
@@ -7326,17 +7120,6 @@
       },
       {
         "values": [
-          "flush",
-          "round"
-        ],
-        "components": [
-          "flush-icon-button",
-          "flush-icon-button-destructive",
-          "flush-icon-button-neutral"
-        ]
-      },
-      {
-        "values": [
           "circle",
           "rect",
           "text"
@@ -7352,6 +7135,15 @@
         ],
         "components": [
           "progress"
+        ]
+      },
+      {
+        "values": [
+          "flush",
+          "round"
+        ],
+        "components": [
+          "flush-icon-button"
         ]
       }
     ],
@@ -7376,8 +7168,6 @@
           "counter",
           "field-label",
           "flush-icon-button",
-          "flush-icon-button-destructive",
-          "flush-icon-button-neutral",
           "icon-button",
           "icon-button-destructive",
           "icon-button-neutral",
@@ -7614,8 +7404,6 @@
           "button-destructive",
           "button-neutral",
           "flush-icon-button",
-          "flush-icon-button-destructive",
-          "flush-icon-button-neutral",
           "focus-ring",
           "icon-button",
           "icon-button-destructive",
@@ -7675,6 +7463,15 @@
         ],
         "components": [
           "link"
+        ]
+      },
+      {
+        "values": [
+          "neutral",
+          "primary"
+        ],
+        "components": [
+          "flush-icon-button"
         ]
       }
     ],
@@ -8029,12 +7826,6 @@
         "id": "flush-icon-button"
       },
       {
-        "id": "flush-icon-button-destructive"
-      },
-      {
-        "id": "flush-icon-button-neutral"
-      },
-      {
         "id": "icon-button"
       },
       {
@@ -8059,12 +7850,6 @@
     "aria-labelledby": [
       {
         "id": "flush-icon-button"
-      },
-      {
-        "id": "flush-icon-button-destructive"
-      },
-      {
-        "id": "flush-icon-button-neutral"
       },
       {
         "id": "icon-button"
@@ -8446,14 +8231,6 @@
       },
       {
         "id": "flush-icon-button",
-        "default": false
-      },
-      {
-        "id": "flush-icon-button-destructive",
-        "default": false
-      },
-      {
-        "id": "flush-icon-button-neutral",
         "default": false
       },
       {
@@ -8839,12 +8616,6 @@
         "id": "flush-icon-button"
       },
       {
-        "id": "flush-icon-button-destructive"
-      },
-      {
-        "id": "flush-icon-button-neutral"
-      },
-      {
         "id": "icon-button"
       },
       {
@@ -9050,14 +8821,6 @@
       },
       {
         "id": "flush-icon-button",
-        "default": false
-      },
-      {
-        "id": "flush-icon-button-destructive",
-        "default": false
-      },
-      {
-        "id": "flush-icon-button-neutral",
         "default": false
       },
       {
@@ -9828,12 +9591,6 @@
         "id": "flush-icon-button"
       },
       {
-        "id": "flush-icon-button-destructive"
-      },
-      {
-        "id": "flush-icon-button-neutral"
-      },
-      {
         "id": "icon-button"
       },
       {
@@ -10345,22 +10102,6 @@
         ]
       },
       {
-        "id": "flush-icon-button-destructive",
-        "default": "flush",
-        "values": [
-          "flush",
-          "round"
-        ]
-      },
-      {
-        "id": "flush-icon-button-neutral",
-        "default": "flush",
-        "values": [
-          "flush",
-          "round"
-        ]
-      },
-      {
         "id": "icon-button",
         "default": "square",
         "values": [
@@ -10678,24 +10419,6 @@
       },
       {
         "id": "flush-icon-button",
-        "default": "medium",
-        "values": [
-          "small",
-          "medium",
-          "large"
-        ]
-      },
-      {
-        "id": "flush-icon-button-destructive",
-        "default": "medium",
-        "values": [
-          "small",
-          "medium",
-          "large"
-        ]
-      },
-      {
-        "id": "flush-icon-button-neutral",
         "default": "medium",
         "values": [
           "small",
@@ -11221,22 +10944,6 @@
         ]
       },
       {
-        "id": "flush-icon-button-destructive",
-        "default": "default",
-        "values": [
-          "default",
-          "inverse"
-        ]
-      },
-      {
-        "id": "flush-icon-button-neutral",
-        "default": "default",
-        "values": [
-          "default",
-          "inverse"
-        ]
-      },
-      {
         "id": "focus-ring",
         "default": "default",
         "values": [
@@ -11336,6 +11043,14 @@
         ]
       },
       {
+        "id": "flush-icon-button",
+        "default": "neutral",
+        "values": [
+          "neutral",
+          "primary"
+        ]
+      },
+      {
         "id": "icon",
         "default": "inherit",
         "values": [
@@ -11428,24 +11143,6 @@
       },
       {
         "id": "flush-icon-button",
-        "default": "button",
-        "values": [
-          "button",
-          "submit",
-          "reset"
-        ]
-      },
-      {
-        "id": "flush-icon-button-destructive",
-        "default": "button",
-        "values": [
-          "button",
-          "submit",
-          "reset"
-        ]
-      },
-      {
-        "id": "flush-icon-button-neutral",
         "default": "button",
         "values": [
           "button",
@@ -11942,22 +11639,6 @@
     },
     {
       "kind": "state set",
-      "subject": "substrate: button",
-      "components": [
-        "flush-icon-button"
-      ],
-      "detail": "flush-icon-button differs from the group's common set [disabled, focus-visible, hover, inactive, pending, pressed, rest] — lacks pending"
-    },
-    {
-      "kind": "state set",
-      "subject": "substrate: button-destructive",
-      "components": [
-        "flush-icon-button-destructive"
-      ],
-      "detail": "flush-icon-button-destructive differs from the group's common set [disabled, focus-visible, hover, inactive, pending, pressed, rest] — lacks pending"
-    },
-    {
-      "kind": "state set",
       "subject": "substrate: button-neutral",
       "components": [
         "button-neutral"
@@ -12031,22 +11712,6 @@
         "flush-icon-button"
       ],
       "detail": "flush-icon-button declares the state inactive, which the design-file state axis does not draw"
-    },
-    {
-      "kind": "state not drawn",
-      "subject": "flush-icon-button-destructive",
-      "components": [
-        "flush-icon-button-destructive"
-      ],
-      "detail": "flush-icon-button-destructive declares the state inactive, which the design-file state axis does not draw"
-    },
-    {
-      "kind": "state not drawn",
-      "subject": "flush-icon-button-neutral",
-      "components": [
-        "flush-icon-button-neutral"
-      ],
-      "detail": "flush-icon-button-neutral declares the state inactive, which the design-file state axis does not draw"
     },
     {
       "kind": "state not drawn",
@@ -12264,15 +11929,13 @@
       "components": [
         "avatar",
         "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral",
         "icon-button",
         "icon-button-destructive",
         "icon-button-neutral",
         "progress",
         "skeleton"
       ],
-      "detail": "the shape axis takes 4 value sets — [circular, square] in avatar, icon-button, icon-button-destructive, icon-button-neutral; [flush, round] in flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral; [circle, rect, text] in skeleton; [circular, linear] in progress"
+      "detail": "the shape axis takes 4 value sets — [circular, square] in avatar, icon-button, icon-button-destructive, icon-button-neutral; [circle, rect, text] in skeleton; [circular, linear] in progress; [flush, round] in flush-icon-button"
     },
     {
       "kind": "axis values",
@@ -12297,8 +11960,6 @@
         "counter",
         "field-label",
         "flush-icon-button",
-        "flush-icon-button-destructive",
-        "flush-icon-button-neutral",
         "icon-button",
         "icon-button-destructive",
         "icon-button-neutral",
@@ -12335,7 +11996,7 @@
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "the size axis takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "the size axis takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "axis values",
@@ -12390,10 +12051,11 @@
       "components": [
         "badge",
         "banner",
+        "flush-icon-button",
         "icon",
         "link"
       ],
-      "detail": "the tone axis takes 3 value sets — [danger, info, neutral, success, warning] in badge, banner; [brand, danger, info, inherit, primary, secondary, success, tertiary, warning] in icon; [interactive, neutral] in link"
+      "detail": "the tone axis takes 4 value sets — [danger, info, neutral, success, warning] in badge, banner; [brand, danger, info, inherit, primary, secondary, success, tertiary, warning] in icon; [interactive, neutral] in link; [neutral, primary] in flush-icon-button"
     },
     {
       "kind": "axis values",
@@ -12567,22 +12229,6 @@
         "flush-icon-button"
       ],
       "detail": "flush-icon-button declares its sizes as [medium, small, large], not smallest first"
-    },
-    {
-      "kind": "size order",
-      "subject": "flush-icon-button-destructive",
-      "components": [
-        "flush-icon-button-destructive"
-      ],
-      "detail": "flush-icon-button-destructive declares its sizes as [medium, small, large], not smallest first"
-    },
-    {
-      "kind": "size order",
-      "subject": "flush-icon-button-neutral",
-      "components": [
-        "flush-icon-button-neutral"
-      ],
-      "detail": "flush-icon-button-neutral declares its sizes as [medium, small, large], not smallest first"
     },
     {
       "kind": "size order",
@@ -12862,7 +12508,7 @@
       "components": [
         "field-label"
       ],
-      "detail": "field-label defaults size to small; 55 of 56 sized components default to medium"
+      "detail": "field-label defaults size to small; 53 of 54 sized components default to medium"
     },
     {
       "kind": "prop default",

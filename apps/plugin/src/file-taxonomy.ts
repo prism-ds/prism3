@@ -260,7 +260,7 @@ export const STANDALONE_NESTED: Readonly<Record<string, string>> = {
  * (`page-moves.ts`); a set on any other page is where a designer put it, and stays. A move never deletes a page: one left
  * empty is reported as safe to delete, and Clean up offers it as removable while it stays truly empty (#5392).
  */
-export const FORMER_PAGES: readonly { readonly page: string; readonly defs: readonly string[]; readonly by: string }[] = [
+export const FORMER_PAGES: readonly { readonly page: string; readonly defs: readonly string[]; readonly by: string; readonly home?: string }[] = [
   { page: 'Breadcrumb Item', defs: ['_breadcrumb-separator', 'breadcrumb-item'], by: '#2989' },
   { page: 'Code Cell', defs: ['code-input-cell'], by: '#2989' },
   // The provider logos' own page (#2343) until they joined the icons on Icons & assets (#3148). The page stays.
@@ -269,7 +269,8 @@ export const FORMER_PAGES: readonly { readonly page: string; readonly defs: read
   { page: 'Image Placeholder', defs: ['image'], by: '#4113' },
   // The flush icon button's own page under Subcomponents (#2457, Q283.14 A) until it joined Icon Button's page (#5391,
   // owner decision 2026-12-14): it moves there, and the old page stays, named as safe to delete.
-  { page: 'Flush Icon Button', defs: ['flush-icon-button'], by: '#5391' },
+  // Named by set, since a file built then holds the sets #5629 combined: `home` is the component they go beside.
+  { page: 'Flush Icon Button', defs: ['flush-icon-button', 'flush-icon-button-primary', 'flush-icon-button-destructive', 'flush-icon-button-neutral'], by: '#5391', home: 'flush-icon-button' },
 ];
 
 /**

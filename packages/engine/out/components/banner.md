@@ -98,7 +98,7 @@ Titles are short, specific and in sentence case, with no period. The body states
 
 ## Related components
 
-- **Built from:** `button`, `flush-icon-button-neutral`, `link`
+- **Built from:** `button`, `flush-icon-button`, `link`
 - **Instead, consider:** `dialog`, `field-message`, `badge`, `toast`
 - **Often used with:** `list`, `button-neutral`
 - **Replaces:**
@@ -377,7 +377,7 @@ Keyed by `tone`, `edge`.
 - `container/content/bodyRow/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`
 - `container/content/body content` is a slot
 - `container/content/actions/action` nests `button` at `appearance=text, size=small, surface=default, inset=default, state=rest, leading icon=false, trailing icon=false`
-- `container/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=default, state=rest`
+- `container/close` nests `flush-icon-button` at `shape=flush, size=small, surface=default, tone=neutral, state=rest`
 
 | Property | Type | Default |
 | --- | --- | --- |

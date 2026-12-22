@@ -24989,7 +24989,7 @@ arm: {
     const SHAPES = ['flush', 'round'];
     ok(JSON.stringify(def.variants?.tone) === JSON.stringify(['neutral', 'primary']) && def.props.find((p) => p.name === 'tone')?.default === 'neutral' && figmaAnatomySet(def, { swapTarget: 'placeholder' }).length === 120,
       `#5629 flush-icon-button is one component of 120 members with a tone axis [neutral, primary], neutral the default (owner decision C) — got ${JSON.stringify(def.variants?.tone)}`);
-    ok(!componentDefs.some((d) => d.id === 'flush-icon-button' || d.id === 'flush-icon-button-destructive') && !Object.values(def.tokens!).some((v) => v.includes('.destructive.')),
+    ok(!componentDefs.some((d) => d.id === 'flush-icon-button-neutral' || d.id === 'flush-icon-button-destructive') && !Object.values(def.tokens!).some((v) => v.includes('.destructive.')),
       '#5629 no flush icon button component is left per color, and the one there is binds no destructive role');
     for (const { id, tone, ink, wash } of TONES) {
       const allPlans = figmaAnatomySet(def, { swapTarget: 'placeholder' }).filter((p) => p.coord.tone === tone);
@@ -25134,7 +25134,7 @@ arm: {
       const control = p.root.children.find((c) => c.name === 'control');
       for (const side of ['decrement', 'increment']) {
         const n = control?.children.find((c) => c.name === side);
-        const want = { shape: SHAPE[ap], size: sz, surface: 'default', state: st === 'disabled' ? 'disabled' : 'rest' };
+        const want = { shape: SHAPE[ap], size: sz, surface: 'default', tone: 'neutral', state: st === 'disabled' ? 'disabled' : 'rest' };
         if (n?.nestTarget !== 'flush-icon-button' || JSON.stringify(n?.nestVariant) !== JSON.stringify(want) || JSON.stringify(n?.nestExpose) !== JSON.stringify(['state']))
           offNest.push(`${name}/${side}: ${n?.nestTarget} ${JSON.stringify(n?.nestVariant)} exposing ${JSON.stringify(n?.nestExpose)}, want ${JSON.stringify(want)}`);
       }
@@ -25213,7 +25213,7 @@ arm: {
       { why: 'a value the axis does not have', vw: { appearance: { filled: { shape: 'round' } } }, want: /'filled' is not a projected value of 'appearance'/ },
       // The fixture states its own `follow`, so this refusal does not lean on the Counter's declaration.
       { why: 'a child axis also followed', vw: { appearance: { ghost: { size: 'large' } } }, want: /also in 'follow'/, follow: ['size'] },
-      { why: 'a child axis the variant does not name', vw: { appearance: { ghost: { tone: 'quiet' } } }, want: /setting the child's 'tone', which its 'variant' does not name/ },
+      { why: 'a child axis the variant does not name', vw: { appearance: { ghost: { weight: 'quiet' } } }, want: /setting the child's 'weight', which its 'variant' does not name/ },
       { why: 'one child axis set from two host axes', vw: { appearance: { ghost: { shape: 'round' } }, state: { disabled: { shape: 'flush' } } }, want: /from both 'appearance' and 'state'/ },
       { why: 'an empty map', vw: {}, want: /EMPTY nesting 'variantWhen'/ },
       { why: 'an axis with no values', vw: { appearance: {} }, want: /'variantWhen\.appearance' with no values/ },
@@ -55697,9 +55697,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5247, `componentSizes: the catalog projects 5,247 members (the plan's 5,203, plus Nav item's 16 and Title's 28) — got ${base}`);
+  ok(base === 5187, `componentSizes: the catalog projects 5,187 members (the plan's 5,203, plus Nav item's 16 and Title's 28, less Flush icon button's destructive 60, #5629) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
-  ok(members(narrowed(largeOff)) - base === -1524, `componentSizes: large off everywhere removes 1,524 members — got ${members(narrowed(largeOff)) - base}`);
+  ok(members(narrowed(largeOff)) - base === -1504, `componentSizes: large off everywhere removes 1,504 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.
   const allOff = Object.fromEntries(Object.entries(SIZE_CHOICES).map(([id, c]) => [id, c.sizes.filter((x) => !c.droppable.includes(x))]));
   const plan = resolveComponentSizes(allOff, componentDefs);
@@ -55708,9 +55708,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(JSON.stringify(plan.nestedOnly.button?.small?.appearance) === '["text"]' && !plan.nestedOnly.button?.small?.surface?.includes('x'),
     `componentSizes: Button small kept for nests keeps only the text appearance (got ${JSON.stringify(plan.nestedOnly.button)})`);
   ok(plan.kept['flush-icon-button']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
-    'componentSizes: Flush icon button neutral keeps small; Button neutral, which Banner only prefers, drops it');
+    'componentSizes: Flush icon button keeps small; Button neutral, which Banner only prefers, drops it');
   const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
-  ok(members(allOffDefs) - base === -2948, `componentSizes: every size that can go off, off, removes 2,948 members — got ${members(allOffDefs) - base}`);
+  ok(members(allOffDefs) - base === -2918, `componentSizes: every size that can go off, off, removes 2,918 members — got ${members(allOffDefs) - base}`);
   const btn = allOffDefs.find((d) => d.id === 'button')!;
   ok(figmaVariantCount(btn) === 192 + 96, `componentSizes: Button with small off keeps 192 medium + 96 nested small text members — got ${figmaVariantCount(btn)}`);
   const bad = allOffDefs.flatMap((d) => [...validateComponentDef(d).errors, ...figmaPropertyErrors(d)].map((e) => `${d.id}: ${e}`));
@@ -55728,12 +55728,17 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'radio-row': { sizes: ['medium'], members: 6 },
     'tag': { sizes: ['medium'], members: 45 },
     'switch-control': { sizes: ['medium'], members: 40 },
-    'flush-icon-button': { sizes: ['small', 'medium'], members: 60 },
   };
   for (const [id, w] of Object.entries(WHOLE)) {
     const got = figmaVariantCount(narrowed({ [id]: w.sizes }).find((d) => d.id === id)!);
     ok(got === w.members, `#5556: ${id} keeps all ${w.members} members when only its own sizes are off, because its parent follows them (got ${got})`);
   }
+  // #5629: Flush icon button is kept for the Counter in the tone it nests, and no other: medium whole (40), and small and
+  // large in neutral alone (20 each), of 120. Saved under its retired ids, a list still reads, and never drops a size one of them kept.
+  const flushAt = (cs: Record<string, string[]>): number => figmaVariantCount(narrowed(cs).find((d) => d.id === 'flush-icon-button')!);
+  ok(flushAt({ 'flush-icon-button': ['medium'] }) === 80 && flushAt({}) === 120, `#5629 componentSizes: Flush icon button at medium only keeps 80 of 120, the nested small and large in neutral alone (got ${flushAt({ 'flush-icon-button': ['medium'] })} of ${flushAt({})})`);
+  ok(flushAt({ 'flush-icon-button': ['medium'], 'flush-icon-button-neutral': ['small', 'medium'], 'flush-icon-button-destructive': ['medium'] }) === 100 && flushAt({ 'flush-icon-button-neutral': ['small', 'medium'] }) === 120,
+    '#5629 componentSizes: a list saved under the retired ids is accepted, and a size either of the two kept is kept');
   // Field label follows the fields and keeps its own default; a part follows its parent.
   const fields = resolveComponentSizes(Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([id]) => id !== 'link').map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')])), componentDefs);
   ok(fields.kept['field-label']?.join() === 'small,medium' && fields.kept['tab-item']?.join() === 'medium,small', `componentSizes: Field label and Tab item follow (got ${fields.kept['field-label']}, ${fields.kept['tab-item']})`);
