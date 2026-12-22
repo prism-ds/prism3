@@ -55,6 +55,7 @@
  * assertion instead, because with no caller the port could have drifted out of satisfaction with the
  * whole suite green; the trigger retired it rather than leaving two mechanisms for one guarantee.
  */
+import { slotTrace as T } from './slot-trace';
 import { planSetLayout, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyNestOverrides, applyNestItemPrefers, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
@@ -1940,6 +1941,7 @@ const writeComponentSet = async (
     const now = Date.now();
     onProgress?.({ phase, done, total, chunkMs: now - mark, elapsedMs: now - phaseStart });
     await yieldTo();
+    T.turned(`${phase} ${done}/${total}`);
     mark = Date.now();
   };
   // The OFFLINE half, shared with the paste path: the three set-level guards (one component, one axis
@@ -2087,16 +2089,17 @@ const writeComponentSet = async (
         continue;
       }
       let slot: Wr;
-      try { slot = wr(comp.createSlot()); }
+      try { slot = wr(T.call('createSlot', comp, undefined, () => comp.createSlot!())); }
       catch (err) { misses.push(`${member}/${sp.name}.slot -> REFUSED (${failureDetail(err)}; built as a plain frame)`); continue; }
       slot.name = sp.name;
-      parent.insertChild?.(((parent.children ?? []) as Wr[]).indexOf(frame), slot);
+      T.step('name written on the new slot', slot);
+      T.call('insertChild', parent, slot, () => parent.insertChild?.(((parent.children ?? []) as Wr[]).indexOf(frame), slot));
       // MOVED with `insertChild`, which takes a node out of its old parent, as Figma's own move does.
-      ((frame.children ?? []) as Wr[]).slice().forEach((k, i) => slot.insertChild?.(i, k));
+      ((frame.children ?? []) as Wr[]).slice().forEach((k, i) => T.call('insertChild', slot, k, () => slot.insertChild?.(i, k)));
       await build(sp, parts, expose, slot, undefined, sp.name);
       const from = frame as unknown as Record<string, unknown>, to = slot as unknown as Record<string, unknown>;
       for (const k of ['layoutAlign', 'layoutGrow', 'layoutPositioning'] as const) if (from[k] !== undefined && to[k] !== from[k]) to[k] = from[k];
-      frame.remove?.();
+      T.call('remove', frame, undefined, () => frame.remove?.());
       parts.set(sp.name, slot);
     }
   };
@@ -2177,7 +2180,7 @@ const writeComponentSet = async (
         // IN PLACE: the instance stays and points at the plan's target. A placeholder frame the plan now has a
         // target for never reaches here: `fitsHost` sends it down the replace path, as a type change.
         node = ex;
-        if (target && !kept && !(await mainIs(ex, target))) ex.swapComponent?.(target);
+        if (target && !kept && !(await mainIs(ex, target))) T.call('swapComponent', ex, target, () => ex.swapComponent?.(target));
       } else node = wr(target ? target.createInstance() : api.createFrame());
     } else if (n.type === 'NESTED_INSTANCE') {
       // A PLAIN COMPONENT FIRST, then a SET the def named a coordinate in (#681). Order matters and is
@@ -2221,7 +2224,7 @@ const writeComponentSet = async (
         // IN PLACE: the nested instance stays and is swapped to the member the plan now resolves to. A target the
         // file cannot resolve is reported below, as on a build, and the instance is left pointing where it did.
         const to = res ? res.member : nested;
-        if (to && !kept && !(await mainIs(ex, to))) ex.swapComponent?.(to);
+        if (to && !kept && !(await mainIs(ex, to))) T.call('swapComponent', ex, to, () => ex.swapComponent?.(to));
         if (!to) misses.push(`${n.name}.nestTarget -> ${n.nestTarget} (not resolvable in this file; the existing instance was left as it is)`);
         node = ex;
       } else if (res) {
@@ -2331,10 +2334,10 @@ const writeComponentSet = async (
         const ownPaint = !n.descendantFills;
         const sig = (k: Wr): string => (k.children ?? []).map((v) => JSON.stringify([v.type, (v as { vectorPaths?: unknown }).vectorPaths ?? null, Math.round(v.width ?? 0), Math.round(v.height ?? 0), ...(ownPaint ? [(v as { fills?: unknown }).fills ?? null] : [])])).join('|');
         if (sig(fresh) !== sig(ex)) {
-          for (const old of [...(ex.children ?? [])]) wr(old).remove?.();
-          for (const v of [...(fresh.children ?? [])]) ex.appendChild?.(v);
+          for (const old of [...(ex.children ?? [])]) T.call('remove', old, undefined, () => wr(old).remove?.());
+          for (const v of [...(fresh.children ?? [])]) T.call('appendChild', ex, v, () => ex.appendChild?.(v));
         }
-        fresh.remove?.();
+        T.call('remove', fresh, undefined, () => fresh.remove?.());
       }
       // READ BACK THE GEOMETRY, and this is the read-back the whole issue turns on. Every other read-back
       // in this executor asks whether a write Figma ACCEPTED was retained; this one asks whether anything
@@ -2367,7 +2370,7 @@ const writeComponentSet = async (
       // never cleared). The outline's SCALE constraints, just set, scale the drawn grid to fill it. Twin of
       // the `figma_execute` payload's own glyph resize (`anatomy-figma.ts`).
     } else {
-      node = ex ?? wr(api.createFrame());
+      node = ex ?? wr(T.call('createFrame', n.name, undefined, () => api.createFrame()));
       // THREADED FROM THE PLAN (#1316), default false — unchanged for every existing box, which omits the
       // field. Only `image-placeholder`'s frame opts into clipping, so a dropped photo cannot overflow it.
       if (!kept) {
@@ -2767,6 +2770,7 @@ const writeComponentSet = async (
       return appliedStyle;
     };
     const appliedStyle = kept ? undefined : await own();
+    T.step(`own fields written on ${n.name}`, node);
 
     // FLOW CHILDREN FIRST, absolute ones after — three passes, because an absolute child is positioned
     // against its parent's FINAL size and the parent hugs its flow content. One loop would read
@@ -2819,15 +2823,15 @@ const writeComponentSet = async (
       if (fits && keep?.has(at$(c.name))) held.add(kid);
       if (ex) {
         // A TYPE CHANGE IS A REPLACEMENT, the one way an update changes a child's id; the dry run lists each one.
-        if (cand && !fits) wr(cand).remove?.();
+        if (cand && !fits) T.call('remove', cand, undefined, () => wr(cand).remove?.());
         // A NODE KEPT AS A HAND EDIT KEEPS ITS CHILDREN'S ORDER (#2956 point 1). The order is in its record (its
         // children's names, in order), so a designer's reorder reads as an edit on this node and is reported kept: a
         // child it already holds is not moved. A child the plan adds is still placed.
-        if (!(kept && kid === cand) && ((node.children ?? []) as Wr[])[at] !== kid) node.insertChild?.(at, kid);
+        if (!(kept && kid === cand) && ((node.children ?? []) as Wr[])[at] !== kid) T.call('insertChild', node, kid, () => node.insertChild?.(at, kid));
         at++;
         if (kid !== cand) trail.loose.delete(kid);
       } else {
-        node.appendChild?.(kid);
+        T.call('appendChild', node, kid, () => node.appendChild?.(kid));
         // NO LONGER LOOSE (#913): it has a parent, and its ancestor is what the marking would gather.
         trail.loose.delete(kid);
       }
@@ -2912,11 +2916,12 @@ const writeComponentSet = async (
           if (!(typeof kid.minHeight === 'number' && Math.abs(kid.minHeight - want) <= MIN_HEIGHT_TOLERANCE)) misses.push(`${c.name}.minHeight -> DISCARDED (set ${want} for ${c.minLines} lines, reads ${String(kid.minHeight)})`);
         }
       }
+      T.step(`${n.name}'s own writes on ${c.name} after placing it (stretch, grow, max width)`, kid);
     }
     // IN PLACE, a child the plan no longer has is removed: the member then holds what the plan says, and the
     // dry run listed it ("removed — not in the plan").
     // A fresh frame's offered children stay its in-place parent's to remove: one that did not fit is removed there.
-    if (ex) for (const k of pool) if (!paired.has(k)) k.remove?.();
+    if (ex) for (const k of pool) if (!paired.has(k)) T.call('remove', k, undefined, () => k.remove?.());
     // A CENTERED absolute child (#612's pending spinner with no visual cell to take). NOT resized:
     // unlike the ring it keeps its own square size, and its `size` binding is already on it — `resize`
     // would clear that binding.
@@ -3174,6 +3179,7 @@ const writeComponentSet = async (
         misses.push(`${c.name}.glyphInset -> DISCARDED (set ${w * s}x${h * s}, ${s} of the ${w}x${h} box; reads ${String(kid.width)}x${String(kid.height)})`);
     }
     if (!kept) claimDefaults(node, n, misses, 'created', undefined, !!ex && path === '.');
+    T.step(`defaults written on ${n.name}`, node);
     // #1567 — RE-APPLY THE TEXT STYLE, BECAUSE `claimDefaults` ABOVE JUST DETACHED IT.
     //
     // HOST-MEASURED (2026-09-22, Figma console, a scratch page removed afterwards): with a named text style
@@ -3403,7 +3409,9 @@ const writeComponentSet = async (
       wr(existing).setSharedPluginData?.(NS, UPDATING_KEY, JSON.stringify([...inPlace.keep]));
       const parts = new Map<string, Wr>();
       const expose: Wr[] = [];
+      T.member(existing);
       await build(spec.root, parts, expose, wr(existing), inPlace.keep, '.', inPlace.edited);
+      T.step(() => `member built; the layer the executor holds as the slot is ${String(parts.get('body content')?.id)} ${String(parts.get('body content')?.type)}`, parts.get('body content'));
       // A slot the plan GAINED, or one a type change rebuilt, came back a frame: the member is a component already,
       // so it becomes a native slot here as on a fresh build (#2417). A slot the member already held is left alone.
       await toSlots(wr(existing), spec.root, parts, expose, spec.name);
@@ -3414,6 +3422,8 @@ const writeComponentSet = async (
         if (inst.isExposedInstance !== true)
           misses.push(`${spec.name}.nestExpose -> DISCARDED (set true, reads ${String(inst.isExposedInstance)}; the nested instance's properties will not surface on the parent)`);
       }
+      T.step('exposed instances marked');
+      T.member(null);
       builtParts.set(spec.name, parts);
       updated.set(spec.name, inPlace);
     } else if (existing) {
@@ -3444,7 +3454,7 @@ const writeComponentSet = async (
       // skip the boundary check below, which is why this is an else-branch rather than a `continue`: a
       // plan set whose every member failed to build would otherwise never yield at all.
       if (root) {
-        dest.appendChild(root);
+        T.call('appendChild', dest, root, () => dest.appendChild(root));
         const comp = wr(api.createComponentFromNode(root));
         // THE COMPONENT TAKES THE FRAME'S PLACE on the page, so it takes its place in the trail (#913).
         // Ordered delete-then-add rather than the reverse: the two are the same object on a host that
@@ -3639,7 +3649,7 @@ const writeComponentSet = async (
     }
     // COMBINE, once. Every later member joins by `appendChild`, which re-derives the axes correctly —
     // measured: appending `state=pressed` to a `state=rest|hover` set extends that axis.
-    set = api.combineAsVariants(fresh, dest);
+    set = T.onSet('combine', () => api.combineAsVariants(fresh, dest));
     // THE SET IS NOW THE LOOSE THING (#913) — 648 members become one object on the page, and a throw from
     // any of the set-level calls below leaves that one object to gather rather than its members.
     for (const c of fresh) trail.loose.delete(c);
@@ -3673,7 +3683,7 @@ const writeComponentSet = async (
     else if (!setBuiltByUs && now && !(d.getSharedPluginData?.(NS, DESCRIPTION_KEY) ?? '')) d.setSharedPluginData?.(NS, DESCRIPTION_KEY, DESCRIPTION_THEIRS);
   }
   if (!createdSet) for (const c of fresh) {
-    set.appendChild?.(c);
+    T.call('appendChild', set, c, () => set!.appendChild?.(c));
     // INTO A SET THE FILE ALREADY HAD (#913). Not loose — it is exactly where a designer expects it — so
     // it is counted for the verdict and never moved. Marking these would tear this run's members out of
     // the designer's own set to make a point about a failure they can undo in one step.
@@ -3887,7 +3897,7 @@ const writeComponentSet = async (
         if (named(keep, p.name)) return;
         const edit = liveSet().editComponentProperty;
         if (!edit) { misses.push(`property ${p.name} -> NOT RENAMED from ${layer} (this host cannot edit a component property)`); return; }
-        try { edit.call(liveSet(), keep, { name: p.name }); consolidated = true; }
+        try { T.onSet(`editProperty ${keep} renamed ${p.name}`, () => edit.call(liveSet(), keep, { name: p.name })); consolidated = true; }
         catch (err) { misses.push(`property ${p.name} -> NOT RENAMED from ${layer}, REFUSED (${failureDetail(err)})`); }
       };
       if (keys.length < 2) { rename(); continue; }
@@ -3896,11 +3906,11 @@ const writeComponentSet = async (
           if (n.type !== 'SLOT' || n.name !== layer) continue;
           const r = (n.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
           if (r?.slotContentId === keep) continue;
-          try { wr(n).componentPropertyReferences = { ...(r ?? {}), slotContentId: keep }; }
+          try { T.refs(n, `slotContentId=${keep}`, () => { wr(n).componentPropertyReferences = { ...(r ?? {}), slotContentId: keep }; }); }
           catch (err) { misses.push(`${String(m.name)}/${p.name}.slot -> NOT RE-POINTED at ${keep}, REFUSED (${failureDetail(err)})`); }
         }
       for (const k of keys.slice(1)) {
-        try { liveSet().deleteComponentProperty?.(k); consolidated = true; }
+        try { T.onSet(`deleteProperty ${k}`, () => liveSet().deleteComponentProperty?.(k)); consolidated = true; }
         catch (err) { misses.push(`property ${k} -> a second SLOT property named ${p.name}, NOT DELETED (${failureDetail(err)})`); }
       }
       rename();
@@ -3908,6 +3918,7 @@ const writeComponentSet = async (
     if (consolidated) { try { defs = liveSet().componentPropertyDefinitions ?? defs; } catch { /* the read-back below reports an unreadable set */ } }
   }
 
+  T.stage('slot properties merged by name');
   // ---- COMPONENT PROPERTIES, on the set and only after combining -----------------------------
   // Emptied rather than skipped on an unreadable set: the UNREADABLE miss above is the single cause,
   // and declaring properties on a poisoned set would bury it under a dozen consequences.
@@ -3953,7 +3964,7 @@ const writeComponentSet = async (
     // above still pass (measured: mutation M1 stayed green with the retry in place, which is a fix with no
     // gate rather than a fix with a spare). One mechanism, one gate.
     try {
-      const id = liveSet().addComponentProperty?.(p.name, p.type, def);
+      const id = T.onSet(`addProperty ${p.name}`, () => liveSet().addComponentProperty?.(p.name, p.type, def));
       if (id) propIds.set(p.name, id);
     } catch (err) {
       misses.push(`property ${p.name} -> ${p.type} REFUSED (${failureDetail(err)})`);
@@ -4012,7 +4023,7 @@ const writeComponentSet = async (
     };
     const edit = liveSet().editComponentProperty;
     if (!edit) { misses.push(`property ${p.name}.slotSettings -> NOT WRITTEN (this host cannot edit a component property)`); continue; }
-    try { edit.call(liveSet(), key, { slotSettings, preferredValues }); }
+    try { T.onSet(`editProperty ${key} slot settings`, () => edit.call(liveSet(), key, { slotSettings, preferredValues })); }
     catch (err) { misses.push(`property ${p.name}.slotSettings -> REFUSED (${failureDetail(err)})`); continue; }
     // READ BACK off the set, so a host that took the write and kept something else is named.
     let back: { slotSettings?: Record<string, unknown>; preferredValues?: readonly { key?: unknown }[] } | undefined;
@@ -4051,7 +4062,7 @@ const writeComponentSet = async (
       }
       const edit = liveSet().editComponentProperty;
       if (!edit) { misses.push(`property ${p.name}.preferred -> NOT WRITTEN (this host cannot edit a component property)`); continue; }
-      try { edit.call(liveSet(), key, { preferredValues }); }
+      try { T.onSet(`editProperty ${key} preferred values`, () => edit.call(liveSet(), key, { preferredValues })); }
       catch (err) { misses.push(`property ${p.name}.preferred -> REFUSED (${failureDetail(err)})`); continue; }
       let back: { preferredValues?: readonly { key?: unknown }[] } | undefined;
       try { back = (liveSet().componentPropertyDefinitions ?? {})[key] as typeof back; } catch { back = undefined; }
@@ -4061,6 +4072,7 @@ const writeComponentSet = async (
     }
   }
 
+  T.stage('component properties, slot settings and swap lists written');
   // WIRE the references, per MEMBER. They do NOT propagate: setting one on the first variant leaves
   // every sibling's `componentPropertyReferences` empty, so a set wired once looks correct on whichever
   // variant a designer inspects and is inert on the other twenty.
@@ -4205,7 +4217,7 @@ const writeComponentSet = async (
         if (had?.[field] === undefined && preexistingProps.has(id)) relinkSlots.add(`${String(member.name)}|${r.part}|${field}`);
       }
       try {
-        wr(node).componentPropertyReferences = Object.assign({}, (node.componentPropertyReferences ?? {}) as object, { [field]: id });
+        T.refs(node, field, () => { wr(node).componentPropertyReferences = Object.assign({}, (node.componentPropertyReferences ?? {}) as object, { [field]: id }); });
         // Record the field ACTUALLY written (`field` = own?.field ?? r.field), not the deduped `r.field`.
         // The read-back reads back and, on an id divergence, RE-WIRES this slot — so it must name the same
         // field the write above set, or a def where the per-member field differs from the deduped one would
@@ -4237,7 +4249,7 @@ const writeComponentSet = async (
         let recovered = false;
         if (live && live !== node) {
           try {
-            wr(live).componentPropertyReferences = Object.assign({}, (live.componentPropertyReferences ?? {}) as object, { [field]: id });
+            T.refs(live, field, () => { wr(live).componentPropertyReferences = Object.assign({}, (live.componentPropertyReferences ?? {}) as object, { [field]: id }); });
             wiredRefs.push([String(member.name), r.part, field, id, live]);
             refsRepaired++;
             recovered = true;
@@ -4284,6 +4296,7 @@ const writeComponentSet = async (
   // The pre-scan reads the WRITTEN handle, not a fresh `findOne`: it runs over every wired reference, and a
   // subtree search per reference during a cold build is the ~46 s #701 removed. It only decides what to
   // retry; the read-back below still re-finds every reference fresh and is the check (docs/34).
+  T.stage('references wired');
   const keptRefs: typeof wiredRefs = [];
   for (const w of wiredRefs) {
     const [mName, part, field, id, written] = w;
@@ -4303,13 +4316,14 @@ const writeComponentSet = async (
     // fraction for up to the whole schedule. Posted before the wait, so it is on screen while the wait runs.
     onProgress?.({ phase: 'retry', done: pass + 1, total: REF_BACKOFF_MS.length, chunkMs: 0, elapsedMs: Date.now() - phaseStart });
     await yieldTo(afterMs);
+    T.turned(`reference retry after ${afterMs} ms`);
     const still: typeof deferredRefs = [];
     let repaired = 0;
     for (const d of deferredRefs) {
       const live = findOwnPart(liveMember(d.member) ?? members.find((c) => c.name === d.member), d.part);   // #1428/#1473
       if (!live) { lost.push(d); continue; }   // nothing to write to — a miss now, as #1568 reported it
       try {
-        wr(live).componentPropertyReferences = Object.assign({}, (live.componentPropertyReferences ?? {}) as object, { [d.field]: d.id });
+        T.refs(live, d.field, () => { wr(live).componentPropertyReferences = Object.assign({}, (live.componentPropertyReferences ?? {}) as object, { [d.field]: d.id }); });
       } catch { still.push(d); continue; }   // still refused — keep the ORIGINAL cause for the report
       const reNode = findOwnPart(liveMember(d.member) ?? members.find((c) => c.name === d.member), d.part);
       const reHeld = (reNode?.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
@@ -4420,7 +4434,7 @@ const writeComponentSet = async (
     // fix; #866 stays open and #1218 is the regression home.
     if (node && written.id != null && node.id != null && node.id !== written.id) {
       try {
-        wr(node).componentPropertyReferences = Object.assign({}, (node.componentPropertyReferences ?? {}) as object, { [field]: id });
+        T.refs(node, field, () => { wr(node).componentPropertyReferences = Object.assign({}, (node.componentPropertyReferences ?? {}) as object, { [field]: id }); });
       } catch { /* the re-wire itself threw — fall through to the miss below */ }
       const reNode = findOwnPart(member, part);   // #1428
       const reHeld = (reNode?.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
@@ -4432,6 +4446,7 @@ const writeComponentSet = async (
   // reference goes through `refMiss`. No path reaches one slot twice today (checked for #1679: a queued slot
   // leaves `wiredRefs`, and a `lost` one leaves the queue), so the keying is structural rather than a live
   // fix — it keeps the count a count of what the file lacks if a later path ever does.
+  T.stage('references read back');
   const refsUnsetBy = { refused: 0, lost: 0, discarded: 0 };
   for (const { line, kind } of refMissBySlot.values()) { misses.push(line); refsUnsetBy[kind]++; }
   const refsUnset = refMissBySlot.size;
@@ -4537,6 +4552,7 @@ const writeComponentSet = async (
     }
   }
 
+  T.stage('variable bindings read back');
   // RE-READ the definitions: the read above happened BEFORE the properties existed, and left stale it
   // reports every property "declared but absent from the set" on a perfectly correct run — noise that
   // masks the two checks below.
@@ -4630,6 +4646,7 @@ const writeComponentSet = async (
   // baselines existed gets one through `capture-baseline`, never here. Re-found by name in the LIVE set,
   // for #1574's reason. A member it cannot record reads as "no baseline" in the dry run, which is the
   // safe direction: no baseline means no edit is assumed absent.
+  T.stage('prototype reactions written');
   const asBuiltMiss: string[] = [];
   const liveMembers = new Map(((liveSet().children ?? []) as CompNode[]).map((c) => [String(c.name), c] as const));
   for (const mName of builtParts.keys()) {
@@ -4644,6 +4661,7 @@ const writeComponentSet = async (
     try { await writeBaseline(m); }
     catch (err) { asBuiltMiss.push(`${mName}.asBuilt -> NOT RECORDED (${failureDetail(err)})`); }
   }
+  T.stage('as-built records and stamps written');
   const allMisses = misses.concat(stray, boxMiss, axisMiss, coincident, footprint, propMiss, reactionMiss, asBuiltMiss);
   const keptMisses = opts.update ? allMisses.filter((x) => keptBoundOf(x, opts.update!.members) !== null) : [];
 

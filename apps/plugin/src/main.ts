@@ -18,6 +18,7 @@
  * Compiled under `tsconfig.main.json` (plugin-typings, `lib` WITHOUT `dom`), so any accidental
  * `document`/`window` reference is a COMPILE error — the two-context split is enforced by types.
  */
+import { slotTrace } from './slot-trace';
 import { movedSetsOf, type MarkNode } from './set-moved';
 import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote } from './apply-summary';
 import { ENGINE_VERSION, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
@@ -382,6 +383,7 @@ const uiSink: ActionSink = { post: (m) => { try { activityLog.post(m, 'panel', n
 // and carries the identity on a FAILING run, and the chip settles it once you already suspect a mismatch
 // and scroll. Neither is a substitute for this line. Do not "optimize" the chip on the belief that it is
 // the detector — measure the window first (`docs/00-progress.md`, 2026-08-26, and #1107).
+console.log('SLOT TRACE BUILD (#5789): for one check on a scratch file. Not for real files.');
 console.log(`[prism3 #836] ${buildNote(PRISM3_BUILD) ?? `PRISM3_BUILD is '${PRISM3_BUILD}' — no source tree in it.`}`);
 
 /** Reopen at the size the designer last dragged to (#144). `clientStorage` is async and `showUI`
@@ -2335,7 +2337,12 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const progress = (p: ApplyProgress): void => { last = p; say(p, false); };
     again = () => { if (last) say(last, true); };
     const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress, stop: agentStop.asked };
-    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? {} : { issued: (h: string) => issued.sets.has(h) }), descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
+    // TRACE BUILD ONLY (#5789): the placed Banners are read before the first write; the report prints when the run ends, whatever
+    // ended it; one more reading follows three seconds later, once Figma has had time of its own.
+    if (targets.some((t) => t.def === 'banner')) await slotTrace.placed(figma.root, 'before');
+    let r: Awaited<ReturnType<typeof applyUpdate>>;
+    try { r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? {} : { issued: (h: string) => issued.sets.has(h) }), descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing }); }
+    finally { slotTrace.end(); setTimeout(() => { void slotTrace.late((id) => figma.getNodeByIdAsync(id), '3 seconds after the update'); }, 3000); }
     r.refused.push(...refused);
     // #4992 S5 (B9): the agent's update stopped at a boundary because a person asked: its result says so.
     if (!panel && r.halted) agentStop.took();

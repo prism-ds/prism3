@@ -47,6 +47,7 @@
  * the nodes kept as hand edits, and its prototype reactions against the ones the plan gives it (#2466), unless they
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
+import { slotTrace as T } from './slot-trace';
 import { failureDetail, missesLine } from './apply-summary';
 import { diffAnatomy, type HostNode, planComponentName, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
 import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
@@ -729,7 +730,7 @@ const toPlanOrder = (set: LiveSet, plan: readonly string[], coordOf: (name: stri
   const want = kids.map((c) => (rank(c) === undefined ? c : planned[k++]));
   const move = (set as LiveSet & { insertChild?(i: number, c: unknown): void }).insertChild;
   if (!move) return;
-  want.forEach((c, i) => { if (kidsOf(set)[i] !== c) move.call(set, i, c); });
+  want.forEach((c, i) => { if (kidsOf(set)[i] !== c) T.call('insertChild', set, c, () => move.call(set, i, c)); });
 };
 
 const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[] }): Promise<SetOutcome> => {
@@ -808,6 +809,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // onto the coordinate of the member it merges into. Every instance of it placed in the file is swapped onto that
   // member, at the width it had (the merged axis set only the width, so its overrides carry across), and the member is
   // removed, so the rename block below never sees two members land on one coordinate.
+  if (p.set === 'banner') T.stage('in-progress markers and layer renames written');
   for (const mg of p.merges ?? []) {
     const kids = kidsOf(live);
     const gone = kids.find((c) => coordKey(String(c.name ?? '')) === coordKey(mg.member)) as MergeNode | undefined;
@@ -816,10 +818,10 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     const placed = (await gone.getInstancesAsync?.()) ?? [];
     for (const i of placed) {
       const w = Number(i.width), h = Number(i.height);
-      i.swapComponent?.(into);
+      T.call('swapComponent', i, into, () => i.swapComponent?.(into));
       if (Number.isFinite(w) && Math.abs(Number(i.width) - w) > 0.5) i.resize?.(w, Number.isFinite(Number(i.height)) ? Number(i.height) : h);
     }
-    gone.remove?.();
+    T.call('remove', gone, undefined, () => gone.remove?.());
     (out.merged ??= []).push({ member: mg.member, into: mg.into, instances: placed.length });
   }
 
@@ -861,19 +863,19 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const bare0 = new Map(Object.keys(before0).filter((k) => before0[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
   for (const x of p.properties.rename) {
     const k = bare0.get(String(x.from));
-    if (k) live.editComponentProperty?.(k, { name: String(x.to) });
+    if (k) T.onSet(`editProperty ${k} renamed ${String(x.to)}`, () => live.editComponentProperty?.(k, { name: String(x.to) }));
   }
   const defs = live.componentPropertyDefinitions ?? {};
   const keyByBare = new Map(Object.keys(defs).filter((k) => defs[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
   for (const x of [...p.properties.retype, ...p.properties.remove]) {
     const k = keyByBare.get(x.name);
-    if (k) live.deleteComponentProperty?.(k);
+    if (k) T.onSet(`deleteProperty ${k}`, () => live.deleteComponentProperty?.(k));
   }
   for (const x of p.properties.edit) {
     const k = keyByBare.get(x.name);
     if (!k) continue;
     const want = x.type === 'BOOLEAN' ? x.to === 'true' : String(x.to);
-    live.editComponentProperty?.(k, { defaultValue: want });
+    T.onSet(`editProperty ${k} default`, () => live.editComponentProperty?.(k, { defaultValue: want }));
   }
   // AN INSTANCE_SWAP DEFAULT is a node id, which the dry run cannot compare (it has no plan-side id). The plan names
   // its target; where the set's default points elsewhere, it is moved to that target's id, so an instance placed
@@ -883,7 +885,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     if (w.type !== 'INSTANCE_SWAP') continue;
     const k = keyByBare.get(w.name);
     const id = comps.get((w as { swapTarget?: string }).swapTarget ?? '');
-    if (k && id && defs[k]?.type === 'INSTANCE_SWAP' && defs[k].defaultValue !== id) live.editComponentProperty?.(k, { defaultValue: id });
+    if (k && id && defs[k]?.type === 'INSTANCE_SWAP' && defs[k].defaultValue !== id) T.onSet(`editProperty ${k} default`, () => live.editComponentProperty?.(k, { defaultValue: id }));
   }
 
   // ── DROPS: kept, marked deprecated, recorded on the set (Q2) ───────────────────────────────────────────────
@@ -904,6 +906,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
 
   // ── THE BUILD'S OWN PASS, IN UPDATE MODE ────────────────────────────────────────────────────────────────────
   // A pass that stops counts the members it finished off the host (#3449) rather than off a result it never returned.
+  if (p.set === 'banner') T.stage('set and property renames, removals and defaults written; the build pass starts');
   type Stamped = { getSharedPluginData?(ns: string, k: string): string };
   const dataOf = (name: string, key: string): string => (before.get(name)?.ref as Stamped | undefined)?.getSharedPluginData?.(NS, key) ?? '';
   let r: ComponentApplyResult;
@@ -1004,6 +1007,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
 
   // ── VERIFY (b): CONTENT, every updated member against its plan, apart from the hand edits kept ──────────────
   // The set's own SLOT properties, read off it now, for the snapshots' slots (#2649).
+  if (p.set === 'banner') T.stage('members put in plan order and their ids checked; the read-back that writes the ABSENT notes comes next');
   let setDefs: Record<string, unknown> | null = null;
   try { setDefs = t.single ? null : ((now as { componentPropertyDefinitions?: unknown }).componentPropertyDefinitions ?? null) as Record<string, unknown> | null; } catch { setDefs = null; }
   const ports = withSetSlots(await hostPorts(host), setDefs);
@@ -1061,6 +1065,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       if (reactionVerdict(planned, snap.reactions).differs) out.content.push(`${name}/${REACTIONS}: ${reactionsText(snap.reactions)} (Prism3 expects ${reactionsText(planned)})`);
     }
   }
+  if (p.set === 'banner') T.stage(`the read-back is done, ${out.content.filter((c) => c.includes('ABSENT')).length} ABSENT notes`);
   if (work.restamp.length) await restampMembers(now, work.restamp, plans, out, hostOf);
   return out;
 };
@@ -1347,6 +1352,7 @@ export const applyUpdate = async (
     opts.progress?.({ phase: 'finish', item: null, done, total: ready.length });
   };
   if (opts.stop?.()) { halt(0); return res; }
+  for (const x of ready) if (x.p.set === 'banner') T.begin(x.live, `update of ${ready.length} set(s)`);
   // A NAMED VERSION, ONCE, BEFORE THE FIRST WRITE (Q7), for all of it: the sets updated or moved, then the page order.
   // Refused or unavailable, nothing is written.
   const setIds = [...new Set([...ready.map((x) => x.p.set), ...moving.map((p) => p.set), ...furnishing.map((p) => p.set), ...(relocate ? preview.pageMoves!.map((m) => m.set) : [])])];
@@ -1356,6 +1362,7 @@ export const applyUpdate = async (
     res.refusedAll = `the named version could not be saved (${failureDetail(err)}), so nothing was written`;
     return res;
   }
+  T.stage('version saved');
   const reported: (() => void)[] = [];   // #5106: the kept entries to narrow once this run has its verdict to give
   // #3697 L1: A THROW FROM HERE ON KEEPS WHAT WAS DONE. A throw outside a set's own write (a slot fill, a re-read, the
   // re-spacing) used to leave this function with nothing, so the caller wrote no ledger for the sets already updated and
@@ -1415,6 +1422,7 @@ export const applyUpdate = async (
     const again = (await rerecordDocPanels(live as unknown as PNode)) + (await rerecordSpecPanels(live as unknown as PNode));
     if (again) res.rerecorded = (res.rerecorded ?? 0) + again;
   }
+  T.stage('pages, tables, headers and earlier records done');
   for (const [i, { t, p, live, stampOnly, carryOnly, descOnly }] of ready.entries()) {
     // #3170 Q3170.4 A: "Stop after <set>" is read at each boundary, so the set before it is finished and this one untouched.
     if (i > 0 && opts.stop?.()) { halt(i); break; }
@@ -1519,6 +1527,7 @@ export const applyUpdate = async (
     // #3177: the members this set gained are on its page (a single-component def's, on its components' pages); the
     // run's next lookup reads them anew.
     await reread(t.single ? kidsOf(fresh) : [fresh]);
+    if (p.set === 'banner') T.stage('description, carried content and re-read done');
     if (o.stopped) break;
   }
   if (!res.halted && !res.outcomes.some((o) => o.stopped)) opts.progress?.({ phase: 'finish', item: null, done: ready.length, total: ready.length });
@@ -1527,7 +1536,9 @@ export const applyUpdate = async (
   // just made (as #2519 counts the member moves the dry run could not list). A set the apply refused or stopped in
   // holds its page still. Only `x` and `y` are written, so every set and member keeps its id.
   if (!res.outcomes.some((o) => o.stopped) && !res.halted) await respaceLive(host, targets, preview, res, opts);
+  T.stage('page re-spaced');
   await settle(host, targets, preview, res, opts);
+  T.stage('labels and panels drawn');
   // THE ICON DELETE LAST OF THE SETS' WORK (#4100), once every generated component points at the icon it draws now.
   if (retiring) {
     res.icons = noneRetired();
@@ -1535,6 +1546,7 @@ export const applyUpdate = async (
     else await retireIcons(file.root, opts.choices!.retire!, opts.retireNames ?? new Set(), res.icons, opts.breathe);
   }
   await finishAbout(host, api, preview, res, opts.today);
+  T.stage('Cover page drawn');
   } catch (err) {
     res.failed = failureDetail(err);
     // #4100: a run that threw before the icons' turn says none was removed.

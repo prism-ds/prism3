@@ -38,13 +38,17 @@ export const bannerPlans = (): { oldPlans: AnatomyPlan[]; planned: AnatomyPlan[]
 export type RunOpts = {
   /** Called with each node as the update starts, so a test can make the stand-in misbehave in one named step. */
   sabotage?: (method: string, node: Node, args: unknown[], proceed: () => unknown) => unknown;
-  yieldTo?: (ms?: number) => Promise<void>;
+  /** Called after each property write the host receives. */
+  wrote?: (node: Node, key: string) => void;
+  /** Each time the update hands the thread back, with the file. */
+  timer?: (n: number, set: Node) => void;
 };
 export const runBannerUpdate = async (o: RunOpts = {}) => {
   const { oldPlans, planned } = bannerPlans();
   const all = [...oldPlans, ...planned], page: Page = { children: [] };
   const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
   const log: string[] = [];
+  let timers = 0;
   let logging = false;
   const isNode = (v: unknown): v is Node => !!v && typeof v === 'object' && typeof (v as Node).type === 'string' && Array.isArray((v as Node).children);
   const show = (v: unknown): string => {
@@ -55,7 +59,7 @@ export const runBannerUpdate = async (o: RunOpts = {}) => {
   const wrapped = new WeakMap<object, Map<string, unknown>>();
   const wrapNode = (raw: Node): Node => {
     const p: Node = new Proxy(raw, {
-      set(t, k, v, r) { if (logging && typeof k === 'string') log.push(`${String(raw.id)}.${k} = ${show(v)}`); return Reflect.set(t, k, v, r); },
+      set(t, k, v, r) { if (logging && typeof k === 'string') log.push(`${String(raw.id)}.${k} = ${show(v)}`); const done = Reflect.set(t, k, v, r); if (logging && typeof k === 'string') o.wrote?.(p, k); return done; },
       get(t, k, r) {
         const v = Reflect.get(t, k, r);
         if (typeof k !== 'string' || typeof v !== 'function' || !CHANGES.has(k)) return v;
@@ -89,7 +93,7 @@ export const runBannerUpdate = async (o: RunOpts = {}) => {
   const targets = [{ def: 'banner', plans: planned }];
   const pre = await previewUpdate(host, targets);
   logging = true;
-  const res = await applyUpdate(host, api, targets, previewHashOf(pre), { chunk: 1, ...(o.yieldTo ? { yieldTo: o.yieldTo } : {}) });
+  const res = await applyUpdate(host, api, targets, previewHashOf(pre), { chunk: 1, yieldTo: async () => { o.timer?.(++timers, set()); } });
   logging = false;
   // THE FILE AS IT ENDS: every plain field of every node on the page, by reading, with nodes shown by id.
   const dump = (n: Node, out: string[] = []): string[] => {
