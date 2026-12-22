@@ -29,6 +29,7 @@ import { LINKS_DESC } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { BUILT_IN_SECTION_COLUMNS, disabledSection, interactiveSection, linksSection } from './sections/index';
 import { SG_SURFACES, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
+import { liveRegion } from './sections/copy';
 import { themeBadgeMarks } from './badge-marks';
 
 /** Every column the brand ships, in the levers' order: Primary, Neutral, Destructive, then each accent by
@@ -45,13 +46,14 @@ export const mountInteractivePreview = (host: HTMLElement, cleanups: (() => void
   card.dataset.theme = 'light';
   stack.append(card);
   host.replaceChildren(stack);
+  liveRegion();
 
   const paint = (): void => {
     const all = resolvedModes(theme);
     const rolesByMode = new Map<string, Record<string, SgRole | undefined>>(all.map((x) => [x.mode as string, x.roles as Record<string, SgRole | undefined>]));
     const cur: string = rolesByMode.has(currentMode) ? currentMode : rp.modes[0];
     const c = sgContext({
-      rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges: true,
+      rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges: true, identity: true,
       paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
     });
     const page = SG_SURFACES[0];

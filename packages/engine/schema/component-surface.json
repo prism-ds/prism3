@@ -524,7 +524,7 @@
     },
     "select": {
       "members": 84,
-      "sha256": "06aec082e9be53955727a5e9f7de42a0cf754dffc5edd481f24c8bc38c4734f8",
+      "sha256": "1707929c8208e74841e11e5a6af7a4abe69353ece0a32ac09097b4ef0aaf3bae",
       "properties": [
         "leading icon:BOOLEAN",
         "message:BOOLEAN",

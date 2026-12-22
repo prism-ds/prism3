@@ -247,7 +247,7 @@
       "ai": {
         "primaryPurpose": "Render a set glyph at a grid size, routed correctly into or out of the accessibility tree.",
         "whenToUse": "Beside a label to reinforce meaning, or on its own with a label when the glyph itself carries the meaning.",
-        "avoidWhen": "As an interactive element. An icon-only action is a Button (or IconButton) with an accessible name and a hit target of at least 24×24 (44×44 on touch), containing an unnamed glyph — reaching for Icon there puts the affordance on a node with no focus management, no keyboard listeners and no touch target. Also avoid it as an illustration (larger, narrative, its own component), a logo, or a thumbnail; and avoid naming a glyph that sits beside its own text.",
+        "avoidWhen": "As an interactive element. An icon-only action is a Button (or IconButton) with an accessible name and a hit target of at least 24×24 (44×44 on touch), containing an unnamed glyph — reaching for Icon there puts the affordance on a node with no focus management, no keyboard listeners and no touch target. Also avoid it as an illustration (larger, narrative, its own component, not built yet), a logo, or a thumbnail; and avoid naming a glyph that sits beside its own text.",
         "commonPartners": [
           "button",
           "icon-button",
@@ -4000,6 +4000,14 @@
       "content": {
         "labelPattern": "A short verb or noun naming the action or mode (\"Pin\", \"Mute\", \"Show archived\"), sentence case, the same in both states — never \"Pin\" / \"Unpin\"."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use for an action or mode that stays on until pressed again, usually in a command surface: Pin, Mute, Favorite, a view filter that stays on. For a system setting use Switch.Row; for a form value submitted later use Checkbox.Row; for one choice out of a set use SegmentedControl.",
         "do": [
@@ -5155,7 +5163,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Multi-line text field: label, input area, and helper or validation message.",
-      "description": "A control for free-form text expected to wrap across multiple lines — comments, descriptions, messages, feedback. Shares the form-field substrate with TextField (label, helper/error, the aria-describedby wiring); differs in the sizing model, the prominence of the character counter, and who owns the Enter key. Not single-line (TextField), not formatted or structured (a rich-text editor), not code (a code editor), not a value from a known set (Select, or a combobox, not built yet).",
+      "description": "A control for free-form text expected to wrap across multiple lines — comments, descriptions, messages, feedback. Shares the form-field substrate with TextField (label, helper/error, the aria-describedby wiring); differs in the sizing model, the prominence of the character counter, and who owns the Enter key. Not single-line (TextField), not formatted or structured (a rich-text editor, not built yet), not code (a code editor, not built yet), not a value from a known set (Select, or a combobox, not built yet).",
       "inherits": "text-field",
       "props": [
         {
@@ -5417,7 +5425,7 @@
           "Offer horizontal or both resize — it shatters grid and flex layouts and breaks responsive viewports",
           "Use the native maxlength attribute for substantial text — it silently swallows pasted overflow with no feedback",
           "Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible hint",
-          "Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead",
+          "Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead, not built yet",
           "Drop in a one-row Textarea as a \"bigger input\" — the semantics and the Enter behavior differ from TextField"
         ],
         "implementation": [
@@ -5431,7 +5439,7 @@
       "ai": {
         "primaryPurpose": "Capture multi-line free-form text with an associated label, an optional soft character limit, and a stated sizing model.",
         "whenToUse": "Comments, descriptions, messages, feedback, notes, commit-message bodies, a multi-line address — any input that predictably runs past the ~40–60 characters a single-line field shows comfortably, or that legitimately needs user-authored line breaks.",
-        "avoidWhen": "The value is a single line (TextField — and do not substitute a one-row Textarea, the Enter semantics differ), needs formatting or structure such as bold, links, @-mentions or embedded media (a rich-text editor — a `<textarea>` holds a plain string and nothing else), is source code (a real code editor, for syntax highlighting and bracket matching), or comes from a known set (Select, or a combobox, not built yet). Also avoid reaching for it as a general \"big box of text\" when the content is genuinely structured — that is the rich-text signal.",
+        "avoidWhen": "The value is a single line (TextField — and do not substitute a one-row Textarea, the Enter semantics differ), needs formatting or structure such as bold, links, @-mentions or embedded media (a rich-text editor, not built yet — a `<textarea>` holds a plain string and nothing else), is source code (a real code editor, not built yet, for syntax highlighting and bracket matching), or comes from a known set (Select, or a combobox, not built yet). Also avoid reaching for it as a general \"big box of text\" when the content is genuinely structured — that is the rich-text signal.",
         "commonPartners": [
           "field-label",
           "field-message",
@@ -5910,7 +5918,7 @@
       "ai": {
         "primaryPurpose": "Capture an independent binary choice that is staged into a form and submitted, with an associated label that doubles as the hit target and an optional indeterminate state for select-all hierarchy.",
         "whenToUse": "A single opt-in (consent, \"remember me\", \"include X\"), or any-number-from-a-set selection where the change applies on save rather than instantly. The indeterminate state when a parent row summarizes a partially-selected set of children.",
-        "avoidWhen": "The change takes effect the instant it is toggled (Switch.Row — the boundary is staged versus immediate, and only Checkbox.Row has indeterminate), the options are mutually exclusive (Radio.Group — any-number versus exactly-one; a two-option exclusive choice is Radio.Group, never two checkboxes), the control is really an action with a pressed state in a dense toolbar (a toggle button with `aria-pressed`, not built yet), or the set runs past roughly 7–10 options (a filtering multi-select combobox or listbox, not built yet).",
+        "avoidWhen": "The change takes effect the instant it is toggled (Switch.Row — the boundary is staged versus immediate, and only Checkbox.Row has indeterminate), the options are mutually exclusive (Radio.Group — any-number versus exactly-one; a two-option exclusive choice is Radio.Group, never two checkboxes), the control is really an action with a pressed state in a dense toolbar (ToggleButton), or the set runs past roughly 7–10 options (a filtering multi-select combobox or listbox, not built yet).",
         "commonPartners": [
           "checkbox-control",
           "checkbox-group",
@@ -7117,7 +7125,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Labeled switch for a setting that applies immediately. Label leads, switch trails.",
-      "description": "A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track and thumb) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a Save or Submit button commits these same controls, it is a Checkbox.Row; a Save button that commits other fields does not make these switches staged), not an action or view-mode toggle (a toggle button with aria-pressed, not built yet), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).",
+      "description": "A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track and thumb) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a Save or Submit button commits these same controls, it is a Checkbox.Row; a Save button that commits other fields does not make these switches staged), not an action or view-mode toggle (ToggleButton), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).",
       "inherits": "checkbox-row",
       "props": [
         {
@@ -7278,7 +7286,7 @@
       "ai": {
         "primaryPurpose": "Set a binary on/off value that takes effect immediately, with no save step, via a labeled row that nests the track-and-thumb control.",
         "whenToUse": "A single independent setting that applies the moment it is flipped — a notification preference, dark mode, a feature flag — usually in a settings row or list with the label leading.",
-        "avoidWhen": "The change is staged and committed by a Save or Submit button (Checkbox.Row — a Save or Submit button that commits these same controls is the tell; a Save button that commits other fields elsewhere on the screen is not), the toggle reveals a sub-form that must be completed for the data to be valid (Checkbox.Row again; the most common misuse), it is a single consent or agreement (Checkbox.Row), it performs an action or sets a view mode rather than holding a setting (a toggle button with `aria-pressed`, not built yet), it is a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl), or a third indeterminate state is needed (Checkbox.Row). Also do not reach for Switch.Row expecting a group: there is no Switch.Group by decision.",
+        "avoidWhen": "The change is staged and committed by a Save or Submit button (Checkbox.Row — a Save or Submit button that commits these same controls is the tell; a Save button that commits other fields elsewhere on the screen is not), the toggle reveals a sub-form that must be completed for the data to be valid (Checkbox.Row again; the most common misuse), it is a single consent or agreement (Checkbox.Row), it performs an action or sets a view mode rather than holding a setting (ToggleButton), it is a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl), or a third indeterminate state is needed (Checkbox.Row). Also do not reach for Switch.Row expecting a group: there is no Switch.Group by decision.",
         "commonPartners": [
           "switch-control",
           "focus-ring"
@@ -7594,7 +7602,7 @@
       "ai": {
         "primaryPurpose": "Choose one value from a known, bounded set, with an associated label and helper/validation message, modeling the closed control.",
         "whenToUse": "One-of-a-known-set choices too numerous or space-costly to show all at once — a country, a status, a category.",
-        "avoidWhen": "The value is free-form text (TextField), the user types to filter a suggestion list (a combobox, not built yet — a different ARIA contract), more than one value may be chosen (Checkbox.Group, or a multi-select, not built yet — this select is single-choice), the set is 7 options or fewer and worth showing at once (Radio.Group, or SegmentedControl), the set runs past about 15 options (a combobox), or the choice is a binary that takes effect instantly (Switch.Row).",
+        "avoidWhen": "The value is free-form text (TextField), the user types to filter a suggestion list (a combobox, not built yet — a different ARIA contract), more than one value may be chosen (Checkbox.Group, or a multi-select, not built yet — this select is single-choice), the set is 7 options or fewer and worth showing at once (Radio.Group, or SegmentedControl), the set runs past about 15 options (a combobox, not built yet), or the choice is a binary that takes effect instantly (Switch.Row).",
         "commonPartners": [
           "field-label",
           "field-message",
@@ -8561,6 +8569,18 @@
       "content": {
         "labelPattern": "Status label: one or two words when contained, the whole state when inline, in the same casing everywhere (\"In review\", \"Failed\", \"PDF 262 KB\"; inline, \"Out of stock at this location\"). Count: a number, capped (\"99+\"). Dot: no text on screen. The host names what it means (\"3 unread messages\", \"Online\")."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": false,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "value": {
+          "kind": "number",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Use a status label to show a state or attribute next to what it describes, such as a lifecycle state beside a title or a keyword on a card. Use a count over a host for an accumulation the user can act on, such as unread messages. Use a dot when the exact number is unknown or does not matter, such as presence on an avatar. A status label is subtle by default; use bold when the state has to stand out from the content around it, such as a failure in a list of passing builds. Use surface for a label on a photo or any busy ground, such as \"Selling fast\" on a product image. Use small where space is tight, such as on a product card. Keep it static. If it needs to be clicked, toggled or removed, it is a tag. Use the inline style where a status should be quieter than a filled label, such as in a list or table row or the details of a store or product card. It has the same text size as a contained label of the same size, with a dot in place of the fill. Use a contained style when the label has to read as an object of its own: on a card header, a media tile or beside a page title. On a photo or busy ground use the contained surface emphasis, since the inline style has no ground of its own.",
         "do": [
@@ -9044,6 +9064,19 @@
       "content": {
         "labelPattern": "One word where possible; two or three short words only for a specific entity, such as a name, an email address or a category. Sentence case, or the casing the user typed, the same across the set. The remove control is \"Remove\" followed by the label."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "budget": {
+            "unit": "words",
+            "target": 1,
+            "max": 3
+          },
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use a tag for something a user acts on in place. Use a select tag for a lightweight filter or choice the user toggles; use a dismissible tag for an applied filter they can remove, or a recipient or keyword entered into a field. Put tags in a group with at least 8px between them, and let the group own selection, arrow-key movement and focus after removal. If nobody acts on it, it is a badge; if it runs an action, it is a button.",
         "do": [
@@ -9289,6 +9322,17 @@
       },
       "content": {
         "labelPattern": "Name the group for the decision its tags answer (\"Filter by color\"). Each tag keeps its own short label, one word where possible, in the same casing across the set."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "tag"
+          ],
+          "min": 1,
+          "overflow": "wrap"
+        }
       },
       "docs": {
         "usage": "Use a tag group for a set of tags the user toggles or removes in place: filters above a list, applied filters, or recipients in a field. Any number of select tags can be pressed. Give the group a name, let it own the pressed values, and let the row wrap. For a structured choice submitted with a form, use Checkbox.Group; for exactly one choice, SegmentedControl or Radio.Group.",
@@ -9953,6 +9997,19 @@
       "content": {
         "labelPattern": "A labeled divider names the choice between two groups of actions with one short word, such as Or, in sentence case. To title the group below, use a heading."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": false,
+          "part": "label",
+          "budget": {
+            "unit": "words",
+            "target": 1,
+            "max": 2
+          },
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use a divider to separate groups of related content when spacing alone does not make the groups clear: sections of a page, rows in an accordion or list, or a cluster of controls in a toolbar. Horizontal by default, spanning its container; vertical between items in a row. Inset it from the start to line up with indented content, or from both ends to separate within a section. It is decorative by default; set decorative to false when the rule marks a real break in the content. Give it a label, such as Or, when it sits between two alternative groups of actions, such as social sign-in above and email sign-in below. Vertical, it sits between two groups side by side on a wide layout.",
         "do": [
@@ -10208,7 +10265,7 @@
       "category": "navigation",
       "status": "draft",
       "summary": "One section that opens and closes in place under its header. The whole header row is the button.",
-      "description": "One expand and collapse section: a header that names the content, and a panel that opens below it. The whole header row is the button, and an indicator beside the title shows whether the section is open. Stack several for a set of sections a user scans and opens on demand, such as FAQs, settings groups or product details, or use one on its own for an optional block of detail. Not one-at-a-time peer panels (tabs), not a multi-level hierarchy (a tree), and not navigation.",
+      "description": "One expand and collapse section: a header that names the content, and a panel that opens below it. The whole header row is the button, and an indicator beside the title shows whether the section is open. Stack several for a set of sections a user scans and opens on demand, such as FAQs, settings groups or product details, or use one on its own for an optional block of detail. Not one-at-a-time peer panels (tabs), not a multi-level hierarchy (a tree, not built yet), and not navigation.",
       "props": [
         {
           "name": "title",
@@ -10345,6 +10402,20 @@
       "content": {
         "labelPattern": "Concise, parallel noun phrases, or questions in an FAQ. The title says what the panel holds. Sentence case, no trailing colon."
       },
+      "contentModel": {
+        "title": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "children": {
+          "kind": "region",
+          "required": true,
+          "part": "content",
+          "overflow": "grow"
+        }
+      },
       "docs": {
         "usage": "Use an Accordion to compress a set of independent sections into scannable headers, such as FAQs, settings groups, filter panels or product details, or on its own for one optional block of detail, such as a promo code field. Let several be open at once unless space is very tight.",
         "do": [
@@ -10357,7 +10428,7 @@
         "dont": [
           "Hide content most users need. Show it instead.",
           "Force one section to stay open. If one view must always show, use Tabs.",
-          "Put an accordion inside an accordion. For more than one level, use a tree.",
+          "Put an accordion inside an accordion. For more than one level, use a tree, not built yet.",
           "Truncate a title with an ellipsis"
         ],
         "implementation": [],
@@ -10581,7 +10652,7 @@
       "ai": {
         "primaryPurpose": "Hold one item inside a List: a marker in a fixed column, then text that wraps under itself.",
         "whenToUse": "Only as a child of a List. Generate a List, which places its items and sets their marker type and size.",
-        "avoidWhen": "Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (a navigation, not built yet).",
+        "avoidWhen": "Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (NavItem).",
         "commonPartners": [
           "list",
           "icon"
@@ -10733,7 +10804,7 @@
         "aria": "role=\"list\" on the <ul> or <ol>, always, because the markers are drawn by the component (see the element note). Markers are not text: a bullet or number drawn by CSS is not read twice, and an icon marker is aria-hidden=\"true\". When icons stand for states (met, not met), each item says its state in text or in visually hidden text."
       },
       "content": {
-        "labelPattern": "Items short and parallel, sentence case. Phrases take no closing period; full sentences take one each. Three to seven items read at a glance; past that, group them or use a table."
+        "labelPattern": "Items short and parallel, sentence case. Phrases take no closing period; full sentences take one each. Three to seven items read at a glance; past that, group them or use a table, not built yet."
       },
       "contentModel": {
         "items": {
@@ -10755,9 +10826,9 @@
         ],
         "dont": [
           "Type numbers or bullet characters into the item text",
-          "Use a List for choices the user picks from; that is a listbox",
+          "Use a List for choices the user picks from; use Select",
           "Use a List for commands or navigation links",
-          "Use a List for values compared across columns; that is a table"
+          "Use a List for values compared across columns; that is a table, not built yet"
         ],
         "implementation": [],
         "contentGuidelines": "One phrase or sentence per item, sentence case, every item the same grammatical shape."
@@ -10765,7 +10836,7 @@
       "ai": {
         "primaryPurpose": "Lay out a short run of text items, each after a bullet, a number or an icon, with bound spacing and markers.",
         "whenToUse": "A short set of points a designer lays out in UI: password rules, feature lists, icon checklists, steps. Ordered when the order means something.",
-        "avoidWhen": "Running text, such as an article body, terms or long help text. The test: if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component. Also avoid it for a choice the user makes (Select, or a listbox), a command menu, navigation links, or values compared across columns (a table).",
+        "avoidWhen": "Running text, such as an article body, terms or long help text. The test: if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component. Also avoid it for a choice the user makes (Select), a command (Menu), a navigation link (NavItem), or values compared across columns (a table, not built yet).",
         "commonPartners": [
           "list-item",
           "icon",
@@ -10934,6 +11005,18 @@
       },
       "content": {
         "labelPattern": "A short noun or noun phrase, one line, parallel with the other options (\"List\", \"Grid\"). Not a verb phrase."
+      },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "budget": {
+            "unit": "words",
+            "target": 2
+          },
+          "overflow": "grow"
+        }
       },
       "docs": {
         "usage": "Use inside SegmentedControl only. An option names one value; selecting it changes the current view or the form value in place.",
@@ -11149,6 +11232,17 @@
       },
       "content": {
         "labelPattern": "Short nouns or noun phrases, one line each, in sentence case: \"List\", \"Grid\". The same kind of content in every option. The control label names what is being chosen (\"View\", \"Time range\")."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "segmented-control-segment"
+          ],
+          "min": 1,
+          "max": 5
+        }
       },
       "docs": {
         "usage": "Use a segmented control for a choice between two to five short options that changes a value in place: a parameter of the current view, such as list or grid, or a form value. Every option stays visible, and one is always selected. Don't use it to switch between panels of content (use Tabs), for more than five options or long labels (use Select or Radio.Group), or for one setting that turns on and off (use Switch.Row).",
@@ -11426,6 +11520,18 @@
       "content": {
         "labelPattern": "Names the destination and makes sense on its own: \"Shipping and returns\", \"Annual report (PDF, 2 MB)\". Link the noun phrase, not the whole sentence. Never a bare \"click here\" or \"learn more\", and never a raw URL."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "href": {
+          "kind": "url",
+          "required": true
+        }
+      },
       "docs": {
         "usage": "Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text's own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network's one-color mark (ProviderLogo, such as social/instagram-mono, at 24px) with a 44 by 44 target. The link carries the name in aria-label (\"Instagram\", plus \"opens in new tab\" when it does), and the mark is aria-hidden. The link's ink, hover and focus ring are the theme's; the mark keeps the provider's drawing.",
         "do": [
@@ -11560,7 +11666,7 @@
       "category": "form",
       "status": "draft",
       "summary": "One to three buttons laid out together: in a row at the end, stacked, or sharing the width.",
-      "description": "A set of one to three buttons for the actions that close a task: Cancel and Save at the foot of a dialog, the buttons under a form. Inline puts them in a row at the end edge with the main action last; stacked puts them in a column of full-width buttons with the main action on top; fill puts them in a row whose buttons share the width. The buttons are Button, Button.Destructive and Button.Neutral, each its own action and spaced apart. Not a SegmentedControl, whose buttons join edge to edge as one choice, and not a toolbar.",
+      "description": "A set of one to three buttons for the actions that close a task: Cancel and Save at the foot of a dialog, the buttons under a form. Inline puts them in a row at the end edge with the main action last; stacked puts them in a column of full-width buttons with the main action on top; fill puts them in a row whose buttons share the width. The buttons are Button, Button.Destructive and Button.Neutral, each its own action and spaced apart. Not a SegmentedControl, whose buttons join edge to edge as one choice, and not a toolbar (not built yet).",
       "props": [
         {
           "name": "items",
@@ -11612,6 +11718,20 @@
       },
       "content": {
         "labelPattern": "Name each button by what it does, in sentence case: \"Save address\", \"Delete\", \"Cancel\". The main action echoes the task; never \"OK\" or \"Yes\"."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "button",
+            "button-destructive",
+            "button-neutral"
+          ],
+          "min": 1,
+          "max": 3,
+          "overflow": "wrap"
+        }
       },
       "docs": {
         "usage": "Use a Button.Group for the actions that close a task: the foot of a dialog, the actions of a card, the buttons under a form. Inline for a row at the end edge on a wide surface; stacked for full-width buttons on a phone or a bottom sheet; fill for a row whose buttons share the width. Put the main action last inline and at fill, and first when stacked.",
@@ -12501,6 +12621,14 @@
       "content": {
         "labelPattern": "State the outcome in a few words, in sentence case, with no period: \"Added to bag\", \"Address saved\". The action is one verb or a short verb phrase: \"Undo\", \"View bag\"."
       },
+      "contentModel": {
+        "message": {
+          "kind": "text",
+          "required": true,
+          "part": "message",
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use a Toast to confirm something the user did, when the page already shows the change: \"Added to bag\", \"Address saved\", \"Code copied\". If missing the message would cost the user something, use Banner. A decision before going on is a dialog; a message about one field is a field message.",
         "do": [
@@ -13381,6 +13509,12 @@
       "content": {
         "labelPattern": "The label is a noun (\"Quantity\"). The button names are a verb with the object (\"Decrease quantity\", \"Increase quantity\"). A limit message states the limit and its reason (\"Limit 5 per order\")."
       },
+      "contentModel": {
+        "value": {
+          "kind": "number",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.",
         "do": [
@@ -13776,7 +13910,7 @@
       "category": "navigation",
       "status": "draft",
       "summary": "Moves between pages of a long list or set of results, and shows which page is open. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
-      "description": "Moves between the pages of a long, ordered list or set of results, and shows which page is open. numbered shows the first and last page, the current page and one page on each side of it, with an ellipsis for each gap, between a previous and a next cell; the row always holds seven slots, so it keeps its width as the user pages. compact replaces the numbers with \"Page 5 of 10\", for a narrow container. simple is a Previous and a Next cell at opposite ends, for an article or a short sequence where the count adds nothing. At the first and last page, the previous or next cell stays in place and does nothing. Not tabs (a few fixed views), not a carousel indicator, and not a load more button.",
+      "description": "Moves between the pages of a long, ordered list or set of results, and shows which page is open. numbered shows the first and last page, the current page and one page on each side of it, with an ellipsis for each gap, between a previous and a next cell; the row always holds seven slots, so it keeps its width as the user pages. compact replaces the numbers with \"Page 5 of 10\", for a narrow container. simple is a Previous and a Next cell at opposite ends, for an article or a short sequence where the count adds nothing. At the first and last page, the previous or next cell stays in place and does nothing. Not tabs (a few fixed views), not a carousel indicator (not built yet), and not a load more button.",
       "props": [
         {
           "name": "count",
@@ -13952,7 +14086,7 @@
       "ai": {
         "primaryPurpose": "Move between the pages of a long, ordered set of results and show which page is open.",
         "whenToUse": "Search results, a catalog or a table split into pages, where the user benefits from the count and from jumping to a page; or previous and next through an article.",
-        "avoidWhen": "A feed with no useful end (a load more Button), a few fixed views (Tabs or SegmentedControl), the slides of a carousel, or rows per page and a \"Go to page\" field (the table pager, not yet built).",
+        "avoidWhen": "A feed with no useful end (a load more Button), a few fixed views (Tabs or SegmentedControl), the slides of a carousel, or rows per page and a \"Go to page\" field (the table pager, not built yet).",
         "commonPartners": [
           "pagination-item",
           "list"
@@ -14586,7 +14720,7 @@
         "dont": [
           "Use the placeholder as the label",
           "Show the clear button on an empty field",
-          "Add a suggestions list to this field; use a combobox for that",
+          "Add a suggestions list to this field; that is a combobox, not built yet",
           "Set the search field's edge per instance; the brand sets it once"
         ],
         "implementation": [
