@@ -184,6 +184,18 @@ for (const [mode, want] of MODE_RULE) {
   const got = F.surfaceSourceOf(mode);
   ok(JSON.stringify(got) === JSON.stringify(want), `previewing ${mode}, the surface controls show ${want.source}'s surfaces, ${want.editable ? 'editable' : 'read-only'} (got ${JSON.stringify(got)})`);
 }
+// #4472 phase 3: an added brand's high contrast shows the surfaces of that brand's own light or dark, read-only; a brand
+// with no dark has none to show, so its HC dark shows the appearance's defaults. Mutation: the generated branch dropped
+// from `surfaceSourceOf` → `previewing two-hc-dark …` shows light's surfaces.
+{
+  reset({ ...structuredClone(prism3), customModes: [{ name: 'two-light', base: 'light', brand: 'two' }, { name: 'two-dark', base: 'dark', brand: 'two' }, { name: 'one-light', base: 'light', brand: 'one' }] } as BrandInput);
+  store.rebuild();
+  const RULE: Array<[string, { source: string; family: string; editable: boolean }]> = [
+    ['two-hc-light', { source: 'two-light', family: 'light', editable: false }], ['two-hc-dark', { source: 'two-dark', family: 'dark', editable: false }],
+    ['one-hc-light', { source: 'one-light', family: 'light', editable: false }], ['one-hc-dark', { source: 'one-hc-dark', family: 'dark', editable: false }],
+  ];
+  for (const [mode, want] of RULE) ok(JSON.stringify(F.surfaceSourceOf(mode)) === JSON.stringify(want), `#4472 previewing ${mode}, the surface controls show ${want.source}'s surfaces, read-only (got ${JSON.stringify(F.surfaceSourceOf(mode))})`);
+}
 // #1946: a custom mode's controls show what the engine renders for it, its own copied surfaces, not its source's live
 // ones. Oracle: the engine's resolution of the custom mode, and the copied input, both read before light moves.
 {
@@ -1006,8 +1018,9 @@ for (const [brand, input] of FLOOR_BRANDS) {
 // Brand B (#1729).
 // Plus the opted-in Prism3 fixture's five (#5185 B), the only modes where the subtle class is non-empty.
 // 20 since #4472: prism3's Brand B is two modes, light and dark.
-ok(floorModes === 20, `the floor's groups were checked in 20 brand modes — checked ${floorModes}`);
-ok(subtleModes === 6, `#5185 B: the "not checked" line's subtle class was held, non-empty, in the opted-in fixture's 6 modes — held in ${subtleModes}`);
+// 24 since #4472 phase 3: Brand B's HC light and HC dark, in prism3 and in the opted-in fixture.
+ok(floorModes === 24, `the floor's groups were checked in 24 brand modes — checked ${floorModes}`);
+ok(subtleModes === 8, `#5185 B: the "not checked" line's subtle class was held, non-empty, in the opted-in fixture's 8 modes — held in ${subtleModes}`);
 
 console.log(`\n${executed - failed}/${executed} Surfaces & fills write assertions passed.`);
 if (failed) process.exit(1);

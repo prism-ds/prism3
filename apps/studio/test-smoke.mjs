@@ -5455,7 +5455,7 @@ for (const width of [1280, 380]) {
     ok(addWords?.trim() === 'Add a brand…', `#5345 step 2: the menu offers "Add a brand…" by its words, ${brand} (${at}) — ${JSON.stringify(addWords)}`);
     if (added.length === 1) {
       sawMulti++;
-      ok(its[1]?.desc === '2 modes', `#5345 step 2: an added brand's line counts its modes, ${brand} (${at}) — ${JSON.stringify(its[1]?.desc)}`);
+      ok(its[1]?.desc === '4 modes', `#5345 step 2: an added brand's line counts its modes, ${brand} (${at}) — ${JSON.stringify(its[1]?.desc)}`);
       // (c) a pick previews that brand's first appearance
       const bLight = (input.customModes ?? []).find((c) => c.brand === added[0] && c.base === 'light')?.name;
       await hooks.click(page.locator(`${menuSel} [data-p3="brand-menu-brand"]`).nth(1));

@@ -174,7 +174,7 @@ const EVERY_BRAND = ['', '.base', '.web.base', '.reduced-motion.media', '.dark.o
 const PROMISED = {
   aurora: EVERY_BRAND,
   harbor: EVERY_BRAND,
-  prism3: [...EVERY_BRAND, '.brand-b-dark.overlay', '.brand-b-light.overlay'],
+  prism3: [...EVERY_BRAND, '.brand-b-dark.overlay', '.brand-b-hc-dark.overlay', '.brand-b-hc-light.overlay', '.brand-b-light.overlay'],
   'ref-legacy': EVERY_BRAND,
   'ref-standard': EVERY_BRAND,
 };

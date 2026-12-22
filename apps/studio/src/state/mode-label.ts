@@ -8,8 +8,9 @@
  *  words (`customModeLabel`). */
 const MODE_LABEL: Record<string, string> = { light: 'Light', dark: 'Dark', 'hc-light': 'HC light', 'hc-dark': 'HC dark', wireframe: 'Wireframe' };
 /** A custom mode's slug as the menu shows it (#1729): each hyphen a space, each word capitalized, so the default
- *  theme's `brand-b` reads "Brand B", the name its issue gives it. The slug stays the mode's name everywhere else. */
-export const customModeLabel = (m: string): string => m.split('-').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') || m;
+ *  theme's `brand-b` reads "Brand B", the name its issue gives it. An added brand's high contrast keeps the built-in
+ *  modes' "HC" (`brand-b-hc-light` reads "Brand B HC Light"). The slug stays the mode's name everywhere else. */
+export const customModeLabel = (m: string): string => m.split('-').filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ').replace(/ Hc (?=(Light|Dark)$)/, ' HC ') || m;
 export const modeLabel = (m: string): string => MODE_LABEL[m] ?? customModeLabel(m);
 
 /** One brand's modes in the mode select (#5368): the brand's name as the heading, and each mode's label under it. */
