@@ -82,7 +82,7 @@ import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComp
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
-import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
+import { NS, pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
 import { contractAsHeld, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { setNodeOf, showSetNode } from './show-set';
@@ -90,8 +90,8 @@ import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMo
 import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-modes';
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
-import { materializeForBrand, materializerFor } from './brand-def';
-import { dueOf, entryFor, formerEntry, needsPrint, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
+import { materializeForBrand, materializerFor, sizePlanFor } from './brand-def';
+import { dueOf, entryFor, formerEntry, needsPrint, printOf, printSteps, quietOf, readLedger, recordSets, type SetDue, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
 import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
 import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError, SWAP_TARGET, labelAfterBuilds } from './build-deps';
@@ -110,8 +110,9 @@ import type { NodeWriteCmd } from './agent-protocol';
 import type { ActionSink, AgentActions } from './agent-dispatch';
 import { AGENT_COMMANDS, failedResult } from './agent-protocol';
 import { dropFor as dropViewsFor, dropViews, keepView, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } from './member-views';
-import { breakingOf, type CheckProgress } from './update-plan';
-import { isRetired, retireNames } from './icon-retire';
+import { RETAINED_KEY, breakingOf, type CheckProgress } from './update-plan';
+import { isRetired, retireNames, type Live, type Root } from './icon-retire';
+import { holdsFreed, sizesLeftOut, sizesOfferOf } from './size-removal';
 import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
@@ -1525,6 +1526,20 @@ const movedNow = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'names'
     return await movedSetsOf(byDef, panels, async (id) => (await figma.getNodeByIdAsync(id)) as unknown as MarkNode | null, docSettingsNow().panels);
   } catch { return []; }
 };
+/** #5556: `due`, with each set the ledger calls current that holds a retired size nothing uses any more read as due, so
+ *  Update file offers its removal. Only while the brand turns a size off. Never throws: an unreadable set is left as it is. */
+const withFreed = async (due: Record<string, SetDue>, read: FileRead | null, input: BrandInput | undefined): Promise<Record<string, SetDue>> => {
+  const plan = read && sizePlanFor(brandOf(input));
+  if (plan) for (const id of Object.keys(due)) {
+    if (due[id].state !== 'current' || !plan.kept[id]) continue;
+    try {
+      const set = setNodeOf(read!, id, false, formerDefIds(id)) as (Live & { getSharedPluginData(ns: string, k: string): string }) | null;
+      const record = set?.getSharedPluginData(NS, RETAINED_KEY);
+      if (record && await holdsFreed(set!, plan, id, record, rootOver(read!) as unknown as Root)) due[id] = { state: 'due', reason: 'definition' };
+    } catch { /* as the ledger reads it */ }
+  }
+  return due;
+};
 const offOf = (found: Pick<Found, 'nodes' | 'kinds' | 'names'>, ids: readonly string[]): Record<string, UpdatesOff> => {
   const sets = new Map<string, SearchNode>();
   found.nodes.forEach((n, i) => { if (found.kinds[i] === 'COMPONENT_SET' && !sets.has(found.names[i])) sets.set(found.names[i], n); });
@@ -1986,7 +2001,7 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     // #4809: a set the census found with no panel is the Usage panels group's, not Due for its panel format.
     // #5012 (Q5012.1 B): the sets moved away from their furniture, from the read's own nodes.
     const moved = await movedNow(read);
-    const due = await timed('due (file)', () => dueOf(ledger, present, now, print, read.off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved));
+    const due = await withFreed(await timed('due (file)', () => dueOf(ledger, present, now, print, read.off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved)), read, input);
     // #3308 (Q3308.3 A): what Update file's run would build first for the usage panels, read from the same search.
     const docBlockLacks = findDocBlock({ root: rootOver(read) } as unknown as PanelApi) ? null : DOC_BLOCK_DEFS.filter((id) => !present.includes(id));
     // #3467 (Q3 A, Q4 A): what Set up file owns and the file lacks, beside `setUp`, which is unchanged (P8). Update file
@@ -2085,7 +2100,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
     const theme = themeDiffers(input);
-    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...await coverRowNow(lastSetUp) });
+    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), due: await withFreed(dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), read, input), queued: queuedFor(present), ...unpaneled, ...await coverRowNow(lastSetUp) });
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
@@ -2190,7 +2205,7 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
   const found = targets.filter((t) => !r.missing.includes(t.def) && !r.refused.some((x) => x.def === t.def));
   const previewHash = previewHashOf(r);
   issued.sets.add(previewHash);
-  return { r, check: { previewHash, missing: r.missing, refused: r.refused, ...(r.retire ? { retire: r.retire } : {}), sets: r.sets.map((p, i) => checkedSetOf(p, found[i]?.def ?? p.set)) } };
+  return { r, check: { previewHash, missing: r.missing, refused: r.refused, ...(r.retire ? { retire: r.retire } : {}), ...sizesOfferOf(r.sets.map((p, i) => ({ p, def: found[i]?.def ?? p.set }))), sets: r.sets.map((p, i) => checkedSetOf(p, found[i]?.def ?? p.set)) } };
 };
 
 /**
@@ -2243,7 +2258,7 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
         mode: 'check', previewHash: check.previewHash, updates,
         groups: { toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, kept, off: offSetsOf(componentDefs, f), notChecked: unrecordedOf(componentDefs, f), panels, guides: guides?.keys ?? [], cover: coverOwed },
         due: Object.fromEntries([...due, ...kept, ...offSetsOf(componentDefs, f)].map((id) => [id, f.due[id]])),
-        sets: check.sets, missing: check.missing, refused: check.refused, ...(check.retire ? { retire: check.retire } : {}),
+        sets: check.sets, missing: check.missing, refused: check.refused, ...(check.retire ? { retire: check.retire } : {}), ...(check.sizes ? { sizes: check.sizes } : {}),
         ...(leftOut ? { panelsLeftOut: leftOut } : {}),
       } });
       postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, noted);
@@ -2301,7 +2316,7 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
   const refused: { def: string; reason: string }[] = [];
   // #2909, #4809: a set's usage panel rides its update only while usage panels are added in this file.
   const panels = await panelsAddedNow();
-  const materialize = materializerFor(brandInput);
+  const materialize = materializerFor(brandInput), sizing = sizePlanFor(brandInput);
   // #3354: the hand-back is the run's (#4476), so while a hidden window throttles it the projection stretches its pace as
   // the apply does; a plain `pacer` waited a whole minute for each 50 ms of a set's members.
   const log = (globalThis as { PRISM3_OPEN_TIMINGS?: unknown }).PRISM3_OPEN_TIMINGS;
@@ -2314,7 +2329,8 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
       const m = materialize(d);
       const plans: AnatomyPlan[] = [];
       for (const p of figmaAnatomyMembers(m, { swapTarget: SWAP_TARGET })) { plans.push(p); await tick(); }
-      targets.push({ def: d.id, plans: checkAnatomySet(m, plans), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(panels && leadsPanel(d.id) ? { doc: { def: d, names: defName } } : {}) });
+      const sizes = await sizesLeftOut(d, sizing, plans, tick); // #5556
+      targets.push({ def: d.id, plans: checkAnatomySet(m, plans), ...(sizes ? { sizes } : {}), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(panels && leadsPanel(d.id) ? { doc: { def: d, names: defName } } : {}) });
     } catch (e) { refused.push({ def: d.id, reason: `the engine could not plan it (${failureDetail(e)})` }); }
     if (Array.isArray(log)) log.push({ stage: 'target', ms: 0, def: d.id });
   }
@@ -3422,7 +3438,7 @@ onUiMessage((msg: UiToMain) => {
       // agent's confirmed `update-components` is: the same action.
       // #3421 (Q39 A): a Kept edits set's own choice rides `sets` (`UpdateChoices.sets`), over the one for every set.
       void ACTIONS.updateComponents(msg.defs, msg.previewHash, { handEdits: msg.handEdits, ...(keptChoices(msg.sets) ? { sets: keptChoices(msg.sets) } : {}),
-        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}) }, msg.input, uiSink);
+        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(Array.isArray(msg.dropSizes) ? { dropSizes: msg.dropSizes.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}) }, msg.input, uiSink);
       return;
     case 'update-stop':
       // #3170 Q3170.4 A: read by the panel's running update at its next set boundary; nothing running, nothing to stop.

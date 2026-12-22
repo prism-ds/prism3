@@ -239,6 +239,8 @@ export type UiToMain =
       sets?: Record<string, 'keep' | 'overwrite' | 'accept'>;
       /** #4100: the icons, by node id, ticked to remove once nothing uses them. Absent unless the person ticked it. */
       retire?: string[];
+      /** #5556: the sets, by def, ticked to remove their turned-off sizes once nothing uses them. Absent unless ticked. */
+      dropSizes?: string[];
       /** #5415: the Cover row is held: this run leaves the cover as it is. */
       holdCover?: true }
   /** #3170 Q3170.4 A: "Stop after <set>". The panel's running `update-sets` finishes the set it is on and stops at the
@@ -314,6 +316,8 @@ export type PruneHold = {
   pages?: string[];
 };
 
+/** #5556 — see `update-check`'s `sizes`. */
+export type SizesOffer = { offer: { def: string; sizes: string[]; variants: number }[]; kept: string[] };
 /** #4481 — those changes counted by what they do to files that use the library (`changeKinds`): break them, retire a
  *  member, or take the set out of the library. The three add up to `count`. */
 export type ChangeKinds = { breaks: number; retired: number; leaves: number };
@@ -825,7 +829,10 @@ export type MainToUi =
    *  when the check threw; then nothing else is filled. */
   | { type: 'update-check'; previewHash: string; sets: CheckedSet[]; missing: string[]; refused: { def: string; reason: string }[]; error?: string;
       /** #4100: the icons nothing builds any more: the ones an opted-in delete would act on, and the ones it would leave. */
-      retire?: { offer: { id: string; name: string }[]; kept: { name: string; why: string }[] } }
+      retire?: { offer: { id: string; name: string }[]; kept: { name: string; why: string }[] };
+      /** #5556: the sizes the brand turned off that this file still holds: per set, the ones a ticked removal takes, and a
+       *  line for each it keeps. */
+      sizes?: SizesOffer }
   /** #3302 Q3302.1–.3 A: how far the scoped check has got, before its answer: `done` sets of `total` checked, `next` the
    *  set being checked now (null when none is), and `set` the one just checked, as its own preview reads (the answer may
    *  still change its line, once every set's moves are worked out). The first, `done` 0, once every set is found. */

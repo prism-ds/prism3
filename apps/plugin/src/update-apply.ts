@@ -52,6 +52,7 @@ import { diffAnatomy, type HostNode, planComponentName, planSetProperties, stand
 import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
+import { pacer } from './pace';
 import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
@@ -63,7 +64,7 @@ import { rerecordSpecPanels } from './spec-panel';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
+import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
@@ -77,7 +78,8 @@ import type { Cause } from './messages';
 import { cause, runCause, mergeCauses, CAUSE_WHAT } from './causes';
 import { andList } from '../../studio/src/state/update-scope';
 import { UPDATES_OFF_COPY, writeUpdatesOff, type UpdatesOff } from './updates-off';
-import { RETIRE_COPY, holdUnproven, noneRetired, retiredLines, retireFaults, retireIcons, type IconsRetired } from './icon-retire';
+import { SIZES_COPY, closeUp, keptSizeLines, namedIn, readUses, type SizeOff } from './size-removal';
+import { RETIRE_COPY, holdUnproven, noneRetired, retiredLines, retireFaults, retireIcons, type IconsRetired, type Live as IconLive, type Root } from './icon-retire';
 import { COVER_NAME, coverIsWork, coverLine, coverPageOnlyLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 
 /** #3392 — what a merge reads and writes on a member and its placed instances. */
@@ -135,6 +137,9 @@ export type UpdateChoices = {
   /** #4100 — the icons, by node id, the person ticked to remove once nothing uses them. The panel's alone: the agent
    *  protocol refuses the key (`parseChoices`). */
   retire?: readonly string[];
+  /** #5556 — the sets, by def, whose turned-off sizes the person ticked to remove once nothing uses them. The panel's
+   *  alone, as `retire` is. */
+  dropSizes?: readonly string[];
   /** #5415 — the panel's Cover row is held, so this run leaves the cover as it is. The panel's alone, as `retire` is. */
   holdCover?: boolean;
 };
@@ -193,6 +198,12 @@ export type SetOutcome = {
   added: number;
   renamed: number;
   deprecated: string[];
+  /** #5556 — how many members the brand's Sizes setting removed, and the ones it kept, each with what keeps it. `sizesLeft`:
+   *  turned off and still in the file with nothing done (removal not ticked, or the run stopped first), so the ledger does
+   *  not record the set and it stays due. Each absent when none. */
+  sizesRemoved?: number;
+  sizesKept?: SizeOff[];
+  sizesLeft?: number;
   /** #3392 — members merged into another (an axis the ledger merges): their placed instances swapped onto the
    *  surviving member, then the member removed. Each with how many instances moved. Absent when none. */
   merged?: { member: string; into: string; instances: number }[];
@@ -514,7 +525,7 @@ export const ledgerAfter = (outcomes: readonly SetOutcome[], entryOf: (def: stri
   // #2956: a set left because its updates are off was not written, so its entry stands.
   // #3907: so does a set whose run skipped a member still behind its plan: recorded as current, Update file's due read
   // would stop offering it while that member is out of date (and, once its updates are turned back on, never again).
-  Object.fromEntries(outcomes.filter((o) => !o.refused && !o.stopped && !o.off && !o.behind?.length).flatMap((o) => {
+  Object.fromEntries(outcomes.filter((o) => !o.refused && !o.stopped && !o.off && !o.behind?.length && !o.sizesLeft).flatMap((o) => {
     const e = entryOf(o.def);
     if (!e) return [];
     const { held: _now, ...rest } = e;
@@ -734,6 +745,70 @@ const toPlanOrder = (set: LiveSet, plan: readonly string[], coordOf: (name: stri
   want.forEach((c, i) => { if (kidsOf(set)[i] !== c) move.call(set, i, c); });
 };
 
+/** The set's record of the members it keeps marked deprecated (`RETAINED_KEY`). */
+const recordOf = (live: LiveSet): string[] => { try { return JSON.parse(live.getSharedPluginData?.(NS, RETAINED_KEY) || '[]') as string[]; } catch { return []; } };
+const keepRecord = (live: LiveSet, keep: (name: string) => boolean): void => {
+  const was = recordOf(live), now = was.filter(keep);
+  if (now.length < was.length) live.setSharedPluginData?.(NS, RETAINED_KEY, now.length ? JSON.stringify(now) : '');
+};
+/** Marks each named member deprecated and records it on the set. Returns the ones the set holds. */
+const retire = (live: LiveSet, names: readonly string[], coordOf: (name: string) => string): string[] => {
+  const byName = new Map(names.length ? kidsOf(live).map((c) => [coordOf(String(c.name ?? '')), c as { description?: string }] as const) : []);
+  const done = names.filter((d) => byName.has(d));
+  for (const d of done) {
+    const n = byName.get(d)!;
+    // #5010: written so the host keeps it as written (no trailing space on an empty own text), any doubled prefix
+    // collapsed to one, and left alone when it already reads so.
+    const was = String(n.description ?? ''), want = deprecatedDescription(was);
+    if (want !== was) n.description = want;
+  }
+  if (done.length) live.setSharedPluginData?.(NS, RETAINED_KEY, JSON.stringify([...new Set([...recordOf(live), ...done])]));
+  return done;
+};
+/**
+ * THE SIZES TURNED OFF (#5556, `size-removal.ts`), once every set is written: in each set the run finished, the ones ticked
+ * and unused are removed, and the ones in use are marked and kept. `sets` in the run's order, so taken in reverse: a parent
+ * goes before what it nests. Nothing is awaited between a member's last count and its removal.
+ */
+const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: SetOutcome }[], root: Root, liveOf: (t: UpdateTarget, p: SetPreview) => Promise<LiveSet | undefined>, asked: ReadonlySet<string>, breathe?: () => Promise<void>): Promise<LiveSet[]> => {
+  // Read once for the pass: every set's properties are written by now.
+  const named = asked.size ? namedIn(root) : new Map<string, string>();
+  const tick = breathe && pacer(breathe), touched: LiveSet[] = [];
+  for (const { t, p, o } of [...sets].reverse()) {
+    const live = await liveOf(t, p);
+    if (!live) continue;
+    touched.push(live);
+    const { coordOf } = namesFor(t);
+    const kids = new Map(kidsOf(live).map((c) => [idOf(c), c] as const));
+    const take = asked.has(t.def);
+    const kept: SizeOff[] = [];
+    const planned = new Set(t.plans.map((x) => planComponentName(x)));
+    let removed = 0, left = 0;
+    for (const was of p.sizesOff!) {
+      const c = kids.get(was.id) as unknown as IconLive | undefined;
+      if (!c) continue;
+      const s = { ...was };
+      // The host deletes a set with no children, so a planned member must be there before any goes.
+      const unused = s.why ? false : take ? await readUses(s, c, named, () => false) : !s.uses;
+      if (!unused) kept.push(s);
+      else if (!take || !(t.single || kidsOf(live).some((x) => planned.has(String(x.name ?? ''))))) left++;
+      else try { c.remove(); removed++; } catch (e) { left++; o.misses.push(`${was.member} -> NOT REMOVED (${failureDetail(e)})`); }
+      await tick?.();
+    }
+    retire(live, kept.map((s) => coordOf(String((kids.get(s.id) as LiveNode).name ?? ''))), coordOf);
+    const names = new Set(kidsOf(live).map((c) => coordOf(String(c.name ?? ''))));
+    keepRecord(live, (d) => names.has(d));
+    if (!t.single) closeUp(live as never, t.plans, new Set([...recordOf(live), ...(left ? p.sizesOff!.map((x) => x.member) : [])].map((d) => coordKey(d) ?? d)));
+    if (removed) {
+      o.sizesRemoved = removed;
+      if (isPublished(p.publish)) o.breaking = [...(o.breaking ?? []), { kind: 'size', members: removed }];
+    }
+    if (kept.length) o.sizesKept = kept;
+    if (left) o.sizesLeft = left; else delete o.sizesLeft;
+  }
+  return touched;
+};
+
 const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[] }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
   const out: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: opts.handEdits, identity: [], content: [], misses: [] };
@@ -888,21 +963,19 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     if (k && id && defs[k]?.type === 'INSTANCE_SWAP' && defs[k].defaultValue !== id) live.editComponentProperty?.(k, { defaultValue: id });
   }
 
+  // ── A MEMBER THE PLAN HAS AGAIN (#5556): the deprecation mark comes off, so it is adopted, never built beside.
+  if (p.restored) {
+    const back = new Set(p.restored.map((d) => moved.get(d) ?? d));
+    for (const c of kidsOf(live) as (LiveNode & { description?: string })[]) if (back.has(coordOf(String(c.name ?? '')))) c.description = ownDescription(String(c.description ?? ''));
+    keepRecord(live, (d) => !back.has(d));
+  }
+  if (p.counts.sizesOff) out.sizesLeft = p.counts.sizesOff;
+
   // ── DROPS: kept, marked deprecated, recorded on the set (Q2) ───────────────────────────────────────────────
   const dropNames = p.drops.map((d) => moved.get(d) ?? d);
-  let retained: string[] = [];
-  try { retained = JSON.parse(live.getSharedPluginData?.(NS, RETAINED_KEY) || '[]') as string[]; } catch { retained = []; }
-  for (const d of dropNames) {
-    const n = kidsOf(live).find((c) => coordOf(String(c.name ?? '')) === d) as { description?: string } | undefined;
-    if (!n) continue;
-    // #5010: written so the host keeps it as written (no trailing space on an empty own text), any doubled prefix
-    // collapsed to one, and left alone when it already reads so.
-    const was = String(n.description ?? ''), want = deprecatedDescription(was);
-    if (want !== was) n.description = want;
-    if (!retained.includes(d)) retained.push(d);
-    out.deprecated.push(d);
-  }
-  if (out.deprecated.length) live.setSharedPluginData?.(NS, RETAINED_KEY, JSON.stringify(retained));
+  out.deprecated.push(...retire(live, dropNames, coordOf));
+  // The build lays the members off the plan under its grid: those kept, and the turned-off sizes still to go (#5556).
+  const retained = [...recordOf(live), ...(p.sizesOff ?? []).map((x) => moved.get(x.member) ?? x.member)];
 
   // ── THE BUILD'S OWN PASS, IN UPDATE MODE ────────────────────────────────────────────────────────────────────
   // A pass that stops counts the members it finished off the host (#3449) rather than off a result it never returned.
@@ -986,7 +1059,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // EVERY member whose place changed is counted, whether or not the dry run listed it (#2519): a move the dry run
   // could not predict (an update that resizes members re-lays the grid by their new sizes) is never silent.
   {
-    const n = [...wasAt].filter(([name, at]) => after.has(name) && posOf(after.get(name)) !== at).length;
+    const off = new Set((p.sizesOff ?? []).map((x) => moved.get(x.member) ?? x.member));
+    const n = [...wasAt].filter(([name, at]) => after.has(name) && !off.has(name) && posOf(after.get(name)) !== at).length;
     if (n) out.moved = n;
   }
   for (const [name, b] of before) {
@@ -1169,7 +1243,7 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
 
 /** The sets a run changed, for the publish description: any member write, a merge included (#4091 review nit). */
 export const changedSets = (outcomes: readonly SetOutcome[]): string[] =>
-  outcomes.filter((o) => !o.refused && (o.updated.length || o.added || o.renamed || o.deprecated.length || o.merged?.length || o.described)).map((o) => o.set);
+  outcomes.filter((o) => !o.refused && (o.updated.length || o.added || o.renamed || o.deprecated.length || o.merged?.length || o.sizesRemoved || o.described)).map((o) => o.set);
 
 /**
  * THE ABOUT FRAME AND THE PUBLISH DESCRIPTION (#2858), once a run has written: `res.version` is set by whichever path
@@ -1273,7 +1347,7 @@ export const applyUpdate = async (
     // `update`, and was called already up to date. A member from an earlier plugin (`revisionUnknown`) does not (#2379):
     // it takes only the current stamp, so a set of nothing else is stamped and never built over.
     // Members to move into the grid (#2188 Q173) are work: the build's pass re-lays the grid and rewrites no member.
-    const nothing = p.counts.update + p.counts.handEdited + p.counts.noBaseline + p.counts.add + p.counts.drop + p.counts.rename + (p.counts.move ?? 0) === 0
+    const nothing = p.counts.update + p.counts.handEdited + p.counts.noBaseline + p.counts.add + p.counts.drop + p.counts.rename + (p.counts.move ?? 0) + (p.counts.sizesOff ?? 0) + (p.restored?.length ?? 0) === 0
       && Object.values(p.properties).every((l) => l.length === 0) && !p.setRename;
     // #3762: a set whose only work is a slot carry an earlier run kept (closed after the set's write, before its fill)
     // writes no member: its fills run alone.
@@ -1526,6 +1600,14 @@ export const applyUpdate = async (
     if (o.stopped) break;
   }
   if (!res.halted && !res.outcomes.some((o) => o.stopped)) opts.progress?.({ phase: 'finish', item: null, done: ready.length, total: ready.length });
+  // THE SIZES TURNED OFF GO (#5556) before the sets are spaced, so each is spaced at the size it ends at.
+  if (!res.halted && !res.outcomes.some((o) => o.stopped)) {
+    const sets = ready.flatMap(({ t, p }) => { const o = res.outcomes.find((x) => x.def === t.def); return p.sizesOff && o && !o.refused ? [{ t, p, o }] : []; });
+    if (sets.length) {
+      const touched = await removeSizes(sets, file.root as unknown as Root, (t, p) => liveFor(host, t, p.set, opts.ledger), new Set(opts.choices?.dropSizes ?? []), opts.breathe);
+      await reread(touched);
+    }
+  }
   // THE SETS MOVE ON THEIR PAGES LAST (#2542, owner decision Q245.2 A), once every set has its new size, so each sits
   // where a fresh build would place it. Read again from the live sets: the moves the dry run listed, plus any a resize
   // just made (as #2519 counts the member moves the dry run could not list). A set the apply refused or stopped in
@@ -1654,7 +1736,7 @@ export const NOT_FROM_A_CHECK = "that previewHash isn't one this check has given
 export const staleRefusal = (previewHash: string, issued?: (h: string) => boolean): string => (issued && !issued(previewHash) ? NOT_FROM_A_CHECK : CHANGED_SINCE_CHECK);
 
 /** A set the apply entered and wrote nothing to (see `idle` in `applyVerdict`). */
-const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped.length > 0 && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.moved && !o.setMoved;
+const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped.length > 0 && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.sizesRemoved && !o.sizesKept && !o.moved && !o.setMoved;
 
 /** #3711 (Q-UF3 A): `completed` is true when the run went through every set it was given: none stopped, none refused or
  *  left not updated, and no stop asked for. A run that wrote every set and left some to check is `completed` and not
@@ -1682,6 +1764,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const added = r.outcomes.reduce((k, o) => k + o.added, 0);
   const deprecated = r.outcomes.reduce((k, o) => k + o.deprecated.length, 0);
   const merged = r.outcomes.reduce((k, o) => k + (o.merged?.length ?? 0), 0);
+  const sizes = r.outcomes.reduce((k, o) => k + (o.sizesRemoved ?? 0), 0);
   const renamed = r.outcomes.reduce((k, o) => k + o.renamed, 0);
   const moved = r.outcomes.reduce((k, o) => k + (o.moved ?? 0), 0);
   const setsMoved = r.outcomes.filter((o) => o.setMoved).length;
@@ -1689,7 +1772,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   // #4954: the sets whose draw left part of what was due undrawn (`settle`, `drawnOfDue`).
   const toDraw = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.undrawn)).length;
   // The sets written beside it: a member or the set itself, not the furniture alone, which `wroteTo` also counts.
-  const rewrote = r.outcomes.filter((o) => wroteTo(o) && (done(o) || o.added || o.deprecated.length || o.merged?.length || o.renamed || o.moved || o.setMoved || o.described)).length;
+  const rewrote = r.outcomes.filter((o) => wroteTo(o) && (done(o) || o.added || o.deprecated.length || o.merged?.length || o.sizesRemoved || o.renamed || o.moved || o.setMoved || o.described)).length;
   const reordered = r.reordered?.length ?? 0;
   const relocated = r.relocated?.length ?? 0;
   const tablesMoved = r.relocatedTables?.length ?? 0;
@@ -1715,6 +1798,10 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       o.added ? `${o.added} added` : '',
       o.renamed ? `${o.renamed} renamed` : '',
       o.deprecated.length ? `${o.deprecated.length} marked deprecated` : '',
+      // #5556: apart from the deprecated: removed, kept because something uses them, and left because removal was not asked for.
+      o.sizesRemoved ? SIZES_COPY.done(o.sizesRemoved) : '',
+      o.sizesKept ? SIZES_COPY.kept(o.sizesKept.length) : '',
+      o.sizesLeft ? SIZES_COPY.left(o.sizesLeft) : '',
       // #3392 (DRAFT wording for the owner, #4091 review S1): the dry run's "to merge into another member" as done.
       o.merged?.length ? `${o.merged.length} merged into another member` : '',
       // DRAFT wording for the owner (#2188 Q173), the dry run's "to move" as done.
@@ -1737,6 +1824,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     lines.push(parts.length ? `${o.set}: ${parts.join(', ')}.` : o.asPreviewed && !o.asPreviewed.upToDate ? o.asPreviewed.line : `${o.set}: already up to date.`);
     // #3421 (Q39 A; DRAFT wording, Q3421.2): the changes kept hand edits held back, by set, member count and change.
     if (o.held) lines.push(heldLine(o.set, o.held));
+    // #5556: where each kept size is used, and how to remove what was left.
+    if (o.sizesKept) lines.push(...keptSizeLines(o.set, o.sizesKept));
+    if (o.sizesLeft) lines.push(SIZES_COPY.how);
     // #2956: this run turned the set's updates off by itself, with the approved reason.
     if (o.turnedOff) lines.push(UPDATES_OFF_COPY.turnedOff(o.set));
     // #4954 review B2: furniture still to draw makes the run a warning, as a missing template does (`templateCauses`):
@@ -1828,6 +1918,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
           : added ? `✓ added ${added}`
             : deprecated ? `✓ ${deprecated} marked deprecated`
               // DRAFT wording for the owner (#3392, #4091 review S1): a run whose only member write was a merge.
+              : sizes ? `✓ ${SIZES_COPY.done(sizes)}`
               : merged ? `✓ ${merged} merged into another member`
               : renamed ? `✓ renamed ${renamed}`
                 : moved ? `✓ moved ${moved}`
