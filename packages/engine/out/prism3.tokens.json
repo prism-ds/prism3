@@ -8331,6 +8331,60 @@
               }
             }
           }
+        },
+        "transparent": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.transparent}",
+          "$description": "Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "pds3.core.palette.transparent",
+              "contrast": 1,
+              "against": "self",
+              "modes": {
+                "dark": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-light": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-dark": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "brand-b-light": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "brand-b-dark": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
         }
       },
       "icon": {

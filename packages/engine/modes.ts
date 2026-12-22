@@ -2603,6 +2603,12 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     against: must(edgeGrounds.map((g) => ({ k: g.k, r: contrast(borderTertiary.rgb, g.rgb) })).sort((a, b) => a.r - b.r)[0], 'border.tertiary: an edge ground').k,
     min: cfg.nonTextMin,
   };
+  // THE TRANSPARENT EDGE (#5637, owner option B and the name, 2026-12-22). A box that draws a border in some variants or
+  // states and none in others keeps one size by laying out a transparent border where it draws none (#4599), CSS's
+  // `border-color: transparent`. Alpha 0 in every mode, high contrast included: it is a width, never an edge to see. It
+  // aliases the alpha-0 primitive `field.fill` does. No inverse twin (`inverse-coverage.ts`), and no override: every
+  // palette step is opaque, so an override would draw a border on each box this token leaves without one.
+  putSurf('border.transparent', cand(`${ns}.transparent`, BLACK), 'Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode');
   // #1782 — THE THREE FIELD STATUS BORDERS ALSO CLEAR THE FIELD'S OWN GROUND. `text-field`, `textarea` and
   // `select` swap their border to `border.danger` / `border.warning` / `border.success` for a non-default
   // status, so the border is drawn against `background.secondary` (the darkest permissible field ground,
@@ -2748,6 +2754,9 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const name = key.startsWith('glass.') ? key.slice('glass.'.length) : undefined;
     const g = name !== undefined ? theme.glassRoles?.[name] : undefined;
     if (g) throw new Error(`overrides[${mode}]: '${key}' is a brand glass role, set by \`glassRoles.${name}\` (#3073), and cannot be overridden on its own. Change its source (${g.role ? `override '${g.role}'` : `\`glassRoles.${name}.palette\``}) and the glass follows it.`);
+    // The transparent edge (#5637): a palette step is opaque, so an override would paint every box that draws no border.
+    if (key === 'border.transparent')
+      throw new Error(`overrides[${mode}]: 'border.transparent' is always fully transparent (#5637), and every palette step is opaque, so an override would draw a border on every box that shows none. Override the border role that is drawn instead, such as 'border.primary'.`);
     // The opaque outline hover fill (#3071) is put after this layer too, from its own setting.
     if (/^(?:inverse\.)?interactive\.[^.]+\.hover-fill\./.test(key))
       throw new Error(`overrides[${mode}]: '${key}' is the opaque outline hover fill (#3071), set by \`outlineHoverFill.${mode}\` on the page; the inverse band takes the default rule. It cannot be overridden on its own.`);

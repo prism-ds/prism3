@@ -229,6 +229,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
 
@@ -236,7 +237,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.neutral.overlay.hover` | — | — | — |
+| `container` | `color.interactive.neutral.overlay.hover` | `color.border.transparent` | — | — |
 | `container/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
 
@@ -244,7 +245,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.neutral.overlay.pressed` | — | — | — |
+| `container` | `color.interactive.neutral.overlay.pressed` | `color.border.transparent` | — | — |
 | `container/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
 
@@ -252,6 +253,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
 
@@ -275,6 +277,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/labelBox/underline` | `color.interactive.neutral.indicator.rest` | — | — | — |
@@ -284,6 +287,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/labelBox/underline` | `color.interactive.neutral.indicator.rest` | — | — | — |
@@ -293,44 +297,49 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/gapGlyph` | — | — | — | `color.icon.primary` |
 
 **type=previous, selection=unselected, style=border, labeled=false, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/previousGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **type=previous, selection=unselected, style=border, labeled=false, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.neutral.overlay.hover` | — | — | — |
+| `container` | `color.interactive.neutral.overlay.hover` | `color.border.transparent` | — | — |
 | `container/previousGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
 
 **type=previous, selection=unselected, style=border, labeled=false, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.neutral.overlay.pressed` | — | — | — |
+| `container` | `color.interactive.neutral.overlay.pressed` | `color.border.transparent` | — | — |
 | `container/previousGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
 
 **type=previous, selection=unselected, style=border, labeled=false, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/previousGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **type=previous, selection=unselected, style=border, labeled=false, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/previousGlyph` | — | — | — | `color.disabled.icon` |
 
 **type=previous, selection=unselected, style=border, labeled=true, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/previousGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/previousText` | — | — | `color.interactive.neutral.text.rest` | — |
 
@@ -338,6 +347,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/previousGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/previousText` | — | — | `color.interactive.neutral.text.hover` | — |
 
@@ -345,6 +355,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/previousGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/previousText` | — | — | `color.interactive.neutral.text.pressed` | — |
 
@@ -352,6 +363,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/previousGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/previousText` | — | — | `color.interactive.neutral.text.rest` | — |
 
@@ -359,6 +371,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/previousGlyph` | — | — | — | `color.disabled.icon` |
 | `container/previousText` | — | — | `color.disabled.text` | — |
 
@@ -366,38 +379,42 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/nextGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **type=next, selection=unselected, style=border, labeled=false, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.neutral.overlay.hover` | — | — | — |
+| `container` | `color.interactive.neutral.overlay.hover` | `color.border.transparent` | — | — |
 | `container/nextGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
 
 **type=next, selection=unselected, style=border, labeled=false, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.neutral.overlay.pressed` | — | — | — |
+| `container` | `color.interactive.neutral.overlay.pressed` | `color.border.transparent` | — | — |
 | `container/nextGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
 
 **type=next, selection=unselected, style=border, labeled=false, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/nextGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **type=next, selection=unselected, style=border, labeled=false, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/nextGlyph` | — | — | — | `color.disabled.icon` |
 
 **type=next, selection=unselected, style=border, labeled=true, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/nextText` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/nextGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 
@@ -405,6 +422,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/nextText` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/nextGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
 
@@ -412,6 +430,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/nextText` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/nextGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
 
@@ -419,6 +438,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/nextText` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/nextGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 
@@ -426,6 +446,7 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/nextText` | — | — | `color.disabled.text` | — |
 | `container/nextGlyph` | — | — | — | `color.disabled.icon` |
 

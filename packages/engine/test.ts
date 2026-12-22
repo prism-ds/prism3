@@ -147,6 +147,14 @@ import { localeFreeCompare } from './locale-free-order';
 import { buildComponentContract, classifyContract, classifySchema, formatFor, readComponentContract, schemaShape } from './component-contract';
 import type { ContractEntry, ContractProp } from './component-contract';
 
+/** #5637: a stroke a person can see. A bordered part with no edge at a coordinate binds the transparent border, typed here and
+ *  never imported from the projector (docs/34), so an arm that says "no edge" reads it as none. Which members bind it is the
+ *  #5637 block's own claim, and `test-roundtrip.ts` holds it on every built member. */
+function shownStroke(v: string | undefined): string | undefined { return v === 'color/border/transparent' ? undefined : v; }
+/** #5637: the same, over a list of paint variables. */
+function shownPaints(vs: string[]): string[] { return vs.filter((v) => v !== 'color/border/transparent'); }
+
+
 // ---- #1268 EVERY ASSERTION SITE RAN — a section going quiet is a failure, not a smaller pass ----------
 //
 // The population floor at the end of this file (`MIN_ASSERTIONS`) catches a COLLAPSE and nothing smaller:
@@ -13701,7 +13709,7 @@ arm: {
     track: ['fill'],
     text: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
     icon: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
-    border: ['brand', 'danger', 'focus', 'info', 'primary', 'secondary', 'success', 'tertiary', 'warning'],
+    border: ['brand', 'danger', 'focus', 'info', 'primary', 'secondary', 'success', 'tertiary', 'transparent', 'warning'],
   };
   const INTERACTIVE_COLORS = ['destructive', 'neutral', 'primary'];
   // slot → its states ('' is a slot with none)
@@ -16628,6 +16636,8 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
       // a family Ref Legacy fully defines, so the whole value of pinning it is that a spurious sibling fails.
       'color/border/tertiary',
       'color/inverse/border/tertiary',
+      // #5637 — the transparent border: an exact name for the same reason.
+      'color/border/transparent',
       'color/inverse/border/focus',
       'color/inverse/foreground/brand-subtle',
       'color/inverse/foreground/danger-subtle',
@@ -22815,7 +22825,7 @@ arm: {
         const discOk = disc?.paints?.fills === INK[s] && disc?.paints?.strokes === undefined && disc?.bound?.width === THUMB[z] && disc?.bound?.topLeftRadius === 'radius/round';
         const outerOk = outer?.paints?.fills === (s === 'pressed' ? WASH : undefined) && outer?.bound?.paddingTop === 'space/050' && outer?.bound?.paddingLeft === 'space/050';
         // #5185 (owner, 2026-12-09): the inner band strokes at hover only; pressed is the wash alone.
-        const innerOk = inner?.paints?.strokes === (s === 'hover' ? HALO : undefined) && inner?.paints?.fills === undefined && inner?.bound?.strokeWeight === 'border-width/heavy' && inner?.bound?.paddingTop === 'space/050';
+        const innerOk = inner?.paints?.strokes === (s === 'hover' ? HALO : 'color/border/transparent') && inner?.paints?.fills === undefined && inner?.bound?.strokeWeight === 'border-width/heavy' && inner?.bound?.paddingTop === 'space/050';
         const ringNode = findIn(r, 'focusRing');
         const ringOk = s === 'focus-visible' ? ringNode?.nestTarget === 'focus-ring' : !ringNode;
         return frameOk && discOk && outerOk && innerOk && ringOk ? [] : [`${z}/${s}: frame ${String(r.bound?.width)} ${String(r.paints?.fills)}, disc ${String(disc?.paints?.fills)} ${String(disc?.bound?.width)}, outer halo ${String(outer?.paints?.fills)} ${String(outer?.bound?.paddingTop)}, inner halo ${String(inner?.paints?.strokes)} ${String(inner?.bound?.strokeWeight)}, focus ring ${String(ringNode?.nestTarget)}`];
@@ -22975,7 +22985,7 @@ arm: {
         for (const method of METHODS) for (const m of figmaAnatomySet(applyOutlineInteraction(thumbDef, method), {})) {
           if (m.coord.state !== 'focus-visible' && m.coord.state !== 'disabled') continue;
           const outer = findIn(m.root, 'pressHalo'), inner = findIn(m.root, 'hoverHalo');
-          if (outer?.paints?.fills !== undefined || outer?.paints?.strokes !== undefined || inner?.paints?.fills !== undefined || inner?.paints?.strokes !== undefined)
+          if (outer?.paints?.fills !== undefined || outer?.paints?.strokes !== undefined || inner?.paints?.fills !== undefined || shownStroke(inner?.paints?.strokes) !== undefined)
             focusOff.push(`${method}/${sizeOf(m)}/${m.coord.state}: ${outer?.paints?.fills ?? inner?.paints?.strokes ?? inner?.paints?.fills}`);
           if (m.coord.state === 'focus-visible' && findIn(m.root, 'focusRing')?.nestTarget !== 'focus-ring') focusOff.push(`${method}/${sizeOf(m)}: no focus ring`);
         }
@@ -23993,7 +24003,8 @@ arm: {
     type N = AnatomyPlan['root'];
     const nodes = (n: N): N[] => [n, ...(n.children ?? []).flatMap(nodes)];
     const logoOf = (p: AnatomyPlan): N | undefined => nodes(p.root).find((n) => n.nestTarget?.startsWith('provider-logo/'));
-    const themed = plans.flatMap((p) => nodes(p.root).filter((n) => n.paints?.fills || n.paints?.strokes || n.descendantFills || n.gradientFill).map((n) => `${planComponentName(p)}.${n.name}`));
+    // #5637: the transparent border is no theme paint: it holds the edge's 1px where a style draws none.
+    const themed = plans.flatMap((p) => nodes(p.root).filter((n) => n.paints?.fills || shownStroke(n.paints?.strokes) || n.descendantFills || n.gradientFill).map((n) => `${planComponentName(p)}.${n.name}`));
     const offPaint = plans.flatMap((p) => {
       const want = p.coord.style === 'any' ? {} : STYLE_PAINT[`${p.coord.provider}.${p.coord.style}`];
       if (!want) return [`${planComponentName(p)}: no typed paint for this style`];
@@ -24139,7 +24150,7 @@ arm: {
       const r = RULES[keyOf(p)], lit = p.root.literalPaints, l = label(p);
       const why = !r ? 'no rule' : lit?.fills?.[0] !== r.fill ? `fill ${lit?.fills?.[0]}` : (lit?.strokes ?? null) !== (r.edge ?? null) ? `edge ${lit?.strokes}`
         : l?.literalPaints?.fills?.[0] !== r.ink || l?.literalPaints?.fills?.length !== 1 ? `ink ${JSON.stringify(l?.literalPaints)}`
-        : nodes(p.root).some((n) => n.paints?.fills || n.paints?.strokes || n.gradientFill || n.descendantFills) ? 'a bound paint' : '';
+        : nodes(p.root).some((n) => n.paints?.fills || shownStroke(n.paints?.strokes) || n.gradientFill || n.descendantFills) ? 'a bound paint' : '';
       return why ? [`${planComponentName(p)}: ${why}`] : [];
     });
     const offColor = checkColor(plans);
@@ -24575,7 +24586,7 @@ arm: {
       const inverseBad = allPlans.filter((p) => p.coord.surface === 'inverse' && p.coord.shape === 'flush').flatMap((p) => {
         const glyph = p.root.children.find((c) => c.name === 'icon');
         const want = ink[String(p.coord.state)].replace('color/', 'color/inverse/');
-        return glyph?.descendantFills === want && planPaintVars({ ...p.root, children: [] }).length === 0 ? [] : [`${planComponentName(p)} (${glyph?.descendantFills}, want ${want})`];
+        return glyph?.descendantFills === want && shownPaints(planPaintVars({ ...p.root, children: [] })).length === 0 ? [] : [`${planComponentName(p)} (${glyph?.descendantFills}, want ${want})`];
       });
       ok(inverseBad.length === 0 && allPlans.filter((p) => p.coord.surface === 'inverse' && p.coord.shape === 'flush').length === 15,
         `#2457 ${id}'s flush glyph on the inverse ground walks the family's color.inverse ink at every state and its box paints nothing (Q386)${inverseBad.length ? ` — ${inverseBad.slice(0, 3).join('; ')}` : ''}`);
@@ -24610,7 +24621,7 @@ arm: {
           wrongSide.push(`${name} (glyph ${glyph?.bound?.width}×${glyph?.bound?.height}, want ${glyphWant})`);
         if (glyph?.descendantFills !== ink[state]) wrongInk.push(`${name} (${glyph?.descendantFills}, want ${ink[state]})`);
         // The box's OWN paint, children excluded.
-        const own = planPaintVars({ ...root, children: [] });
+        const own = shownPaints(planPaintVars({ ...root, children: [] }));
         if (!round) {
           // FLUSH: the box and the glyph are one rung, and the box paints nothing at any state (color-only hover).
           if (root.bound?.width !== glyphWant || root.bound?.height !== glyphWant) wrongSide.push(`${name} (box ${root.bound?.width}×${root.bound?.height}, want ${glyphWant})`);
@@ -24744,7 +24755,7 @@ arm: {
         : control?.bound?.[side] === INSET[ap][sz];
       if (control?.bound?.height !== HEIGHT[sz] || !insetOk('paddingLeft') || !insetOk('paddingRight') || entry?.minWidth !== 32)
         offRow.push(`${name}: height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft ?? control?.paddingPx?.paddingLeft}/${control?.bound?.paddingRight ?? control?.paddingPx?.paddingRight}, value ${entry?.minWidth} wide`);
-      const own = control ? planPaintVars({ ...control, children: [] }) : [];
+      const own = control ? shownPaints(planPaintVars({ ...control, children: [] })) : [];
       // Q-CC10 A (#3554): a disabled outline keeps a box, Text field's disabled fill and edge, literals.
       const wantPaint = ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest'];
       // The edge weight (#3399): the hairline, and the focus width while the value has focus. Literals.
@@ -26432,9 +26443,9 @@ arm: {
       // a check, and an errored step's bare behind the status-danger glyph in the danger icon role.
       const WANT: Record<string, { fill?: string; stroke?: string; number?: string; glyph?: [string, string] }> = {
         upcoming: { stroke: 'color/border/tertiary', number: 'color/text/secondary' },
-        current: { fill: 'color/foreground/brand', number: 'color/text/on-brand' },
-        complete: { fill: 'color/foreground/brand', glyph: ['icon/check', 'color/icon/on-brand'] },
-        error: { glyph: ['icon/status-danger', 'color/icon/danger'] },
+        current: { fill: 'color/foreground/brand', stroke: 'color/border/transparent', number: 'color/text/on-brand' },
+        complete: { fill: 'color/foreground/brand', stroke: 'color/border/transparent', glyph: ['icon/check', 'color/icon/on-brand'] },
+        error: { stroke: 'color/border/transparent', glyph: ['icon/status-danger', 'color/icon/danger'] },
       };
       const markOff = itemPlans.filter((p) => {
         const m = find(p.root, 'marker'), w = WANT[p.status];
@@ -27610,7 +27621,7 @@ arm: {
     // ---- the COLOR layer (#487 step 3, second half) ---------------------------------------------
     // Paint is opt-in by coordinate: every caller before this asked for structure and must still get
     // exactly structure, with no paints anywhere. That is the regression these two guard.
-    ok(planPaintVars(lead.root).length === 0, 'anatomy: a plan with no intent/appearance carries NO paints — structure-only stays structure-only');
+    ok(planPaintVars(lead.root).join() === 'color/border/transparent', 'anatomy: a plan with no intent/appearance carries no paint but the transparent border that holds its edge\'s width (#5637) — structure-only stays structure-only');
     ok(Object.keys(lead.coord).length === 0, 'anatomy: a structure-only plan\'s coord is empty — a gate can tell "legitimately unpainted" from "dropped the paints"');
 
     // A typo'd coordinate must THROW. Resolving no paint keys at all would otherwise emit a
@@ -27649,7 +27660,7 @@ arm: {
 
     const filledRest = parts(skin('filled'));
     ok(filledRest.box.fills === figmaVarName(button.tokens['filled.fill']), `anatomy/paint: the target box takes the rest fill (${filledRest.box.fills})`);
-    ok(!filledRest.box.strokes, 'anatomy/paint: `filled` keys no border, so the box carries no stroke — an unfilled slot, not a dropped binding');
+    ok(filledRest.box.strokes === 'color/border/transparent', 'anatomy/paint: `filled` keys no border, so the box binds the transparent one (#5637) — an unfilled slot, not a dropped binding');
     ok(filledRest.ink.fills === figmaVarName(button.tokens['filled.label']), 'anatomy/paint: the text part takes label ink');
     // The ink lands on the VECTORs inside the instance, not on the instance's own fills — an instance
     // fill paints a square behind the glyph. Its own field for exactly that reason.
@@ -27681,7 +27692,7 @@ arm: {
     ok(parts(skin('outline', 'hover')).box.strokes !== outlineRest.box.strokes, 'anatomy/paint: …and that stroke is genuinely different from rest, so the hover is visible on the edge as well as the wash');
     ok(!!parts(skin('outline', 'hover')).box.fills && !!parts(skin('outline', 'hover')).box.strokes, 'anatomy/paint: the overlay does not displace the border — a hovered outline carries both a wash and a stroke');
     const textRest = parts(skin('text'));
-    ok(!textRest.box.fills && !textRest.box.strokes, 'anatomy/paint: `text` keys neither fill nor border — a ghost button is genuinely unpainted at rest');
+    ok(!textRest.box.fills && textRest.box.strokes === 'color/border/transparent', 'anatomy/paint: `text` keys neither fill nor border — a ghost button draws nothing at rest but the transparent border (#5637)');
     // #2324 (owner Q110): by default ("Text button hover: Text & icon only") a text button keys no wash on hover or
     // pressed either; its label and icon carry the state. "Fill" is held in the #2324 block, through the materializer.
     ok(!parts(skin('text', 'hover')).box.fills && !parts(skin('text', 'pressed')).box.fills,
@@ -27698,11 +27709,11 @@ arm: {
     // applying them blind gave `text` a gray box and a border it never had — a disabled ghost button
     // rendering as a filled one. A disabled STRUCTURAL paint applies only where the appearance has
     // that structure at rest; ink is unconditional, because every appearance has ink.
-    ok(!disFilled.box.strokes, 'anatomy/paint: `filled` disabled grows no border — it had none at rest (bug 2 of 3 from the grid dump)');
+    ok(disFilled.box.strokes === 'color/border/transparent', 'anatomy/paint: `filled` disabled grows no visible border — it had none at rest (bug 2 of 3 from the grid dump)');
     ok(parts(skin('outline', 'disabled')).box.strokes === figmaVarName(button.tokens['disabled.border']) && !parts(skin('outline', 'disabled')).box.fills,
       'anatomy/paint: `outline` disabled takes the disabled BORDER and still no fill — structure follows the appearance, not the state');
     const disText = parts(skin('text', 'disabled'));
-    ok(!disText.box.fills && !disText.box.strokes, 'anatomy/paint: `text` disabled stays unpainted — no gray box on a ghost button (bug 3 of 3)');
+    ok(!disText.box.fills && disText.box.strokes === 'color/border/transparent', 'anatomy/paint: `text` disabled draws nothing — no gray box on a ghost button (bug 3 of 3)');
     ok(disText.ink.fills === figmaVarName(button.tokens['disabled.label']) && disText.icon === figmaVarName(button.tokens['disabled.icon']),
       'anatomy/paint: disabled INK is unconditional — every appearance has ink even when it has no structure');
 
@@ -27723,7 +27734,7 @@ arm: {
     // Paints resolve against the SAME variable namespace as `bound`, so they must ride
     // `planBoundVars` — anything else silently exempts every paint from the emit cross-check above.
     ok(planBoundVars(skin('filled').root).includes(filledRest.box.fills!), 'anatomy/paint: paints ride planBoundVars — they share the variable namespace, so the emit gate sees them');
-    ok(planPaintVars(skin('filled').root).length === 3 && planPaintVars(lead.root).length === 0, 'anatomy/paint: planPaintVars isolates just the paints (box + ink + icon on a filled variant)');
+    ok(planPaintVars(skin('filled').root).length === 4 && planPaintVars(lead.root).length === 1, 'anatomy/paint: planPaintVars isolates just the paints (box + transparent border + ink + icon on a filled variant)');
     // And the whole grid cross-checked against what the engine EMITS. Every COMPONENT × appearance ×
     // state, not a sample: the ragged keys mean a coordinate can resolve a variable no emitter writes,
     // and #1223 means each of the three components must clear this independently (their families differ).
@@ -27937,8 +27948,8 @@ arm: {
     // on the hug axis only (the bound height absorbs the same 2px in silence).
     ok(/strokesIncludedInLayout=!!n\.strokeInLayout/.test(setJs) && /set\('strokesIncludedInLayout',!!m\.strokeInLayout\)/.test(setJs),
       'anatomy/set: the border is in layout where the plan says, at both payload sites — the paint branch and claimDefaults');
-    ok(/m\.clearStroke\?\[\{type:'SOLID',color:\{r:0,g:0,b:0\},opacity:0\}\]:\[\]/.test(setJs),
-      'anatomy/set: an unpainted member of a bordered part draws a transparent stroke — otherwise swapping `appearance` moves the footprint, which is the one thing a variant axis must not do');
+    ok(setJs.includes('"strokes":"color/border/transparent"') && setJs.includes('if(p.opacity<1)node.strokes=[p];'),
+      'anatomy/set: an unpainted member of a bordered part binds the transparent border (#5637), assigned twice so the host keeps its opacity (#2774) — without it, swapping `appearance` moves the footprint, which is the one thing a variant axis must not do');
     // THE TWO #4599 TABLES, EACH AGAINST WHAT IT CLAIMS TO RECORD (docs/34). `STROKE_WEIGHT_PX` is the projector's copy
     // of the stroke-weight rungs, used for the literal reserve; read here off the EMITTED tree (`buildTree`, two
     // brands, since the rungs are not a brand lever), so a moved `border-width.*` or `focus.ring.width` rung fails by
@@ -29439,8 +29450,8 @@ arm: {
         const font = text?.fontName as { family?: string } | undefined;
         const litMisses = run.misses.filter((m) => /\.(fills|strokes|font|literalFont|characters|literalTint) ->|THREW/.test(m) && !/^mark\.(?!literalTint)/.test(m));
         const why = fills.length !== c.fills.length || !c.fills.every((h, i) => same(fills[i], h)) ? `fills ${JSON.stringify(fills)}`
-          // No edge is no VISIBLE edge: a bordered member with none draws the transparent stroke (#4599, Q1 A).
-          : (c.edge ? !same(strokes[0], c.edge) : !(strokes.length === 0 || (strokes.length === 1 && strokes[0]?.opacity === 0))) ? `strokes ${JSON.stringify(strokes)}`
+          // No edge is no VISIBLE edge: a bordered member with none binds the transparent border (#5637).
+          : (c.edge ? !same(strokes[0], c.edge) : !(strokes.length === 0 || (strokes.length === 1 && (strokes[0] as { boundVariables?: { color?: { id?: string } } })?.boundVariables?.color?.id === 'V:color/border/transparent'))) ? `strokes ${JSON.stringify(strokes)}`
           : !same(((text?.fills ?? []) as typeof fills)[0], c.ink) ? `ink ${JSON.stringify(text?.fills)}`
           : text?.characters !== c.word ? `wording ${String(text?.characters)}`
           : c.font && !(font?.family === c.font && text?.fontSize === 14) ? `font ${JSON.stringify(font)}`
@@ -30022,10 +30033,10 @@ arm: {
           const edges = [b.strokeTopWeight, b.strokeRightWeight, b.strokeBottomWeight, b.strokeLeftWeight].join(',');
           const none = 'border-width/none';
           if (c.selection === 'selected' && c.orientation === 'horizontal') {
-            if (bar?.paints?.fills !== ind || edges !== [none, none, none, none].join(',') || root.paints?.strokes || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${bar?.paints?.fills}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
+            if (bar?.paints?.fills !== ind || edges !== [none, none, none, none].join(',') || root.paints?.strokes !== 'color/border/transparent' || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${bar?.paints?.fills}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
           } else if (c.selection === 'selected') {
             if (bar || edges !== [none, none, none, 'border-width/thick'].join(',') || root.paints?.strokes !== ind || root.paints?.fills !== 'color/interactive/primary/subtle-fill/selected') off.push(`${planComponentName(m)}: bar ${!!bar}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
-          } else if (bar || edges !== [none, none, none, none].join(',') || root.paints?.strokes || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${!!bar}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
+          } else if (bar || edges !== [none, none, none, none].join(',') || root.paints?.strokes !== 'color/border/transparent' || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${!!bar}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
         }
         ok(off.length === 0,
           `#4981 nav-item orientation: horizontal current = the indicator bar at the foot; vertical current = a 2px start edge in the indicator role over the selection tint; no other member draws a mark (${off.length} off — ${off.slice(0, 3).join('; ') || 'none'})`);
@@ -30069,7 +30080,7 @@ arm: {
         const solid = (c: { r: number; g: number; b: number }): RGB => ({ r: c.r * 255, g: c.g * 255, b: c.b * 255 });
         const inks = new Set<string>(), marks = new Set<string>();
         for (const m of members) {
-          const root = m.root as NN, ink = find(root, 'label')?.paints?.fills, bar = find(root, 'bar')?.paints?.fills, edge = root.paints?.strokes;
+          const root = m.root as NN, ink = find(root, 'label')?.paints?.fills, bar = find(root, 'bar')?.paints?.fills, edge = shownStroke(root.paints?.strokes);
           if (ink) inks.add(ink); if (bar) marks.add(bar); if (edge) marks.add(edge);
         }
         const low: string[] = [];
@@ -31076,7 +31087,7 @@ arm: {
         const partOf = (n: Record<string, unknown>): Record<string, unknown> | undefined => (atRoot ? n : deepFind(n, part));
         const unstroked = set.filter((p) => {
           const box = (p.root as unknown as Record<string, unknown>) && partOf(p.root as unknown as Record<string, unknown>);
-          return box && !((box.paints as { strokes?: string } | undefined)?.strokes);
+          return box && !shownStroke((box.paints as { strokes?: string } | undefined)?.strokes);
         });
         // The unstroked-executor-default path is reachable for every control that fills on select — asserted
         // so the border-width execution below is not vacuously over the already-gated stroked path. #1348's
@@ -31086,7 +31097,7 @@ arm: {
         // #1348 fact the token-side block pins — a filled-disc revert would restore an unstroked coordinate.
         if (expectUnstroked)
           ok(unstroked.length > 0,
-            `anatomy/${def.id} #1228 reachable: the def projects at least one coordinate that binds a thickness and paints NO border — the only path into the executor default this gates (${unstroked.length} of ${set.length})`);
+            `anatomy/${def.id} #1228 reachable: the def projects at least one coordinate that binds a thickness and paints no VISIBLE border, the transparent one (#5637) (${unstroked.length} of ${set.length})`);
         else
           ok(unstroked.length === 0,
             `anatomy/${def.id} #1348: the outlined ring binds a thickness and paints a border at EVERY coordinate — no stroke-less path, the Prism 2 constant-border visual (${unstroked.length} unstroked of ${set.length})`);
@@ -31762,16 +31773,10 @@ arm: {
         `set properties: the axis read-back is unaffected — it filters type === 'VARIANT', because non-variant keys come back suffixed (${JSON.stringify(setRun.axes)})`);
 
       // MUTATION-TESTED, one per new read-back. Each of these passes if the check is dead.
-      // The payload's transparent stroke (#4599, Q1 A), BOTH of its writes: the paint pass's (before the children are
-      // placed) and `claimDefaults`' (last, as the claim). Removing only one leaves the other holding the footprint, and
-      // the detector under test would then be correctly silent — #1393's lesson about the two flag writes, again.
-      // Typed here as literals, not read off the projector's constants. Global, so `replace` takes both: the filled
-      // members draw no stroke, their weight leaves the layout and the outline members outgrow them.
-      const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const CLEAR_STROKE_WRITE = new RegExp([
-        "m.clearStroke?[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}]:",
-        "if(n.clearStroke){node.strokes=[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}];node.strokeAlign='INSIDE';node.strokesIncludedInLayout=!!n.strokeInLayout;}",
-      ].map(esc).join('|'), 'g');
+      // The transparent border the filled and text members bind (#5637), dropped from every plan the payload carries: they
+      // draw no stroke, their weight leaves the layout and the outline members outgrow them. Typed here as a literal, not
+      // read off the projector's constant.
+      const CLEAR_STROKE_WRITE = /,?"strokes":"color\/border\/transparent"/g;
       // Returns the matching misses, so a caller that needs to assert something ABOUT the report — the
       // footprint delta below — can, rather than only that a report exists.
       const mutate = async (label: string, from: string | RegExp, to: string, want: RegExp) => {
@@ -34229,7 +34234,11 @@ arm: {
       // 11 AS OF #2884 — a shell-byte move, the trim (owner decision A): no chunk but the last carries the property and
       // reference passes, and no chunk carries the build branches its own members never reach (icon-button has no
       // glyph or centered part). Re-pinned per the same standing instruction; every chunk stays under budget.
-      ok(ibChunks.length === 11, `anatomy/icon-button: the set packs into 11 chunks (${ibChunks.length})`);
+      //
+      // 12 AS OF #5637 — a plan-byte move: the filled and ghost members name the transparent border as a bound paint
+      // (`"strokes":"color/border/transparent"`) where they carried the shorter `clearStroke` flag. Re-pinned per the same
+      // standing instruction; every chunk stays under budget.
+      ok(ibChunks.length === 12, `anatomy/icon-button: the set packs into 12 chunks (${ibChunks.length})`);
       ok(ibChunks.every((c) => c.bytes <= SET_CHUNK_BYTES),
         `anatomy/icon-button: no chunk exceeds the byte budget (${ibChunks.map((c) => c.bytes).join(', ')} vs ${SET_CHUNK_BYTES})`);
       // And the chunks partition the set — no member dropped, none written twice. A packer that lost a
@@ -34669,7 +34678,8 @@ arm: {
     // `radius/*` and `icon/size/*` were unreachable. These assertions close the loop: every
     // variable the anatomy plan binds must appear in the payload that would be pasted.
     const dimsCreate = passJs('ref-legacy', 'dims-create');
-    const wanted = [...new Set(button.variants.size.flatMap((s) => planBoundVars(figmaAnatomyPlan(button, s, { leading: true, trailing: true }).root)))];
+    // Its one color, the transparent border (#5637), is the color passes' to create, so the paints are left out.
+    const wanted = [...new Set(button.variants.size.flatMap((s) => { const r = figmaAnatomyPlan(button, s, { leading: true, trailing: true }).root; const paints = new Set(planPaintVars(r)); return planBoundVars(r).filter((v) => !paints.has(v)); }))];
     // TWO SPACES, ONE COMPARISON (#1097). `wanted` is root-relative — a plan binds `size/md/height` and
     // knows no brand — while the payload creates the name Figma will hold, `refds/core/dimension/0` and
     // `refds/size/md/height`. `refLegacyFixName` is the fixture's own hand-written translation (root on, `core/` for
@@ -41704,7 +41714,7 @@ arm: {
   // at on, and this fails by name.
   const disCue = figmaAnatomySet(sc).filter((p) => p.coord.state === 'disabled' && p.coord.status === 'default').map((p) => {
     const r = p.root as unknown as { primaryAxisAlignItems?: string; paints?: { strokes?: string } };
-    return `${p.coord.selection}/${/size=(\w+)/.exec(planComponentName(p))?.[1]} ${r.primaryAxisAlignItems} ${r.paints?.strokes ?? 'no stroke'}`;
+    return `${p.coord.selection}/${/size=(\w+)/.exec(planComponentName(p))?.[1]} ${r.primaryAxisAlignItems} ${shownStroke(r.paints?.strokes) ?? 'no stroke'}`;
   }).sort();
   ok(JSON.stringify(disCue) === JSON.stringify(['off/medium MIN color/disabled/border', 'off/small MIN color/disabled/border', 'on/medium MAX no stroke', 'on/small MAX no stroke']),
     `#5564 a disabled switch still tells off from on, by thumb position and stroke (${disCue.join('; ')})`);
@@ -47086,7 +47096,7 @@ arm: {
       type: text?.textStyle, reserve: reserve?.textStyle, ring: !!ring, chars: text?.characters, ref: text?.propertyRef?.prop,
       icon: gap && [gap.type, gap.nestTarget, gap.bound?.width, gap.bound?.height], texts: texts.join(','),
       under: ((u) => u && [u.textStyle, u.propertyRef?.prop])(findIn(m.root, 'underlineLabel')) };
-    const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', fill: want?.fill, stroke: want?.stroke,
+    const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', fill: want?.fill, stroke: want?.stroke ?? 'color/border/transparent',
       sw: 'border-width/hairline', bar: want?.bar && [want.bar, 'border-width/thick'], balance: want?.bar && 'border-width/thick', ink: want?.ink,
       type: page ? `label/${RUNG[size]}/${c.selection === 'selected' ? 'emphasis' : 'default'}` : undefined, reserve: page ? `label/${RUNG[size]}/emphasis` : undefined, ring: c.state === 'focus-visible',
       chars: page ? '1' : undefined, ref: page ? 'label' : undefined,
@@ -47124,7 +47134,7 @@ arm: {
       chev: chev && [chev.type, chev.nestTarget, chev.bound?.width, chev.bound?.height, chev.descendantFills],
       word: word && [word.characters, word.propertyRef?.prop, word.textStyle, word.paints?.fills] };
     const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
-      fill: wash, stroke: undefined, kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
+      fill: wash, stroke: 'color/border/transparent', kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
       chev: ['NESTED_INSTANCE', `icon/chevron-${prev ? 'left' : 'right'}`, `icon/size/${GLYPH[size]}`, `icon/size/${GLYPH[size]}`, icon],
       word: labeled ? [prev ? 'Previous' : 'Next', prev ? '↳ previous label' : '↳ next label', `label/${RUNG[size]}/default`, ink] : undefined };
     if (JSON.stringify(got) !== JSON.stringify(exp)) stepOff.push(`${planComponentName(m)}: ${JSON.stringify(got)} (want ${JSON.stringify(exp)})`);
@@ -54312,6 +54322,52 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
   const others = conv.components.list.filter((c) => c.kind === 'components' && !(c.id in STANDALONE)).map((c) => c.id);
   ok(others.length === 0, `#5477 figma-conventions lists no other def as components (${others.join(', ') || 'none'})`);
+}
+
+// ── #5637 (owner option B and the name `border.transparent`, 2026-12-22): the transparent border ──────────────────────────
+// What the name promises, held against literals: fully transparent in every mode of every example brand, an added brand's own
+// modes included; one name with no inverse twin; pickable for strokes only; refused as an override; and guidance that sends a
+// reader elsewhere for "no border". MUTATIONS: point it at `black` in modes.ts → `#5637 value`; drop the override refusal →
+// `#5637 override`; drop the avoid_when limit → `#5637 guidance`.
+{
+  const ROLE = 'border.transparent';
+  const p3Input = readExampleBrand('./examples/prism3.design.md');
+  const off: string[] = [];
+  let cells = 0;
+  const modesSeen = new Set<string>();
+  for (const { id, theme } of [...corpus(), { id: 'prism3', theme: exampleTheme('#5637 prism3', () => brandTheme(p3Input)) }]) {
+    if (!theme) continue;
+    for (const m of resolveAllModes(theme)) {
+      cells++; modesSeen.add(m.mode);
+      const r = m.roles[ROLE];
+      if (!r || !r.path.endsWith('.transparent')) off.push(`${id}/${m.mode}: ${r?.path ?? 'absent'}`);
+      if (m.roles[`inverse.${ROLE}`]) off.push(`${id}/${m.mode}: an inverse twin`);
+    }
+  }
+  ok(cells > 20 && off.length === 0 && ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'].every((m) => modesSeen.has(m)),
+    `#5637 value: border.transparent is the alpha-0 primitive in all ${cells} brand × mode cells, light, dark, high contrast and an added brand's modes among them, with no inverse twin (${off.slice(0, 3).join('; ') || `modes ${[...modesSeen].join(', ')}`})`);
+  // The emitted value, read off the committed Figma export of every brand and mode, and off the added brand's own collection.
+  const figmaOut = resolve(HERE, 'out/figma');
+  const emitted: string[] = [];
+  let read = 0;
+  for (const brand of readdirSync(figmaOut)) for (const f of readdirSync(join(figmaOut, brand)).filter((n) => /^(color|brand)\..+\.json$/.test(n))) {
+    const vars = (JSON.parse(readFileSync(join(figmaOut, brand, f), 'utf8')) as { variables: { name: string; value: { a?: number }; scopes: string[] }[] }).variables;
+    const mine = vars.filter((v) => v.name.endsWith('/color/border/transparent'));
+    if (f.startsWith('color.') && mine.length !== 1) emitted.push(`${brand}/${f}: ${mine.length} variables`);
+    for (const v of mine) {
+      read++;
+      if (v.value.a !== 0) emitted.push(`${brand}/${f}: alpha ${String(v.value.a)}`);
+      if (f.startsWith('color.') && JSON.stringify(v.scopes) !== '["STROKE_COLOR"]') emitted.push(`${brand}/${f}: scopes ${JSON.stringify(v.scopes)}`);
+    }
+  }
+  ok(read > 20 && emitted.length === 0, `#5637 emitted: every committed Figma color collection carries one color/border/transparent at alpha 0, for strokes only (${read} read; ${emitted.slice(0, 3).join('; ') || 'none off'})`);
+  // Every palette step is opaque, so an override would draw a border on each box that shows none.
+  let threw = '';
+  try { resolveAllModes(brandTheme({ ...p3Input, overrides: { light: { [ROLE]: { palette: 'neutral', step: '500' } } } })); } catch (e) { threw = (e as Error).message; }
+  ok(threw.includes("'border.transparent' is always fully transparent (#5637)"), `#5637 override: an override on border.transparent is refused by name (${threw.slice(0, 120) || 'accepted'})`);
+  const ai = (JSON.parse(readFileSync(resolve(HERE, 'out/prism3.ai.json'), 'utf8')) as { color: Record<string, { avoid_when?: string; when_to_use?: string }> }).color[ROLE];
+  ok(!!ai?.when_to_use?.includes('while another variant or state of the same box draws one') && !!ai?.avoid_when?.includes('Do not use as a general invisible border') && ai.avoid_when.includes('set no border'),
+    `#5637 guidance: the sidecar says what it is for and that it is not a general invisible border (${ai?.avoid_when?.slice(0, 80) ?? 'no entry'})`);
 }
 
 // ------------------------------------------------------------------- report

@@ -180,60 +180,70 @@ Keyed by `shape`, `surface`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.destructive.icon.rest` |
 
 **shape=flush, surface=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.destructive.icon.hover` |
 
 **shape=flush, surface=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.destructive.icon.pressed` |
 
 **shape=flush, surface=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.destructive.icon.rest` |
 
 **shape=flush, surface=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.disabled.icon` |
 
 **shape=flush, surface=inverse, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.destructive.icon.rest` |
 
 **shape=flush, surface=inverse, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.destructive.icon.hover` |
 
 **shape=flush, surface=inverse, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.destructive.icon.pressed` |
 
 **shape=flush, surface=inverse, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.destructive.icon.rest` |
 
 **shape=flush, surface=inverse, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.disabled.icon` |
 
 **shape=round, surface=default, state=rest**

@@ -2922,6 +2922,11 @@
           "$type": "color",
           "$value": "{hds.core.palette.primary.600}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`"
+        },
+        "transparent": {
+          "$type": "color",
+          "$value": "{hds.core.palette.transparent}",
+          "$description": "Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode"
         }
       },
       "icon": {

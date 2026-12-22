@@ -334,6 +334,8 @@ const READ_ONLY: Record<string, string> = {
   ...Object.fromEntries(VEILS.map((v) => [v, 'a wash: no ramp step to swap in'])),
   'border.focus': 'the focus ring, customizable in #1966 (a read-only row)',
   'inverse.border.focus': 'the focus ring, customizable in #1966 (a read-only row)',
+  // #5637: always fully transparent, and the engine refuses an override on it, so there is nothing to edit and no row.
+  'border.transparent': 'always fully transparent: it holds a border\'s width (no row, no override)',
   // #3049: the panel over the scrim. Its control is Dialog surface (`raisedSurface`), whose one home is Components ›
   // Dialog, so this page draws no picker for it: since #3093 a read-only row in Scrim whose link opens that lever.
   'foreground.raised': 'set by Dialog surface, in Components › Dialog (a read-only row whose link opens it)',
@@ -958,7 +960,8 @@ for (const [brand, input] of FLOOR_BRANDS) {
     // "Every other border": every role with a `border` segment but those the floor governs, which are typed here, so a
     // border that moves onto the floor fails by name rather than leaving the class quietly (#5185 review B2).
     const FLOOR_BORDERS = ['disabled.border'];
-    const isBorder = (k: string): boolean => /(^|\.)border(\.|$)/.test(k);
+    // The transparent border (#5637) is on no ground and has no contrast, so no line about contrast speaks of it.
+    const isBorder = (k: string): boolean => /(^|\.)border(\.|$)/.test(k) && k !== 'border.transparent';
     const governedBorders = g.groups.flatMap((x) => x.roles).filter(isBorder);
     ok(sortJ(governedBorders) === sortJ(FLOOR_BORDERS), `${at}: the only borders the floor governs are ${JSON.stringify(FLOOR_BORDERS)}, drawn in its Disabled group — read ${JSON.stringify(governedBorders)}`);
     const classes: Array<[string, (k: string) => boolean]> = [

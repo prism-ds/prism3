@@ -3065,7 +3065,8 @@ const filled = [...cb.rows, ...sw.rows].filter((r) => !['unchecked', 'off'].incl
 // two-rung size ladder rather than three). Radio left this set at #1348 — its selected ring is not filled.
 ok(filled.length === 60 + 20, `#1011 reachable: there are selected (filled) members to inspect (${filled.length})`);
 ok(filled.every((r) => r.fill !== null), '#1011 every selected box (checkbox, switch) binds a fill');
-const strokedNotError = filled.filter((r) => r.status !== 'error' && r.stroke !== null);
+// The transparent border (#5637) is no edge to see: it holds the width, so it is not a second edge here.
+const strokedNotError = filled.filter((r) => r.status !== 'error' && r.stroke !== null && r.stroke !== 'color/border/transparent');
 ok(strokedNotError.length === 0,
   `#1011 no selected box binds BOTH a fill and a stroke outside \`error\` (${strokedNotError.map((r) => `${r.def} ${r.member} -> ${r.fill} + ${r.stroke}`).slice(0, 3).join('; ') || 'none does'})`);
 // The error rim SURVIVES, and it has to be asserted in the same breath: the fix removes a border and the
@@ -3307,9 +3308,22 @@ ok(clobbered.length === 0,
 // unchecked and checked), so radio never enters the unstroked branch now; checkbox and switch still do,
 // which is what keeps the clobber gate above reachable. Asserting radio's ABSENCE here is the same #1348
 // fact as the no-fill arm earlier, from the border side.
-const unstroked = borderRows.filter((r) => r.stroke === null);
+// Since #5637 those boxes bind the transparent border, so the paint branch writes them and `claimDefaults`' unstroked branch
+// is reached with a bound weight by Badge alone, held in the arm after this one.
+const unstroked = borderRows.filter((r) => r.stroke === 'color/border/transparent');
 ok(unstroked.length > 0 && new Set(unstroked.map((r) => r.def)).size === 2 && !unstroked.some((r) => r.def === 'radio-control'),
-  `#1228 reachable: the arm above spans members that paint NO border — checkbox's filled boxes and switch's ON track, the only path into the executor default it gates; radio's outlined ring is NOT among them (#1348) (${unstroked.length} of ${borderRows.length} rows, defs ${[...new Set(unstroked.map((r) => r.def))].join(', ')})`);
+  `#1228 reachable: the arm above spans members that paint no VISIBLE border — checkbox's filled boxes and switch's ON track, the transparent border of #5637; radio's outlined ring is NOT among them (#1348) (${unstroked.length} of ${borderRows.length} rows, defs ${[...new Set(unstroked.map((r) => r.def))].join(', ')})`);
+// BADGE IS THE PATH INTO THE EXECUTOR'S OWN DEFAULT (#5637): 40 of its 50 members bind a weight and paint no stroke at all,
+// so a literal `strokeWeight` written there would unbind the variable.
+{
+  const plans = figmaAnatomySet(byId('badge')!, { swapTarget: SWAP });
+  const page: Page = { children: [] };
+  await run(plans, { ...fullFor(plans), page });
+  const bare = ((page.children.find((n) => n.type === 'COMPONENT_SET')?.children ?? []) as Node[]).filter((n) => !((n.strokes as unknown[]) ?? []).length);
+  const lost = bare.filter((n) => n.strokeWeight !== 0);
+  ok(bare.length === 40 && lost.length === 0,
+    `#5637 badge's ${bare.length} of 40 members with a bound weight and no stroke take no literal weight over the binding (${lost.length ? `${String(lost[0].name)} -> ${String(lost[0].strokeWeight)}` : 'every one at 0'})`);
+}
 // THE NEGATIVE CONTROL, #1266's, applied to a box rather than a ring: the cheapest way to pass both arms
 // is to delete the 1px default outright, which would leave every unbound border at Figma's 0 and paint
 // nothing at all. Stripped from the switch's track on BOTH kinds of coordinate — one that paints a border
@@ -3403,8 +3417,8 @@ ok(btnClobbered.length === 0,
 // REACHABILITY, the half the three-control block needed too: `filled` and `text` paint no border at all,
 // so most of these members bind a thickness with nothing to draw — which is exactly the coordinate that
 // enters `claimDefaults`' unstroked branch and the only path into the gate the arm above depends on.
-// Since #4599 (owner decision Q1 A) such a member draws a TRANSPARENT stroke, one solid at opacity 0, so "paints no
-// border" reads as no visible paint; the path into `claimDefaults`' unstroked branch is the same.
+// Since #4599 (owner decision Q1 A) such a member draws a transparent stroke, bound to `color/border/transparent` since #5637,
+// so "paints no border" reads as no visible paint, and the paint branch writes it as it writes the outline's.
 const btnUnstroked = edgeMembers.filter((n) => ((n.strokes as { opacity?: number }[]) ?? []).every((p) => p.opacity === 0));
 // `< edgeMembers.length`, NOT `< btnMembers.length`: `btnUnstroked` is filtered over the POOLED `edgeMembers`
 // (button + icon-button), so proving that BOTH kinds are present — some paint no border, some do — means "not

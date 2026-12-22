@@ -180,6 +180,7 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       // #3555 Q-MD15 A: the tertiary border is the first gated one (3:1), so its line states the floor as the others do.
       if (k === 'tertiary') return claim ? `Strongest border / divider — ${claim}` : 'Strongest border / divider';
       if (k === 'focus') return `Focus ring color — ${claim}`;
+      if (k === 'transparent') return 'Transparent border — holds the width of a border where none is drawn';
       return `${cap(k)} border — ${claim}`;
     }
     case 'scrim':

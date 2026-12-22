@@ -383,7 +383,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.on-fill` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.primary.on-fill` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.on-fill` |
@@ -392,7 +392,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.hover` | — | — | — |
+| `container` | `color.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.on-fill` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.primary.on-fill` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.on-fill` |
@@ -401,7 +401,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.pressed` | — | — | — |
+| `container` | `color.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.on-fill` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.primary.on-fill` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.on-fill` |
@@ -410,7 +410,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.on-fill` | — |
 | `container/spinner` | — | — | — | `color.interactive.primary.on-fill` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.on-fill` |
@@ -419,7 +419,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.on-fill` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.primary.on-fill` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.on-fill` |
@@ -428,7 +428,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.disabled.fill` | — | — | — |
+| `container` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.disabled.on-fill` | — |
 | `container/leadingVisual` | — | — | — | `color.disabled.on-fill` |
 | `container/trailingVisual` | — | — | — | `color.disabled.on-fill` |
@@ -437,7 +437,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.on-fill` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.on-fill` |
@@ -446,7 +446,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.hover` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.on-fill` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.on-fill` |
@@ -455,7 +455,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.pressed` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.on-fill` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.on-fill` |
@@ -464,7 +464,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.on-fill` | — |
 | `container/spinner` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.on-fill` |
@@ -473,7 +473,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.on-fill` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.on-fill` |
@@ -482,7 +482,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.disabled.fill` | — | — | — |
+| `container` | `color.inverse.disabled.fill` | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.disabled.on-fill` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.disabled.on-fill` |
 | `container/trailingVisual` | — | — | — | `color.inverse.disabled.on-fill` |
@@ -599,6 +599,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.primary.icon.rest` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.icon.rest` |
@@ -607,6 +608,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.text.hover` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.primary.icon.hover` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.icon.hover` |
@@ -615,6 +617,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.text.pressed` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.primary.icon.pressed` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.icon.pressed` |
@@ -623,6 +626,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.text.rest` | — |
 | `container/spinner` | — | — | — | `color.interactive.primary.icon.rest` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.icon.rest` |
@@ -631,6 +635,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.primary.icon.rest` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.icon.rest` |
@@ -639,6 +644,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.disabled.text` | — |
 | `container/leadingVisual` | — | — | — | `color.disabled.icon` |
 | `container/trailingVisual` | — | — | — | `color.disabled.icon` |
@@ -647,6 +653,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.primary.icon.rest` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.icon.rest` |
@@ -655,6 +662,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.text.hover` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.primary.icon.hover` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.icon.hover` |
@@ -663,6 +671,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.text.pressed` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.primary.icon.pressed` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.icon.pressed` |
@@ -671,6 +680,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.text.rest` | — |
 | `container/spinner` | — | — | — | `color.interactive.primary.icon.rest` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.icon.rest` |
@@ -679,6 +689,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.primary.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.primary.icon.rest` |
 | `container/trailingVisual` | — | — | — | `color.interactive.primary.icon.rest` |
@@ -687,6 +698,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.disabled.text` | — |
 | `container/leadingVisual` | — | — | — | `color.disabled.icon` |
 | `container/trailingVisual` | — | — | — | `color.disabled.icon` |
@@ -695,6 +707,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
@@ -703,6 +716,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.text.hover` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.interactive.primary.icon.hover` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.icon.hover` |
@@ -711,6 +725,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.text.pressed` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.interactive.primary.icon.pressed` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.icon.pressed` |
@@ -719,6 +734,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.text.rest` | — |
 | `container/spinner` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
@@ -727,6 +743,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
@@ -735,6 +752,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.disabled.text` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.disabled.icon` |
 | `container/trailingVisual` | — | — | — | `color.inverse.disabled.icon` |
@@ -743,6 +761,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
@@ -751,6 +770,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.text.hover` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.interactive.primary.icon.hover` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.icon.hover` |
@@ -759,6 +779,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.text.pressed` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.interactive.primary.icon.pressed` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.icon.pressed` |
@@ -767,6 +788,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.text.rest` | — |
 | `container/spinner` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
@@ -775,6 +797,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.interactive.primary.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
 | `container/trailingVisual` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
@@ -783,6 +806,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.inverse.disabled.text` | — |
 | `container/leadingVisual` | — | — | — | `color.inverse.disabled.icon` |
 | `container/trailingVisual` | — | — | — | `color.inverse.disabled.icon` |

@@ -146,6 +146,7 @@ Keyed by `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `frame/pressHalo/hoverHalo` | — | `color.border.transparent` | — | — |
 | `frame/pressHalo/hoverHalo/disc` | `color.interactive.neutral.indicator.rest` | — | — | — |
 
 **state=hover**
@@ -160,18 +161,21 @@ Keyed by `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `frame/pressHalo` | `color.interactive.neutral.indicator.halo.pressed` | — | — | — |
+| `frame/pressHalo/hoverHalo` | — | `color.border.transparent` | — | — |
 | `frame/pressHalo/hoverHalo/disc` | `color.interactive.neutral.indicator.pressed` | — | — | — |
 
 **state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `frame/pressHalo/hoverHalo` | — | `color.border.transparent` | — | — |
 | `frame/pressHalo/hoverHalo/disc` | `color.interactive.neutral.indicator.rest` | — | — | — |
 
 **state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `frame/pressHalo/hoverHalo` | — | `color.border.transparent` | — | — |
 | `frame/pressHalo/hoverHalo/disc` | `color.disabled.on-fill` | — | — | — |
 
 ### Nesting and properties

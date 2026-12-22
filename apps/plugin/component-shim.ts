@@ -797,9 +797,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const h = [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     // A wash resolves with its alpha, as the emitted `…/overlay/{hover,pressed}` variables do; and a veil with the
     // emitted veil's (#2391): `…/veil/{dark,light}/{subtle,medium,strong}` at 50/60/70% and 40/50/60%, `…/clear` at 0.
+    // The transparent edge (#5637) is at 0, as every brand emits it.
     const veil = /\/veil\/(dark|light)\/(subtle|medium|strong|clear)$/.exec(name);
     const VEIL: Record<string, number> = { 'dark/subtle': 0.5, 'dark/medium': 0.6, 'dark/strong': 0.7, 'light/subtle': 0.4, 'light/medium': 0.5, 'light/strong': 0.6 };
-    const a = veil ? VEIL[`${veil[1]}/${veil[2]}`] ?? 0 : /\/overlay\//.test(name) ? 0.1 : 1;
+    const a = veil ? VEIL[`${veil[1]}/${veil[2]}`] ?? 0 : /\/overlay\//.test(name) ? 0.1 : name === 'color/border/transparent' ? 0 : 1;
     return { r: ((h & 0xff) + 16) / 300, g: (((h >> 8) & 0xff) + 16) / 300, b: (((h >> 16) & 0xff) + 16) / 300, a };
   };
   /** #2379 — `scaleConstrained`: after `n` changed size from `w0`×`h0`, scale its SCALE children by the same ratio. */

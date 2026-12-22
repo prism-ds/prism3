@@ -534,6 +534,7 @@ brand inks are off by default, so no client developer receives twenty colors no 
 | `CONTRACT_VERSION` | PR | guaranteed paths added |
 |---|---|---|
 | 18.1.0 | #5196 (owner decision 2026-12-19, family A, one name) | `color.track.fill`, the control track: the slider rail's fill in a new `track` group built like `field`, 3:1 on every `background.*` step and under the neutral selection ink at rest. 1 path |
+| 18.2.0 | #5637 (owner option B, 2026-12-21, and the name, 2026-12-22) | `color.border.transparent`, the transparent border: alpha 0 in every mode, the width of a border on a box that draws none in one variant or state. No inverse twin. 1 path |
 
 ## Deprecations
 

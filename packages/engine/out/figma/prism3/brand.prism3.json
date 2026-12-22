@@ -751,6 +751,23 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/light/color/border/transparent",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/border/transparent in light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/light/color/icon/primary",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -4997,6 +5014,23 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/400"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/border/transparent",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/border/transparent in dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
       },
       "hiddenFromPublishing": true
     },
