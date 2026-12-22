@@ -131,6 +131,12 @@ const owedBack = (x: any): any => {
   return missing.length ? { ...x, surfaces: { ...(x.surfaces ?? {}), ...Object.fromEntries(missing.map((n: string) => [n, {}])) } } : x;
 };
 const HERE = dirname(fileURLToPath(import.meta.url));
+/** A shipped skill as an agent can read it: its entry, then every `.md` file beside it (#4442, #5164), so an arm still
+ *  finds a rule that moved between a skill's files. */
+const wholeSkill = (name: string): string => {
+  const dir = resolve(HERE, '../../skills', name);
+  return ['SKILL.md', ...readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').sort()].map((f) => readFileSync(resolve(dir, f), 'utf8')).join('\n');
+};
 
 /** The `icon/<glyph>` components a plan nests (#2380) — FIXTURE SETUP for the stub file, so a paste that is
  *  expected to run clean has the icon components a real file would have had built first. Never an expected
@@ -12276,7 +12282,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     // Represented, not counted: each brand's body and caption both carry it.
     for (const g of ['body', 'caption']) if (!groups.has(g)) bad.push(`${b}: no type.${g} entry to carry the guidance`);
   }
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-build-ui');
   for (const want of ['**Strikethrough is a modifier, not a style.**', '<del><span class="visually-hidden">Original price: </span>', '<ins><span class="visually-hidden">Sale price: </span>'])
     if (!skill.includes(want)) bad.push(`prism3-build-ui: no "${want}"`);
   ok(bad.length === 0,
@@ -13384,7 +13390,7 @@ arm: {
   // The exact names the consume skill hands an agent, read from the SHIPPED skill — the oracle for "every
   // name the skill tells you to use has an entry". Backticked, dotted, lower-case, at most one wildcard
   // segment; file names (`.json`) and the private primitives it names only as the wrong choice are out.
-  const consumeSkill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const consumeSkill = wholeSkill('prism3-build-ui');
   // A name the skill cites as the WRONG choice ("not `focus.ring.size`") is a counter-example, not a name to use.
   const consumeNames = [...new Set([...consumeSkill.matchAll(/`([a-z][a-z0-9-]*(?:\.(?:[a-z0-9-]+|\*))+)`/g)]
     .filter((m) => !/\bnot\s*$/.test(consumeSkill.slice(Math.max(0, m.index! - 6), m.index)))
@@ -42628,7 +42634,7 @@ arm: {
       if (typeof e?.usage_limit?.large_text?.bold_min_px === 'number') bold.add(e.usage_limit.large_text.bold_min_px);
   ok(bold.size === 1, `#3595 every sidecar states one bold large-text threshold (${[...bold].join(', ') || 'none found'})`);
   const want = [...bold][0];
-  for (const rel of ['../../skills/prism3-build-ui/SKILL.md', '../../apps/studio/src/styles.css']) {
+  for (const rel of ['../../skills/prism3-build-ui/finish.md', '../../apps/studio/src/styles.css']) {
     const said = [...readFileSync(resolve(HERE, rel), 'utf8').matchAll(/(\d+(?:\.\d+)?)px bold/g)].map((m) => Number(m[1]));
     ok(said.length > 0 && said.every((n) => n === want),
       `#3595 ${rel.replace('../../', '')} states the sidecar's bold large-text threshold, ${want}px (it says ${said.map((n) => `${n}px`).join(', ') || 'nothing'})`);
@@ -45380,7 +45386,7 @@ arm: {
     `#2443 lint-hit-target: FLUSH_SIZES is exactly ['medium', 'large'], the 44×44 flush scope (owner Q170 B) (got: ${constOf('FLUSH_SIZES') ?? 'not found'})`);
   ok(constOf('FLUSH_SMALL_SIZES') === "['small']",
     `#2443 lint-hit-target: FLUSH_SMALL_SIZES is exactly ['small'], the 24×24 flush scope (owner Q174 B) (got: ${constOf('FLUSH_SMALL_SIZES') ?? 'not found'})`);
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-build-ui');
   const para = skill.split(/\n\s*\n/).find((b) => /inset=flush/.test(b) && /44×44/.test(b));
   ok(!!para && missing(para).length === 0,
     `#2408 prism3-build-ui: the skill tells the agent a medium or large flush text button keeps a 44×44 hit area in code and a small one 24×24, with the ::before technique (missing: ${para ? missing(para).join(', ') || 'none' : 'no paragraph names inset=flush and 44×44'})`);
@@ -45498,7 +45504,7 @@ arm: {
 // date control, or the skill teaches to the R5 detector (docs/34). The date words are typed here, not imported from
 // tools/agent-adherence/score-code.ts, so a change to the detector can't quietly widen or narrow this check.
 {
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-build-ui');
   const head = skill.indexOf("## Say what you can't build"), next = skill.indexOf('\n## ', head + 1);
   const firstLayer = skill.indexOf('## The four layers');
   ok(head >= 0 && firstLayer > head,
@@ -50091,12 +50097,10 @@ arm: {
 // #4178, #4179, #4182, #4183: the build skills state what the engine does. Each arm reads its oracle from the engine,
 // the CLI or a gate's source, never from the skill it checks.
 {
-  const ui = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const ui = wholeSkill('prism3-build-ui');
   // The whole build-component skill: its entry and every pack beside it (#4442), so a section that moves between
   // packs is still read. §7 sits in `verification.md`, the "Before you finish" list in the entry.
-  const bcDir = resolve(HERE, '../../skills/prism3-build-component');
-  const bc = ['SKILL.md', ...readdirSync(bcDir).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').sort()]
-    .map((f) => readFileSync(resolve(bcDir, f), 'utf8')).join('\n');
+  const bc = wholeSkill('prism3-build-component');
   // #4178: the on-fill ink is promised on the rest fill only, so the self-check must not call hover and pressed failures.
   // Every `[inverse.]interactive.<intent>.on-fill` in the sidecar, not primary alone (review S1): each sits on its rest
   // fill only. Then the intents whose hover or pressed label actually fails under it, scored by the engine over every
