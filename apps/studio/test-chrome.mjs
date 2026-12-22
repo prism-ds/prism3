@@ -1528,6 +1528,23 @@ const PROBE = (opt) => {
     const canvas = parse(getComputedStyle(document.body).backgroundColor, 'body background') ?? { r: 255, g: 255, b: 255, a: 1 };
     return acc ? over(acc, { ...canvas, a: 1 }) : { ...canvas, a: 1 };
   };
+  /** The contrast an element's ink reaches on screen, `opacity` included (#5377). Every node from the element up lays its
+   *  background under what is drawn so far, then fades the whole by its own `opacity`, as the browser composites a group;
+   *  the ink and the ground go through it side by side, so a fade shared with the ground counts as what it leaves of the
+   *  difference. With no opacity on the way up it is the ink over `groundOf`. */
+  const inkRatio = (el, ink) => {
+    const under = (top, c) => { const k = c.a * (1 - top.a); return { r: top.r + c.r * k, g: top.g + c.g * k, b: top.b + c.b * k, a: top.a + k }; };
+    let fg = { r: ink.r * ink.a, g: ink.g * ink.a, b: ink.b * ink.a, a: ink.a }, bg = { r: 0, g: 0, b: 0, a: 0 };   // premultiplied
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      const c = parse(cs.backgroundColor, `${n.tagName} background`);
+      if (c) { fg = under(fg, c); bg = under(bg, c); }
+      const o = Number(cs.opacity);
+      if (o < 1) { for (const x of [fg, bg]) { x.r *= o; x.g *= o; x.b *= o; x.a *= o; } }
+    }
+    const canvas = { ...(parse(getComputedStyle(document.body).backgroundColor, 'body background') ?? { r: 255, g: 255, b: 255 }), a: 1 };
+    return ratio(under(fg, canvas), under(bg, canvas));
+  };
   const label = (el) => {
     const hk = el.getAttribute('data-p3');
     const name = (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 30);
@@ -1593,11 +1610,10 @@ const PROBE = (opt) => {
     const cs = getComputedStyle(el);
     const ink = parse(cs.color, `${label(el)} color`);
     if (!ink) continue;
-    const g = groundOf(el);
     const px = parseFloat(cs.fontSize), weight = Number(cs.fontWeight);
     const large = px >= 24 || (px >= 18.66 && weight >= 700);
     // X4 A: an off node's own ink rides along, so an exempted label is held to its appearance's ink, not only its control.
-    text.push({ el: label(el), r: fl(ratio(over(ink, g), g)), large, off: offOf(el), ink: cs.color, canary: !!el.closest('[data-ccanary]') });
+    text.push({ el: label(el), r: fl(inkRatio(el, ink)), large, off: offOf(el), ink: cs.color, canary: !!el.closest('[data-ccanary]') });
     el.setAttribute('data-cprobe', cs.fontFamily.includes(opt.monoAlias) ? 'mono' : 'text');
   }
   // fields: the value a field draws, on its own fill
@@ -1606,8 +1622,7 @@ const PROBE = (opt) => {
   for (const el of drawn.filter((n) => n.matches('input:not([type="checkbox"]):not([type="range"]):not([type="color"]), select, textarea'))) {
     const cs = getComputedStyle(el);
     const ink = parse(cs.color, `${label(el)} color`);
-    const g = groundOf(el);
-    if (ink) fields.push({ el: label(el), r: fl(ratio(over(ink, g), g)), scheme: cs.colorScheme, off: offOf(el), canary: el.hasAttribute('data-ccanary') });
+    if (ink) fields.push({ el: label(el), r: fl(inkRatio(el, ink)), scheme: cs.colorScheme, off: offOf(el), canary: el.hasAttribute('data-ccanary') });
   }
   // controls, their kinds, targets, edges
   const controls = [];
@@ -1689,9 +1704,8 @@ const PROBE = (opt) => {
   const glyphs = [];
   for (const svg of drawn.filter((n) => n.matches('svg.p3-ico'))) {
     const c = parse(getComputedStyle(svg).color, `${label(svg.parentElement)} glyph`);
-    const g = groundOf(svg.parentElement);
     // #3439: a mark inside a check's own box sits on the box's fill, so a disabled one is held to the box's roles (DB1 A).
-    if (c) glyphs.push({ el: `glyph in ${label(svg.parentElement)}`, r: fl(ratio(over(c, g), g)), off: offOf(svg), ink: getComputedStyle(svg).color, canary: !!svg.closest('[data-ccanary]'), inBox: !!svg.closest('.p3-check-box') });
+    if (c) glyphs.push({ el: `glyph in ${label(svg.parentElement)}`, r: fl(inkRatio(svg, c)), off: offOf(svg), ink: getComputedStyle(svg).color, canary: !!svg.closest('[data-ccanary]'), inBox: !!svg.closest('.p3-check-box') });
   }
   // shadows, on every chrome element and its pseudo-elements, drawn or not. T5's sanctioned use (#3113, the owner,
   // 2026-10-28), typed here and nowhere read from the stylesheet: the Activity drawer's own box-shadow, while it overlays the
@@ -3674,7 +3688,13 @@ const POST_SETTLE_MS = 50;
  *  order), so a write the same handler posted after the awaited ones is read too. A miss returns what did land, and
  *  the arm fails by name with it. With `n` 0: the settle step, POST_SETTLE_MS and no more, for a read that asserts
  *  nothing was posted, or that only clears the record. Until #4073 every read was the 50 ms settle, and a post that
- *  landed later read as `posted []`. */
+ *  landed later read as `posted []`.
+ *
+ *  WHAT AN ABSENCE READ (`n` 0) CAN'T SEE (#5178). A post already queued when the read starts arrives before the read's own
+ *  timer, whatever the window. The window only adds a post scheduled within POST_SETTLE_MS on a timer: one planted 20 ms
+ *  late fails the `#533 … posts no run-ended` arms by name, and one planted 120 ms late passes them. So an absence arm
+ *  claims "not posted in the action's own task, or within 50 ms of it", never "not posted at all". A longer window only
+ *  moves that line; an arm that needs more waits for a sign from the app that the run is over, then reads. */
 const takeFrom = (page, key, n = 0, type = null) => page.evaluate(async ({ key, n, type, wait, floor }) => {
   const rec = window[key];
   const t0 = performance.now();
@@ -15531,7 +15551,7 @@ for (const host of ['web', 'figma']) {
 } // x4a
 
 // =============================================================================================
-// 29. #2175 (owner decision PN1 B, 2026-10-05): Pinned is the third neutral source on Color › Palettes
+// 29-pinned. #2175 (owner decision PN1 B, 2026-10-05): Pinned is the third neutral source on Color › Palettes
 // =============================================================================================
 // "Pinned" sits beside "Follow primary" and "Custom tint" in the Neutrals section; exactly one is selected, and Pinned is
 // selected exactly when the brand carries `neutral.anchor`. Its color field appears under the choice only while Pinned
@@ -16288,6 +16308,8 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
     const tally = { L1: 0, L2: 0, L3: 0, TH: 0, info: 0, tokenLabels: 0, hints: 0, swept: 0 };
     const sgTally = { L1: 0, L2: 0, L3: 0, TH: 0, info: 0, tokenLabels: 0, hints: 0, swept: 0 };
     const visited = new Set();
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Accessibility.enable');
     try {
       if (w <= 560) await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.w === 'narrow');
       for (const place of HEADING_PAGES[host]) {
@@ -16358,6 +16380,24 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
         for (const title of Object.keys(PROMOTED[place] ?? {})) {
           const sec = m.sections.find((x) => x.title === title);
           ok(sec?.row?.info?.label === `About ${title}`, `BG1 A ${at}: section "${title}": its ⓘ sits beside the title, in its row — read ${JSON.stringify(sec?.row ?? null)}`);
+        }
+        // #2252: and the lever it was promoted from takes the section's title as its accessible name, the browser's COMPUTED
+        // name (CDP), never the attribute: a fieldset's own, or, for a lever that is no group, one of its controls'. The hidden
+        // legend names nothing. MUTATION: `promoteLever` setting no `aria-labelledby` (`ui/lever-kit.ts`) → this arm, by name.
+        if (w === 1280 && theme === 'light') for (const title of Object.keys(PROMOTED[place] ?? {})) {
+          const marked = await page.evaluate((t) => {
+            const sec = [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec')].find((x) => x.querySelector('.p3-lsec-title')?.textContent.trim() === t);
+            const el = sec?.querySelector('[data-promoted="true"]');
+            for (const n of document.querySelectorAll('[data-axq]')) n.removeAttribute('data-axq');
+            const nodes = !el ? [] : el.matches('fieldset') ? [el] : [...sec.querySelectorAll('input, select, textarea, button[role], [role="group"], [role="radiogroup"]')];
+            for (const n of nodes) n.setAttribute('data-axq', '');
+            return { group: !!el?.matches('fieldset'), n: nodes.length };
+          }, title);
+          const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+          const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-axq]' });
+          const names = [];
+          for (const nodeId of nodeIds) names.push((await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false })).nodes.find((x) => !x.ignored)?.name?.value ?? '');
+          ok(names.includes(title), `#2252 ${at}: the lever promoted into "${title}" has that as its accessible name — ${marked.group ? 'its group' : 'its controls'} read ${JSON.stringify(names.slice(0, 6))}`);
         }
         // BG1 A: Background fills' subgroups read exactly "Default" and "Inverse".
         if (place === 'color-fills') {
