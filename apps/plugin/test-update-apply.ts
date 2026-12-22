@@ -88,6 +88,9 @@
  *                  Mutations: the in-place swap skipped → `<host> leads/primary` and `<host> leads/verdict` (the
  *                  apply's verify reads each nested instance's member, #3206); the `kept` check dropped from the
  *                  nested path → `<host> leads/hand edit kept`.
+ *   transparent edge/…  a file built when the edge that holds a border's width was an unbound black at 0% binds
+ *                  `color/border/transparent` in place (#5637): ids, positions and sizes kept, an edge drawn by hand read
+ *                  as a hand edit and kept. Mutation: `TRANSPARENT_EDGE` renamed → `transparent edge/<def> bound`.
  *   verb/…         a count's verb and pronoun agree with it in the Update verdict (#3243): "1 field still differs",
  *                  "1 left as it is", and the plural for two. Mutations: each form reverted → the `verb/…` arm it names.
  *   nest dry run/… a member whose stamp and record read current but whose nested FieldLabel is another member than the
@@ -6109,7 +6112,8 @@ section('edge — a file built when the disabled edge bound an icon role is corr
     const vars = new Map<string, string>((await w.api.variables.getLocalVariablesAsync()).map((v: { id: string; name: string }) => [v.id, v.name.slice(v.name.indexOf('/') + 1)] as [string, string]));
     const strokeVar = (m: Node): string | undefined => {
       const vid = ((m.strokes as { boundVariables?: { color?: { id: string } } }[] | undefined) ?? [])[0]?.boundVariables?.color?.id;
-      return vid ? (vars.get(vid) ?? vid) : undefined;
+      const v = vid ? (vars.get(vid) ?? vid) : undefined;
+      return v === 'color/border/transparent' ? undefined : v;   // #5637: no edge to see, on the filled and text members
     };
     const isIcon = (v?: string) => /^color\/(inverse\/)?disabled\/icon$/.test(v ?? '');
     const isBorder = (v?: string) => /^color\/(inverse\/)?disabled\/border$/.test(v ?? '');
@@ -6126,6 +6130,59 @@ section('edge — a file built when the disabled edge bound an icon role is corr
     ok(moved.length === 0 && JSON.stringify(after.set) === JSON.stringify(before.set), `edge/${id} in place: the set and every member keep their key and id (${moved.length} changed)`);
     const post = (await previewUpdate(w.host, [{ def: id, plans: plansOf(id) }])).sets[0];
     ok(post.counts.current === before.members.size, `edge/${id} current: the next dry run reads all ${before.members.size} current (${JSON.stringify(post.counts)})`);
+  }
+}
+
+section('transparent edge — a file built when it was an unbound black at 0% takes the variable in place (#5637)');
+{
+  // The old stroke, by the real executor: a literal black at alpha 0 is the paint the executor wrote before #5637, one solid
+  // at opacity 0, bound to nothing. One set per shape of the change: a member root, a nested frame, a halo two frames down,
+  // per-side weights, and a control on a 2px edge. The counts are typed (`test-roundtrip.ts` holds all twenty).
+  const EDGE = 'color/border/transparent';
+  const eachNode = (n: Node): Node[] => [n, ...(n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(eachNode))];
+  type Paint = { type: string; color: { r: number; g: number; b: number }; opacity?: number; boundVariables?: { color?: { id: string } } };
+  const strokesOf = (n: Node): Paint[] => (n.strokes as Paint[] | undefined) ?? [];
+  const asBuiltBefore = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => {
+    const q = structuredClone(p);
+    const walk = (n: PlanNode): void => {
+      if (n.paints?.strokes === EDGE) { delete n.paints.strokes; if (!Object.keys(n.paints).length) delete n.paints; n.literalPaints = { ...n.literalPaints, strokes: '#00000000' }; }
+      n.children.forEach(walk);
+    };
+    walk(q.root);
+    return q;
+  });
+  for (const [id, count] of [['icon-button', 144], ['step-item', 12], ['_slider-thumb', 12], ['nav-item', 36], ['checkbox-control', 36]] as const) {
+    const now = plansOf(id);
+    const w = await world(id, asBuiltBefore(now), { extraVars: [EDGE] });
+    const edge = await varIdOf(w, EDGE);
+    const clearNodes = (): Node[] => membersOf(w.set()).flatMap(eachNode).filter((n) => strokesOf(n).some((s) => s.opacity === 0));
+    const sizes = (): string => JSON.stringify(membersOf(w.set()).map((m) => [m.name, eachNode(m).map((n) => [n.x, n.y, n.width, n.height])]));
+    const was = clearNodes();
+    ok(was.length === count && was.every((n) => strokesOf(n).length === 1 && !strokesOf(n)[0].boundVariables),
+      `premise: ${id}'s old build draws ${was.length} of ${count} unbound strokes at 0%`);
+    // TWO HAND EDITS: one member's edge drawn in red, and another's corner or clipping, neither the update's to touch.
+    const holder = (m: Node): Node | undefined => eachNode(m).find((n) => was.includes(n));
+    const [red, other] = membersOf(w.set()).filter((m) => holder(m));
+    const redNode = holder(red)!;
+    redNode.strokes = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 1 }];
+    other.opacity = 0.5;
+    const before = identityOf(w.set()), sizesBefore = sizes();
+    const { pre, res } = await confirm(w, [{ def: id, plans: now }]);
+    const v = applyVerdict(res);
+    const hand = [...new Set(pre.sets[0].handEdits.map((h) => h.member))].sort();
+    ok(JSON.stringify(hand) === JSON.stringify([String(red.name), String(other.name)].sort()),
+      `transparent edge/${id} hand edit read: the dry run names the member whose edge was drawn by hand and the one with another edit, and no other (${hand.length}: ${hand.slice(0, 3).join(' | ')})`);
+    const kept = strokesOf(redNode)[0];
+    ok(kept?.color.r === 1 && kept.opacity === 1 && !kept.boundVariables && other.opacity === 0.5,
+      `transparent edge/${id} hand edit kept: the red edge and the other edit are as they were left (${JSON.stringify(strokesOf(redNode))}, ${String(other.opacity)})`);
+    const left = clearNodes().filter((n) => strokesOf(n)[0].boundVariables?.color?.id !== edge);
+    const rebound = clearNodes().length - left.length;
+    const keptWhole = holder(other) === other ? 1 : 0;   // an edit on the very node that holds the edge keeps that node
+    ok(v.ok && rebound === count - 1 - keptWhole && left.length === keptWhole,
+      `transparent edge/${id} bound: every edge no one edited is bound to the variable, still at 0% (${rebound} of ${count - 1 - keptWhole}; ${left.length} kept with a hand edit on its node; ${v.headline})`);
+    const after = identityOf(w.set());
+    const ids = JSON.stringify([after.set, [...after.members].map(([n, x]) => [n, x.key, x.id, [...x.kids]])]) === JSON.stringify([before.set, [...before.members].map(([n, x]) => [n, x.key, x.id, [...x.kids]])]);
+    ok(ids && sizes() === sizesBefore, `transparent edge/${id} in place: the set, every member and every layer keep their id, and every layer its position and size (${ids ? 'ids kept' : 'ids moved'}, ${sizes() === sizesBefore ? 'sizes kept' : 'sizes moved'})`);
   }
 }
 

@@ -207,6 +207,126 @@ Keyed by `size`, `provider`.
 
 Keyed by `provider`, `style`, `state`.
 
+**provider=apple, style=black, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=apple, style=black, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=apple, style=black, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=apple, style=black, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=apple, style=white, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=apple, style=white, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=apple, style=white, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=apple, style=white, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=google, style=neutral, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=google, style=neutral, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=google, style=neutral, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=google, style=neutral, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=facebook, style=white, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=facebook, style=white, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=facebook, style=white, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=facebook, style=white, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=facebook, style=blue, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=facebook, style=blue, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=facebook, style=blue, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=facebook, style=blue, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
 ### Nesting and properties
 
 - `container/mark` nests `provider-logo` at `name=provider/apple`; `provider=apple, style=black` takes `name=provider/apple`, `provider=apple, style=white` takes `name=provider/apple`, `provider=apple, style=outline` takes `name=provider/apple`, `provider=google, style=light` takes `name=provider/google`, `provider=google, style=dark` takes `name=provider/google`, `provider=google, style=neutral` takes `name=provider/google`, `provider=facebook, style=blue` takes `name=provider/facebook`, `provider=facebook, style=white` takes `name=provider/facebook-blue`

@@ -197,7 +197,7 @@ Keyed by `status`, `orientation`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/rail/marker` | `color.foreground.brand` | — | — | — |
+| `container/rail/marker` | `color.foreground.brand` | `color.border.transparent` | — | — |
 | `container/rail/marker/number` | — | — | `color.text.on-brand` | — |
 | `container/label` | — | — | `color.text.primary` | — |
 | `container/connectorCell/connectorH` | — | `color.border.tertiary` | — | — |
@@ -206,7 +206,7 @@ Keyed by `status`, `orientation`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/rail/marker` | `color.foreground.brand` | — | — | — |
+| `container/rail/marker` | `color.foreground.brand` | `color.border.transparent` | — | — |
 | `container/rail/marker/number` | — | — | `color.text.on-brand` | — |
 | `container/rail/connectorV` | — | `color.border.tertiary` | — | — |
 | `container/label` | — | — | `color.text.primary` | — |
@@ -215,7 +215,7 @@ Keyed by `status`, `orientation`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/rail/marker` | `color.foreground.brand` | — | — | — |
+| `container/rail/marker` | `color.foreground.brand` | `color.border.transparent` | — | — |
 | `container/rail/marker/checkGlyph` | — | — | — | `color.icon.on-brand` |
 | `container/connectorCell/connectorH` | — | `color.border.tertiary` | — | — |
 
@@ -223,7 +223,7 @@ Keyed by `status`, `orientation`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/rail/marker` | `color.foreground.brand` | — | — | — |
+| `container/rail/marker` | `color.foreground.brand` | `color.border.transparent` | — | — |
 | `container/rail/marker/checkGlyph` | — | — | — | `color.icon.on-brand` |
 | `container/rail/connectorV` | — | `color.border.tertiary` | — | — |
 
@@ -231,6 +231,7 @@ Keyed by `status`, `orientation`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container/rail/marker` | — | `color.border.transparent` | — | — |
 | `container/rail/marker/errorGlyph` | — | — | — | `color.icon.danger` |
 | `container/label` | — | — | `color.text.primary` | — |
 | `container/connectorCell/connectorH` | — | `color.border.tertiary` | — | — |
@@ -239,6 +240,7 @@ Keyed by `status`, `orientation`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container/rail/marker` | — | `color.border.transparent` | — | — |
 | `container/rail/marker/errorGlyph` | — | — | — | `color.icon.danger` |
 | `container/rail/connectorV` | — | `color.border.tertiary` | — | — |
 | `container/label` | — | — | `color.text.primary` | — |

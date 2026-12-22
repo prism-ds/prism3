@@ -592,7 +592,7 @@ const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
   aspectRatio: ['aspect ratio', (to) => String(Math.round(Number(said(to)) * 100) / 100)], aspectLock: ['aspect ratio'],
   glyphPx: ['icon size'], glyphInset: ['icon size', (to) => to.replace(/ of the parent's box.*$/, ' of its frame')], glyphSvg: ['icon drawing', () => "Prism3's"], glyph: ['icon drawing'],
   firstLine: ['icon alignment', () => 'centered on the first line'],
-  clipsContent: ['clip content'], overflowDirection: ['scrolling'], strokeInLayout: ['border', () => 'inside, included in layout'], clearStroke: ['border', () => 'transparent'],
+  clipsContent: ['clip content'], overflowDirection: ['scrolling'], strokeInLayout: ['border', () => 'inside, included in layout'],
   zeroOpacity: ['opacity'], visible: ['visibility', (to) => (to.endsWith('true') ? 'shown' : 'hidden')],
   characters: ['text', (to) => to], textStyle: ['text style'], effectStyle: ['effect style'], textAutoResize: ['text resizing'],
   literalFont: ['font', (to) => { const f = parsed(to) as { family?: string; style?: string; size?: number }; return `${f.family} ${f.style} ${f.size}`; }],
@@ -1036,8 +1036,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       const shown = (ps: unknown): number => (Array.isArray(ps) ? ps.filter((x) => (x as { visible?: boolean })?.visible !== false).length : 0);
       // A literal paint (`literalPaints`, #2343 PR 5; WalletButton's ground since #3174) is a paint the plan gives too.
       if (!pn.paints?.fills && !pn.gradientFill && !pn.literalPaints?.fills && shown(hn.fills)) out.content.push(`${faultAt(name, at)}.fills: ${shown(hn.fills)} paint(s) (Prism3 expects none)`);
-      // The transparent stroke (`clearStroke`, #4599) is a stroke the plan gives too, so a bordered unpainted member keeps it.
-      if (!pn.paints?.strokes && !pn.literalPaints?.strokes && !pn.clearStroke && shown(hn.strokes)) out.content.push(`${faultAt(name, at)}.strokes: ${shown(hn.strokes)} paint(s) (Prism3 expects none)`);
+      if (!pn.paints?.strokes && !pn.literalPaints?.strokes && shown(hn.strokes)) out.content.push(`${faultAt(name, at)}.strokes: ${shown(hn.strokes)} paint(s) (Prism3 expects none)`);
       const kids = (hn.children ?? []) as (LiveNode & { fills?: unknown; strokes?: unknown })[];
       for (const c of pn.children ?? []) unpainted(c, kids.find((k) => String(k.name ?? '') === c.name), at === '.' ? c.name : `${at}/${c.name}`);
     };
