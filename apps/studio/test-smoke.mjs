@@ -760,7 +760,7 @@ const loadEmission = async (brand) => {
   const figmaModes = probeLeaf?.$extensions?.prism3?.figma?.modes ?? [];
   const modes = [...figmaModes, ...Object.keys(probeLeaf?.$extensions?.prism3?.modes ?? {}).filter((m) => !figmaModes.includes(m))];
   const base = modes[0];
-  const role = (key, mode) => {
+  const role = (key, mode, wash = false) => {
     const leaf = at(`color.${key}`);
     if (!leaf || !modes.includes(mode)) return null;
     const m = inMode(leaf, mode, base);
@@ -770,18 +770,24 @@ const loadEmission = async (brand) => {
       if (!target) return null;
       v = inMode(target, mode, base).$value;
     }
+    // `wash`: the 8-digit hex of a see-through role (a quiet status background in dark, #5792), asked for by name, so every
+    // other reader still skips a color that has no opaque hex.
+    if (wash) return typeof v === 'string' && /^#[0-9a-f]{8}$/i.test(v) ? { hex: v.toLowerCase(), against: m.against, min: m.min } : null;
     return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? { hex: v.toLowerCase(), against: m.against, min: m.min } : null;
   };
   /** #5585: the palette step a role's alias lands on (`neutral.900`, `black-alpha.40`), and that step's hex and opacity, an
    *  alpha step included (which `role` gives no hex for). Null for a role the tree does not hold. */
   const primitive = (key, mode) => {
-    let n = at(`color.${key}`), path = null;
+    let n = at(`color.${key}`), path = null, wash = null;
     for (let hops = 0; n && hops < 8; hops++) {
-      const v = inMode(n, mode, base).$value;
+      // A see-through role names its fill and its opacity step instead of one alias (#5792): follow the fill, print the step.
+      const m = inMode(n, mode, base);
+      if (m.tint) wash = `${/\.opacity\.(\d+)\}$/.exec(m.tint.opacity)?.[1]}%`;
+      const v = m.tint?.color ?? m.$value;
       if (typeof v !== 'string') return null;
       if (!v.startsWith('{')) {
         const x = /^(#[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(v);
-        return x && path ? { step: path.replace(/^core\.palette\./, ''), hex: x[1].toLowerCase(), op: x[2] ? `${Math.round(parseInt(x[2], 16) / 2.55)}%` : null } : null;
+        return x && path ? { step: path.replace(/^core\.palette\./, ''), hex: x[1].toLowerCase(), op: wash ?? (x[2] ? `${Math.round(parseInt(x[2], 16) / 2.55)}%` : null) } : null;
       }
       path = v.slice(1, -1).replace(`${rootKey}.`, '');
       n = at(path);
@@ -2183,7 +2189,7 @@ const checkSwatches = (where, got, emission, mode, modes) => {
   ok(oppCells > 0, `${where}: the swatch check read the Text color section's second column (${oppCells} cell(s) held to ${opp})`);
 };
 const floor2 = (r) => Math.floor(r * 100) / 100;
-let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0;
+let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0, washCards = 0;
 /** #5585 (owner, 2026-12-22): at each `[window width, tier]`, every graded line in a three-column card holds its primitive, hex and ratio on one
  *  line, the hex at 10px and the text around it at `tier`. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
 const checkThreeColumnFit = async (page, where, widths) => {
@@ -2275,8 +2281,13 @@ for (const brand of BRANDS) {
       if (!d) { offDrawn.push(`${fillRole}: card not drawn`); continue; }
       if (d.inkRole !== inkRole) { offDrawn.push(`${fillRole}: its text is ${d.inkRole}, not ${inkRole}`); continue; }
       if (d.badge === null) { offDrawn.push(`${fillRole}: no badge of its drawn pairing`); continue; }
-      const fillHex = rgbHex(d.fill), inkHex = rgbHex(d.ink);
-      const wantFill = emission?.role(fillRole, mode)?.hex, wantInk = emission?.role(inkRole, mode)?.hex;
+      // A see-through card (#5792) is held to the emission's 8-digit color, then blended over the floor it is drawn on.
+      const wash = emission?.role(fillRole, mode, true)?.hex, top = parseRgb(d.fill);
+      const washDrawn = wash && top ? `${hexOf(top)}${Math.round(top.a * 255).toString(16).padStart(2, '0')}` : null;
+      if (wash && washDrawn !== wash) { offDrawn.push(`${fillRole}: renders ${washDrawn}, the emission says ${wash}`); continue; }
+      if (wash) washCards++;
+      const fillHex = wash ? hexOf(over(top, hexRgb(floor0))) : rgbHex(d.fill), inkHex = rgbHex(d.ink);
+      const wantFill = wash ? fillHex : emission?.role(fillRole, mode)?.hex, wantInk = emission?.role(inkRole, mode)?.hex;
       if (fillHex !== wantFill || inkHex !== wantInk) { offDrawn.push(`${inkRole} on ${fillRole}: renders ${inkHex} on ${fillHex}, the emission says ${wantInk} on ${wantFill}`); continue; }
       const want = wcag(hexRgb(inkHex), hexRgb(fillHex));
       if (!(Math.abs(parseFloat(d.badge) - floor2(want)) <= 0.011)) offDrawn.push(`${inkRole} on ${fillRole} prints ${d.badge}, the drawn ${inkHex} on ${fillHex} measures ${want.toFixed(3)}:1`);
@@ -2475,6 +2486,7 @@ for (const brand of BRANDS) {
 }
 });
 ok(fillsStates >= BRANDS.length * 2, `the Surfaces & fills sweep visited ${fillsStates} brand × mode states (floor ${BRANDS.length * 2})`);
+ok(washCards >= BRANDS.length * 5, `#5792: the drawn-pairing arm measured ${washCards} see-through status cards in dark, blended over the floor (floor ${BRANDS.length * 5})`);
 ok(fillsDrawnPairs >= BRANDS.length * 2 * 8, `the drawn-pairing badge arm measured ${fillsDrawnPairs} Subtle and Inverse cards (#1971 Q13(a); floor ${BRANDS.length * 2 * 8})`);
 ok(neutralPairs >= BRANDS.length * 2 * 3, `the Neutral on-fill badge arm measured ${neutralPairs} Neutral cards (floor ${BRANDS.length * 2 * 3})`);
 // #1971: the floor check can tell the floor from the page only where they differ; the corpus must give it such a cell.
