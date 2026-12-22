@@ -3468,6 +3468,8 @@ section('specs/min height — every def that binds a minimum height shows it, la
     button: marks('root', HEIGHTS), 'button-destructive': marks('root', HEIGHTS), 'button-neutral': marks('root', HEIGHTS), 'toggle-button': marks('root', HEIGHTS), 'sign-in-button': marks('root', HEIGHTS),
     'checkbox-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)], 'radio-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)],
     'switch-row': marks('root', { small: HEIGHTS.small, medium: HEIGHTS.medium }),
+    'text-field': marks('control', SHARED), 'password-field': marks('control', SHARED), 'search-field': marks('control', SHARED), 'card-number-field': marks('control', SHARED),
+    counter: marks('control', HEIGHTS),
     select: marks('control', SHARED), accordion: marks('header', SHARED),
     toast: [...marks('root', { '—': 'size/md/height' }), ...rows('Glyph cell', { '—': 'type/body/sm/line-box' })],
     'nav-item': marks('root', { '—': 'size/md/min-height' }),

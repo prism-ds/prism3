@@ -820,7 +820,7 @@ ok(!!first && /^[a-z-]+: \d+ variants \(\d+ new, \d+ already there(, \d+ stale)?
 // 5. #2995 (should-fix 2): Documentation's Cover switch, read by Set up file on the main thread (`main.ts` `fileSetup`).
 //    With the file's Docs record at cover off Set up file draws no cover and reports it off; the
 //    expected words are typed here, from #2977. Then the switch on: the cover is attempted, so the arm reads the switch.
-const COVER_OFF_WORDS = 'not drawn, the cover is off in Docs';
+const COVER_OFF_WORDS = 'not drawn, no cover is added in Docs';
 const coverFrames = () => pages.flatMap((p) => p.children).filter((n) => { try { return !!(n as any).getSharedPluginData?.('prism3', 'cover'); } catch { return false; } });
 // Figma's `createComponent`, as the template builder above was given it: Set up file builds the file's components.
 shim.createComponent = () => shim.createComponentFromNode(shim.createFrame());
@@ -829,7 +829,7 @@ const setupOff = await runAction((sink) => ACTIONS.fileSetup(sink as never));
 const coverOff = (setupOff.data.find((d) => d.fileSetup)?.fileSetup as { cover?: { did?: string; skipped?: string } } | undefined)?.cover;
 ok(coverOff?.did === 'none' && coverOff.skipped === COVER_OFF_WORDS && coverFrames().length === 0,
   `docs/cover off: with Cover off in Documentation, Set up file draws no cover (${JSON.stringify(coverOff)}; ${coverFrames().length} cover frames)`);
-panelsOn();
+sharedData.set(DOCS_KEY, JSON.stringify({ panels: true, cover: true, styleGuide: null, panelsAdded: true, coverAdded: true }));
 const setupOn = await runAction((sink) => ACTIONS.fileSetup(sink as never));
 const coverOn = (setupOn.data.find((d) => d.fileSetup)?.fileSetup as { cover?: { did?: string; skipped?: string } } | undefined)?.cover;
 ok(!!coverOn && coverOn.skipped !== COVER_OFF_WORDS, `docs/cover on (control): with the switch on, Set up file goes to the cover (${JSON.stringify(coverOn)})`);

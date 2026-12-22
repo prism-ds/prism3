@@ -14,8 +14,9 @@
  *     it (#846). Added, with sets that have no panel, it says how many (#3137 Q3137.6 A); Update file lists them. Not
  *     added, with panels drawn (a file whose panels were turned off before #4809), its line says how many stay and that
  *     Update file › Clean up can remove them (Q3137.7 A);
- *   · Cover: one switch, on unless the file says off: the library cover and the file thumbnail (#2977);
  *     Its None, All components and Chosen components, and Specs', are one control (`chooser`, #5410);
+ *   · Cover: an add, as Usage panels' (#5414, owner decision 2026-12-22): a new file has none. Added, its switch turns it
+ *     off again: the library cover and the file thumbnail (#2977);
  *   · Specs: the same choice (#4876), then Draw specs (#2830), for the chosen components whose set is on the current page,
  *     through the agent's `draw-specs` action, with its result line under it. Under it, Export manifest (#4469, owner
  *     decision A): the file's component manifest, which Build and Update file keep in the file for agents, downloaded.
@@ -43,7 +44,7 @@ export type DocumentationLend = {
   /** Keep the whole record in the file. #4864: `add` marks a Docs add (the tables' or the panels'), `new` when it changes
    *  the queue and `again` when the queue already holds it, which the plugin confirms with its add notice; a setting
    *  changed is not one. */
-  readonly save: (next: { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice }, add?: AddKind) => void;
+  readonly save: (next: { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice }, add?: AddKind) => void;
   /** #5410: every component a usage panel or a spec can be drawn for, by the name Components shows. */
   readonly leads: () => readonly { readonly id: string; readonly name: string }[];
   /** The style-guides page's reads and writes (`shell/style-guides.ts`), without its `settings`, which this adds. */
@@ -92,7 +93,9 @@ export const DOCS_COPY = {
   panelsNotAddedDrawn: (n: number): string => `Update file draws no new panels until you add them. The ${n} already drawn stay.`,
   cover: 'Cover',
   coverDesc: 'The brand’s name and Prism3 version, on the Cover page. Update file keeps it current, and makes it the thumbnail unless you set your own.',
-  coverOff: 'Off: Update file leaves the Cover page and the file thumbnail alone.',
+  /** #5414, DRAFT for the owner: the add, and the line while no cover is added. */
+  coverAdd: 'Add cover to file',
+  coverOff: 'Update file draws no cover, and leaves the file thumbnail alone, until you add one.',
   specs: 'Specs',  // #5417 (owner decision 2026-12-04, item 11). Export's download keeps "Component specs".
   /** #4876, DRAFT for the owner. */
   specsDesc: 'Measured drawings of a component, beside its usage panel. Update file draws them for the components you choose, or draw this page’s now.',
@@ -171,43 +174,53 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
   /** The last record this page saved, while the host has yet to answer every save (#2995, nit 6). Each save is
    *  answered once (`doc-settings`); until the last answer lands, the record is built and painted from this, not the
    *  host's echo of an earlier save, so a second switch flipped before the first is answered keeps the first. */
-  type DocRecord = { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice };
+  type DocRecord = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice };
   let pending: { record: DocRecord; unanswered: number } | null = null;
   cleanups.push(subscribe('host:docs', () => { if (pending && --pending.unanswered <= 0) pending = null; }));
   /** The record as this page last knew it: its own unanswered save, else what the host last said. */
   const known = (): DocRecord => {
     if (pending) return pending.record;
     const d = lend.read();
-    return { panels: d?.panels ?? false, cover: d?.cover ?? true, styleGuide: d?.styleGuide ?? null, ...(d?.specs ? { specs: d.specs } : {}), ...(d?.usage ? { usage: d.usage } : {}) };
+    return { panels: d?.panels ?? false, cover: d?.cover ?? null, styleGuide: d?.styleGuide ?? null, ...(d?.specs ? { specs: d.specs } : {}), ...(d?.usage ? { usage: d.usage } : {}) };
   };
 
-  /** The whole record, with one field changed. The choices are sent only when they are what changed: this panel's may be out
-   *  of date, and a save of anything else must leave the file's as they are. */
+  /** The whole record, with one field changed. The choices and the cover's answer are sent only when they are what changed (a
+   *  null cover leaves the file's): this panel's may be out of date, and a save of anything else must leave the file's as they
+   *  are, never turning an added cover off (#5799 review). */
   const saveWith = (patch: Partial<DocRecord>, add?: AddKind): void => {
     const record = { ...known(), ...patch };
     pending = { record, unanswered: (pending?.unanswered ?? 0) + 1 };
-    const { panels, cover, styleGuide } = record;
-    lend.save({ panels, cover, styleGuide, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}) }, add);
+    const { panels, styleGuide } = record;
+    lend.save({ panels, cover: patch.cover ?? null, styleGuide, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}) }, add);
   };
 
-  /** A switch card: its title and switch on one row, its description, and the line for off. */
-  const switchCard = (role: string, title: string, desc: string, offLine: string, on: () => boolean, set: (on: boolean) => void): (() => void) => {
+  /** A switch card: its title and switch on one row, its description, the line for off, and the add that turns it on:
+   *  the switch shows once it is added (#5414). `on` is null while the file has not said. */
+  const switchCard = (role: string, title: string, desc: string, offLine: string, addLabel: string, on: () => boolean | null, set: (on: boolean) => void): (() => void) => {
     const card = hook(h('section', 'p3-docs-card'), `docs-${role}`);
     const row = h('div', 'p3-docs-cardrow');
     const sw = switchEl(`docs-${role}-switch`, title, (v) => set(v));
-    row.append(h('h2', 'p3-docs-cardtitle', title), sw.el);
+    row.append(h('h2', 'p3-docs-cardtitle', title));
     const off = hook(h('p', 'p3-sub', offLine), `docs-${role}-off`);
     const err = hook(h('p', 'p3-sg-error', ''), `docs-${role}-error`);
-    card.append(row, h('p', 'p3-sub', desc), off, err);
+    const add = hook(h('button', 'p3-btn p3-btn-primary', addLabel), `docs-${role}-add`);
+    add.type = 'button';
+    add.onclick = () => { if (!add.disabled) set(true); };
+    card.append(row, h('p', 'p3-sub', desc), off, add, err);
     body.append(card);
     const paint = (): void => {
       const d = lend.read();
-      sw.set(on());
+      const now = on();
+      sw.set(now === true);
+      if (now === true) row.append(sw.el); else sw.el.remove();
+      add.hidden = now === true;
       // Q3170.3 A: a save writes to the file, so it waits while a run is out, and says why on hover.
       const why = lend.off();
-      sw.el.disabled = d === null || why !== null;
-      if (why) sw.el.title = why; else sw.el.removeAttribute('title');
-      off.hidden = on();
+      for (const b of [sw.el, add]) {
+        b.disabled = d === null || now === null || why !== null;
+        if (why) b.title = why; else b.removeAttribute('title');
+      }
+      off.hidden = now !== false;
       err.textContent = d?.error ? DOCS_COPY.saveError : '';
       err.hidden = !d?.error;
     };
@@ -334,7 +347,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       return;
     }
     if (id === 'cover') {
-      const paint = switchCard('cover', DOCS_COPY.cover, DOCS_COPY.coverDesc, DOCS_COPY.coverOff, () => known().cover, (v) => saveWith({ cover: v }));
+      const paint = switchCard('cover', DOCS_COPY.cover, DOCS_COPY.coverDesc, DOCS_COPY.coverOff, DOCS_COPY.coverAdd, () => known().cover, (v) => saveWith({ cover: v }, v ? 'new' : undefined));
       tabCleanups.push(subscribe('host:docs', paint), subscribe('host:run', paint));
       return;
     }

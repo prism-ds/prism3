@@ -141,7 +141,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Panel over the scrim — dialogs and sheets. A card uses foreground/primary",
+      "description": "Raised panel — dialogs, sheets, popovers and menus. A card uses foreground/primary",
       "value": {
         "r": 0.09019608050584793,
         "g": 0.09019608050584793,
@@ -552,9 +552,9 @@
       ],
       "description": "Text on a solid brand fill — 4.5:1 on foreground/brand",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -1149,9 +1149,9 @@
       ],
       "description": "Icon on a solid brand fill — 4.5:1 on foreground/brand",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {
@@ -1480,9 +1480,9 @@
       ],
       "description": "Label, icon or mark on the primary fill — 4.5:1 at rest",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {

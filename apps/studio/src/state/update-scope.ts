@@ -33,7 +33,7 @@ export const byWhy = (kept: readonly { readonly name: string; readonly why: stri
 export type CatalogOrder = readonly { readonly id: string }[];
 /** The file's reading as these rules read it, structurally: `update-file.ts`'s `FileSets` is one, and so is the plugin's
  *  `file-sets` answer. Written here, not imported, so the main thread's typecheck never reaches the panel's DOM files. */
-type ScopeFile = { readonly present: readonly string[]; readonly setUp: boolean; readonly due: Readonly<Record<string, { readonly state: string }>>; readonly unpaneled?: readonly string[] };
+type ScopeFile = { readonly present: readonly string[]; readonly setUp: boolean; readonly due: Readonly<Record<string, { readonly state: string }>>; readonly unpaneled?: readonly string[]; readonly cover?: 'missing' | 'stale' };
 /** A set as the scoped check reads it, structurally (`CheckedSetView`, the plugin's `CheckedSet`). */
 type ScopeCheck = { readonly sets: readonly { readonly def: string; readonly blocked: boolean; readonly themeBlocked?: true }[] };
 /** The live recount, as `themeDueOf` reads it (`LiveDue`). */
@@ -48,6 +48,8 @@ export type Ticks = {
   readonly panels: boolean;
   /** #4876: the Specs row's tick, listed while a kept spec is to draw or behind (`specRunOf`); on until held. */
   readonly specs: boolean;
+  /** #5415: the Cover row's tick, listed once a cover is added in Docs and while it is to draw or behind. */
+  readonly cover: boolean;
   readonly update: ReadonlySet<string>; readonly handEdits: HandEditChoice;
   /** #3421 (Q39 A): each Kept edits set's own choice, by def; a set not named keeps its edits (`keep`) and is not run.
    *  #5252 (the owner, 2026-12-10): a due set with hand edits keeps its own choice here too, its row's select; a due set
@@ -96,7 +98,7 @@ export const guidesTickedOf = (guides: number | null): boolean => guides !== nul
  *  the queue is the file's (#3129), so a fresh file starts with nothing to add until Add all or Components. */
 export const defaultTicks = (catalog: CatalogOrder, f: ScopeFile, queue: readonly string[] | null = null, live: ScopeLive | null = null, guides: number | null = null): Ticks => {
   const fresh = !f.setUp;
-  return { setup: fresh, theme: fresh || themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, specs: true, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };
+  return { setup: fresh, theme: fresh || themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, specs: true, cover: !!f.cover, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };
 };
 
 /** Whether the scoped check's reading of a set lets the run update it: not blocked; or (#3421) blocked only by variables

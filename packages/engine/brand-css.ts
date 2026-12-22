@@ -16,7 +16,7 @@
  *     reaches this file, and its build is async where `export_theme` is not.
  *
  * The inputs are the files `emitTheme` writes for the web build (the web base, each overlay, the CSS-only source and the
- * reduced-motion overlay), built here from the tree by the same projections and staged in a temporary folder, so the
+ * reduced-motion and mobile media overlays), built here from the tree by the same projections and staged in a temporary folder, so the
  * caller's folder only ever receives `css/<id>.css`.
  *
  * STAGED UNDER A FIXED ID. The brand schema accepts nearly any id (`acme co`, `café`, `acme+1`), but the ship build
@@ -29,7 +29,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, realpathSy
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildCssOnly, buildOverlaySet, buildReducedMotionMedia, buildWebBase } from './emit-dtcg-overlay';
+import { buildCssOnly, buildOverlaySet, buildReducedMotionMedia, buildWebBase, mobileMediaFiles } from './emit-dtcg-overlay';
 
 const SHIP = resolve(dirname(fileURLToPath(import.meta.url)), '../tokens/sd.ship.mjs');
 
@@ -48,6 +48,7 @@ export const brandCssInputs = (tree: unknown, id: string): Array<{ name: string;
     ...projected.overlays.map((o) => ({ name: `${id}.${o.mode}.overlay.tokens.json`, text: json(o.tree) })),
     { name: `${id}.css-only.json`, text: json(buildCssOnly(tree)) },
     { name: `${id}.reduced-motion.media.tokens.json`, text: json(buildReducedMotionMedia(projected.base)) },
+    ...mobileMediaFiles(tree, id).map((f) => ({ name: f.name, text: json(f.tree) })),
   ];
 };
 

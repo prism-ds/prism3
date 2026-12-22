@@ -43,9 +43,17 @@
  *      brand's high contrast and nothing else moves: every variable keeps its id, the file's own brand resolves the same
  *      in all four appearances, Brand B's light and dark hold, its high contrast becomes its own, and a second run changes
  *      nothing. Mutation: APPEARANCES in `emit-figma-brand.ts` back to light and dark → `#4472 L: the update adds …`.
+ *   N  A CUSTOM MODE RENAMED AT LOAD (#4472, Q-HC2 A) — a file saved before #5779 whose custom mode holds a name generated high
+ *      contrast takes now: the update renames its Figma modes and its shadow styles in place, so every id and value stays, a
+ *      plan at its mode limit still fits, and the Updates drawer lists nothing as added. Mutations: the `renameMode` loop
+ *      dropped from Apply Theme → `#4472 N: the update renames …`; `beforeMoves` returning the plan → `#4472 N: … mode limit`;
+ *      `recordAsRenamed` returning the record → `#4472 N: … drawer`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
+import { pendingModeRenames, persistInput, restoreInput } from './src/persist-figma';
+import { recordAsRenamed } from './src/rename-modes';
+import { detailOf, recordOf } from './src/theme-record';
 import { brandFamilyFaces, brandFontGapLines, modeFamilyFaces } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
 import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
@@ -532,6 +540,41 @@ const main = async () => {
     ok(whole() === once, 'L: a second run changes nothing');
   }
 
+  // ── N  A CUSTOM MODE RENAMED AT LOAD (#4472, Q-HC2 A) ──────────────────────────────────────────────────────────────
+  // The old file: the theme written with the mode under a free name, then that name swapped for the clashing one in the
+  // file's modes, shadow styles and stored brand, which is what the plugin wrote before #5779.
+  console.log('N — a custom mode on a name generated high contrast takes is renamed in place');
+  {
+    const OLD = 'brand-b-hc-light', NEW = 'brand-b-hc-light-2';
+    const withMode = (n: string) => ({ ...structuredClone(prism3), customModes: [...prism3.customModes!, { name: n, base: 'light' }], surfaces: { ...prism3.surfaces, [n]: { base: 100 } },
+      modeLevers: { ...prism3.modeLevers, [n]: { radius: 2, shadow: { softness: 0.9 } } } }) as BrandInput;
+    const f = fileFor([prism3]);
+    await apply(withMode('promo'), f);
+    for (const c of f.collections) for (const m of c.modes) if (m.name === 'promo') m.name = OLD;
+    for (const s of f.styles.effect as any[]) s.name = s.name.replace('shadow-promo/', `shadow-${OLD}/`);
+    persistInput(f.root as any, withMode(OLD));
+    const holds = (name: string): string[] => f.collections.flatMap((c: any) => c.modes.filter((m: any) => m.name === name).map((m: any) => `${c.name} ${m.modeId}`));
+    const shadows = (name: string): string[] => (f.styles.effect as any[]).filter((s) => s.name.startsWith(`shadow-${name}/`)).map((s) => `${s.id} ${s.name.split('/')[1]}`);
+    const values = (): string => JSON.stringify(f.vars.map((x: any) => [x.id, x.name, Object.entries(x.valuesByMode).sort(([a], [b]) => (a < b ? -1 : 1))]));
+    const count = (): string => J([f.vars.length, f.styles.effect.length, f.collections.map((c: any) => c.modes.length)]);
+    const modes0 = holds(OLD), shadows0 = shadows(OLD), values0 = values(), count0 = count();
+    const pending = pendingModeRenames(f.root as any), next = restoreInput(f.root as any)!;
+    const drawer = detailOf(recordAsRenamed(recordOf(themePlans(withMode('promo'))), [{ from: 'promo', to: NEW, brand: 'brand-b' }]), recordOf(themePlans(next)));
+    // A style's print covers its name, so the renamed shadows read as changed; nothing reads as added.
+    const rows = drawer.styles.flatMap((s) => s.rows);
+    ok(drawer.collections.length === 0 && rows.length === shadows0.length && rows.every((r) => r.status === 'changed' && r.name.startsWith(`shadow-${NEW}/`)),
+      `#4472 N: in the Updates drawer a rename lists no variable, and the mode's ${shadows0.length} shadow styles as changed, not added (${J(drawer)})`);
+    // A Figma plan that allows as many modes as the largest collection has now, and no more, on every collection.
+    const most = Math.max(...f.collections.map((c: any) => c.modes.length)), make = f.createVariableCollection.bind(f);
+    f.createVariableCollection = (n: string) => { const c = make(n), add = c.addMode.bind(c); c.addMode = (x: string) => { if (c.modes.length >= most) throw new Error(`in addMode: Limited to ${most} modes only`); return add(x); }; return c; };
+    const g = await tryApply(next, f);
+    ok(g.ok, `#4472 N: a file at its plan's mode limit takes the update (${J(g.ok ? 'ok' : g)})`);
+    ok(modes0.length >= 2 && shadows0.length > 0 && pending.length === 1 && J(holds(NEW)) === J(modes0) && J(shadows(NEW)) === J(shadows0) && !holds(OLD).length && !shadows(OLD).length,
+      `#4472 N: the update renames the mode and its shadow styles in place, each under its own id (${J([modes0, holds(NEW)])})`);
+    ok(values() === values0 && count() === count0, `#4472 N: no variable, style or mode is added or removed, and no value moves (${count0} → ${count()})`);
+    ok(!pendingModeRenames(f.root as any).length && J(restoreInput(f.root as any)) === J(next), '#4472 N: the file then stores the new name, so nothing is left to rename');
+  }
+
   // ── I  A CUSTOM MODE'S OWN FAMILY, IN THE ONE-COLLECTION LAYOUT (#5376) ─────────────────────────────────────────
   // The old layout: Brand B a custom mode in `core`, no `brand` layer, its display and title on a face no other brand in
   // the file uses (Urbanist, typed here, so the arm doesn't lean on the example's face, docs/34). The house brand alone is
@@ -660,6 +703,34 @@ const main = async () => {
     const early = resolveCutPlan(tp.fontPlan, tp.textPlan, new Map([['Inter', ['Regular', 'SemiBold', 'Bold', 'Medium', 'Light', 'Black']]])).plans.flatMap((c) => c.rows).find((r) => r.name === 'hds/core/font/style/body/emphasis')?.valuesByMode;
     ok(g6.ok && J(cuts) === '["SemiBold"]' && J(early) === '["SemiBold"]',
       `#5642 K: a cut is still written in the font's own spelling, SemiBold, before the variable stage (${J([cuts, early])})`);
+  }
+
+  // ── L  A CUSTOM MODE'S EDITED SURFACES REACH THE FILE (#4274) ────────────────────────────────────────────────────────
+  // Studio edits a custom mode's own `surfaces.<name>`; a second Apply writes them. A plain custom mode is a mode of
+  // `color`; an added brand's mode is the brand collection's, through the dark twin. Steps typed here; the file is read back.
+  // Mutation: `modes.ts` reading a custom mode's surfaces from its family's key again → both `#4274 L` write arms, by name.
+  console.log('L — a custom mode\'s edited surfaces reach the file (#4274)');
+  {
+    const own = { ...prism3Alone(), customModes: [{ name: 'night', base: 'dark' }] } as BrandInput & Record<string, any>;
+    own.surfaces = { ...(own.surfaces ?? {}), night: {} };
+    const f = fileFor([own]);
+    await apply(own, f);
+    const read = () => ['light', 'dark', 'night'].map((m) => at(f, ROLE, m));
+    const [l0, d0, n0] = read();
+    own.surfaces.night = { base: 850 };
+    const r = await apply(own, f);
+    const [l1, d1, n1] = read();
+    ok(r.guarded.ok && n0 === d0 && n1 === 'pds3/core/palette/neutral/850', `#4274 L: a custom mode's page moved to neutral 850 is written to its own color mode (${J(n0)} -> ${J(n1)})`);
+    ok(l1 === l0 && d1 === d0, `#4274 L: and Light's and Dark's pages stay as they were (${J([l0, d0])} -> ${J([l1, d1])})`);
+    const two = structuredClone(prism3) as BrandInput & Record<string, any>;
+    const g = fileFor([two]);
+    await apply(two, g);
+    const twin = (m: string) => ['light', 'dark'].map((k) => at(g, `pds3/brand/${k}/color/background/primary`, m));
+    const house = twin('prism3');
+    two.surfaces = { ...(two.surfaces ?? {}), 'brand-b-dark': { ...(two.surfaces?.['brand-b-dark'] ?? {}), base: 800 } };
+    const r2 = await apply(two, g);
+    ok(r2.guarded.ok && twin('brand-b')[1] === 'pds3/core/palette/neutral/800' && JSON.stringify(twin('prism3')) === JSON.stringify(house),
+      `#4274 L: an added brand's dark page moved to neutral 800 is written to its own mode of the dark twin, and the house brand's stays (${J(twin('brand-b'))}, house ${J(twin('prism3'))})`);
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

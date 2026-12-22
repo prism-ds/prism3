@@ -5444,12 +5444,12 @@
         },
         "raised": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.025}",
-          "$description": "Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (`foreground.primary`) unless the brand sets it to the page or to white; in dark modes it is always the card surface",
+          "$value": "{rsds.core.palette.white}",
+          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "rsds.core.palette.neutral.025",
+              "aliasOf": "rsds.core.palette.white",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -6377,9 +6377,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.black}",
-                  "aliasOf": "rsds.core.palette.black",
-                  "contrast": 4.61,
+                  "$value": "{rsds.core.palette.white}",
+                  "aliasOf": "rsds.core.palette.white",
+                  "contrast": 4.55,
                   "against": "foreground.success",
                   "min": 4.5
                 },
@@ -7703,9 +7703,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.black}",
-                  "aliasOf": "rsds.core.palette.black",
-                  "contrast": 4.61,
+                  "$value": "{rsds.core.palette.white}",
+                  "aliasOf": "rsds.core.palette.white",
+                  "contrast": 4.55,
                   "against": "foreground.success",
                   "min": 4.5
                 },

@@ -58,7 +58,7 @@
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
 import { RGB, contrast, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
 import { Step } from './ramp';
-import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, ScrimStrength, outlineWashSteps } from './theme';
+import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps } from './theme';
 
 // The five built-in appearance modes — the closed set the engine ships with autocomplete.
 export type BuiltinModeName = 'light' | 'dark' | 'hc-light' | 'hc-dark' | 'wireframe';
@@ -691,25 +691,27 @@ export function withIndicatorTwins(
 }
 
 /**
- * THE PURE-EXTREME INK ON A FILL, WITH THE DARK-FAMILY TIE RULE (#1773, owner, 2026-09-29). `onColor`'s last
- * resort (and its whole answer in HC) is pure white or pure black, whichever contrasts more with the fill. On
- * a mid-tone fill the two can land within a hair of each other — prism3 dark's primary rest fill `#3d68fc`
- * measures black 4.584 against white 4.581 — and the higher ratio then paints a black label on a dark-mode
- * button by 0.003. The owner's rule: in a DARK-family mode (dark, hc-dark), when BOTH extremes clear `min`
- * and sit within `EXTREME_TIE` of each other, take WHITE. Otherwise the higher ratio wins, as before, and
- * light-family modes are untouched. Exported so `test.ts` can hold the rule on synthetic fills with literal
- * expectations; `onColor` is its only production caller.
+ * THE PURE-EXTREME INK ON A FILL (#1773, widened by #5792, owner Q5792.4 B, 2026-12-22). `onColor`'s last resort (and
+ * its whole answer in HC) is pure white or pure black. In a DARK-family mode (dark, hc-dark) it is WHITE whenever white
+ * clears `min` on the fill, else whichever contrasts more. In a light-family mode the higher ratio wins, as before.
  *
- * EVERY `onColor` CALLER TAKES IT: the interactive `on-fill` (page and inverse, owner, 2026-09-29) and, since
- * the owner extended it the same day, the semantic `text.on-<status>` / `icon.on-<status>` inks on the solid
- * status fills (on-brand, on-danger, on-info, on-success, on-warning). Extending it moved 42 dark-mode status
- * cells black → white, every one still at or above 4.5:1; the list is in `docs/00-progress.md`.
+ * What it costs AT REST is bounded: white and black contrast multiply to 21 on any fill, so where white reaches 4.5:1
+ * black leads by at most 0.17. #1773 took white only on a tie of 0.05:1, and Prism3's #026DFD (white 4.557, black 4.608)
+ * missed that by 0.001, so its dark button flipped to a black label.
+ *
+ * ON HOVER AND PRESSED IT COSTS MORE, and nothing bounds it. The label is picked on the rest fill, and in dark those
+ * fills step lighter, so white loses contrast where black gained it. Prism3's dark main button went from 6.77 to 3.10:1
+ * on hover (#5191F9) and from 9.53 to 2.20:1 while pressed (#84B0F7). Both states are exempt from the label floor
+ * (#1456, #1626), and the dark buttons that already had a white label read the same way (#1773).
+ *
+ * EVERY `onColor` CALLER TAKES IT: the interactive `on-fill` (page and inverse) and the semantic `text.on-<status>` /
+ * `icon.on-<status>` inks on the solid status fills. Exported so `test.ts` can hold the rule on synthetic fills with
+ * literal expectations; `onColor` is its only production caller.
  */
-export const EXTREME_TIE = 0.05;
 export const pureExtremeInk = (fill: RGB, family: 'light' | 'dark', min: number): 'white' | 'black' => {
-  const w = contrast(WHITE, fill), b = contrast(BLACK, fill);
-  if (family === 'dark' && w >= min && b >= min && Math.abs(w - b) <= EXTREME_TIE) return 'white';
-  return w >= b ? 'white' : 'black';
+  const w = contrast(WHITE, fill);
+  if (family === 'dark' && w >= min) return 'white';
+  return w >= contrast(BLACK, fill) ? 'white' : 'black';
 };
 
 /**
@@ -740,13 +742,14 @@ export function withFillStateTwins(ov: ModeOverrides | undefined): ModeOverrides
 /**
  * THE RAISED SURFACE (#3049, owner Q721 A; Q3049.2 A, Q3049.4). `foreground.raised` is the panel a dialog or sheet
  * draws over the scrim. The `raisedSurface` lever chooses it in the LIGHT family only (light, hc-light, and a custom
- * mode cloned from light): the card surface (`card`, the default), the page (`page`) or the palette's white (`white`).
+ * mode cloned from light): the palette's white (`white`, the default since #3103, owner 2026-12-22), the card surface
+ * (`card`) or the page (`page`). Popover and Menu bind the same role.
  * The DARK family always takes the card, whatever the lever says, so a dialog keeps its lift above a dark page.
- * Under `card` the role aliases the card's own palette step (Q3049.3 A), so every brand that leaves the lever unset
- * emits a value identical to `foreground.primary` in every mode. Exported so `test.ts` can hold the rule.
+ * Under `card` the role aliases the card's own palette step (Q3049.3 A), so a brand that sets it emits a value
+ * identical to `foreground.primary` in every mode. Exported so `test.ts` can hold the rule.
  */
 export const raisedChoice = (family: 'light' | 'dark', lever: RaisedSurface | undefined): RaisedSurface =>
-  family === 'light' ? lever ?? 'card' : 'card';
+  family === 'light' ? lever ?? RAISED_SURFACE_DEFAULT : 'card';
 
 /**
  * THE SCRIM'S STEP (#3050, owner Q825 B). `scrim.default` aliases `black-alpha.<step>`, and the `scrimStrength` lever
@@ -778,7 +781,8 @@ export const scrimStep = (family: 'light' | 'dark', hc: boolean, lever: ScrimStr
 /**
  * THE CARD → RAISED OVERRIDE TWIN (#3049). The override layer rewrites one role, so an override on
  * `foreground.primary` alone would move the card and leave `foreground.raised` on the derived step, and a dialog
- * would stop matching the card it is meant to hold. So where the raised surface follows the card in this mode, a
+ * would stop matching the card it is meant to hold. So where the raised surface follows the card in this mode (dark
+ * always, light under `raisedSurface: card`), a
  * `foreground.primary` override is carried to it, unless `foreground.raised` carries its own, which wins. Applied
  * before derivation (the `asGround` reads) and in the post-derivation layer, so both see the same value.
  */
@@ -1045,7 +1049,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // Pure black is permitted HERE and only here. This is ink on a saturated FILL, where black on a
     // bright amber is the legible, conventional answer; the no-pure-black rule is about ink on the
     // page CANVAS, and is scoped to that in test.ts rather than applied to every role blindly.
-    // A near-tie in a dark-family mode takes white (owner, #1773) — see `pureExtremeInk`.
+    // A dark-family mode takes white wherever white clears (owner, #1773 and #5792) — see `pureExtremeInk`.
     return extreme();
   };
   // Wireframe (docs/11 Pillar 1b): a mechanical greyscale. Every CHROMATIC role resolves on
@@ -1477,7 +1481,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // #3049 — the panel over the scrim; `raisedChoice` holds the rule. It has no inverse twin: a dialog renders in
   // the top layer, never inside an inverse band.
   putSurf('foreground.raised', raisedAs === 'page' ? cfg.bg.primary : raisedAs === 'white' ? cand(`${ns}.white`, WHITE) : cfg.fg.primary,
-    'Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (foreground.primary) unless the brand sets it to the page or to white; in dark modes it is always the card surface');
+    'Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (foreground.primary) or to the page; in dark modes it is always the card surface');
   putSurf('inverse.foreground.primary', cfg.fgInverse.primary, 'Inverse / bold surface — the opposite-polarity fill (dark on a light page, light on a dark page)');
   putSurf('inverse.foreground.secondary', cfg.fgInverse.secondary, 'Inverse surface, second tier');
   // THE BOLD NEUTRAL FILL (#1745). Badge paints its bold neutral member with this surface under

@@ -529,7 +529,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | text.info-subtle | info.350 | 6.95 | 3 | ✅ |
 | text.on-brand | neutral.025 | 5.23 | 4.5 | ✅ |
 | text.on-success | neutral.025 | 4.55 | 4.5 | ✅ |
-| text.on-warning | black | 4.66 | 4.5 | ✅ |
+| text.on-warning | white | 4.50 | 4.5 | ✅ |
 | text.on-danger | neutral.025 | 5.23 | 4.5 | ✅ |
 | text.on-info | white | 4.55 | 4.5 | ✅ |
 | text.link.default | red.450 | 4.66 | 4.5 | ✅ |
@@ -552,7 +552,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | icon.info-subtle | info.350 | 6.95 | 3 | ✅ |
 | icon.on-brand | neutral.025 | 5.23 | 4.5 | ✅ |
 | icon.on-success | neutral.025 | 4.55 | 4.5 | ✅ |
-| icon.on-warning | black | 4.66 | 4.5 | ✅ |
+| icon.on-warning | white | 4.50 | 4.5 | ✅ |
 | icon.on-danger | neutral.025 | 5.23 | 4.5 | ✅ |
 | icon.on-info | white | 4.55 | 4.5 | ✅ |
 | icon.link.default | red.450 | 4.66 | 4.5 | ✅ |
@@ -1366,7 +1366,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | foreground.primary | neutral.025 | — | — | · |
 | foreground.secondary | neutral.050 | — | — | · |
 | foreground.tertiary | neutral.100 | — | — | · |
-| foreground.raised | neutral.025 | — | — | · |
+| foreground.raised | white | — | — | · |
 | inverse.foreground.primary | neutral.900 | — | — | · |
 | inverse.foreground.secondary | neutral.850 | — | — | · |
 | inverse.foreground.tertiary | neutral.800 | 13.93 | 3 | ✅ |
@@ -1673,7 +1673,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | interactive.primary.fill.pressed | primary.250 | 8.13 | 3 | ✅ |
 | interactive.primary.fill.focused | primary.450 | 3.93 | 3 | ✅ |
 | interactive.primary.fill.selected | primary.450 | 3.93 | 3 | ✅ |
-| interactive.primary.on-fill | black | 4.60 | 4.5 | ✅ |
+| interactive.primary.on-fill | white | 4.55 | 4.5 | ✅ |
 | interactive.primary.text.rest | primary.400 | 5.20 | 4.5 | ✅ |
 | interactive.primary.icon.rest | primary.400 | 5.20 | 4.5 | ✅ |
 | interactive.primary.text.hover | primary.300 | 7.47 | 4.5 | ✅ |
@@ -1803,7 +1803,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | text.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | text.info | info.450 | 4.63 | 4.5 | ✅ |
-| text.on-brand | black | 4.60 | 4.5 | ✅ |
+| text.on-brand | white | 4.55 | 4.5 | ✅ |
 | text.on-success | white | 4.58 | 4.5 | ✅ |
 | text.on-warning | white | 4.58 | 4.5 | ✅ |
 | text.on-danger | white | 4.56 | 4.5 | ✅ |
@@ -1821,7 +1821,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | icon.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | icon.info | info.450 | 4.63 | 4.5 | ✅ |
-| icon.on-brand | black | 4.60 | 4.5 | ✅ |
+| icon.on-brand | white | 4.55 | 4.5 | ✅ |
 | icon.on-success | white | 4.58 | 4.5 | ✅ |
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
 | icon.on-danger | white | 4.56 | 4.5 | ✅ |
@@ -2478,7 +2478,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | foreground.primary | neutral.025 | — | — | · |
 | foreground.secondary | neutral.050 | — | — | · |
 | foreground.tertiary | neutral.100 | — | — | · |
-| foreground.raised | neutral.025 | — | — | · |
+| foreground.raised | white | — | — | · |
 | inverse.foreground.primary | neutral.900 | — | — | · |
 | inverse.foreground.secondary | neutral.850 | — | — | · |
 | inverse.foreground.tertiary | neutral.800 | 13.93 | 3 | ✅ |
@@ -3669,7 +3669,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | foreground.primary | neutral.025 | — | — | · |
 | foreground.secondary | neutral.050 | — | — | · |
 | foreground.tertiary | neutral.100 | — | — | · |
-| foreground.raised | neutral.025 | — | — | · |
+| foreground.raised | white | — | — | · |
 | inverse.foreground.primary | neutral.900 | — | — | · |
 | inverse.foreground.secondary | neutral.850 | — | — | · |
 | inverse.foreground.tertiary | neutral.800 | 13.92 | 3 | ✅ |
@@ -4863,7 +4863,7 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | foreground.primary | neutral.100 | — | — | · |
 | foreground.secondary | neutral.150 | — | — | · |
 | foreground.tertiary | neutral.200 | — | — | · |
-| foreground.raised | neutral.100 | — | — | · |
+| foreground.raised | white | — | — | · |
 | inverse.foreground.primary | neutral.900 | — | — | · |
 | inverse.foreground.secondary | neutral.850 | — | — | · |
 | inverse.foreground.tertiary | neutral.800 | 11.43 | 3 | ✅ |

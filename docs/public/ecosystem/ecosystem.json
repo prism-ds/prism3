@@ -354,7 +354,8 @@
           "menu-item",
           "menu-group",
           "menu",
-          "tooltip"
+          "tooltip",
+          "title"
         ]
       }
     },

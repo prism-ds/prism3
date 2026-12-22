@@ -360,7 +360,10 @@ floored, `body` stays static; every `clamp()` is rem-floored for WCAG 1.4.4. The
 materialization directive carries the export data in `$extensions.prism3`: the
 `web` clamp string, the Figma `responsive.figma.modes` (desktop/mobile fontSize),
 and the per-mode `lineHeight px = fontSize × multiplier` rule (Figma binds
-line-height as px, not unitless). `title` is allowed to bleed into body sizes; a
+line-height as px, not unitless). The shipped token CSS doesn't use the `web` clamp: it steps
+to the minimum size below 768px (#4152), from `out/<brand>.mobile.media.tokens.json`, plus
+`out/<brand>.mobile.<mode>.media.tokens.json` for a mode whose type styles differ from the
+light ones (`buildMobileMedia`, held in Chromium by `lint-mobile-type.ts`). `title` is allowed to bleed into body sizes; a
 16px title is an opt-in floor entry (pinned, exempt from the scale shift).
 Grounded in KB `23-typography-tokenization` + a Carbon/Utopia/Material survey.
 
