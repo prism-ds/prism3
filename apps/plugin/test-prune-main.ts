@@ -35,6 +35,9 @@
  *   · the pin check dropped from `computePrunePlan`'s mode arm → `#5356 main/prune keeps a pinned brand mode` (#5356).
  *   · the pin check back to old brand modes only (in `computePrunePlan`, or the pins read only for them in `main.ts`) →
  *     `#5360 main/prune keeps a pinned breakpoint` (#5360).
+ *   · Apply Theme's leftover `core` line dropped, or naming only modes that match a brand → `#5642 main/apply names a leftover
+ *     matching no brand`; the old brand modes no longer left out of it → `#5642 main/apply names a brand's leftover once`; `cutPlan.plans`
+ *     dropped from `corePlanned` in `apply-theme.ts` → `#5642 main/apply names no mode the theme still writes` (#5642).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -42,6 +45,7 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { brandFamilyFaces } from './src/preload-fonts';
 import { FileShim } from './file-shim';
 import { themePlans } from './src/apply-theme';
+import { leftoverCoreModesItem } from './src/prune-figma';
 import { brandFromDesignMd } from './mcp-paste';
 
 let failed = 0;
@@ -538,6 +542,71 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const b = await send({ type: 'apply-theme', input: PLAIN }, ['apply-result']);
   ok(b?.ok === true && !(b.lines as string[]).some((l) => /Dark uses/.test(l)),
     `#5642 main/apply is silent for a Dark with Light's type (${JSON.stringify(((b?.lines ?? []) as string[]).filter((l) => /Dark/.test(l)))})`);
+}
+
+// #5642 (owner decision Q4 A, 2026-12-21) — EVERY LEFTOVER MODE ON `core` IS NAMED IN THE RUN LOG, NOT ONLY A BRAND'S. Three
+// files, each through main.ts's own Apply Theme, `core` first cleared of any mode but its default:
+//   1. a leftover matching no brand: prism3 with a plain `promo` mode that has its own display family, then prism3;
+//   2. one matching a brand and one not: the old prism3 with `brand-b` and `promo`, then the two-brand prism3;
+//   3. none: prism3 applied again.
+// Each mode stays, a designer's own mode is never named, and Clean up offers what the line says it lists. The modes and
+// the lines are typed here (docs/34). Mutations: the header's.
+{
+  const ex = EXAMPLE_BRANDS_JSON as Record<string, BrandInput>;
+  const P = structuredClone(ex.prism3) as BrandInput & Record<string, any>;
+  const PROMO = { families: { display: 'Inter' } };
+  const rename = (o: Record<string, unknown> | undefined) => {
+    if (!o) return o;
+    const { 'brand-b-light': light, 'brand-b-dark': _dark, ...rest } = o;
+    return light === undefined ? rest : { ...rest, 'brand-b': light };
+  };
+  const WITH_PROMO = { ...P, customModes: [...(P.customModes ?? []), { name: 'promo', base: 'light' }], modeLevers: { ...(P.modeLevers ?? {}), promo: PROMO } } as BrandInput;
+  const OLD = { ...P, customModes: [{ name: 'brand-b', base: 'light' }, { name: 'promo', base: 'light' }], modePalettes: rename(P.modePalettes),
+    modeLevers: { ...rename(P.modeLevers), promo: PROMO }, overrides: rename(P.overrides), surfaces: rename(P.surfaces) } as BrandInput;
+  for (const b of [WITH_PROMO, OLD, P]) {
+    const pl = themePlans(b);
+    for (const fc of [...pl.textPlan.map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle })), ...brandFamilyFaces(pl.brandPlan, pl.textPlan)]) {
+      if (!file.faces.some((x) => x.family === fc.family && x.style === fc.style)) file.faces.push(fc);
+    }
+  }
+  const core = (): any => file.collections.find((c: any) => c.name === 'core');
+  const modes = (): string[] => core().modes.map((m: any) => m.name);
+  const clear = (): void => { for (const m of core().modes.slice(1)) core().removeMode(m.modeId); };
+  const about = (r: any): string[] => ((r?.lines ?? []) as string[]).filter((l) => /^(Leftover|Old brand) mode/.test(l));
+  const apply = async (b: BrandInput): Promise<any> => {
+    const r = await send({ type: 'apply-theme', input: b }, ['apply-result']);
+    if (r?.ok !== true) throw new Error(`premise: Apply Theme did not run clean (${JSON.stringify(r)?.slice(0, 400)})`);
+    return r;
+  };
+  const LINE = "Leftover mode on core: promo. This theme doesn't write it. Nothing was removed — Update file › Clean up lists it";
+
+  clear();
+  const r0 = await apply(WITH_PROMO);
+  if (JSON.stringify(modes()) !== '["Default","promo"]') throw new Error(`premise: a plain mode with its own family is a mode on core (${JSON.stringify(modes())})`);
+  ok(!about(r0).some((l) => l.startsWith('Leftover')), `#5642 main/apply names no mode the theme still writes (${JSON.stringify(about(r0))})`);
+  core().addMode('print');   // a designer's own, added after the engine's stamp
+  const r1 = await apply(P);
+  ok(about(r1).includes(LINE) && JSON.stringify(modes()) === '["Default","promo","print"]',
+    `#5642 main/apply names a leftover matching no brand: promo is named with Clean up, a designer's print mode is not, and both stay (${JSON.stringify([about(r1), modes()])})`);
+  const pv = await send({ type: 'prune', input: P, confirm: false }, ['prune-result']);
+  const offered = (pv?.groups?.modes ?? []).filter((x: any) => x.collection === 'core').flatMap((x: any) => x.names);
+  ok(JSON.stringify(offered) === '["promo"]',
+    `#5642 main/prune lists what the line names: Clean up offers core's promo and nothing else there (${JSON.stringify(offered)})`);
+
+  clear();
+  await apply(OLD);
+  if (JSON.stringify(modes()) !== '["Default","brand-b","promo"]') throw new Error(`premise: the old prism3 with promo writes both on core (${JSON.stringify(modes())})`);
+  const r2 = await apply(P);
+  const coreLines = about(r2).filter((l) => l.includes('core'));
+  ok(coreLines.length === 2 && coreLines[0].startsWith('Old brand modes: brand-b on core') && coreLines[1] === LINE && JSON.stringify(modes()) === '["Default","brand-b","promo"]',
+    `#5642 main/apply names a brand's leftover once: brand-b is on the old brand line, promo on the leftover line, and both stay (${JSON.stringify([coreLines, modes()])})`);
+
+  clear();
+  const r3 = await apply(P);
+  ok(!about(r3).some((l) => l.includes('core')) && JSON.stringify(modes()) === '["Default"]',
+    `#5642 main/apply with none says nothing: a core with only its own mode gets no line (${JSON.stringify([about(r3), modes()])})`);
+  ok(leftoverCoreModesItem('core', ['promo', 'dark']) === "Leftover modes on core: promo and dark. This theme doesn't write them. Nothing was removed — Update file › Clean up lists them",
+    '#5642 the line names two leftovers in the plural');
 }
 
 // #5360 (owner decision 2026-12-14) — EVERY STALE MODE A LAYER STILL PINS IS KEPT, NAMED, NOT ONLY AN OLD BRAND MODE. The

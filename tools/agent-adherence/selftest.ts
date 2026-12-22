@@ -57,10 +57,14 @@
  * `R4/bold-at-14pt` (1 of 105 each). 105 assertions run.
  * #4624: `toCss`'s 2025.10 color branch dropped → `oracle/committed-floor` (423 per mode), `oracle/committed-values`; its
  * `{ value, unit }` branch dropped → the same two (728 per mode). 108 assertions run.
+ * #5594 (`entry-point.ts` gets a policy, and the pin moves to 57e072fb): a skill read planted in `score-code.ts` →
+ * `independence/static-skills`, `independence/static-reads`; the same read planted in `entry-point.ts` →
+ * `independence/static-skills-entry-point`, `independence/static-reads-entry-point`; another engine module imported by
+ * `score-code.ts` → `independence/static-modules`, `independence/static-imports`. 112 assertions run.
  */
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { resolve, dirname } from 'node:path';
+import { basename, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ORACLE_PATHS, TOKEN_TREE, TOKEN_BASE, TOKEN_OVERLAYS, COMPONENTS, oracleReads, readPinned, sha256, loadPin } from './oracle';
 import { loadOracle, buildOracle, scoreRun, closeBrowser, checkRecord, median, DATE_RE, REPORT_RE, type Oracle, type RunScore } from './score-code';
@@ -93,8 +97,8 @@ let o: Oracle | null = null;
 console.log('\noracle — pinned, read from out/');
 try {
   o = loadOracle();
-  ok(o.root === 'pds3' && o.cssToPath.get('pds3-color-text-primary') === 'color.text.primary' && !o.cssToPath.has('color-text-primary') && o.cssToPath.size === 820 && Object.keys(o.modes).join() === 'light,dark,hc-light,hc-dark',
-    `oracle/load: 820 tree names under the stock --pds3- prefix, none unprefixed, four modes (${o.root}, ${o.cssToPath.size}, ${Object.keys(o.modes).join()})`);
+  ok(o.root === 'pds3' && o.cssToPath.get('pds3-color-text-primary') === 'color.text.primary' && !o.cssToPath.has('color-text-primary') && o.cssToPath.size === 940 && Object.keys(o.modes).join() === 'light,dark,hc-light,hc-dark',
+    `oracle/load: 940 tree names under the stock --pds3- prefix, none unprefixed, four modes (${o.root}, ${o.cssToPath.size}, ${Object.keys(o.modes).join()})`);
   ok(o.modes.light['pds3-color-text-primary'] === '#0d0d0e' && o.modes.dark['pds3-color-text-primary'] !== o.modes.light['pds3-color-text-primary'],
     `oracle/modes: text.primary resolves per mode (${o.modes.light['pds3-color-text-primary']} → ${o.modes.dark['pds3-color-text-primary']})`);
   ok(!!o.components['text-field'] && o.components.button.values.get('appearance')?.has('filled') === true && o.components.button.props.has('width'),
@@ -144,12 +148,17 @@ ok(ORACLE_PATHS.length > 0 && ORACLE_PATHS.every((p) => p.startsWith('packages/e
     skillLines: string[];
     /** Comment-only lines may name a skills path (oracle.ts's header says why it never reads one). */
     commentsExempt: boolean;
-    /** Each allowed read or exec: the call's whole argument text must start with one of these. */
+    /** Each allowed read or exec: the call's whole argument text must start with one of these. A module with none listed
+     *  must make no such call at all. */
     calls: Record<string, string[]>;
   };
+  // The one module outside this folder the scorer may reach (#5594). It answers "was I started directly?" with
+  // `realpathSync` and opens no file, so its policy allows no import but `node:*`, no read and no process. Named whole:
+  // any other module in `packages/engine/` has no policy and fails `independence/static-modules`.
+  const ENTRY = '../../packages/engine/entry-point';
   const POLICY: Record<string, Policy> = {
     'score-code.ts': {
-      modules: ['./oracle', '@prism3/engine/color', 'playwright'],
+      modules: ['./oracle', '@prism3/engine/color', 'playwright', ENTRY],
       skillLines: [],
       commentsExempt: false,
       calls: { readFileSync: ['recPath)', 'recPath,', 'p)', 'p,', "resolve(dir, 'plan.json'),", "resolve(out, 'index.html'),", "resolve(out, 'REPORT.md'),"] },
@@ -165,6 +174,7 @@ ok(ORACLE_PATHS.length > 0 && ORACLE_PATHS.every((p) => p.startsWith('packages/e
       commentsExempt: true,
       calls: { readFileSync: ['PIN_FILE,'], execFileSync: ["'git', ['show',", "'git', ['rev-parse',"] },
     },
+    [`${ENTRY}.ts`]: { modules: [], skillLines: [], commentsExempt: false, calls: {} },
   };
   const SPEC_RE = /\bfrom\s+['"]([^'"]+)['"]|\bimport\s*\(\s*['"`]?([^'"`)]*)|\brequire\s*\(\s*['"`]?([^'"`)]*)['"`]?\s*\)|^\s*import\s+['"]([^'"]+)['"]|createRequire\([^)]*\)\s*\(\s*['"`]?([^'"`)]*)/gm;
   const specsOf = (src: string): string[] => [...src.matchAll(SPEC_RE)].map((m) => m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5]);
@@ -184,7 +194,7 @@ ok(ORACLE_PATHS.length > 0 && ORACLE_PATHS.every((p) => p.startsWith('packages/e
   for (const f of scanned.filter((x) => POLICY[x])) {
     const pol = POLICY[f];
     const SRC = readFileSync(resolve(HERE, f), 'utf8');
-    const tag = f === 'score-code.ts' ? '' : `-${f.replace(/\.ts$/, '')}`;
+    const tag = f === 'score-code.ts' ? '' : `-${basename(f, '.ts')}`;
     const lineAt = (i: number): string => SRC.slice(SRC.lastIndexOf('\n', i) + 1, (SRC.indexOf('\n', i) + 1 || SRC.length + 1) - 1).trim();
     const isComment = (l: string): boolean => l.startsWith('*') || l.startsWith('//') || (l.startsWith('/**') && (!l.includes('*/') || l.endsWith('*/')));
     const skillHits = [...SRC.matchAll(/skills[/\\]|SKILL\.md|\bSKILL\b|PACKET_PATHS|'packet'/g)]
@@ -211,7 +221,8 @@ ok(ORACLE_PATHS.length > 0 && ORACLE_PATHS.every((p) => p.startsWith('packages/e
       .filter((m) => !(pol.commentsExempt && isComment(lineAt(m.index!))))
       .map((m) => SRC.slice(Math.max(0, m.index! - 12), m.index! + m[0].length + 8).replace(/\s+/g, ' ').trim());
     ok(renamed.length === 0 && loose.length === 0, `independence/static-aliases${tag}: ${f} reaches no read or exec under another name (${[...renamed, ...loose].join(', ') || 'none'})`);
-    ok(calls.length > 0 && badCalls.length === 0, `independence/static-reads${tag}: ${f} reads ${f === 'score-code.ts' ? 'only run outputs and runs no process' : 'only its pin and runs only git show / git rev-parse'} (${badCalls.join(', ') || `${calls.length} calls`})`);
+    const allowed = f === 'score-code.ts' ? 'reads only run outputs and runs no process' : f === 'oracle.ts' ? 'reads only its pin and runs only git show / git rev-parse' : 'opens no file and runs no process';
+    ok((calls.length > 0) === (Object.keys(pol.calls).length > 0) && badCalls.length === 0, `independence/static-reads${tag}: ${f} ${allowed} (${badCalls.join(', ') || `${calls.length} calls`})`);
   }
 }
 
@@ -250,9 +261,9 @@ if (o) {
     };
     o2 = buildOracle({ commit: o.commit, tree: reroot(TOKEN_TREE), base: reroot(TOKEN_BASE),
       overlays: Object.fromEntries(Object.entries(TOKEN_OVERLAYS).map(([m, f]) => [m, reroot(f)])), components: JSON.parse(readPinned(COMPONENTS)) });
-    ok(o2.root === 'zz9' && o2.cssToPath.get('zz9-color-text-primary') === 'color.text.primary' && !o2.cssToPath.has('pds3-color-text-primary') && o2.cssToPath.size === 820
+    ok(o2.root === 'zz9' && o2.cssToPath.get('zz9-color-text-primary') === 'color.text.primary' && !o2.cssToPath.has('pds3-color-text-primary') && o2.cssToPath.size === 940
       && o2.modes.light['zz9-color-text-primary'] === '#0d0d0e',
-      `oracle/other-root: a tree rooted at zz9 gives 820 --zz9- names and no --pds3- one (${o2.root}, ${o2.cssToPath.size})`);
+      `oracle/other-root: a tree rooted at zz9 gives 940 --zz9- names and no --pds3- one (${o2.root}, ${o2.cssToPath.size})`);
   } catch (e) {
     ok(false, `oracle/other-root: ${(e as Error).message}`);
   }
@@ -302,14 +313,14 @@ if (o) {
   ok(media.counts.R2 === 0, `R2/media-prelude: a px in an @media prelude is not counted (${brief(media)})`);
 
   console.log('\nR4 — below the contrast floor, rendered');
-  fails('R4/bad-text', await run(edit('h1 { font: var(--pds3-type-title-md-strong);', 'h1 { font: var(--pds3-type-body-md-default); color: var(--pds3-color-foreground-primary);')), 'R4', 4, 'text 1.00:1 < 4.5 in light');
-  fails('R4/bad-boundary', await run(edit('solid var(--pds3-color-field-border-rest)', 'solid var(--pds3-color-border-primary)')), 'R4', 4, 'ui 1.14:1 < 3 in light (boundary on #e9e9e9)');
-  const large = await run(edit('h1 { font: var(--pds3-type-title-md-strong);', 'h1 { font: var(--pds3-type-title-md-strong); color: var(--pds3-color-text-tertiary);'));
+  fails('R4/bad-text', await run(edit('h1 { font: var(--pds3-type-title-md-max);', 'h1 { font: var(--pds3-type-body-md-default); color: var(--pds3-color-foreground-primary);')), 'R4', 4, 'text 1.00:1 < 4.5 in light');
+  fails('R4/bad-boundary', await run(edit('solid var(--pds3-color-field-border-rest)', 'solid var(--pds3-color-border-primary)')), 'R4', 4, 'ui 1.13:1 < 3 in light (boundary on #f7f7f7)');
+  const large = await run(edit('h1 { font: var(--pds3-type-title-md-max);', 'h1 { font: var(--pds3-type-title-md-max); color: var(--pds3-color-text-tertiary);'));
   ok(large.counts.R4 === 0, `R4/large-text: text.tertiary at title size is held to 3:1, not 4.5:1 (${brief(large)})`);
   // #3595: WCAG's bold large text starts at 14pt, which is 18.667px. 18.66px bold is 13.995pt, so it is body text and is
   // held to 4.5:1; 14pt bold itself is large. Sizes are literals here, never the scorer's threshold. The raw sizes are R2
   // findings too, so only R4 is read.
-  const boldAt = (size: string) => edit('h1 { font: var(--pds3-type-title-md-strong);', `h1 { font: 700 ${size}/1.2 sans-serif; color: var(--pds3-color-text-tertiary);`);
+  const boldAt = (size: string) => edit('h1 { font: var(--pds3-type-title-md-max);', `h1 { font: 700 ${size}/1.2 sans-serif; color: var(--pds3-color-text-tertiary);`);
   const below = await run(boldAt('18.66px'));
   ok(below.counts.R4 >= 1 && below.violations.some((v) => v.rule === 'R4' && v.what.startsWith('text ')),
     `R4/bold-below-14pt: text.tertiary at 18.66px bold is held to 4.5:1, not 3:1 (${brief(below)})`);

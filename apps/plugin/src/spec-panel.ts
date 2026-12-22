@@ -95,8 +95,9 @@ const SPEC_FORMAT = 3;
 /* ── the pure planner ──────────────────────────────────────────────────────────────────────────────────── */
 
 /** One redline: the part it measures (its path below the specimen's root), what it measures, and its label before
- *  the px (`space/200`, or `min width 104 · derived`). `px` is set when the label carries its own number. */
-export interface RedlineMark { path: string[]; prop: 'paddingLeft' | 'paddingRight' | 'paddingTop' | 'height' | 'gap' | 'minWidth' | 'buildWidth'; label: string; px?: number }
+ *  the px (`space/200`, `min height size/md/height`, or `min width 104 · derived`). `px` is set when the label carries
+ *  its own number. */
+export interface RedlineMark { path: string[]; prop: 'paddingLeft' | 'paddingRight' | 'paddingTop' | 'height' | 'minHeight' | 'gap' | 'minWidth' | 'buildWidth'; label: string; px?: number }
 /** One color binding: the part's name, its role, and the variable in its Figma spelling. `dropped` marks a (part, role)
  *  bound at rest that this state leaves unbound (Q2994.1 A): its variable reads "none" and it draws no swatch. */
 export interface SpecBinding { part: string; role: string; variable: string; dropped?: true }
@@ -171,10 +172,12 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
       const framed = !path.length || v.paddingLeft || v.paddingRight || v.paddingTop;
       if (framed) {
         for (const prop of ['paddingLeft', 'paddingRight', 'paddingTop', 'height', 'gap'] as const) if (v[prop]) marks.push({ path, prop, ...valueLabel(v[prop]!, prop) });
+        // A minimum says so, a bound one too: its variable's name alone would read as a set height (#1758).
+        if (v.minHeight) marks.push({ path, prop: 'minHeight', ...('token' in v.minHeight ? { label: `min height ${figmaVarName(v.minHeight.token)}` } : valueLabel(v.minHeight, 'min height')) });
         if (v.minWidth) marks.push({ path, prop: 'minWidth', ...valueLabel(v.minWidth, 'min width') });
         if (v.buildWidth) marks.push({ path, prop: 'buildWidth', ...valueLabel(v.buildWidth, 'build width') });
       } else {
-        const vals = (['width', 'height', 'gap', 'minWidth', 'buildWidth'] as const).filter((k) => v[k]).map((k) => `${k === 'minWidth' ? 'min width' : k === 'buildWidth' ? 'build width' : k} ${'token' in v[k]! ? figmaVarName((v[k] as { token: string }).token) : valueLabel(v[k]!, '').label.trim()}`);
+        const vals = (['width', 'height', 'minHeight', 'gap', 'minWidth', 'buildWidth'] as const).filter((k) => v[k]).map((k) => `${k === 'minWidth' ? 'min width' : k === 'minHeight' ? 'min height' : k === 'buildWidth' ? 'build width' : k} ${'token' in v[k]! ? figmaVarName((v[k] as { token: string }).token) : valueLabel(v[k]!, '').label.trim()}`);
         if (vals.length) rest.push({ type: 'Field', label: nameOf(p.part), text: vals.join(' · ') });
       }
     }
@@ -655,7 +658,7 @@ const drawRedlines = async (
   type Laid = { mark: RedlineMark; part: PNode; side: Side; text: string; tier: number; lo: number; hi: number };
   const vertical = (n: PNode): boolean => (n as unknown as { layoutMode?: unknown }).layoutMode === 'VERTICAL';
   // A gap is measured along its part's own direction: across the top for a row, down the left for a column.
-  const sideOf = (p: RedlineMark['prop'], n: PNode): Side => (p === 'gap' ? (vertical(n) ? 'left' : 'top') : p === 'paddingTop' ? 'left' : p === 'height' ? 'right' : p === 'minWidth' || p === 'buildWidth' ? 'top' : 'bottom');
+  const sideOf = (p: RedlineMark['prop'], n: PNode): Side => (p === 'gap' ? (vertical(n) ? 'left' : 'top') : p === 'paddingTop' ? 'left' : p === 'height' || p === 'minHeight' ? 'right' : p === 'minWidth' || p === 'buildWidth' ? 'top' : 'bottom');
   const pxOf = (m: RedlineMark, n: PNode): number | undefined => {
     if (m.px !== undefined) return m.px;
     const r = n as unknown as Record<string, unknown>;
@@ -670,6 +673,7 @@ const drawRedlines = async (
       case 'paddingRight': return [B.x + B.width - px, B.x + B.width];
       case 'paddingTop': return [B.y, B.y + px];
       case 'height': return [B.y, B.y + B.height];
+      case 'minHeight': return [B.y, B.y + px];
       case 'minWidth': case 'buildWidth': return [B.x, B.x + px];
       case 'gap': { const k = shown(n); if (k.length < 2) return undefined; const a = rect(k[0]); return vertical(n) ? [a.y + a.height, a.y + a.height + px] : [a.x + a.width, a.x + a.width + px]; }
     }

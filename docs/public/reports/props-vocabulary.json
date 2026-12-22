@@ -4908,24 +4908,6 @@
       ],
       "valueSets": []
     },
-    "showStateLabel": {
-      "components": [
-        {
-          "id": "switch-control",
-          "type": "boolean",
-          "default": true
-        },
-        {
-          "id": "switch-row",
-          "type": "boolean",
-          "default": true
-        }
-      ],
-      "types": [
-        "boolean"
-      ],
-      "valueSets": []
-    },
     "showValue": {
       "components": [
         {

@@ -142,8 +142,8 @@ Keyed by `size`.
 | `container/rail` | — | `space.050` | — | — | — | — |
 | `container/rail/marker` | — | — | `icon.size.md` | `icon.size.md` | — | radius `radius.round`; stroke `border-width.hairline` |
 | `container/connectorCell` | — | — | `icon.size.md` | — | — | — |
-| `container/connectorCell/connectorH` | — | — | `border-width.hairline` | `space.600` | — | — |
-| `container/rail/connectorV` | — | — | `space.600` | `border-width.hairline` | — | — |
+| `container/connectorCell/connectorH` | — | — | `border-width.hairline` | `space.600` | — | top stroke `border-width.hairline`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.none` |
+| `container/rail/connectorV` | — | — | `space.600` | `border-width.hairline` | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/rail/marker/checkGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/rail/marker/errorGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
@@ -155,8 +155,8 @@ Keyed by `size`.
 | `container/rail` | — | `space.050` | — | — | — | — |
 | `container/rail/marker` | — | — | `icon.size.sm` | `icon.size.sm` | — | radius `radius.round`; stroke `border-width.hairline` |
 | `container/connectorCell` | — | — | `icon.size.sm` | — | — | — |
-| `container/connectorCell/connectorH` | — | — | `border-width.hairline` | `space.400` | — | — |
-| `container/rail/connectorV` | — | — | `space.400` | `border-width.hairline` | — | — |
+| `container/connectorCell/connectorH` | — | — | `border-width.hairline` | `space.400` | — | top stroke `border-width.hairline`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.none` |
+| `container/rail/connectorV` | — | — | `space.400` | `border-width.hairline` | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
 | `container/rail/marker/checkGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/rail/marker/errorGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -182,7 +182,7 @@ Keyed by `status`, `orientation`.
 | `container/rail/marker` | — | `color.border.tertiary` | — | — |
 | `container/rail/marker/number` | — | — | `color.text.secondary` | — |
 | `container/label` | — | — | `color.text.secondary` | — |
-| `container/connectorCell/connectorH` | `color.icon.secondary` | — | — | — |
+| `container/connectorCell/connectorH` | — | `color.border.tertiary` | — | — |
 
 **status=upcoming, orientation=vertical**
 
@@ -190,42 +190,42 @@ Keyed by `status`, `orientation`.
 | --- | --- | --- | --- | --- |
 | `container/rail/marker` | — | `color.border.tertiary` | — | — |
 | `container/rail/marker/number` | — | — | `color.text.secondary` | — |
-| `container/rail/connectorV` | `color.icon.secondary` | — | — | — |
+| `container/rail/connectorV` | — | `color.border.tertiary` | — | — |
 | `container/label` | — | — | `color.text.secondary` | — |
 
 **status=current, orientation=horizontal**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/rail/marker` | `color.interactive.primary.fill.rest` | — | — | — |
-| `container/rail/marker/number` | — | — | `color.interactive.primary.on-fill` | — |
+| `container/rail/marker` | `color.foreground.brand` | — | — | — |
+| `container/rail/marker/number` | — | — | `color.text.on-brand` | — |
 | `container/label` | — | — | `color.text.primary` | — |
-| `container/connectorCell/connectorH` | `color.icon.secondary` | — | — | — |
+| `container/connectorCell/connectorH` | — | `color.border.tertiary` | — | — |
 
 **status=current, orientation=vertical**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/rail/marker` | `color.interactive.primary.fill.rest` | — | — | — |
-| `container/rail/marker/number` | — | — | `color.interactive.primary.on-fill` | — |
-| `container/rail/connectorV` | `color.icon.secondary` | — | — | — |
+| `container/rail/marker` | `color.foreground.brand` | — | — | — |
+| `container/rail/marker/number` | — | — | `color.text.on-brand` | — |
+| `container/rail/connectorV` | — | `color.border.tertiary` | — | — |
 | `container/label` | — | — | `color.text.primary` | — |
 
 **status=complete, orientation=horizontal**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/rail/marker` | `color.interactive.primary.fill.rest` | — | — | — |
-| `container/rail/marker/checkGlyph` | — | — | — | `color.interactive.primary.on-fill` |
-| `container/connectorCell/connectorH` | `color.icon.secondary` | — | — | — |
+| `container/rail/marker` | `color.foreground.brand` | — | — | — |
+| `container/rail/marker/checkGlyph` | — | — | — | `color.icon.on-brand` |
+| `container/connectorCell/connectorH` | — | `color.border.tertiary` | — | — |
 
 **status=complete, orientation=vertical**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/rail/marker` | `color.interactive.primary.fill.rest` | — | — | — |
-| `container/rail/marker/checkGlyph` | — | — | — | `color.interactive.primary.on-fill` |
-| `container/rail/connectorV` | `color.icon.secondary` | — | — | — |
+| `container/rail/marker` | `color.foreground.brand` | — | — | — |
+| `container/rail/marker/checkGlyph` | — | — | — | `color.icon.on-brand` |
+| `container/rail/connectorV` | — | `color.border.tertiary` | — | — |
 
 **status=error, orientation=horizontal**
 
@@ -233,14 +233,14 @@ Keyed by `status`, `orientation`.
 | --- | --- | --- | --- | --- |
 | `container/rail/marker/errorGlyph` | — | — | — | `color.icon.danger` |
 | `container/label` | — | — | `color.text.primary` | — |
-| `container/connectorCell/connectorH` | `color.icon.secondary` | — | — | — |
+| `container/connectorCell/connectorH` | — | `color.border.tertiary` | — | — |
 
 **status=error, orientation=vertical**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/rail/marker/errorGlyph` | — | — | — | `color.icon.danger` |
-| `container/rail/connectorV` | `color.icon.secondary` | — | — | — |
+| `container/rail/connectorV` | — | `color.border.tertiary` | — | — |
 | `container/label` | — | — | `color.text.primary` | — |
 
 ### Nesting and properties
