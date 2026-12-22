@@ -40,7 +40,7 @@ import { resolvePreview, previewSpecFor } from './resolve-preview';
 import { exampleBrands, exampleBrandsJson, EXAMPLE_DESCRIPTIONS, EXAMPLE_IDS } from './emit-brandinput';
 import { exportComponentDefs } from './component-defs-export';
 import { buildIdentity } from './build-identity';
-import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
+import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, darkHasOwnType, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
 import type { FigmaCollectionFile } from './emit-figma';
 import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-animation-styles';
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
@@ -920,12 +920,13 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   const D = (Object.values(buildTree(brandTheme({ ...two, typography: { ...two.typography, italicDefault: ['display'] }, modeLevers: { dark: { italicDefault: [] } } })).tree)[0] as any)?.type;
   ok(styleIn(D?.display?.lg?.emphasis, null) === 'italic' && D?.display?.lg?.emphasis?.$extensions?.prism3?.modes?.dark?.$value !== undefined && styleIn(D?.display?.lg?.emphasis, 'dark') === undefined,
     `#5204(d): a mode's empty list turns an italic-default category upright in that mode (base ${JSON.stringify(styleIn(D?.display?.lg?.emphasis, null))}, dark ${JSON.stringify(styleIn(D?.display?.lg?.emphasis, 'dark'))})`);
-  // The Figma cut follows the same mode, upright included: Playfair Display at 500 is 'Medium Italic' in the base and
-  // 'Medium' in dark (typed from the input, docs/34 shape 1), so a mode that drops the italic can't keep its italic cut.
-  const fontD = buildFigmaFont(brandTheme({ ...two, typography: { ...two.typography, italicDefault: ['display'] }, modeLevers: { dark: { italicDefault: [] } } }));
+  // The Figma cut follows a custom mode the same way, upright included: Playfair Display at 500 is 'Medium Italic' in the
+  // base and 'Medium' in promo (typed from the input, docs/34 shape 1), so a mode that drops the italic can't keep its
+  // italic cut. A custom mode, not Dark: since #5642 Figma uses Light's type in Dark.
+  const fontD = buildFigmaFont(brandTheme({ ...two, typography: { ...two.typography, italicDefault: ['display'] }, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { italicDefault: [] } } }));
   const cutD = (mode: string) => fontD.find((f) => f.$mode === mode)?.variables.find((v) => v.name === 'prism/core/font/style/display/emphasis')?.value;
-  ok(cutD('Default') === 'Medium Italic' && cutD('dark') === 'Medium',
-    `#5204(d) the Figma cut is upright in that mode too: core/font/style/display/emphasis is Medium Italic in Default and Medium in dark (${JSON.stringify({ Default: cutD('Default'), dark: cutD('dark') })})`);
+  ok(cutD('Default') === 'Medium Italic' && cutD('promo') === 'Medium',
+    `#5204(d) the Figma cut is upright in that mode too: core/font/style/display/emphasis is Medium Italic in Default and Medium in promo (${JSON.stringify({ Default: cutD('Default'), promo: cutD('promo') })})`);
   // (e) REFUSALS, by the brand-wide lever's rules.
   const threw = (lev: Record<string, unknown>, typo: Partial<NonNullable<BrandInput['typography']>> = {}): string => {
     try { brandTheme({ ...two, typography: { ...two.typography, ...typo }, modeLevers: { dark: lev } } as BrandInput); return ''; } catch (e) { return (e as Error).message; }
@@ -8258,16 +8259,16 @@ arm: {
   // (d) every DTCG alias resolves — incl. the per-mode weight override alias (walked from modes.<m>.$value).
   ok(built.stats.broken.length === 0 && built.stats.aliases > 0, `D-typo(d): all ${built.stats.aliases} aliases resolve` + (built.stats.broken.length ? ` — BROKEN ${built.stats.broken.slice(0, 3).map((b: any) => b.ref).join(',')}` : ''));
 
-  // (e) the Figma font emit produces a `dark` `core` mode file with the family/weight overrides
-  //     materialised; the Default (light) file keeps the canonical weight-role numeric.
-  const fontFiles = buildFigmaFont(brandTheme(perMode));
-  const darkFile = fontFiles.find((f) => f.$mode === 'dark');
-  const figFamDark = darkFile?.variables.find((v) => v.name === `${root}/core/font/family/display`);
-  const figWrDark = darkFile?.variables.find((v) => v.name === `${root}/core/font/weight-role/strong`);
+  // (e) the Figma font emit produces a `core` mode file for a CUSTOM mode with the family/weight overrides
+  //     materialised; the Default (light) file keeps the canonical weight-role numeric. Dark gets none (#5642, below).
+  const fontFiles = buildFigmaFont(brandTheme({ ...base, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { display: 'Georgia' }, weights: { strong: 500 } } } } as unknown as BrandInput));
+  const promoFile = fontFiles.find((f) => f.$mode === 'promo');
+  const figFamPromo = promoFile?.variables.find((v) => v.name === `${root}/core/font/family/display`);
+  const figWrPromo = promoFile?.variables.find((v) => v.name === `${root}/core/font/weight-role/strong`);
   const defWr = fontFiles.find((f) => f.$mode === 'Default')?.variables.find((v) => v.name === `${root}/core/font/weight-role/strong`);
-  ok(fontFiles.length === 2 && !!darkFile, `D-typo(e): buildFigmaFont emits Default + dark \`core\` files (${fontFiles.map((f) => f.$mode).join(',')})`);
-  ok(figFamDark?.value === 'Georgia', `D-typo(e): dark core/font/family/display bound to Georgia (${figFamDark?.value})`);
-  ok(figWrDark?.value === 500 && figWrDark?.alias?.name === `${root}/core/font/weight/500`, `D-typo(e): dark core/font/weight-role/strong → core/font/weight/500 (value ${figWrDark?.value})`);
+  ok(fontFiles.length === 2 && !!promoFile, `D-typo(e): buildFigmaFont emits Default + promo \`core\` files (${fontFiles.map((f) => f.$mode).join(',')})`);
+  ok(figFamPromo?.value === 'Georgia', `D-typo(e): promo core/font/family/display bound to Georgia (${figFamPromo?.value})`);
+  ok(figWrPromo?.value === 500 && figWrPromo?.alias?.name === `${root}/core/font/weight/500`, `D-typo(e): promo core/font/weight-role/strong → core/font/weight/500 (value ${figWrPromo?.value})`);
   ok(defWr?.value === 700 && defWr?.alias?.name === `${root}/core/font/weight/700`, `D-typo(e): Default (light) core/font/weight-role/strong stays 700 (${defWr?.value})`);
 
   // (f) validation throws — families/weights on a generate-only mode (hc-light), on an un-generated
@@ -8288,6 +8289,49 @@ arm: {
   // (i) byte-identical guard — a mode entry with no radius/families/weights adds nothing.
   ok(JSON.stringify(buildTree(brandTheme(base)).tree) === JSON.stringify(buildTree(brandTheme({ ...base, modeLevers: { dark: {} } } as unknown as BrandInput)).tree),
     'D-typo(i): a modeLevers entry with no typography lever produces byte-identical output');
+}
+
+// ── #5642 (owner decision Q3 A, 2026-12-21) — DARK'S OWN TYPE STAYS OUT OF FIGMA, AND IN THE CODE ───────────────────
+// Each of the three ways Dark can have its own type (family, weight, italic default) leaves `core` with its one
+// `Default` mode, holding Light's type, while the DTCG tree, the Dark overlay and the shipped CSS keep Dark's own.
+// Every expected value is typed from the input: Georgia, 500, italic (docs/34 shape 1). A plain custom mode with the
+// same type is the control: it still gets its `core` mode (Q1 waits for docs/47 phase 3).
+// Mutations: the filter dropped from `buildFigmaFont` → `#5642(a) … core keeps one mode`; the filter widened to every
+// mode → `#5642(c) control`; `buildOverlay` skipping `core.font` → `#5642(b)`.
+{
+  const base = { id: 'darktype', modes: ['light', 'dark'], primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, typography: { families: { display: 'Inter', body: 'Inter' } } } as unknown as BrandInput;
+  const { buildBrandCss } = await import('./brand-css');
+  const coreModes = (t: Theme): string => figmaLayered(t).font.map((f) => f.$mode).join(',');
+  const row = (t: Theme, name: string): unknown => figmaLayered(t).font[0].variables.find((v) => v.name === `prism/core/font/${name}`)?.value;
+  const LEVERS: Array<[string, Record<string, unknown>]> = [
+    ['family', { families: { display: 'Georgia' } }], ['weight', { weights: { strong: 500 } }], ['italic', { italicDefault: ['display'] }],
+  ];
+  for (const [what, lever] of LEVERS) {
+    const t = brandTheme({ ...base, modeLevers: { dark: lever } } as unknown as BrandInput);
+    ok(coreModes(t) === 'Default' && darkHasOwnType(t),
+      `#5642(a) Dark with its own ${what}: core keeps one mode in Figma, and darkHasOwnType says so (${coreModes(t)}, ${darkHasOwnType(t)})`);
+    ok(row(t, 'family/display') === 'Inter' && row(t, 'weight-role/strong') === 700 && row(t, 'style/display/strong') === 'Bold',
+      `#5642(a) Dark with its own ${what}: that mode holds Light's type, Inter at 700, Bold (${JSON.stringify([row(t, 'family/display'), row(t, 'weight-role/strong'), row(t, 'style/display/strong')])})`);
+    ok(!figmaArtifacts(t).artifacts.some((a) => /^core\.font\../.test(a.path) && a.path !== 'core.font.json'),
+      `#5642(a) Dark with its own ${what}: the emission writes core.font.json and no per-mode font file`);
+  }
+  // (b) THE CODE KEEPS IT: the Dark overlay, and the Dark block of the CSS the stock build ships.
+  const all = buildTree(brandTheme({ ...base, modeLevers: { dark: { families: { display: 'Georgia' }, weights: { strong: 500 }, italicDefault: ['title'] } } } as unknown as BrandInput)).tree;
+  const ov = (buildOverlay(all, 'dark') as any)?.prism;
+  ok(ov?.core?.font?.family?.display?.$value === '{prism.core.font.typeface.georgia}' && ov?.core?.font?.['weight-role']?.strong?.$value === '{prism.core.font.weight.500}'
+    && Object.values((ov?.type?.title ?? {}) as Record<string, any>).some((v) => Object.values(v).some((l: any) => l?.$value?.fontStyle === 'italic')),
+    `#5642(b) the Dark overlay keeps Dark's own type: display on Georgia, strong at 500, title italic (${JSON.stringify([ov?.core?.font?.family?.display?.$value, ov?.core?.font?.['weight-role']?.strong?.$value])})`);
+  const css = buildBrandCss(all);
+  const block = (sel: string): string => { const at = css.indexOf(sel); return at < 0 ? '' : css.slice(at, css.indexOf('\n}', at)); };
+  const dark = block('[data-theme="dark"]'), light = block(':root');
+  ok(dark.includes('--prism-core-font-family-display: var(--prism-core-font-typeface-georgia);') && dark.includes('--prism-core-font-weight-role-strong: var(--prism-core-font-weight-500);')
+    && light.includes('--prism-core-font-family-display: var(--prism-core-font-typeface-inter);') && light.includes('--prism-core-font-weight-role-strong: var(--prism-core-font-weight-700);'),
+    `#5642(b) the shipped CSS keeps Dark's own type: Georgia and 500 in the Dark block, Inter and 700 in the light one (${JSON.stringify([/--prism-core-font-family-display:[^;]*/.exec(dark)?.[0], /--prism-core-font-weight-role-strong:[^;]*/.exec(dark)?.[0]])})`);
+  // (c) CONTROLS: a plain custom mode still gets its `core` mode, beside a Dark that gets none; no own type, no note.
+  const both = brandTheme({ ...base, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { dark: { weights: { strong: 500 } }, promo: { families: { display: 'Georgia' } } } } as unknown as BrandInput);
+  ok(coreModes(both) === 'Default,promo', `#5642(c) control: a plain custom mode with its own family still gets a core mode, and Dark beside it gets none (${coreModes(both)})`);
+  ok(!darkHasOwnType(brandTheme(base)) && !darkHasOwnType(brandTheme({ ...base, modeLevers: { dark: { families: { display: 'Inter' }, radius: 0.5 } } } as unknown as BrandInput)),
+    "#5642(c) control: Dark with Light's own family, or only its own radius, has no type of its own");
 }
 
 // PER-MODE LINE HEIGHT / LETTER SPACING (Phase D) — a mode re-anchors any named leading/tracking step.
@@ -11058,12 +11102,14 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
     `#5224 literal: with no role at 700, label 'emphasis' on Helvetica is the number 700, and Figma's cut reads Bold (got ${JSON.stringify(fw(lit, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(lit))}, cut ${JSON.stringify(cutOf(lit, 'Default', 'font/style/label/emphasis'))})`);
 
   // PER MODE: Inter in the base (it has 700), Instrument Serif in dark. The base keeps `strong`; dark re-points.
+  // The Figma cut is read on a custom mode with the same face: since #5642 Figma uses Light's type in Dark.
   const pm = tryBrand('w5224-mode', {}, { modeLevers: { dark: { families: { display: 'Instrument Serif' } } } });
+  const pmPromo = tryBrand('w5224-mode-promo', {}, { customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { display: 'Instrument Serif' } } } });
   ok(fw(pm, ['display', 'md', 'strong']) === '{prism.core.font.weight-role.strong}'
     && modeFw(pm, ['display', 'md', 'strong'], 'dark') === '{prism.core.font.weight-role.default}'
     && JSON.stringify(notesOf(pm)) === JSON.stringify(["typography: Instrument Serif has no 700 weight, so display 'strong' uses 400, the nearest weight it has, in dark ('default' is 400)."])
-    && cutOf(pm, 'Default', 'font/style/display/strong') === 'Bold' && cutOf(pm, 'dark', 'font/style/display/strong') === 'Regular',
-    `#5224 per-mode: display 'strong' stays strong in the base and re-points to 'default' in dark, where its cut reads Regular (got base ${JSON.stringify(fw(pm, ['display', 'md', 'strong']))}, dark ${JSON.stringify(modeFw(pm, ['display', 'md', 'strong'], 'dark'))}, ${JSON.stringify(notesOf(pm))}, cuts ${JSON.stringify([cutOf(pm, 'Default', 'font/style/display/strong'), cutOf(pm, 'dark', 'font/style/display/strong')])})`);
+    && cutOf(pmPromo, 'Default', 'font/style/display/strong') === 'Bold' && cutOf(pmPromo, 'promo', 'font/style/display/strong') === 'Regular',
+    `#5224 per-mode: display 'strong' stays strong in the base and re-points to 'default' in dark; in a custom mode on the same face its Figma cut reads Regular (got base ${JSON.stringify(fw(pm, ['display', 'md', 'strong']))}, dark ${JSON.stringify(modeFw(pm, ['display', 'md', 'strong'], 'dark'))}, ${JSON.stringify(notesOf(pm))}, cuts ${JSON.stringify([cutOf(pmPromo, 'Default', 'font/style/display/strong'), cutOf(pmPromo, 'promo', 'font/style/display/strong')])})`);
   // Per mode, an explicit pick is refused too: display lists `strong`, which Instrument Serif lacks in dark.
   const pmRefused = tryBrand('w5224-mode-refuse', { weights: { display: ['strong'] } }, { modeLevers: { dark: { families: { display: 'Instrument Serif' } } } });
   ok(pmRefused instanceof Error && pmRefused.message === "typography.weights.display: 'strong' is 700 in dark, and Instrument Serif has no 700 weight (it has 400). Pick a weight role Instrument Serif has, or change what 'strong' is worth.",
@@ -36633,8 +36679,8 @@ arm: {
   ok(plain.filter((p) => /^radius\./.test(p)).join() === 'radius.json',
     'figmaArtifacts: a non-wireframe brand emits ONE radius.json (pre-Pillar-1b byte shape)');
 
-  const perModeFont = pathsOf({ ...base, families: { body: 'Inter', display: 'Inter' }, modeLevers: { dark: { families: { body: 'Georgia' } } } });
-  ok(perModeFont.filter((p) => /^core\.font\./.test(p)).sort().join() === 'core.font.Default.json,core.font.dark.json',
+  const perModeFont = pathsOf({ ...base, families: { body: 'Inter', display: 'Inter' }, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { body: 'Georgia' } } } });
+  ok(perModeFont.filter((p) => /^core\.font\./.test(p)).sort().join() === 'core.font.Default.json,core.font.promo.json',
     'figmaArtifacts: a per-mode FAMILY override switches core.font to per-mode filenames');
 
   const wire = pathsOf({ ...base, modes: ['light', 'dark', 'wireframe'] });
