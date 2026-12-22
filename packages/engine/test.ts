@@ -35605,6 +35605,61 @@ arm: {
     `#5642(d) CLI paste: the families keep their ids and alias the typefaces it creates (wrong ${JSON.stringify(wrong)}, misses ${JSON.stringify(misses.slice(0, 2))}, ${JSON.stringify(heldFaces)})`);
 }
 
+// ── #5510 (owner decisions 2026-12-21: Q1 A, Q3 A) — THE `scripts` SETTING ───────────────────────────────────────────
+// What the setting takes, refuses and emits. The values of the approved table are held in `test-write-script.ts`, where a
+// file is written, and the pixel rule in `lint-lineheight-bake.ts` F. Expected values here are typed (docs/34 shape 1).
+// Mutations: a check dropped from `resolveScripts` → `#5510(b)` naming it; `s.sizes` ignored in `scriptSizesOf` → `#5510(c)`; the
+// script's font left out of `stagedFonts` → `#5510(d)`; `scripts` marked `mode` in `TYPOGRAPHY_FATE` → `#5510(e)`.
+{
+  const base = readExampleBrand('./examples/prism3.design.md');
+  const withScripts = (scripts: unknown, more: Record<string, unknown> = {}): BrandInput => ({ ...base, typography: { ...base.typography, ...more, scripts } }) as BrandInput;
+  const files = (b: BrandInput): Map<string, any> => new Map(figmaArtifacts(brandTheme(b)).artifacts.map((a) => [a.path, a.content] as const));
+  // (a) OFF IS TODAY'S OUTPUT, and an empty setting is off. `regen --check` holds the committed bytes themselves.
+  const off = files(base), empty = files(withScripts({}));
+  const planOff = buildTextStylePlan(brandTheme(base));
+  ok(![...off.keys()].some((k) => k.startsWith('script.')) && [...off].every(([k, v]) => empty.get(k) === v) && empty.size === off.size && planOff.every((r) => !('lineHeightVar' in r) && !('letterSpacingVar' in r)),
+    '#5510(a) a brand with no scripts, or an empty one, writes the files it wrote before and binds no line height');
+  // (b) REFUSED BY NAME.
+  const REFUSED: [string, unknown, string][] = [
+    ['an unknown script', { greek: { font: 'Inter' } }, "'greek' is not one of arabic"], ['no font', { arabic: {} }, 'scripts.arabic.font'], ['a blank font', { arabic: { font: ' ' } }, 'scripts.arabic.font'],
+    ['an unknown text type', { arabic: { font: 'X', sizes: { heading: { md: 18 } } } }, "'heading' is not one of"], ['a size the brand lacks', { arabic: { font: 'X', sizes: { body: { '3xl': 18 } } } }, "'3xl' is not one of"],
+    ['a size off the ladder', { arabic: { font: 'X', sizes: { body: { md: 17 } } } }, '17px is not a step'], ['a line height off the ladder', { arabic: { font: 'X', lineHeights: { body: 1.52 } } }, '1.52 is not a line height step'],
+    ['a weight that is no weight', { arabic: { font: 'X', weights: { strong: 1200 } } }, '1200 is not a font weight'],
+  ];
+  const slipped = REFUSED.flatMap(([what, scripts, says]) => { try { brandTheme(withScripts(scripts)); return [`${what}: built`]; } catch (e) { return (e as Error).message.includes(says) ? [] : [`${what}: ${(e as Error).message}`]; } });
+  ok(!slipped.length, `#5510(b) each wrong scripts setting is refused by name (${JSON.stringify(slipped)})`);
+  // (c) A BRAND'S OWN SIZE, LINE HEIGHT AND WEIGHT replace the engine's, and a heading's mobile size follows as in Latin.
+  const own = files(withScripts({ arabic: { font: 'Noto Sans Arabic', sizes: { body: { md: 20 }, title: { xl: 48 } }, lineHeights: { body: 1.45 }, weights: { strong: 700 } } }));
+  const rowIn = (file: string, tail: string): any => JSON.parse(own.get(file)!).variables.find((v: any) => v.name === `pds3/${tail}`);
+  const ar = (tail: string): any => rowIn('script.arabic.json', `script/font/${tail}`);
+  const got = [ar('size/body/md').alias.name, ar('line-height/body/md').value, ar('line-height/body/lg').value, ar('style/body/strong').value, ar('style/label/emphasis').value,
+    rowIn('type-sets.desktop.json', 'script-fluid/arabic/size/title/xl').value, rowIn('type-sets.mobile.json', 'script-fluid/arabic/size/title/xl').value];
+  ok(JSON.stringify(got) === JSON.stringify(['pds3/core/font/size/20', 29, 29, 'Bold', 'Medium', 48, 40]), `#5510(c) a brand's own Arabic size, line height and weight replace the engine's (${JSON.stringify(got)})`);
+  // (d) THE FONT IS A TYPEFACE TOKEN, one spelling with any other place that names it, whatever modes the brand has.
+  const spelled = brandTheme(withScripts({ arabic: { font: 'noto sans arabic' } }, { typefaceLibrary: ['Noto Sans Arabic'] }));
+  const faces = (buildTree(spelled).tree as any).pds3.core.font.typeface;
+  ok(faces['noto-sans-arabic']?.$value === 'Noto Sans Arabic' && spelled.typography.scripts?.[0]?.font === 'Noto Sans Arabic', `#5510(d) the script's font is one typeface token, spelled one way (${JSON.stringify([faces['noto-sans-arabic']?.$value, spelled.typography.scripts?.[0]?.font])})`);
+  const moded = brandTheme({ ...withScripts({ arabic: { font: 'Noto Sans Arabic' } }), modeLevers: { ...base.modeLevers, dark: { families: { body: 'Georgia' } } } } as BrandInput);
+  ok(moded.typography.typefaces.some((t) => t.slug === 'noto-sans-arabic') && moded.typography.typefaces.some((t) => t.slug === 'georgia'), '#5510(d) it stays one where a mode sets its own family');
+  // (e) AN ADDED BRAND uses the file's own Arabic font, and the import says so.
+  const harbor = readExampleBrand('./examples/harbor.design.md');
+  const added = addBrandAsModes(withScripts({ arabic: { font: 'Noto Sans Arabic' } }), { ...harbor, typography: { ...harbor.typography, scripts: { arabic: { font: 'Cairo' } } } } as BrandInput);
+  ok(added.dropped.some((d) => d.field === 'typography.scripts') && added.input.typography?.scripts?.arabic?.font === 'Noto Sans Arabic', `#5510(e) an added brand's own Arabic font is named as not kept (${JSON.stringify(added.dropped.filter((d) => /scripts/.test(d.field)))})`);
+  // (f) THE CLI PASTE writes the layer: run over an empty file, its font and text passes bind all five fields and miss none.
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<{ misses: string[]; skipped?: unknown[] }>;
+  const tree = files(withScripts({ arabic: { font: 'Noto Sans Arabic' } }));
+  registerFigmaTree('mem-5510', [...tree].map(([path, content]) => ({ path, content })));
+  const shim = new FileShim();
+  shim.faces = buildTextStylePlan(brandTheme(withScripts({ arabic: { font: 'Noto Sans Arabic' } }))).map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle }));
+  const misses: string[] = [];
+  for (const [id, pass] of [['mem-5510', 'dims-create'], ['mem-5510', 'font-vars'], ['mem-5510', 'text-styles']] as const) {
+    try { const r = await new AsyncFunction('figma', passJs(id, pass))(shim); misses.push(...(r.misses ?? []).filter((m) => !/\/brand\//.test(m)), ...(r.skipped ?? []).map(String)); } catch (e) { misses.push((e as Error).message); }
+  }
+  const styles = shim.styles.text as any[];
+  const bad = styles.filter((s) => ['fontFamily', 'fontStyle', 'fontSize', 'lineHeight', 'letterSpacing'].some((k) => !shim.vars.find((v: any) => v.id === s.boundVariables[k]?.id)?.name.startsWith('pds3/script/font/'))).length;
+  ok(styles.length === 68 && !bad && !misses.length, `#5510(f) CLI paste: 68 text styles bind script for all five fields (${styles.length}, ${bad} not, ${JSON.stringify(misses.slice(0, 3))})`);
+}
+
 // The motion paste pass EXECUTED against the shared file model (#2412 review finding 1). A 0.235.0 file holds
 // `motion` as FLOAT ms. Before this check existed the pass wrote 0.2 into the FLOAT `duration-ms/200` (read as
 // 0.2ms) and then threw on the first TIMING alias, 37 variables in. Seeded with that one FLOAT, the pass must name

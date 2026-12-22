@@ -231,11 +231,13 @@ export const modeFamilyFaces = (font: readonly VarCollectionPlan[], text: TextSt
       // the default mode's, and stands in only where the variable is missing from this collection or aliases.
       // Both cuts, though (#5204 × #5385): the family row is written before the cut row, so when the family lands, a mode
       // the apply just added still holds the default mode's cut, and the style re-resolves on that; the mode's own cut
-      // follows once the cut row is written. They differ wherever a mode moves a weight or sets italic.
+      // follows once the cut row is written. They differ wherever a mode moves a weight or sets italic. Not for a script's
+      // mode (#5510): it is made with its family and its cut before any text style binds it, so Latin's cut is never drawn
+      // in its font, and a missing one is no gap to report.
       const cuts = new Set(bound.flatMap((r) => {
         const sv = p.rows.find((x) => x.name === r.fontStyleVar);
         const v = sv?.valuesByMode[i];
-        return typeof v === 'string' && !sv?.aliasByMode[i] ? [v, r.fontStyle] : [r.fontStyle];
+        return typeof v === 'string' && !sv?.aliasByMode[i] ? (isScriptVar(row.name) ? [v] : [v, r.fontStyle]) : [r.fontStyle];
       }));
       for (const style of cuts) out.push({ family, style });
     });
@@ -352,11 +354,33 @@ export const availableStylesByFamily = async (
   }
 };
 
+/**
+ * THE TEXT PLAN, FOLLOWED THROUGH THE SCRIPT LAYER (#5510). With `scripts` a text style binds `script` variables, and in
+ * Latin those alias the `core` family and cut the readers below look for by name: each brand's faces, a custom mode's own
+ * family, and a cut's spelling. Read off the binding alone they would find nothing. So each row is returned as it is, for
+ * the script's own font, and once more for each mode that aliases a `core` family and cut, bound to that pair and named by
+ * the font and cut they hold. A brand with no `scripts` gets its plan back.
+ */
+export const followScripts = (text: TextStylePlan, font: readonly VarCollectionPlan[]): TextStylePlan => {
+  const rowOf = new Map(font.flatMap((p) => p.rows.map((r) => [r.name, r] as const)));
+  const out = new Map<string, TextStylePlan[number]>();
+  for (const r of text) {
+    const fam = rowOf.get(r.fontFamilyVar), cut = rowOf.get(r.fontStyleVar);
+    fam?.aliasByMode.forEach((to, i) => {
+      const cutTo = cut?.aliasByMode[i], family = fam.valuesByMode[i], style = cut?.valuesByMode[i];
+      if (!to || !cutTo || !rowOf.has(cutTo) || typeof family !== 'string' || typeof style !== 'string') return;
+      out.set(`${r.name}|${to}|${cutTo}`, { ...r, fontFamilyVar: to, fontStyleVar: cutTo, fontFamilyPrimary: family, fontStyle: style });
+    });
+  }
+  return out.size ? [...text, ...out.values()] : text;
+};
+
 /** The text plan's cut → family pairing (`fontStyleVar` → `fontFamilyVar`), each pair once: all `resolveCutPlan` reads
- *  of the text plan. The agent paste's font step carries this instead of the whole text plan (#3861). */
-export const cutPairsOf = (text: TextStylePlan): [string, string][] => {
+ *  of the text plan. The agent paste's font step carries this instead of the whole text plan (#3861). `font` (#5510)
+ *  adds the `core` pairs a `script` one aliases (`followScripts`). */
+export const cutPairsOf = (text: TextStylePlan, font: readonly VarCollectionPlan[] = []): [string, string][] => {
   const out = new Map<string, string>();
-  for (const r of text) if (r.fontStyleVar && r.fontFamilyVar) out.set(r.fontStyleVar, r.fontFamilyVar);
+  for (const r of followScripts(text, font)) if (r.fontStyleVar && r.fontFamilyVar) out.set(r.fontStyleVar, r.fontFamilyVar);
   return [...out];
 };
 /** A `brand` twin's name (#4472): `<root>/brand/…`, the path rule `brandTwinName` states. */
@@ -364,6 +388,8 @@ const isBrandTwin = (name: string): boolean => /^[^/]+\/brand\//.test(name);
 /** A typeface variable's name (#5642): `<root>/core/font/typeface/…`, the token a family or its `brand` twin aliases. The
  *  family row's literal beside that alias is the face the typeface holds (`buildFigmaFont` writes both from one token). */
 const isTypefaceVar = (name: string): boolean => /^[^/]+\/core\/font\/typeface\//.test(name);
+/** A `script` variable's name (#5510). Its Latin mode aliases a `core` row, and holds that row's face or cut as its literal. */
+const isScriptVar = (name: string): boolean => /^[^/]+\/script\//.test(name);
 const isPairs = (t: TextStylePlan | readonly (readonly [string, string])[]): t is readonly (readonly [string, string])[] => Array.isArray(t[0]);
 
 /**
@@ -391,7 +417,7 @@ export const resolveCutPlan = (
   stylesByFamily: ReadonlyMap<string, readonly string[]> | undefined,
 ): { plans: VarCollectionPlan[]; resolved: number } => {
   if (!stylesByFamily) return { plans: [...plans], resolved: 0 };
-  const familyVarOf = new Map<string, string>(isPairs(text) ? text : cutPairsOf(text));
+  const familyVarOf = new Map<string, string>(isPairs(text) ? text : cutPairsOf(text, plans));
   const rowOf = new Map(plans.flatMap((p) => p.rows.map((r) => [r.name, { plan: p, row: r }] as const)));
   // #5347: a cut's `brand` twin (`<root>/brand/core/font/style/<cat>/<role>`) is bound by no text style, so the text
   // plan never pairs it. It pairs with the twin of the family its cut pairs with (`<root>/brand/core/font/family/<cat>`),
@@ -409,18 +435,20 @@ export const resolveCutPlan = (
       const fam = famName ? rowOf.get(famName) : undefined;
       if (!fam || row.resolvedType !== 'STRING') return row;
       const valuesByMode = row.valuesByMode.map((cut, i) => {
-        if (typeof cut !== 'string' || row.aliasByMode[i]) return cut;
+        if (typeof cut !== 'string' || (row.aliasByMode[i] && !isScriptVar(row.name))) return cut;
         const j = fam.plan.modes.indexOf(p.modes[i]);
         const family = j < 0 ? undefined : fam.row.valuesByMode[j];
         // A family that aliases its `brand` twin (#4472) still holds the file's own family as its literal, the value its
         // default brand's twin holds, so the cut is spelled for that family; so does one that aliases its typeface
         // (#5642). Any other alias leaves the cut as planned.
         const via = fam.row.aliasByMode[j];
-        if (typeof family !== 'string' || (via && !isBrandTwin(via) && !isTypefaceVar(via))) return cut;
+        if (typeof family !== 'string' || (via && !isBrandTwin(via) && !isTypefaceVar(via) && !isScriptVar(famName!))) return cut;
         const avail = stylesByFamily.get(family);
         const real = avail && resolveFontStyle(avail, cut);
         if (!real || real === cut) return cut;
-        resolved++;
+        // A `script` cut that aliases its `core` one takes the spelling too (#5510), since the writer writes the literal
+        // before the alias. It is the same correction, so it counts once.
+        if (!row.aliasByMode[i]) resolved++;
         return real;
       });
       return { ...row, valuesByMode };
@@ -577,7 +605,7 @@ export const fillMissingWeights = (
     found.get(`${row.fontFamilyPrimary}|${row.fontStyle}`)!.styles++;
     return { ...row, fontStyle: used };
   });
-  const familyVarOf = new Map<string, string>(cutPairsOf(text));
+  const familyVarOf = new Map<string, string>(cutPairsOf(text, plans));
   const rowOf = new Map(plans.flatMap((p) => p.rows.map((r) => [r.name, { plan: p, row: r }] as const)));
   const outPlans = plans.map((p) => ({
     ...p,
@@ -587,12 +615,12 @@ export const fillMissingWeights = (
       if (!fam || row.resolvedType !== 'STRING') return row;
       let moved = false;
       const valuesByMode = row.valuesByMode.map((cut, i) => {
-        if (typeof cut !== 'string' || row.aliasByMode[i]) return cut;
+        if (typeof cut !== 'string' || (row.aliasByMode[i] && !isScriptVar(row.name))) return cut;
         const j = fam.plan.modes.indexOf(p.modes[i]);
         const family = j < 0 ? undefined : fam.row.valuesByMode[j];
         // Through a `brand` twin or a typeface the family's literal is still the face (#4472, #5642), as `resolveCutPlan` reads it.
         const via = fam.row.aliasByMode[j];
-        if (typeof family !== 'string' || (via && !isBrandTwin(via) && !isTypefaceVar(via))) return cut;
+        if (typeof family !== 'string' || (via && !isBrandTwin(via) && !isTypefaceVar(via) && !isScriptVar(famName!))) return cut;
         const used = stand(family, cut);
         if (!used) return cut;
         moved = true;

@@ -47,7 +47,7 @@ import { recordOf, recordParts } from './src/theme-record';
 import { preflightPlanOf, bindingCollectionsOf, nameHash } from './src/preflight';
 import type { PreflightPlan } from './src/preflight';
 import { pack, packNames } from './src/mcp-steps';
-import { cutPairsOf, brandFacesByBrand, brandFamilyFaces, modeFamilyFaces } from './src/preload-fonts';
+import { cutPairsOf, brandFacesByBrand, brandFamilyFaces, modeFamilyFaces, followScripts } from './src/preload-fonts';
 import { reactionMap } from './src/reactions';
 import type { Ledger, StepReport } from './src/mcp-steps';
 import { orphansOf, strandedCollections } from './src/write-figma';
@@ -59,7 +59,7 @@ import { componentDescription, figmaAnatomySet, figmaVarName, planComponentName,
 import { planSetChunks, planToPluginJs } from '@prism3/engine/paste';
 import { type BrandInput, ENGINE_VERSION, parseDesignMd, parseStandardDesignMd, isStandardDesignMd, standardToBrandInput, brandTheme, buildTree, pxOf, subNode } from '@prism3/engine';
 import type { WritePlan, FloatCollectionPlan, VarCollectionPlan, StylesPlan, GridStylePlan, TextStylePlan } from '@prism3/engine/figma';
-import { renameMap, CORE_COLLECTION } from '@prism3/engine/figma';
+import { renameMap, CORE_COLLECTION, SCRIPT_COLLECTION } from '@prism3/engine/figma';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -214,8 +214,9 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   // that re-resolves the bound text styles is refused on an unloaded face (#680). Carried only when there are any, and
   // only by those steps, so the other scripts keep their size and a one-brand file with no custom mode pastes as before.
   const facesOf = (faces: { family: string; style: string; transient?: true }[]) => (faces.length ? { faces } : {});
-  const brandFaces = facesOf(brandFamilyFaces(p.brandPlan, p.textPlan));
-  const fontFaces = facesOf(modeFamilyFaces(p.fontPlan, p.textPlan));
+  const faced = followScripts(p.textPlan, p.fontPlan);   // #5510, as `apply-theme.ts`
+  const brandFaces = facesOf(brandFamilyFaces(p.brandPlan, faced));
+  const fontFaces = facesOf(modeFamilyFaces(p.fontPlan, faced));
   const ledger = opts.ledger ? { ledger: opts.ledger } : {};
   const out: Script[] = [];
   const add = (s: Omit<Script, 'js'>, exportName: string, data: Record<string, unknown>, jsOf?: (d: Record<string, unknown>) => string) =>
@@ -278,7 +279,7 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
     // added brands: the file's own brand's faces are what every write step's font preload already loads and names.
     const fontGroups = new Map<string, string[]>();
     const own = p.brandPlan[0]?.modes[0];
-    for (const f of brandFacesByBrand(p.brandPlan, p.textPlan).filter((x) => x.brand !== own && !x.transient)) {
+    for (const f of brandFacesByBrand(p.brandPlan, faced).filter((x) => x.brand !== own && !x.transient)) {
       const k = JSON.stringify([f.brand, f.family]);
       const g = fontGroups.get(k) ?? [f.brand, f.family];
       if (!g.slice(2).includes(f.style)) g.push(f.style);
@@ -364,10 +365,33 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
 
   // FONT — one script, by construction (see the header).
   // #3861: the text plan's cut → family pairing rides along, so the step writes each cut in its family's own spelling.
-  const fontData = { ...writeCommon('font variables', p.fontPlan.map((c) => c.name)), fonts, ...fontFaces, plans: p.fontPlan, cutPairs: cutPairsOf(p.textPlan) };
+  // #5510: a brand with `scripts` writes that layer in steps of its own, after this one: with it, this script ran 19,000
+  // characters over the ceiling. Every alias in the layer points at what this step or the layer's first step wrote.
+  const cutPairs = cutPairsOf(p.textPlan, p.fontPlan);
+  const inLayer = (c: VarCollectionPlan, name: string): boolean => c.name === SCRIPT_COLLECTION || /^[^/]+\/script-fluid\//.test(name);
+  const fontPlans = p.fontPlan.map((c) => ({ ...c, rows: c.rows.filter((r) => !inLayer(c, r.name)) })).filter((c) => c.name !== SCRIPT_COLLECTION);
+  const fontData = { ...writeCommon('font variables', fontPlans.map((c) => c.name)), fonts, ...fontFaces, plans: fontPlans, cutPairs };
   const fontJs = assemble('runFont', fontData);
   if (fontJs.length + NUMBER_SLACK > SCRIPT_CEILING) throw new Error(`font variables: the one font script is ${fontJs.length} characters, over the ${SCRIPT_CEILING} ceiling, and it cannot be split (its aliases cross its two collections)`);
   out.push({ phase: 'theme', kind: 'font', label: 'font variables', purpose: 'Writes the font family/size/weight variables (`core` font group) and the fluid type sets.', expect: '{ ok: true, misses: [], refused: [] }', js: fontJs });
+
+  // THE SCRIPT LAYER (#5510): the pixel values that change with the viewport, then the fonts and cuts, then the sizes, line
+  // heights and spacings. The fonts and cuts stay in one script, so each cut is spelled for the font beside it (#3861).
+  const layer = p.fontPlan.flatMap((c) => c.rows.filter((r) => inLayer(c, r.name)).map((row) => ({ c, row })));
+  const isFace = (name: string): boolean => /\/script\/font\/(family|style)\//.test(name);
+  const layerParts: Array<[string, typeof layer]> = [
+    ['script sizes by viewport', layer.filter((x) => x.c.name !== SCRIPT_COLLECTION)],
+    ['script fonts', layer.filter((x) => isFace(x.row.name))],
+    ['script sizes', layer.filter((x) => x.c.name === SCRIPT_COLLECTION && !isFace(x.row.name))],
+  ];
+  for (const [name, items] of layerParts) {
+    const data = (label: string, part: typeof layer) => ({ ...writeCommon(label, part.length ? [part[0]!.c.name] : []), fonts, ...fontFaces, plans: part.length ? [{ ...part[0]!.c, rows: part.map((x) => x.row) }] : [], cutPairs });
+    const parts = slice(items, (part) => assemble('runFont', data(name, part)), name);
+    parts.forEach((part, i) => {
+      const label = `${name} ${i + 1}/${parts.length}`;
+      add({ phase: 'theme', kind: 'font', label, purpose: 'Writes the type for each script the brand sets beside Latin: the `script` collection and its values by viewport.', expect: '{ ok: true, misses: [], refused: [] }' }, 'runFont', data(label, part));
+    });
+  }
 
   // MOTION (#2412) — two scripts, in order, over the one `motion` collection. The first writes the durations, delays
   // and settle times (TIMING) and the curves, roles and springs (EASING); its roles alias its curves, so it does not
@@ -793,7 +817,7 @@ export const compareReadback = (p: ThemePlans, results: StepReport[]): { finding
     for (const t of p.textPlan) {
       const h = (got.text ?? []).find((s) => s.name === t.name);
       if (!h) continue;
-      for (const v of [t.fontFamilyVar, t.fontSizeVar, t.fontStyleVar].filter(Boolean)) if (!h.bound.includes(v)) findings.push({ category: 'text style binding', name: t.name, detail: `not bound to ${v}` });
+      for (const v of [t.fontFamilyVar, t.fontSizeVar, t.fontStyleVar, t.lineHeightVar, t.letterSpacingVar].filter((x): x is string => !!x)) if (!h.bound.includes(v)) findings.push({ category: 'text style binding', name: t.name, detail: `not bound to ${v}` });
     }
   }
   return { findings, coverage: { read: rows.length, total } };

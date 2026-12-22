@@ -93,6 +93,23 @@ for each `core.font.typeface.*` token. Every `core/font/family/*` aliases its ty
 `brand` twin, and the twin aliases each brand's typeface. Names that differ only in letter case or spacing are one
 typeface, under one spelling; two other names that share a token name are refused.
 
+**A brand with `typography.scripts` gains one more collection, `script`** (#5510). It has a `latin` mode, the default, and
+one mode per script, today `arabic`. Every text style binds its font, style, size, line height and letter spacing there,
+so a frame set to `arabic` draws Arabic type. In `latin` each variable aliases what the text style used to bind, so the
+chain is text style, `script`, `core`, `brand`, and a brand switch still works. Values that change with the viewport sit
+in `type-sets` as `<root>/script-fluid/<script>/…`. The rules, and why line heights are whole pixels here, are in
+`emit-figma-script.ts`. Every variable in the layer is hidden from publishing with no scopes; the mode picker still shows
+in a file that uses the library. A brand with no `scripts` gets none of this, and its files don't change.
+
+#### Decided (2026-12-21, #5510): a brand's Arabic type is a mode, one size step up with taller lines
+
+- **The scale (Q1 A):** titles and smaller text go up one step on the size ladder. Display, code, the largest title and
+  the largest eyebrow keep their size. Line height is 1.45 for display, title, label and eyebrow, and 1.55 for body,
+  caption and code. Letter spacing is 0. An italic style shows upright Arabic.
+- **The setting names (Q3 A):** `scripts` for type, and `rtlComponents` for the right-to-left components, not built yet.
+- **Every brand in a file uses the file's own Arabic font.** Adding a brand that sets another names it as not kept.
+- **The token files and CSS don't carry the Arabic values yet.** That is a later PR of the same plan.
+
 A **plain custom mode** with its own family, weight or italic default adds a second mode to the font file
 (`core.font.<mode>.json`). **Dark never does** (#5642, owner decision Q3 A, 2026-12-21): Figma uses Light's type in
 Dark, and Apply Theme's run log says so. The token files and the CSS keep Dark's own type.

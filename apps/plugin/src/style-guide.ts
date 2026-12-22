@@ -38,7 +38,7 @@
  * numerically.
  */
 import { contrast, composite, formatRatio, type RGB } from '@prism3/engine';
-import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
+import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, SCRIPT_COLLECTION, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
 import { SECTION_HEADER_SET, isTemplateSet, solid } from './file-components';
 import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
@@ -752,6 +752,31 @@ const formatSpacing = (ls: SgTextStyle['letterSpacing']): string =>
 const spacingRem = (ls: SgTextStyle['letterSpacing']): string =>
   !ls ? formatRem(0) : ls.unit === 'PIXELS' ? formatRem(ls.value) : '—';
 
+/**
+ * A FILE WITH `scripts` DRAWS WHAT IT DREW BEFORE (#5510): its Latin type, by viewport. The text styles bind the `script`
+ * collection there, a layer hidden from every picker, so the catalog leaves that collection out and each style's binding
+ * is read as the variable its default mode, Latin, aliases. The layer's values by viewport stay readable, for a line
+ * height that changes with it, and draw no table. Whether the guide should show Arabic is the owner's call, in the PR.
+ */
+const isScriptFluid = (v: { name: string }): boolean => /^[^/]+\/script-fluid\//.test(v.name);
+const latinOf = (catalog: SgCatalog): SgCatalog => {
+  const col = catalog.collections.find((c) => c.name === SCRIPT_COLLECTION);
+  const layer = new Map(catalog.variables.filter((v) => v.variableCollectionId === col?.id && /^[^/]+\/script\/font\//.test(v.name)).map((v) => [v.id, v] as const));
+  if (!col || !layer.size) return catalog;
+  const mode = defaultMode(col)!;
+  return {
+    ...catalog,
+    collections: catalog.collections.filter((c) => c !== col),
+    variables: catalog.variables.filter((v) => v.variableCollectionId !== col.id),
+    textStyles: catalog.textStyles?.map((s) => ({ ...s, boundVariables: Object.fromEntries(Object.entries(s.boundVariables ?? {}).flatMap(([field, b]) => {
+      const v = b?.id ? layer.get(b.id) : undefined;
+      if (!v) return [[field, b]];
+      const to = aliasId(v.valuesByMode[mode]);
+      return to ? [[field, { id: to }]] : [];
+    })) })),
+  };
+};
+
 /** A variable's literal in a mode, following aliases the way `resolveColor` does: a number, a string, or null. */
 const resolveLiteral = (ix: Index, v: SgVariable, modeId: string): unknown => {
   let cur: SgVariable | undefined = v;
@@ -801,7 +826,7 @@ const planVariableTables = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
     if (!wanted(col)) continue;
     const buckets = new Map<string, { v: SgVariable; kind: VarKind }[]>();
     for (const v of catalog.variables) {
-      if (v.variableCollectionId !== col.id || isTypeface(v)) continue;
+      if (v.variableCollectionId !== col.id || isTypeface(v) || isScriptFluid(v)) continue;
       const kind = varKind(v);
       if (!kind) continue;
       const type = typeOfKind(kind);
@@ -1722,7 +1747,7 @@ export const readCatalog = async (vars: StyleGuideApi['variables'], textStyles?:
       return { id: t.id, name: t.name, description: t.description, entries: (t.animationEntries ?? []).map(animationKindLabel), ...(notCarried.length ? { notCarried } : {}) };
     }),
   };
-  return { catalog, collectionById: new Map(cols.map((c) => [c.id, c])), variableById: new Map(vs.map((v) => [v.id, v])) };
+  return { catalog: latinOf(catalog), collectionById: new Map(cols.map((c) => [c.id, c])), variableById: new Map(vs.map((v) => [v.id, v])) };
 };
 
 const fontKeyOf = (f: { family: string; style: string }): string => `${f.family} ${f.style}`;
@@ -4110,7 +4135,7 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
     id: col.id,
     name: col.name,
     modes: col.modes.map((m) => m.name),
-    items: catalog.variables.filter((v) => v.variableCollectionId === col.id && !isTypeface(v)).map((v) => ({ name: v.name, table: tableOf.get(v.id) ?? -1, value: valueOf(v, col) })),
+    items: catalog.variables.filter((v) => v.variableCollectionId === col.id && !isTypeface(v) && !isScriptFluid(v)).map((v) => ({ name: v.name, table: tableOf.get(v.id) ?? -1, value: valueOf(v, col) })),
   }));
   const styles = catalog.textStyles ?? [];
   if (styles.length) collections.push({ id: TEXT_STYLES_ID, name: 'Text styles', modes: [], textStyles: true, items: styles.map((st) => ({ name: st.name, table: tableOf.get(st.id) ?? -1, value: '' })) });

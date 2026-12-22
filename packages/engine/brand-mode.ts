@@ -101,7 +101,7 @@ const TYPOGRAPHY_FATE = {
   displayCeiling: 'dropped', titleFloor: 'dropped', captionFloor: 'dropped', sizeFloor: 'dropped', sizeOverrides: 'dropped',
   weights: 'dropped', faces: 'dropped', links: 'dropped', underline: 'dropped', italics: 'dropped', italicDefault: 'mode',
   responsive: 'dropped', lineHeights: 'dropped', letterSpacings: 'dropped', leadingShift: 'dropped', trackingShift: 'dropped',
-  tracking: 'dropped', leading: 'dropped',
+  tracking: 'dropped', leading: 'dropped', scripts: 'dropped',
 } as const satisfies Record<keyof TypographyInput, Exclude<Fate, 'identity'>>;
 
 const MOTION_FATE = {

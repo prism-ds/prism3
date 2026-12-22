@@ -434,6 +434,12 @@ export const figmaTextStyleDescription = (s: { words: string; group: string; var
 export const figmaFluidSizeDescription = (words: string, byMode: Array<[string, number]>): string =>
   `${words} size — ${byMode.map(([m, px]) => `${px}px ${m}`).join(', ')}`;
 
+/** A `script/*` variable (#5510): the text it sets, whose value each script holds. DRAFT, as is the fluid line below. */
+export const figmaScriptDescription = (words: string): string => `${cap(words)} in each script`;
+/** A `script-fluid/<script>/*` variable (#5510): one script's value where it changes with the screen size. */
+export const figmaScriptFluidDescription = (words: string, script: string, byMode: Array<[string, number]>): string =>
+  `${cap(words)} in ${cap(script)} — ${byMode.map(([m, px]) => `${px}px ${m}`).join(', ')}`;
+
 /** `font/typeface/<name>` (#5642): the face, one per font family. The families that point here carry the fallbacks. */
 export const figmaTypefaceDescription = (face: string): string => `Font family — ${face}`;
 
