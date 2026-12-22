@@ -280,9 +280,9 @@ ok(u2?.ok === true && f2?.due?.['radio-control']?.state === 'current' && ringBou
 // The world: tag's entry carries no panel stamp yet, as a set recorded before its panel was ever checked (the run above
 // stamped one, which `recordSets` keeps through a later run that records none). Written to the root directly: the
 // fixture's state, not a record under test.
-const stored = JSON.parse(pluginData.get(LEDGER_KEY) ?? '{}') as { sets?: Record<string, { panel?: unknown; changed?: unknown }> };
+const stored = JSON.parse(sharedData.get(`prism3:${LEDGER_KEY}`) ?? '{}') as { sets?: Record<string, { panel?: unknown; changed?: unknown }> };
 if (stored.sets?.tag) { delete stored.sets.tag.panel; delete stored.sets.tag.changed; }
-pluginData.set(LEDGER_KEY, JSON.stringify(stored));
+sharedData.set(`prism3:${LEDGER_KEY}`, JSON.stringify(stored));
 ok(readLedger(root as never).tag?.panel === undefined, 'fixture: tag recorded with no panel format before the run');
 const post = (m: unknown): void => (shim.ui as { onmessage: (m: unknown) => void }).onmessage(m);
 // #4809: nothing un-adds panels, so a Docs save cannot turn them off (`saveDocSettings`). The not-added record is the

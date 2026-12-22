@@ -18,7 +18,7 @@
  * page, and its contract is the sheet. The def-level fields (props, states, accessibility, `avoidWhen`, relationships)
  * already ship as `components.ai.json`, whose contract is the docs. Folding one into the other would move a contract
  * two readers depend on. So the export COMPOSES the two existing projections and re-projects nothing: each entry is
- * `projectDef(def)` (the `components.ai.json` entry, field for field) beside `componentSpec(def)` (the `specs.json`
+ * `projectDef(def)` (the `components.ai.json` entry, field for field; for a brand, without the sizes it turned off) beside `componentSpec(def)` (the `specs.json`
  * entry, or the brand's materialization of it). One file a consumer can take whole, two contracts left where they are.
  *
  * ── VERSIONING ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -50,6 +50,8 @@ import type { BrandInput, Theme } from './theme';
 import { at, buildTree, pxOf } from './tree';
 import { CONTRACT_VERSION, ENGINE_VERSION } from './version';
 import { localeFreeCompare } from './locale-free-order';
+import { componentDefs } from './components/index';
+import { applySizePlan, resolveComponentSizes, type SizePlan } from './component-sizes';
 
 // 1.5 (#576): `settings.button.borderWeight`, the outline button's border weight.
 // 1.6 (#2778): `def.docs.implementation`, the build rules' own list.
@@ -131,12 +133,21 @@ const leversOf = (input: BrandInput | null, given?: Theme): Levers => {
   };
 };
 
+/** The Sizes setting (#5556) resolved over the catalog, or `null` (every size). An invalid setting falls back to every
+ *  size, as the plugin's read does; the brand build refuses it by name. */
+const sizePlanOf = (input: BrandInput | null): SizePlan | null => {
+  if (!input?.componentSizes) return null;
+  try { return resolveComponentSizes(input.componentSizes, componentDefs); } catch { return null; }
+};
+
 /** `def` resolved against a brand's settings, in `materializerFor`'s order. `null` is the brand-neutral build. */
 export const brandMaterializer = (input: BrandInput | null, theme?: Theme): ((def: ComponentDef) => ComponentDef) => {
   const { settings: s, sizes } = leversOf(input, theme);
   const px = sizeRefPx(sizes);
+  // The Sizes setting (#5556), first, as `materializerFor` applies it: every later step sees the narrowed def.
+  const plan = sizePlanOf(input);
   return (def) => applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(def, s.icons), s.controlShape), fieldStyleFor(def, input)), s.tagStyle), s.dialogTitleSize), s.bannerStyle), s.currentIndicator), s.weightAvailability), s.outlineInteraction), s.density),
+    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, plan), s.icons), s.controlShape), fieldStyleFor(def, input)), s.tagStyle), s.dialogTitleSize), s.bannerStyle), s.currentIndicator), s.weightAvailability), s.outlineInteraction), s.density),
     s.button, px), px);
 };
 
@@ -196,8 +207,11 @@ export const exportComponentDefs = (defs: readonly ComponentDef[], opts: { brand
     px = (ref) => { const n = at(tree, `${theme.root}.${ref}`); return n && n.$value !== undefined ? pxOf(tree, n) : undefined; };
   }
   const components: Record<string, ComponentDefEntry> = {};
+  // #5556 (Q8 A): `def` drops the sizes the brand turned off, as `spec` does. Only the size step: the other settings
+  // move bindings, which `def` doesn't carry. The Specs projection and `get_component` read `def`, so they follow.
+  const plan = sizePlanOf(input);
   for (const d of defs) {
-    const def = projectDef(d);
+    const def = projectDef(applySizePlan(d, plan));
     const spec = d.figmaProperties ? componentSpec(d, { def: materialize(d), px }) : undefined;
     const body = { def, ...(spec ? { spec } : {}) };
     components[d.id] = { digest: fnv1a(JSON.stringify(body)), ...body };

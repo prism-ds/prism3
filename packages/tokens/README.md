@@ -31,7 +31,7 @@ npm install ./prism3-tokens-<version>.tgz       # in the client project
 ```
 
 ```css
-@import "@prism3/tokens";                       /* every block: :root and light, brand-b-dark, brand-b-light, dark, hc-dark, hc-light */
+@import "@prism3/tokens";                       /* every block: :root and light, brand-b-dark, brand-b-hc-dark, brand-b-hc-light, brand-b-light, dark, hc-dark, hc-light */
 
 .card { color: var(--pds3-color-text-primary); }
 ```
@@ -51,7 +51,7 @@ unit too, since `parseFloat` alone gives `0.2`.
 |---|---|
 | `@prism3/tokens` (also `@prism3/tokens/prism3.css`) | every block, `:root` first |
 | `@prism3/tokens/prism3/base.css` | the light defaults, on `:root` and `[data-theme="light"]` |
-| `@prism3/tokens/prism3/<mode>.css` | one `[data-theme="<mode>"]` block: `brand-b-dark`, `brand-b-light`, `dark`, `hc-dark`, `hc-light` (Brand B's two modes since #4472). `dark.css` also holds the system-preference block below |
+| `@prism3/tokens/prism3/<mode>.css` | one `[data-theme="<mode>"]` block: `brand-b-dark`, `brand-b-hc-dark`, `brand-b-hc-light`, `brand-b-light`, `dark`, `hc-dark`, `hc-light` (Brand B's four modes since #4472). `dark.css` also holds the system-preference block below |
 | `@prism3/tokens/prism3/reduced-motion.css` | the reduced-motion block below. Import it last if you import blocks one by one |
 
 **Following the OS (#4140).** A page that sets no `data-theme` follows the system setting: the dark values also apply
@@ -259,7 +259,7 @@ Same posture `regen --check` takes toward `out/`: the job is to have a **memory*
 
 ## The projection is the standard answer, not a workaround
 
-The section above is easy to read as an apology. It is not one, and the field evidence is worth
+The section above can read as an apology. It is not one, and the field evidence is worth
 carrying because it changes what the projection *is*.
 
 Style Dictionary issue **#1171** — *Multiple conditional / mode values for a single design token*,
@@ -346,7 +346,7 @@ stays in the canonical `<brand>.tokens.json`, which is deliberately extension-ba
 corpus total is now **2**, not 14.
 
 `gradient` did not move, and **our token was never wrong**: it is an array of stops carrying `color`
-and `position`, exactly the DTCG shape. Style Dictionary's `css` transformGroup simply ships no
+and `position`, exactly the DTCG shape. Style Dictionary's `css` transformGroup ships no
 gradient handler. Both candidate "fixes" are worse than the gap — pre-serializing a CSS string would
 make our output **non-conforming**, and shipping a gradient transform is what the NO CUSTOM CODE rule
 forbids. That rule governs what **we** ship; a consumer writing their own transform is their
@@ -362,7 +362,7 @@ config:
 --prism-motion-grid: 8;               /* $type: "gridUnit"  — invented, non-standard */
 ```
 
-Clean CSS, zero corruption, promise just as broken. A pinned count can only remember what was true when
+Clean CSS, zero corruption, promise equally broken. A pinned count can only remember what was true when
 someone wrote it down; a rule fails on the next one. Widening either number to make a failure go away is
 the same move as adding a preprocessor — it ends the measurement. `docs/34` §10 carries the general
 shape.

@@ -167,7 +167,12 @@ export const list: ComponentDef = {
   },
 
   content: {
-    labelPattern: 'Items short and parallel, sentence case. Phrases take no closing period; full sentences take one each. Three to seven items read at a glance; past that, group them or use a table.',
+    labelPattern: 'Items short and parallel, sentence case. Phrases take no closing period; full sentences take one each. Three to seven items read at a glance; past that, group them or use a table, not built yet.',
+  },
+
+  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The items are one column and the def states no other treatment, so no overflow.
+  contentModel: {
+    items: { kind: 'items' },
   },
 
   docs: {
@@ -180,9 +185,9 @@ export const list: ComponentDef = {
     ],
     dont: [
       'Type numbers or bullet characters into the item text',
-      'Use a List for choices the user picks from; that is a listbox',
+      'Use a List for choices the user picks from; use Select',
       'Use a List for commands or navigation links',
-      'Use a List for values compared across columns; that is a table',
+      'Use a List for values compared across columns; that is a table, not built yet',
     ],
     contentGuidelines: 'One phrase or sentence per item, sentence case, every item the same grammatical shape.',
   },
@@ -190,7 +195,7 @@ export const list: ComponentDef = {
   ai: {
     primaryPurpose: 'Lay out a short run of text items, each after a bullet, a number or an icon, with bound spacing and markers.',
     whenToUse: 'A short set of points a designer lays out in UI: password rules, feature lists, icon checklists, steps. Ordered when the order means something.',
-    avoidWhen: 'Running text, such as an article body, terms or long help text. The test: if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component. Also avoid it for a choice the user makes (Select, or a listbox), a command menu, navigation links, or values compared across columns (a table).',
+    avoidWhen: 'Running text, such as an article body, terms or long help text. The test: if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component. Also avoid it for a choice the user makes (Select), a command (Menu), a navigation link (NavItem), or values compared across columns (a table, not built yet).',
     commonPartners: ['list-item', 'icon', 'text-field'],
     triggerKeywords: ['list', 'bulleted list', 'numbered list', 'ordered list', 'unordered list', 'checklist', 'feature list', 'password rules'],
     generationPriority: 2,

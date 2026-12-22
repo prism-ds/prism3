@@ -222,7 +222,7 @@ const ledger = Object.fromEntries(setIds.slice(0, RECORDED).map((id, i) => {
   const e = { ...entryFor(m), ...panelOf(id) };
   return [id, i < DUE ? { ...e, def: 'moved000moved000' } : e];
 }));
-pluginData.set(LEDGER_KEY, JSON.stringify({ v: LEDGER_V, sets: ledger }));
+sharedData.set(`prism3:${LEDGER_KEY}`, JSON.stringify({ v: LEDGER_V, sets: ledger }));
 // #3129 Q833 A, the add queue at the root (`add-queue.ts`): a set the file holds and the ledger records, a set it does
 // not hold, and a def the engine does not define. Only the second is the queue a read reports (Q3129.2 A, Q3129.3 A).
 const ABSENT = buildable[SETS].id;
@@ -960,7 +960,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     `template/premise: ${tdefs.length} sets, ${[...membersOf.values()].reduce((a, b) => a + b, 0)} members, ${tpages.length} pages, ${SG_PAGES} of them style guides of ${SG_NODES} nodes`);
   // The ledger: every set recorded with its print under an older engine, as a dev build finds the template.
   const tledger = Object.fromEntries(tdefs.map((d) => { const m = tmat(d); return [d.id, { ...entryFor(m, plansOf.get(d.id)!), engine: OLD_ENGINE }]; }));
-  pluginData.set(LEDGER_KEY, JSON.stringify({ v: LEDGER_V, sets: tledger }));
+  sharedData.set(`prism3:${LEDGER_KEY}`, JSON.stringify({ v: LEDGER_V, sets: tledger }));
   pages.splice(0, pages.length, ...(tpages as unknown as Page[]));
   allCalled = false;
 

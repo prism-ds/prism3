@@ -13,7 +13,7 @@ A control for choosing one value from a known, bounded set — the closed, nativ
 
 - **Purpose:** Choose one value from a known, bounded set, with an associated label and helper/validation message, modeling the closed control.
 - **Use when:** One-of-a-known-set choices too numerous or space-costly to show all at once — a country, a status, a category.
-- **Avoid when:** The value is free-form text (TextField), the user types to filter a suggestion list (a combobox, not built yet — a different ARIA contract), more than one value may be chosen (Checkbox.Group, or a multi-select, not built yet — this select is single-choice), the set is 7 options or fewer and worth showing at once (Radio.Group, or SegmentedControl), the set runs past about 15 options (a combobox), or the choice is a binary that takes effect instantly (Switch.Row).
+- **Avoid when:** The value is free-form text (TextField), the user types to filter a suggestion list (a combobox, not built yet — a different ARIA contract), more than one value may be chosen (Checkbox.Group, or a multi-select, not built yet — this select is single-choice), the set is 7 options or fewer and worth showing at once (Radio.Group, or SegmentedControl), the set runs past about 15 options (a combobox, not built yet), or the choice is a binary that takes effect instantly (Switch.Row).
 
 ## Anatomy
 
@@ -85,6 +85,7 @@ Label = noun phrase, sentence case, no trailing colon. Placeholder = the plain n
 
 - **Labels:** Noun phrase, sentence case, ≤3 words, no trailing colon; never the placeholder (see field-label).
 - **Errors:** What is wrong and how to fix it (SC 3.3.3); icon + text, not color-only (carried by the nested field-message).
+- **Empty states:** The label plus an optional placeholder that names the thing to choose ("Country"), never an instruction.
 
 ### What it holds
 

@@ -379,16 +379,17 @@ const isPairs = (t: TextStylePlan | readonly (readonly [string, string])[]): t i
  * brand's family.
  *
  * Leaves a value as planned when there is no host list, when either row aliases in that mode, when the family is not
- * on this host, or when the family lacks the weight under every spelling. In Apply Theme that last case no longer
- * reaches here: `fillMissingWeights` (#4474) has already written the nearest weight in its place. On the agent paste
- * path, which does not fill, it is still a miss the preload and the text-style stage report. The text-style stage's
- * reconcile stays as the second reader, for a value this pass could not see. Pure; returns new plans and the count of
+ * on this host, or when the family lacks the weight under every spelling. That last case no longer reaches here in
+ * Apply Theme: `fillMissingWeights` (#4474) has already written the nearest weight in its place. The agent paste's font
+ * step holds no text plan to fill, and no room for a second walk of these rows, so it hands `filled` in (#4498) and that
+ * case takes the nearest weight here, by the same rule, and is listed on it. The text-style stage's reconcile stays as the second reader, for a value this pass could not see. Pure; returns new plans and the count of
  * values it changed.
  */
 export const resolveCutPlan = (
   plans: readonly VarCollectionPlan[],
   text: TextStylePlan | readonly (readonly [string, string])[],
   stylesByFamily: ReadonlyMap<string, readonly string[]> | undefined,
+  filled?: WeightFallback[],
 ): { plans: VarCollectionPlan[]; resolved: number } => {
   if (!stylesByFamily) return { plans: [...plans], resolved: 0 };
   const familyVarOf = new Map<string, string>(isPairs(text) ? text : cutPairsOf(text));
@@ -419,6 +420,11 @@ export const resolveCutPlan = (
         if (typeof family !== 'string' || (via && !isBrandTwin(via) && !isTypefaceVar(via))) return cut;
         const avail = stylesByFamily.get(family);
         const real = avail && resolveFontStyle(avail, cut);
+        const used = filled && avail && !real ? nearestWeightStyle(avail, cut) : undefined;
+        if (used) {
+          if (!filled!.some((f) => f.family === family && f.asked === cut)) filled!.push({ family, asked: cut, used, styles: 0 });
+          return used;
+        }
         if (!real || real === cut) return cut;
         resolved++;
         return real;

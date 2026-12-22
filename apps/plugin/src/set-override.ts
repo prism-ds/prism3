@@ -106,7 +106,8 @@ export const OVERRIDE_COPY = {
   /** DRAFT (OWNER DECISION on #3394's PR): a mode the brand does not generate. */
   unknownMode: (mode: string): string => `This brand has no ${mode} mode.`,
   /** DRAFT (OWNER DECISION on #3394's PR): a high contrast or wireframe mode, generated from light or dark. */
-  notCustomizable: (mode: string): string => `${modeLabel(mode)} is generated, not edited — override Light or Dark instead.`,
+  /** `from` is the modes to edit instead: the file's Light and Dark, or an added brand's own (#4472). */
+  notCustomizable: (mode: string, from: readonly string[] = ['light', 'dark']): string => `${modeLabel(mode)} is generated, not edited — override ${from.map(modeLabel).join(' or ')} instead.`,
   themeUnsaved: "Not saved — Theme has changes that aren't in the file yet. Run Update file or discard them, then send this again.",
   brandMoved: "Not saved — the file's brand changed after the preview. Preview again.",
   /** DRAFT (OWNER DECISION on #3693): a confirm whose changes are not the ones its preview hashed. */
@@ -191,7 +192,14 @@ export const planOverride = (stored: BrandInput, changes: readonly OverrideChang
   const ns = theme0.namespace;
   const all0 = resolveAllModes(theme0);
   const modes0 = new Set(all0.map((m) => m.mode as string));
-  const customizable = new Set(['light', 'dark', ...(theme0.customModes ?? []).map((c) => c.name)].filter((m) => modes0.has(m)));
+  // An added brand's high contrast is in the theme's custom modes and generated (#4472), so it is refused like the file's.
+  const authored = (theme0.customModes ?? []).filter((c) => c.base === 'light' || c.base === 'dark');
+  const customizable = new Set(['light', 'dark', ...authored.map((c) => c.name)].filter((m) => modes0.has(m)));
+  /** The modes to edit instead of a generated one: its own brand's. */
+  const editInstead = (mode: string): string[] | undefined => {
+    const brand = theme0.customModes?.find((c) => c.name === mode)?.brand;
+    return brand === undefined ? undefined : authored.filter((c) => c.brand === brand).map((c) => c.name);
+  };
   /** The overrides after the changes, per mode, built on a copy of the stored ones. */
   const ov = JSON.parse(JSON.stringify(stored.overrides ?? {})) as Record<string, Record<string, PrimitiveRef>>;
   const storedOv = (stored.overrides ?? {}) as Record<string, Record<string, PrimitiveRef> | undefined>;
@@ -203,7 +211,7 @@ export const planOverride = (stored: BrandInput, changes: readonly OverrideChang
   const kept: number[] = [];
   changes.forEach((c, i) => {
     if (!modes0.has(c.mode)) { refuse(i, c, 'unknown-mode', OVERRIDE_COPY.unknownMode(c.mode)); return; }
-    if (!customizable.has(c.mode)) { refuse(i, c, 'not-customizable', OVERRIDE_COPY.notCustomizable(c.mode)); return; }
+    if (!customizable.has(c.mode)) { refuse(i, c, 'not-customizable', OVERRIDE_COPY.notCustomizable(c.mode, editInstead(c.mode))); return; }
     const had = storedOv[c.mode]?.[c.role];
     if (isClear(c)) {
       if (!had) { refuse(i, c, 'nothing-to-clear', OVERRIDE_COPY.nothingToClear(c.mode, c.role)); return; }

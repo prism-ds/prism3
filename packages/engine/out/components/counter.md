@@ -90,6 +90,14 @@ The label is a noun ("Quantity"). Button names are a verb with the object. A lim
 
 - **Labels:** The label is a noun ("Quantity"). The button names are a verb with the object ("Decrease quantity", "Increase quantity"). A limit message states the limit and its reason ("Limit 5 per order").
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `number` | — | — |
+
 ## Related components
 
 - **Built from:** `field-label`, `flush-icon-button-neutral`, `focus-ring`, `field-message`
@@ -334,18 +342,21 @@ Keyed by `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container/control` | — | `color.border.transparent` | — | — |
 | `container/control/entry/value` | — | — | `color.text.primary` | — |
 
 **appearance=ghost, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container/control` | — | `color.border.transparent` | — | — |
 | `container/control/entry/value` | — | — | `color.text.primary` | — |
 
 **appearance=ghost, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container/control` | — | `color.border.transparent` | — | — |
 | `container/control/entry/value` | — | — | `color.disabled.text` | — |
 
 ### Nesting and properties

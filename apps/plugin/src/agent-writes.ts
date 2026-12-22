@@ -27,8 +27,9 @@
  *
  * `restyle-text` (T12, #5316 part 2) attaches a text style to a listed text layer ONLY when the style's family, font
  * style (the weight, and italic) and size all equal the layer's, so attaching it moves no glyph's font; anything else is
- * left as it is and listed in `unmatched`. `match-style` takes the one local text style that matches (none, or more
- * than one, is listed); `instance-counterpart` takes the style of the same layer in the main component, read from the
+ * left as it is and listed in `unmatched`. `match-style` takes the one text style that matches (none, or more
+ * than one, is listed) among the file's local ones and the library styles `styleKeys` names (#5366), which are imported
+ * by key when the first layer needs them, after the named version is saved; `instance-counterpart` takes the style of the same layer in the main component, read from the
  * layer's id (`I<instance>;…;<layer in the main>`). It calls `setTextStyleIdAsync` only, so characters and fills are kept.
  *
  * MAIN THREAD, no plugin typings (the structural `WriteHost`), like `agent-reads.ts`.
@@ -36,7 +37,7 @@
 import type { SetPropertiesArgs, PropValue, SwapInstancesArgs, RestyleTextArgs } from './agent-protocol';
 import type { MainToUi } from './messages';
 import type { ReadNode } from './agent-reads';
-import { HostRefused, openWriteGuard, type Refused, type TextStyleLike, type WriteHost } from './agent-write-guard';
+import { HostRefused, openWriteGuard, type Refused, type TextStyleLike, type WriteGuard, type WriteHost } from './agent-write-guard';
 
 /** How long one import by key may take before its edit is refused. */
 export const IMPORT_TIMEOUT_MS = 20_000;
@@ -65,6 +66,15 @@ const variantOptions = async (n: ReadNode, key: string): Promise<string[] | null
   } catch { return null; }
 };
 
+/** A component imported by key through the guard, or why it was not. */
+const importComponent = async (host: WriteHost, guard: WriteGuard, key: string, timeoutMs = IMPORT_TIMEOUT_MS): Promise<ReadNode | string> => {
+  let c: ReadNode | null = null, why: string | null = null;
+  await guard.importing(async () => { try { c = await within(host.importComponentByKeyAsync!(key), timeoutMs); } catch (e) { why = `the component with key ${key} could not be imported: ${errText(e)}`; } });
+  if (why !== null) return why;
+  const got = c as ReadNode | null;
+  return got?.type === 'COMPONENT' ? got : `key ${key} is not a component`;
+};
+
 /** `set-properties`: each edit's properties on its instance, through the guard. */
 export const setProperties = async (host: WriteHost, args: SetPropertiesArgs, opts: { importTimeoutMs?: number; now?: () => number } = {}) => {
   const now = opts.now ?? (() => Date.now());
@@ -82,6 +92,7 @@ export const setProperties = async (host: WriteHost, args: SetPropertiesArgs, op
     if (n.type !== 'INSTANCE') { refused.push({ id: edit.id, reason: 'not-instance', detail: `a ${n.type} layer has no component properties` }); continue; }
     const props = (n.componentProperties ?? {}) as Record<string, { type: string; value: unknown }>;
     const payload: Record<string, string | boolean> = {};
+    const swaps: Array<[prop: string, key: string]> = [];
     let bad: Refused | null = null;
     for (const [name, value] of Object.entries(edit.props) as Array<[string, PropValue]>) {
       const key = keyFor(props, name);
@@ -100,14 +111,18 @@ export const setProperties = async (host: WriteHost, args: SetPropertiesArgs, op
       if (type === 'INSTANCE_SWAP') {
         if (typeof value !== 'object' || value === null) { bad = fail('an instance swap property takes { key }: a component key'); break; }
         if (!host.importComponentByKeyAsync) { bad = fail('this host cannot import a component by key'); break; }
-        let c: ReadNode;
-        try { c = await within(host.importComponentByKeyAsync(value.key), opts.importTimeoutMs ?? IMPORT_TIMEOUT_MS); } catch (e) { bad = fail(`the component with key ${value.key} could not be imported: ${errText(e)}`); break; }
-        if (!c || c.type !== 'COMPONENT') { bad = fail(`key ${value.key} is not a component`); break; }
-        payload[key] = c.id;
+        swaps.push([key, value.key]);
         continue;
       }
       bad = fail(`a ${type} property cannot be set`);
       break;
+    }
+    // #5333: the imports come last, once every other property of the edit is known to be good, and each through the guard,
+    // which saves the named version before the first. An edit refused for another reason imports nothing.
+    if (!bad) for (const [prop, key] of swaps) {
+      const got = await importComponent(host, guard, key, opts.importTimeoutMs);
+      if (typeof got === 'string') { bad = { id: edit.id, reason: 'bad-value', prop, detail: got }; break; }
+      payload[prop] = got.id;
     }
     if (bad) { refused.push(bad); continue; }
     const before = Object.fromEntries(Object.keys(payload).map((k) => [k, props[k].value]));
@@ -152,8 +167,9 @@ export const swapInstances = async (host: WriteHost, args: SwapInstancesArgs, op
     if ('key' in swap.to) {
       const key = swap.to.key;
       if (!host.importComponentByKeyAsync) { refused.push(fail('this host cannot import a component by key')); continue; }
-      try { c = await within(host.importComponentByKeyAsync(key), opts.importTimeoutMs ?? IMPORT_TIMEOUT_MS); } catch (e) { refused.push(fail(`the component with key ${key} could not be imported: ${errText(e)}`)); continue; }
-      if (!c || c.type !== 'COMPONENT') { refused.push(fail(`key ${key} is not a component`)); continue; }
+      const got = await importComponent(host, guard, key, opts.importTimeoutMs);
+      if (typeof got === 'string') { refused.push(fail(got)); continue; }
+      c = got;
     } else {
       const localId = swap.to.localId;
       try { c = await host.getNodeByIdAsync(localId); } catch (e) { refused.push(fail(`layer ${localId} could not be read: ${errText(e)}`)); continue; }
@@ -199,7 +215,7 @@ const SPACING = ['lineHeight', 'letterSpacing'] as const;
 const fontText = (f: Font): string => `${f.family} ${f.style} ${f.size}`;
 
 /** `restyle-text`: a text style attached to each listed text layer whose font it matches, through the guard. */
-export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: { now?: () => number } = {}) => {
+export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: { importTimeoutMs?: number; now?: () => number } = {}) => {
   const now = opts.now ?? (() => Date.now());
   const started = now();
   const guard = openWriteGuard(host, { cmd: 'restyle-text', version: args.version, ids: args.ids, protect: args.protect });
@@ -208,7 +224,23 @@ export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: 
   const already: string[] = [];
   const refused: Refused[] = [];
   const notRun: string[] = [];
-  let local: TextStyleLike[] | null = null;
+  let pool: TextStyleLike[] | null = null;
+  // #5366: one row per `styleKeys` key once they are imported: the style's name, or why it has none.
+  const library: Array<{ key: string; name: string | null; detail?: string }> = [];
+  /** The library styles `styleKeys` names, imported together through the guard, each within the import timeout. */
+  const importStyles = async (keys: readonly string[]): Promise<TextStyleLike[]> => {
+    const load = host.importStyleByKeyAsync?.bind(host);
+    if (!load) { library.push(...keys.map((key) => ({ key, name: null, detail: 'this host cannot import a style by key' }))); return []; }
+    const got = await guard.importing(() => Promise.all(keys.map(async (key) => {
+      // DRAFT (#5366): the two details below.
+      try {
+        const s = await within(load(key), opts.importTimeoutMs ?? IMPORT_TIMEOUT_MS);
+        return s?.type === 'TEXT' ? { key, s } : { key, why: `key ${key} is not a text style` };
+      } catch (e) { return { key, why: `the text style with key ${key} could not be imported: ${errText(e)}` }; }
+    })));
+    library.push(...got.map((g) => ('s' in g ? { key: g.key, name: g.s!.name } : { key: g.key, name: null, detail: g.why })));
+    return got.flatMap((g) => ('s' in g ? [g.s!] : []));
+  };
   const styleName = async (id: unknown): Promise<string | null> => {
     if (typeof id !== 'string' || !id) return null;
     try { return (await host.getStyleByIdAsync?.(id))?.name ?? id; } catch { return id; }
@@ -226,10 +258,16 @@ export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: 
     let style: TextStyleLike;
     if (args.mode === 'match-style') {
       if (!host.getLocalTextStylesAsync) { leave('no-style', 'this host cannot list the file\'s text styles'); continue; }
-      local ??= await host.getLocalTextStylesAsync();
-      const hits = local.filter((s) => { const f = fontOf(s); return !!f && fontMisses(font, f).length === 0; });
-      if (hits.length === 0) { leave('no-style', `no local text style is ${fontText(font)}`); continue; }
-      if (hits.length > 1) { leave('ambiguous', `${hits.length} local text styles are ${fontText(font)}: ${hits.map((s) => s.name).join(', ')}`); continue; }
+      if (!pool) {
+        const local = await host.getLocalTextStylesAsync();
+        const imported = args.styleKeys?.length ? await importStyles(args.styleKeys) : [];
+        pool = [...local, ...imported.filter((s, k) => !local.some((l) => l.id === s.id) && imported.findIndex((x) => x.id === s.id) === k)];
+      }
+      const hits = pool.filter((s) => { const f = fontOf(s); return !!f && fontMisses(font, f).length === 0; });
+      // DRAFT (#5366): "or imported", said only when the command named library styles.
+      const which = args.styleKeys?.length ? 'local or imported' : 'local';
+      if (hits.length === 0) { leave('no-style', `no ${which} text style is ${fontText(font)}`); continue; }
+      if (hits.length > 1) { leave('ambiguous', `${hits.length} ${which} text styles are ${fontText(font)}: ${hits.map((s) => s.name).join(', ')}`); continue; }
       style = hits[0];
     } else {
       const seg = id.includes(';') ? id.slice(id.lastIndexOf(';') + 1) : null;
@@ -278,7 +316,7 @@ export const restyleText = async (host: WriteHost, args: RestyleTextArgs, opts: 
     }
   }
   const v = guard.version();
-  return { version: v?.title ?? null, versionId: v?.id ?? null, restyled: changed.filter((c) => c.prop === 'textStyle').length, changed, unmatched, already, refused, partial: notRun.length > 0, notRun };
+  return { version: v?.title ?? null, versionId: v?.id ?? null, restyled: changed.filter((c) => c.prop === 'textStyle').length, changed, unmatched, already, refused, ...(args.styleKeys ? { styleKeys: library } : {}), partial: notRun.length > 0, notRun };
 };
 
 /** #5329: what a node write returns, as far as its Activity row reads it. `set-properties`' result is one; a node write

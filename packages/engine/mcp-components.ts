@@ -108,7 +108,11 @@ export const getComponent = (defs: readonly ComponentDef[], id: string, brand?: 
       // a palette leaf that already carries its alpha (`transparent`, the `*-alpha.*` ramps) is read as the tree has it
       const leaf = r.path ? at(brand.tree, r.path)?.$value : undefined;
       const a = (r as { alpha?: number }).alpha;
-      const hex = typeof leaf === 'string' && /^#[0-9a-f]{8}$/i.test(leaf) ? leaf
+      // and a brand that emits `rgba()` (the reference brand) is read the same, or `border.transparent` came back as an
+      // opaque black (#5637)
+      const rgba = typeof leaf === 'string' ? /^rgba\(\d+, \d+, \d+, ([\d.]+)\)$/.exec(leaf) : null;
+      const hex = rgba ? `${r.hex}${Math.round(Number(rgba[1]) * 255).toString(16).padStart(2, '0')}`
+        : typeof leaf === 'string' && /^#[0-9a-f]{8}$/i.test(leaf) ? leaf
         : a !== undefined && a < 1 ? `${r.hex}${Math.round(emittedAlpha(a, 'hex') * 255).toString(16).padStart(2, '0')}` : r.hex;
       (colors.get(role) ?? colors.set(role, {}).get(role)!)[m.mode] = hex;
     }

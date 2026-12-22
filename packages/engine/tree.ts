@@ -1148,8 +1148,8 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // ---- border-width — numeric primitives via the dimension grid (0/1/2/4/6) ----
   // 1px hairline floor; no sub-px tokens (unreliable on hi-dpi). Field consensus
   // clusters here (Tailwind 0/1/2/4/8, Atlassian 1/2, Fluent thin/thick).
-  const bwAlias = (px: number, name: string): Token =>
-    gridSet.has(px) ? dimAlias(`${root}.${CORE_TIER}.dimension.${px}`, name, { px }) : dimLeaf(px, name);
+  const bwAlias = (px: number, description: string): Token =>
+    gridSet.has(px) ? dimAlias(`${root}.${CORE_TIER}.dimension.${px}`, description, { px }) : dimLeaf(px, description);
   const borderWidth: Record<string, Token> = {
     none: bwAlias(0, 'border-width none — 0px'),
     hairline: bwAlias(1, 'border-width hairline — 1px (default border floor)'),
@@ -1165,7 +1165,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // any-background 3:1 guarantee, pair with a ≥9:1-contrasting outer band (W3C C40).
   const focus = {
     ring: {
-      width: bwAlias(2, 'focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)'),
+      width: bwAlias(2, 'focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)'),
       offset: bwAlias(2, 'focus ring offset — 2px (separates ring from the element edge)'),
       'offset-field': bwAlias(0, 'focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)'),
       style: strokeStyleLeaf('solid', 'focus ring style — solid (dashed/dotted fail at small sizes)'),
@@ -1355,14 +1355,17 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   for (const w of ty.weightsRef) fweight[String(w)] = fontWeightLeaf(w, `font weight ${w} — numeric reference (the brand's literal axis value)`);
   const weightRole: Record<string, Token> = {};
   for (const r of ty.weightRoles) {
-    const leaf = weightRoleAlias(`${root}.${CORE_TIER}.font.weight.${r.value}`, r.value, `weight role '${r.role}' → ${r.value} — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)`);
+    const roleProse = (value: number): string => `weight role '${r.role}' → ${value} — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)`;
+    const leaf = weightRoleAlias(`${root}.${CORE_TIER}.font.weight.${r.value}`, r.value, roleProse(r.value));
     const modeOverrides: Record<string, unknown> = {};
     for (const [mode, roles] of Object.entries(weightRolesByMode)) {
       const mr = roles.find((x) => x.role === r.role);
       if (!mr || mr.value === r.value) continue;   // same numeric → no diff → no override
       // #5530: the mode entry records its provenance, as the family overrides above and every colour mode entry do
       // (#1257): the overlay copies `aliasOf`, and without it the mode's weight had none.
-      modeOverrides[mode] = { $value: `{${root}.${CORE_TIER}.font.weight.${mr.value}}`, aliasOf: `${root}.${CORE_TIER}.font.weight.${mr.value}`, weight: mr.value };
+      modeOverrides[mode] = { $value: `{${root}.${CORE_TIER}.font.weight.${mr.value}}`, aliasOf: `${root}.${CORE_TIER}.font.weight.${mr.value}`, weight: mr.value,
+        // #5680: the mode's own prose, as the family entries carry (#1729). Without it the overlay repeated light's weight.
+        description: roleProse(mr.value) };
     }
     if (Object.keys(modeOverrides).length) leaf.$extensions.prism3.modes = modeOverrides;
     weightRole[r.role] = leaf;

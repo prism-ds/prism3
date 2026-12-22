@@ -14,8 +14,9 @@
  * than quietly returning `null`, so a designer re-opening an old file is told instead of silently
  * landing on defaults. Mirrors test-write.ts's `ok(...)` style; exits non-zero on any failure.
  */
-import { persistInput, restoreInput, savedInputReply, NS, KEY, type SharedDataPort } from './src/persist-figma';
+import { holdsInput, persistInput, restoreInput, savedInputReply, storedInput, NS, KEY, type SharedDataPort } from './src/persist-figma';
 import { serializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
+import { applyIconMap, componentDefs } from '@prism3/engine/components';
 import { exampleBrands } from '@prism3/engine/harness';
 
 /** Assert `fn` throws an `UnrecognizedPersistedInputError`; returns its message for further checks. */
@@ -120,6 +121,29 @@ ok(JSON.parse(serializeBrandInput(brand)).v === PERSIST_VERSION, `persist: seria
   let bad: ReturnType<typeof savedInputReply> | null = null;
   try { bad = savedInputReply(file); } catch { bad = null; }
   ok(bad !== null && bad.input === null && typeof bad.error === 'string' && bad.error.length > 0, `#4808 saved-input: unreadable is no brand with its reason, never a throw (${bad?.error})`);
+}
+
+// ---- #5729: a brand saved with an icon name #5131 removed ----------------------------------------------------------------
+// What the main thread builds from has the new name; what the panel is sent, and what Theme-due compares, is what the file
+// stores; and no read writes. Mutations that fail here BY NAME: `restoreInput` returning the stored brand → `#5729 build`;
+// `holdsInput` reading `restoreInput` → `#5729 due`; `savedInputReply` reading `restoreInput` → `#5729 as stored`.
+{
+  const file = new SharedDataShim();
+  const icons = (name: string) => ({ map: { [name]: 'mine' }, glyphs: { mine: { path: 'M4 4h16v16H4z' } } });
+  const old = { ...brand, icons: icons('eye') } as BrandInput, moved = { ...brand, icons: icons('show') } as BrandInput;
+  persistInput(file, old);
+  const blob = file.getSharedPluginData(NS, KEY);
+  let writes = 0;
+  file.setSharedPluginData = () => { writes++; };
+  const built = restoreInput(file);
+  const def = componentDefs.find((d) => d.id === 'icon')!;
+  let threw = '';
+  try { applyIconMap(def, built?.icons); } catch (e) { threw = (e as Error).message; }
+  ok(JSON.stringify(built?.icons) === JSON.stringify(moved.icons) && threw === '' && JSON.stringify({ ...built, icons: 0 }) === JSON.stringify({ ...brand, icons: 0 }),
+    `#5729 build: the main thread reads eye as show, everything else as stored, and the icon set builds from it (${JSON.stringify(built?.icons)}, ${threw})`);
+  ok(JSON.stringify(storedInput(file)) === JSON.stringify(old) && JSON.stringify(savedInputReply(file).input) === JSON.stringify(old), '#5729 as stored: the panel is sent the stored names, which it migrates with a note');
+  ok(!holdsInput(file, moved) && holdsInput(file, old), '#5729 due: the file does not hold the migrated brand until Theme writes it');
+  ok(writes === 0 && file.getSharedPluginData(NS, KEY) === blob, `#5729 no read writes to the file (${writes} writes)`);
 }
 
 console.log(`\nPlugin persist test: ${failed === 0 ? 'all passed' : failed + ' FAILED'} — ${executed} assertions executed`);
