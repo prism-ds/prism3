@@ -66,11 +66,12 @@
  * UNSEEN (#4992 S4, board B12): a run that ends while the receipt is not in view (the drawer closed, in the rail, or on
  * another tab) leaves the top bar's button saying so, "Updates · Done" (or "Failed"), until the drawer is opened on it.
  * A result History holds that nobody has seen, or a write running outside the run (an agent's, Draw specs), puts a dot
- * on the button (`Activity.state`), and an opening with nothing else to show opens on History.
+ * on the button (`Activity.state`), and a result nobody has seen marks the History tab (#5824, owner decision, 2026-12-22,
+ * which replaced S4's opening on History: every opening shows the Queue).
  *
  * HISTORY (#4992 S4): Activity, as the drawer's third tab (`activity.ts` draws its rows). The full-width bar at the
  * frame's foot, and the status strip in it, are gone; the read after open and an agent's Capture baseline or Adopt head
- * the Queue and History instead (`reading`), and the strip's polite line stays beside the top bar (`status`).
+ * the Queue instead (`reading`; History too until #5824), and the strip's polite line stays beside the top bar (`status`).
  *
  * It names no legacy repaint tier (`test-shell-imports.ts`): it reads through `lend.read` and repaints on the host topics.
  * Every string is a DRAFT placeholder (Q2909.10 A), in `UPDATE_COPY`.
@@ -416,13 +417,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   };
   cleanups.push(() => setBehind(false));
   const focusTab = (): void => { layer.querySelector<HTMLElement>(`[data-key="tab=${tab}"]`)?.focus({ preventScroll: true }); };
-  /** #4992 S4: the tab an opening shows: the Queue, which holds a receipt; else History while it holds something unseen. */
-  const firstTab = (): 'queue' | 'history' => (receipt || !activity || !activity.state().unseen ? 'queue' : 'history');
-  const show = (to: 'queue' | 'history' | null = null): void => {
-    if (open) { tab = to ?? 'queue'; paint(); focusTab(); return; }
+  /** #5824 (owner decision, 2026-12-22): every opening shows the Queue. It replaces #4992 S4's rule, which opened History
+   *  while it held a result nobody had seen: the History tab carries a mark for that instead (`tabMark`). */
+  const show = (): void => {
+    if (open) { tab = 'queue'; paint(); focusTab(); return; }
     railed = false;
     open = true;
-    tab = to ?? firstTab();
+    tab = 'queue';
     pruneAsked = false;
     panelsAsked = false;
     panelsOpen = false;
@@ -459,14 +460,14 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #4992 S3: Expand: the drawer opens again, as the button opens it, and focus moves to the head's sidebar control,
    *  the control that brought the rail (#5198 slice 1). */
   const expand = (): void => {
-    show('queue');
+    show();
     layer.querySelector<HTMLElement>('[data-key="collapse"]')?.focus({ preventScroll: true });
   };
   // Busy, it still opens: the drawer then shows the step running and Stop.
   button.onclick = () => { if (open) close(); else show(); };
   // #4864: View updates opens the drawer on its Queue, or brings an open one to it. #4992 S4: so does History's "Update
   // again" (Q3390.2 A), and both ask for the Queue itself, so a receipt still showing gives way to it.
-  const toQueue = (): void => { receipt = null; show('queue'); };
+  const toQueue = (): void => { receipt = null; show(); };
   opener = toQueue;
   cleanups.push(() => { if (opener === toQueue) opener = null; });
   const onResize = (): void => { if (open) paint(); };
@@ -813,7 +814,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return { body, foot: footOf([], [done]) };
   };
   /** #4992 S4: the read after open, or an agent's Capture baseline or Adopt, as the strip said it (Q3170.1 A, #3189): its
-   *  words and count, its bar, and its line, at the head of the Queue and of History while it goes. */
+   *  words and count, its bar, and its line, at the head of the Queue while it goes (of History too until #5824). */
   /** #5190 (owner decision, 2026-12-14): the read after open, as the strip says it, or null: the rail and the minimized
    *  strip show it as they show a run. Not an agent's run, which the strip already says in its own words. */
   const openRead = (): Extract<StripView, { kind: 'reading' }> | null => { const v = strip?.(); return v?.kind === 'reading' && v.read ? v : null; };
@@ -830,10 +831,16 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     box.append(top, bar, h('p', 'p3-sub', v.sub));
     return box;
   };
-  /** #4992 S4: History, Activity's rows (`activity.ts`), under the read after open while it goes. */
-  const historyBody = (): { body: HTMLElement[]; foot: HTMLElement[] } => {
-    const rd = readingEl();
-    return { body: [...(rd ? [rd] : []), ...(history ? [history] : [])], foot: [] };
+  /** #4992 S4: History, Activity's rows (`activity.ts`). */
+  const historyBody = (): { body: HTMLElement[]; foot: HTMLElement[] } => ({ body: history ? [history] : [], foot: [] });
+  /** #5824: the History tab's mark while it holds a result nobody has seen: the Updates button's dot, or, for a failure,
+   *  the failure glyph, so it is told apart by more than its color. The tab's name says it too. */
+  const tabMark = (unseen: Kind): Element => {
+    const m = unseen === 'bad' ? glyph('error') : h('span', 'p3-dot p3-status-dot');
+    m.classList.add('p3-upd-tabmark');
+    m.setAttribute('data-state', unseen === 'bad' ? 'bad' : 'unread');
+    m.setAttribute('aria-hidden', 'true');
+    return hook(m, 'update-history-mark');
   };
 
   /** #4992 S5 (board B7): the agent link's status, the line History opens with, heading an otherwise empty Queue while
@@ -2072,6 +2079,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(tab === k));
       b.setAttribute('aria-controls', 'p3-upd-panel');
+      if (k === 'history' && k !== tab && hs.unseen) {
+        b.append(tabMark(hs.unseen));
+        b.setAttribute('aria-label', `${UPDATE_COPY.tabHistory}, ${historyWords({ running: 0, unseen: hs.unseen })}`);
+      }
       b.tabIndex = tab === k ? 0 : -1;
       b.onclick = () => { if (tab !== k) { tab = k; paint(); focusTab(); } };
       return b;

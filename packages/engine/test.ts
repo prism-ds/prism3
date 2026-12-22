@@ -20522,7 +20522,7 @@ arm: {
   // grow into a hole. The child-only arm holds the two whenToUse templates and resolves the host each names
   // against the anatomy of the OTHER defs, so a template naming a host that does not nest the part fails.
   {
-    const ACRONYMS = new Set(['AA', 'AAA', 'AI', 'APG', 'API', 'ARIA', 'CSS', 'DOM', 'FAQ', 'FAQs', 'HTML', 'IME', 'JSX', 'KB', 'MB', 'OK', 'OS', 'PDF', 'PIN', 'RTL', 'SC', 'SKUs', 'SMS', 'SVG', 'UI', 'URL', 'USWDS', 'UTF', 'W3C', 'WCAG', 'ZWJ']);
+    const ACRONYMS = new Set(['AA', 'AAA', 'AI', 'APG', 'API', 'ARIA', 'CMS', 'CSS', 'DOM', 'FAQ', 'FAQs', 'HTML', 'IME', 'JSX', 'KB', 'MB', 'OK', 'OS', 'PDF', 'PIN', 'RTL', 'SC', 'SKUs', 'SMS', 'SVG', 'UI', 'URL', 'USWDS', 'UTF', 'W3C', 'WCAG', 'ZWJ']);
     const consumerStrings = (d: ComponentDef): [string, string][] => {
       const out: [string, string][] = [];
       const walk = (path: string, v: unknown): void => {
@@ -53089,6 +53089,28 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
       `#5729 an icon mapped to its own art under the old name keeps that art under the new one (got ${JSON.stringify(ownArt)})`);
     const chain = migrateIconNames({ map: { search: 'eye-filled', eye: 'a' }, glyphs: { a: A } });
     ok(same(chain.icons?.map, { search: 'a', show: 'a' }) && takes(chain.icons) === '', `#5729 a value that now names a mapped icon follows it (got ${JSON.stringify(chain)})`);
+  }
+  // #5123 — NO SHIPPED PROSE SAYS A REPLACED ICON NAME STILL WORKS. It is refused (the arms above), and the Icon docs went
+  // on saying it resolved with a warning. Read from what ships: the component docs, each brand's sidecar, the guides and
+  // the skills. Release notes are history, so they aren't read. Mutation: put the old sentence back in `icon.ts`, regen.
+  {
+    const claims = (text: string): string[] => text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s/).filter((s) =>
+      /\b(?:icon|glyph)s?\b/i.test(s) && /\b(?:old|former|previous|renamed|replaced|retired|removed|deprecated)\b/i.test(s) && /\bnames?\b/i.test(s)
+      && /\b(?:still|continues? to|keeps?)\s+(?:resolv|work|draw|accept|valid)|\b(?:resolves?|works?|accepted)\b[^.]*\bwarning\b/i.test(s));
+    ok(claims("A renamed glyph's old name still resolves to its new one, with a warning, until the next major version.").length === 1
+      && claims('An old icon name keeps working. A replaced icon name is accepted with a warning.').length === 2
+      && claims('An old icon name no longer works. A name that has been replaced is refused.').length === 0,
+      '#5123 premise: the reader finds the claim that an old icon name still works, and passes the refusal');
+    const REPO = resolve(HERE, '..', '..');
+    const under = (dir: string, ext: RegExp): string[] => (readdirSync(resolve(REPO, dir), { recursive: true }) as string[]).filter((f) => ext.test(f)).map((f) => `${dir}/${f}`);
+    const groups = { components: under('packages/engine/out/components', /\.(?:md|json)$/), sidecars: under('packages/engine/out', /\.ai\.json$/), guides: under('docs/public/guides', /\.md$/), skills: under('skills', /\.md$/) };
+    // A JSON string is prose of its own: an unescaped quote ends the sentence, so two fields are never read as one.
+    const prose = (f: string): string => { const t = readFileSync(resolve(REPO, f), 'utf8'); return f.endsWith('.json') ? t.replace(/(?<!\\)"/g, ' . ') : t; };
+    const empty = Object.entries(groups).filter(([, fs]) => fs.length === 0).map(([g]) => g);
+    const found = [...new Set(Object.values(groups).flat())].flatMap((f) => claims(prose(f)).map((s) => `${f}: ${s.slice(-200)}`));
+    ok(empty.length === 0 && found.length === 0, `#5123 no shipped prose says a replaced icon name still resolves (nothing read for: ${empty.join(', ') || 'none'}; ${found.join(' | ') || 'none found'})`);
+    const nameProp = componentDefs.find((d) => d.id === 'icon')!.props.find((p) => p.name === 'name')!.description;
+    ok(nameProp.includes('A name that has been replaced is refused.'), `#5123 Icon's name prop says a replaced name is refused (got ${JSON.stringify(nameProp.slice(-120))})`);
   }
   ok(iconSuccessor('status-warning') === undefined && iconSuccessor('constructor') === undefined, '#5131 a current name, or no icon name at all, has no successor');
   // A DEF THAT USES A REMOVED NAME FAILS ITS PROJECTION, naming the successor, in each of the three fields that name one.

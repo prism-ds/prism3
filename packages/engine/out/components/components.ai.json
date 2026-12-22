@@ -86,7 +86,7 @@
             "status-warning-solid",
             "upload"
           ],
-          "description": "Which glyph, from the set's own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. A renamed glyph's old name still resolves to its new one, with a warning, until the next major version. Per-glyph components, such as SearchIcon, are the equivalent for a tree-shaken delivery."
+          "description": "Which glyph, from the set's own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. Use a glyph's own component, such as SearchIcon (once the code library ships), when you know the icon as you write the code. Use this prop when the name arrives as data, such as from a CMS. A name that has been replaced is refused."
         },
         {
           "name": "size",

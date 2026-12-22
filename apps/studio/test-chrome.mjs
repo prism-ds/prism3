@@ -3641,8 +3641,8 @@ const updatesClosed = async (page) => {
 const updatesOpen = async (page) => {
   if (!(await page.locator('[data-p3="update-drawer"]').count())) await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
   await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
-  // #4992 S4: an opening shows the last run's Done receipt, or History while it holds something unseen; a case written
-  // for the Queue takes the receipt away (Done) and selects the Queue. Section 4992-S4 holds both openings by name.
+  // #4992 S4: an opening shows the Queue (#5824), on the last run's Done receipt when it holds one; a case written
+  // for the Queue takes the receipt away (Done). Section 4992-S4 holds both by name.
   if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
   if ((await page.locator('[data-p3="update-tab-queue"][aria-selected="true"]').count()) === 0) await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
 };
@@ -27094,7 +27094,8 @@ if (runs('3977')) {
     } finally { await ctx.close(); }
   }
 } // 3977
-// #4810 (the owner's option B, 2026-12-03): THE TOOL ACCENT, ON THE TOP TAB ROW'S SELECTED UNDERLINE ONLY. One chrome color that
+// #4810 (the owner's option B, 2026-12-03): THE TOOL ACCENT, ON THE TOP TAB ROW'S SELECTED UNDERLINE
+// (and, since #5825, the progress fills, which section 5825 measures). One chrome color that
 // belongs to the tool and never moves with the loaded brand: Prism3's own accent, `core.palette.accent.600` in light and
 // `core.palette.accent.300` in dark. Held on both hosts, both themes, at 1280, with Prism3 loaded and with Aurora, the
 // built-in example whose primary is a vivid violet:
@@ -27104,7 +27105,7 @@ if (runs('3977')) {
 //   · the other tab rows do not take it ("top tab underline only"): Inspect's and Export's on both hosts, and
 //     Documentation's and Update file's in the plugin, each open with its selected tab underlined in its own text ink;
 //   · no other chrome rule reads it: in the stylesheets the page runs, every declaration whose value reads
-//     `var(--p3-tool-accent)` is the one below, at the top level; and no chrome element outside brand content draws the
+//     `var(--p3-tool-accent)` is one of those below, at the top level; and no chrome element outside brand content draws the
 //     accent anywhere but the top tab row's selected underline.
 // EXPECTED, typed here from the owner's decision (docs/34): the two hex values as computed colors, and the one rule.
 // Nothing is read from `chrome/spec.mjs`, `chrome/tokens.mjs` or the emission, so a row pointed elsewhere fails here.
@@ -27121,7 +27122,9 @@ if (runs('3977')) {
 // moved the accent to sky; teal since, typed from the owner's accepted values.
 const TOOL_ACCENT = { light: 'rgb(0, 99, 135)', dark: 'rgb(62, 181, 234)' };   // #006387, #3eb5ea
 const rgbOfHex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
-const TOOL_ACCENT_RULE = { selector: '.p3-nav .p3-tab[aria-selected="true"]', prop: 'border-bottom-color' };
+// The tab's rule, then #5825's progress fills (owner decision, 2026-12-22). A bar's `background` shorthand holds a `var()`, and
+// Chromium drops the rule for the pseudo-element it does not know (Firefox's), so three are read.
+const TOOL_ACCENT_RULES = [['.p3-nav .p3-tab[aria-selected="true"]', 'border-bottom-color'], ['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-upd-ringfill', 'stroke']];
 // The other underline tab rows, each with how it opens, its selected tab and how it closes. Typed per host from the shell:
 // the web's rail has no Documentation and its bar no Update file (Q2909.9 A).
 // #5095 S2: Inspect's tab row went with Inspect.
@@ -27183,8 +27186,8 @@ if (runs('4810')) {
         for (const s of [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])]) { try { walk(s.cssRules, []); } catch { out.push({ at: 'an unreadable stylesheet', prop: null }); } }
         return out;
       });
-      ok(reads.length === 1 && reads[0].at === TOOL_ACCENT_RULE.selector && reads[0].prop === TOOL_ACCENT_RULE.prop,
-        `${where}: no other chrome rule reads the tool accent: one declaration, "${TOOL_ACCENT_RULE.selector}" ${TOOL_ACCENT_RULE.prop} (${JSON.stringify(reads)})`);
+      ok(JSON.stringify(reads.map((r) => [r.at, r.prop]).sort()) === JSON.stringify([...TOOL_ACCENT_RULES].sort()),
+        `${where}: no other chrome rule reads the tool accent: the selected tab's underline and the progress fills, ${JSON.stringify(TOOL_ACCENT_RULES)} (${JSON.stringify(reads)})`);
       step = 'every chrome element that draws the accent';
       const drawn = await page.evaluate((want) => {
         const PROPS = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor', 'fill', 'stroke', 'textDecorationColor', 'caretColor'];
@@ -30596,8 +30599,8 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
 //     button's name, the button that opens History, never does.
 //   · #4987: a run whose update reads "⚠ Updated 1 set · 1 to draw" (27 characters, past the 24 the pill had) and one
 //     stopped with a longer headline: History draws each step's words whole, wrapping, never clipped.
-//   · B12 for History: a result that lands outside a run while History is not shown puts the dot on the button; an
-//     opening with nothing else to show opens on History, and showing it clears the dot.
+//   · B12 for History: a result that lands outside a run while History is not shown puts the dot on the button and,
+//     since #5824, a mark on the History tab; the drawer opens on the Queue, and showing History clears both.
 //   · The read after open heads the Queue while it goes, and the polite line beside the top bar says it.
 // #4465: NO SCRIPT SCROLL INSIDE A FRAME CALLBACK. Every fingerprinted stall on #4465 (merge-queue, PR and stall-stress
 // runs, 2026-12-08 to -13) is the renderer's main thread in an untimed `WaitForCommitCompletion`, entered from the
@@ -30897,6 +30900,8 @@ const s4Read = (page) => page.evaluate(() => {
     idle: b?.querySelector('.p3-pend-idle')?.checkVisibility() ? txt(b.querySelector('.p3-pend-idle')).replace(/\s+/g, ' ').trim() : null,
     unseen: b?.querySelector('[data-p3="update-unseen"]')?.hidden === false ? [txt(b.querySelector('[data-p3="update-unseen"]')), b.querySelector('[data-p3="update-unseen"] svg')?.dataset.glyph ?? null] : null,
     btnName: b?.getAttribute('aria-label') ?? null, dot: b?.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
+    // #5824: the History tab's mark: its state, its glyph (null for the dot) and the tab's name.
+    mark: ((m) => m && [m.dataset.state, m.dataset.glyph ?? null, m.closest('[role="tab"]').getAttribute('aria-label')])(d?.querySelector('[data-p3="update-tab-history"] [data-p3="update-history-mark"]') ?? null),
     receipt: rc ? [rc.dataset.kind, txt(rc.querySelector('[data-p3="update-receipt-verdict"]')), txt(rc.querySelector('[data-p3="update-receipt-sub"]'))] : null,
     receiptGroups: [...(d?.querySelectorAll('[data-p3="update-receipt-group"] [data-p3="update-group-title"]') ?? [])].map(txt),
     receiptRows: [...(d?.querySelectorAll('[data-p3="update-receipt-row"]') ?? [])].map((r) => [r.dataset.id, r.querySelector('.p3-upd-setname')?.textContent ?? null, txt(r.querySelector('[data-p3="update-receipt-word"]')), r.querySelector(':scope > svg')?.dataset.glyph ?? null]),
@@ -30957,6 +30962,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: `readingEl` never drawn → this arm, by name.
     ok(JSON.stringify(r0.reading) === '["Reading this file… · page 2 of 5",true]' && r0.status === 'Reading this file…',
       `${where}: the read after open heads the Queue, "Reading this file… · page 2 of 5" with its bar, and the polite line beside the top bar says "Reading this file…" (${JSON.stringify([r0.reading, r0.status])})`);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const rh = await s4Read(page);
+    // MUTATION: `readingEl()` back at the head of `historyBody` → this arm, by name.
+    ok(rh.tab === 'History' && rh.histShown && rh.reading === null, `${where}: #5824: the read's progress shows on the Queue, not on History (${JSON.stringify([rh.tab, rh.reading])})`);
+    await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
     await postMsg(page, { ...S4_FILE, atOpen: true });
     await postMsg(page, { type: 'run-progress', run: 'read', phase: 'finish', item: null, done: 5, total: 5 });
     step = 'the Queue';
@@ -31176,10 +31187,17 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await settle(page);
     const x1 = await s4Read(page);
-    // MUTATION: an opening always on the Queue (`firstTab` → 'queue') → this arm, by name. #5198 slice 5: the new failure is
-    // the newest run, and it opens on its receipt (`expand`), as its row opened before.
-    ok(x1.tab === 'History' && x1.histShown && JSON.stringify(x1.histRows[0]) === '["apply","bad","true"]' && x1.histRows.slice(1).every((x) => x[2] === 'false') && x1.dot === 'none' && !(x1.btnName ?? '').includes('new failure'),
-      `${where}: opened with nothing else to show, the drawer opens on History, on the failure's receipt; seen, the dot goes (${JSON.stringify([x1.tab, x1.histShown, x1.histRows, x1.dot, x1.btnName])})`);
+    // #5824 (owner decision, 2026-12-22, replacing S4's opening on History): the drawer opens on the Queue, and the failure
+    // marks the History tab, its glyph and its name.
+    // MUTATION: an opening on History while it holds something unseen (`tab = 'queue'` in `show` → S4's rule) → this arm.
+    ok((x1.tab ?? '').startsWith('Queue') && !x1.histShown && x1.dot === 'bad' && JSON.stringify(x1.mark) === '["bad","error","History, a new failure"]',
+      `${where}: #5824: with a failure nobody has seen, the drawer opens on the Queue, and the History tab carries the failure glyph, named "History, a new failure" (${JSON.stringify([x1.tab, x1.histShown, x1.dot, x1.mark])})`);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const xh = await s4Read(page);
+    // #5198 slice 5: the new failure is the newest run, and History shows it on its receipt (`expand`).
+    ok(xh.tab === 'History' && xh.histShown && JSON.stringify(xh.histRows[0]) === '["apply","bad","true"]' && xh.histRows.slice(1).every((x) => x[2] === 'false') && xh.dot === 'none' && xh.mark === null && !(xh.btnName ?? '').includes('new failure'),
+      `${where}: the History tab shows the failure's receipt; seen, the button's dot and the tab's mark go (${JSON.stringify([xh.tab, xh.histShown, xh.histRows, xh.dot, xh.btnName])})`);
     // ── #5251 (the owner, 2026-12-10): History's dot at the button's top end corner, green for a result nobody has seen ──
     step = 'the dot for a new result';
     // #5198 slice 5: Escape from the failure's receipt steps back to the list, then closes.
@@ -31206,6 +31224,13 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: the glyph's `position: relative` back (the dot on the glyph again) → this arm, by name.
     ok(!!y0 && y0.fromCorner.every((x) => x >= 0 && x <= y0.size) && (y0.glyph === null || y0.glyph > y0.size),
       `${where}: #5251: History's dot sits at the button's top end corner, its center within one dot of that corner, not on the glyph (${JSON.stringify(y0)})`);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await settle(page);
+    const y1 = await s4Read(page);
+    // MUTATION: the tab's mark drawn for a failure alone (`hs.unseen` → `hs.unseen === 'bad'`) → this arm, by name.
+    ok((y1.tab ?? '').startsWith('Queue') && JSON.stringify(y1.mark) === '["unread",null,"History, new result"]',
+      `${where}: #5824: with a clean result nobody has seen, the drawer opens on the Queue, and the History tab carries the dot, not the failure's glyph, named "History, new result" (${JSON.stringify([y1.tab, y1.mark])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -31259,6 +31284,78 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 4992-S4
+// #5825 (owner decision, 2026-12-22): PROGRESS DRAWS IN THE TOOL ACCENT. The plugin's run bar and the rail's ring, as drawn:
+// pixels read off a screenshot, since a `::-webkit-progress-value` has no computed style to read. The fill is the accent typed
+// in TOOL_ACCENT, 3:1 or more on its track and on the panel beside it, in both themes; under forced colors it is Highlight on
+// Canvas, with the track still drawn.
+if (runs('5825')) {
+console.log(`\n#5825 — progress in the tool accent\n${'='.repeat(78)}`);
+/** The colors down the middle of box `sel` at the fractions `at` of its width, and just outside it, from a screenshot. */
+const p25Read = async (page, sel, at) => {
+  const b = await page.locator(sel).first().boundingBox();
+  const clip = { x: Math.floor(b.x), y: Math.floor(b.y) - 6, width: Math.ceil(b.width), height: Math.ceil(b.height) + 12 };
+  const png = (await page.screenshot({ clip })).toString('base64');
+  return page.evaluate(async ([src, pts]) => {
+    const img = new Image(); img.src = `data:image/png;base64,${src}`; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    return pts.map(([x, y]) => [...g.getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3));
+  }, [png, at(clip)]);
+};
+const p25Ratio = (a, b) => {
+  const l = (c) => { const [r, g, u] = c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * u; };
+  const [hi, lo] = [l(a), l(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const p25Near = (a, b, tol = 3) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
+for (const theme of ['light', 'dark']) {
+  const where = `#5825 figma ${theme} 1280`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+  let step = 'the bar';
+  try {
+    const want = TOOL_ACCENT[theme].match(/\d+/g).map(Number);
+    // The read after open, half done: a bar in the drawer, a ring in the rail.
+    await postMsg(page, { type: 'run-progress', run: 'read', phase: 'work', item: null, done: 30, total: 60 });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-reading-bar"]', WAIT);
+    await settle(page);
+    const bar = () => p25Read(page, '[data-p3="update-reading-bar"]', (c) => [[c.width * 0.25, c.height / 2], [c.width * 0.75, c.height / 2], [c.width * 0.25, 1]]);
+    // The ring's circle is 36 units wide with r 15: a point on the right is filled at half, one on the left is track; the
+    // corner is the panel. The fill is read off the circle's own line, where forced colors draw the hairline track under it.
+    const ring = () => p25Read(page, '[data-p3="update-rail-ring"]', (c) => [[c.width * (34.3 / 36), c.height / 2], [c.width * (3 / 36), c.height / 2], [1, 1]]);
+    for (const [what, read] of [['bar', bar], ['ring', ring]]) {
+      step = `the ${what}`;
+      if (what === 'ring') { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); await hooks.need(page, '[data-p3="update-rail-ring"]', WAIT); await settle(page); }
+      const [fill, track, panel] = await read();
+      // MUTATION: the fill back in the icon ink (`--p3-icon`, the rule and its SCOPED_ALLOW row) → this arm, by name.
+      ok(p25Near(fill, want), `${where}: the ${what}'s fill draws the tool accent ${TOOL_ACCENT[theme]} (${JSON.stringify(fill)})`);
+      ok(p25Ratio(fill, track) >= 3 && p25Ratio(fill, panel) >= 3 && !p25Near(track, fill),
+        `${where}: the ${what}'s fill is 3:1 or more on its track and on the panel (${p25Ratio(fill, track).toFixed(2)}, ${p25Ratio(fill, panel).toFixed(2)}; ${JSON.stringify([fill, track, panel])})`);
+    }
+    step = 'forced colors';
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-color-scheme', value: theme }] });
+    // A pixel holds Highlight over Canvas, so it is read off a drawn swatch, not from the keyword's own alpha.
+    await page.evaluate(() => { const d = document.createElement('div'); d.id = 'p25'; d.style.cssText = 'position:fixed;left:200px;top:200px;width:40px;height:20px;z-index:999;background:linear-gradient(Highlight,Highlight),Canvas;forced-color-adjust:none'; document.body.append(d); });
+    const [H] = await p25Read(page, '#p25', (c) => [[c.width / 2, c.height / 2]]);
+    await page.evaluate(() => document.getElementById('p25').remove());
+    for (const [what, read] of [['ring', ring], ['bar', bar]]) {
+      step = `forced colors, the ${what}`;
+      if (what === 'bar') { await hooks.click(page.locator('[data-p3="update-expand"]'), WAIT); await hooks.need(page, '[data-p3="update-reading-bar"]', WAIT); await settle(page); }
+      const [fill, track, panel] = await read();
+      // MUTATION: the forced-colors progress rules dropped → this arm, by name.
+      // The emulated Highlight is translucent, so the hairline's antialiased edge under the arc shifts it a little: 16 of 255.
+      ok(p25Near(fill, H, 16) && p25Ratio(fill, panel) >= 3 && !p25Near(track, fill, 16),
+        `${where}: forced colors: the ${what}'s fill draws Highlight ${JSON.stringify(H)}, 3:1 or more on the panel and apart from its track (${p25Ratio(fill, panel).toFixed(2)}; ${JSON.stringify([fill, track, panel])})`);
+    }
+    const edge = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('[data-p3="update-reading-bar"]')); return [c.outlineStyle, parseFloat(c.outlineWidth)]; });
+    ok(edge[0] === 'solid' && edge[1] >= 1, `${where}: forced colors: the bar's track keeps an edge (${JSON.stringify(edge)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5825
 if (runs('4992-S5')) {
 console.log(`\n#4992 S5 — agent runs in the Updates drawer (boards B7–B10 on #4932)\n${'='.repeat(78)}`);
 // A set-up file with nothing out of date and nothing queued: the Queue is empty (board B6).
