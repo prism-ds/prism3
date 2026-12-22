@@ -1732,13 +1732,17 @@ jobs:
       # whole). The shard writes its record, each assertion under its section and what the end-of-run checks read, to
       # `apps/studio/chrome-record/shard-<n>.json`; the next step hands it to `chrome-shards`.
       #
-      # #3044: a time limit, so a hang ends the job instead of holding it for six hours. Healthy shard runs peak at
-      # 651 s (120 runs, 2026-11-02); 30 minutes is 2.8x that. Inside it, the suite's own section watchdog fails a
+      # #4520: `CHROME_LANES: both` runs the shard's two lanes as two processes, since the suite keeps about one of the
+      # runner's four CPUs busy. Each lane writes its own record, `shard-<n>a.json` and `shard-<n>b.json`.
+      #
+      # #3044: a time limit, so a hang ends the job instead of holding it for six hours. Healthy shard runs peaked at
+      # 1165 s as one process (15 runs, 2026-12-22), and take less as two. Inside it, the suite's own section watchdog fails a
       # stalled section by name at 600 s. `lint-doc-gates.ts` arm 9 holds this line.
       - name: New shell chrome suite (UI redesign S1.2)
         timeout-minutes: 30
         env:
           CHROME_SHARD: ${{ matrix.shard }}
+          CHROME_LANES: both
         run: npm run -w @prism3/studio test:chrome
       - name: Hand the shard's record to chrome-shards (#2898)
         uses: actions/upload-artifact@v7
