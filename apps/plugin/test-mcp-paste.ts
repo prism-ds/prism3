@@ -53,7 +53,7 @@
  *     preloads beside the text plan's, so the host refuses no family write
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { figmaAnatomySet, componentDefs } from '@prism3/engine/components';
+import { figmaAnatomySet, componentDefs, standaloneComponentDescription, planBoundVars, planPaintVars } from '@prism3/engine/components';
 import { planSetChunks } from '@prism3/engine/paste';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
@@ -65,7 +65,10 @@ import { themeDue, emissionOf, EMISSION_KEY } from './src/theme-emission';
 import { readRecord, recordOf } from './src/theme-record';
 import { NS } from './src/persist-figma';
 import { renameMap, CORE_COLLECTION } from '@prism3/engine/figma';
-import { fixHostMethods } from './component-shim';
+import { fixHostMethods, makeShim } from './component-shim';
+import type { Page } from './component-shim';
+import { previewUpdate } from './src/update-plan';
+import { STAMP_KEY } from './src/write-components';
 import { FileShim } from './file-shim';
 import type { FileShimOpts as Opts } from './file-shim';
 import type { StepReport, Ledger } from './src/mcp-steps';
@@ -668,20 +671,62 @@ await section('components', async () => {
   const fixedFound = await (async () => { try { const f = componentFigma(fixedHost, n3); await f.loadAllPagesAsync(); return (f.root as any).findAllWithCriteria({ types: ['COMPONENT'] }).map((n: any) => n.name); } catch (e) { return [`THREW: ${(e as Error).message}`]; } })();
   ok(J(fixedFound) === J(['icon/x']), `components/fixed: over a host whose methods are fixed, as Figma's are, the adapter loads and searches (${fixedFound.join(', ')})`);
 
-  // #4886: the paste's `emitAsComponents` arm writes the whole Figma description, the summary then the def's guidance on
-  // labeled lines, as the build, the dry run and the apply do. THE ORACLE is Icon's description typed out here in full, not
+  // #4886: a def whose components share one description has the paste write it whole, the summary then the def's guidance
+  // on labeled lines, as the build, the dry run and the apply do. THE ORACLE is Spinner's description typed out here, not
   // read from the def and not composed by `componentDescription`, so a writer put back to `def.summary` fails by name, and
-  // so does an edit to Icon's text (update this literal with it). Mutation: `description: def.summary` at the paste's
-  // emit → `components/description`.
-  const ICON_DESCRIPTION = [
-    'Glyph from the icon set at 16/20/24/32px. Decorative unless labeled; never interactive.',
-    'Use when: Beside a label to reinforce meaning, or on its own with a label when the glyph itself carries the meaning.',
-    'Avoid when: As an interactive element. An icon-only action is a Button (or IconButton) with an accessible name and a hit target of at least 24×24 (44×44 on touch), containing an unnamed glyph — reaching for Icon there puts the affordance on a node with no focus management, no keyboard listeners and no touch target. Also avoid it as an illustration (larger, narrative, its own component), a logo, or a thumbnail; and avoid naming a glyph that sits beside its own text.',
+  // so does an edit to Spinner's text (update this literal with it). Mutation: `shared = def.summary` at the paste's emit
+  // → `components/description shared`.
+  const SPINNER_DESCRIPTION = [
+    'Indeterminate loading indicator in the icon sizes. Announces "Loading" unless its host hides it.',
+    "Use when: A short indeterminate wait of about 200ms to 5s inside a host: a pending Button, a field validating its value, a region reloading. Size it to the host's icon slot.",
+    'Avoid when: The wait is under 200ms (show nothing — a spinner shown that briefly only flashes), runs past about 5s or has a known length (Progress: a bar, or a ring in a small space), or is a task that ends in complete or error (a Progress ring, indeterminate until the amount is known), the page is loading its layout (Skeleton), or you want a static icon — the spinner is behavior, not a glyph.',
   ].join('\n');
+  const spins = componentScripts(input, ['spinner']).filter((s) => s.kind === 'component-emit');
+  const written = spins.map((s) => (unpack(JSON.parse(/^const __D=(.*);$/m.exec(s.js)![1])) as { description?: string }).description);
+  ok(spins.length > 0 && written.every((d) => d === SPINNER_DESCRIPTION),
+    `components/description shared: #4886 — every Spinner component-emit script writes the summary, "Use when:" and "Avoid when:" lines as the description (${spins.length} script(s); first wrote ${JSON.stringify(written[0]?.slice(0, 120))})`);
+
+  // #5174: the paste gives each icon the description Update file expects of it, its own brief and keywords, not the Icon
+  // def's. Icon's emit scripts run AS EMITTED, payloads and all, on the component shim, and the file they leave is read
+  // two ways: component by component against `standaloneComponentDescription`, and by Update file's own dry run, with the
+  // components stamped as Adopt stamps them (an unstamped component is never offered a description). One icon is typed
+  // out here, so the two composed reads cannot agree on a wrong text. Mutations: the member payload's description write
+  // dropped, or every member given `componentDescription(def)` → `components/description` and `components/description due`.
+  const iconDef = componentDefs.find((d) => d.id === 'icon')!;
   const iconEmits = componentScripts(input, ['icon']).filter((s) => s.kind === 'component-emit');
-  const written = iconEmits.map((s) => (unpack(JSON.parse(/^const __D=(.*);$/m.exec(s.js)![1])) as { description?: string }).description);
-  ok(iconEmits.length > 0 && written.every((d) => d === ICON_DESCRIPTION),
-    `components/description: #4886 — every Icon component-emit script writes the summary, "Use when:" and "Avoid when:" lines as the description (${iconEmits.length} script(s); first wrote ${JSON.stringify(written[0]?.slice(0, 120))})`);
+  const plans = figmaAnatomySet(materializeForBrand(iconDef, input), { swapTarget: SWAP_TARGET });
+  const canvas: Page = { children: [] };
+  const api = makeShim({
+    vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
+    comps: [], page: canvas, liveRoot: true, identities: true, liveComponents: true, scaleConstrained: true,
+  }) as any;
+  // The shim answers `getNodeByIdAsync` with a copy, which would swallow a write; the host answers with the node.
+  // The page placement needs pages to resolve; `setCurrentPageAsync` stays put, so every component lands on the shim's page.
+  const pages: any[] = [];
+  const addPage = (type: string, name: string) => { const page = { type, name, children: [] }; pages.push(page); return page; };
+  const pasting = {
+    ...api,
+    root: { ...api.root, children: pages, insertChild: (i: number, n: unknown) => { const at = pages.indexOf(n); if (at >= 0) pages.splice(at, 1); pages.splice(i, 0, n); } },
+    currentPage: Object.assign(api.currentPage, { findChild: (fn: (n: unknown) => boolean) => canvas.children.find(fn) ?? null }),
+    createPage: () => addPage('PAGE', ''), createPageDivider: (name?: string) => addPage('PAGE_DIVIDER', name ?? ''),
+    setCurrentPageAsync: async () => {},
+    getNodeByIdAsync: async (nodeId: string) => canvas.children.find((n) => n.id === nodeId) ?? null,
+  };
+  const reports: StepReport[] = [];
+  for (const s of iconEmits) reports.push(await new AsyncFunction('figma', s.js)(pasting));
+  const comps = canvas.children.filter((n) => n.type === 'COMPONENT');
+  const failures = reports.filter((r) => !r.ok);
+  ok(iconEmits.length > 0 && failures.length === 0 && comps.length === plans.length,
+    `components/description premise: Icon's ${iconEmits.length} emit script(s) run clean and leave ${comps.length} of ${plans.length} components${failures.length ? ` — ${failures[0].threw ?? J(failures[0].misses?.slice(0, 2))}` : ''}`);
+  const wrong = comps.filter((n) => n.description !== standaloneComponentDescription(iconDef, String(n.name)));
+  const down = String(comps.find((n) => n.name === 'icon/arrow-down')?.description ?? '');
+  ok(comps.length > 0 && wrong.length === 0 && down === 'Moves or points down: scroll down, move down, or descending order.\nKeywords: descending, lower, scroll, south',
+    `components/description: #5174 — every pasted icon carries its own brief and keywords (${wrong.length} wrong${wrong.length ? `, first ${String(wrong[0].name)} ${JSON.stringify(String(wrong[0].description).slice(0, 80))}` : ''}; icon/arrow-down ${JSON.stringify(down)})`);
+  for (const n of comps) (n as any).setSharedPluginData(NS, STAMP_KEY, `${ENGINE_VERSION}|adopted|1`);
+  const host = { ...pasting, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => canvas.children.filter((n) => c.types.includes(String(n.type))) } };
+  const [preview] = (await previewUpdate(host as never, [{ def: 'icon', plans, single: true }])).sets;
+  ok(preview?.counts.members === plans.length && preview.counts.unstamped === 0 && !preview.description && !preview.descriptionKept,
+    `components/description due: #5174 — Update file reads a pasted icon set and lists no description to update or keep (${preview?.counts.members} members; due ${preview?.description?.nodes ?? 0}, kept ${preview?.descriptionKept ?? 0})`);
 });
 
 /* ── size ───────────────────────────────────────────────────────────────────────────────────────────── */
