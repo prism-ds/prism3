@@ -28869,6 +28869,123 @@ const S5_CHECK = { type: 'update-check', previewHash: 'H-5198-S5', missing: [], 
 }
 } // 5198-S5
 // =============================================================================================
+// #4100 — THE OPT-IN ICON DELETE IN THE QUEUE (owner decisions #3076 Q4 A, #5052 Q6 A)
+// =============================================================================================
+// The plugin at 1280 and 380, on a file with no set due that holds icons nothing builds any more. The row names every
+// icon it would remove, opens unticked, and is never ticked by the master; ticked, the update carries the offer's ids,
+// alone; an offer that changes under the tick is unticked again; closing the drawer unticks it. The ids, names and lines
+// are typed here from the fixture.
+// Mutations, each failing by name: the row opening ticked (`retireFor` read as the offer's key when null) → `opens
+// unticked`; the master ticking it (`if (!on) retireFor = null` as `retireFor = on ? iconKey : null`) → `the master
+// leaves it`; `retire` dropped from the run → `sends the ids`; `retireFor` kept as a plain true → `a changed offer`;
+// `f.retired` dropped from the check's condition → `asks the check`.
+if (runs('4100')) {
+console.log(`\n#4100 — the opt-in icon delete in the Queue\n${'='.repeat(78)}`);
+const R_FILE = { type: 'file-sets', present: ['button', 'icon'], setUp: true, queued: [], retired: 5, due: { button: { state: 'current' }, icon: { state: 'current' } } };
+const R_CHECK = { type: 'update-check', previewHash: 'H-4100', missing: [], refused: [], sets: [], retire: {
+  offer: [{ id: '1:1', name: 'icon/plus' }, { id: '1:2', name: 'icon/minus' }, { id: '1:3', name: 'icon/check' }, { id: '1:4', name: 'icon/eye-filled' }],
+  kept: [{ name: 'icon/close', why: '2 instances still use it (Card on Cards)' }, { name: 'icon/menu', why: 'edited by hand' }, { name: 'icon/edit', why: 'edited by hand' }] } };
+const rRead = (page) => page.evaluate(() => {
+  const g = document.querySelector('[data-p3="update-group-icons"]'), r = g?.querySelector('[data-id="retire"]');
+  const box = r?.querySelector('[role="checkbox"]'), go = document.querySelector('[data-p3="update-go"]'), bd = document.querySelector('[data-p3="update-body"]');
+  return { title: g?.querySelector('h3')?.textContent ?? null, name: r?.querySelector('.p3-upd-setname')?.textContent ?? null, on: box?.getAttribute('aria-checked') ?? null, boxName: box?.getAttribute('aria-label') ?? null,
+    lines: [...(r?.querySelectorAll('.p3-upd-setline') ?? [])].map((x) => x.textContent), tile: r?.querySelector('.p3-upd-tile svg')?.dataset.tile ?? null,
+    go: go ? !go.disabled : null, master: document.querySelector('[data-p3="update-master"]')?.getAttribute('aria-checked') ?? null, focus: document.activeElement?.dataset.key ?? null,
+    sideways: bd ? bd.scrollWidth > bd.clientWidth : null };
+});
+for (const w of [1280, 380]) {
+  const where = `4100 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'open';
+  try {
+    await page.evaluate(() => { window.__r = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'update-sets'].includes(m.type)) window.__r.push(m); }); });
+    await postMsg(page, R_FILE);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, R_FILE);
+    await page.waitForFunction(() => window.__r.some((m) => m.type === 'update-check-request' && m.defs), null, { timeout: 5000 }).catch(() => {});
+    const asked = await page.evaluate(() => window.__r.filter((m) => m.type === 'update-check-request').map((m) => m.defs));
+    ok(asked.length === 1 && asked[0].length === 0, `${where}: asks the check: with no set due, the check still runs, over no set, because the file holds icons nothing builds (${JSON.stringify(asked)})`);
+    await postMsg(page, R_CHECK);
+    await hooks.need(page, '[data-p3="update-group-icons"]', WAIT);
+    const o = await rRead(page);
+    ok(o.on === 'false' && o.go === false, `${where}: opens unticked, and Update file has nothing to write (${JSON.stringify([o.on, o.go])})`);
+    ok(o.title === 'Unused icons' && o.name === 'Remove unused icons' && o.boxName === 'Remove unused icons' && o.tile === 'icon' && JSON.stringify(o.lines) === JSON.stringify([
+      'icon/plus, icon/minus, icon/check, icon/eye-filled · Prism3 no longer builds them for this brand',
+      'After the update, each one is removed only if nothing in this file uses it.',
+      'Prism3 can’t tell if a glyph was only moved or rotated.',
+      'Kept icon/close: 2 instances still use it (Card on Cards).', 'Kept icon/menu, icon/edit: edited by hand.']),
+      `${where}: names every icon it would remove, the rule, what Prism3 can't tell, and each one kept with why (${JSON.stringify(o.lines)})`);
+    ok(o.sideways === false, `${where}: the long lines wrap, no sideways scroll (${o.sideways})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `4100-offer-${w}.png`) });
+    step = 'tick';
+    await hooks.click(page.locator('[data-p3="update-group-icons"] [role="checkbox"]'), WAIT);
+    await settle(page);
+    const t = await rRead(page);
+    ok(t.on === 'true' && t.go === true && t.master === 'true' && t.focus === 'retire', `${where}: ticked, Update file can run, and focus stays on the box (${JSON.stringify([t.on, t.go, t.master, t.focus])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `4100-ticked-${w}.png`) });
+    step = 'a changed offer';
+    await postMsg(page, { ...R_CHECK, retire: { offer: [...R_CHECK.retire.offer, { id: '1:9', name: 'icon/search' }], kept: [] } });
+    await settle(page);
+    const c = await rRead(page);
+    ok(c.on === 'false' && c.lines[0].includes('icon/search'), `${where}: a changed offer is unticked again: nobody agreed to the longer list (${JSON.stringify([c.on, c.lines[0]])})`);
+    await postMsg(page, R_CHECK);
+    await settle(page);
+    step = 'the master';
+    // A queued set gives the master a row beside the icons: a press clears both, and the next puts back the set alone.
+    await hooks.click(page.locator('[data-p3="update-cancel"]'), WAIT);
+    const Q_FILE = { ...R_FILE, queued: ['badge'] };
+    await postMsg(page, Q_FILE);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await postMsg(page, Q_FILE);
+    await postMsg(page, R_CHECK);
+    await hooks.need(page, '[data-p3="update-group-icons"]', WAIT);
+    const m0 = await rRead(page);
+    await hooks.click(page.locator('[data-p3="update-group-icons"] [role="checkbox"]'), WAIT);
+    await settle(page);
+    const m1 = await rRead(page);
+    const press = async () => {
+      await hooks.click(page.locator('[data-p3="update-master"]'), WAIT);
+      await settle(page);
+      // A press asks the check again; its answer is the same offer.
+      await postMsg(page, R_CHECK);
+      await settle(page);
+      return rRead(page);
+    };
+    const m2 = await press();
+    const m3 = await press();
+    ok(JSON.stringify([m1, m2, m3].map((x) => [x.on, x.master])) === JSON.stringify([['true', 'true'], ['false', 'false'], ['false', 'true']]),
+      `${where}: the master leaves it: clearing every row unticks the icons, and checking every row does not tick them (${JSON.stringify([m1, m2, m3].map((x) => [x.on, x.master]))})`);
+    step = 'open again';
+    await hooks.click(page.locator('[data-p3="update-group-icons"] [role="checkbox"]'), WAIT);
+    await settle(page);
+    const n0 = await rRead(page);
+    await hooks.click(page.locator('[data-p3="update-cancel"]'), WAIT);
+    await postMsg(page, R_FILE);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await postMsg(page, R_FILE);
+    await postMsg(page, R_CHECK);
+    await hooks.need(page, '[data-p3="update-group-icons"]', WAIT);
+    const n1 = await rRead(page);
+    ok(m0.on === 'false' && n0.on === 'true' && n1.on === 'false', `${where}: every opening starts unticked, whatever the last one held (${JSON.stringify([m0.on, n0.on, n1.on])})`);
+    step = 'the run';
+    await hooks.click(page.locator('[data-p3="update-group-icons"] [role="checkbox"]'), WAIT);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => window.__r.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
+    const sent = await page.evaluate(() => window.__r.filter((m) => m.type === 'update-sets').map((m) => [m.defs, m.previewHash, m.retire]));
+    ok(JSON.stringify(sent) === JSON.stringify([[[], 'H-4100', ['1:1', '1:2', '1:3', '1:4']]]), `${where}: sends the ids the row named, once, with no set (${JSON.stringify(sent)})`);
+    await postMsg(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ removed 4 unused icons', summary: 's', lines: ['Removed 4 unused icons: icon/plus, icon/minus, icon/check, icon/eye-filled.'], sets: 0 });
+    await hooks.need(page, '[data-p3="update-receipt"]', WAIT);
+    const rc = await page.evaluate(() => [document.querySelector('[data-p3="update-receipt-verdict"]')?.textContent, [...document.querySelectorAll('[data-p3="update-receipt-row"]')].map((x) => [x.querySelector('.p3-upd-setname')?.textContent, x.querySelector('[data-p3="update-receipt-word"]')?.textContent])]);
+    ok(JSON.stringify(rc) === JSON.stringify(['Removed 4 unused icons', [['Remove unused icons', 'Done']]]), `${where}: the receipt says what went, not "0 sets updated" (${JSON.stringify(rc)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4100
+// =============================================================================================
 // #5381 — THE TILES FOR THE ROWS SLICE 3 LEFT ON STAND-INS (approved by the owner, Q5198.13)
 // =============================================================================================
 // The plugin, light at 1280 and dark at 380. A file not yet set up, with Theme due and a record holding a color

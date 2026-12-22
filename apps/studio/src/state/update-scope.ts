@@ -21,6 +21,14 @@
 export const andList = (names: readonly string[]): string =>
   names.length <= 3 ? names.join(', ').replace(/, ([^,]*)$/, ' and $1') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
 
+/** #4100: icons left in the file, one entry a reason, each naming its icons, so a brand that maps many published icons
+ *  reads as one line. Here, beside `andList`, because the panel's list and the main thread's verdict both read it. */
+export const byWhy = (kept: readonly { readonly name: string; readonly why: string }[]): { readonly names: string[]; readonly why: string }[] => {
+  const at = new Map<string, string[]>();
+  for (const x of kept) at.set(x.why, [...(at.get(x.why) ?? []), x.name]);
+  return [...at].map(([why, names]) => ({ names, why }));
+};
+
 /** A catalog as these rules read it: its entries' ids, in catalog order. A `Catalog` is one. */
 export type CatalogOrder = readonly { readonly id: string }[];
 /** The file's reading as these rules read it, structurally: `update-file.ts`'s `FileSets` is one, and so is the plugin's

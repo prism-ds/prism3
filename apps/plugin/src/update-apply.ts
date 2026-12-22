@@ -77,6 +77,7 @@ import type { Cause } from './messages';
 import { cause, runCause, mergeCauses, CAUSE_WHAT } from './causes';
 import { andList } from '../../studio/src/state/update-scope';
 import { UPDATES_OFF_COPY, writeUpdatesOff, type UpdatesOff } from './updates-off';
+import { RETIRE_COPY, holdUnproven, noneRetired, retiredLines, retireFaults, retireIcons, type IconsRetired } from './icon-retire';
 import { COVER_NAME, coverIsWork, coverLine, coverPageOnlyLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 
 /** #3392 — what a merge reads and writes on a member and its placed instances. */
@@ -131,6 +132,9 @@ export type NoRecordChoice = 'update' | 'skip';
 export type UpdateChoices = {
   handEdits?: HandEditChoice; noBaseline?: NoRecordChoice;
   sets?: Record<string, { handEdits?: HandEditChoice; noBaseline?: NoRecordChoice }>;
+  /** #4100 — the icons, by node id, the person ticked to remove once nothing uses them. The panel's alone: the agent
+   *  protocol refuses the key (`parseChoices`). */
+  retire?: readonly string[];
 };
 const choiceFor = (c: UpdateChoices | undefined, set: string): HandEditChoice => c?.sets?.[set]?.handEdits ?? c?.handEdits ?? 'keep';
 const noRecordFor = (c: UpdateChoices | undefined, set: string): NoRecordChoice => c?.sets?.[set]?.noBaseline ?? c?.noBaseline ?? 'update';
@@ -308,6 +312,8 @@ export type ApplyResult = {
   publish?: string;
   /** #2859 — the library cover, kept current before the About frame is drawn beside it. Absent when the run wrote nothing. */
   cover?: CoverOutcome;
+  /** #4100 — what the opted-in icon delete did, after the sets were written. Absent when it was not asked for. */
+  icons?: IconsRetired;
   /** #2858, owner decision Q498 B — the Cover page's furniture (the About frame, and the cover, #2859) was the run's only
    *  work, so no named version was saved for it. */
   aboutOnly?: true;
@@ -1153,7 +1159,9 @@ export const applyUpdate = async (
     progress?: (p: ApplyProgress) => void;
     /** #3170 Q3170.4 A: read before the first write and at every set boundary after the first set; true stops the run
      *  there. A set is never stopped inside. */
-    stop?: () => boolean } = {},
+    stop?: () => boolean;
+    /** #4100: the names this brand may retire (`retireNames`), which `choices.retire` is held to. */
+    retireNames?: ReadonlySet<string> } = {},
 ): Promise<ApplyResult> => {
   options.progress?.({ phase: 'check', item: null, done: 0, total: targets.length });
   // #3177: ONE READ OF THE FILE FOR THE RUN, a page per turn, shared by the dry run below, every set's lookups and the
@@ -1246,10 +1254,12 @@ export const applyUpdate = async (
   // THE BLOCK HEADERS (#3172) are work of their own too, on a host that can search the file and load a font.
   const headering = !!preview.blockHeaders?.length && !!host.root.children && typeof host.loadFontAsync === 'function';
   const about = aboutIsWork(preview.about) || coverIsWork(preview.cover);
-  if (!ready.length && !moving.length && !reorder && !relocate && !retable && !headering && !furnishing.length && !about) { await clearUnread(); await settle(host, targets, preview, res, opts); await finishAbout(host, api, preview, res, opts.today); return res; }
+  // THE ICONS TICKED FOR REMOVAL (#4100) are work of their own: the version below is saved before any is removed.
+  const retiring = !!opts.choices?.retire?.length;
+  if (!ready.length && !moving.length && !reorder && !relocate && !retable && !headering && !furnishing.length && !about && !retiring) { await clearUnread(); await settle(host, targets, preview, res, opts); await finishAbout(host, api, preview, res, opts.today); return res; }
   // THE ABOUT FRAME ALONE SAVES NO VERSION (owner decision Q498 B): no set changes, so Q7's way back has nothing to
   // cover. `settle` still saves one before any re-spacing it finds, as for any other second write.
-  if (!ready.length && !moving.length && !reorder && !relocate && !retable && !headering && !furnishing.length) {
+  if (!ready.length && !moving.length && !reorder && !relocate && !retable && !headering && !furnishing.length && !retiring) {
     res.aboutOnly = true;
     await clearUnread();
     await settle(host, targets, preview, res, opts);
@@ -1322,6 +1332,8 @@ export const applyUpdate = async (
     const t = targets.find((x) => (x.plans[0]?.component ?? x.def) === p.set);
     const live = t ? await liveFor(host, t, p.set, opts.ledger) : undefined;
     if (!live) continue;
+    // #4100: before any icon gets a new record.
+    if (p.set === 'icon' && ready.some((r) => r.p === p && !r.stampOnly && !r.descOnly)) await holdUnproven(kidsOf(live), choiceFor(opts.choices, p.set) !== 'keep', noRecordFor(opts.choices, p.set) !== 'skip');
     for (const m of kidsOf(live)) {
       // A copy carries the record of the member it was copied from (#2300): only a member's own record is upgraded.
       const rec = readBaseline(m);
@@ -1442,9 +1454,17 @@ export const applyUpdate = async (
   // holds its page still. Only `x` and `y` are written, so every set and member keeps its id.
   if (!res.outcomes.some((o) => o.stopped) && !res.halted) await respaceLive(host, targets, preview, res, opts);
   await settle(host, targets, preview, res, opts);
+  // THE ICON DELETE LAST OF THE SETS' WORK (#4100), once every generated component points at the icon it draws now.
+  if (retiring) {
+    res.icons = noneRetired();
+    if (res.halted || res.outcomes.some((o) => o.stopped)) res.icons.skipped = true;
+    else await retireIcons(file.root, opts.choices!.retire!, opts.retireNames ?? new Set(), res.icons, opts.breathe);
+  }
   await finishAbout(host, api, preview, res, opts.today);
   } catch (err) {
     res.failed = failureDetail(err);
+    // #4100: a run that threw before the icons' turn says none was removed.
+    if (retiring) res.icons ??= { ...noneRetired(), skipped: true };
   }
   for (const done of reported) done();
   return res;
@@ -1686,6 +1706,11 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   if (notPlaced) { lines.push(`${notPlaced}.`); causes.push(cause('warn', null, CAUSE_WHAT.updated, [`${notPlaced}.`])); }
   lines.push(...blockHeadersLines(r.headers, true));
   if (r.emptied?.length) lines.push(emptiedLine(r.emptied));
+  // #4100 (DRAFT wording for the owner): the icons removed, and each one ticked that stayed, with why.
+  const icons = r.icons;
+  if (icons) lines.push(...retiredLines(icons));
+  const iconFaults = retireFaults(icons);
+  if (iconFaults.length) causes.push(cause('warn', null, CAUSE_WHAT.updated, iconFaults));
   // #3170 Q3170.4 A (DRAFT wording): the stop the person asked for, and the sets it left as they were.
   if (r.halted) {
     lines.push(haltedLine(r.halted));
@@ -1738,6 +1763,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
                       : described ? `✓ ${n(written, 'set')} updated`
                       // DRAFT wording for the owner (#2803, Q379 A): a run whose only work was the canvas furniture.
                       : furnished ? `✓ labels and panels drawn for ${n(furnished, 'set')}`
+                        // DRAFT wording for the owner (#4100): a run whose only set work was the icon delete.
+                        : icons ? `✓ ${RETIRE_COPY.head(icons.removed.length)}`
                         // DRAFT wording for the owner (#2858): a run whose only work was the About frame.
                         : r.about?.drawn ? `✓ ${ABOUT_NAME} drawn`
                           // DRAFT wording for the owner (#2859): a run whose only work was the cover.
@@ -1754,9 +1781,11 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   }
   // #4954 review B2: a completed run with a set left to draw is not `ok`, as a run with a set to check is not (#3711):
   // its `⚠` headline reads as a warning, and the run goes on (`completed`).
-  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw && !notPlaced;
+  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw && !notPlaced && !iconFaults.length;
   // #5144: a table left unplaced is never a bare ✓: the mark turns ⚠ and the clause says how many.
   const unplacedClause = notPlaced ? ` · ${n(r.unplacedTables!.length, 'table')} not placed` : '';
-  const headMark = notPlaced ? headline.replace(/^✓/u, '⚠') : headline;
-  return { ok, completed, headline: `${headMark}${unplacedClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breakingClause(r.outcomes)}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written };
+  const headMark = notPlaced || iconFaults.length ? headline.replace(/^✓/u, '⚠') : headline;
+  // #4100: icons removed beside other work are never left out of the headline.
+  const iconClause = icons?.removed.length && !headline.includes(RETIRE_COPY.head(icons.removed.length)) ? ` · ${RETIRE_COPY.head(icons.removed.length)}` : '';
+  return { ok, completed, headline: `${headMark}${unplacedClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breakingClause(r.outcomes)}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written };
 };
