@@ -4915,15 +4915,19 @@ it03: {
     // EVERY DEF THAT SPACES ITS PARTS FOLLOWS DENSITY OR IS LISTED AS FIXED (#4015). Found from the anatomy: a part whose
     // padding or gap resolves to a nonzero `space.*` step. A def with none of its keys in `densitySpacing` is in FIXED with
     // its reason, or in FIXED_UNSTATED, the closed list of defs that were fixed with no reason recorded when this arm was
-    // written. A new def is in neither, so it fails by name, and an entry that starts to follow density fails as stale.
+    // written, each read one by one and tracked on #5870. A new def is in neither, so it fails by name, and an entry that starts to follow density fails as stale.
     // Mutations: Dialog's `densitySpacing` removed, or 'badge' dropped from FIXED → `#4015 density or a reason`.
     const FIXED: Record<string, string> = {
       badge: 'pins to a corner or sits in a line of text, and has little padding to give (#4015, owner decision A)',
       popover: 'the owner\'s answer on #4015 took Dialog and Button group, not Popover',
       counter: 'the inset is set by the glyph and its hit area',
       progress: 'no gap sits beside a padding to keep in step',
+      'tag-group': 'an owner decision on Tag holds the gap between tags at no less than 8px, and a compact step would take it to 6',
+      'pagination-item': 'the padding: a one or two digit label never reaches it, and the cell\'s floor is its height (its chevron gap states no reason, in the issue below)',
+      skeleton: 'the inset keeps the bar at about two thirds of the line',
+      'segmented-control': 'the label-to-track gap is a field\'s stack gap, which docs/28 §5.4 keeps off density',
     };
-    const FIXED_UNSTATED = ['field-label', 'field-message', 'checkbox-group', 'radio-group', 'avatar', 'tag-group', 'segmented-control', 'pagination-item', 'pagination', '_slider-thumb', 'slider', 'code-input', 'skeleton', 'menu-group', 'menu'];
+    const FIXED_UNSTATED = ['field-label', 'field-message', 'checkbox-group', 'radio-group', 'avatar', 'pagination', '_slider-thumb', 'slider', 'code-input', 'menu-group', 'menu'];
     const spaces = (d: ComponentDef): boolean => {
       const keys = Object.values(d.anatomy?.parts ?? {}).flatMap((p) => [p.gap, ...Object.values(p.padding ?? {})]).filter((k): k is string => typeof k === 'string');
       const shapes = keys.map((k) => new RegExp(`^${k.replace(/\./g, '\\.').replace(/\{[^}]+\}/g, '[^.]+')}$`));
