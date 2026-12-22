@@ -619,6 +619,29 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   ok(savedFrom(null) === null && savedFrom('{}') === null, '#4808 savedFrom: no brand, or not an object, is none');
   ok(savedFrom({ ...structuredClone(shipped), primary: { l: 'not a number' } }) === null, '#4808 savedFrom: a blob the engine refuses is none');
   ok(same(savedFrom(JSON.parse(JSON.stringify(applied))), applied), '#4808 savedFrom: a stored brand comes back as stored');
+  // #5509: a file's brand `brandTheme` takes and the resolution refuses (an override on a ground, `test-build-verdict.mjs`'s
+  // refused brand). Taken by `brandTheme` alone, Reset put it in and the store kept the brand before it on screen.
+  // MUTATION: `savedFrom` back on `brandTheme` alone → `#5509 …`, by name.
+  const halfTaken = { ...structuredClone(shipped), overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } } as BrandInput;
+  let themeTakes = true;
+  try { brandTheme(structuredClone(halfTaken)); } catch { themeTakes = false; }
+  store.loadInput(structuredClone(halfTaken), { kind: 'file' });
+  ok(themeTakes && store.lastError !== null, `#5509 premise: the theme takes this brand and the store refuses it (${store.lastError})`);
+  ok(savedFrom(halfTaken) === null, '#5509 a stored brand the store would refuse is no last save, so Reset returns to the last load');
+  // And when that refused brand is also the last load (the file opened on it), Reset still returns to it: the levers as
+  // the file holds them, the refusal still said, the screen on the last brand that resolved, and Undo offered.
+  // MUTATION: `resetToSaved` handing `restoreInput` the baseline as its last good → `#5509 the file opened on …`, by name.
+  store.initSession(structuredClone(shipped), { kind: 'example', id: 'aurora' });
+  store.loadInput(structuredClone(halfTaken), { kind: 'file' });
+  store.brandState.density = 'compact';
+  store.rebuild();
+  let threw: string | null = null;
+  let undo: ReturnType<typeof store.resetToSaved> = null;
+  try { undo = store.resetToSaved(savedFrom(halfTaken), 'Aurora'); } catch (e) { threw = (e as Error).message; }
+  ok(threw === null && same(store.brandState, halfTaken) && store.lastError !== null && same(store.theme, brandTheme(structuredClone(shipped))) && undo !== null,
+    `#5509 the file opened on a brand the store refuses: Reset puts its levers back without a throw, keeps the refusal and the last good theme, and offers Undo (threw ${threw?.slice(0, 60) ?? 'nothing'}, undo ${undo !== null})`);
+  if (undo) store.restoreInput(undo.input, undo.provenance, undo.lastGood, true);
+  ok(threw === null && store.brandState.density === 'compact', `#5509 and Undo reset brings the edit back (density ${store.brandState.density})`);
 }
 
 // ---- #5734 (owner option B): a setting edited in an added brand's mode is written to all of that brand's modes ---------
