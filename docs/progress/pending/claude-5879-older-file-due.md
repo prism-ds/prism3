@@ -16,8 +16,13 @@ def are the same. A new gate, `lint-older-file-due.ts`, writes the record with t
 - **It could be permanent.** The quiet re-record writes today's print over the old one for a set that reads current. With
   the plan not compared, that erased the only evidence, and the next fold would have found nothing.
 - **The build, not a projector version.** A hand-bumped number is forgotten, and a hash of the projector's source would
-  need its own reach list. The build moves on every rebuild, and the cost is one comparison: about 0.85 s for every set
-  in Node, handing the thread back as it goes, on each opening until a write records the sets again.
+  need its own reach list. The build moves on every rebuild, and the cost is one comparison: 1.2 to 1.4 s for every set
+  in Node, handing the thread back as it goes, on each opening until a write records the sets again. A review's QuickJS
+  run took 15 s; Figma isn't measured.
+- **A write during that comparison leaves the unread sets for later.** The re-record after a write printed every set
+  the read hadn't reached, in one turn (1.3 s in the review). It now records only sets already compared.
+- **The gate holds both directions.** A print that took in the build would have offered every set after every rebuild
+  and passed every check, so an unmoved set read due as a Prism3 update now fails too.
 - **`record-before-5769.json` is real output** from `91c4923ce`. Regenerating it would remove what it tests.
 - **The gate plants a changed plan on every run,** because most PRs move none and would otherwise compare nothing.
 
