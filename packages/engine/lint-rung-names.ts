@@ -122,7 +122,7 @@
  * expected rung is derived from the RULE (`RUNG_ORDER` minus one from `md`), never from the button's own
  * binding, so the two sides of the comparison stay independent.
  *
- * Since #4017 (owner Q-FG3 A, 2026-12-22) the other seven controls with a label and an icon are 16 / 18 / 20, typed per
+ * Since #4017 (owner decisions of 2026-12-22) Button and the seven other controls with a label and an icon are 16 / 18 / 20, typed per
  * size in px in `ICON_PX_LADDERS`. The offset above still holds for the defs left in `ICON_OFFSET_DEFS`.
  *
  * And it is the rule that DISSOLVES the value-change objection instead of arguing with it. The choice
@@ -230,9 +230,6 @@ const DEFAULT_RUNG = 'md';
  * or that stops binding the named family at its default, fails as stale (docs/34).
  */
 const ICON_OFFSET_DEFS: Record<string, string> = {
-  button: 'icon.size.*',
-  'button-destructive': 'icon.size.*',
-  'button-neutral': 'icon.size.*',
   // The flush icon button (#2457): its box IS the glyph, 20/20/24 (owner Q283.13 A, on #2427), so its medium
   // default is `sm`.
   'flush-icon-button': 'icon.size.*',
@@ -252,13 +249,16 @@ const ICON_OFFSET_DEFS: Record<string, string> = {
 const OFFSET_DEFAULT_RUNG = RUNG_ORDER[RUNG_ORDER.indexOf(DEFAULT_RUNG) - 1];
 
 /**
- * THE OWNER-TYPED ICON LADDERS (#4017, owner Q-FG3 A of 2026-12-22): these controls' icons are 16 / 18 / 20px, a button's
- * and a field's at the same size. No offset from `md` says that, so each size is typed here in px and compared with the px
+ * THE OWNER-TYPED ICON LADDERS (#4017, owner decision 3 and Q-FG3 A of 2026-12-22): these controls' icons are 16 / 18 / 20px,
+ * a field's at the same size. No offset from `md` says that, so each size is typed here in px and compared with the px
  * the brand's tree emits at the bound token. Every size is held, not only the default: putting back 20 at medium or 24 at
  * large each fails by name. Arm 3 leaves these families to this check. Both directions: a listed def must exist and bind
  * the key. `ICON_PX_KEY` names the key's last segment where it isn't `icon`.
  */
 const ICON_PX_LADDERS: Record<string, Record<string, number>> = {
+  button: { small: 16, medium: 18, large: 20 },
+  'button-destructive': { small: 16, medium: 18, large: 20 },
+  'button-neutral': { small: 16, medium: 18, large: 20 },
   'toggle-button': { small: 16, medium: 18, large: 20 },
   tag: { small: 16, medium: 18, large: 20 },
   'tab-item': { small: 16, medium: 18, large: 20 },
