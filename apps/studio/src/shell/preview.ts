@@ -235,6 +235,10 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
     const head = wrap.parentElement;
     if (head) for (const n of [head, ...head.children]) if (n !== wrap) ro.observe(n);
     fit();
+    // #4610: the observer's first callback, at the next rendering step, asks for one more fit, so it is owed from here.
+    // That callback comes for a hidden header too (the web places the control before a page is open), and its fit clears
+    // the flag. With no header nothing is observed, so nothing is owed.
+    if (head) wrap.dataset.fitPending = 'true';
   });
   cleanups.push(() => { ro.disconnect(); cancelAnimationFrame(frame); });
   return { el: wrap, hold: (w) => { why = w; applyHold(); } };

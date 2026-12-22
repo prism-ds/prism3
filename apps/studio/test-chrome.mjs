@@ -13317,6 +13317,41 @@ for (const host of ['web', 'figma']) {
     if (!e?.reported) ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #4610: the mode control says its fit is owed from the moment it is placed, not from the observer's first callback a
+// frame later. That callback is the instant the gap ended, so the flag is read just before the app's own callback runs,
+// by a `ResizeObserver` that reads and then hands on: no timing is picked here. Both ways of placing it are held: the web
+// places it at boot in a header not drawn yet (no page is open), the plugin at 1280 in one that is. Either way the fit
+// runs and the flag clears; a flag left set would hold every wait on it. MUTATION (after a `wip:` commit): the line that
+// raises it dropped from `preview.ts`'s microtask → `#4610 web 1280, header not drawn: …` and `#4610 figma 1280, header
+// drawn: the mode control says its fit is owed before the observer's first callback …`.
+for (const [host, drawn] of [['web', false], ['figma', true]]) {
+  const where = `#4610 ${host} 1280, header ${drawn ? 'drawn' : 'not drawn'}`;
+  const prep = (page) => page.addInitScript(() => {
+    window.__p3FirstFit = null;
+    const RO = window.ResizeObserver;
+    window.ResizeObserver = class extends RO {
+      constructor(cb) {
+        super((entries, o) => {
+          const wrap = document.querySelector('[data-p3="mode-control"]')?.parentElement;
+          const head = wrap?.parentElement;
+          if (!window.__p3FirstFit && head && entries.some((e) => e.target === head)) window.__p3FirstFit = { pending: wrap.hasAttribute('data-fit-pending'), drawn: head.getClientRects().length > 0 };
+          cb(entries, o);
+        });
+      }
+    };
+  });
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900, prep });
+  try {
+    const first = await page.evaluate(() => window.__p3FirstFit);
+    ok(first?.drawn === drawn, `${where}: the premise, how the header stood at the observer's first callback — read ${JSON.stringify(first)}`);
+    ok(first?.pending === true, `${where}: the mode control says its fit is owed before the observer's first callback — read ${JSON.stringify(first)}`);
+    const cleared = await page.waitForFunction(() => !document.querySelector('[data-fit-pending]'), null, { polling: 50, timeout: 5000 }).then(() => true, () => false);
+    ok(cleared, `${where}: the fit the control owes is run, and the flag clears`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    if (!e?.reported) ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // Q59: in each derived mode every control on Shape is disabled, Base radius and the shadow's included, under the derived line, and
 // the preview is still drawn. Enumerated from the DOM: every button and input in a lever section but the info toggletips
 // and the way to Components (it only navigates).
