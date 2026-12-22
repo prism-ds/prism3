@@ -19,7 +19,7 @@ A control for choosing one value from a known, bounded set — the closed, nativ
 
 Shown on the default member: size `medium`, style `outline`, status `default`.
 
-1. **Label** — The field's label, set here on the select (its text, required marker and weight); a long label wraps.
+1. **Label** (optional) — The field's label, set here on the select (its text, required marker and weight); a long label wraps.
 2. **Leading visual** (optional) — An optional purpose glyph before the value, aria-hidden. Absent by default; the caller nominates the icon.
 3. **Placeholder** — The prompt before a choice is made, in the placeholder ink (the disabled ink when disabled). Shown on the empty control: rest, hover, focus and disabled. Wraps rather than truncating, and the control grows taller.
 4. **Value** — The chosen option, shown when the select is filled or read-only; a long value wraps and the field grows taller.
@@ -40,13 +40,13 @@ Shown on the default member: size `medium`, style `outline`, status `default`.
 
 ## Usage guidelines
 
-Use to choose one value from a known, bounded set where the options are not worth showing all at once. Always render a visible label (the nested FieldLabel); show the constraint in helper text before failure; drive the nested FieldMessage's status from the validation state. The open menu is the platform's — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small control renders at 16px, because a smaller control makes iOS zoom the page on focus.
+Use to choose one value from a known, bounded set where the options are not worth showing all at once. Keep the label (the nested FieldLabel) visible in a form; hide it only where the select's purpose is plain from where it sits, such as a sort order above a list, and it still names the select. Show the constraint in helper text before failure; drive the nested FieldMessage's status from the validation state. The open menu is the platform's — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small control renders at 16px, because a smaller control makes iOS zoom the page on focus.
 
 **In RTL.** The layout mirrors: the start edge is on the right. An icon in the leading visual flips only if it points a direction, such as an arrow. The chevron glyph does not mirror.
 
 ### Do
 
-- Render a visible, associated label (FieldLabel) above the control
+- Keep a label on every select, visually hidden only where the context makes its purpose plain
 - Show a muted placeholder as a prompt, never as the label or a real option
 - Drive validation through the status axis so the border and the nested message agree
 
@@ -113,7 +113,8 @@ Write to the length given; past it, the last column says what the component does
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `label` | string \| node | — | yes | The visible, persistent label, rendered as the nested FieldLabel. Required — a select always carries a programmatic name. Never the placeholder. |
+| `label` | string \| node | — | yes | The persistent label, rendered as the nested FieldLabel. Required, even when hidden: a select always carries a programmatic name. Never the placeholder. |
+| `hideLabel` | boolean | `false` | no | Hides the label visually and keeps it in the accessibility tree, so the select keeps its name. For a select whose purpose is plain from where it sits, such as a sort order above a list. Never display: none. |
 | `value` | string | — | no | The displayed text — the selected option's label, or the placeholder when nothing is chosen. Controlled: pair with onChange. When it holds the placeholder the ink is the muted placeholder role; a chosen value shows the full-contrast value ink — the same empty-vs-value polarity text-field uses. This is an internal, content-driven distinction, not a variant a designer picks. |
 | `defaultValue` | string | — | no | Uncontrolled initial value: the option chosen when the select first renders. |
 | `placeholder` | string | — | no | The null state shown before a choice is made — plainly the thing to choose ("Country"), not an instruction ("Select a country from the list"), and omittable when the label suffices. Muted, and never load-bearing — it is not the label, not a real option, and it vanishes once a value is chosen. |
@@ -651,6 +652,7 @@ Keyed by `status`, `state`.
 | `value` | text | `Selected option` |
 | `leading icon` | boolean | `false` |
 | `↳ swap leading icon` | instance swap | — |
+| `label` | boolean | `true` |
 | `message` | boolean | `false` |
 
 ---

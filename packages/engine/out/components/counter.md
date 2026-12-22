@@ -42,7 +42,7 @@ Shown on the default member: appearance `outline`, size `medium`.
 
 ## Usage guidelines
 
-Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.
+Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. The label is hidden by default and still names the value; show it in a form, or where nothing around the counter says what it counts. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.
 
 **In RTL.** The layout mirrors: the start edge is on the right.
 

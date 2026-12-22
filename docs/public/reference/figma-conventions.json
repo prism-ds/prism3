@@ -2111,6 +2111,10 @@
             "swapTarget": "icon/placeholder"
           },
           {
+            "name": "label",
+            "type": "BOOLEAN"
+          },
+          {
             "name": "message",
             "type": "BOOLEAN"
           }
@@ -3676,9 +3680,9 @@
           {
             "name": "header",
             "values": [
+              "value",
               "both",
               "label",
-              "value",
               "none"
             ]
           },
@@ -3825,6 +3829,10 @@
           }
         ],
         "properties": [
+          {
+            "name": "label",
+            "type": "BOOLEAN"
+          },
           {
             "name": "message",
             "type": "BOOLEAN"
