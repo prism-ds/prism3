@@ -2195,7 +2195,7 @@ ok(mixedThrew === '' && !mixedRun.misses.some((m) => /\.font ->/.test(m)),
     `#1473 every one of the ${wantRefs} references went through the member-level recovery — refsRepaired=${settleRun.refsRepaired} proves the settle fired and the fix caught it all, not a vacuous pass on an un-settled run`);
 
   // HOST-TRUTH read-back — the by-name gate the issue asks for. The independent expectation is the def's
-  // DECLARED set properties (`planSetProperties` — `label`, `required marker`, `required`), NOT the executor's
+  // DECLARED set properties (`planSetProperties` — `label`, `↳ required text`, `required`), NOT the executor's
   // `wiredRefs` (docs/34): each must be REFERENCED by some node in EVERY settled member's subtree, read off
   // the LIVE set. A reference the settle detaches and the fix fails to recover leaves that property's key
   // absent from the member, and the member is named here. The key floor proves the properties exist on the
@@ -4889,6 +4889,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     // Textarea's members at each of its four `footer` values (#5424); the other fields have no footer axis.
     const FOOTS = id === 'textarea' ? ['none', 'message', 'count', 'both'] : [''];
     const members = ((set?.children as Node[] | undefined) ?? []);
+    // The value layer's property is `entered text` where a person types (#5577); Select's stays `value`.
+    const propOf = (layer: Layer): string => (layer === 'value' && id !== 'select' ? 'entered text' : layer);
     const wrong: string[] = [];
     const caretWrong: string[] = [];
     const endWrong: string[] = [];
@@ -4919,7 +4921,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
       if (!shown) wrong.push(`${m.name}: no ${layer} layer, want it shown`);
       else if (other) wrong.push(`${m.name}: both layers present, want ${layer} only`);
       else if (paintVar(shown, 'fills') !== ink) wrong.push(`${m.name}: ${layer} ${paintVar(shown, 'fills')}, want ${ink}`);
-      else if (refProp(shown) !== layer) wrong.push(`${m.name}: the ${layer} layer references '${refProp(shown)}', want its own '${layer}' property`);
+      else if (refProp(shown) !== propOf(layer)) wrong.push(`${m.name}: the ${layer} layer references '${refProp(shown)}', want its own '${propOf(layer)}' property`);
       // The END caret (#2318, owner Q166 C): after the value, on text-field's focused field that holds one, and nowhere else.
       const caretEnd = named(m, 'caretEnd');
       const endDue = CARET_END_AT[id].includes(state);
@@ -6325,7 +6327,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const set = page.children.find((c) => c.name === 'nav-item' && c.type === 'COMPONENT_SET') as Node | undefined;
   const members = ((set?.children as Node[] | undefined) ?? []);
   const kid = (n: Node, name: string): Node | undefined => ((n.children as Node[] | undefined) ?? []).find((c) => c.name === name);
-  ok(members.length === 32 && r.misses.length === 0, `nav-item bar build: the set builds 32 members with 0 misses (${members.length}; ${r.misses[0] ?? 'none'})`);
+  ok(members.length === 48 && r.misses.length === 0, `nav-item bar build: the set builds 48 members with 0 misses (${members.length}; ${r.misses[0] ?? 'none'})`);
   const off: string[] = [];
   const moved: string[] = [];
   let current = 0;
@@ -6342,9 +6344,9 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     const twin = members.find((x) => String(x.name) === name.replace('selection=selected', 'selection=unselected'));
     if (!twin || twin.width !== m.width || twin.height !== m.height) moved.push(`${name}: ${m.width}x${m.height} vs ${twin ? `${twin.width}x${twin.height}` : 'no twin'}`);
   }
-  ok(current === 4 && off.length === 0,
-    `nav-item bar foot: on all 4 current horizontal members the bar is ABSOLUTE, STRETCH/MAX, the item's full width (Full, the default since #4981), flush with its bottom and ${BAR}px high with the height still bound, and no other member has one (${current} current, ${off.length} off — ${off[0] ?? 'none'})`);
-  ok(current === 4 && moved.length === 0,
+  ok(current === 12 && off.length === 0,
+    `nav-item bar foot: on all 12 current horizontal members the bar is ABSOLUTE, STRETCH/MAX, the item's full width (Full, the default since #4981), flush with its bottom and ${BAR}px high with the height still bound, and no other member has one (${current} current, ${off.length} off — ${off[0] ?? 'none'})`);
+  ok(current === 12 && moved.length === 0,
     `nav-item bar footprint: every current horizontal member measures what its unselected twin measures, so the bar moves no box (${moved.length} moved — ${moved[0] ?? 'none'})`);
 }
 

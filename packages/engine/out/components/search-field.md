@@ -673,7 +673,7 @@ Keyed by `status`, `state`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `placeholder` | text | `Placeholder` |
-| `value` | text | `Entered text` |
+| `entered text` | text | `Entered text` |
 | `leading icon` | boolean | `true` |
 | `↳ swap leading icon` | instance swap | — |
 | `trailing icon` | boolean | `false` |

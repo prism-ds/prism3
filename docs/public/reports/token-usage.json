@@ -793,7 +793,7 @@
           ],
           "parts": {
             "container": {
-              "members": 32,
+              "members": 48,
               "where": {}
             }
           }
@@ -866,11 +866,8 @@
           ],
           "parts": {
             "bar": {
-              "members": 4,
+              "members": 12,
               "where": {
-                "expansion": [
-                  "none"
-                ],
                 "orientation": [
                   "horizontal"
                 ],
@@ -8524,13 +8521,10 @@
           ],
           "parts": {
             "collapsedGlyph": {
-              "members": 2,
+              "members": 4,
               "where": {
                 "expansion": [
                   "collapsed"
-                ],
-                "orientation": [
-                  "vertical"
                 ],
                 "state": [
                   "hover"
@@ -8538,13 +8532,10 @@
               }
             },
             "expandedGlyph": {
-              "members": 2,
+              "members": 4,
               "where": {
                 "expansion": [
                   "expanded"
-                ],
-                "orientation": [
-                  "vertical"
                 ],
                 "state": [
                   "hover"
@@ -8552,7 +8543,7 @@
               }
             },
             "leadingVisual": {
-              "members": 8,
+              "members": 12,
               "where": {
                 "state": [
                   "hover"
@@ -8886,13 +8877,10 @@
           ],
           "parts": {
             "collapsedGlyph": {
-              "members": 2,
+              "members": 4,
               "where": {
                 "expansion": [
                   "collapsed"
-                ],
-                "orientation": [
-                  "vertical"
                 ],
                 "state": [
                   "pressed"
@@ -8900,13 +8888,10 @@
               }
             },
             "expandedGlyph": {
-              "members": 2,
+              "members": 4,
               "where": {
                 "expansion": [
                   "expanded"
-                ],
-                "orientation": [
-                  "vertical"
                 ],
                 "state": [
                   "pressed"
@@ -8914,7 +8899,7 @@
               }
             },
             "leadingVisual": {
-              "members": 8,
+              "members": 12,
               "where": {
                 "state": [
                   "pressed"
@@ -9339,13 +9324,10 @@
           ],
           "parts": {
             "collapsedGlyph": {
-              "members": 4,
+              "members": 8,
               "where": {
                 "expansion": [
                   "collapsed"
-                ],
-                "orientation": [
-                  "vertical"
                 ],
                 "state": [
                   "focus-visible",
@@ -9354,13 +9336,10 @@
               }
             },
             "expandedGlyph": {
-              "members": 4,
+              "members": 8,
               "where": {
                 "expansion": [
                   "expanded"
-                ],
-                "orientation": [
-                  "vertical"
                 ],
                 "state": [
                   "focus-visible",
@@ -9369,7 +9348,7 @@
               }
             },
             "leadingVisual": {
-              "members": 16,
+              "members": 24,
               "where": {
                 "state": [
                   "focus-visible",
@@ -10356,7 +10335,7 @@
           ],
           "parts": {
             "label": {
-              "members": 8,
+              "members": 12,
               "where": {
                 "state": [
                   "hover"
@@ -10364,7 +10343,7 @@
               }
             },
             "labelReserve": {
-              "members": 8,
+              "members": 12,
               "where": {
                 "state": [
                   "hover"
@@ -10627,7 +10606,7 @@
           ],
           "parts": {
             "label": {
-              "members": 8,
+              "members": 12,
               "where": {
                 "state": [
                   "pressed"
@@ -10635,7 +10614,7 @@
               }
             },
             "labelReserve": {
-              "members": 8,
+              "members": 12,
               "where": {
                 "state": [
                   "pressed"
@@ -10913,7 +10892,7 @@
           ],
           "parts": {
             "label": {
-              "members": 16,
+              "members": 24,
               "where": {
                 "state": [
                   "focus-visible",
@@ -10922,7 +10901,7 @@
               }
             },
             "labelReserve": {
-              "members": 16,
+              "members": 24,
               "where": {
                 "state": [
                   "focus-visible",
@@ -11957,11 +11936,8 @@
           ],
           "parts": {
             "bar": {
-              "members": 1,
+              "members": 3,
               "where": {
-                "expansion": [
-                  "none"
-                ],
                 "orientation": [
                   "horizontal"
                 ],
@@ -12099,11 +12075,8 @@
           ],
           "parts": {
             "bar": {
-              "members": 1,
+              "members": 3,
               "where": {
-                "expansion": [
-                  "none"
-                ],
                 "orientation": [
                   "horizontal"
                 ],
@@ -12243,11 +12216,8 @@
           ],
           "parts": {
             "bar": {
-              "members": 2,
+              "members": 6,
               "where": {
-                "expansion": [
-                  "none"
-                ],
                 "orientation": [
                   "horizontal"
                 ],
@@ -20569,7 +20539,7 @@
           ],
           "parts": {
             "focusRing": {
-              "members": 8,
+              "members": 12,
               "where": {
                 "state": [
                   "focus-visible"
@@ -22792,7 +22762,8 @@
         },
         "nav-item": {
           "keys": [
-            "icon-size"
+            "icon-size",
+            "orientation.vertical.arrow-size"
           ],
           "parts": {
             "collapsedGlyph": {
@@ -22818,7 +22789,7 @@
               }
             },
             "leadingVisual": {
-              "members": 32,
+              "members": 48,
               "where": {}
             }
           }
@@ -23697,6 +23668,35 @@
                 ],
                 "type": [
                   "icon"
+                ]
+              }
+            }
+          }
+        },
+        "nav-item": {
+          "keys": [
+            "orientation.horizontal.arrow-size"
+          ],
+          "parts": {
+            "collapsedGlyph": {
+              "members": 8,
+              "where": {
+                "expansion": [
+                  "collapsed"
+                ],
+                "orientation": [
+                  "horizontal"
+                ]
+              }
+            },
+            "expandedGlyph": {
+              "members": 8,
+              "where": {
+                "expansion": [
+                  "expanded"
+                ],
+                "orientation": [
+                  "horizontal"
                 ]
               }
             }
@@ -26220,7 +26220,7 @@
           ],
           "parts": {
             "container": {
-              "members": 32,
+              "members": 48,
               "where": {}
             }
           }
@@ -26987,7 +26987,7 @@
           ],
           "parts": {
             "reserve": {
-              "members": 32,
+              "members": 48,
               "where": {}
             }
           }
@@ -28484,11 +28484,11 @@
           ],
           "parts": {
             "container": {
-              "members": 32,
+              "members": 48,
               "where": {}
             },
             "content": {
-              "members": 32,
+              "members": 48,
               "where": {}
             }
           }
@@ -29596,7 +29596,7 @@
           ],
           "parts": {
             "container": {
-              "members": 32,
+              "members": 48,
               "where": {}
             }
           }
@@ -33177,7 +33177,7 @@
           ],
           "parts": {
             "label": {
-              "members": 16,
+              "members": 24,
               "where": {
                 "selection": [
                   "unselected"
@@ -33425,7 +33425,7 @@
           ],
           "parts": {
             "label": {
-              "members": 16,
+              "members": 24,
               "where": {
                 "selection": [
                   "selected"
@@ -33433,7 +33433,7 @@
               }
             },
             "labelReserve": {
-              "members": 32,
+              "members": 48,
               "where": {}
             }
           }
@@ -36533,7 +36533,7 @@
       "drawnNotDeclared": []
     },
     "nav-item": {
-      "members": 32,
+      "members": 48,
       "axes": {
         "expansion": [
           "collapsed",
@@ -36570,6 +36570,7 @@
         "color.interactive.primary.subtle-fill.selected",
         "focus.ring.offset-field",
         "icon.size.sm",
+        "icon.size.xs",
         "size.md.min-height",
         "space.0",
         "space.100",

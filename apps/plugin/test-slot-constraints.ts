@@ -59,9 +59,9 @@ const EXPECTED: Record<string, { slotSettings?: Record<string, unknown>; preferr
   // the item only.
   'menu.items': { slotSettings: { minChildren: 1, allowPreferredValuesOnly: true }, preferred: ['menu-item'], preferredWhenBuilt: ['menu-group', 'divider'] },
   'menu-group.items': { slotSettings: { minChildren: 1, allowPreferredValuesOnly: true }, preferred: ['menu-item'] },
-  // Open (#2579, as built; renamed from `body` by #3225): the rich body holds a short list or other rich content, so no
+  // Open (#2579, as built; renamed from `body` by #3225 and from `richBody` by #5577): the rich body holds a short list or other rich content, so no
   // limit and no preferred component. The plain sentence is the body text property now.
-  'banner.richBody': {},
+  'banner.body content': {},
   // Constrained (#2666, the approved proposal's properties table): at least two steps, an ancestor and the current page,
   // and BreadcrumbItem the only component the slot offers.
   'breadcrumbs.items': { slotSettings: { minChildren: 2, allowPreferredValuesOnly: true }, preferred: ['breadcrumb-item'] },

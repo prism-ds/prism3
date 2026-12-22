@@ -439,8 +439,8 @@ Keyed by `type`, `selection`, `style`, `labeled`, `state`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `label` | text | `1` |
-| `previous label` | text | `Previous` |
-| `next label` | text | `Next` |
+| `↳ previous label` | text | `Previous` |
+| `↳ next label` | text | `Next` |
 
 ---
 

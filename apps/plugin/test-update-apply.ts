@@ -3983,6 +3983,163 @@ section('def rename, single — provider logos built as `brand-mark/…` are ren
     `def rename, single/settled: a second dry run finds the marks under '${NEW}', every one current but the shim's misreads, nothing to rename or add (${JSON.stringify(pp?.counts)})`);
 }
 
+/* ── the #5577 renames ─────────────────────────────────────────────────────────────────────────────────── */
+section('#5577 renames — each text the owner renamed is renamed in place, and a placed instance keeps what was typed into it');
+// Typed here from the owner's decisions of 2026-12-21, not read off COMPONENT_RENAMES: the ledger is the subject, so
+// deleting any shipped entry fails this section by its def's name (`docs/34` shape 1).
+const RENAMES_5577: readonly (readonly [def: string, renames: readonly (readonly [from: string, to: string])[]])[] = [
+  ['field-label', [['↳ required marker', '↳ required text']]],
+  ['text-field', [['value', 'entered text']]],
+  ['search-field', [['value', 'entered text']]],
+  ['password-field', [['value', 'entered text']]],
+  ['card-number-field', [['value', 'entered text']]],
+  ['textarea', [['value', 'entered text'], ['count', '↳ count']]],
+  ['slider', [['value text', '↳ value text'], ['range text', '↳ range text']]],
+  ['pagination-item', [['previous label', '↳ previous label'], ['next label', '↳ next label']]],
+];
+for (const [def, renames] of RENAMES_5577) {
+  // The medium members are enough: a property is the set's, and every state, status and type is still among them.
+  const planned = plansOf(def).filter((p) => /size=medium/.test(planComponentName(p)));
+  const ref = (p: string): string => `"propertyRef":{"field":"characters","prop":${JSON.stringify(p)}}`;
+  const old = planned.map((p) => JSON.parse(renames.reduce((s, [from, to]) => s.split(ref(to)).join(ref(from)), JSON.stringify(p))) as AnatomyPlan);
+  ok(planned.length > 0 && renames.every(([from, to]) => JSON.stringify(planned).includes(ref(to)) && JSON.stringify(old).includes(ref(from)) && !JSON.stringify(old).includes(ref(to))),
+    `premise: ${def}: the plans name ${renames.map((r) => `'${r[1]}'`).join(' and ')}, and the file was built from plans naming ${renames.map((r) => `'${r[0]}'`).join(' and ')}`);
+  const misses: string[] = [];
+  const w = await world(def, old, { allowMisses: misses });
+  const defsOf = (): Record<string, { type: string }> => w.set().componentPropertyDefinitions as Record<string, { type: string }>;
+  const keys = renames.map(([from]) => Object.keys(defsOf()).find((k) => k.split('#')[0] === from)!);
+  ok(keys.every((k) => !!k && defsOf()[k].type === 'TEXT'), `premise: ${def}: the set as built declares each old name as TEXT (${keys.join(', ')})`);
+  const ids = keys.map((k) => k.slice(k.lastIndexOf('#')));
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
+  (inst.setProperties as (p: Record<string, string>) => void)(Object.fromEntries(keys.map((k, i) => [k, `Typed ${i}`])));
+  const values = (): unknown[] => ids.map((id) => Object.entries(inst.componentProperties as Record<string, { value: unknown }>).find(([k]) => k.endsWith(id))?.[1].value);
+  const before = identityOf(w.set());
+  const pre = await previewUpdate(w.host, [{ def, plans: planned }]);
+  const props = pre.sets[0].properties;
+  ok(JSON.stringify(props.rename.map((r) => [r.from, r.to]).sort()) === JSON.stringify([...renames].sort()) && !props.add.length && !props.remove.length && !props.retype.length,
+    `#5577 rename/dry run: ${def}: ${renames.map(([f, t]) => `'${f}' → '${t}'`).join(', ')}, and nothing added or removed (${JSON.stringify(props)})`);
+  const res = await applyUpdate(w.host, w.api as any, [{ def, plans: planned }], previewHashOf(pre));
+  // A set whose nested parts the shim holds as plain components builds with misses, so its update ends with fields to check.
+  ok(misses.length > 0 ? applyVerdict(res).completed : applyVerdict(res).ok, `#5577 rename/verdict: ${def}: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
+  ok(renames.every(([from, to], i) => !!defsOf()[`${to}${ids[i]}`] && !Object.keys(defsOf()).some((k) => k.split('#')[0] === from)),
+    `#5577 rename/in place: ${def}: each property has its new name under the id it had (${Object.keys(defsOf()).filter((k) => ids.some((id) => k.endsWith(id))).join(', ')})`);
+  ok(values().every((v, i) => v === `Typed ${i}`), `#5577 rename/text kept: ${def}: the placed instance still holds what was typed into it (${JSON.stringify(values())})`);
+  const after = identityOf(w.set());
+  ok(after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key), `#5577 rename/keys: ${def}: the set and every member keep their keys and ids`);
+  const post = (await previewUpdate(w.host, [{ def, plans: planned }])).sets[0].properties;
+  ok(!post.rename.length && !post.add.length && !post.remove.length, `#5577 rename/settled: ${def}: a second dry run lists no property change (${JSON.stringify(post)})`);
+}
+{
+  // BANNER'S SLOT: its layer `richBody` → `body content`, its property `richBody` → `↳ body content`. Two old names meet here: `body` was the slot before
+  // #3225 and is a switch since, and the ledger's `body` chain now ends at a name the set does not hold yet, so only the
+  // type tells the switch from the slot. Mutation: drop the type check in `update-plan.ts` and `#5577 slot/dry run` and
+  // `#5577 slot/switch kept` fail.
+  const DEF = 'banner', FROM = 'richBody', LAYER = 'body content', TO = '↳ body content';
+  const planned = plansOf(DEF);
+  // The old plans had no property name of their own for a slot: the property was named for the layer.
+  const old = planned.map((p) => JSON.parse(JSON.stringify(p).split(`"slotProp":${JSON.stringify(TO)},`).join('').split(JSON.stringify(LAYER)).join(JSON.stringify(FROM))) as AnatomyPlan);
+  ok(JSON.stringify(planned).includes(`"name":"${LAYER}"`) && JSON.stringify(planned).includes(`"slotProp":"${TO}"`) && !JSON.stringify(old).includes(LAYER) && !JSON.stringify(old).includes('slotProp'), `premise: ${DEF}: the plans name the slot's layer '${LAYER}' and its property '${TO}', and the file was built from plans naming both '${FROM}'`);
+  const w = await world(DEF, old, { allowMisses: [] });
+  // Figma lists a set's slot properties last; the shim lists them first, as its combine makes them. The order decides
+  // which old name the dry run meets first, so the set is read in Figma's.
+  const read = Object.getOwnPropertyDescriptor(w.set(), 'componentPropertyDefinitions')!;
+  Object.defineProperty(w.set(), 'componentPropertyDefinitions', { configurable: true, enumerable: true, get: () => {
+    const all = Object.entries((read.get ? read.get.call(w.set()) : read.value) as Record<string, { type: string }>);
+    return Object.fromEntries([...all.filter(([, d]) => d.type !== 'SLOT'), ...all.filter(([, d]) => d.type === 'SLOT')]);
+  } });
+  const defsOf = (): Record<string, { type: string }> => w.set().componentPropertyDefinitions as Record<string, { type: string }>;
+  const keyOf = (name: string): string => Object.keys(defsOf()).find((k) => k.split('#')[0] === name) ?? '';
+  const slotKey = keyOf(FROM), bodyKey = keyOf('body'), richKey = keyOf('rich body');
+  ok(defsOf()[slotKey]?.type === 'SLOT' && defsOf()[bodyKey]?.type === 'BOOLEAN' && defsOf()[richKey]?.type === 'BOOLEAN', `premise: ${DEF}: the set holds a slot '${FROM}' and the switches 'body' and 'rich body' (${Object.keys(defsOf()).join(', ')})`);
+  const slotIn = (n: Node): Node | undefined => (n.type === 'SLOT' ? n : n.type === 'INSTANCE' ? undefined : ((n.children as Node[] | undefined) ?? []).map(slotIn).find(Boolean));
+  const slotIds = membersOf(w.set()).map((m) => String(slotIn(m)?.id));
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
+  (inst.setProperties as (p: Record<string, boolean>) => void)({ [bodyKey]: false, [richKey]: true });
+  // What a designer put in the placed banner's slot. The shim holds no per-instance slot content, so it is modeled as the
+  // host keys it: under the main's slot layer id and the slot property's id. Either one replaced, and the content is gone.
+  const filled = new Map([[`${slotIds[0]}|${slotKey.slice(slotKey.lastIndexOf('#'))}`, 'A designer\'s list']]);
+  const contentOf = (): string | undefined => {
+    const sl = slotIn(membersOf(w.set())[0]), key = (sl?.componentPropertyReferences as Record<string, string> | null)?.slotContentId ?? '';
+    return defsOf()[key]?.type === 'SLOT' ? filled.get(`${String(sl?.id)}|${key.slice(key.lastIndexOf('#'))}`) : undefined;
+  };
+  ok(contentOf() === 'A designer\'s list', `premise: ${DEF}: the placed banner's slot holds a designer's content`);
+  const valueOf = (key: string): unknown => Object.entries(inst.componentProperties as Record<string, { value: unknown }>).find(([k]) => k.endsWith(key.slice(key.lastIndexOf('#'))))?.[1].value;
+  const before = identityOf(w.set());
+  const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
+  const p0 = pre.sets[0];
+  ok(p0.properties.rename.length === 1 && p0.properties.rename[0].from === FROM && p0.properties.rename[0].to === TO && p0.properties.rename[0].type === 'SLOT' && !p0.properties.add.length && !p0.properties.remove.length && !p0.properties.retype.length,
+    `#5577 slot/dry run: one rename, the slot '${FROM}' → '${TO}', and the 'body' switch is left alone (${JSON.stringify(p0.properties)})`);
+  ok(!p0.changes.some((c) => c.field === 'children' || c.field === 'type') && !p0.replacements.length && !p0.blockers.length && p0.counts.handEdited === 0,
+    `#5577 slot/layers: no layer is removed, added or replaced, and nothing reads as a hand edit (${JSON.stringify(p0.changes.map((c) => [c.part, c.field])).slice(0, 240)})`);
+  await applyUpdate(w.host, w.api as any, [{ def: DEF, plans: planned }], previewHashOf(pre));
+  const slots = Object.entries(defsOf()).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
+  ok(slots.length === 1 && slots[0] === `${TO}${slotKey.slice(slotKey.lastIndexOf('#'))}`, `#5577 slot/in place: one slot property, '${TO}', under the id it had (${slots.join(', ')})`);
+  ok(membersOf(w.set()).every((m, i) => String(slotIn(m)?.id) === slotIds[i] && slotIn(m)?.name === LAYER), `#5577 slot/layer kept: on all ${slotIds.length} members the slot layer is '${LAYER}', with no arrow, under the id it had`);
+  ok(membersOf(w.set()).every((m) => (slotIn(m)?.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slots[0]), `#5577 slot/reference: every member's slot points at '${slots[0]}'`);
+  ok(contentOf() === 'A designer\'s list', `#5577 slot/content kept: the placed banner's slot still holds what the designer put in it (${String(contentOf())})`);
+  ok(keyOf('body') === bodyKey && valueOf(bodyKey) === false && valueOf(richKey) === true, `#5577 slot/switch kept: 'body' is still the switch it was, off on the placed banner, and 'rich body' still on (${keyOf('body')}: ${String(valueOf(bodyKey))}, ${String(valueOf(richKey))})`);
+  const after = identityOf(w.set());
+  ok(after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key), '#5577 slot/keys: the set and every member keep their keys and ids');
+  const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0];
+  ok(post.counts.current === post.counts.members && !post.properties.rename.length && !post.properties.add.length && !post.properties.remove.length, `#5577 slot/settled: a second dry run reads every member current (${JSON.stringify(post.counts)})`);
+}
+
+{
+  // A FRESH BUILD gives Banner's slot property the arrow and leaves its layer plain, and a set whose property still has
+  // the layer's name (a build stopped before the rename) is put right by one update, under the id it had. Mutations: the
+  // executor's rename dropped → `#5577 slot/fresh build`; the `layer` clause in `update-plan.ts` dropped → `#5577 slot/half-built`.
+  const DEF = 'banner', LAYER = 'body content', TO = '↳ body content';
+  const planned = plansOf(DEF);
+  const w = await world(DEF, planned, { allowMisses: [] });
+  const slotKeys = (): string[] => Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string }>).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
+  const slotsOf = (n: Node): Node[] => (n.type === 'SLOT' ? [n] : n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(slotsOf));
+  const layers = (): Node[] => membersOf(w.set()).flatMap(slotsOf);
+  const wired = (): boolean => layers().length === planned.length && layers().every((n) => n.name === LAYER && (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slotKeys()[0]);
+  ok(slotKeys().length === 1 && slotKeys()[0].split('#')[0] === TO && wired(), `#5577 slot/fresh build: one slot property '${TO}', which all ${layers().length} layers named '${LAYER}' point at (${slotKeys().join(', ')})`);
+  const id = slotKeys()[0].split('#')[1];
+  (w.set().editComponentProperty as (k: string, e: { name: string }) => string)(slotKeys()[0], { name: LAYER });
+  const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
+  const pr = pre.sets[0].properties;
+  ok(pr.rename.length === 1 && pr.rename[0].to === TO && !pr.add.length && !pr.remove.length, `#5577 slot/half-built, dry run: '${LAYER}' is renamed '${TO}', not removed (${JSON.stringify(pr)})`);
+  await applyUpdate(w.host, w.api as any, [{ def: DEF, plans: planned }], previewHashOf(pre));
+  ok(slotKeys().join() === `${TO}#${id}` && wired(), `#5577 slot/half-built: the property is '${TO}' under the id it had (${slotKeys().join(', ')})`);
+}
+
+{
+  // A MEMBER'S SLOT UNDER A SECOND PROPERTY, named for the layer (a re-paste of a deleted member, or an update stopped
+  // before its merge pass): the update merges it into the arrowed one and re-points the slot, rather than deleting it and
+  // leaving that slot with none. Mutations: the SLOT `layer` clause on `properties.remove` in `update-plan.ts` dropped →
+  // `#5577 slot/second property, dry run` and `, merged`; the executor's merge pass matching slots by the property's name
+  // rather than the layer's → `, merged`; the `slotProp` read-back always passing → `, read back`.
+  const DEF = 'banner', LAYER = 'body content', TO = '↳ body content';
+  const planned = plansOf(DEF);
+  const w = await world(DEF, planned, { allowMisses: [] });
+  const slotKeys = (): string[] => Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string }>).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
+  const slotsOf = (n: Node): Node[] => (n.type === 'SLOT' ? [n] : n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(slotsOf));
+  const layers = (): Node[] => membersOf(w.set()).flatMap(slotsOf);
+  const refOf = (n: Node): string | undefined => (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId;
+  const kept = slotKeys()[0];
+  const odd = layers()[3];
+  // The shim's own model of a slot made on a member already in the set (`component-shim.ts`): a property named for the layer.
+  // It sets the slot's references whole, so the switch's one, which a build wires on such a slot too, is put back.
+  const refs = { ...(odd.componentPropertyReferences as Record<string, string>) };
+  (w.set() as unknown as { _slotProp: (n: Node) => void })._slotProp(odd);
+  odd.componentPropertyReferences = { ...refs, slotContentId: refOf(odd)! };
+  ok(slotKeys().length === 2 && refOf(odd) !== kept && refOf(odd)?.split('#')[0] === LAYER && layers().length === 10 && layers().filter((n) => refOf(n) === kept).length === 9,
+    `premise: ${DEF}: two slot properties, one member's slot on '${LAYER}' and nine on '${TO}' (${slotKeys().join(', ')})`);
+  const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
+  const pr = pre.sets[0].properties, off = pre.sets[0].changes.filter((c) => c.field === 'slotProp');
+  ok(!pr.remove.length && !pr.rename.length && !pr.add.length, `#5577 slot/second property, dry run: '${LAYER}' is left for the merge, not removed (${JSON.stringify(pr)})`);
+  ok(off.length === 1 && off[0].members === 1, `#5577 slot/second property, read back: the one member whose slot names '${LAYER}' reads as off the plan (${JSON.stringify(off)})`);
+  await applyUpdate(w.host, w.api as any, [{ def: DEF, plans: planned }], previewHashOf(pre));
+  ok(slotKeys().join() === kept && layers().length === 10 && layers().every((n) => refOf(n) === kept),
+    `#5577 slot/second property, merged: after one update all 10 slots point at the one property, '${kept}' (${slotKeys().join(', ')}; ${layers().filter((n) => refOf(n) === kept).length} do)`);
+  const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0];
+  ok(post.counts.current === post.counts.members && !post.properties.remove.length, `#5577 slot/second property, settled: a second update finds nothing to do (${JSON.stringify(post.counts)})`);
+}
+
 /* ── part rename (#2759) ───────────────────────────────────────────────────────────────────────────────── */
 section('part rename — a layer the ledger renames is renamed in place, keeping its id, not replaced (#2759)');
 {
@@ -8765,7 +8922,7 @@ section('link selection — a Link built with the current-page axis updates in p
 // `selection` × `size` [medium, small], no state axis. The ledger renames the set in place (`kind: 'def'`), so the
 // medium members take NavItem's first `orientation`, `expansion` and `state` values (horizontal, none, rest) keeping
 // their ids, a placed current item stays current, the small members merge into the medium ones (`merge` on `size`), and
-// the other 30 NavItem members are added. The old set is today's horizontal, expansion-none, rest plans with those axes
+// the other 46 NavItem members are added. The old set is today's horizontal, expansion-none, rest plans with those axes
 // taken off and the old `size` put back; the counts are literals. Mutation: the `nav-item` `size` merge dropped from
 // `COMPONENT_RENAMES` → `page-nav-item/dry run`, `/apply`, `/current kept` (the small members collapse, the set is refused).
 section('page-nav-item — a PageNav.Item set is renamed to NavItem in place, keeping current, its small members merged into medium (#4981)');
@@ -8785,23 +8942,45 @@ section('page-nav-item — a PageNav.Item set is renamed to NavItem in place, ke
   const set = w.set();
   const names = membersOf(set).map((m) => String(m.name)).sort();
   const CUR = 'selection=selected, size=medium';
-  ok(JSON.stringify(names) === JSON.stringify(['selection=selected, size=medium', 'selection=selected, size=small', 'selection=unselected, size=medium', 'selection=unselected, size=small']) && next.length === 32,
-    `premise: a PageNav.Item set of 4 members on selection × size, and a NavItem plan of 32 (${JSON.stringify(names)} → ${next.length})`);
+  ok(JSON.stringify(names) === JSON.stringify(['selection=selected, size=medium', 'selection=selected, size=small', 'selection=unselected, size=medium', 'selection=unselected, size=small']) && next.length === 48,
+    `premise: a PageNav.Item set of 4 members on selection × size, and a NavItem plan of 48 (${JSON.stringify(names)} → ${next.length})`);
   const curNode = membersOf(set).find((m) => m.name === CUR)!, curId = String(curNode.id), curKey = String(curNode.key);
   const { pre, res } = await confirm(w, [{ def: 'nav-item', plans: next }]);
   const p = pre.sets[0];
-  ok(!!p && p.setRename?.from !== undefined && !p.blockers.length && p.counts.rename === 2 && p.counts.add === 30 && p.counts.drop === 0 && (p.merges?.length ?? 0) === 2
+  ok(!!p && p.setRename?.from !== undefined && !p.blockers.length && p.counts.rename === 2 && p.counts.add === 46 && p.counts.drop === 0 && (p.merges?.length ?? 0) === 2
     && p.merges!.every((x) => x.member.includes('size=small') && x.into === x.member.replace('size=small', 'size=medium')),
-    `page-nav-item/dry run: the set is renamed (${JSON.stringify(p?.setRename)}), 2 renamed in place, 2 small merged into medium, 30 added, none dropped or blocked (${p ? `${p.counts.rename} renamed, ${p.merges?.length ?? 0} merged, ${p.counts.add} added, ${p.counts.drop} dropped; ${p.blockers.join('; ') || 'no blockers'}` : 'no set'})`);
+    `page-nav-item/dry run: the set is renamed (${JSON.stringify(p?.setRename)}), 2 renamed in place, 2 small merged into medium, 46 added, none dropped or blocked (${p ? `${p.counts.rename} renamed, ${p.merges?.length ?? 0} merged, ${p.counts.add} added, ${p.counts.drop} dropped; ${p.blockers.join('; ') || 'no blockers'}` : 'no set'})`);
   const o = res.outcomes[0];
   ok(applyVerdict(res).ok && !res.refusedAll && o?.merged?.length === 2 && o.deprecated.length === 0,
     `page-nav-item/apply: ${applyVerdict(res).headline} (${o?.renamed} renamed, ${o?.merged?.length ?? 0} merged, ${o?.deprecated.length} deprecated${o?.refused ? `; ${o.refused}` : ''})`);
   const after = membersOf(w.set());
   const curNow = after.find((m) => String(m.id) === curId);
-  ok(after.length === 32 && !!curNow && curNow === curNode && String(curNow.key) === curKey && String(curNow.name) === 'orientation=horizontal, selection=selected, expansion=none, state=rest',
-    `page-nav-item/current kept: 32 members, and the current item is the same node, id and key kept, now ${curNow ? String(curNow.name) : 'gone'} (${after.length})`);
+  ok(after.length === 48 && !!curNow && curNow === curNode && String(curNow.key) === curKey && String(curNow.name) === 'orientation=horizontal, selection=selected, expansion=none, state=rest',
+    `page-nav-item/current kept: 48 members, and the current item is the same node, id and key kept, now ${curNow ? String(curNow.name) : 'gone'} (${after.length})`);
   const post = (await previewUpdate(w.host, [{ def: 'nav-item', plans: next }])).sets[0];
-  ok(post?.counts.current === 32 && !post.merges && !post.setRename, `page-nav-item/current: every member reads current after, nothing left to rename or merge (${JSON.stringify(post?.counts)})`);
+  ok(post?.counts.current === 48 && !post.merges && !post.setRename, `page-nav-item/current: every member reads current after, nothing left to rename or merge (${JSON.stringify(post?.counts)})`);
+}
+
+/* ── NavItem's 32 members when the menu arrow arrives (#5115) ────────────────────────────────────────────────── */
+// #5115 (owner decision Q1 A): horizontal items take `expansion`, so a file's 32-member set gains 16 members and its 32 stay
+// as they are: same names, same plans, nothing to rename, drop or write. The old set is every coordinate main built before
+// (vertical, or horizontal with no expansion); the counts are literals. Mutation: one existing member's binding moved for the
+// arrow (the row's gap keyed on `expansion`) is caught by the engine's `#5115 nav-item menu arrow`; an axis value renamed →
+// `nav-item menu arrow/dry run`.
+section('nav-item menu arrow — a 32-member Nav item set gains the 16 horizontal arrow members and keeps every placed one (#5115)');
+{
+  const next = plansOf('nav-item');
+  const before = next.filter((p) => p.coord.orientation === 'vertical' || p.coord.expansion === 'none');
+  const w = await world('nav-item', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], extraComps: [...new Set(next.flatMap((p) => planComps(p.root)))] });
+  const was = new Map(membersOf(w.set()).map((m) => [String(m.name), String(m.id)]));
+  const { pre, res } = await confirm(w, [{ def: 'nav-item', plans: next }]);
+  const c = pre.sets[0]?.counts;
+  ok(was.size === 32 && c?.current === 32 && c.add === 16 && c.rename === 0 && c.drop === 0 && !pre.sets[0]!.blockers.length,
+    `nav-item menu arrow/dry run: 32 members read current and 16 are added, none renamed or dropped (${was.size} before; ${JSON.stringify(c)})`);
+  const now = new Map(membersOf(w.set()).map((m) => [String(m.name), String(m.id)]));
+  const moved = [...was].filter(([n, id]) => now.get(n) !== id).map(([n]) => n);
+  ok(applyVerdict(res).ok && now.size === 48 && moved.length === 0,
+    `nav-item menu arrow/apply: ${applyVerdict(res).headline}; 48 members, and all 32 keep their name and id (${now.size}; ${moved.slice(0, 2).join('; ') || 'none moved'})`);
 }
 
 /* ── PageNav.Item's label and chevron across the re-point to NavItem (#5094) ─────────────────────────────────── */
@@ -8919,7 +9098,7 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     && v.causes.some((c) => c.kind === 'warn' && c.reasons.some((r) => r.endsWith(`: ${ARROW_WORDS}`))),
     `nav-item label carry/chevron named: the chevron a horizontal Nav item has no place for is named after the update and warned, and the item stays horizontal with expansion none, never moved to vertical (${named}; ${JSON.stringify(v.causes.map((c) => c.kind))})`);
   const post = (await previewUpdate(w.host, [{ def: 'nav-item', plans: next }])).sets[0];
-  ok(post?.counts.current === 32 && !post.nestTextCarry && !post.setRename && !post.merges,
+  ok(post?.counts.current === 48 && !post.nestTextCarry && !post.setRename && !post.merges,
     `nav-item label carry/settled: every member reads current after, and nothing is left to carry (${JSON.stringify(post?.counts)}; ${JSON.stringify(post?.nestTextCarry ?? null)})`);
 
   // ANY OTHER VALUE A NAV ITEM CAN'T HOLD, NO CHEVRON (#5099): an item whose nested Link was set to `state` hover. Its

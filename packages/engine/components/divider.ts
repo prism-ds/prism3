@@ -305,7 +305,7 @@ export const divider: ComponentDef = {
         kind: 'text',
         type: 'label.type',
         presentWhen: { labeled: ['true'] },
-        note: 'The short word that breaks the rule, such as Or, in the secondary text color. It hugs its text and never wraps.',
+        note: 'The short word that breaks the rule, such as Or, in the secondary text color. It hugs its text. In a horizontal divider it wraps only when it no longer fits between the two gaps.',
       },
       trailingRule: {
         kind: 'box',
@@ -357,7 +357,7 @@ export const divider: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
-          'the labeled divider in code — a non-empty `label` makes it; there is no separate prop. Markup: `<div class="divider" data-labeled><span class="divider-line" aria-hidden="true"></span><span class="divider-label">Or</span><span class="divider-line" aria-hidden="true"></span></div>`, with `display: flex; align-items: center; gap: var(--space-300)` on the wrapper, `flex: 1 1 0; block-size: var(--border-width-hairline); background: var(--color-border-secondary)` on each line (`--color-border-primary` at subtle), and `font: var(--type-label-md-default); color: var(--color-text-secondary); white-space: nowrap` on the label. Vertical, the same three spans with `flex-direction: column; gap: var(--space-150); inline-size: max-content; min-block-size: 56px` on the wrapper and `flex: 1 1 0; inline-size: var(--border-width-hairline)` on each line, the label upright between them. `inset="none"` only: refuse (or ignore) a label on an inset divider.',
+          'the labeled divider in code — a non-empty `label` makes it; there is no separate prop. Markup: `<div class="divider" data-labeled><span class="divider-line" aria-hidden="true"></span><span class="divider-label">Or</span><span class="divider-line" aria-hidden="true"></span></div>`, with `display: flex; align-items: center; gap: var(--space-300)` on the wrapper, `flex: 1 1 0; block-size: var(--border-width-hairline); background: var(--color-border-secondary)` on each line (`--color-border-primary` at subtle), and `font: var(--type-label-md-default); color: var(--color-text-secondary)` on the label, which has no `white-space: nowrap`: the lines shrink to nothing before it wraps. Vertical, the same three spans with `flex-direction: column; gap: var(--space-150); inline-size: max-content; min-block-size: 56px` on the wrapper and `flex: 1 1 0; inline-size: var(--border-width-hairline)` on each line, the label upright between them. `inset="none"` only: refuse (or ignore) a label on an inset divider.',
       },
       {
         class: 'semantics',
@@ -375,7 +375,7 @@ export const divider: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'text expansion — the label hugs its word and the lines take what is left, so a longer translation shortens both lines equally. Keep it to one or two words; the label does not wrap.',
+          'text expansion — the label hugs its word and the lines take what is left, so a longer translation shortens both lines equally. In a horizontal divider the lines give way first, at 320 CSS px and at 200% text alike, and the label wraps only when it no longer fits between the two gaps, which do not shrink. Keep it to one or two words.',
       },
     ],
   },

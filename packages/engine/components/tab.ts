@@ -48,7 +48,7 @@ export const tab: ComponentDef = {
     'One trigger in a tab list. Selecting a tab shows its panel in place and hides the others; the page and the address do not change. A selected tab carries a 2px underline in the color of its label, and the label is set in the emphasis weight, so the state never rests on color alone. Every tab keeps the width of its bold label, so selecting a tab never moves the tabs beside it. At hover, an unselected tab shows a neutral bar where the selected underline would be. A tab can carry a leading icon and a count.',
 
   props: [
-    { name: 'label', type: 'string', required: true, description: 'The tab text: a short noun, one or two words. One line; a tab list that runs out of room scrolls rather than wrapping.' },
+    { name: 'label', type: 'string', required: true, description: 'The tab text: a short noun, one or two words. One line; a tab list that runs out of room scrolls first, and a label wraps only when its one tab is still wider than the list.' },
     { name: 'value', type: 'string', required: true, description: 'The key that ties this tab to its panel. The tab list selects by key, never by position.' },
     { name: 'selected', type: 'boolean', default: false, required: false, description: 'Whether this tab is the selected one. Set by the tab list from its value; do not set it on a tab inside a list.' },
     { name: 'leadingIcon', type: 'slot', required: false, description: 'An icon before the label. Decorative when a label is present.' },
@@ -267,7 +267,7 @@ export const tab: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'text expansion — the label never wraps or truncates in a horizontal list; the list scrolls instead.',
+          'text expansion — in a horizontal list the label stays on one line and the list scrolls first, at 320 CSS px and at 200% text alike. A label wraps only when its one tab is still wider than the list, and it never truncates.',
       },
       {
         class: 'hit-target',
@@ -309,7 +309,7 @@ export const tab: ComponentDef = {
     labelPattern: 'A short noun, one or two words, parallel with the other tabs ("Overview", "Reviews", "Shipping"). Not a verb phrase.',
   },
 
-  // #822 (shape C). The 2-word budget is the label's own "one or two words"; one line, never wrapped or truncated.
+  // #822 (shape C). The 2-word budget is the label's own "one or two words"; one line, never truncated; the list scrolls first.
   contentModel: {
     label: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'grow' },
     count: { kind: 'number' },
@@ -319,7 +319,7 @@ export const tab: ComponentDef = {
     usage: 'Use inside Tabs only. A tab names one panel of related content; selecting it shows that panel in place.',
     do: ['Keep labels short, parallel nouns', 'Use nouns, not verbs ("Activity", not "View activity")'],
     implementation: ['Let the tab list set selected from its value'],
-    dont: ['Use a tab to go to another page; that is a link in PageNav', 'Set selected on a tab inside a list by hand', 'Wrap a label onto a second line; shorten it, or reconsider how many tabs the list needs'],
+    dont: ['Use a tab to go to another page; that is a link in PageNav', 'Set selected on a tab inside a list by hand', 'Wrap a label onto a second line to make room; shorten it, or reconsider how many tabs the list needs'],
     contentGuidelines: 'One or two words, a noun, sentence case.',
   },
 

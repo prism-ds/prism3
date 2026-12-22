@@ -33,13 +33,13 @@
  *        so the border is not the only cue. Code sets aria-current="page". The role is `color.border.tertiary`: of
  *        the neutral border roles it is the one with the least contrast that still clears 3:1 against
  *        `background.primary` in every committed brand × mode (lowest 4.21; `border.secondary` falls to 2.00).
- *        `test.ts` measures it. Q427 A (2026-10-19) moves the border style's border to `border.secondary`; the
- *        underline keeps `border.tertiary`.
+ *        `test.ts` measures it. Since then the border style's border moved to `border.secondary` (Q427 A) and the
+ *        underline to `interactive.neutral.indicator.rest` (Q-CC12 A), both below.
  *   2 A  A per-instance `style: border | underline`. Underline is a 2px bar under the number in the same role.
  *
  * Owner decision Q394 A (2026-10-17, on #2783): a slot item is not a part "used only inside its parent" in Q349's sense,
  * so the item is unprefixed, `pagination-item`, and it is the `items` slot's preferred item with preferred-only, the
- * Breadcrumbs shape. Q395 A: the current page keeps `border.tertiary` at 1px, as built.
+ * Breadcrumbs shape. Q395 A: the current page's border is 1px (its role moved to `border.secondary`, Q427 A).
  *
  * Owner decision Q404 A (2026-10-17, superseding Q396): the gap marker is the existing `more-horizontal` icon
  * (`more-horizontal`, the one form the set has), the glyph Breadcrumbs' overflow uses. It is decorative,
@@ -56,7 +56,7 @@
  *   Q427 A   In the border style the current page's border is `color.border.secondary`, one rung lighter than
  *            `border.tertiary`: a subtle edge that need not clear 3:1, because the number's emphasis weight is the
  *            second cue (WCAG 1.4.11, the reasoning in `notes.evolution`). The underline style's underline is its only
- *            cue, so it keeps `border.tertiary` and 3:1.
+ *            cue, so it keeps 3:1 (its role is Q-CC12 A's).
  *   Q-CC12 A (2026-11-11, #3554) The underline is a mark, not an edge: it binds `color.interactive.neutral.indicator.rest`,
  *            the selection mark, so its value moves from the mid gray to the number's ink and #3346's edge setting
  *            never reaches it. The border style's border stays an edge on `border.secondary`.
@@ -72,7 +72,7 @@
  * The owner rules of 2026-10-15/16 (#2706) this file follows: Figma's first member is the code default, sizes medium
  * first (Q347, Q359); Figma property names lowercase (Q345); a part used only inside its parent takes the `_` prefix
  * (Q349), which Q394 A rules does not reach a slot item, so the item is `pagination-item`; no border binds an icon or text role (Q346: the current page's border binds
- * `color.border.tertiary`, a border role);
+ * `color.border.secondary`, a border role);
  * nested parts reuse the focus ring. Rest carries While hovering and While pressing, Hover
  * carries While pressing (Q344): the plugin derives that chain from the item's rest/hover/pressed states.
  *
@@ -400,6 +400,12 @@ export const paginationItem: ComponentDef = {
           'The label weight in code — the current page sets its number in the emphasis weight and every cell reserves that width (a hidden bold copy of the label in a column with it, aria-hidden="true", as Tab does), so the row never moves. The underline is a 2px border or pseudo-element under the number, as wide as it; the Figma part\'s hidden copy of the number that sizes it has no code element.',
       },
       {
+        class: 'responsive-layout',
+        disposition: 'lowered',
+        description:
+          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the cell taller, and its number or word is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed.',
+      },
+      {
         class: 'hit-target',
         disposition: 'unsupported',
         description:
@@ -444,11 +450,12 @@ export const paginationItem: ComponentDef = {
     ],
     // "1" (call 16 A) on a page. The ellipsis is an icon (Q404 A), so this is the set's one TEXT property and its one
     // caption: a set-level TEXT property holds one default that every bound member shows (#1567).
-    // Q414 A: a labeled previous and next each have their own part and property, one caption each (#1567).
+    // Q414 A: a labeled previous and next each have their own part and property, one caption each (#1567). The variants
+    // show each, so each takes `↳ ` (#5577).
     texts: {
       label: { part: 'label', default: '1', also: ['labelReserve', 'underlineLabel'] },
-      previousLabel: { part: 'previousText', default: 'Previous', figmaName: 'previous label' },
-      nextLabel: { part: 'nextText', default: 'Next', figmaName: 'next label' },
+      previousLabel: { part: 'previousText', default: 'Previous', figmaName: '↳ previous label' },
+      nextLabel: { part: 'nextText', default: 'Next', figmaName: '↳ next label' },
     },
     booleans: {},
   },
@@ -508,7 +515,7 @@ export const paginationItem: ComponentDef = {
   notes: {
     contested: [
       'HELD FOR THE OWNER (#2665): the name Pagination.Item (the proposal said PaginationItem; the skill names a family part Family.Part; the id is `pagination-item` by Q394 A), the aliases page-item and pagination-page, the label inset past two digits (space.100), and the forced-colors system color on the current page.',
-      'HELD FOR THE OWNER (Q414 A built): the `labeled` axis name and its false/true values (the word beside the chevron in simple), the two TEXT properties "previous label" and "next label" with their props previousLabel and nextLabel (one caption per property, #1567), the 4px (space.050) gap between chevron and word, the chevrons at the gap icon\'s glyph rung in the neutral icon ink, and the disabled inks at an end.',
+      'HELD FOR THE OWNER (Q414 A built): the `labeled` axis name and its false/true values (the word beside the chevron in simple), the two TEXT properties "↳ previous label" and "↳ next label" with their props previousLabel and nextLabel (one caption per property, #1567), the 4px (space.050) gap between chevron and word, the chevrons at the gap icon\'s glyph rung in the neutral icon ink, and the disabled inks at an end.',
       'HELD FOR THE OWNER: the gap icon\'s ink role, color.icon.primary: the owner asked for the page numbers\' ink (QA, 2026-10-19), and this is the plain icon role with that value in every brand and mode, rather than the numbers\' interactive.neutral.text.rest itself, since the icon is not a control.',
     ],
     unverified: [
@@ -553,7 +560,7 @@ export const pagination: ComponentDef = {
   status: 'draft',
   tileGlyph: TILE_GLYPHS['pagination'],
   // Call 16 A.
-  summary: 'Moves between pages of a long list or set of results, and shows which page is open.',
+  summary: 'Moves between pages of a long list or set of results, and shows which page is open. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
   description:
     'Moves between the pages of a long, ordered list or set of results, and shows which page is open. numbered shows the first and last page, the current page and one page on each side of it, with an ellipsis for each gap, between a previous and a next cell; the row always holds seven slots, so it keeps its width as the user pages. compact replaces the numbers with "Page 5 of 10", for a narrow container. simple is a Previous and a Next cell at opposite ends, for an article or a short sequence where the count adds nothing. At the first and last page, the previous or next cell stays in place and does nothing. Not tabs (a few fixed views), not a carousel indicator, and not a load more button.',
 

@@ -1120,11 +1120,11 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     defs: ['nav-item'],
     relation: 'canonical',
     reason:
-      'Whether a vertical navigation item has a second level, and whether it is open (#4981, owner D1 and the #4975 '
-      + 'measurement). The CANONICAL set since #4981: the accordion\'s two values are contained '
+      'Whether a navigation item opens something, and whether it is open: a vertical item\'s second level (#4981, owner '
+      + 'D1 and the #4975 measurement) or a horizontal item\'s menu (#5115 Q1 A). The CANONICAL set since #4981: the accordion\'s two values are contained '
       + 'here and mean the same thing (the disclosure closed or open, its chevron '
-      + 'turned to match). `none` LEADS because it is the code default: an item with no second level leaves `expanded` '
-      + 'unset, and it is the plain row the expandable ones line up with. A horizontal item has `none` only.',
+      + 'turned to match). `none` LEADS because it is the code default: an item that opens nothing leaves `expanded` '
+      + 'unset, and it is the plain row the expandable ones line up with.',
   },
   {
     axis: 'expansion',
