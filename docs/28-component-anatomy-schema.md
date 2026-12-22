@@ -707,6 +707,9 @@ brand's compact mode draws a medium button with an icon at 38px against a 36px m
 46px. Nothing is squeezed, and code with a minimum height and the same padding grows the same way. At the brand's own
 density a one-line button keeps its height (`#1758 one-line button height`, `packages/engine/test.ts`).
 
+SignInButton hugs the same way (#1758). In a comfortable brand's compact mode all three providers draw 30px at small
+(minimum 28) and 38px at medium (minimum 36), so a stack stays level.
+
 #### 5.4.4 Decided (2026-09-29): a dismissible tag's label row takes a fixed 4px inset, and the gap floor holds the distance the eye reads
 
 From live QA on a real Figma file, dismissible tags only. The label-and-check row (`labelCheck`) takes a
