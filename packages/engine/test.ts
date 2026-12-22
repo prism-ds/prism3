@@ -19895,7 +19895,7 @@ arm: {
 
   // #5792: a quiet status background is see-through in dark, so a pair on it is scored on the color it shows as. The expected
   // ratio is worked out here, the blend and the WCAG arithmetic both, from the role hexes alone: never `contrastOnSurface`.
-  // BY-NAME MUTATION: score `hexToRgb(bg)` again → (a) and (b) fail; drop the card from `QUIET_STATUS_GROUNDS` → (b) fails.
+  // BY-NAME MUTATION: score `hexToRgb(bg)` again → (a) and (b) fail; measure over the page alone → (b) fails.
   {
     const STATUSES = ['brand', 'success', 'warning', 'danger', 'info'];
     const pairs = STATUSES.flatMap((st) => [`text.${st}`, `icon.${st}`, 'text.primary']
