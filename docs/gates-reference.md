@@ -471,7 +471,7 @@ the new shell's chrome, measured as RENDERED (UI redesign S1.2): host Ã— theme Ã
 
 ### `npm run test:plays-the-data -w @prism3/studio`
 
-#4571 PR 3: the motion stage plays the engine's data. Each element Motion's stage moves has, as Chromium computes it, the duration, curve and delay its track's preset resolves to in the emitted token tree, in every mode: the example brands against the committed out/, and a fixture brand the gate compiles with the engine's CLI. Run it AFTER the web build. Same one-off browser
+#4571 PR 3: the motion stage plays the engine's data. Each element Motion's stage moves has, as Chromium computes it, the duration, curve and delay its track's preset resolves to in the emitted token tree, in every mode: the example brands against the committed out/, and a fixture brand the gate compiles with the engine's CLI. It also holds that each surface the stage draws (Dialog, Toast, Tooltip, Popover, the step cards) can be seen against what is behind it, in all five example brands (#5816). Run it AFTER the web build. Same one-off browser
 
 ### `npm run lint:contrast -w @prism3/studio`
 

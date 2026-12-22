@@ -14421,8 +14421,9 @@ arm: {
     ok(unexercised.length === 0, '#1812: every lever with a manifest default is left unset by at least one base brand' + (unexercised.length ? ` — NEVER UNSET: ${unexercised.join(', ')}` : ''));
     ok(drift.length === 0, '#1812: every lever\'s manifest default is what the engine emits with the lever unset' + (drift.length ? ` — DIFFERS: ${drift.join('; ')}` : ''));
 
-    // Sensitivity, over MINIMAL_BRAND plus one accent so a palette-ref has somewhere to move to.
-    const sBase = { ...MINIMAL_BRAND, brandColors: [{ name: 'accent', oklch: { l: 0.6, c: 0.15, h: 40 } }] } as BrandInput;
+    // Sensitivity, over MINIMAL_BRAND plus one accent so a palette-ref has somewhere to move to, and a tinted light page
+    // (Harbor's), so `raisedSurface: page` differs from its default, white (#3103): on a white page the two are one color.
+    const sBase = { ...MINIMAL_BRAND, surfaces: { light: { base: 50 } }, brandColors: [{ name: 'accent', oklch: { l: 0.6, c: 0.15, h: 40 } }] } as BrandInput;
     const sTree = treeOf(sBase);
     const altsOf = (l: typeof withDefault[number]): unknown[] =>
       l.control === 'toggle' ? [!l.default]
@@ -20548,7 +20549,7 @@ arm: {
   // grow into a hole. The child-only arm holds the two whenToUse templates and resolves the host each names
   // against the anatomy of the OTHER defs, so a template naming a host that does not nest the part fails.
   {
-    const ACRONYMS = new Set(['AA', 'AAA', 'AI', 'APG', 'API', 'ARIA', 'CSS', 'DOM', 'FAQ', 'FAQs', 'HTML', 'IME', 'JSX', 'KB', 'MB', 'OK', 'OS', 'PDF', 'PIN', 'RTL', 'SC', 'SKUs', 'SMS', 'SVG', 'UI', 'URL', 'USWDS', 'UTF', 'W3C', 'WCAG', 'ZWJ']);
+    const ACRONYMS = new Set(['AA', 'AAA', 'AI', 'APG', 'API', 'ARIA', 'CMS', 'CSS', 'DOM', 'FAQ', 'FAQs', 'HTML', 'IME', 'JSX', 'KB', 'MB', 'OK', 'OS', 'PDF', 'PIN', 'RTL', 'SC', 'SKUs', 'SMS', 'SVG', 'UI', 'URL', 'USWDS', 'UTF', 'W3C', 'WCAG', 'ZWJ']);
     const consumerStrings = (d: ComponentDef): [string, string][] => {
       const out: [string, string][] = [];
       const walk = (path: string, v: unknown): void => {
@@ -37053,11 +37054,11 @@ arm: {
     const ex = readdirSync(refOut).includes('ref-legacy.component-contracts.json') ? JSON.parse(readFileSync(file, 'utf8')) : {};
     const s = ex.brand?.settings ?? {};
     // Only settings where the reference brand differs from the brand-neutral export: its density equals the neutral
-    // default, so a density row could not tell the two apart (review of #5478).
+    // default, so a density row could not tell the two apart (review of #5478). Its raised surface left with #3103: the
+    // default became the reference brand's own `white`.
     const want: Array<[string, unknown, unknown]> = [
       ['outlineInteraction', refTheme.outlineInteraction, 'overlay-neutral'],
       ['radioDot', refTheme.radioDot, 50],
-      ['raisedSurface', refTheme.raisedSurface, 'card'],
     ];
     const wrong = want.filter(([k, v, neutral]) => s[k] !== v || v === neutral).map(([k, v]) => `${k} ${JSON.stringify(s[k])} (want ${JSON.stringify(v)})`);
     ok(r.status === 0 && ex.brand?.id === 'ref-legacy' && ex.brand?.root === refTheme.root && wrong.length === 0 && Object.keys(ex.components ?? {}).length > 0,
@@ -49266,8 +49267,8 @@ arm: {
 // ------------------------------------------------------------------- #3049: the raised surface, Dialog's panel
 // Owner decisions (2026-10-27, on #3049): the role is `color.foreground.raised` (Q3049.1 C); the `raisedSurface` lever
 // acts in light and hc-light only, so dark and hc-dark always hold the card (Q3049.2 A); it aliases a palette step
-// (Q3049.3 A); its values are `card | page | white`, default `card`, and the reference brand is set to `white` in its
-// legacy fixture and its redesign seed (Q3049.4). EXPECTED is typed here, from the decision: the family of each mode,
+// (Q3049.3 A); its values are `card | page | white`, and the reference brand is set to `white` in its legacy fixture and
+// its redesign seed (Q3049.4). The default was `card`; since #3103 (owner, 2026-12-22) it is `white`. EXPECTED is typed here, from the decision: the family of each mode,
 // the three values and what each holds. ACTUAL is the resolved roles and the committed emission, never `raisedChoice`
 // (docs/34 shape 1: a gate built on the rule it checks agrees with any bug in it).
 {
@@ -49307,14 +49308,16 @@ arm: {
       if (!raised || !card || !page) { defaultBad.push(`${at}: foreground.raised UNRESOLVED`); continue; }
       cells++;
       const same = (a: { path: string; hex: string }, b: { path: string; hex: string }) => a.path === b.path && a.hex.toLowerCase() === b.hex.toLowerCase();
-      // 1. THE DEFAULT IS THE CARD, in every mode: unset and `card` alias the card's own step.
-      if ((v === undefined || v === 'card') && !same(raised, card)) defaultBad.push(`${at}: ${raised.path} ≠ card ${card.path}`);
+      // 1. THE DEFAULT IS WHITE in the light family (#3103), and a brand that sets `card` keeps the card's own step.
+      const isWhite = raised.path === `${th.namespace}.white` && raised.hex.toLowerCase() === '#ffffff';
+      if (v === undefined && !DARK_MODES.includes(M.mode) && !M.mode.endsWith('-dark') && !isWhite) defaultBad.push(`${at}: ${raised.path} ${raised.hex} is not white`);
+      if (v === 'card' && !same(raised, card)) defaultBad.push(`${at}: ${raised.path} ≠ card ${card.path}`);
       // 2. THE DARK FAMILY IS ALWAYS THE CARD, whatever the lever says (Q3049.2 A).
       if (DARK_MODES.includes(M.mode)) { darkCells++; if (!same(raised, card)) darkBad.push(`${at}: ${raised.path} ≠ card ${card.path}`); }
       // The light family takes the value: the page's step, or the palette's white.
       if (LIGHT_MODES.includes(M.mode)) {
         if (v === 'page' && !same(raised, page)) lightBad.push(`${at}: ${raised.path} ≠ page ${page.path}`);
-        if (v === 'white' && (raised.path !== `${th.namespace}.white` || raised.hex.toLowerCase() !== '#ffffff')) lightBad.push(`${at}: ${raised.path} ${raised.hex} is not white`);
+        if (v === 'white' && !isWhite) lightBad.push(`${at}: ${raised.path} ${raised.hex} is not white`);
       }
       // 3. EVERY DIALOG INK CLEARS ITS FLOOR ON THE PANEL.
       for (const [ink, floor] of INKS) {
@@ -49335,7 +49338,7 @@ arm: {
   // Five brands carry the four modes; the redesign seed ships light alone (its own scope), so it adds one per value.
   const minCells = (NAMES.length - 1) * VALUES.length * 4 + VALUES.length;
   ok(cells >= minCells && defaultBad.length === 0,
-    `#3049 raised surface default: unset and card hold foreground.primary's own step in every brand × mode (${cells} cells${defaultBad.length ? `; WRONG: ${defaultBad.slice(0, 4).join('; ')}` : ''})`);
+    `#3103 raised surface default: unset holds white in every light mode, and card holds foreground.primary's own step in every mode (${cells} cells${defaultBad.length ? `; WRONG: ${defaultBad.slice(0, 4).join('; ')}` : ''})`);
   ok(darkCells >= (NAMES.length - 1) * VALUES.length * 2 && darkBad.length === 0,
     `#3049 raised surface dark: dark and hc-dark hold foreground.primary under every raisedSurface value (${darkCells} cells${darkBad.length ? `; WRONG: ${darkBad.slice(0, 4).join('; ')}` : ''})`);
   ok(lightBad.length === 0,
@@ -49349,13 +49352,27 @@ arm: {
     const base = exampleBrands()['prism3'] as BrandInput;
     const ov = { light: { 'foreground.primary': { palette: 'neutral', step: '100' } } };
     const at = (v: V) => { const t = exampleTheme(`prism3 (card override, raisedSurface ${v ?? 'unset'})`, () => brandTheme({ ...withLever(base, v), overrides: ov } as BrandInput)); return t ? resolveAllModes(t).find((m) => m.mode === 'light')?.roles['foreground.raised']?.path : undefined; };
-    const card = at(undefined), white = at('white');
-    ok(!!card?.endsWith('.neutral.100') && !!white?.endsWith('.white'),
-      `#3049 override twin: a light foreground.primary override to neutral.100 carries to foreground.raised under card, and white stays white (card ${card}, white ${white})`);
+    const card = at('card'), white = at('white'), unset = at(undefined);
+    ok(!!card?.endsWith('.neutral.100') && !!white?.endsWith('.white') && !!unset?.endsWith('.white'),
+      `#3049 override twin: a light foreground.primary override to neutral.100 carries to foreground.raised under card, and white, set or unset, stays white (card ${card}, white ${white}, unset ${unset})`);
+  }
+
+  // THE DEFAULT IS ONE VALUE (#3103), stated in three places a surface reads: the lever manifest (Studio and the plugin
+  // draw the checked chip from it), the theme schema, and the brand-neutral component export. Typed here as `white`.
+  {
+    const lever = leverManifest.find((l) => l.key === 'raisedSurface')?.default;
+    const schema = JSON.parse(readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8')).properties?.raisedSurface?.default;
+    const read = (v: V) => { const base = exampleBrands()['prism3'] as BrandInput; return exportComponentDefs(componentDefs, { brand: withLever(base, v) }).brand?.settings.raisedSurface; };
+    ok(lever === 'white' && schema === 'white' && read(undefined) === 'white',
+      `#3103 one default: the lever, the theme schema and the component export all read an unset raisedSurface as white (lever ${lever}, schema ${schema}, export ${read(undefined)})`);
+    // A HAND-PICKED CARD IS NOT "NEVER CHOSEN": the stored value survives the design.md a brand is saved and re-read as.
+    const kept = (v: V) => { const back = parseDesignMd(toDesignMd(withLever(exampleBrands()['harbor'] as BrandInput, v))).input as BrandInput & { raisedSurface?: string }; return back.raisedSurface; };
+    ok(kept('card') === 'card' && kept(undefined) === undefined && read('card') === 'card',
+      `#3103 a chosen Card stays chosen: design.md keeps raisedSurface: card and writes nothing for an unset one (card ${kept('card')}, unset ${kept(undefined)}, export ${read('card')})`);
   }
 
   // THE REFERENCE BRAND IS SET TO WHITE in both inputs (Q3049.4), and the committed emission shows it: white in light,
-  // the card in every other mode. Every other committed brand leaves the lever unset, so its emission is the card's.
+  // the card in every other mode. Every other committed brand leaves the lever unset, so its emission reads the same (#3103).
   ok((refLegacyTheme() as Theme & { raisedSurface?: string }).raisedSurface === 'white' && (seedIn as BrandInput & { raisedSurface?: string }).raisedSurface === 'white',
     `#3049 Q3049.4: the reference brand's legacy fixture and its redesign seed design.md both set raisedSurface: white`);
   const emitBad: string[] = [];
@@ -49365,12 +49382,12 @@ arm: {
     const fg = t[root]?.color?.foreground;
     const modeVal = (n: any, m: string): string | undefined => m === 'light' ? n?.$value : n?.$extensions?.prism3?.modes?.[m]?.$value ?? n?.$value;
     for (const m of ['light', 'dark', 'hc-light', 'hc-dark']) {
-      const want = b === 'ref-legacy' && m === 'light' ? `{${root}.core.palette.white}` : modeVal(fg?.primary, m);
+      const want = m === 'light' || m === 'hc-light' ? `{${root}.core.palette.white}` : modeVal(fg?.primary, m);
       const got = modeVal(fg?.raised, m);
       if (!got || got !== want) emitBad.push(`${b}/${m}: ${got} ≠ ${want}`);
     }
   }
-  ok(emitBad.length === 0, `#3049 committed emission: the reference brand's raised surface is white in light and its card elsewhere; every other brand's equals its card in every mode${emitBad.length ? ` — WRONG: ${emitBad.slice(0, 4).join('; ')}` : ''}`);
+  ok(emitBad.length === 0, `#3103 committed emission: every brand's raised surface is white in light and hc-light, and its card in dark and hc-dark${emitBad.length ? ` — WRONG: ${emitBad.slice(0, 4).join('; ')}` : ''}`);
 }
 
 // ------------------------------------------------------------------- #3050: the scrim's strength
@@ -53120,6 +53137,28 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
       `#5729 an icon mapped to its own art under the old name keeps that art under the new one (got ${JSON.stringify(ownArt)})`);
     const chain = migrateIconNames({ map: { search: 'eye-filled', eye: 'a' }, glyphs: { a: A } });
     ok(same(chain.icons?.map, { search: 'a', show: 'a' }) && takes(chain.icons) === '', `#5729 a value that now names a mapped icon follows it (got ${JSON.stringify(chain)})`);
+  }
+  // #5123 — NO SHIPPED PROSE SAYS A REPLACED ICON NAME STILL WORKS. It is refused (the arms above), and the Icon docs went
+  // on saying it resolved with a warning. Read from what ships: the component docs, each brand's sidecar, the guides and
+  // the skills. Release notes are history, so they aren't read. Mutation: put the old sentence back in `icon.ts`, regen.
+  {
+    const claims = (text: string): string[] => text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s/).filter((s) =>
+      /\b(?:icon|glyph)s?\b/i.test(s) && /\b(?:old|former|previous|renamed|replaced|retired|removed|deprecated)\b/i.test(s) && /\bnames?\b/i.test(s)
+      && /\b(?:still|continues? to|keeps?)\s+(?:resolv|work|draw|accept|valid)|\b(?:resolves?|works?|accepted)\b[^.]*\bwarning\b/i.test(s));
+    ok(claims("A renamed glyph's old name still resolves to its new one, with a warning, until the next major version.").length === 1
+      && claims('An old icon name keeps working. A replaced icon name is accepted with a warning.').length === 2
+      && claims('An old icon name no longer works. A name that has been replaced is refused.').length === 0,
+      '#5123 premise: the reader finds the claim that an old icon name still works, and passes the refusal');
+    const REPO = resolve(HERE, '..', '..');
+    const under = (dir: string, ext: RegExp): string[] => (readdirSync(resolve(REPO, dir), { recursive: true }) as string[]).filter((f) => ext.test(f)).map((f) => `${dir}/${f}`);
+    const groups = { components: under('packages/engine/out/components', /\.(?:md|json)$/), sidecars: under('packages/engine/out', /\.ai\.json$/), guides: under('docs/public/guides', /\.md$/), skills: under('skills', /\.md$/) };
+    // A JSON string is prose of its own: an unescaped quote ends the sentence, so two fields are never read as one.
+    const prose = (f: string): string => { const t = readFileSync(resolve(REPO, f), 'utf8'); return f.endsWith('.json') ? t.replace(/(?<!\\)"/g, ' . ') : t; };
+    const empty = Object.entries(groups).filter(([, fs]) => fs.length === 0).map(([g]) => g);
+    const found = [...new Set(Object.values(groups).flat())].flatMap((f) => claims(prose(f)).map((s) => `${f}: ${s.slice(-200)}`));
+    ok(empty.length === 0 && found.length === 0, `#5123 no shipped prose says a replaced icon name still resolves (nothing read for: ${empty.join(', ') || 'none'}; ${found.join(' | ') || 'none found'})`);
+    const nameProp = componentDefs.find((d) => d.id === 'icon')!.props.find((p) => p.name === 'name')!.description;
+    ok(nameProp.includes('A name that has been replaced is refused.'), `#5123 Icon's name prop says a replaced name is refused (got ${JSON.stringify(nameProp.slice(-120))})`);
   }
   ok(iconSuccessor('status-warning') === undefined && iconSuccessor('constructor') === undefined, '#5131 a current name, or no icon name at all, has no successor');
   // A DEF THAT USES A REMOVED NAME FAILS ITS PROJECTION, naming the successor, in each of the three fields that name one.
