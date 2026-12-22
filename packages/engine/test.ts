@@ -52444,18 +52444,24 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const inRange = esbuilds.filter(([, v]) => { const [maj, min] = (v.version ?? '0.0.0').split('.').map(Number); return maj === 0 && min! < 25; });
   ok(!inRange.length, `#4011 no installed esbuild is in GHSA-67mh-4wv8-2f99's range (<= 0.24.2), now that ${file} has no row for it (got ${inRange.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
   ok(!lines.some((l) => l.startsWith('| GHSA-67mh-4wv8-2f99 ')), `#4011 ${file} no longer carries the esbuild row, since no installed esbuild is in its range`);
-  // The five retired glob and minimatch rows. The ranges are the rows' own: every glob 13.x and 14.x before 14.0.6
-  // (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), and every minimatch 10.x and 11.x before 11.0.8
-  // (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). EXPECTED is typed here; ACTUAL is every copy the lockfile installs.
+  // The retired glob and minimatch rows, and semver, which never had one (#5646). EXPECTED is each advisory's range as
+  // typed here: glob 9.0.0 up to 14.0.6 (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), minimatch
+  // 7.0.0 up to 11.0.8 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4), semver 6.0.0 up to 6.3.2 (GHSA-rfgr-cjwv-66j6).
+  // ACTUAL is every copy each tracked lockfile installs: `npm audit` at the root never reads TokenPress's own.
   // BY-NAME MUTATION: set node_modules/glob's version to 13.0.6 in package-lock.json → the glob arm.
-  for (const [pkg, major, patched] of [['glob', 13, [14, 0, 6]], ['minimatch', 10, [11, 0, 8]]] as const) {
-    const copies = Object.entries(lock.packages).filter(([k]) => k.endsWith(`node_modules/${pkg}`) && !k.endsWith(`@bundled-es-modules/${pkg}`));
-    ok(copies.length > 0, `#5209 package-lock.json installs ${pkg} somewhere (the scan found none, so it checked nothing)`);
+  const sdLock = 'apps/tokenpress/tests/sd/package-lock.json';
+  const sd = JSON.parse(readFileSync(resolve(HERE, '..', '..', sdLock), 'utf8')) as typeof lock;
+  for (const [name, { packages }, pkg, major, patched] of [
+    ['package-lock.json', lock, 'glob', 9, [14, 0, 6]], ['package-lock.json', lock, 'minimatch', 7, [11, 0, 8]], ['package-lock.json', lock, 'semver', 6, [6, 3, 2]],
+    [sdLock, sd, 'glob', 9, [14, 0, 6]], [sdLock, sd, 'minimatch', 7, [11, 0, 8]],
+  ] as const) {
+    const copies = Object.entries(packages).filter(([k]) => k.endsWith(`node_modules/${pkg}`) && !k.endsWith(`@bundled-es-modules/${pkg}`));
+    ok(copies.length > 0, `#5209 ${name} installs ${pkg} somewhere (the scan found none, so it checked nothing)`);
     const vulnerable = copies.filter(([, v]) => {
       const [a, b, c] = (v.version ?? '0.0.0').split('.').map(Number) as [number, number, number];
       return a >= major && (a - patched[0] || b - patched[1] || c - patched[2]) < 0;
     });
-    ok(!vulnerable.length, `#5209 no installed ${pkg} is in the range of an advisory whose row ${file} retired: ${major}.0.0 up to ${patched.join('.')} (got ${vulnerable.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
+    ok(!vulnerable.length, `#5209 ${name} installs no ${pkg} in a fixed advisory's range: ${major}.0.0 up to ${patched.join('.')} (got ${vulnerable.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
   }
 }
 
