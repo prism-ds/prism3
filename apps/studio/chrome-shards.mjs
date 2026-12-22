@@ -13,12 +13,31 @@
  * all) and moved whole sections out of shard 3, so each shard holds about a third. To rebalance, read
  * `sections[].ms` in the records a run writes (`chrome-record/`, a whole run's or each CI shard's), and move whole
  * sections; ids are listed in suite order.
+ *
+ * TWO LANES A SHARD (#4520). The suite keeps about one CPU busy and CI's runner has four, so CI runs each shard as two
+ * processes side by side in its one job: `CHROME_LANES=both` makes the suite start itself once per lane (`chrome-lanes.mjs`),
+ * with `CHROME_LANE=a` and `CHROME_LANE=b`. Each lane writes its own record (`shard-1a.json`), so the exactly-once
+ * check above holds the lanes as it holds the shards. Without `CHROME_LANES` a shard is one process, both lanes'
+ * sections in suite order, as `npm run verify` runs it. A new section goes in the lane with the least measured time.
+ * The lanes were split longest-first by each section's average over four CI runs on 2026-12-22.
  */
-export const SHARDS = {
-  // 970 s of 2908 s (#5232)
-  1: ['8', '12', '13', '13c', '17', '18', '18-readonly', '18-s4d', '18-s4f', '19', '3115', '20', '22', '24', '30', '33', '30b', '40', '38', '41', '43', '45', '47', 'ia2', '3149', '4810', '4889', '5095', '5095-fold', '4186', '5262', '4187', '3757', '5480'],
-  // 970 s of 2908 s (#5232)
-  2: ['4465', '5368', '1', '2', '3', '4', '5', '6', '7', '9', '10', '13b', '14', '16', '19b', '20b', '20c', '21', '23', '26', '29', '29b', '27', '29-pinned', '29d', '31', '35', '39', '44', '3129', '3337', '3338', '3911', '3976', '3938', '3079', 'focus-audit', '4235', 'markup-audit', '3977'],
-  // 970 s of 2908 s (#5232)
-  3: ['6b', '11', '15', '20d', '25', 'x4a', '3117', '3263', '3119', '2232', '2241', '4859', '36', '37', '42', '46', '47-menu', '3137', '3133', '3138', '3170', '3150', '3199', '3013', '3044', '3298', '3305', '3326', '3116', '3391', '3471', '1909', '2069', '3553-md', '3553-me', '3553-m1', '3553-mb', '3553-mc', '3553-export', '3553-q1', '3553-icons', '3553-shell', '4808-bar', '3553-cards', '3553-q2', '4571', '4693', '4813', '4872', '4864', '4992', '4992-S2', '4992-S3', '5190', '4992-S4', '4992-S5', '5134', '5185', '5198-S2', '5198-S3', '5198-S5', '5381', '4100', '5479', '2075'],
+export const LANES = {
+  // about 519 s and 519 s in sections (#4520)
+  1: {
+    a: ['8', '12', '13', '13c', '18', '18-readonly', '18-s4d', '19', '20', '22', '30b', '38', '47', 'ia2', '3149', '5095', '4187'],
+    b: ['17', '18-s4f', '3115', '24', '30', '33', '40', '41', '43', '45', '4810', '4889', '5095-fold', '4186', '5262', '3757', '5480'],
+  },
+  // about 476 s and 477 s in sections (#4520)
+  2: {
+    a: ['1', '3', '5', '7', '9', '13b', '14', '16', '19b', '21', '29', '29b', '29-pinned', '44', '3129', '3337', '3911', '3938', '3079', 'focus-audit'],
+    b: ['4465', '5368', '2', '4', '6', '10', '20b', '20c', '23', '26', '27', '29d', '31', '35', '39', '3338', '3976', '4235', 'markup-audit', '3977'],
+  },
+  // about 427 s and 427 s in sections (#4520)
+  3: {
+    a: ['6b', '11', '20d', '25', 'x4a', '3263', '2232', '42', '46', '3138', '3150', '3044', '3298', '3305', '3326', '3116', '3391', '3471', '1909', '2069', '3553-icons', '4571', '4693', '4813', '4872', '4992', '4992-S3', '5190', '4992-S5', '5198-S3', '5479', '2075'],
+    b: ['15', '3117', '3119', '2241', '4859', '36', '37', '47-menu', '3137', '3133', '3170', '3199', '3013', '3553-md', '3553-me', '3553-m1', '3553-mb', '3553-mc', '3553-export', '3553-q1', '3553-shell', '4808-bar', '3553-cards', '3553-q2', '4864', '4992-S2', '4992-S4', '5134', '5185', '5198-S2', '5198-S5', '5381', '4100'],
+  },
 };
+
+/** Each shard's sections, its lanes together. */
+export const SHARDS = Object.fromEntries(Object.entries(LANES).map(([n, lanes]) => [n, Object.values(lanes).flat()]));

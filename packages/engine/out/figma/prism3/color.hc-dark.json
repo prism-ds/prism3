@@ -944,6 +944,27 @@
       }
     },
     {
+      "name": "pds3/color/border/transparent",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Transparent border — holds the width of a border where none is drawn",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/hc-dark/color/border/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-border-transparent)"
+      }
+    },
+    {
       "name": "pds3/color/icon/primary",
       "resolvedType": "COLOR",
       "scopes": [

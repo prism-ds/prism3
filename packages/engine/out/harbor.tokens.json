@@ -6389,6 +6389,48 @@
               }
             }
           }
+        },
+        "transparent": {
+          "$type": "color",
+          "$value": "{hds.core.palette.transparent}",
+          "$description": "Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "hds.core.palette.transparent",
+              "contrast": 1,
+              "against": "self",
+              "modes": {
+                "dark": {
+                  "$value": "{hds.core.palette.transparent}",
+                  "aliasOf": "hds.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-light": {
+                  "$value": "{hds.core.palette.transparent}",
+                  "aliasOf": "hds.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-dark": {
+                  "$value": "{hds.core.palette.transparent}",
+                  "aliasOf": "hds.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
         }
       },
       "icon": {
@@ -22966,7 +23008,7 @@
         "width": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.2}",
-          "$description": "focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)",
+          "$description": "focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)",
           "$extensions": {
             "prism3": {
               "role": "semantic",

@@ -25,9 +25,10 @@ import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './design-md';
+import { componentSizesErrors, resolveComponentSizes, applySizePlan, narrowSizes, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED } from './component-sizes';
 import { readFailure, writeFailure } from './fs-errors';
 import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
-import { applyIconMap, iconCoverage, mappedIcon } from './icon-map';
+import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
 import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
@@ -38,7 +39,8 @@ import { leverManifest, leverGroups, buildLeverManifest, identityFields } from '
 import { previewSpec, previewTokenRefs, buildPreviewSpec } from './preview';
 import { resolvePreview, previewSpecFor } from './resolve-preview';
 import { exampleBrands, exampleBrandsJson, EXAMPLE_DESCRIPTIONS, EXAMPLE_IDS } from './emit-brandinput';
-import { exportComponentDefs } from './component-defs-export';
+import { brandMaterializer, exportComponentDefs, toSpecsComponents } from './component-defs-export';
+import { getComponent } from './mcp-components';
 import { buildIdentity } from './build-identity';
 import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, darkHasOwnType, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
 import type { FigmaCollectionFile } from './emit-figma';
@@ -131,6 +133,12 @@ const owedBack = (x: any): any => {
   return missing.length ? { ...x, surfaces: { ...(x.surfaces ?? {}), ...Object.fromEntries(missing.map((n: string) => [n, {}])) } } : x;
 };
 const HERE = dirname(fileURLToPath(import.meta.url));
+/** A shipped skill as an agent can read it: its entry, then every `.md` file beside it (#4442, #5164), so an arm still
+ *  finds a rule that moved between a skill's files. */
+const wholeSkill = (name: string): string => {
+  const dir = resolve(HERE, '../../skills', name);
+  return ['SKILL.md', ...readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').sort()].map((f) => readFileSync(resolve(dir, f), 'utf8')).join('\n');
+};
 
 /** The `icon/<glyph>` components a plan nests (#2380) — FIXTURE SETUP for the stub file, so a paste that is
  *  expected to run clean has the icon components a real file would have had built first. Never an expected
@@ -146,6 +154,14 @@ import { renderUncommitted } from './regen'; import * as regenModule from './reg
 import { localeFreeCompare } from './locale-free-order';
 import { buildComponentContract, classifyContract, classifySchema, formatFor, readComponentContract, schemaShape } from './component-contract';
 import type { ContractEntry, ContractProp } from './component-contract';
+
+/** #5637: a stroke a person can see. A bordered part with no edge at a coordinate binds the transparent border, typed here and
+ *  never imported from the projector (docs/34), so an arm that says "no edge" reads it as none. Which members bind it is the
+ *  #5637 block's own claim, and `test-roundtrip.ts` holds it on every built member. */
+function shownStroke(v: string | undefined): string | undefined { return v === 'color/border/transparent' ? undefined : v; }
+/** #5637: the same, over a list of paint variables. */
+function shownPaints(vs: string[]): string[] { return vs.filter((v) => v !== 'color/border/transparent'); }
+
 
 // ---- #1268 EVERY ASSERTION SITE RAN — a section going quiet is a failure, not a smaller pass ----------
 //
@@ -8353,6 +8369,9 @@ arm: {
   const wrDark = pmTree.core.font['weight-role'].strong.$extensions.prism3.modes?.dark;
   ok(!!wrDark && wrDark.$value === `{${root}.core.font.weight.500}` && wrDark.weight === 500,
     `D-typo(b): dark weight override → weight-role.strong modes.dark aliases font.weight.500 (got ${wrDark?.$value})`);
+  // #5680: and its own description. Typed here from the two weights this brand sets: light's strong 700, dark's 500.
+  // BY-NAME MUTATION: drop `description` from the weight-role mode entry in `tree.ts`.
+  ok(String((wrDark as any)?.description).startsWith("weight role 'strong' → 500"), `#5680 D-typo(b): the weight-role mode override describes the mode's own weight (got ${JSON.stringify((wrDark as any)?.description)})`);
   // #5530: the mode entry carries its provenance, as the base leaf and the family overrides do. Typed here: the path.
   ok(wrDark?.aliasOf === `${root}.core.font.weight.500`,
     `#5530 D-typo(b): the weight-role mode override records aliasOf font.weight.500, so the overlay has provenance to copy (got ${wrDark?.aliasOf})`);
@@ -12371,7 +12390,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     // Represented, not counted: each brand's body and caption both carry it.
     for (const g of ['body', 'caption']) if (!groups.has(g)) bad.push(`${b}: no type.${g} entry to carry the guidance`);
   }
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-build-ui');
   for (const want of ['**Strikethrough is a modifier, not a style.**', '<del><span class="visually-hidden">Original price: </span>', '<ins><span class="visually-hidden">Sale price: </span>'])
     if (!skill.includes(want)) bad.push(`prism3-build-ui: no "${want}"`);
   ok(bad.length === 0,
@@ -13479,7 +13498,7 @@ arm: {
   // The exact names the consume skill hands an agent, read from the SHIPPED skill — the oracle for "every
   // name the skill tells you to use has an entry". Backticked, dotted, lower-case, at most one wildcard
   // segment; file names (`.json`) and the private primitives it names only as the wrong choice are out.
-  const consumeSkill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const consumeSkill = wholeSkill('prism3-build-ui');
   // A name the skill cites as the WRONG choice ("not `focus.ring.size`") is a counter-example, not a name to use.
   const consumeNames = [...new Set([...consumeSkill.matchAll(/`([a-z][a-z0-9-]*(?:\.(?:[a-z0-9-]+|\*))+)`/g)]
     .filter((m) => !/\bnot\s*$/.test(consumeSkill.slice(Math.max(0, m.index! - 6), m.index)))
@@ -13889,7 +13908,7 @@ arm: {
     track: ['fill'],
     text: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
     icon: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
-    border: ['brand', 'danger', 'focus', 'info', 'primary', 'secondary', 'success', 'tertiary', 'warning'],
+    border: ['brand', 'danger', 'focus', 'info', 'primary', 'secondary', 'success', 'tertiary', 'transparent', 'warning'],
   };
   const INTERACTIVE_COLORS = ['destructive', 'neutral', 'primary'];
   // slot → its states ('' is a slot with none)
@@ -13989,10 +14008,16 @@ arm: {
     try {
       const file = join(dir2678, 'unknown-keys.design.md');
       writeFileSync(file, brief2678);
-      const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), file, '--out', join(dir2678, 'out')], { cwd: HERE, encoding: 'utf8' });
+      const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), file, '--out', join(dir2678, 'out'), '--fidelity'], { cwd: HERE, encoding: 'utf8' });
       const so = r.stdout ?? '';
       ok(r.status === 0 && so.includes("⚠ x-prism3: ignored unknown setting 'controlShape'") && so.includes("⚠ x-prism3: ignored unknown setting 'linkPalette'") && !so.includes("unknown setting 'root'"),
         `#2678 cli: the CLI names each skipped x-prism3 key in its notes and still compiles (exit ${r.status}; stdout ${JSON.stringify(so.slice(0, 400))}; stderr ${JSON.stringify((r.stderr ?? '').slice(0, 300))})`);
+      // #4089: the report a reader opens later says it too, beside the levers applied. Mutation: `xWarnings` not handed
+      // to `buildFidelityReport` → this arm.
+      const reportAt = join(dir2678, 'out', 'unknown-keys-fidelity-report.md');
+      const report = existsSync(reportAt) ? readFileSync(reportAt, 'utf8') : '';
+      ok(report.includes("- ⚠ x-prism3: ignored unknown setting 'controlShape'\n- ⚠ x-prism3: ignored unknown setting 'linkPalette'\n") && !report.includes("unknown setting 'root'"),
+        `#4089 fidelity report: it names each skipped x-prism3 key under the levers applied (${JSON.stringify(report.split('\n').filter((l) => /x-prism3/.test(l)).slice(0, 4))})`);
     } finally {
       rmSync(dir2678, { recursive: true, force: true });
     }
@@ -14109,7 +14134,7 @@ arm: {
   // the required field on `Lever` alone would not stop it). STRUCTURAL_LEVERS is the owner-approved
   // structural set, restated here on purpose: it is the oracle, the manifest the subject, so marking a new
   // lever structural, or quietly downgrading one to `value`, is a second edit a reviewer sees.
-  const STRUCTURAL_LEVERS = ['fieldStyle', 'searchFieldStyle', 'tagStyle', 'buttonIcons'];
+  const STRUCTURAL_LEVERS = ['fieldStyle', 'searchFieldStyle', 'tagStyle', 'buttonIcons', 'componentSizes'];
   const noKind = leverManifest.filter((l) => !['value', 'structural'].includes((l as { kind?: unknown }).kind as string)).map((l) => l.key);
   ok(noKind.length === 0, 'lever manifest: every lever declares kind value or structural (#2959)' + (noKind.length ? ` — MISSING: ${noKind.join(', ')}` : ''));
   const structural = leverManifest.filter((l) => l.kind === 'structural').map((l) => l.key);
@@ -16816,6 +16841,8 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
       // a family Ref Legacy fully defines, so the whole value of pinning it is that a spurious sibling fails.
       'color/border/tertiary',
       'color/inverse/border/tertiary',
+      // #5637 — the transparent border: an exact name for the same reason.
+      'color/border/transparent',
       'color/inverse/border/focus',
       'color/inverse/foreground/brand-subtle',
       'color/inverse/foreground/danger-subtle',
@@ -21288,6 +21315,51 @@ arm: {
       ok(floors(2.5) === '96/112/144', `#1667 min width: ref-legacy at 2.5 is 96/112/144 — Ref Legacy's 142 rounded to the grid (got ${floors(2.5)})`);
     }
 
+    // (1a) #641 — `anatomy.derived` SAYS WHAT THE ENGINE DOES. The prose is read as a claim: the setting and the grid it
+    // names before the dash are worked here, by counting up as `floorOracle` does, and held to the floor each def's
+    // EXPORTED spec carries when a brand's input sets that same setting. A def whose sentence names a setting that does not
+    // exist, the wrong setting or the wrong rounding fails by name; so does an engine that stops doing what it says.
+    {
+      const aurora = brief('aurora.design.md');
+      const MULTIPLIERS = [1, 1.75, 2.25, 2.5, 4];
+      for (const def of componentDefs.filter(isButtonFamily)) {
+        const said = def.anatomy!.derived!['min-width'];
+        const m = /^height × ([A-Za-z.]+), rounded up to a multiple of (\d+)px — /.exec(said);
+        ok(!!m && leverManifest.some((l) => l.key === m[1]), `#641 derived min-width: ${def.id} names a brand setting and a rounding (${said.split(' — ')[0]})`);
+        if (!m) continue;
+        const grid = Number(m[2]);
+        for (const x of MULTIPLIERS) {
+          const input = { ...aurora, [m[1]]: x } as BrandInput;
+          const heights = brandTheme(input).dims.sizes;
+          const built = brandMaterializer(input)(def).anatomy!.parts[def.anatomy!.root].minWidth as Record<string, number>;
+          const bad = def.variants.size.filter((size) => {
+            const h = heights.find((z) => z.name === stepOf(def, size))!.height;
+            let want = 0;
+            while (want + 1e-9 < h * x) want += grid;
+            return built[size] !== want;
+          });
+          ok(!bad.length, `#641 derived min-width: ${def.id} at ${m[1]} ${x} builds the floor its prose states${bad.length ? ` — not at ${bad.map((s) => `${s} (built ${built[s]})`).join(', ')}` : ''}`);
+        }
+      }
+      // EVERY NAME IN `derived` PROSE IS REAL: a camelCase word is a brand setting, a dotted one a token in the emitted tree.
+      const settings = new Set(leverManifest.map((l) => l.key));
+      const guaranteed = tokenPaths(refLegacyTree, refLegacyT.root);
+      const strangers = (prose: string): string[] => {
+        const dotted = prose.match(/\b[a-z][\w-]*(?:\.[\w-]+)+/g) ?? [];
+        const camel = prose.replace(/\b[a-z][\w-]*(?:\.[\w-]+)+/g, ' ').match(/\b[a-z]+[A-Z]\w*/g) ?? [];
+        return [...camel.filter((w) => !settings.has(w)), ...dotted.filter((w) => !guaranteed.has(w))];
+      };
+      ok(strangers('height × minWidthMultiplier').join() === 'minWidthMultiplier' && strangers('repoints to radius.capsul').join() === 'radius.capsul' && !strangers('height × buttonMinWidthMultiplier under radius.capsule').length,
+        '#641 derived names (self-check): an invented setting and an invented token are both caught, and real ones pass');
+      const named = componentDefs.flatMap((d) => Object.entries(d.anatomy?.derived ?? {}).map(([k, v]) => [d.id, k, strangers(v)] as const));
+      ok(named.length >= 10, `#641 derived names: the scan reads the defs' derivations (${named.length})`);
+      for (const [id, k, bad] of named) ok(!bad.length, `#641 derived names: ${id}'s '${k}' names only settings and tokens the engine has${bad.length ? ` — not ${bad.join(', ')}` : ''}`);
+      // THE KEYS ARE A CLOSED SET, refused by the validator: a misspelled `min-width` would leave the button family in silence.
+      const errsFor = (derived: Record<string, string>) => validateComponentDef({ ...button, anatomy: { ...button.anatomy!, derived } }, refLegacyTree, refLegacyT.root).errors;
+      ok(errsFor({ 'min-wdith': 'height × 2' }).some((x) => /anatomy\.derived names 'min-wdith'/.test(x)), '#641 derived keys: a misspelled key is refused by name');
+      ok(errsFor({ 'min-width': ' ' }).some((x) => /anatomy\.derived\['min-width'\] is blank/.test(x)), '#641 derived keys: a blank derivation is refused by name');
+    }
+
     // (1b) #1758 — ONE LINE HUGS TO THE OLD HEIGHT. The four text buttons hug above a bound `minHeight` instead of fixing
     // their height, so a one-line button keeps its height only while everything it stacks fits under the floor: block padding
     // x 2, the border (in layout since #4599), and the taller of the label's line box and an icon. FLOOR_PX is the height
@@ -23048,7 +23120,7 @@ arm: {
         const discOk = disc?.paints?.fills === INK[s] && disc?.paints?.strokes === undefined && disc?.bound?.width === THUMB[z] && disc?.bound?.topLeftRadius === 'radius/round';
         const outerOk = outer?.paints?.fills === (s === 'pressed' ? WASH : undefined) && outer?.bound?.paddingTop === 'space/050' && outer?.bound?.paddingLeft === 'space/050';
         // #5185 (owner, 2026-12-09): the inner band strokes at hover only; pressed is the wash alone.
-        const innerOk = inner?.paints?.strokes === (s === 'hover' ? HALO : undefined) && inner?.paints?.fills === undefined && inner?.bound?.strokeWeight === 'border-width/heavy' && inner?.bound?.paddingTop === 'space/050';
+        const innerOk = inner?.paints?.strokes === (s === 'hover' ? HALO : 'color/border/transparent') && inner?.paints?.fills === undefined && inner?.bound?.strokeWeight === 'border-width/heavy' && inner?.bound?.paddingTop === 'space/050';
         const ringNode = findIn(r, 'focusRing');
         const ringOk = s === 'focus-visible' ? ringNode?.nestTarget === 'focus-ring' : !ringNode;
         return frameOk && discOk && outerOk && innerOk && ringOk ? [] : [`${z}/${s}: frame ${String(r.bound?.width)} ${String(r.paints?.fills)}, disc ${String(disc?.paints?.fills)} ${String(disc?.bound?.width)}, outer halo ${String(outer?.paints?.fills)} ${String(outer?.bound?.paddingTop)}, inner halo ${String(inner?.paints?.strokes)} ${String(inner?.bound?.strokeWeight)}, focus ring ${String(ringNode?.nestTarget)}`];
@@ -23208,7 +23280,7 @@ arm: {
         for (const method of METHODS) for (const m of figmaAnatomySet(applyOutlineInteraction(thumbDef, method), {})) {
           if (m.coord.state !== 'focus-visible' && m.coord.state !== 'disabled') continue;
           const outer = findIn(m.root, 'pressHalo'), inner = findIn(m.root, 'hoverHalo');
-          if (outer?.paints?.fills !== undefined || outer?.paints?.strokes !== undefined || inner?.paints?.fills !== undefined || inner?.paints?.strokes !== undefined)
+          if (outer?.paints?.fills !== undefined || outer?.paints?.strokes !== undefined || inner?.paints?.fills !== undefined || shownStroke(inner?.paints?.strokes) !== undefined)
             focusOff.push(`${method}/${sizeOf(m)}/${m.coord.state}: ${outer?.paints?.fills ?? inner?.paints?.strokes ?? inner?.paints?.fills}`);
           if (m.coord.state === 'focus-visible' && findIn(m.root, 'focusRing')?.nestTarget !== 'focus-ring') focusOff.push(`${method}/${sizeOf(m)}: no focus ring`);
         }
@@ -24226,7 +24298,8 @@ arm: {
     type N = AnatomyPlan['root'];
     const nodes = (n: N): N[] => [n, ...(n.children ?? []).flatMap(nodes)];
     const logoOf = (p: AnatomyPlan): N | undefined => nodes(p.root).find((n) => n.nestTarget?.startsWith('provider-logo/'));
-    const themed = plans.flatMap((p) => nodes(p.root).filter((n) => n.paints?.fills || n.paints?.strokes || n.descendantFills || n.gradientFill).map((n) => `${planComponentName(p)}.${n.name}`));
+    // #5637: the transparent border is no theme paint: it holds the edge's 1px where a style draws none.
+    const themed = plans.flatMap((p) => nodes(p.root).filter((n) => n.paints?.fills || shownStroke(n.paints?.strokes) || n.descendantFills || n.gradientFill).map((n) => `${planComponentName(p)}.${n.name}`));
     const offPaint = plans.flatMap((p) => {
       const want = p.coord.style === 'any' ? {} : STYLE_PAINT[`${p.coord.provider}.${p.coord.style}`];
       if (!want) return [`${planComponentName(p)}: no typed paint for this style`];
@@ -24372,7 +24445,7 @@ arm: {
       const r = RULES[keyOf(p)], lit = p.root.literalPaints, l = label(p);
       const why = !r ? 'no rule' : lit?.fills?.[0] !== r.fill ? `fill ${lit?.fills?.[0]}` : (lit?.strokes ?? null) !== (r.edge ?? null) ? `edge ${lit?.strokes}`
         : l?.literalPaints?.fills?.[0] !== r.ink || l?.literalPaints?.fills?.length !== 1 ? `ink ${JSON.stringify(l?.literalPaints)}`
-        : nodes(p.root).some((n) => n.paints?.fills || n.paints?.strokes || n.gradientFill || n.descendantFills) ? 'a bound paint' : '';
+        : nodes(p.root).some((n) => n.paints?.fills || shownStroke(n.paints?.strokes) || n.gradientFill || n.descendantFills) ? 'a bound paint' : '';
       return why ? [`${planComponentName(p)}: ${why}`] : [];
     });
     const offColor = checkColor(plans);
@@ -24808,7 +24881,7 @@ arm: {
       const inverseBad = allPlans.filter((p) => p.coord.surface === 'inverse' && p.coord.shape === 'flush').flatMap((p) => {
         const glyph = p.root.children.find((c) => c.name === 'icon');
         const want = ink[String(p.coord.state)].replace('color/', 'color/inverse/');
-        return glyph?.descendantFills === want && planPaintVars({ ...p.root, children: [] }).length === 0 ? [] : [`${planComponentName(p)} (${glyph?.descendantFills}, want ${want})`];
+        return glyph?.descendantFills === want && shownPaints(planPaintVars({ ...p.root, children: [] })).length === 0 ? [] : [`${planComponentName(p)} (${glyph?.descendantFills}, want ${want})`];
       });
       ok(inverseBad.length === 0 && allPlans.filter((p) => p.coord.surface === 'inverse' && p.coord.shape === 'flush').length === 15,
         `#2457 ${id}'s flush glyph on the inverse ground walks the family's color.inverse ink at every state and its box paints nothing (Q386)${inverseBad.length ? ` — ${inverseBad.slice(0, 3).join('; ')}` : ''}`);
@@ -24843,7 +24916,7 @@ arm: {
           wrongSide.push(`${name} (glyph ${glyph?.bound?.width}×${glyph?.bound?.height}, want ${glyphWant})`);
         if (glyph?.descendantFills !== ink[state]) wrongInk.push(`${name} (${glyph?.descendantFills}, want ${ink[state]})`);
         // The box's OWN paint, children excluded.
-        const own = planPaintVars({ ...root, children: [] });
+        const own = shownPaints(planPaintVars({ ...root, children: [] }));
         if (!round) {
           // FLUSH: the box and the glyph are one rung, and the box paints nothing at any state (color-only hover).
           if (root.bound?.width !== glyphWant || root.bound?.height !== glyphWant) wrongSide.push(`${name} (box ${root.bound?.width}×${root.bound?.height}, want ${glyphWant})`);
@@ -24977,7 +25050,7 @@ arm: {
         : control?.bound?.[side] === INSET[ap][sz];
       if (control?.bound?.height !== HEIGHT[sz] || !insetOk('paddingLeft') || !insetOk('paddingRight') || entry?.minWidth !== 32)
         offRow.push(`${name}: height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft ?? control?.paddingPx?.paddingLeft}/${control?.bound?.paddingRight ?? control?.paddingPx?.paddingRight}, value ${entry?.minWidth} wide`);
-      const own = control ? planPaintVars({ ...control, children: [] }) : [];
+      const own = control ? shownPaints(planPaintVars({ ...control, children: [] })) : [];
       // Q-CC10 A (#3554): a disabled outline keeps a box, Text field's disabled fill and edge, literals.
       const wantPaint = ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest'];
       // The edge weight (#3399): the hairline, and the focus width while the value has focus. Literals.
@@ -26665,9 +26738,9 @@ arm: {
       // a check, and an errored step's bare behind the status-danger glyph in the danger icon role.
       const WANT: Record<string, { fill?: string; stroke?: string; number?: string; glyph?: [string, string] }> = {
         upcoming: { stroke: 'color/border/tertiary', number: 'color/text/secondary' },
-        current: { fill: 'color/foreground/brand', number: 'color/text/on-brand' },
-        complete: { fill: 'color/foreground/brand', glyph: ['icon/check', 'color/icon/on-brand'] },
-        error: { glyph: ['icon/status-danger', 'color/icon/danger'] },
+        current: { fill: 'color/foreground/brand', stroke: 'color/border/transparent', number: 'color/text/on-brand' },
+        complete: { fill: 'color/foreground/brand', stroke: 'color/border/transparent', glyph: ['icon/check', 'color/icon/on-brand'] },
+        error: { stroke: 'color/border/transparent', glyph: ['icon/status-danger', 'color/icon/danger'] },
       };
       const markOff = itemPlans.filter((p) => {
         const m = find(p.root, 'marker'), w = WANT[p.status];
@@ -27843,7 +27916,7 @@ arm: {
     // ---- the COLOR layer (#487 step 3, second half) ---------------------------------------------
     // Paint is opt-in by coordinate: every caller before this asked for structure and must still get
     // exactly structure, with no paints anywhere. That is the regression these two guard.
-    ok(planPaintVars(lead.root).length === 0, 'anatomy: a plan with no intent/appearance carries NO paints — structure-only stays structure-only');
+    ok(planPaintVars(lead.root).join() === 'color/border/transparent', 'anatomy: a plan with no intent/appearance carries no paint but the transparent border that holds its edge\'s width (#5637) — structure-only stays structure-only');
     ok(Object.keys(lead.coord).length === 0, 'anatomy: a structure-only plan\'s coord is empty — a gate can tell "legitimately unpainted" from "dropped the paints"');
 
     // A typo'd coordinate must THROW. Resolving no paint keys at all would otherwise emit a
@@ -27882,7 +27955,7 @@ arm: {
 
     const filledRest = parts(skin('filled'));
     ok(filledRest.box.fills === figmaVarName(button.tokens['filled.fill']), `anatomy/paint: the target box takes the rest fill (${filledRest.box.fills})`);
-    ok(!filledRest.box.strokes, 'anatomy/paint: `filled` keys no border, so the box carries no stroke — an unfilled slot, not a dropped binding');
+    ok(filledRest.box.strokes === 'color/border/transparent', 'anatomy/paint: `filled` keys no border, so the box binds the transparent one (#5637) — an unfilled slot, not a dropped binding');
     ok(filledRest.ink.fills === figmaVarName(button.tokens['filled.label']), 'anatomy/paint: the text part takes label ink');
     // The ink lands on the VECTORs inside the instance, not on the instance's own fills — an instance
     // fill paints a square behind the glyph. Its own field for exactly that reason.
@@ -27914,7 +27987,7 @@ arm: {
     ok(parts(skin('outline', 'hover')).box.strokes !== outlineRest.box.strokes, 'anatomy/paint: …and that stroke is genuinely different from rest, so the hover is visible on the edge as well as the wash');
     ok(!!parts(skin('outline', 'hover')).box.fills && !!parts(skin('outline', 'hover')).box.strokes, 'anatomy/paint: the overlay does not displace the border — a hovered outline carries both a wash and a stroke');
     const textRest = parts(skin('text'));
-    ok(!textRest.box.fills && !textRest.box.strokes, 'anatomy/paint: `text` keys neither fill nor border — a ghost button is genuinely unpainted at rest');
+    ok(!textRest.box.fills && textRest.box.strokes === 'color/border/transparent', 'anatomy/paint: `text` keys neither fill nor border — a ghost button draws nothing at rest but the transparent border (#5637)');
     // #2324 (owner Q110): by default ("Text button hover: Text & icon only") a text button keys no wash on hover or
     // pressed either; its label and icon carry the state. "Fill" is held in the #2324 block, through the materializer.
     ok(!parts(skin('text', 'hover')).box.fills && !parts(skin('text', 'pressed')).box.fills,
@@ -27931,11 +28004,11 @@ arm: {
     // applying them blind gave `text` a gray box and a border it never had — a disabled ghost button
     // rendering as a filled one. A disabled STRUCTURAL paint applies only where the appearance has
     // that structure at rest; ink is unconditional, because every appearance has ink.
-    ok(!disFilled.box.strokes, 'anatomy/paint: `filled` disabled grows no border — it had none at rest (bug 2 of 3 from the grid dump)');
+    ok(disFilled.box.strokes === 'color/border/transparent', 'anatomy/paint: `filled` disabled grows no visible border — it had none at rest (bug 2 of 3 from the grid dump)');
     ok(parts(skin('outline', 'disabled')).box.strokes === figmaVarName(button.tokens['disabled.border']) && !parts(skin('outline', 'disabled')).box.fills,
       'anatomy/paint: `outline` disabled takes the disabled BORDER and still no fill — structure follows the appearance, not the state');
     const disText = parts(skin('text', 'disabled'));
-    ok(!disText.box.fills && !disText.box.strokes, 'anatomy/paint: `text` disabled stays unpainted — no gray box on a ghost button (bug 3 of 3)');
+    ok(!disText.box.fills && disText.box.strokes === 'color/border/transparent', 'anatomy/paint: `text` disabled draws nothing — no gray box on a ghost button (bug 3 of 3)');
     ok(disText.ink.fills === figmaVarName(button.tokens['disabled.label']) && disText.icon === figmaVarName(button.tokens['disabled.icon']),
       'anatomy/paint: disabled INK is unconditional — every appearance has ink even when it has no structure');
 
@@ -27956,7 +28029,7 @@ arm: {
     // Paints resolve against the SAME variable namespace as `bound`, so they must ride
     // `planBoundVars` — anything else silently exempts every paint from the emit cross-check above.
     ok(planBoundVars(skin('filled').root).includes(filledRest.box.fills!), 'anatomy/paint: paints ride planBoundVars — they share the variable namespace, so the emit gate sees them');
-    ok(planPaintVars(skin('filled').root).length === 3 && planPaintVars(lead.root).length === 0, 'anatomy/paint: planPaintVars isolates just the paints (box + ink + icon on a filled variant)');
+    ok(planPaintVars(skin('filled').root).length === 4 && planPaintVars(lead.root).length === 1, 'anatomy/paint: planPaintVars isolates just the paints (box + transparent border + ink + icon on a filled variant)');
     // And the whole grid cross-checked against what the engine EMITS. Every COMPONENT × appearance ×
     // state, not a sample: the ragged keys mean a coordinate can resolve a variable no emitter writes,
     // and #1223 means each of the three components must clear this independently (their families differ).
@@ -28170,8 +28243,8 @@ arm: {
     // on the hug axis only (the bound height absorbs the same 2px in silence).
     ok(/strokesIncludedInLayout=!!n\.strokeInLayout/.test(setJs) && /set\('strokesIncludedInLayout',!!m\.strokeInLayout\)/.test(setJs),
       'anatomy/set: the border is in layout where the plan says, at both payload sites — the paint branch and claimDefaults');
-    ok(/m\.clearStroke\?\[\{type:'SOLID',color:\{r:0,g:0,b:0\},opacity:0\}\]:\[\]/.test(setJs),
-      'anatomy/set: an unpainted member of a bordered part draws a transparent stroke — otherwise swapping `appearance` moves the footprint, which is the one thing a variant axis must not do');
+    ok(setJs.includes('"strokes":"color/border/transparent"') && setJs.includes('if(p.opacity<1)node.strokes=[p];'),
+      'anatomy/set: an unpainted member of a bordered part binds the transparent border (#5637), assigned twice so the host keeps its opacity (#2774) — without it, swapping `appearance` moves the footprint, which is the one thing a variant axis must not do');
     // THE TWO #4599 TABLES, EACH AGAINST WHAT IT CLAIMS TO RECORD (docs/34). `STROKE_WEIGHT_PX` is the projector's copy
     // of the stroke-weight rungs, used for the literal reserve; read here off the EMITTED tree (`buildTree`, two
     // brands, since the rungs are not a brand lever), so a moved `border-width.*` or `focus.ring.width` rung fails by
@@ -29672,8 +29745,8 @@ arm: {
         const font = text?.fontName as { family?: string } | undefined;
         const litMisses = run.misses.filter((m) => /\.(fills|strokes|font|literalFont|characters|literalTint) ->|THREW/.test(m) && !/^mark\.(?!literalTint)/.test(m));
         const why = fills.length !== c.fills.length || !c.fills.every((h, i) => same(fills[i], h)) ? `fills ${JSON.stringify(fills)}`
-          // No edge is no VISIBLE edge: a bordered member with none draws the transparent stroke (#4599, Q1 A).
-          : (c.edge ? !same(strokes[0], c.edge) : !(strokes.length === 0 || (strokes.length === 1 && strokes[0]?.opacity === 0))) ? `strokes ${JSON.stringify(strokes)}`
+          // No edge is no VISIBLE edge: a bordered member with none binds the transparent border (#5637).
+          : (c.edge ? !same(strokes[0], c.edge) : !(strokes.length === 0 || (strokes.length === 1 && (strokes[0] as { boundVariables?: { color?: { id?: string } } })?.boundVariables?.color?.id === 'V:color/border/transparent'))) ? `strokes ${JSON.stringify(strokes)}`
           : !same(((text?.fills ?? []) as typeof fills)[0], c.ink) ? `ink ${JSON.stringify(text?.fills)}`
           : text?.characters !== c.word ? `wording ${String(text?.characters)}`
           : c.font && !(font?.family === c.font && text?.fontSize === 14) ? `font ${JSON.stringify(font)}`
@@ -29699,10 +29772,10 @@ arm: {
         const text = all.find((n) => n.type === 'TEXT');
         const fn = text?.fontName as { family?: string; style?: string } | undefined, lh = text?.lineHeight as { unit?: string; value?: number } | undefined;
         const landed = fn?.family === FALLBACK.family && fn.style === FALLBACK.style && text?.fontSize === FALLBACK.size && lh?.unit === 'PIXELS' && lh.value === FALLBACK.lineHeight;
-        const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium ('));
-        const other = run.misses.filter((m) => /\.(fills|strokes|font|literalFont|characters) ->|THREW/.test(m) && !/^mark/.test(m) && !m.startsWith('label.font -> Google Sans Medium ('));
+        const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium REFUSED (Error: '));
+        const other = run.misses.filter((m) => /\.(fills|strokes|font|literalFont|characters) ->|THREW/.test(m) && !/^mark/.test(m) && !m.startsWith('label.font -> Google Sans Medium REFUSED (Error: '));
         ok(landed && refused.length === 1 && other.length === 0 && text?.characters === 'Continue with Google' && all.length > 1,
-          `#2343 PR 5 paste executor font fallback: with Google Sans refused, the label lands in Roboto Medium 14/20, the refused face is reported as 'label.font -> Google Sans Medium (…)', and the member still builds (${JSON.stringify(fn)} ${String(text?.fontSize)}/${JSON.stringify(lh)}; reported ${refused.length}; other ${other[0] ?? 'none'})`);
+          `#2343 PR 5 paste executor font fallback: with Google Sans refused, the label lands in Roboto Medium 14/20, the refused face is reported as 'label.font -> Google Sans Medium REFUSED (…)', and the member still builds (${JSON.stringify(fn)} ${String(text?.fontSize)}/${JSON.stringify(lh)}; reported ${refused.length}; other ${other[0] ?? 'none'})`);
       }
       // THE REFUSAL'S REASON, WHATEVER THE HOST REJECTS WITH (the owner's Update file run, 2026-11-12, where every refused
       // load read `(undefined)`): a host that rejects with a plain string has that string reported, typed here, byte for
@@ -29711,10 +29784,10 @@ arm: {
       {
         const plan = figmaAnatomyPlan(sb, 'medium', { provider: 'google', style: 'light', state: 'rest' } as never);
         const run = await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: [], page: { children: [] }, unavailableFonts: ['Google Sans Medium'], fontRefusal: 'string' });
-        const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium ('));
-        const want = 'label.font -> Google Sans Medium (Cannot load font "Google Sans Medium": it is not available.)';
+        const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium REFUSED (Error: '));
+        const want = 'label.font -> Google Sans Medium REFUSED (Error: Cannot load font "Google Sans Medium": it is not available.)';
         ok(refused.length === 1 && refused[0] === want,
-          `paste executor font reason: a host that rejects the load with a string has it reported (${JSON.stringify(refused)})`);
+          `#4417 paste executor font reason: a host that rejects the load with a string has it reported (${JSON.stringify(refused)})`);
       }
       // THE STYLE-FONT REFUSAL'S REASON (#3731 review S1): the text-style load is the path every style-bound label takes,
       // so a file missing the brand's typeface hits it. Code input's digit carries a text style, whose font the stub names
@@ -29725,9 +29798,9 @@ arm: {
         const plan = figmaAnatomyPlan(cellDef, 'medium', { state: 'filled' } as never);
         const run = await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: [], page: { children: [] }, unavailableFonts: ['Inter Semi Bold'], fontRefusal: 'string' });
         const refused = run.misses.filter((m) => m.includes('.font -> '));
-        const want = 'digit.font -> Inter Semi Bold (Cannot load font "Inter Semi Bold": it is not available.)';
+        const want = 'digit.font -> Inter Semi Bold REFUSED (Error: Cannot load font "Inter Semi Bold": it is not available.)';
         ok(refused.length === 1 && refused[0] === want,
-          `paste executor style font reason: a host that rejects a text style's font with a string has it reported (${JSON.stringify(refused)})`);
+          `#4417 paste executor style font reason: a host that rejects a text style's font with a string has it reported (${JSON.stringify(refused)})`);
       }
       // THE LITERAL READ-BACK SPEAKS: a host that drops the container's literal fill is reported by value. Mutation: the
       // payload's `__litHeld` read-back guard → `false` fails this arm by name.
@@ -30255,10 +30328,10 @@ arm: {
           const edges = [b.strokeTopWeight, b.strokeRightWeight, b.strokeBottomWeight, b.strokeLeftWeight].join(',');
           const none = 'border-width/none';
           if (c.selection === 'selected' && c.orientation === 'horizontal') {
-            if (bar?.paints?.fills !== ind || edges !== [none, none, none, none].join(',') || root.paints?.strokes || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${bar?.paints?.fills}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
+            if (bar?.paints?.fills !== ind || edges !== [none, none, none, none].join(',') || root.paints?.strokes !== 'color/border/transparent' || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${bar?.paints?.fills}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
           } else if (c.selection === 'selected') {
             if (bar || edges !== [none, none, none, 'border-width/thick'].join(',') || root.paints?.strokes !== ind || root.paints?.fills !== 'color/interactive/primary/subtle-fill/selected') off.push(`${planComponentName(m)}: bar ${!!bar}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
-          } else if (bar || edges !== [none, none, none, none].join(',') || root.paints?.strokes || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${!!bar}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
+          } else if (bar || edges !== [none, none, none, none].join(',') || root.paints?.strokes !== 'color/border/transparent' || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${!!bar}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
         }
         ok(off.length === 0,
           `#4981 nav-item orientation: horizontal current = the indicator bar at the foot; vertical current = a 2px start edge in the indicator role over the selection tint; no other member draws a mark (${off.length} off — ${off.slice(0, 3).join('; ') || 'none'})`);
@@ -30302,7 +30375,7 @@ arm: {
         const solid = (c: { r: number; g: number; b: number }): RGB => ({ r: c.r * 255, g: c.g * 255, b: c.b * 255 });
         const inks = new Set<string>(), marks = new Set<string>();
         for (const m of members) {
-          const root = m.root as NN, ink = find(root, 'label')?.paints?.fills, bar = find(root, 'bar')?.paints?.fills, edge = root.paints?.strokes;
+          const root = m.root as NN, ink = find(root, 'label')?.paints?.fills, bar = find(root, 'bar')?.paints?.fills, edge = shownStroke(root.paints?.strokes);
           if (ink) inks.add(ink); if (bar) marks.add(bar); if (edge) marks.add(edge);
         }
         const low: string[] = [];
@@ -31309,7 +31382,7 @@ arm: {
         const partOf = (n: Record<string, unknown>): Record<string, unknown> | undefined => (atRoot ? n : deepFind(n, part));
         const unstroked = set.filter((p) => {
           const box = (p.root as unknown as Record<string, unknown>) && partOf(p.root as unknown as Record<string, unknown>);
-          return box && !((box.paints as { strokes?: string } | undefined)?.strokes);
+          return box && !shownStroke((box.paints as { strokes?: string } | undefined)?.strokes);
         });
         // The unstroked-executor-default path is reachable for every control that fills on select — asserted
         // so the border-width execution below is not vacuously over the already-gated stroked path. #1348's
@@ -31319,7 +31392,7 @@ arm: {
         // #1348 fact the token-side block pins — a filled-disc revert would restore an unstroked coordinate.
         if (expectUnstroked)
           ok(unstroked.length > 0,
-            `anatomy/${def.id} #1228 reachable: the def projects at least one coordinate that binds a thickness and paints NO border — the only path into the executor default this gates (${unstroked.length} of ${set.length})`);
+            `anatomy/${def.id} #1228 reachable: the def projects at least one coordinate that binds a thickness and paints no VISIBLE border, the transparent one (#5637) (${unstroked.length} of ${set.length})`);
         else
           ok(unstroked.length === 0,
             `anatomy/${def.id} #1348: the outlined ring binds a thickness and paints a border at EVERY coordinate — no stroke-less path, the Prism 2 constant-border visual (${unstroked.length} unstroked of ${set.length})`);
@@ -31995,16 +32068,10 @@ arm: {
         `set properties: the axis read-back is unaffected — it filters type === 'VARIANT', because non-variant keys come back suffixed (${JSON.stringify(setRun.axes)})`);
 
       // MUTATION-TESTED, one per new read-back. Each of these passes if the check is dead.
-      // The payload's transparent stroke (#4599, Q1 A), BOTH of its writes: the paint pass's (before the children are
-      // placed) and `claimDefaults`' (last, as the claim). Removing only one leaves the other holding the footprint, and
-      // the detector under test would then be correctly silent — #1393's lesson about the two flag writes, again.
-      // Typed here as literals, not read off the projector's constants. Global, so `replace` takes both: the filled
-      // members draw no stroke, their weight leaves the layout and the outline members outgrow them.
-      const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const CLEAR_STROKE_WRITE = new RegExp([
-        "m.clearStroke?[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}]:",
-        "if(n.clearStroke){node.strokes=[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}];node.strokeAlign='INSIDE';node.strokesIncludedInLayout=!!n.strokeInLayout;}",
-      ].map(esc).join('|'), 'g');
+      // The transparent border the filled and text members bind (#5637), dropped from every plan the payload carries: they
+      // draw no stroke, their weight leaves the layout and the outline members outgrow them. Typed here as a literal, not
+      // read off the projector's constant.
+      const CLEAR_STROKE_WRITE = /,?"strokes":"color\/border\/transparent"/g;
       // Returns the matching misses, so a caller that needs to assert something ABOUT the report — the
       // footprint delta below — can, rather than only that a report exists.
       const mutate = async (label: string, from: string | RegExp, to: string, want: RegExp) => {
@@ -32827,8 +32894,8 @@ arm: {
           { type: 'FRAME', name: 'one-px-in', x: 495, y: 300, width: 105, height: 20 },
         ];
         // THE PARTITION IS PINNED, not the default budget's (#2884): the arithmetic above rests on chunk 1 holding 9 members,
-        // and the #2884 trim packs 16 into a default chunk. 32,750 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
-        const B1856 = 32_750;
+        // and the #2884 trim packs 16 into a default chunk. 32,906 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
+        const B1856 = 32_906; // 32,750 until #4417 added 156 B to every chunk
         const chunks1856 = planSetChunks(btn, B1856);
         ok(chunks1856.map((c) => c.variants.length).join() === '9,9,9,8,1',
           `#1856 fixture: at ${B1856} B the button set is cut 9, 9, 9, 8, 1 (${chunks1856.map((c) => c.variants.length).join(', ')})`);
@@ -34462,7 +34529,11 @@ arm: {
       // 11 AS OF #2884 — a shell-byte move, the trim (owner decision A): no chunk but the last carries the property and
       // reference passes, and no chunk carries the build branches its own members never reach (icon-button has no
       // glyph or centered part). Re-pinned per the same standing instruction; every chunk stays under budget.
-      ok(ibChunks.length === 11, `anatomy/icon-button: the set packs into 11 chunks (${ibChunks.length})`);
+      //
+      // 12 AS OF #5637 — a plan-byte move: the filled and ghost members name the transparent border as a bound paint
+      // (`"strokes":"color/border/transparent"`) where they carried the shorter `clearStroke` flag. Re-pinned per the same
+      // standing instruction; every chunk stays under budget.
+      ok(ibChunks.length === 12, `anatomy/icon-button: the set packs into 12 chunks (${ibChunks.length})`);
       ok(ibChunks.every((c) => c.bytes <= SET_CHUNK_BYTES),
         `anatomy/icon-button: no chunk exceeds the byte budget (${ibChunks.map((c) => c.bytes).join(', ')} vs ${SET_CHUNK_BYTES})`);
       // And the chunks partition the set — no member dropped, none written twice. A packer that lost a
@@ -34902,7 +34973,8 @@ arm: {
     // `radius/*` and `icon/size/*` were unreachable. These assertions close the loop: every
     // variable the anatomy plan binds must appear in the payload that would be pasted.
     const dimsCreate = passJs('ref-legacy', 'dims-create');
-    const wanted = [...new Set(button.variants.size.flatMap((s) => planBoundVars(figmaAnatomyPlan(button, s, { leading: true, trailing: true }).root)))];
+    // Its one color, the transparent border (#5637), is the color passes' to create, so the paints are left out.
+    const wanted = [...new Set(button.variants.size.flatMap((s) => { const r = figmaAnatomyPlan(button, s, { leading: true, trailing: true }).root; const paints = new Set(planPaintVars(r)); return planBoundVars(r).filter((v) => !paints.has(v)); }))];
     // TWO SPACES, ONE COMPARISON (#1097). `wanted` is root-relative — a plan binds `size/md/height` and
     // knows no brand — while the payload creates the name Figma will hold, `refds/core/dimension/0` and
     // `refds/size/md/height`. `refLegacyFixName` is the fixture's own hand-written translation (root on, `core/` for
@@ -37845,7 +37917,9 @@ arm: {
   const worst = { id: '', bytes: 0 };
   const malformed: string[] = [];
   for (const def of componentDefs) {
-    const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
+    // The swap target the plugin and the paste hand every set (`SWAP_TARGET`, `apps/plugin/src/build-deps.ts`), typed: a
+    // bare name measured a last chunk 770 B smaller than the one that ships (#5143).
+    const plans = figmaAnatomySet(def, { swapTarget: 'icon/placeholder' });
     const singles = planSetChunks(plans, 1);
     // One variant per chunk, every variant once. If the probe stops isolating variants, the number below
     // is the size of a bigger chunk and means nothing, so that is its own failure.
@@ -37875,10 +37949,12 @@ arm: {
   // LAST raised to 32,716 by #5388 (owner decision B, 2026-12-15): every chunk now ships `PIN_AT` and the cohort key's
   // `pinned=` segment, 96 B (19 + 77). Main measured slider's last chunk at 32,620 B, inside the old slack; this PR's 96 B
   // took it past.
-  const PIN = { first: 27_838, middle: 29_119, last: 32_716 } as const; // measured 2026-12-07, LAST 2026-12-15, typed by hand
+  // All three re-measured 2026-12-22, with the swap target that ships (#5143): LAST read 33,608 B there against 32,838 B
+  // with the bare name. Every chunk also gained 156 B (#4417): `__cls`, and `REFUSED (<class>: …)` on a refused font.
+  const PIN = { first: 27_985, middle: 29_393, last: 33_764 } as const; // typed by hand
   const worst = { first: { id: '', bytes: 0 }, middle: { id: '', bytes: 0 }, last: { id: '', bytes: 0 } };
   for (const def of componentDefs) {
-    for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'placeholder' }), 1)) {
+    for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'icon/placeholder' }), 1)) {   // what ships (#5143)
       const at = c.index === c.total - 1 ? 'last' : c.index === 0 ? 'first' : 'middle';
       if (c.js.length > worst[at].bytes) worst[at] = { id: def.id, bytes: c.js.length };
     }
@@ -42003,7 +42079,7 @@ arm: {
   // at on, and this fails by name.
   const disCue = figmaAnatomySet(sc).filter((p) => p.coord.state === 'disabled' && p.coord.status === 'default').map((p) => {
     const r = p.root as unknown as { primaryAxisAlignItems?: string; paints?: { strokes?: string } };
-    return `${p.coord.selection}/${/size=(\w+)/.exec(planComponentName(p))?.[1]} ${r.primaryAxisAlignItems} ${r.paints?.strokes ?? 'no stroke'}`;
+    return `${p.coord.selection}/${/size=(\w+)/.exec(planComponentName(p))?.[1]} ${r.primaryAxisAlignItems} ${shownStroke(r.paints?.strokes) ?? 'no stroke'}`;
   }).sort();
   ok(JSON.stringify(disCue) === JSON.stringify(['off/medium MIN color/disabled/border', 'off/small MIN color/disabled/border', 'on/medium MAX no stroke', 'on/small MAX no stroke']),
     `#5564 a disabled switch still tells off from on, by thumb position and stroke (${disCue.join('; ')})`);
@@ -42679,7 +42755,7 @@ arm: {
       if (typeof e?.usage_limit?.large_text?.bold_min_px === 'number') bold.add(e.usage_limit.large_text.bold_min_px);
   ok(bold.size === 1, `#3595 every sidecar states one bold large-text threshold (${[...bold].join(', ') || 'none found'})`);
   const want = [...bold][0];
-  for (const rel of ['../../skills/prism3-build-ui/SKILL.md', '../../apps/studio/src/styles.css']) {
+  for (const rel of ['../../skills/prism3-build-ui/finish.md', '../../apps/studio/src/styles.css']) {
     const said = [...readFileSync(resolve(HERE, rel), 'utf8').matchAll(/(\d+(?:\.\d+)?)px bold/g)].map((m) => Number(m[1]));
     ok(said.length > 0 && said.every((n) => n === want),
       `#3595 ${rel.replace('../../', '')} states the sidecar's bold large-text threshold, ${want}px (it says ${said.map((n) => `${n}px`).join(', ') || 'nothing'})`);
@@ -45431,7 +45507,7 @@ arm: {
     `#2443 lint-hit-target: FLUSH_SIZES is exactly ['medium', 'large'], the 44×44 flush scope (owner Q170 B) (got: ${constOf('FLUSH_SIZES') ?? 'not found'})`);
   ok(constOf('FLUSH_SMALL_SIZES') === "['small']",
     `#2443 lint-hit-target: FLUSH_SMALL_SIZES is exactly ['small'], the 24×24 flush scope (owner Q174 B) (got: ${constOf('FLUSH_SMALL_SIZES') ?? 'not found'})`);
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-build-ui');
   const para = skill.split(/\n\s*\n/).find((b) => /inset=flush/.test(b) && /44×44/.test(b));
   ok(!!para && missing(para).length === 0,
     `#2408 prism3-build-ui: the skill tells the agent a medium or large flush text button keeps a 44×44 hit area in code and a small one 24×24, with the ::before technique (missing: ${para ? missing(para).join(', ') || 'none' : 'no paragraph names inset=flush and 44×44'})`);
@@ -45549,7 +45625,7 @@ arm: {
 // date control, or the skill teaches to the R5 detector (docs/34). The date words are typed here, not imported from
 // tools/agent-adherence/score-code.ts, so a change to the detector can't quietly widen or narrow this check.
 {
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-build-ui');
   const head = skill.indexOf("## Say what you can't build"), next = skill.indexOf('\n## ', head + 1);
   const firstLayer = skill.indexOf('## The four layers');
   ok(head >= 0 && firstLayer > head,
@@ -47385,7 +47461,7 @@ arm: {
       type: text?.textStyle, reserve: reserve?.textStyle, ring: !!ring, chars: text?.characters, ref: text?.propertyRef?.prop,
       icon: gap && [gap.type, gap.nestTarget, gap.bound?.width, gap.bound?.height], texts: texts.join(','),
       under: ((u) => u && [u.textStyle, u.propertyRef?.prop])(findIn(m.root, 'underlineLabel')) };
-    const exp = { h: `size/${RUNG[size]}/height`, fixedH: undefined, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', fill: want?.fill, stroke: want?.stroke,
+    const exp = { h: `size/${RUNG[size]}/height`, fixedH: undefined, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', fill: want?.fill, stroke: want?.stroke ?? 'color/border/transparent',
       sw: 'border-width/hairline', bar: want?.bar && [want.bar, 'border-width/thick'], balance: want?.bar && 'border-width/thick', ink: want?.ink,
       type: page ? `label/${RUNG[size]}/${c.selection === 'selected' ? 'emphasis' : 'default'}` : undefined, reserve: page ? `label/${RUNG[size]}/emphasis` : undefined, ring: c.state === 'focus-visible',
       chars: page ? '1' : undefined, ref: page ? 'label' : undefined,
@@ -47423,7 +47499,7 @@ arm: {
       chev: chev && [chev.type, chev.nestTarget, chev.bound?.width, chev.bound?.height, chev.descendantFills],
       word: word && [word.characters, word.propertyRef?.prop, word.textStyle, word.paints?.fills] };
     const exp = { h: `size/${RUNG[size]}/height`, fixedH: undefined, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
-      fill: wash, stroke: undefined, kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
+      fill: wash, stroke: 'color/border/transparent', kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
       chev: ['NESTED_INSTANCE', `icon/chevron-${prev ? 'left' : 'right'}`, `icon/size/${GLYPH[size]}`, `icon/size/${GLYPH[size]}`, icon],
       word: labeled ? [prev ? 'Previous' : 'Next', prev ? '↳ previous label' : '↳ next label', `label/${RUNG[size]}/default`, ink] : undefined };
     if (JSON.stringify(got) !== JSON.stringify(exp)) stepOff.push(`${planComponentName(m)}: ${JSON.stringify(got)} (want ${JSON.stringify(exp)})`);
@@ -50142,12 +50218,10 @@ arm: {
 // #4178, #4179, #4182, #4183: the build skills state what the engine does. Each arm reads its oracle from the engine,
 // the CLI or a gate's source, never from the skill it checks.
 {
-  const ui = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const ui = wholeSkill('prism3-build-ui');
   // The whole build-component skill: its entry and every pack beside it (#4442), so a section that moves between
   // packs is still read. §7 sits in `verification.md`, the "Before you finish" list in the entry.
-  const bcDir = resolve(HERE, '../../skills/prism3-build-component');
-  const bc = ['SKILL.md', ...readdirSync(bcDir).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').sort()]
-    .map((f) => readFileSync(resolve(bcDir, f), 'utf8')).join('\n');
+  const bc = wholeSkill('prism3-build-component');
   // #4178: the on-fill ink is promised on the rest fill only, so the self-check must not call hover and pressed failures.
   // Every `[inverse.]interactive.<intent>.on-fill` in the sidecar, not primary alone (review S1): each sits on its rest
   // fill only. Then the intents whose hover or pressed label actually fails under it, scored by the engine over every
@@ -52041,6 +52115,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     const help = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), '--help'], { cwd: HERE, encoding: 'utf8' }).stdout ?? '';
     ok(help.includes('<id>.base.tokens.json') && help.includes('<id>.<mode>.overlay.tokens.json'),
       `#4153 --help names the base and per-mode overlay files beside <id>.tokens.json (got ${JSON.stringify(help.split('\n').find((l) => l.includes('--out')))})`);
+    // #4425: every file the run wrote is named by --help, so a new one can't be left out. The directory is the oracle; a
+    // mode's overlay is named once, as `<id>.<mode>.overlay.tokens.json`. BY-NAME MUTATION: drop a file from the help line.
+    const unhelped = onDisk.map((n) => n.replace(/^harbor\./, '<id>.').replace(/^<id>\..+\.overlay\.tokens\.json$/, '<id>.<mode>.overlay.tokens.json')).filter((n) => !help.includes(n));
+    ok(onDisk.length >= 6 && unhelped.length === 0, `#4425 --help names every file the CLI writes (missing: ${unhelped.join(', ') || 'none'})`);
     // #3510 follow-up (owner decision 2026-11-20 on #3998): --help also names the CSS-only source the run writes, and
     // the run really writes it, so the help line and the directory agree.
     ok(/<id>\.css-only\.json/.test(help) && onDisk.includes('harbor.css-only.json'),
@@ -52489,6 +52567,54 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     ok(!(ICON_NAMES as readonly string[]).includes(from) && !(from in ICON_PATHS) && msg.includes(`icons.map.${from}: `) && msg.includes(`use '${to}'`),
       `#5131 '${from}' draws nothing and a brand map that uses it is refused, naming '${to}' (got ${JSON.stringify(msg)})`);
   }
+  // #5729 — A SAVED BLOCK'S OLD NAMES MOVE TO THEIR SUCCESSORS (`migrateIconNames`, called on a stored brand at load only).
+  // Every name from the typed table above, in each of the three places a block names an icon. EXPECTED blocks are typed.
+  // Mutations that fail here by name: the value rewrite dropped (`now(to)` → `to`) → `… as a map value`; the old names read
+  // before the current ones → `#5729 conflict …`; the table walked backwards → `#5729 two old names …`.
+  {
+    const A = { path: 'M4 4h16v16H4z' }, B = { path: 'M6 6h12v12H6z' };
+    const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+    const takes = (icons: unknown): string => { try { brandTheme({ ...exampleBrands()['aurora'], icons } as unknown as BrandInput); return ''; } catch (e) { return (e as Error).message; } };
+    for (const [from, to] of Object.entries(REMOVED)) {
+      const said = [{ from, to }];
+      const cases: [string, BrandIcons, BrandIcons][] = [
+        ['a map key', { map: { [from]: 'mine' }, glyphs: { mine: A } }, { map: { [to]: 'mine' }, glyphs: { mine: A } }],
+        ['a map value', { map: { home: from } }, { map: { home: to } }],
+        ['a glyphs key', { glyphs: { [from]: A } }, { glyphs: { [to]: A } }],
+      ];
+      for (const [where, stored, want] of cases) {
+        const bytes = JSON.stringify(stored), m = migrateIconNames(stored);
+        ok(takes(stored).includes(`'${from}'`) && same(m.icons, want) && same(m.renamed, said) && m.dropped.length === 0 && takes(m.icons) === '' && JSON.stringify(stored) === bytes,
+          `#5729 '${from}' as ${where} is refused as new input, and a saved one becomes '${to}' and builds (got ${JSON.stringify(m)}, ${JSON.stringify(takes(m.icons))})`);
+      }
+    }
+    const current: BrandIcons = { map: { show: 'mine' }, glyphs: { mine: A } };
+    ok(migrateIconNames(current).icons === current && migrateIconNames(undefined).icons === undefined, '#5729 a block with no old name, or no block, comes back as given');
+    const wrong = { map: { eye: 'mine', nonsense: 'plus' }, glyphs: { mine: A } };
+    ok(takes(migrateIconNames(wrong).icons).includes("'nonsense' is not a Prism3 icon"), '#5729 an entry wrong for another reason is still refused after the move');
+    // The new name's own setting stands, in either form, and the old one is named as dropped.
+    const kept = [{ from: 'eye', to: 'show', kept: 'show' }];
+    const both: [string, BrandIcons, BrandIcons][] = [
+      ['map beside map', { map: { eye: 'a', show: 'b' }, glyphs: { a: A, b: B } }, { map: { show: 'b' }, glyphs: { a: A, b: B } }],
+      ['art beside art', { glyphs: { eye: A, show: B } }, { glyphs: { show: B } }],
+      ['old map beside new art', { map: { eye: 'a' }, glyphs: { a: A, show: B } }, { glyphs: { a: A, show: B } }],
+      ['old art beside new map', { map: { show: 'b' }, glyphs: { eye: A, b: B } }, { map: { show: 'b' }, glyphs: { b: B } }],
+    ];
+    for (const [what, stored, want] of both) {
+      const m = migrateIconNames(stored);
+      ok(same(m.icons, want) && same(m.dropped, kept) && takes(m.icons) === '', `#5729 conflict, ${what}: what was set for 'show' stands and eye's is named as dropped (got ${JSON.stringify(m)})`);
+    }
+    ok(migrateIconNames({ map: { eye: 'a', show: 'a' }, glyphs: { a: A } }).dropped.length === 0, '#5729 an old and a new name set to the same thing drop nothing');
+    const two = migrateIconNames({ map: { 'eye-filled': 'b', eye: 'a' }, glyphs: { a: A, b: B } });
+    ok(two.icons?.map?.show === 'a' && same(two.dropped, [{ from: 'eye-filled', to: 'show', kept: 'eye' }]) && takes(two.icons) === '',
+      `#5729 two old names with one successor: eye, which show replaced, stands over the retired eye-filled, whatever the stored order (got ${JSON.stringify(two)})`);
+    // The brand's own art under an old name, and a value that would then name a mapped icon.
+    const ownArt = migrateIconNames({ map: { show: 'eye', search: 'eye' }, glyphs: { eye: A } });
+    ok(same(ownArt.icons, { map: { search: 'show' }, glyphs: { show: A } }) && ownArt.dropped.length === 0 && takes(ownArt.icons) === '',
+      `#5729 an icon mapped to its own art under the old name keeps that art under the new one (got ${JSON.stringify(ownArt)})`);
+    const chain = migrateIconNames({ map: { search: 'eye-filled', eye: 'a' }, glyphs: { a: A } });
+    ok(same(chain.icons?.map, { search: 'a', show: 'a' }) && takes(chain.icons) === '', `#5729 a value that now names a mapped icon follows it (got ${JSON.stringify(chain)})`);
+  }
   ok(iconSuccessor('status-warning') === undefined && iconSuccessor('constructor') === undefined, '#5131 a current name, or no icon name at all, has no successor');
   // A DEF THAT USES A REMOVED NAME FAILS ITS PROJECTION, naming the successor, in each of the three fields that name one.
   const toast = componentDefs.find((d) => d.id === 'toast')!;
@@ -52730,18 +52856,24 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const inRange = esbuilds.filter(([, v]) => { const [maj, min] = (v.version ?? '0.0.0').split('.').map(Number); return maj === 0 && min! < 25; });
   ok(!inRange.length, `#4011 no installed esbuild is in GHSA-67mh-4wv8-2f99's range (<= 0.24.2), now that ${file} has no row for it (got ${inRange.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
   ok(!lines.some((l) => l.startsWith('| GHSA-67mh-4wv8-2f99 ')), `#4011 ${file} no longer carries the esbuild row, since no installed esbuild is in its range`);
-  // The five retired glob and minimatch rows. The ranges are the rows' own: every glob 13.x and 14.x before 14.0.6
-  // (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), and every minimatch 10.x and 11.x before 11.0.8
-  // (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). EXPECTED is typed here; ACTUAL is every copy the lockfile installs.
+  // The retired glob and minimatch rows, and semver, which never had one (#5646). EXPECTED is each advisory's range as
+  // typed here: glob 9.0.0 up to 14.0.6 (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), minimatch
+  // 7.0.0 up to 11.0.8 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4), semver 6.0.0 up to 6.3.2 (GHSA-rfgr-cjwv-66j6).
+  // ACTUAL is every copy each tracked lockfile installs: `npm audit` at the root never reads TokenPress's own.
   // BY-NAME MUTATION: set node_modules/glob's version to 13.0.6 in package-lock.json → the glob arm.
-  for (const [pkg, major, patched] of [['glob', 13, [14, 0, 6]], ['minimatch', 10, [11, 0, 8]]] as const) {
-    const copies = Object.entries(lock.packages).filter(([k]) => k.endsWith(`node_modules/${pkg}`) && !k.endsWith(`@bundled-es-modules/${pkg}`));
-    ok(copies.length > 0, `#5209 package-lock.json installs ${pkg} somewhere (the scan found none, so it checked nothing)`);
+  const sdLock = 'apps/tokenpress/tests/sd/package-lock.json';
+  const sd = JSON.parse(readFileSync(resolve(HERE, '..', '..', sdLock), 'utf8')) as typeof lock;
+  for (const [name, { packages }, pkg, major, patched] of [
+    ['package-lock.json', lock, 'glob', 9, [14, 0, 6]], ['package-lock.json', lock, 'minimatch', 7, [11, 0, 8]], ['package-lock.json', lock, 'semver', 6, [6, 3, 2]],
+    [sdLock, sd, 'glob', 9, [14, 0, 6]], [sdLock, sd, 'minimatch', 7, [11, 0, 8]],
+  ] as const) {
+    const copies = Object.entries(packages).filter(([k]) => k.endsWith(`node_modules/${pkg}`) && !k.endsWith(`@bundled-es-modules/${pkg}`));
+    ok(copies.length > 0, `#5209 ${name} installs ${pkg} somewhere (the scan found none, so it checked nothing)`);
     const vulnerable = copies.filter(([, v]) => {
       const [a, b, c] = (v.version ?? '0.0.0').split('.').map(Number) as [number, number, number];
       return a >= major && (a - patched[0] || b - patched[1] || c - patched[2]) < 0;
     });
-    ok(!vulnerable.length, `#5209 no installed ${pkg} is in the range of an advisory whose row ${file} retired: ${major}.0.0 up to ${patched.join('.')} (got ${vulnerable.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
+    ok(!vulnerable.length, `#5209 ${name} installs no ${pkg} in a fixed advisory's range: ${major}.0.0 up to ${patched.join('.')} (got ${vulnerable.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
   }
 }
 
@@ -54199,6 +54331,12 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'button-destructive.label': 'as button.label',
     'button-neutral.label': 'as button.label',
     'breadcrumb-item.label': 'the current page wraps in code (#1758, B1); the item hugs one line in the design file, since a build width on its root would widen the ancestor members too (codeOnly: the current page in code)',
+    'checkbox-row.label': 'the label wraps at its container\'s width in code; the row hugs it on one line in the design file (#4473; codeOnly: text expansion)',
+    'checkbox-row.description': 'as checkbox-row.label: the description sits in the same text column',
+    'radio-row.label': 'as checkbox-row.label',
+    'radio-row.description': 'as checkbox-row.description',
+    'switch-row.label': 'as checkbox-row.label',
+    'switch-row.description': 'as checkbox-row.description',
   };
   const overflowOff: string[] = [];
   const admissionsUsed = new Set<string>();
@@ -54284,14 +54422,13 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
   // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
   const NOT_YET_MODELED = [
-    'toggle-button', 'checkbox-row', 'checkbox-group', 'radio-row', 'radio-group',
-    'switch-row', 'badge', 'tag', 'tag-group', 'divider', 'accordion', 'list-item', 'list', 'segmented-control-segment',
+    'toggle-button', 'badge', 'tag', 'tag-group', 'divider', 'accordion', 'segmented-control-segment',
     'segmented-control', 'link', 'button-group', 'toast', 'counter', 'pagination-item', 'pagination', 'progress',
     'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'popover', 'step-item',
-    'steps', 'menu-item', 'menu-group', 'menu', 'tooltip',
+    'steps', 'menu-item', 'tooltip',
   ];
   /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 34;
+  const NOT_YET_MODELED_CEILING = 25;
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
@@ -54333,6 +54470,26 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
   ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
     `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
+
+  // ---- #5072 batch 2, the stacked rows and the lists that hold them. The words are typed here from the defs' prose, not
+  // read from the models: every text wraps (#1758), a label that can hold a link is richText, only the menu scrolls.
+  // Mutation: any one of these nine entries changed -> its own `def.prop` is named.
+  const BATCH2: Record<string, Record<string, unknown>> = {
+    'checkbox-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'radio-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'switch-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'list-item': { children: { kind: 'richText', budget: { unit: 'sentences', target: 1 }, overflow: 'wrap' }, value: { kind: 'number' } },
+    'menu-group': { heading: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'wrap' }, items: { kind: 'items' } },
+    'checkbox-group': { items: { kind: 'items' } },
+    'radio-group': { items: { kind: 'items' } },
+    list: { items: { kind: 'items' } },
+    menu: { items: { kind: 'items', overflow: 'scroll' } },
+  };
+  const batch2Off = Object.entries(BATCH2).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(batch2Off.length === 0, `#5072 the stacked rows and their lists state what their props hold (${Object.keys(BATCH2).length} defs; off: ${batch2Off.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.
@@ -54559,87 +54716,253 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!/meets WCAG 2\.4\.13/.test(figmaSrc), '#4531 figma-description.ts does not say the focus ring "meets WCAG 2.4.13" (AAA, stated as intent)');
 }
 
-// #1758 No truncation unless the full text is available. "Wrap by default" is a Prism3 rule, stricter than WCAG; WCAG
-// itself accepts cut-off text if the full text is available on focus or activation, or on a linked page, with an
-// indication that more exists (1.4.4 Understanding). Every sentence in a def's strings that says `truncat` or `ellipsis`
-// either carries a clause that states the negation or the reveal, or sits in a `docs.dont` line, or is admitted below
-// BY SENTENCE. The admitted list is typed here, not derived from the defs (docs/34): a derived list would admit whatever
-// it was asked to check. A bare keyword is not a clause: "truncates without a tooltip" has `without` and still fails.
+// #1758 No component cuts off its own text. The content model's `truncate` and `clamp` are forbidden in a shipped def
+// (owner decision D3, 2026-12-21, comment 7919854520), and no def string or emitted page tells code to cut text off.
+// "Wrap by default" is a Prism3 rule, stricter than WCAG. A def that needs one is a question for the owner, not a line
+// added to a list here: the overflow words take no admission, and a claimed reveal ("the full text is reachable on
+// focus") does not clear a sentence. Three routes, one matcher:
+//   1. the content model     `overflow` in every def (route 3 reads the emitted copy)
+//   2. def prose             every string in a def, sentence by sentence
+//   3. the emitted files     the committed pages, `.ai.json` files and maintainer record, read from disk, so wording an
+//                            EMITTER adds (the overflow glosses, a section's lead-in) is held too, not only a def's own
+// A sentence passes when every cut-off word in it is negated right before the word ("rather than truncating"), when it
+// is a `dont` line, or when it is admitted below BY SENTENCE with its reason. An admission excuses only the phrase it
+// matches: the rest of the sentence is judged like any other. The forbidden words, the admissions and
+// the file floors are typed here, not derived from the defs (docs/34): a derived list would admit what it was asked to
+// check. An admission with no hit left fails, so none outlives its reason.
+// LIMIT: it reads words. Wording outside CUT ("fades out at the edge") passes, and so does a component that clips on
+// screen while its prose says it wraps; only a rendered check can see that (#3408).
+// Mutations: any def's `overflow` to 'truncate' or 'clamp' → route 1; "It clamps after two lines." in a def note →
+// route 2; a cut-off gloss in emit-component-docs.ts, then regen → route 3; delete an admitted sentence → stale.
 {
   type Admission = { id: string; sentence: RegExp; reason: string };
+  const admit = (ids: string, reason: string, ...sentences: RegExp[]): Admission[] => ids.split(' ').flatMap((id) => sentences.map((sentence) => ({ id, sentence, reason })));
   const GAP_GLYPH = 'the ellipsis is the gap glyph between page numbers, not cut-off text';
-  const ADMITTED_TRUNCATION: Admission[] = [
-    ...[
-      /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4/, /^ellipsis$/,
+  const NATIVE_INPUT = 'a native single-line input: the value scrolls with the caret, so nothing is lost (`scroll`, owner decision 2026-12-21)';
+  const NUMERIC = 'a number held in a range, not text';
+  const RESERVE = 'a hidden bold copy that reserves width; the visible label is a separate, whole text';
+  const NAMES_THE_FAULT = 'names cut-off text as the fault the component avoids';
+  const HISTORY = 'history: it records the treatment that was replaced';
+  const VISUALLY_HIDDEN = 'the visually-hidden technique: the text is for assistive technology, whole, and not shown on purpose';
+  const ADMITTED: Admission[] = [
+    ...admit('pagination', GAP_GLYPH,
+      /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4, 5 \(current\), 6, an ellipsis, 10\.$/, /^ellipsis$/,
       /^An ellipsis for pages \d+ (?:and|to) \d+\.$/, /^An ellipsis stands for two or more pages/,
-      /returning the item list \(page, ellipsis, previous/, /aria-hidden="true" on each ellipsis/,
-    ].map((sentence) => ({ id: 'pagination', sentence, reason: GAP_GLYPH })),
-    ...[
+      /returning the item list \(page, ellipsis, previous/, /aria-hidden="true" on each ellipsis/),
+    ...admit('pagination-item', GAP_GLYPH,
       /^Absent on an ellipsis\.$/, /^enum: 'page' \| 'ellipsis'/, /^ellipsis$/, /^ellipsis: the three-dot icon/,
       /^The ellipsis in code — an <li/, /the ellipsis is a decorative icon/, /^The ellipsis is skipped\.$/,
       /on the ellipsis icon and on the chevrons/, /the ellipsis shows the three-dot icon/,
       /Show one page number, the ellipsis, or previous/, /an ellipsis read aloud as/,
       /^The ellipsis gets its own text part/, /the ellipsis becomes the decorative more-horizontal icon/,
-    ].map((sentence) => ({ id: 'pagination-item', sentence, reason: GAP_GLYPH })),
-    { id: 'textarea', sentence: /\bnative (hard )?maxlength\b/, reason: 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text' },
-    { id: 'spinner', sentence: /low-frequency text ellipsis/, reason: 'a text ellipsis as a low-frequency loading indicator, not cut-off text' },
-    { id: 'menu-item', sentence: /^Add an ellipsis only when the action opens/, reason: 'a trailing "…" on a label that opens a follow-up step, not cut-off text' },
+      /marks the current one, places the ellipses, and sets previous/, /^Let Pagination set the current page and the ellipses$/),
+    ...admit('tabs', 'the panels of the tabs that are not selected, not text', /^selecting a tab shows its panel in place and hides the rest, without changing the page/),
+    ...admit('nav-item', 'a length limit for whoever writes the label: a longer one is rewritten, not cut off', /^A vertical item wraps to two lines at most, then the label is rewritten\.$/, /^vertical labels wrap to two lines at most\.$/),
+    ...admit('textarea', 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text', /^Never the native hard maxlength, which silently truncates pasted overflow with no signal/, /the native maxlength attribute, which is one line of code and silently truncates pasted overflow/),
+    ...admit('spinner', 'a text ellipsis as a low-frequency loading indicator, not cut-off text', /low-frequency text ellipsis/),
+    ...admit('menu-item', 'a trailing "…" on a label that opens a follow-up step, not cut-off text', /^Add an ellipsis only when the action opens/),
+    ...admit('text-field password-field search-field card-number-field', NATIVE_INPUT, /^a long one clips at the value row's edge\.$/),
+    ...admit('text-field', NATIVE_INPUT, /and a long value clips at `content`'s edge instead of widening the field/, /^A long value or placeholder CLIPS at `content`'s edge in Figma \(`clipsContent`, #1758\)/),
+    ...admit('code-input', 'names the native maxlength that cuts pasted input, as the rejected option; not displayed text', /^The input carries no native `maxlength`: a browser cuts pasted text/),
+    ...admit('tab-item segmented-control-segment nav-item', RESERVE, /^A zero-height frame that clips the bold copy of the label: it takes the bold width/, /^overflow: hidden \}\) in a column with the label/),
+    ...admit('pagination-item', RESERVE, /^A zero-height frame that clips a copy of the number in the emphasis weight/, /^A zero-height frame that clips a copy of the number, so the underline/),
+    ...admit('field-label', VISUALLY_HIDDEN, /label that exists in the DOM and is clipped from view/),
+    ...admit('search-field', VISUALLY_HIDDEN, /`hideLabel` keeps the <label> in the DOM and clips it from view \(the visually-hidden technique: a 1px clipped box/),
+    ...admit('dialog', VISUALLY_HIDDEN, /^With `hideTitle` the `<h2>` stays in the DOM, visually hidden \(a 1px clipped box/),
+    ...admit('dialog', 'the page behind an open dialog stops scrolling; no text is cut', /^scroll lock — the page behind does not scroll while the dialog is open \(`html:has\(dialog\[open\]\) \{ overflow: hidden \}`/),
+    ...admit('badge', 'the host of an overlaid badge, which the wrapper keeps from clipping the badge', /so a host with overflow hidden does not clip it/),
+    ...admit('button button-destructive button-neutral', NAMES_THE_FAULT, /wraps to a second line rather than truncating, since an ellipsis hides the action/),
+    ...admit('tag', NAMES_THE_FAULT, /^Truncation would need the full text reachable by keyboard, touch and screen reader/),
+    ...admit('radio-group', NAMES_THE_FAULT, /horizontal option rows are fragile under expansion \(German up to about 300%\), prone to clipping/),
+    ...admit('textarea', NAMES_THE_FAULT, /must survive 200% zoom and 320px without colliding or clipping/),
+    ...admit('tag', HISTORY, /the earlier guidance, an ellipsis paired with a title or tooltip, left the full text unreachable/),
+    ...admit('breadcrumb-item', HISTORY, /^It was cut off at 240px, with no way to read the rest/),
+    ...admit('wallet-button', NUMERIC, /^height ÷ 2 under Pill, clamped for Google Pay/, /radius option \(clamped for Google Pay, below\)/, /radius\.capsule, clamped to half the height/),
+    ...admit('checkbox-control', NUMERIC, /the per-rung clamped corner/),
+    ...admit('checkbox-row', NUMERIC, /recomputes the clamp from the brand's own `radius\.sm`/),
+    ...admit('field-label', NUMERIC, /the next sibling in the row right after the clamped box/),
+    ...admit('toast', NUMERIC, /never less than 5000ms \(a shorter value is clamped\)/),
+    ...admit('progress', NUMERIC, /^Out-of-range values are clamped/, /\(value − min\) \/ \(max − min\), clamped/),
+    ...admit('banner', NUMERIC, /^Clamped to the host, so in a host narrower than 320/, /^in code clamped to the host\.$/),
   ];
-  const TRUNC = /truncat|ellipsis/i;
-  const WORD = String.raw`(?:truncat\w*|ellips\w*)`;
-  // A clause is a phrase, not a keyword: a negation immediately before the truncation word ("rather than truncating",
-  // "never truncates", "no ellipsis"), with only the listed words between, or the full text named as reachable or
-  // available in the same sentence. A negation elsewhere in the sentence is no clause.
-  const CLAUSE = new RegExp(
-    String.raw`\b(?:never|not|no|nor|rather than|instead of)\s+(?:(?:silently|ever|wraps? or|an?|ending in an?)\s+)?${WORD}` +
-    String.raw`|\bfull text\b[^.;:]*\b(?:reachable|available)\b|\b(?:reachable|available)\b[^.;:]*\bfull text\b`, 'i');
-  const hitsOf = (id: string, v: unknown, inDont: boolean, out: { id: string; sentence: string }[], clear: { n: number }): void => {
-    if (typeof v === 'string') {
-      for (const sentence of v.split(/(?<=[.;!?])\s+/)) {
-        if (!TRUNC.test(sentence)) continue;
-        if (inDont || CLAUSE.test(sentence)) clear.n++;
-        else out.push({ id, sentence });
-      }
-    } else if (Array.isArray(v)) v.forEach((x) => hitsOf(id, x, inDont, out, clear));
-    else if (v && typeof v === 'object') for (const [k, c] of Object.entries(v as Record<string, unknown>)) hitsOf(id, c, inDont || k === 'dont', out, clear);
+  /** Sentences only an emitted file holds: generated tables and token descriptions, keyed by def id or file name. */
+  const ADMITTED_EMITTED: Admission[] = [
+    ...admit('pagination-item', GAP_GLYPH, /^`page`, `ellipsis`, `previous`, `next`$/, /^type=ellipsis(?:, selection=unselected, style=border, labeled=false, state=rest)?$/),
+    ...admit('pagination', GAP_GLYPH, /nests `pagination-item` at `type=ellipsis, /),
+    ...admit('icon-slots.json', 'a search keyword for the more icons, and the gap glyph of a pagination cell', /^ellipsis$/),
+    ...admit('brand.ai.json', NUMERIC, /^Clamped to the box rather than taken from the radius ramp/),
+  ];
+
+  const NOUN = String.raw`(?:text|label|title|value|name|message|number|word|copy|character|placeholder|description|caption)s?`;
+  const COUNT = String.raw`(?:\d+|one|two|three|four|five|a (?:set|fixed) number of)`;
+  // The first three take a leading \w*, so a camelCase name (`textTruncation`, `lineClamp`) counts; "unclamped" does not. The
+  // line limits and "the rest is hidden" are also in the Breadcrumb arm's LIMITS. Its max width and fixed height are not here:
+  // other defs size a box with them without cutting text.
+  const CUT_WORD = '(?:' + [
+    String.raw`\w*truncat\w*`, String.raw`\w*ellips[ie][sz]\w*`, String.raw`(?!unclamp)\w*clamp\w*`,
+    String.raw`cut(?:s|ting)?[- ](?:off|short)`, String.raw`cut(?:s|ting)? (?:\w+ )?${NOUN}`,
+    'text-?overflow', String.raw`(?:white-space: ?)?nowrap`, String.raw`overflow(?:-?[xy])?(?:-|:? ?['"]?)hidden`, 'max-?lines?', 'line limit',
+    String.raw`(?:after|past|beyond|over|at most|no more than|up to|only|limited to|max(?:imum)?(?: of)?) (?:the first )?${COUNT} lines?`, `${COUNT} lines? at most`,
+    'hid(?:e|es|den|ing) the rest', '(?:rest|remainder|overflow) (?:is|are) (?:hidden|cut|clipped)', `(?:extra|excess|overflowing|remaining) ${NOUN} (?:is|are) (?:hidden|cut|clipped)`,
+  ].join('|') + ')';
+  const CUT = new RegExp(String.raw`\b${CUT_WORD}`, 'i');
+  // `clip` is also what a frame does to a picture, so it counts only in a sentence that names a text.
+  const CLIP = /\bclip\w*/i; const NAMES_TEXT = new RegExp(String.raw`\b${NOUN}\b`, 'i');
+  // Removed before the test, so ONE negation clears its own word and no other in the sentence.
+  const NEGATED = new RegExp(
+    String.raw`\b(?:never|not|no|nor|nothing is|rather than|instead of)\s+(?:(?:silently|ever|wraps? or|be|being|an?|ending in an?)\s+)*` +
+    '`?' + String.raw`(?:${CUT_WORD}|clip\w*)(?:-truncat\w*)?(?: (?:with|in) an? ellipsis)?`, 'gi');
+  const EXCEPTED = /\b(?:unless|until|except)\b/i;
+  // "Never truncated when it fits" says it truncates when it does not. Only after `never`, `not`, `no` and `nor`, in the same
+  // clause: "wraps rather than truncating when the trail cannot fit" is true.
+  const CONDITIONAL = new RegExp(
+    String.raw`\b(?:never|not|no|nor)\s+(?:\w+\s+){0,4}?` + '`?' + String.raw`(?:${CUT_WORD}|clip\w*)(?:[^,;:()—]*?\b(?:when|if|while|where|as long as|provided)|[^;:()—]*?\bonly (?:on|at|in|for|when|if|above|below|under|over))\b`, 'i');
+  type Verdict = 'silent' | 'clear' | 'cut';
+  /** `whole` is the sentence a part was taken from: a `clip` left in the part still counts when the whole names a text. */
+  const judge = (sentence: string, whole = sentence): Verdict => {
+    const cuts = (s: string) => CUT.test(s) || (CLIP.test(s) && NAMES_TEXT.test(whole));
+    if (!cuts(sentence)) return 'silent';
+    if (CONDITIONAL.test(sentence)) return 'cut';
+    const rest = sentence.replace(NEGATED, ' ');
+    return cuts(rest) || (rest !== sentence && EXCEPTED.test(rest)) ? 'cut' : 'clear';
   };
-  const used = new Set<Admission>();
-  const scanId = (id: string, def: unknown, admissions: Admission[] = []): { hits: string[]; clear: number } => {
-    const raw: { id: string; sentence: string }[] = []; const clear = { n: 0 };
-    hitsOf(id, def, false, raw, clear);
-    const hits: string[] = [];
-    for (const h of raw) {
-      const adm = admissions.find((a) => a.id === h.id && a.sentence.test(h.sentence));
-      if (adm) used.add(adm); else hits.push(`${h.id}: "${h.sentence.slice(0, 70)}"`);
+
+  type Tally = { hits: string[]; clear: number; read: number; used: Set<Admission> };
+  const tally = (): Tally => ({ hits: [], clear: 0, read: 0, used: new Set() });
+  const readString = (id: string, v: string, inDont: boolean, admissions: readonly Admission[], t: Tally): void => {
+    for (const sentence of v.split(/(?<=[.;!?])\s+/)) {
+      t.read++;
+      const verdict = judge(sentence);
+      if (verdict === 'silent') continue;
+      if (inDont || verdict === 'clear') { t.clear++; continue; }
+      const adm = admissions.filter((a) => a.id === id && a.sentence.test(sentence));
+      adm.forEach((a) => t.used.add(a));
+      // An admission excuses the words it matches, and what is left of the sentence is judged like any other.
+      const left = adm.reduce((s, a) => s.replace(a.sentence, ' '), sentence);
+      if (judge(left, sentence) === 'cut') t.hits.push(`${id}: "${sentence.slice(0, 90)}"`);
     }
-    return { hits, clear: clear.n };
   };
-  const planted = (note: string, admissions: Admission[] = []) => scanId('x', { note }, admissions).hits.length;
-  ok(planted('The label truncates with an ellipsis.') === 1, '#1758 planted: "truncates with an ellipsis" is refused');
-  ok(planted('The label truncates without a tooltip.') === 1, '#1758 planted: "truncates without a tooltip" is refused (a bare `without` is no clause)');
-  ok(planted('The label truncates, and a title attribute shows the rest.') === 1, '#1758 planted: a title is no reveal');
-  ok(planted('The label scrolls and truncates.') === 1 && planted('The label is reachable and truncates.') === 1, '#1758 planted: a bare `scrolls` or `reachable` is no clause');
-  ok(planted('The label truncates and is not reachable.') === 1, '#1758 planted: a negation after the truncation word is no clause');
-  ok(planted('When there is no room it truncates with an ellipsis.') === 1, '#1758 planted: a negation of something else before the truncation word is no clause');
-  ok(['pagination', 'pagination-item'].every((id) => scanId(id, { note: 'The page label is cut off with an ellipsis.' }, ADMITTED_TRUNCATION).hits.length === 1),
-    '#1758 planted: the gap-glyph admissions refuse a cut-off page label');
-  ok(planted('The label wraps rather than truncating.') === 0, '#1758 planted: "wraps rather than truncating" is accepted');
-  ok(planted('The label never truncates.') === 0 && planted('The value scrolls with no ellipsis.') === 0, '#1758 planted: "never truncates" and "no ellipsis" are accepted');
-  ok(planted('The label truncates, and the full text is reachable on focus.') === 0, '#1758 planted: a named reveal of the full text is accepted');
-  ok(scanId('x', { docs: { dont: ['Truncate a label with an ellipsis'] } }).hits.length === 0, '#1758 planted: a docs.dont prohibition is accepted');
-  const planAdm: Admission[] = [{ id: 'x', sentence: /low-frequency/, reason: 'planted' }];
-  ok(planted('A low-frequency ellipsis shows loading.', planAdm) === 0 && planted('A low-frequency ellipsis shows loading. The label truncates with an ellipsis.', planAdm) === 1,
-    '#1758 planted: an admission covers its own sentence, not the rest of the def');
-  const unadmitted: string[] = []; let clearSeen = 0;
-  for (const d of componentDefs) {
-    const { hits, clear } = scanId(d.id, d, ADMITTED_TRUNCATION);
-    clearSeen += clear;
-    unadmitted.push(...hits);
+  const readValue = (id: string, v: unknown, inDont: boolean, admissions: readonly Admission[], t: Tally): void => {
+    if (typeof v === 'string') readString(id, v, inDont, admissions, t);
+    else if (Array.isArray(v)) v.forEach((x) => readValue(id, x, inDont, admissions, t));
+    else if (v && typeof v === 'object') for (const [k, c] of Object.entries(v as Record<string, unknown>)) readValue(id, c, inDont || k === 'dont', admissions, t);
+  };
+  /** A page, line by line: a table row by its cells, a bullet or a numbered part without its marker, its bold lead read on its own. */
+  const readPage = (id: string, page: string, admissions: readonly Admission[], t: Tally): void => {
+    let inDont = false;
+    for (const line of page.split('\n')) {
+      const heading = /^#{1,6} (.*)$/.exec(line);
+      if (heading) inDont = heading[1] === "Don't";
+      const cells = line.startsWith('|') ? line.split(/(?<!\\)\|/) : [line];
+      for (const c of cells) {
+        const unmarked = c.trim().replace(/^(?:- |\d+\. |> )/, '').replace(/\\([<|])/g, '$1');
+        const lead = /^\*\*([^*]+)\*\*(?: \(optional\))?(?: —)?\s*/.exec(unmarked);
+        for (const part of lead ? [lead[1], unmarked.slice(lead[0].length)] : [unmarked]) if (part) readString(id, part, inDont, admissions, t);
+      }
+    }
+  };
+
+  // The matcher, on planted sentences.
+  const planted = (note: string, admissions: Admission[] = []): number => { const t = tally(); readValue('x', { note }, false, admissions, t); return t.hits.length; };
+  const refused: [string, string][] = [
+    ['The label truncates with an ellipsis.', 'truncates with an ellipsis'],
+    ['The label truncates without a tooltip.', 'a bare `without` is no clause'],
+    ['The label truncates, and a title attribute shows the rest.', 'a title is no reveal'],
+    ['The label scrolls and truncates.', 'a bare `scrolls` is no clause'],
+    ['The label truncates and is not reachable.', 'a negation after the word is no clause'],
+    ['When there is no room it truncates with an ellipsis.', 'a negation of something else is no clause'],
+    ['The label truncates, and the full text is reachable on focus.', 'a claimed reveal does not clear it (D3)'],
+    ['The title never truncates, it is clamped to two lines.', 'one negation clears one word, not the sentence'],
+    ['The label is not truncated unless it is long.', 'a negation with an exception is no negation'],
+    ['The title is cut off at 240px.', 'cut off'],
+    ['The description stops after two lines.', 'a line count'],
+    ['Set -webkit-line-clamp: 2 on the title.', 'line-clamp'],
+    ['Set text-overflow on the label.', 'text-overflow'],
+    ['The label takes white-space: nowrap.', 'nowrap'],
+    ['Give the title overflow: hidden.', 'overflow hidden'],
+    ['A long title clips at the edge.', 'a text that clips'],
+    ['Long names are ellipsized.', 'ellipsized'],
+    ['The card hides the rest of the title.', 'hides the rest'],
+    ['Set textTruncation to ENDING.', 'textTruncation'], ['Set isTruncated on the label.', 'isTruncated'], ['Set lineClamp to 2.', 'lineClamp'],
+    ['Set WebkitLineClamp to 2.', 'WebkitLineClamp'], ['Set textOverflow on the label.', 'textOverflow'],
+    ['Show one line and hide the rest.', 'hide the rest'], ['Past two lines the rest is hidden.', 'past two lines'], ['The rest is hidden.', 'the rest is hidden'],
+    ['Hide the rest of a long label.', 'hide the rest of a long label'], ['Extra text is hidden.', 'extra text is hidden'],
+    ['The title is limited to two lines.', 'limited to two lines'], ['Max 2 lines.', 'max 2 lines'], ['The title takes two lines at most.', 'two lines at most'],
+    ['Put overflow-hidden on the label.', 'overflow-hidden'], ['Give the label overflow-x: hidden.', 'overflow-x: hidden'],
+    ['The label is never truncated when it fits.', 'a negation with `when`'], ['The label is not truncated if short.', 'a negation with `if`'],
+    ['The label is not truncated at wide sizes, only on phones.', 'a negation with `only on`'],
+  ];
+  const missed = refused.filter(([s]) => planted(s) !== 1).map(([, why]) => why);
+  ok(missed.length === 0, `#1758 planted: every cut-off wording is refused (${refused.length} planted; not refused: ${missed.join('; ') || 'none'})`);
+  const accepted = ['The label wraps rather than truncating.', 'The label never truncates.', 'The value scrolls with no ellipsis.', 'It wraps instead of being cut off.',
+    'Nothing is clipped, and the label grows.', 'The picture is clipped to a circle.', 'The label takes no line limit.', 'It wraps onto two lines.',
+    'A long value scrolls with the caret.', 'The image crops to fill its frame.', 'The label must not be cut off.', 'The media region clips to its corners. The title wraps.',
+    'The floor is unclamped.', 'The label wraps rather than truncating when the trail cannot fit.', 'The value is not clipped at its top or bottom.'];
+  const overRefused = accepted.filter((s) => planted(s) !== 0);
+  ok(overRefused.length === 0, `#1758 planted: negated and unrelated wording is accepted (${accepted.length} planted; refused: ${overRefused.join('; ') || 'none'})`);
+  {
+    const inDef = tally(); readValue('x', { docs: { dont: ['Truncate a label with an ellipsis'] } }, false, [], inDef);
+    const inPage = tally(); readPage('x', "### Do\n\n- Truncate a label\n\n### Don't\n\n- Truncate a title\n\n### WCAG\n\n- Clamp the label\n", [], inPage);
+    ok(inDef.hits.length === 0 && inPage.hits.length === 2 && inPage.clear === 1, `#1758 planted: a don't line is a prohibition in a def and on a page, and only there (page hits: ${inPage.hits.join('; ')})`);
+    const cell = tally(); readPage('x', '| `label` | `text` | 3 words | `truncate`: stays on one line and ends in an ellipsis |\n', [], cell);
+    ok(cell.hits.length === 1, '#1758 planted: the emitted `truncate` table cell is refused');
+    const adm = admit('x', 'planted', /low-frequency ellipsis/);
+    ok(planted('A low-frequency ellipsis shows loading.', adm) === 0 && planted('A low-frequency ellipsis shows loading. The label truncates with an ellipsis.', adm) === 1,
+      '#1758 planted: an admission covers its own sentence, not the rest of the def');
+    // Under its real id, a sentence the list admits passes, and the same sentence with a cut-off added to it does not.
+    const tails: [string, string, string][] = [
+      ['progress', 'Out-of-range values are clamped', ', and the label is truncated with an ellipsis.'],
+      ['toast', 'It stays for never less than 5000ms (a shorter value is clamped)', ', and the message is cut off after two lines.'],
+      ['pagination', 'An ellipsis stands for two or more pages', ', and a long label is truncated.'],
+      ['textarea', 'Never the native hard maxlength, which silently truncates pasted overflow with no signal', ', and the label is truncated.'],
+      ['banner', 'Clamped to the host, so in a host narrower than 320', ' the title is truncated.'],
+      ['tag', 'Truncation would need the full text reachable by keyboard, touch and screen reader', ', so the label is cut off.'],
+    ];
+    const count = (id: string, s: string): number => { const t = tally(); readString(id, s, false, ADMITTED, t); return t.hits.length; };
+    const tailOff = tails.filter(([id, own, tail]) => count(id, `${own}.`) !== 0 || count(id, own + tail) !== 1).map(([id]) => id);
+    ok(tailOff.length === 0, `#1758 planted: an admission excuses its own phrase, not the rest of its sentence (${tails.length} planted; wrong: ${tailOff.join(', ') || 'none'})`);
+    const leads = ['- **Truncate long labels.** Then stop.', '1. **Label, cut off after one line** \u2014 text'].filter((l) => { const t = tally(); readPage('x', l, [], t); return t.hits.length !== 1; });
+    ok(leads.length === 0, `#1758 planted: the bold lead of a page line is read (not refused: ${leads.join('; ') || 'none'})`);
+    const glyph = ['pagination', 'pagination-item'].filter((id) => { const t = tally(); readString(id, 'The page label is cut off with an ellipsis.', false, ADMITTED, t); return t.hits.length !== 1; });
+    ok(glyph.length === 0, '#1758 planted: the gap-glyph admissions refuse a cut-off page label');
   }
-  ok(unadmitted.length === 0, `#1758 no def says truncat/ellipsis without a clause naming the negation or the reveal (${unadmitted.length}: ${unadmitted.slice(0, 3).join('; ')})`);
-  const staleAdmissions = ADMITTED_TRUNCATION.filter((a) => !used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
-  ok(staleAdmissions.length === 0, `#1758 every admitted sentence still has a hit, so no admission outlives its reason (${staleAdmissions.join(', ')})`);
-  ok(clearSeen >= 50, `#1758 the truncation scan read real sentences (${clearSeen} with a clause)`);
+
+  // Route 1: the content model. No admission list on purpose (D3).
+  const FORBIDDEN_OVERFLOW = ['truncate', 'clamp'];
+  type Model = Record<string, { overflow?: string }> | undefined;
+  const cutsIn = (id: string, m: Model): string[] => Object.entries(m ?? {}).filter(([, f]) => FORBIDDEN_OVERFLOW.includes(f.overflow ?? '')).map(([prop, f]) => `${id}.${prop}: '${f.overflow}'`);
+  const stated = (m: Model): number => Object.values(m ?? {}).filter((f) => f.overflow !== undefined).length;
+  const defModels = componentDefs.map((d) => [d.id, d.contentModel as Model] as const);
+  const modelCuts = defModels.flatMap(([id, m]) => cutsIn(id, m)); const modelStated = defModels.reduce((n, [, m]) => n + stated(m), 0);
+  ok(modelCuts.length === 0 && modelStated >= 20,
+    `#1758 content model: no def's overflow is 'truncate' or 'clamp' (${modelStated} overflows read; forbidden: ${modelCuts.join(', ') || 'none'}). A def that needs one is a question on #1758`);
+
+  // Route 2: def prose.
+  const defs = tally();
+  for (const d of componentDefs) readValue(d.id, d, false, ADMITTED, defs);
+  ok(defs.hits.length === 0, `#1758 def prose: no def tells code to cut its text off (${defs.hits.length}: ${defs.hits.slice(0, 5).join('; ')})`);
+  ok(defs.clear >= 50, `#1758 def prose: the scan read real sentences (${defs.clear} negated or in a don't line)`);
+  const stale = ADMITTED.filter((a) => !defs.used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
+  ok(stale.length === 0, `#1758 def prose: every admitted sentence still has a hit, so no admission outlives its reason (stale: ${stale.join(', ') || 'none'})`);
+
+  // Route 3: the emitted files, from disk.
+  const emitted = tally(); const both = [...ADMITTED, ...ADMITTED_EMITTED];
+  const readJson = (p: string): Record<string, unknown> => JSON.parse(readFileSync(resolve(HERE, p), 'utf8'));
+  const pages = readdirSync(resolve(HERE, 'out/components')).filter((f) => f.endsWith('.md'));
+  for (const f of pages) readPage(f.slice(0, -'.md'.length), readFileSync(resolve(HERE, 'out/components', f), 'utf8'), both, emitted);
+  const catalog = readJson('out/components/components.ai.json');
+  const byDef: [string, Record<string, unknown>][] = [['out/components/components.ai.json', catalog], ['schema/component-maintainer.json', readJson('schema/component-maintainer.json')]];
+  for (const [file, { components, ...head }] of byDef) {
+    readValue(file.split('/').pop()!, head, false, both, emitted);
+    for (const [id, c] of Object.entries(components as Record<string, unknown>)) readValue(id, c, false, both, emitted);
+  }
+  const brandAi = readdirSync(resolve(HERE, 'out')).filter((f) => f.endsWith('.ai.json'));
+  for (const f of brandAi) readValue('brand.ai.json', readJson(`out/${f}`), false, both, emitted);
+  readValue('icon-slots.json', readJson('out/components/icon-slots.json'), false, both, emitted);
+  ok(emitted.hits.length === 0, `#1758 emitted files: no page, .ai.json or maintainer record tells code to cut text off (${emitted.hits.length}: ${emitted.hits.slice(0, 5).join('; ')})`);
+  ok(pages.length >= 70 && brandAi.length >= 5 && emitted.clear >= 80, `#1758 emitted files: the scan read real files (${pages.length} pages, ${brandAi.length} brand .ai.json, ${emitted.clear} negated sentences)`);
+  const staleEmitted = ADMITTED_EMITTED.filter((a) => !emitted.used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
+  ok(staleEmitted.length === 0, `#1758 emitted files: every admitted sentence still has a hit (stale: ${staleEmitted.join(', ') || 'none'})`);
 }
 
 // #4530 / #4533 / #4534 / #4535 (prose accuracy, owner-approved DRAFT wording). Every expectation below is typed here, not read
@@ -54672,6 +54995,22 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
 }
 
+// #4018: a def with a `placeholder` prop and an `empty` state states its empty-state guidance in `content.emptyPattern`.
+// The fields it must reach are typed here, so a renamed prop or state cannot empty the scan (docs/34). Mutation: delete
+// Select's emptyPattern -> the arm names select.
+{
+  const FIELDS4018 = ['text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'select'];
+  const holds = componentDefs.filter((d) => d.props.some((p) => p.name === 'placeholder') && (d.states as readonly string[]).includes('empty'));
+  const unreached = FIELDS4018.filter((id) => !holds.some((d) => d.id === id));
+  const silent = holds.filter((d) => !d.content?.emptyPattern?.trim()).map((d) => d.id);
+  ok(unreached.length === 0 && silent.length === 0,
+    `#4018 every def with a placeholder and an empty state states content.emptyPattern (${holds.length} read; without one: ${silent.join(', ') || 'none'}; not reached: ${unreached.join(', ') || 'none'})`);
+  // Select has no clear action, so its guidance promises none.
+  const sel = componentDefs.find((d) => d.id === 'select')!.content?.emptyPattern ?? '';
+  ok(/optional placeholder/.test(sel) && /never an instruction/.test(sel) && !/clear|back to empty/i.test(sel),
+    `#4018 Select's empty pattern states the placeholder rule and promises no way to clear a choice (got: "${sel}")`);
+}
+
 // #5624 (owner-approved DRAFT wording): a Save or Submit button stages a switch only when it commits THESE SAME controls, not when
 // it sits anywhere on the screen or in the flow. Every expected string is typed here, not read from a def (docs/34). `has` must appear
 // in each place and the old phrases must appear in none. Mutation: put "anywhere in the flow" back in switch-row.ts or the skill → the
@@ -54701,6 +55040,219 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!OLD.some((x) => rowDef.includes(x)), '#5624 checkbox-row and switch-control do not restate the "anywhere in the flow" rule');
 }
 
+// ── #5609: a token description that cites WCAG 2.4.13 states it as intent (AAA, never gated), as a def's line does ──
+// Read from the committed files, so a reader of any of them sees the same claim. BY-NAME MUTATION: put "meets WCAG 2.4.13"
+// back on `focus.ring.width` in `tree.ts`, then regenerate.
+{
+  const OUT_5609 = fileURLToPath(new URL('./out/', import.meta.url));
+  const cited: string[] = [], stated: string[] = [];
+  for (const n of readdirSync(OUT_5609).filter((x) => x.endsWith('.tokens.json') || x.endsWith('.ai.json')))
+    for (const m of readFileSync(resolve(OUT_5609, n), 'utf8').matchAll(/"\$description": "([^"]*2\.4\.13[^"]*)"/g)) {
+      cited.push(n);
+      if (!/as intent/.test(m[1]!) || /\bmeets\b/.test(m[1]!)) stated.push(`${n}: ${m[1]}`);
+    }
+  // Five brands, each in at least its full tree, its base and its sidecar.
+  ok(cited.length >= 15 && stated.length === 0, `#5609 every token description that cites WCAG 2.4.13 says "as intent" (${cited.length} read; stated as met: ${stated.slice(0, 3).join(' | ') || 'none'})`);
+}
+
+// ── #4527: every def with interaction states says how it is labeled, CodeInput.Cell included ─────────────
+// Read from `states`, not from a list of ids; the two parts drawn inside a host are typed here so the scan cannot miss
+// them. Mutation: delete the cell's `content` -> the arm names code-input-cell.
+{
+  const stateful = componentDefs.filter((d) => d.states.length > 0);
+  const PARTS4527 = ['code-input-cell', '_slider-thumb'];
+  const missed = PARTS4527.filter((id) => !stateful.some((d) => d.id === id));
+  const unnamed = stateful.filter((d) => !Object.values(d.content ?? {}).some((v) => typeof v === 'string' && v.trim())).map((d) => d.id);
+  ok(stateful.length >= 30 && missed.length === 0 && unnamed.length === 0,
+    `#4527 every def with interaction states has a def-level content entry (${stateful.length} read; without one: ${unnamed.join(', ') || 'none'}; not reached: ${missed.join(', ') || 'none'})`);
+  const cellLabel = componentDefs.find((d) => d.id === 'code-input-cell')?.content?.labelPattern ?? '';
+  ok(/^None of its own\./.test(cellLabel) && /code input's label names the whole code/.test(cellLabel),
+    `#4527 CodeInput.Cell says it has no label of its own and the code input's label names the code (got: "${cellLabel}")`);
+}
+
+// ---- #5556 (owner decisions 2026-12-21): THE SIZES SETTING, `componentSizes` (component-sizes.ts) ----
+// The oracles are literals: the measured member counts (lg off = -1,524 of 5,219; the plan's 5,203, plus Nav item's 16 from #5115), the owner's table of what
+// each component may turn off, and the nests the plan listed. None is read back from the resolver.
+{
+  const members = (defs: readonly ComponentDef[]): number => defs.reduce((n, d) => n + figmaVariantCount(d), 0);
+  const narrowed = (cs: Record<string, string[]> | undefined): ComponentDef[] => { const p = resolveComponentSizes(cs, componentDefs); return componentDefs.map((d) => applySizePlan(d, p)); };
+  // Every sized def is classified once: a choice, a part, or a derived row.
+  const sized = componentDefs.filter((d) => ((d.variants as Record<string, unknown[] | undefined>).size ?? []).length);
+  const unclassified = sized.filter((d) => [SIZE_CHOICES[d.id], SIZE_PARTS[d.id], SIZE_DERIVED[d.id]].filter(Boolean).length !== 1).map((d) => d.id);
+  ok(unclassified.length === 0, `componentSizes: every sized def is exactly one of a choice, a part or a derived row${unclassified.length ? ` — not: ${unclassified.join(', ')}` : ''}`);
+  // The table's sizes are an independent statement of each def's axis.
+  const drift = Object.entries(SIZE_CHOICES).filter(([id, c]) => { const d = componentDefs.find((x) => x.id === id); return !d || JSON.stringify([...c.sizes].sort()) !== JSON.stringify(((d.variants as Record<string, string[]>).size ?? []).map(String).sort()); }).map(([id]) => id);
+  ok(drift.length === 0, `componentSizes: SIZE_CHOICES lists each component's own sizes${drift.length ? ` — differs: ${drift.join(', ')}` : ''}`);
+  // The owner's table (2026-12-21), every row restated as literals: the sizes always on, and the ones that may go off.
+  const OWNER: Record<string, { on: string[]; off: string[] }> = {
+    'button': { on: ['medium'], off: ['small', 'large'] },
+    'button-destructive': { on: ['medium'], off: ['small', 'large'] },
+    'button-neutral': { on: ['medium'], off: ['small', 'large'] },
+    'sign-in-button': { on: ['medium'], off: ['small', 'large'] },
+    'wallet-button': { on: ['medium'], off: ['small', 'large'] },
+    'icon-button': { on: ['medium'], off: ['small', 'large'] },
+    'icon-button-destructive': { on: ['medium'], off: ['small', 'large'] },
+    'icon-button-neutral': { on: ['medium'], off: ['small', 'large'] },
+    'toggle-button': { on: ['medium'], off: ['small', 'large'] },
+    'toggle-icon-button': { on: ['medium'], off: ['small', 'large'] },
+    'text-field': { on: ['medium'], off: ['small', 'large'] },
+    'select': { on: ['medium'], off: ['small', 'large'] },
+    'password-field': { on: ['medium'], off: ['small', 'large'] },
+    'search-field': { on: ['medium'], off: ['small', 'large'] },
+    'card-number-field': { on: ['medium'], off: ['small', 'large'] },
+    'textarea': { on: ['medium'], off: ['small', 'large'] },
+    'checkbox-control': { on: ['medium'], off: ['small', 'large'] },
+    'checkbox-row': { on: ['medium'], off: ['small', 'large'] },
+    'checkbox-group': { on: ['medium'], off: ['small', 'large'] },
+    'radio-control': { on: ['medium'], off: ['small', 'large'] },
+    'radio-row': { on: ['medium'], off: ['small', 'large'] },
+    'radio-group': { on: ['medium'], off: ['small', 'large'] },
+    'slider': { on: ['medium'], off: ['small', 'large'] },
+    'tabs': { on: ['medium'], off: ['small', 'large'] },
+    'segmented-control': { on: ['medium'], off: ['small', 'large'] },
+    'tag': { on: ['medium'], off: ['small', 'large'] },
+    'tag-group': { on: ['medium'], off: ['small', 'large'] },
+    'counter': { on: ['medium'], off: ['small', 'large'] },
+    'pagination': { on: ['medium'], off: ['small', 'large'] },
+    'accordion': { on: ['medium'], off: ['small', 'large'] },
+    'flush-icon-button': { on: ['medium'], off: ['small', 'large'] },
+    'flush-icon-button-destructive': { on: ['medium'], off: ['small', 'large'] },
+    'flush-icon-button-neutral': { on: ['small', 'medium'], off: ['large'] },
+    'switch-control': { on: ['medium'], off: ['small'] },
+    'switch-row': { on: ['medium'], off: ['small'] },
+    'link': { on: ['x-small', 'small', 'medium'], off: ['large'] },
+    'avatar': { on: ['medium'], off: ['x-small', 'small', 'large', 'x-large'] },
+    'list': { on: ['medium'], off: ['x-small', 'small', 'large'] },
+    'steps': { on: ['medium'], off: ['small'] },
+    'breadcrumbs': { on: ['medium'], off: ['small'] },
+    'progress': { on: ['medium'], off: ['small'] },
+    'code-input': { on: ['medium'], off: ['small', 'large', 'x-large'] },
+  };
+  for (const [id, row] of Object.entries(OWNER)) {
+    const c = SIZE_CHOICES[id];
+    ok(!!c && [...c.droppable].sort().join() === [...row.off].sort().join() && [...c.sizes].sort().join() === [...row.on, ...row.off].sort().join(),
+      `componentSizes: ${id} may turn off exactly ${row.off.join(', ')} and keeps ${row.on.join(', ')} (owner, 2026-12-21; got off: ${c?.droppable.join(', ') ?? 'no row'})`);
+  }
+  const extra = Object.keys(SIZE_CHOICES).filter((id) => !(id in OWNER));
+  ok(extra.length === 0, `componentSizes: no component outside the owner's table offers a choice${extra.length ? ` — ${extra.join(', ')}` : ''}`);
+  const PARTS = { '_accordion-indicator': 'accordion', '_slider-thumb': 'slider', 'code-input-cell': 'code-input', 'tab-item': 'tabs', 'segmented-control-segment': 'segmented-control', 'list-item': 'list', 'pagination-item': 'pagination', 'step-item': 'steps', 'breadcrumb-item': 'breadcrumbs' };
+  ok(JSON.stringify(Object.entries(SIZE_PARTS).sort()) === JSON.stringify(Object.entries(PARTS).sort()), `componentSizes: each part follows the parent the owner's table names (got ${JSON.stringify(SIZE_PARTS)})`);
+  ok(['badge', 'skeleton', 'spinner', 'field-label'].every((id) => SIZE_DERIVED[id] && !SIZE_CHOICES[id]), 'componentSizes: Badge, Skeleton, Spinner and Field label offer no choice');
+  // Absent: the identity, byte for byte.
+  ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
+  // Member counts against the plan's measurement.
+  const base = members(componentDefs);
+  ok(base === 5219, `componentSizes: the catalog projects 5,219 members (the plan's 5,203, plus Nav item's 16) — got ${base}`);
+  const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
+  ok(members(narrowed(largeOff)) - base === -1524, `componentSizes: large off everywhere removes 1,524 members — got ${members(narrowed(largeOff)) - base}`);
+  // The nests: a fixed nest keeps its size, and says who for.
+  const allOff = Object.fromEntries(Object.entries(SIZE_CHOICES).map(([id, c]) => [id, c.sizes.filter((x) => !c.droppable.includes(x))]));
+  const plan = resolveComponentSizes(allOff, componentDefs);
+  ok(plan.kept.button?.includes('small') === true && JSON.stringify(plan.keptFor.button?.small) === JSON.stringify(['Banner', 'PasswordField', 'Toast']),
+    `componentSizes: Toast needs Button small — kept for Banner, PasswordField, Toast (got ${JSON.stringify(plan.keptFor.button)})`);
+  ok(JSON.stringify(plan.nestedOnly.button?.small?.appearance) === '["text"]' && !plan.nestedOnly.button?.small?.surface?.includes('x'),
+    `componentSizes: Button small kept for nests keeps only the text appearance (got ${JSON.stringify(plan.nestedOnly.button)})`);
+  ok(plan.kept['flush-icon-button-neutral']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
+    'componentSizes: Flush icon button neutral keeps small; Button neutral, which Banner only prefers, drops it');
+  const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
+  ok(members(allOffDefs) - base === -2948, `componentSizes: every size that can go off, off, removes 2,948 members — got ${members(allOffDefs) - base}`);
+  const btn = allOffDefs.find((d) => d.id === 'button')!;
+  ok(figmaVariantCount(btn) === 192 + 96, `componentSizes: Button with small off keeps 192 medium + 96 nested small text members — got ${figmaVariantCount(btn)}`);
+  const bad = allOffDefs.flatMap((d) => [...validateComponentDef(d).errors, ...figmaPropertyErrors(d)].map((e) => `${d.id}: ${e}`));
+  ok(bad.length === 0, `componentSizes: every narrowed def still validates${bad.length ? ` — ${bad.slice(0, 3).join(' · ')}` : ''}`);
+  // A follow nest: a row keeps every size its group keeps, so turning large off on the control alone keeps it, for the row.
+  const follow = resolveComponentSizes({ 'checkbox-control': ['small', 'medium'] }, componentDefs);
+  ok(follow.kept['checkbox-control']?.includes('large') === true && follow.keptFor['checkbox-control']?.large?.includes('Checkbox.Row') === true,
+    `componentSizes: a follow nest keeps the size its parent keeps (Checkbox control large, kept for Checkbox row; got ${JSON.stringify(follow.keptFor)})`);
+  // A size kept for a follow nest is kept whole: with only the child's sizes off, its parent still asks for them in
+  // every status, so no member goes. The counts are the full catalog's, typed here.
+  const WHOLE: Record<string, { sizes: string[]; members: number }> = {
+    'checkbox-control': { sizes: ['medium'], members: 90 },
+    'checkbox-row': { sizes: ['medium'], members: 6 },
+    'radio-control': { sizes: ['medium'], members: 60 },
+    'radio-row': { sizes: ['medium'], members: 6 },
+    'tag': { sizes: ['medium'], members: 45 },
+    'switch-control': { sizes: ['medium'], members: 40 },
+    'flush-icon-button-neutral': { sizes: ['small', 'medium'], members: 60 },
+  };
+  for (const [id, w] of Object.entries(WHOLE)) {
+    const got = figmaVariantCount(narrowed({ [id]: w.sizes }).find((d) => d.id === id)!);
+    ok(got === w.members, `#5556: ${id} keeps all ${w.members} members when only its own sizes are off, because its parent follows them (got ${got})`);
+  }
+  // Field label follows the fields and keeps its own default; a part follows its parent.
+  const fields = resolveComponentSizes(Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([id]) => id !== 'link').map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')])), componentDefs);
+  ok(fields.kept['field-label']?.join() === 'small,medium' && fields.kept['tab-item']?.join() === 'medium,small', `componentSizes: Field label and Tab item follow (got ${fields.kept['field-label']}, ${fields.kept['tab-item']})`);
+  // The fixed nests, as the plan listed them.
+  const nests = sizeNests(componentDefs);
+  ok(JSON.stringify(nests['flush-icon-button-neutral']?.small) === JSON.stringify(['Banner', 'BreadcrumbItem', 'Popover', 'Toast']) && JSON.stringify(nests.button?.medium) === '["Button.Group"]',
+    `componentSizes: the fixed nests are the plan's (got ${JSON.stringify(nests)})`);
+  // Banner prefers Button neutral small, never needs it (owner, 2026-12-22): off, the action is the default Button.
+  const bannerAction = (cs: Record<string, string[]>): string[] => {
+    const d = applySizePlan(componentDefs.find((x) => x.id === 'banner')!, resolveComponentSizes(cs, componentDefs));
+    type N = { name: string; nestTarget?: string; nestPrefer?: string; nestVariant?: Record<string, string>; children?: N[] };
+    const walk = (n: N): N[] => [n, ...(n.children ?? []).flatMap(walk)];
+    return [...new Set(figmaAnatomySet(d, { swapTarget: 'placeholder' }).flatMap((p) => walk(p.root as unknown as N)).filter((n) => n.name === 'action' && n.nestTarget).map((n) => `${n.nestTarget}/${n.nestVariant?.size}, prefers ${n.nestPrefer ?? 'nothing'}`))];
+  };
+  const neutralOff = bannerAction({ 'button-neutral': ['medium', 'large'] }), neutralOn = bannerAction({ 'button-neutral': ['small', 'medium'] });
+  ok(neutralOff.join(' | ') === 'button/small, prefers nothing', `#5556: with Button neutral small off, Banner's action is a default Button small and prefers nothing (got ${neutralOff.join(' | ')})`);
+  ok(neutralOn.join(' | ') === 'button/small, prefers button-neutral', `#5556: with Button neutral small kept, Banner's action still prefers Button neutral (got ${neutralOn.join(' | ')})`);
+  // Refusals, by name.
+  const refuse = (v: unknown, re: RegExp, what: string): void => {
+    let e: string[] = [], threw = '';
+    try { e = componentSizesErrors(v); } catch (x) { threw = (x as Error).message; }
+    ok(e.some((m) => re.test(m)), `componentSizes refuses ${what}${threw ? ` — threw: ${threw}` : e.length ? ` — refused as: ${e.join('; ')}` : ' — accepted'}`);
+  };
+  refuse({ nope: ['medium'] }, /'nope' is not a component with a size choice/, 'an unknown component');
+  refuse({ button: ['medium', 'huge'] }, /"huge" is not a size of 'button'/, 'an unknown size');
+  refuse({ button: [] }, /must list at least one size/, 'an empty list');
+  refuse({ button: ['small'] }, /must keep medium/, 'a list without medium');
+  refuse({ link: ['medium', 'large'] }, /must keep x-small, small; only large can be turned off/, 'a size that cannot go off');
+  refuse({ badge: ['medium'] }, /has no size choice/, 'a component with no choice');
+  refuse({ 'tab-item': ['medium'] }, /part of 'tabs'/, 'a part');
+  // An inherited key is an unknown component, not a table row, and a bare string is not an empty list.
+  for (const id of ['constructor', 'toString', '__proto__']) refuse(JSON.parse(`{"${id}":["medium"]}`), new RegExp(`'${id}' is not a component with a size choice`), `the inherited key ${id}`);
+  refuse({ button: 'medium' }, /must be a list of sizes/, 'a string in place of a list');
+  let threw = '';
+  try { brandTheme({ ...MINIMAL_BRAND, componentSizes: { link: ['medium'] } } as BrandInput); } catch (e) { threw = (e as Error).message; }
+  ok(/componentSizes\.link: must keep x-small, small/.test(threw), `componentSizes: the brand build refuses an invalid list by name (got ${threw.slice(0, 80) || 'no refusal'})`);
+  ok(validateBrandInput({ ...MINIMAL_BRAND, componentSizes: { button: [] } }).length > 0 && validateBrandInput({ ...MINIMAL_BRAND, componentSizes: { button: ['medium'] } }).length === 0,
+    'componentSizes: the schema takes a map of non-empty size lists');
+  // design.md: the section round-trips.
+  const md = toDesignMd({ ...MINIMAL_BRAND, componentSizes: { button: ['medium', 'large'], 'code-input': ['medium'] } } as BrandInput);
+  ok(JSON.stringify(parseDesignMd(md).input.componentSizes) === JSON.stringify({ button: ['medium', 'large'], 'code-input': ['medium'] }), 'componentSizes: design.md writes and reads the section back');
+  // The prop and narrowSizes: a narrowed def's size prop lists only the kept sizes.
+  const lg = narrowSizes(componentDefs.find((d) => d.id === 'link')!, ['x-small', 'small', 'medium']);
+  ok(JSON.stringify(lg.props.find((p) => p.name === 'size')?.values) === '["x-small","small","medium"]', `componentSizes: a narrowed def's size prop lists only its kept sizes`);
+  // Q8 A: the brand's component docs list only its sizes, in all three places a reader finds them: the export's `def`,
+  // the Specs projection's `size` enum and the MCP's `get_component`. The expected lists are typed here. Button keeps
+  // small for Toast, Banner and Password field; Icon button and Link show a size that is simply off.
+  {
+    const off = { ...MINIMAL_BRAND, componentSizes: { button: ['medium'], 'icon-button': ['medium'], link: ['x-small', 'small', 'medium'] } } as BrandInput;
+    const WANT: Record<string, string> = { button: 'medium,small', 'icon-button': 'medium', link: 'medium,small,x-small' };
+    const theme = brandTheme(off);
+    const { tree } = buildTree(theme);
+    const doc = exportComponentDefs(componentDefs, { brand: off });
+    const specs = toSpecsComponents(doc) as { components: Record<string, { props?: Record<string, { enum?: string[] }> }> };
+    const list = (v: readonly unknown[] | undefined): string => [...(v ?? [])].map(String).sort().join();
+    type SizedView = { props: { name: string; type: string; values?: readonly string[] }[]; variants: Record<string, { values: readonly unknown[] } | undefined> };
+    for (const [id, want] of Object.entries(WANT)) {
+      const seen = (v: SizedView): string => { const p = v.props.find((x) => x.name === 'size'); return `${list(v.variants.size?.values)} | ${list(p?.values)} | ${list([...(p?.type ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]))}`; };
+      const all = `${want} | ${want} | ${want}`;
+      const def = seen(doc.components[id]!.def as unknown as SizedView);
+      ok(def === all, `#5556: the brand export's def lists only the sizes ${id} keeps, ${want} (variants | prop values | prop type: ${def})`);
+      const spec = list(doc.components[id]!.spec?.axes.find((a) => a.name === 'size')?.values);
+      ok(spec === want, `#5556: ${id}'s spec and def list the same sizes (spec: ${spec})`);
+      const en = list(specs.components[id]?.props?.size?.enum);
+      ok(en === want, `#5556: the Specs size enum lists only the sizes ${id} keeps, ${want} (got ${en})`);
+      const view = seen(getComponent(componentDefs, id, { input: off, theme, tree }) as unknown as SizedView);
+      ok(view === all, `#5556: get_component lists only the sizes ${id} keeps, ${want} (variants | prop values | prop type: ${view})`);
+    }
+    // The setting's copy promises nothing the export doesn't carry: it names no reason a size was kept.
+    const copy = leverManifest.find((l) => l.key === 'componentSizes')?.description ?? '';
+    ok(copy.includes('is kept for it.') && (!/result says/.test(copy) || /keptFor/.test(JSON.stringify(doc))), '#5556: the Sizes description promises no reason the export does not carry');
+  }
+}
+
 // ── #5477: figma-conventions.json lists a standalone def as components, not as a component set ──────────
 {
   const conv = JSON.parse(readFileSync(new URL('../../docs/public/reference/figma-conventions.json', import.meta.url), 'utf8')) as { components: { list: Array<{ id: string; figmaName: string; kind: string }> } };
@@ -54713,6 +55265,60 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
   const others = conv.components.list.filter((c) => c.kind === 'components' && !(c.id in STANDALONE)).map((c) => c.id);
   ok(others.length === 0, `#5477 figma-conventions lists no other def as components (${others.join(', ') || 'none'})`);
+  // #5674: none of them has a variant property in Figma, so the file lists none, and says what `<value>` can be instead.
+  // Typed here: spinner's four sizes, one value of each long list, and nothing for scrim, which has no axis.
+  // BY-NAME MUTATION: list `variantProperties` for every def in `emit-figma-conventions.ts`, then regenerate.
+  type Listed = { id: string; variantProperties: unknown[]; values?: string[] };
+  const listed = (id: string) => conv.components.list.find((c) => c.id === id) as unknown as Listed;
+  for (const id of Object.keys(STANDALONE)) ok(listed(id).variantProperties.length === 0, `#5674 figma-conventions lists no variant property for ${id} (got ${JSON.stringify(listed(id).variantProperties).slice(0, 120)})`);
+  ok(JSON.stringify(listed('spinner').values) === '["x-small","small","medium","large"]' && listed('icon').values!.includes('search') && listed('scrim').values === undefined,
+    `#5674 figma-conventions lists what <value> can be for a standalone component (spinner ${JSON.stringify(listed('spinner').values)}; icon ${listed('icon').values?.length ?? 0}; scrim ${JSON.stringify(listed('scrim').values)})`);
+}
+
+// ── #5637 (owner option B and the name `border.transparent`, 2026-12-22): the transparent border ──────────────────────────
+// What the name promises, held against literals: fully transparent in every mode of every example brand, an added brand's own
+// modes included; one name with no inverse twin; pickable for strokes only; refused as an override; and guidance that sends a
+// reader elsewhere for "no border". MUTATIONS: point it at `black` in modes.ts → `#5637 value`; drop the override refusal →
+// `#5637 override`; drop the avoid_when limit → `#5637 guidance`.
+{
+  const ROLE = 'border.transparent';
+  const p3Input = readExampleBrand('./examples/prism3.design.md');
+  const off: string[] = [];
+  let cells = 0;
+  const modesSeen = new Set<string>();
+  for (const { id, theme } of [...corpus(), { id: 'prism3', theme: exampleTheme('#5637 prism3', () => brandTheme(p3Input)) }]) {
+    if (!theme) continue;
+    for (const m of resolveAllModes(theme)) {
+      cells++; modesSeen.add(m.mode);
+      const r = m.roles[ROLE];
+      if (!r || !r.path.endsWith('.transparent')) off.push(`${id}/${m.mode}: ${r?.path ?? 'absent'}`);
+      if (m.roles[`inverse.${ROLE}`]) off.push(`${id}/${m.mode}: an inverse twin`);
+    }
+  }
+  ok(cells > 20 && off.length === 0 && ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'].every((m) => modesSeen.has(m)),
+    `#5637 value: border.transparent is the alpha-0 primitive in all ${cells} brand × mode cells, light, dark, high contrast and an added brand's modes among them, with no inverse twin (${off.slice(0, 3).join('; ') || `modes ${[...modesSeen].join(', ')}`})`);
+  // The emitted value, read off the committed Figma export of every brand and mode, and off the added brand's own collection.
+  const figmaOut = resolve(HERE, 'out/figma');
+  const emitted: string[] = [];
+  let read = 0;
+  for (const brand of readdirSync(figmaOut)) for (const f of readdirSync(join(figmaOut, brand)).filter((n) => /^(color|brand)\..+\.json$/.test(n))) {
+    const vars = (JSON.parse(readFileSync(join(figmaOut, brand, f), 'utf8')) as { variables: { name: string; value: { a?: number }; scopes: string[] }[] }).variables;
+    const mine = vars.filter((v) => v.name.endsWith('/color/border/transparent'));
+    if (f.startsWith('color.') && mine.length !== 1) emitted.push(`${brand}/${f}: ${mine.length} variables`);
+    for (const v of mine) {
+      read++;
+      if (v.value.a !== 0) emitted.push(`${brand}/${f}: alpha ${String(v.value.a)}`);
+      if (f.startsWith('color.') && JSON.stringify(v.scopes) !== '["STROKE_COLOR"]') emitted.push(`${brand}/${f}: scopes ${JSON.stringify(v.scopes)}`);
+    }
+  }
+  ok(read > 20 && emitted.length === 0, `#5637 emitted: every committed Figma color collection carries one color/border/transparent at alpha 0, for strokes only (${read} read; ${emitted.slice(0, 3).join('; ') || 'none off'})`);
+  // Every palette step is opaque, so an override would draw a border on each box that shows none.
+  let threw = '';
+  try { resolveAllModes(brandTheme({ ...p3Input, overrides: { light: { [ROLE]: { palette: 'neutral', step: '500' } } } })); } catch (e) { threw = (e as Error).message; }
+  ok(threw.includes("'border.transparent' is always fully transparent (#5637)"), `#5637 override: an override on border.transparent is refused by name (${threw.slice(0, 120) || 'accepted'})`);
+  const ai = (JSON.parse(readFileSync(resolve(HERE, 'out/prism3.ai.json'), 'utf8')) as { color: Record<string, { avoid_when?: string; when_to_use?: string }> }).color[ROLE];
+  ok(!!ai?.when_to_use?.includes('while another variant or state of the same box draws one') && !!ai?.avoid_when?.includes('Do not use as a general invisible border') && ai.avoid_when.includes('set no border'),
+    `#5637 guidance: the sidecar says what it is for and that it is not a general invisible border (${ai?.avoid_when?.slice(0, 80) ?? 'no entry'})`);
 }
 
 // ------------------------------------------------------------------- report

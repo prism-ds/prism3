@@ -7,7 +7,8 @@
  * so this assembles a clean apps/studio/public/ holding only the three files the site actually needs,
  * plus the repo's `docs/public/` at `public/docs/`, served at `/docs` (#2637), a page drawn from each guide's
  * markdown at `public/docs/guides/<name>.html` (#3176), and each hosted brand's shadcn registry item at `public/r/<brand>.json`,
- * served at `/r/<brand>.json` so `npx shadcn add https://<site>/r/<brand>.json` installs it (#2997, Q2997.19 A, #4373).
+ * served at `/r/<brand>.json` so `npx shadcn add https://<site>/r/<brand>.json` installs it (#2997, Q2997.19 A, #4373),
+ * and the shipped skills with their index at `public/.well-known/skills/`, so `npx skills add https://<site>` installs them (#5168).
  *
  * index.html is copied VERBATIM: its absolute `/dist/main.js` resolves identically under
  * esbuild's `--servedir=.` locally and under Vercel's output root. One file, two hosts, no
@@ -21,6 +22,7 @@ import { chromeCss } from './chrome/esbuild-plugin.mjs';
 import { webEntryPoints, specsChunkExternal, maintainerProsePlugin, SPECS_CHUNK_FILE } from './component-specs-build.mjs';
 import { DOCS_DIR, REQUIRED_DOCS, docsFiles, guidePages } from './docs-route.mjs';
 import { HOSTED, REGISTRY_SRC_DIR, REGISTRY_SUFFIX, registryPath, registrySource } from './registry-hosted.mjs';
+import { SKILLS_DIR, SKILLS_PATH, skillFiles, skillsIndex } from './skills-hosted.mjs';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, relative, resolve } from 'node:path';
@@ -100,6 +102,12 @@ if (unemitted.length) {
 await mkdir(resolve(pub, 'r'), { recursive: true });
 for (const item of REGISTRY) await cp(item.from, resolve(pub, item.path));
 
+// `/.well-known/skills/` (#5168): `skills/` copied whole, and the index the installers read, written from it. The format and
+// its source are in `skills-hosted.mjs`; `test-skills-served.ts` holds the copies to `skills/`, byte for byte.
+const SKILLS = skillFiles();
+await cp(SKILLS_DIR, resolve(pub, SKILLS_PATH), { recursive: true });
+await writeFile(resolve(pub, SKILLS_PATH, 'index.json'), `${JSON.stringify(skillsIndex(), null, 2)}\n`);
+
 // `/build.json` (#4634): the full commit this site was built from, for the daily production-freshness monitor
 // (`.github/scripts/deploy-freshness.mjs`), which reads it back from production. What production SERVES is the source
 // of truth, not what a deploy record claims. A local build has no commit to claim and writes `null`, which the monitor
@@ -114,7 +122,7 @@ await writeFile(resolve(pub, 'build.json'), `${JSON.stringify({ commit: process.
 // all. `build:site` is NOT in ci.yml (it runs on Vercel's preview deploy), so run it by hand.
 // The docs are listed from `docs/public/` itself, so this checks the copy landed whole, not which docs exist.
 // The component specs chunk (#3429) is the one other script: `main.js` loads it on Download, never index.html.
-const EXPECTED = ['build.json', 'dist/main.js', 'dist/main.js.map', `dist/${SPECS_CHUNK_FILE}`, `dist/${SPECS_CHUNK_FILE}.map`, 'index.html', ...DOCS.map((f) => `docs/${f}`), ...GUIDES.map((g) => `docs/${g.path}`), ...REGISTRY.map((item) => item.path)];
+const EXPECTED = ['build.json', 'dist/main.js', 'dist/main.js.map', `dist/${SPECS_CHUNK_FILE}`, `dist/${SPECS_CHUNK_FILE}.map`, 'index.html', ...DOCS.map((f) => `docs/${f}`), ...GUIDES.map((g) => `docs/${g.path}`), ...REGISTRY.map((item) => item.path), `${SKILLS_PATH}/index.json`, ...SKILLS.map((f) => `${SKILLS_PATH}/${f}`)];
 const found = (await readdir(pub, { recursive: true, withFileTypes: true }))
   .filter((e) => e.isFile())
   .map((e) => relative(pub, resolve(e.parentPath, e.name)).split('\\').join('/'))

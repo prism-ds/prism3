@@ -429,6 +429,13 @@ export const switchRow: ComponentDef = {
     errorPattern: 'An outcome failure, not a validation failure: say what did not happen and that it reverted — "Couldn\'t turn on notifications. Try again." Near the control, as a status message rather than a field error. Never "Invalid input"; there was no input to invalidate.',
   },
 
+  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). Checkbox.Row's model: the label prop is rich content, and both texts wrap in code (#4473
+  // for the design file). No length is stated, so no budget.
+  contentModel: {
+    label: { kind: 'richText', overflow: 'wrap' },
+    description: { kind: 'text', overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use for a binary on/off setting that applies immediately — notifications, dark mode, Wi-Fi, a feature flag in a settings panel. Compose into a list or settings row with the label leading and the switch at the trailing edge, which is the habitat this control comes from. There is no group: a panel of switches is a list of rows, and each switch owns its own independent boolean and fires its own mutation. Default to optimistic updates with revert-and-message on failure, and reach for pending only where an inconsistent intermediate would genuinely harm.',
     do: [

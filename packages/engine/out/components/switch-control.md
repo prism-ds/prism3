@@ -214,35 +214,35 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.interactive.primary.fill.selected` | — | — | — |
+| `track` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
 | `track/thumb` | `color.interactive.primary.on-fill` | — | — | — |
 
 **selection=on, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.interactive.primary.fill.hover` | — | — | — |
+| `track` | `color.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
 | `track/thumb` | `color.interactive.primary.on-fill` | — | — | — |
 
 **selection=on, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.interactive.primary.fill.pressed` | — | — | — |
+| `track` | `color.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
 | `track/thumb` | `color.interactive.primary.on-fill` | — | — | — |
 
 **selection=on, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.interactive.primary.fill.selected` | — | — | — |
+| `track` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
 | `track/thumb` | `color.interactive.primary.on-fill` | — | — | — |
 
 **selection=on, status=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.disabled.fill` | — | — | — |
+| `track` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `track/thumb` | `color.disabled.on-fill` | — | — | — |
 
 **selection=on, status=error, state=rest**
@@ -277,7 +277,7 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.disabled.fill` | — | — | — |
+| `track` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `track/thumb` | `color.disabled.on-fill` | — | — | — |
 
 ### Nesting and properties

@@ -944,6 +944,27 @@
       }
     },
     {
+      "name": "rsds/color/border/transparent",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Transparent border — holds the width of a border where none is drawn",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-border-transparent)"
+      }
+    },
+    {
       "name": "rsds/color/icon/primary",
       "resolvedType": "COLOR",
       "scopes": [

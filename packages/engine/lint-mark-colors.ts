@@ -99,14 +99,19 @@ const BUTTON_PREFIX = 'provider-logo/button/';
  *  layer the member binds: the record's `edge.width` is held against this, so a recaptured 2px edge cannot draw 1px. */
 const EDGE_WEIGHT_PX: Record<string, number> = { 'border-width/hairline': 1 };
 
+/** (h) The transparent border (#5637), typed here: it holds the 1px an edged style draws and paints nothing, so it is neither a
+ *  theme color on the provider's ground nor an edge. Any other bound stroke still is. */
+const CLEAR_EDGE = 'color/border/transparent';
+
 type ButtonRecord = { ground?: string; edge?: { width?: number; color?: string } };
 /** What is wrong with a ground host's member, given the mark it carries and the record of that mark (undefined for a
  *  mark that is not a button logo). Empty when right. Pure. */
 export const groundErrors = (root: FigmaNodePlan, target: string, rec: ButtonRecord | undefined): string[] => {
   const fills = root.literalPaints?.fills ?? [], stroke = root.literalPaints?.strokes;
+  const themeStroke = root.paints?.strokes === CLEAR_EDGE ? undefined : root.paints?.strokes;
   const lc = (c: string | undefined): string | undefined => c?.toLowerCase();
   if (!target.startsWith(BUTTON_PREFIX)) {
-    return fills.length || stroke || root.paints?.fills || root.paints?.strokes
+    return fills.length || stroke || root.paints?.fills || themeStroke
       ? [`carries ${target}, which has no button under it, and paints ${JSON.stringify({ literal: root.literalPaints, paints: root.paints })}: the stand-in draws no fill and no edge`]
       : [];
   }
@@ -118,7 +123,7 @@ export const groundErrors = (root: FigmaNodePlan, target: string, rec: ButtonRec
     const weight = root.bound?.strokeWeight, px = typeof weight === 'string' ? EDGE_WEIGHT_PX[weight] : undefined;
     if (px !== rec.edge.width) out.push(`draws the edge ${px === undefined ? `at '${String(weight ?? 'no weight')}', which resolves to no known px,` : `${px}px wide`} under ${target}, and its record's edge is ${rec.edge.width ?? 'no'}px wide`);
   }
-  if (root.paints?.fills || root.paints?.strokes) out.push(`binds a theme paint ${JSON.stringify(root.paints)} under ${target}: the provider's ground follows no theme`);
+  if (root.paints?.fills || themeStroke) out.push(`binds a theme paint ${JSON.stringify(root.paints)} under ${target}: the provider's ground follows no theme`);
   return out;
 };
 
@@ -298,6 +303,10 @@ const self: string[] = [];
   if (groundErrors(btn(['#ffffff'], '#555555', 'border-width/thick'), `${BUTTON_PREFIX}x-white`, rec).length !== 1) self.push('groundErrors misses an edge weight it cannot resolve');
   if (groundErrors(btn(['#ffffff'], '#555555'), `${BUTTON_PREFIX}x-white`, { ground: '#ffffff' }).length !== 1) self.push('groundErrors misses an edge the record does not state');
   if (groundErrors(btn(), 'provider-logo/logo/x', undefined).length) self.push('groundErrors reports paint on a bare stand-in');
+  // #5637: the transparent border passes on both, and any other bound stroke still fails on both.
+  const withStroke = (n: FigmaNodePlan, strokes: string): FigmaNodePlan => ({ ...n, paints: { ...n.paints, strokes } });
+  if (groundErrors(withStroke(btn(), CLEAR_EDGE), 'provider-logo/logo/x', undefined).length || groundErrors(withStroke(btn(['#ffffff']), CLEAR_EDGE), `${BUTTON_PREFIX}x-white`, { ground: '#ffffff' }).length) self.push('groundErrors rejects the transparent border');
+  if (groundErrors(withStroke(btn(), 'color/border/primary'), 'provider-logo/logo/x', undefined).length !== 1 || groundErrors(withStroke(btn(['#ffffff']), 'color/border/primary'), `${BUTTON_PREFIX}x-white`, { ground: '#ffffff' }).length !== 1) self.push('groundErrors misses a visible theme stroke');
   if (groundErrors(btn(['#000000']), 'provider-logo/logo/x', undefined).length !== 1) self.push('groundErrors misses a stand-in that paints');
   // (i) the reader: the drop's spelling and today's read the same, and a paint it cannot read throws.
   const drop = '<svg fill="none"><g clip-path="url(#c)"><rect width="2" height="2" fill="white"/><path d="M0 0Z" fill="url(#g)"/><use href="#p" fill="#0af"/></g><defs><linearGradient id="g"><stop stop-color="#F34F26"/><stop offset="1" stop-color="black"/></linearGradient><clipPath id="c"><rect width="2" height="2" fill="white"/></clipPath><path id="p" d="M0 0Z"/></defs></svg>';

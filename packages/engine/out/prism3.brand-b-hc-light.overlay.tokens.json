@@ -18,7 +18,7 @@
           "max": {
             "$type": "fontWeight",
             "$value": "{pds3.core.font.weight.400}",
-            "$description": "weight role 'max' → 700 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)"
+            "$description": "weight role 'max' → 400 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)"
           }
         }
       }

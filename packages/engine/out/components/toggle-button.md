@@ -271,6 +271,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 
@@ -278,6 +279,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 
@@ -285,6 +287,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 
@@ -292,6 +295,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 
@@ -299,6 +303,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.disabled.text` | — |
 | `container/leadingVisual` | — | — | — | `color.disabled.icon` |
 

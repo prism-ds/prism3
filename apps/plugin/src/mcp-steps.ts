@@ -34,7 +34,7 @@ import { applyTextStylePlan } from './write-text-styles';
 import { renameStylesForPlan, renameTextStylesForPlan } from './rename-styles';
 import { preflightApply, capacityOf, nameHash } from './preflight';
 import type { PreflightPlan } from './preflight';
-import { availableStylesByFamily, preloadFonts, resolveCutPlan, brandFontGaps, type BrandFace } from './preload-fonts';
+import { fillMissingWeights, availableStylesByFamily, preloadFonts, resolveCutPlan, brandFontGaps, type BrandFace, type WeightFallback } from './preload-fonts';
 import type { FontPreloadResult } from './preload-fonts';
 import { NS, persistInput } from './persist-figma';
 import { stampEmission } from './theme-emission';
@@ -392,12 +392,29 @@ export const runGrid = (raw: unknown) => writeStep(raw, 'grid', async (host, d, 
   Object.assign(r, { created: res.created, total: res.total, renamed: res.renamed, skipped: res.skipped });
 });
 
+/** The weights stood in for (#4498), loaded before a write uses them and named in the step's result. One Figma lists but
+ *  won't load is reported, never thrown: only the styles that need it are skipped, as in Apply Theme. */
+const standIn = async (host: ThemeHost, r: StepReport, fallbacks: WeightFallback[]): Promise<void> => {
+  if (!fallbacks.length) return;
+  r.weightFallbacks = fallbacks;
+  for (const f of fallbacks) {
+    try { await host.loadFontAsync({ family: f.family, style: f.used }); }
+    catch (e) {
+      const face = `${f.family}|${f.used}`, un = r.fonts?.unavailable;
+      if (un && !un.some((u) => u.face === face)) un.push({ face, origin: 'theme', reason: (e as Error)?.message ?? 'load failed' });
+    }
+  }
+};
+
 /** TYPOGRAPHY variables (#237) — `core/font` + `type-sets`. */
 export const runFont = (raw: unknown) => writeStep(raw, 'font', async (host, d, r) => {
   // #3861: each cut variable in its family's own spelling before it is written, as Apply Theme does (#1728), from the
   // text plan's cut → family pairing the step carries (`cutPairs`). Without the pairing, the values as planned.
   const pairs = (d.cutPairs ?? []) as [string, string][];
-  const cut = pairs.length ? resolveCutPlan(d.plans as VarCollectionPlan[], pairs, await availableStylesByFamily(fontPreloadApiOf(host))) : null;
+  // #4498: a weight the family lacks takes the nearest it has, and is named, as Apply Theme does (#4474).
+  const filled: WeightFallback[] = [];
+  const cut = pairs.length ? resolveCutPlan(d.plans as VarCollectionPlan[], pairs, await availableStylesByFamily(fontPreloadApiOf(host)), filled) : null;
+  await standIn(host, r, filled);
   if (cut?.resolved) r.resolvedCuts = cut.resolved;
   const mig = await beginMigration(host.variables);
   const res = await applyVarCollectionPlan(cut ? cut.plans : d.plans as VarCollectionPlan[], host.variables, mig);
@@ -427,8 +444,11 @@ export const runBrand = (raw: unknown) => writeStep(raw, 'brand', async (host, d
 
 /** TEXT styles (#237). */
 export const runText = (raw: unknown) => writeStep(raw, 'text', async (host, d, r) => {
-  const renamed = (await renameTextStylesForPlan(d.plan as TextStylePlan, textApiOf(host))).filter((o) => o.applied).length;   // #1040
-  const res = await applyTextStylePlan(d.plan as TextStylePlan, textApiOf(host), undefined, d.bindIn as string[] | undefined);
+  // #4498: the same fill as the font step's, so a style and the cut variable it binds agree.
+  const filled = fillMissingWeights(d.plan as TextStylePlan, [], await availableStylesByFamily(fontPreloadApiOf(host)));
+  await standIn(host, r, filled.fallbacks);
+  const renamed = (await renameTextStylesForPlan(filled.text, textApiOf(host))).filter((o) => o.applied).length;   // #1040
+  const res = await applyTextStylePlan(filled.text, textApiOf(host), undefined, d.bindIn as string[] | undefined);
   if (renamed) r.renamed = renamed;
   Object.assign(r, { created: res.created, total: res.total, bound: res.bound, misses: res.misses, skipped: res.skipped, resolvedStyles: res.resolvedStyles, resolvedCuts: res.resolvedCuts, cutRefused: res.cutRefused });
 });
@@ -699,7 +719,7 @@ const pageByName = async (page: string | null): Promise<string> => {
  * the one `runComponentPlace` made, found by name: placement is not in this bundle (#3414).
  */
 export const runComponentChunk = async (raw: unknown, payloads: Payload[]): Promise<StepReport> => {
-  const d = unpack(raw) as StepBase & { def: string; page: string | null; chunk: number; chunks: number };
+  const d = unpack(raw) as StepBase & { def: string; page: string | null; chunk: number; chunks: number; set?: string; description?: string };
   const notes: { loadAllPages?: string; pageLoadFailures?: string[] } = {};
   const r = base(d, 'component-chunk', { mode: 'live' }, null);
   delete (r as Partial<StepReport>).shared;
@@ -709,6 +729,16 @@ export const runComponentChunk = async (raw: unknown, payloads: Payload[]): Prom
     const out = await payloads[0](componentFigma(figma, notes));
     r.result = out;
     r.misses = (out.misses as string[] | undefined) ?? [];
+    // THE SET'S DESCRIPTION (#1657, #1623), carried by the last chunk alone, once the set is whole. A designer's own stays:
+    // it is written only over an empty one, or over the one Prism3's own record (`DESCRIPTION_KEY`, `write-components.ts`)
+    // says it last wrote. The record goes beside it, where the host keeps shared plugin data. A set the payload refused
+    // (`set: null`, its own miss reported) is not touched.
+    if (d.description && out.set) {
+      const set = figma.currentPage.findOne((n) => n.type === 'COMPONENT_SET' && n.name === d.set) as ComponentSetNode | null;
+      const data = (v?: string): string => { try { if (v !== undefined) set!.setSharedPluginData(NS, 'description', v); return set!.getSharedPluginData(NS, 'description'); } catch { return ''; } };
+      if (!set) r.misses = [...r.misses, `${d.set}.description -> NOT WRITTEN (the set is not on ${r.page})`];
+      else if (!set.description || set.description === data()) { set.description = d.description; data(d.description); }
+    }
   } catch (e) {
     r.threw = (e as Error)?.message ?? String(e);
   }

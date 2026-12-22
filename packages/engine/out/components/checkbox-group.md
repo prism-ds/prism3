@@ -82,6 +82,14 @@ The group label names the decision; the rows carry the short options. Group erro
 - **Labels:** The group label names the decision or asks the question ("Notification preferences", "Which contact methods?"), abstracting the shared word up so its rows read the short remainder ("Email", "SMS", "Push"). Sentence case, no trailing colon — FieldLabel's rules.
 - **Errors:** Group-level and specific — "Select at least one option", stating what is wrong and how to fix it (SC 3.3.3), never "Invalid". The group sets status=error on every row (the danger border on each box) and shows the message once, under the options.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `checkbox-row`, 1 or more | — | — |
+
 ## Related components
 
 - **Built from:** `checkbox-row`, `field-label`, `field-message`

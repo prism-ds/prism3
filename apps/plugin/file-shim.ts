@@ -246,6 +246,9 @@ export class NodeShim {
   calls: Array<{ id: string; method: string; args: unknown[] }> = [];
   /** #5316: each named version saved, as `saveVersionHistoryAsync` was asked. Its line in `writes` is `version <title>`. */
   versions: Array<{ title: string; description?: string }> = [];
+  /** #5333: each version saved and each import by key asked for, in order: `version <title>` and `import <key>`. An import is
+   *  no node write, so it is not in `writes`. */
+  events: string[] = [];
   constructor(pages: NodeSpec[], private extra: {
     styles?: Record<string, string>; variables?: Record<string, string>;
     /** #5316: what `importComponentByKeyAsync` answers per key: a component's spec, or `hang` (never settles) or `refuse`. */
@@ -254,6 +257,8 @@ export class NodeShim {
     refuseVersion?: boolean;
     /** #5316 part 2: the file's local text styles, which `getLocalTextStylesAsync` lists and `getStyleByIdAsync` reads. */
     textStyles?: Array<{ id: string; name: string; fontName: { family: string; style: string }; fontSize: number; lineHeight?: unknown; letterSpacing?: unknown }>;
+    /** #5366: what `importStyleByKeyAsync` answers per key: a library style (its `type` TEXT unless given), or `hang` or `refuse`. */
+    libraryStyles?: Record<string, { id: string; name: string; type?: string; fontName?: { family: string; style: string }; fontSize?: number } | 'hang' | 'refuse'>;
     /** #5316 part 2: the font faces `loadFontAsync` can load, as `family|style`; absent, every face loads. */
     fonts?: string[];
   } = {}) {
@@ -293,7 +298,7 @@ export class NodeShim {
     };
     raw.setTextStyleIdAsync = async (id: string) => {
       if (spec.type !== 'TEXT') throw new Error('in setTextStyleIdAsync: not a text layer');
-      const st = shim.extra.textStyles?.find((s) => s.id === id);
+      const st = shim.extra.textStyles?.find((s) => s.id === id) ?? shim.imported.get(id);
       if (!st) throw new Error(`in setTextStyleIdAsync: no text style ${id}`);
       // As the host requires (#5316 review): the face the style applies must be loaded first.
       if (!shim.loaded.has(`${st.fontName.family}|${st.fontName.style}`)) throw new Error(`in setTextStyleIdAsync: unloaded font "${st.fontName.family} ${st.fontName.style}"`);
@@ -356,13 +361,27 @@ export class NodeShim {
     if (this.extra.refuseVersion) throw new Error('this plugin may not save versions');
     this.writes.push(`version ${title}`);
     this.versions.push({ title, description });
+    this.events.push(`version ${title}`);
     return { id: `version:${this.versions.length}` };
   }
   /** #5316: a library component by key, made (once) outside the page tree. `hang` never settles; `refuse` throws. */
   async importComponentByKeyAsync(key: string): Promise<any> {
+    this.events.push(`import ${key}`);
     const got = this.extra.library?.[key];
     if (got === 'hang') return new Promise(() => undefined);
     if (!got || got === 'refuse') throw new Error(`in importComponentByKeyAsync: Could not find a published component with key "${key}"`);
     return this.byId.get(got.id) ?? this.make(got, null);
   }
+  /** #5366: a library style by key. `hang` never settles; `refuse` throws. It is not a local style, as in Figma. */
+  async importStyleByKeyAsync(key: string): Promise<any> {
+    this.events.push(`import ${key}`);
+    const got = this.extra.libraryStyles?.[key];
+    if (got === 'hang') return new Promise(() => undefined);
+    if (!got || got === 'refuse') throw new Error(`in importStyleByKeyAsync: Could not find a published style with key "${key}"`);
+    const style = { type: 'TEXT', ...got };
+    if (style.type === 'TEXT') this.imported.set(got.id, style as any);
+    return style;
+  }
+  /** #5366: the library text styles imported, by id, which a text layer can then take. */
+  imported = new Map<string, any>();
 }

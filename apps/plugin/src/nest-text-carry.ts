@@ -41,7 +41,8 @@ export type NestNode = {
 /** One placed instance: the values it carries (by the set's property name), and what it set that has nowhere to go.
  *  `arrow`: the nested Link's trailing icon was changed and is not a down arrow on show, so it can't carry. Kept apart
  *  from `lost` because it has its own approved line. A down arrow on show is a value: `expansion` (`ARROW`). */
-export type NestTextCapture = { id: string; name: string; page: string; member: string; values: Record<string, string>; lost: string[]; arrow?: true; owned?: true };
+export type NestTextCapture = { id: string; name: string; page: string; member: string; values: Record<string, string>; lost: string[]; arrow?: true; owned?: true;
+  /** #5718: the label already written, kept only to name the item (`reportOnly`). Never a value to write. */ named?: string };
 export type NestTextCarry = { nests: string[]; instances: NestTextCapture[] };
 
 const bare = (k: string): string => k.split('#')[0];
@@ -66,6 +67,12 @@ const showsArrow = async (nest: string, link: NestNode): Promise<boolean> => {
 };
 /** The label an item carries, if any: the one value that is not the arrow's. */
 const labelOf = (c: NestTextCapture): string | undefined => Object.entries(c.values).find(([to]) => to !== ARROW.to)?.[1];
+/** An item whose label is written, cut to what is still to report (#5718): no value left to write, and the label kept as
+ *  the name its line gives it. */
+export const reportOnly = (c: NestTextCapture): NestTextCapture => {
+  const label = labelOf(c) ?? c.named;
+  return { ...c, values: {}, ...(label !== undefined ? { named: label } : {}) };
+};
 /** A capture with something the new set can't hold: a named `lost` value, or its trailing icon. */
 export const nestLossy = (c: NestTextCapture): boolean => c.lost.length > 0 || c.arrow === true;
 const pageOf = (n: NestNode): string => {
@@ -170,7 +177,7 @@ const lostLine = (prop: string, value: string): string => `Couldn't keep this it
  *  name instead, in the same quotes, as the layers panel shows it; an item with neither reads "An item". With no page
  *  (an item the host can't place on one), the line drops " on ‹page›" rather than naming an empty one. */
 const who = (c: NestTextCapture): string => {
-  const label = labelOf(c) ?? (c.name || undefined);
+  const label = labelOf(c) ?? c.named ?? (c.name || undefined);
   return `${label !== undefined ? JSON.stringify(label) : 'An item'}${c.page ? ` on ${c.page}` : ''}`;
 };
 

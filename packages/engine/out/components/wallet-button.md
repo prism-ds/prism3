@@ -261,6 +261,138 @@ Keyed by `size`, `style`.
 
 Keyed by `provider`, `style`, `state`.
 
+**provider=apple-pay, style=any, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=apple-pay, style=any, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=apple-pay, style=black, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=apple-pay, style=black, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=apple-pay, style=white, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=apple-pay, style=white, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=google-pay, style=any, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=google-pay, style=any, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=paypal, style=any, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=paypal, style=any, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=paypal, style=black, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=paypal, style=black, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=paypal, style=gold, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=paypal, style=gold, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=paypal, style=blue, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=paypal, style=blue, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=paypal, style=silver, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=paypal, style=silver, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=shop-pay, style=any, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=shop-pay, style=any, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=shop-pay, style=purple, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
+**provider=shop-pay, style=purple, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
+
 ### Nesting and properties
 
 - `container/mark` nests `provider-logo` at `name=logo/apple-pay`; `provider=apple-pay, style=any` takes `name=logo/apple-pay`, `provider=apple-pay, style=black` takes `name=button/apple-pay-black`, `provider=apple-pay, style=white` takes `name=button/apple-pay-white`, `provider=apple-pay, style=white-outline` takes `name=button/apple-pay-white-outline`, `provider=google-pay, style=any` takes `name=logo/google-pay`, `provider=google-pay, style=black` takes `name=button/google-pay-black`, `provider=google-pay, style=white` takes `name=button/google-pay-white`, `provider=paypal, style=any` takes `name=logo/paypal-wordmark`, `provider=paypal, style=gold` takes `name=button/paypal-gold`, `provider=paypal, style=blue` takes `name=button/paypal-blue`, `provider=paypal, style=silver` takes `name=button/paypal-silver`, `provider=paypal, style=white` takes `name=button/paypal-white`, `provider=paypal, style=black` takes `name=button/paypal-black`, `provider=shop-pay, style=any` takes `name=logo/shop-pay`, `provider=shop-pay, style=purple` takes `name=button/shop-pay-purple`
