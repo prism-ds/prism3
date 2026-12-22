@@ -201,7 +201,7 @@ export const sizesFixture = () => new NodeShim(SIZE_PAGES);
 export const SIZES_ARGS = { defs: ['button', 'switch-control'] };
 export const SIZES_EXPECTED = {
   components: [{
-    def: 'button', name: 'Button', id: 'BS', page: 'Buttons', published: true, canTurnOff: ['small', 'large'],
+    def: 'button', name: 'Button', id: 'BS', page: 'Buttons', canTurnOff: ['small', 'large'],
     nestedBy: { small: ['Banner', 'PasswordField', 'Toast'], medium: ['Button.Group'] },
     sizes: [
       { size: 'small', variants: 1, placed: 2, inPrism3: 1, inInstances: 1, where: [{ place: 'Checkout on Screens', instances: 1 }, { place: 'Card on Screens', instances: 1 }] },

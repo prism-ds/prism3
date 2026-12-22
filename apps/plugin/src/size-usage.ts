@@ -39,7 +39,7 @@ export type SizeCount = {
   morePlaces?: number;
 };
 export type SetUsage = {
-  def: string; name: string; id: string; page: string; published: boolean | null;
+  def: string; name: string; id: string; page: string;
   /** The sizes `componentSizes` may leave out for this component. Empty when it offers no choice. */
   canTurnOff: readonly string[];
   /** The component whose sizes a part follows (`SIZE_PARTS`). */
@@ -94,9 +94,8 @@ export const sizeUsage = async (host: UsageHost, a: SizeUsageArgs, breathe: () =
         await tick();
       }
     }
-    const p = await set.getPublishStatusAsync?.().catch(() => null);
     components.push({
-      def: def.id, name: def.name, id: set.id, page: page.name, published: p ? p !== 'UNPUBLISHED' : null,
+      def: def.id, name: def.name, id: set.id, page: page.name,
       canTurnOff: SIZE_CHOICES[def.id]?.droppable ?? [],
       ...(SIZE_PARTS[def.id] ? { follows: SIZE_PARTS[def.id] } : {}),
       ...(nests[def.id] ? { nestedBy: nests[def.id] } : {}),
