@@ -25,7 +25,7 @@
     { "file": "test-removed-legacy.ts", "floor": 22 },
     { "file": "test-pages.ts", "floor": 98 },
     { "file": "test-brand-input.ts", "floor": 36 },
-    { "file": "test-languages-input.ts", "floor": 25 },
+    { "file": "test-languages-input.ts", "floor": 32 },
     { "file": "test-fills-input.ts", "floor": 1182 },
     { "file": "test-glass-input.ts", "floor": 31 },
     { "file": "test-interactive-input.ts", "floor": 163 },

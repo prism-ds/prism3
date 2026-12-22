@@ -9,13 +9,16 @@
  *
  * Mutations this fails by name: `setArabicFont` writing `{ font }` over the whole setting → `changing the font keeps the
  * sizes, line heights and weights`; `setArabicOff` leaving `scripts: {}` → `off again is the same brand, byte for byte`;
- * `setArabicOn` writing a size → `on writes the font and nothing else`.
+ * `setArabicOn` writing a size → `on writes the font and nothing else`; `setArabicOff` leaving `rtlComponents` →
+ * `off takes the component list with it`; the web font check asking for Latin letters only → `a font with only Arabic
+ * letters reads as installed`.
  */
 import { brandTheme, buildTree, EXAMPLE_BRANDS_JSON as exampleBrands, toDesignMd, type BrandInput } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as L from './src/state/languages-input';
-import { LANGUAGES_COPY, ownWords } from './src/domains/languages';
+import { LANGUAGES_COPY, ownWords, rtlWords } from './src/domains/languages';
 import { validateDesignMd } from './src/state/start-input';
+import { faceStatus } from './src/ui/fonts';
 
 let executed = 0, failed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -95,6 +98,33 @@ ok(LANGUAGES_COPY.missingFigma('X') === 'Not in this Figma: X. Arabic text can�
   && LANGUAGES_COPY.missingWeb('X') === 'Not installed on this device: X. The brand still saves it.', 'the two missing-font warnings');
 ok(LANGUAGES_COPY.sizes === 'Sizes, line heights and weights come from Prism3. To change one, edit the brand’s design.md.'
   && LANGUAGES_COPY.fontTip === 'Every text style uses it for Arabic, except code.', 'the font’s line and its tip');
+
+console.log('\n6. A brand that lists right-to-left components (#5877)');
+{
+  const listed = { ...structuredClone(withOwn), rtlComponents: ['text-field', 'checkbox-group'] } as unknown as BrandInput;
+  load(listed);
+  ok(rtlWords() === 'Text field, Checkbox group', `the list is named in words (${rtlWords()})`);
+  ok(L.setArabicOff() === null && !('rtlComponents' in store.brandState) && scripts() === 'null',
+    `off takes the component list with it (${JSON.stringify((store.brandState as { rtlComponents?: unknown }).rtlComponents ?? null)})`);
+  load(brands.prism3);
+  ok(rtlWords() === '', 'a brand with no list names none');
+  ok(LANGUAGES_COPY.offRtl('X') === 'Right-to-left components: X'
+    && LANGUAGES_COPY.offAgainBare === 'Turning Arabic on again starts from Noto Sans Arabic, with no components.', 'the approved words for it');
+}
+
+console.log('\n7. The web font check');
+{
+  // A canvas that knows three fonts by the letters each holds, typed here: a font changes a probe's width only when the
+  // probe has letters it draws. Anything else measures as the fallback. Set before the first question, which keeps it.
+  const HAS: Record<string, RegExp> = { 'Only Arabic': /[\u0600-\u06FF]/, 'Only Latin': /[A-Za-z]/ };
+  const ctx = { font: '', measureText(t: string) { const name = /"(.*)"/.exec(this.font)?.[1] ?? ''; return { width: HAS[name]?.test(t) ? 200 : 100 }; } };
+  (globalThis as { document?: unknown }).document = { createElement: () => ({ getContext: () => ctx }) };
+  const web = { hostFonts: [], hostFontStyles: new Map<string, number>() };
+  ok(faceStatus('Only Arabic', web).ok, 'a font with only Arabic letters reads as installed');
+  ok(faceStatus('Only Latin', web).ok, 'a font with only Latin letters reads as installed');
+  ok(!faceStatus('Nowhere Sans', web).ok, 'a font that is not here does not');
+  delete (globalThis as { document?: unknown }).document;
+}
 
 console.log(failed ? `\n❌ ${failed} FAILED — ${executed} assertions executed` : `\n✅ ALL PASS — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

@@ -45,6 +45,7 @@ export const fontCombo = (input: HTMLInputElement, fonts: readonly string[], o: 
     if (!shown.length) { close(); return; }
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
+    list.scrollIntoView({ block: 'nearest' });   // a field near the pane's end opens its list below the fold
   };
   const take = (name: string): void => { input.value = name; close(); o.picked?.(name); };
   const paint = (q: string): void => {
@@ -71,6 +72,8 @@ export const fontCombo = (input: HTMLInputElement, fonts: readonly string[], o: 
   input.addEventListener('input', () => { paint(input.value); open(); });
   input.addEventListener('focus', () => { paint(input.value); open(); });
   input.addEventListener('blur', () => close());
+  // A press on the list's own edge keeps the field focused, so it neither closes the list nor commits a half-typed name.
+  list.addEventListener('mousedown', (e) => e.preventDefault());
   combo.append(list);
   return {
     el: combo,

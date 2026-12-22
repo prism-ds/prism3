@@ -10,3 +10,9 @@ a font with no Latin letters measured as not installed, because the check drew L
 Arabic letters too, by code point, since Studio's build refuses Arabic in its source. The preview's specimen still asks
 for Latin alone, because that is what it draws. Type's font type-ahead moved to `ui/font-combo.ts` rather than being
 copied. Writes go through `commitAtomic`, so a refused font name leaves the brand as it was.
+
+**After review.** The hidden missing-font warning kept its text, and a field's `aria-describedby` reads hidden text, so a
+screen reader heard it for a font that was there: it is now empty while the font is. The font list scrolls into view as it
+opens, which Type's Add font family gets too, and a press on its edge no longer commits a half-typed name. Turning Arabic
+off also removes `rtlComponents` in the same write, so it isn't refused once #5877 is in, in either merge order; a brand
+that lists some is asked first, in the wireframe's words.

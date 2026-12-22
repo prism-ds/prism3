@@ -5,13 +5,14 @@
  * Built like Modes above it, from the same check rows, and drawn by the Brand page (`domains/brand.ts`), which owns the
  * redraw, the open confirm and the refusal mark. Every write goes through `state/languages-input.ts`.
  */
-import { ARABIC_FONT, arabic, arabicOwn, setArabicFont, setArabicOff, setArabicOn } from '../state/languages-input';
+import { ARABIC_FONT, arabic, arabicOwn, rtlListed, setArabicFont, setArabicOff, setArabicOn } from '../state/languages-input';
 import { glyph, h, hook } from '../shell/dom';
 import { checkRow, inlineConfirm, leverBlock, setText, stateLine, subLine, textField, type LeverBlock } from '../ui/lever-kit';
 import { fontCombo } from '../ui/font-combo';
 import { faceStatus, type HostFonts } from '../ui/fonts';
 
-/** The section's copy, the approved wireframe's. Its two mentions of components wait for PR 11b, which adds them. */
+/** The section's copy, the approved wireframe's. Its mentions of components wait for PR 11b, except in the turn-off
+ *  question of a brand that already lists some. */
 export const LANGUAGES_COPY = {
   label: 'Languages on',
   latin: 'Latin',
@@ -29,6 +30,8 @@ export const LANGUAGES_COPY = {
   offFont: (font: string): string => `Arabic font: ${font}`,
   offLatin: 'After the next update, text set to Arabic uses the brand’s Latin font.',
   offAgain: `Turning Arabic on again starts from ${ARABIC_FONT}.`,
+  offRtl: (list: string): string => `Right-to-left components: ${list}`,
+  offAgainBare: `Turning Arabic on again starts from ${ARABIC_FONT}, with no components.`,
   off: 'Turn off Arabic',
 } as const;
 
@@ -38,6 +41,9 @@ export const ownWords = (): string => {
   return ([[n.sizes, 'size'], [n.lineHeights, 'line height'], [n.weights, 'weight']] as const)
     .filter(([k]) => k).map(([k, one]) => `${k} ${one}${k === 1 ? '' : 's'}`).join(', ');
 };
+
+/** The listed right-to-left components by name ("Text field, Checkbox group"), or none. */
+export const rtlWords = (): string => rtlListed().map((id) => `${id[0].toUpperCase()}${id.slice(1).replace(/-/g, ' ')}`).join(', ');
 
 export type LanguagesHost = {
   readonly fonts: () => HostFonts;
@@ -56,6 +62,7 @@ export const languagesRow = (o: LanguagesHost): { nodes: HTMLElement[]; drawn: D
   const C = LANGUAGES_COPY;
   const b = leverBlock('typography.scripts', { label: C.label, group: true });
   const list = h('div', 'p3-checks');
+  let asked: HTMLElement | null = null;   // the turn-off question's font line, which follows a font changed while it is open
   const latin = hook(h('div', 'p3-check p3-check-fixed'), 'language-latin');
   const box = h('span', 'p3-check-box');
   box.setAttribute('aria-hidden', 'true');
@@ -66,21 +73,25 @@ export const languagesRow = (o: LanguagesHost): { nodes: HTMLElement[]; drawn: D
   const turnOff = (): void => o.commit('typography.scripts', setArabicOff);
   const row = checkRow('p3-language-arabic', 'language-arabic', C.arabic, (on) => {
     if (on) o.commit('typography.scripts', setArabicOn);
-    else if (ownWords()) o.ask(true);   // it asks only when design.md's own settings go with it
+    else if (ownWords() || rtlWords()) o.ask(true);   // it asks only when settings design.md made go with it
     else turnOff();
   });
   list.append(latin, row.el);
   b.ctl.append(list);
-  const drawn: Drawn[] = [{ block: b, keys: ['typography.scripts'], sync: () => row.set(!!arabic(), C.arabicNote) }];
+  const drawn: Drawn[] = [{ block: b, keys: ['typography.scripts'], sync: () => {
+    row.set(!!arabic(), C.arabicNote);
+    if (asked && arabic()) setText(asked, C.offFont(arabic()!.font));
+  } }];
   const nodes = [b.el];
   if (!arabic()) return { nodes, drawn };
 
   if (o.asking) {
-    const items = [C.offFont(arabic()!.font), ...(ownWords() ? [C.own(ownWords())] : [])];
+    const items = [C.offFont(arabic()!.font), ...(ownWords() ? [C.own(ownWords())] : []), ...(rtlWords() ? [C.offRtl(rtlWords())] : [])];
     const ul = hook(h('ul', 'p3-confirm-list'), 'language-off-drops');
     for (const d of items) ul.append(h('li', undefined, d));
+    asked = ul.firstElementChild as HTMLElement;
     b.ctl.append(inlineConfirm('language-off-confirm', {
-      title: C.offTitle(items.length), body: [ul, C.offLatin, C.offAgain], action: C.off,
+      title: C.offTitle(items.length), body: [ul, C.offLatin, rtlWords() ? C.offAgainBare : C.offAgain], action: C.off,
       onConfirm: () => { o.ask(false); turnOff(); }, onCancel: () => o.ask(false), back: o.back,
     }));
   }
@@ -89,8 +100,10 @@ export const languagesRow = (o: LanguagesHost): { nodes: HTMLElement[]; drawn: D
   const f = leverBlock(key, { label: C.fontLabel, forId: 'p3-arabic-font', desc: C.fontTip });
   const commit = (v: string): void => {
     o.commit(key, () => setArabicFont(v));
-    // An empty or refused name is put back, in the field that has focus too.
-    field.el.value = arabic()?.font ?? '';
+    // An empty or refused name is put back, in the field that has focus too. That is the field on the page now: a redraw
+    // while someone types (the font list arriving) replaces this one.
+    const at = document.getElementById('p3-arabic-font') as HTMLInputElement | null;
+    if (at) at.value = arabic()?.font ?? '';
   };
   const field = textField('p3-arabic-font', 'language-font', { describedBy: 'p3-arabic-font-missing p3-arabic-font-sizes', onCommit: commit });
   const combo = fontCombo(field.el, o.fonts().hostFonts, { id: 'p3-arabic-font', list: 'language-font-list', option: 'language-font-option', picked: commit });
@@ -99,15 +112,21 @@ export const languagesRow = (o: LanguagesHost): { nodes: HTMLElement[]; drawn: D
   missing.id = 'p3-arabic-font-missing';
   const sizes = hook(subLine(''), 'language-sizes');
   sizes.id = 'p3-arabic-font-sizes';
-  f.ctl.append(combo.el, missing, sizes);
+  // Both lines are announced when they change, the warning above all: focus stays in the field as it appears.
+  const said = h('div', 'p3-lever-ctl');
+  said.setAttribute('aria-live', 'polite');
+  said.append(missing, sizes);
+  f.ctl.append(combo.el, said);
   nodes.push(f.el);
   drawn.push({ block: f, keys: [key], sync: () => {
     const font = arabic()?.font;
     if (!font) return;   // turned off elsewhere: the page is about to redraw
     field.set(font);
     const figma = o.fonts().hostFonts.length > 0;
-    missing.hidden = faceStatus(font, o.fonts()).ok;
-    setText(missing.lastElementChild!, figma ? C.missingFigma(font) : C.missingWeb(font));
+    const ok = faceStatus(font, o.fonts()).ok;
+    missing.hidden = ok;
+    // Empty while the font is here: the field's `aria-describedby` reads a hidden line's text too.
+    setText(missing.lastElementChild!, ok ? '' : figma ? C.missingFigma(font) : C.missingWeb(font));
     setText(sizes, ownWords() ? `${C.own(ownWords())}. ${C.ownRest}` : C.sizes);
   } });
   return { nodes, drawn };
