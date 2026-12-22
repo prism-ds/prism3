@@ -131,25 +131,25 @@ export type AgentArgs = {
   'audit-frames': { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string };
   /** #3147 Phase 2a. Writes nothing. One node rendered to PNG in this session at `scale` (0.5 to 2, default 1). Result data: { png (base64), width, height, local: true }. */
   snapshot: { id: string; scale?: number };
-  /** #3309. Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], causes: [{ kind, subject, what, reasons, step?, why?, stays?, todo? }], publish, steps: [{ title, op, state, words, lines, causes, publish }], built: { commit, build } }; `steps` is Update file's, empty for every other run. `running` lists what the drawer shows running now, each { op, by, phase, progress: { done, total } | null }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. `kept` (#5343) is the file's History as it keeps it across sessions and people, newest first, at most 20, whatever `since` and `limit` say (a kept run has no seq): each { op, kind: ok | warn | bad, verdict, at, took, agent, by, summary, lines, causes, steps, publish, failed, engine, brand, rows }, `by` being who ran it. This session's finished runs are in both lists. Result data: { runs, total, latest, running, kept }. */
+  /** #3309. Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], causes: [{ kind, subject, what, reasons, step?, why?, stays?, todo? }], publish, steps: [{ title, op, state, words, lines, causes, publish }], built: { commit, build } }; `steps` is set on an Update file run, and empty on every other run. `running` lists what the drawer shows running now, each { op, by, phase, progress: { done, total } | null }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. `kept` (#5343) is the file's History as it keeps it across sessions and people, newest first, at most 20, whatever `since` and `limit` say (a kept run has no seq): each { op, kind: ok | warn | bad, verdict, at, took, agent, by, summary, lines, causes, steps, publish, failed, engine, brand, rows }, `by` being who ran it. This session's finished runs are in both lists. Result data: { runs, total, latest, running, kept }. */
   activity: { since?: number; limit?: number };
-  /** #3137 Q3137.7 A: the usage panels Update file › Clean up offers while Documentation has panels off. `confirm: false`
+  /** #3137 Q3137.7 A: the usage panels the Updates drawer's Clean up tab offers while Docs has panels off. `confirm: false`
    *  (or absent) counts them; `confirm: true` removes each live panel that still holds what was drawn, never an edited one. */
   'panels-clean': { confirm?: boolean };
-  /** #4994: Components' boxes and Update file's Remove: put `ids` in the file's add queue (`on: true`) or take them out
+  /** #4994: Components' boxes and a row's Remove in the Updates drawer's Queue: put `ids` in the file's add queue (`on: true`) or take them out
    *  (`on: false`), as the panel's write does; it writes no layer. The verdict is the queue as the file now holds it, the
    *  sets the file lacks and the engine builds: { type: add-queue, queued, error? }. */
   'add-queue': { ids: string[]; on: boolean };
-  /** #4994: Update file's "Turn off updates" (`off: true`) and "Turn updates back on" (`off: false`) on `def`'s set, as
-   *  the panel's does: the set's mark only. The verdict is { type: updates-off, def, off, ok, error? }. */
+  /** #4994: the Updates drawer's "Turn off updates" (`off: true`) and "Turn updates back on" (`off: false`) on `def`'s
+   *  set, as the panel's does: the set's mark only. The verdict is { type: updates-off, def, off, ok, error? }. */
   'updates-off': { def: string; off: boolean };
   /** #4994: Docs › Usage panels' add: usage panels are added in this file from now on, so the next build or update draws
-   *  them, and Update file lists the sets that have none. The verdict is Docs' settings as kept: { type: doc-settings,
+   *  them, and the Updates drawer's Queue lists the sets that have none, under Usage panels. The verdict is Docs' settings as kept: { type: doc-settings,
    *  settings: { panels, cover, styleGuide }, error? }. */
   'panels-add': Record<string, never>;
   /** #4994: Docs › Style guides' selection, kept in the file as the page keeps it. `tables` are table keys from the file's
    *  catalog (`null` for every table; absent keeps the saved selection), `view` a collection id (`null` for every
-   *  collection). `choice` is the file's choice: `none` draws no table, and Update file › Clean up offers the drawn ones
+   *  collection). `choice` is the file's choice: `none` draws no table, and the Updates drawer's Clean up offers the drawn ones
    *  nobody has changed; `all` keeps every table, one added later included; `chosen` keeps the tables added here. `add: true`
    *  is the page's add: the selected tables in view are kept (`chosen`) and queued to be drawn again, or, under `all`, every
    *  table is queued. A kept table deleted by hand is drawn again. The verdict is Docs' settings as kept, as `panels-add`'s. */
