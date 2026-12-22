@@ -17,8 +17,9 @@
  *      `dist/main.js`, where it was 26 KB. The same probes must all be in `ui.html`, so a probe that can't match anything
  *      cannot pass. Mutation: the plugin dropped from `build.mjs`'s main entry, rebuilt → arm D, once per string.
  *
- *   E. NO TOKEN DESCRIPTIONS OR THEME NOTES ON THE MAIN THREAD (#5783). They are the DTCG export's words and the panel's;
- *      `drop-token-prose.mjs` keeps them out of `dist/main.js`, where they were 34 KB. The probes are the ones the engine
+ *   E. NO TOKEN DESCRIPTIONS ON THE MAIN THREAD (#5783). They are the DTCG export's words and the panel's;
+ *      `drop-token-prose.mjs` keeps them out of `dist/main.js`, where they were 20 KB. A theme's notes stay: writing them is
+ *      what refuses some malformed brands (`test-token-prose-drop.ts`, `refused/`). The probes are the ones the engine
  *      writes for the example brands that `ui.html` holds word for word (most are composed at run time, so no bundle holds
  *      those). Mutation: the plugin dropped from `build.mjs`'s main entry, or one file from its filter → arm E.
  *
@@ -116,8 +117,8 @@ const maintainerStrings = (): { notes: Maint[]; codeOnly: Maint[] } => {
   return { notes, codeOnly };
 };
 
-/** The notes and token descriptions the engine writes for the example brands that `ui` holds word for word, by what writes
- *  them: `theme-brand.ts` the notes, `modes.ts` the color roles' and `tree.ts` most of the others. A sentence Figma's own descriptions also use
+/** The token descriptions the engine writes for the example brands that `ui` holds word for word, by what writes
+ *  them: `modes.ts` the color roles' and `tree.ts` most of the others. A sentence Figma's own descriptions also use
  *  is written into the file, so it belongs in both and is left out. */
 const tokenProseIn = (ui: string): { from: string; text: string }[] => {
   const out = new Map<string, string>();
@@ -131,7 +132,6 @@ const tokenProseIn = (ui: string): { from: string; text: string }[] => {
   };
   for (const input of Object.values(EXAMPLE_BRANDS_JSON) as unknown as BrandInput[]) {
     const theme = brandTheme(input);
-    theme.notes.forEach((n) => out.set(n, 'notes'));
     walk(buildTree(theme).tree, 'other');
     written += JSON.stringify({ ...themePlans(input), theme: undefined });
   }
@@ -185,9 +185,9 @@ const main = (): void => {
       if (b.name !== 'main.js' && !here) problems.push(`D ${b.name}: ${t.where} is not in the bundle that draws it, so its absence from main.js proves nothing`);
     }
 
-    // E — token descriptions and theme notes absent from the main thread, with enough of each writer's to look for.
+    // E — token descriptions absent from the main thread, with enough of each writer's to look for.
     if (!WEB && b.name === 'main.js') {
-      for (const from of ['notes', 'color', 'other']) {
+      for (const from of ['color', 'other']) {
         const n = tokenProse.filter((t) => t.from === from).length;
         if (n < 3) problems.push(`E representation: only ${n} ${from} string(s) found in ui.html — arm E would look for almost nothing`);
       }
@@ -211,10 +211,10 @@ const main = (): void => {
     console.error(`✗ ${TAG} — ${problems.length} problem(s) in ${DIST}:`);
     problems.slice(0, 40).forEach((p) => console.error(`    ${p}`));
     if (problems.length > 40) console.error(`    … and ${problems.length - 40} more`);
-    console.error('  Maintainer-only `notes` / `codeOnly` prose is stripped by apps/plugin/strip-maintainer-prose.mjs; shipped component text states behavior and names no Prism 2 (#1623 sign-off). Lever help text is kept off the main thread by apps/plugin/slim-lever-manifest.mjs, and token descriptions and theme notes by apps/plugin/drop-token-prose.mjs.');
+    console.error('  Maintainer-only `notes` / `codeOnly` prose is stripped by apps/plugin/strip-maintainer-prose.mjs; shipped component text states behavior and names no Prism 2 (#1623 sign-off). Lever help text is kept off the main thread by apps/plugin/slim-lever-manifest.mjs, and token descriptions by apps/plugin/drop-token-prose.mjs.');
     process.exit(1);
   }
-  console.log(`✓ ${TAG} — ${notes.length} notes strings and ${codeOnly.length} codeOnly entries absent (${shared} wholly shared with a shipped field, not probed), 0 "Prism 2" in ${defFiles.length} component regions, ${componentDefs.length} summaries present${WEB ? '' : `, ${leverText.length} lever tips and descriptions and ${tokenProse.length} token descriptions and theme notes absent from main.js`} — in ${BUNDLES.map((b) => b.name).join(' and ')} (self-check ok).`);
+  console.log(`✓ ${TAG} — ${notes.length} notes strings and ${codeOnly.length} codeOnly entries absent (${shared} wholly shared with a shipped field, not probed), 0 "Prism 2" in ${defFiles.length} component regions, ${componentDefs.length} summaries present${WEB ? '' : `, ${leverText.length} lever tips and descriptions and ${tokenProse.length} token descriptions absent from main.js`} — in ${BUNDLES.map((b) => b.name).join(' and ')} (self-check ok).`);
 };
 
 main();
