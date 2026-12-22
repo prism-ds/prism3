@@ -357,6 +357,10 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   ok(eq((await fileRead())?.specs, ['badge', 'divider']) && !setNamed('_Doc-block'), 'first run: Badge and Divider are listed, with no template in the file');
   await drawDue();
   ok(names(specs()) === 'badge,divider,focus-ring,tag' && (await fileRead())?.specs === undefined, `first run: nothing is left to draw after it (${names(specs())})`);
+  // One component taken out under All leaves every other chosen, those not in the file yet included. (mutation: `withPicked`
+  // starting from an empty list under All → `All less one`)
+  const less = (await agent('docs-select', { output: 'specs', remove: ['badge'] })).verdict?.settings?.specs;
+  ok(less?.choice === 'chosen' && !less.list.includes('badge') && ['avatar', 'divider', 'focus-ring', 'link', 'tag'].every((id) => less.list.includes(id)), `All less one: every other component stays chosen (${less?.list?.length} of them)`);
   // A layer where a spec goes: the command's last answer says it wasn't drawn. (mutation: the update's own verdict posted
   // last whatever the specs did → `not drawn: …`)
   const set = onPages().find((n) => n.type === 'COMPONENT_SET' && n.name === 'tag')! as any, at = specs().tag as any;

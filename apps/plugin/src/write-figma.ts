@@ -604,8 +604,9 @@ const upsertCollection = async (
   // COLOR-typed vars, which would make `byName` empty for a FLOAT collection and break idempotency
   // (re-apply would re-create every FLOAT var → duplicates). We scope by `variableCollectionId`
   // anyway, so the unfiltered fetch is correct for both the colour and FLOAT (#146) executors.
+  const all = await vars.getLocalVariablesAsync();
   const byName = new Map(
-    (await vars.getLocalVariablesAsync())
+    all
       .filter((v) => v.variableCollectionId === collection.id && (owns === null || sliceGroupOf(name, v.name, root, pass) === owns))
       .map((v) => [v.name, v] as const),
   );
@@ -613,7 +614,7 @@ const upsertCollection = async (
     // The variable half of the rename pass, shared with the CLI paste path (#1024): compose the CONTRACT
     // rows with the MATERIALIZATION rules, plan, and apply — re-keying `byName` so the caller's create loop
     // finds a migrated variable and UPDATES it rather than creating a duplicate.
-    const moved = renameVariables(pass, name, byName as Map<string, Variable>, planned, root);
+    const moved = renameVariables(pass, name, byName as Map<string, Variable>, planned, root, all);
     for (let i = 0; i < moved.length; i++) await tick?.();
   }
   return { collection, byName };

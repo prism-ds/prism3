@@ -93,7 +93,8 @@ export type HostMessage =
        *  its run as a tagged row and the person's queue waits behind it. */
       writes?: true }
   // A style guide's reading arrives as phase `table` (#1778): `done` of `total` tables drawn.
-  | { kind: 'agent-progress'; id: string; phase: 'build' | 'wire' | 'retry' | 'table'; done: number; total: number }
+  // #5823: an update's or Apply Theme's (#4656) arrives as its run's name, an update's with the set it is on (`item`).
+  | { kind: 'agent-progress'; id: string; phase: 'build' | 'wire' | 'retry' | 'table' | 'update' | 'apply-theme'; done: number; total: number; item?: string }
   | { kind: 'agent-finished'; id: string }
   // #1957: a write the main thread declined because a run of the same operation was already going. Not a
   // verdict, so it is its own kind: `cmd` is the operation's agent-command name, `agent` whose request it was.
@@ -841,8 +842,10 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const raw = m.progress && typeof m.progress === 'object' ? m.progress as Record<string, unknown> : null;
     // An agent's style guide reads phase `table` (#1778, owner decision Q19 b); a build reads its own phases.
     const t = raw && raw.phase === 'table' ? tableReading(raw) : null;
-    const p = t ? { phase: 'table' as const, ...t } : raw ? progressReading(raw) : null;
-    return p && isId(m.id) ? { kind: 'agent-progress', id: m.id, ...p } : null;
+    // #5823: an update's sets and Apply Theme's stages count as a style guide's tables do.
+    const run = raw && (raw.phase === 'update' || raw.phase === 'apply-theme') ? tableReading(raw) : null;
+    const p = t ? { phase: 'table' as const, ...t } : run ? { phase: raw!.phase as 'update' | 'apply-theme', ...run } : raw ? progressReading(raw) : null;
+    return p && isId(m.id) ? { kind: 'agent-progress', id: m.id, ...p, ...(run && isId(m.item) ? { item: m.item } : {}) } : null;
   },
   'agent-log': null,
   'agent-started': (m) => (isId(m.id) && typeof m.cmd === 'string'

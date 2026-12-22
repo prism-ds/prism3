@@ -165,6 +165,7 @@ export const WRITES: Record<string, string> = {
   inspect: 'Nothing. Reads the listed nodes and their descendants; pages are loaded, never switched to.',
   'component-keys': 'Nothing. Reads every local component set and component, page by page.',
   'audit-frames': 'Nothing. Reads the listed frames and the layers in them.',
+  'size-usage': 'Nothing. Reads every component set\'s sizes and lists their instances, page by page; pages are loaded, never switched to.',
   snapshot: 'Nothing. Renders one node to PNG in this session.',
   activity: 'Nothing. Reads this session\'s runs and the History the file keeps.',
   'panels-clean': 'With confirm: false (or none), nothing: a count of the live usage panels and how many still hold what was drawn. With confirm: true, removes each of those, re-read now; a panel edited by hand is never removed.',

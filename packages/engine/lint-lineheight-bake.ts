@@ -97,6 +97,18 @@
  *      `isTextSpacingVar`) and the scope oracle (`scopeFault`) are driven by the self-check in both
  *      directions (#1419), so E's guarantee rests on a driven check, not on reasoning (docs/34).
  *
+ *   F. THE ONE EXCEPTION, A BRAND WITH `scripts` (#5510, owner decisions 2026-12-21). That is the per-size PIXEL
+ *      variable the decision boundary above names, and the owner made it for such a brand and no other. Its text styles
+ *      bind line height and letter spacing, and a binding passes only if:
+ *        · it names a FLOAT variable in the `script` collection, never a `text-spacing` multiplier;
+ *        · its Latin value, in each viewport, is the size × the percentage that the SAME brand emits with `scripts` off,
+ *          rounded to a whole pixel for a line height (Figma draws a percentage line height that way: bound fractions
+ *          moved 21 of 92 styles by 1px in a live file, whole pixels none);
+ *        · its Arabic line height is a whole pixel and its Arabic letter spacing is 0.
+ *      No committed brand sets `scripts`, so this arm builds two examples with it in memory, and compares them with the
+ *      COMMITTED export of the same brand, which has it off. The arithmetic is typed here. It fails if it saw no such
+ *      brand, no fluid style or no static one. A committed brand that starts to bind still fails A and C.
+ *
  * ── WHAT IT DOES NOT CLAIM ──────────────────────────────────────────────────────────────────────
  *
  * Not that the PERCENT number equals a particular multiplier (test.ts owns that, against the fixture).
@@ -127,6 +139,12 @@
  *       → assertion E fires: "SCOPED FOR A BIND: '<root>/core/font/line-height/105' in '<b>' carries
  *         scopes [LINE_HEIGHT] …" for every text-spacing variable in every brand (#2423).
  *
+ *   · emit-figma-script.ts Latin line height `Math.round(v * lh / 100)` → `v * lh / 100` (no regen: F builds in memory)
+ *       → assertion F fires: "SCRIPT  prism3/display/2xl/max: lineHeight in Latin at desktop is 134.4px, not 134px …".
+ *   · emit-figma-script.ts Arabic letter spacing `literal(0)` → `literal(1)`
+ *       → assertion F fires: "… letterSpacing in Arabic … is 1px, not 0".
+ *   · the two SCRIPT_BRANDS emptied → "SCRIPT UNEXERCISED".
+ *
  * Commit (a `wip:` commit is enough) before each mutation: the restore step `git checkout --
  * packages/engine/emit-figma-font.ts packages/engine/lint-lineheight-bake.ts packages/engine/out`
  * reaches HEAD and would otherwise destroy uncommitted work in between (CLAUDE.md, docs/00-progress.md
@@ -134,6 +152,9 @@
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { brandTheme } from './theme';
+import { readExampleBrand } from './emit-dtcg';
+import { figmaArtifacts } from './emit-figma';
 
 const OUT_FIGMA = join(import.meta.dirname, 'out', 'figma');
 
@@ -196,6 +217,26 @@ export const isTextSpacingVar = (name: string): boolean => /(^|\/)(line-height|l
  *  to a field Figma reads as pixels, and ALL_SCOPES or any other scope offers it somewhere it means nothing. */
 export const scopeFault = (scopes: unknown): string | null =>
   Array.isArray(scopes) && scopes.length === 0 ? null : `carries scopes ${Array.isArray(scopes) ? `[${scopes.join(', ')}]` : String(scopes)}, not [] — a picker would offer a multiplier to a field Figma reads as pixels`;
+
+/** THE ORACLE for F: what one bound field of one style holds, read by the caller, against what it must hold. `binds` is
+ *  the variable's name and collection as the style states them, and `type` what the emission gives it (undefined when no
+ *  file holds it). `px` is its value and `off` the same brand's size and percentage without `scripts`, per viewport. */
+export type ScriptBinding = { binds?: { name: string; collection: string; type?: string }; latin: { viewport: string; px: unknown; size: number; pct: number }[]; arabic: { viewport: string; px: unknown }[] };
+export const scriptFaults = (field: 'lineHeight' | 'letterSpacing', b: ScriptBinding): string[] => {
+  if (!b.binds) return [`${field} is not bound, so it can't follow the script`];
+  if (b.binds.collection !== 'script' || !/^[^/]+\/script\//.test(b.binds.name) || b.binds.type !== 'FLOAT')
+    return [`${field} binds '${b.binds.name}' in '${b.binds.collection}' (${b.binds.type ?? 'no such variable'}), not a FLOAT in script. Any other variable holds a multiplier, which Figma draws as pixels`];
+  const out: string[] = [];
+  for (const l of b.latin) {
+    const exact = l.size * l.pct / 100, want = field === 'lineHeight' ? Math.round(exact) : exact;
+    if (typeof l.px !== 'number' || Math.abs(l.px - want) > 1e-4) out.push(`${field} in Latin at ${l.viewport} is ${String(l.px)}px, not ${want}px (${l.size}px × ${l.pct}%), so Latin text moves when the brand adds a script`);
+  }
+  for (const a of b.arabic) {
+    if (field === 'letterSpacing' ? a.px !== 0 : !(Number.isInteger(a.px) && (a.px as number) > 0))
+      out.push(`${field} in Arabic at ${a.viewport} is ${String(a.px)}px, not ${field === 'letterSpacing' ? '0: spacing breaks the joins between letters' : 'a whole pixel'}`);
+  }
+  return out;
+};
 
 // ---- SELF-CHECK: can the oracle still see a violation, and still pass a conforming field? ---------
 const selfFails: string[] = [];
@@ -260,6 +301,21 @@ if (scopeFault([]) !== null) selfFails.push('scopeFault flags an empty scope lis
 for (const sc of [['LINE_HEIGHT'], ['LETTER_SPACING'], ['ALL_SCOPES'], undefined]) {
   if (scopeFault(sc) === null) selfFails.push(`scopeFault accepts ${JSON.stringify(sc)} — a scoped multiplier would pass E`);
 }
+
+// F's oracle (#5510), in both directions.
+const okLine: ScriptBinding = { binds: { name: 'ads/script/font/line-height/title/xs', collection: 'script', type: 'FLOAT' }, latin: [{ viewport: 'desktop', px: 23, size: 18, pct: 125 }], arabic: [{ viewport: 'desktop', px: 29 }] };
+const okSpace: ScriptBinding = { binds: { name: 'ads/script/font/letter-spacing/title/xs', collection: 'script', type: 'FLOAT' }, latin: [{ viewport: 'desktop', px: -0.18, size: 18, pct: -1 }], arabic: [{ viewport: 'desktop', px: 0 }] };
+if (scriptFaults('lineHeight', okLine).length || scriptFaults('letterSpacing', okSpace).length) selfFails.push('scriptFaults flags a conforming script binding (false positive)');
+const planted: [string, 'lineHeight' | 'letterSpacing', ScriptBinding, string][] = [
+  ['an unbound line height', 'lineHeight', { ...okLine, binds: undefined }, 'is not bound'],
+  ['a bind to a multiplier', 'lineHeight', { ...okLine, binds: { name: 'ads/core/font/line-height/125', collection: 'text-spacing', type: 'FLOAT' } }, 'not a FLOAT in script'],
+  ['a bind to a variable no file holds', 'lineHeight', { ...okLine, binds: { name: 'ads/script/font/line-height/x', collection: 'script' } }, 'no such variable'],
+  ['a fractional Latin line height', 'lineHeight', { ...okLine, latin: [{ ...okLine.latin[0]!, px: 22.5 }] }, 'is 22.5px, not 23px'],
+  ['a fractional Arabic line height', 'lineHeight', { ...okLine, arabic: [{ viewport: 'desktop', px: 27.9 }] }, 'not a whole pixel'],
+  ['a rounded Latin letter spacing', 'letterSpacing', { ...okSpace, latin: [{ ...okSpace.latin[0]!, px: 0 }] }, 'is 0px, not -0.18px'],
+  ['Arabic letter spacing', 'letterSpacing', { ...okSpace, arabic: [{ viewport: 'desktop', px: 0.5 }] }, 'not 0'],
+];
+for (const [what, field, b, says] of planted) if (!scriptFaults(field, b).some((r) => r.includes(says))) selfFails.push(`scriptFaults does not flag ${what}, so assertion F could not fail on it`);
 
 if (selfFails.length) {
   console.error("\n❌ the line-height bake gate's own detection is broken — it cannot see what it claims to:\n");
@@ -364,6 +420,59 @@ for (const brand of brands) {
   notes.push(`${brand}: ${styles.length} style(s) checked`);
 }
 
+// ---- F: a brand with `scripts`, built here and read against its own committed export (#5510) ----------
+type Doc = { $collection?: string; $mode?: string; variables?: Array<{ name: string; value: unknown; resolvedType: string; scopes?: unknown; hiddenFromPublishing?: boolean; alias: { name: string } | null }>; styles?: Array<{ name: string; properties: Record<string, Prop & { collection?: string }> }> };
+const SCRIPT_BRANDS = ['prism3', 'aurora'];
+let scriptStatic = 0, scriptFluid = 0;
+for (const brand of SCRIPT_BRANDS) {
+  const input = readExampleBrand(`./examples/${brand}.design.md`);
+  let built = new Map<string, Doc>();
+  // Caught, so a build that throws is named beside every fault the arms above found, and never in place of them.
+  try { built = new Map(figmaArtifacts(brandTheme({ ...input, typography: { ...input.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } } })).artifacts.map((a) => [a.path, JSON.parse(a.content) as Doc] as const)); }
+  catch (e) { failures.push(`SCRIPT  ${brand}: with Arabic on it can't be built (${(e as Error).message})`); continue; }
+  const committed = (f: string): Doc => JSON.parse(readFileSync(join(OUT_FIGMA, brand, f), 'utf8')) as Doc;
+  const rows = new Map<string, { type: string; modes: Record<string, { value: unknown; alias: string | null }> }>();
+  for (const d of built.values()) for (const v of d.variables ?? []) {
+    const r = rows.get(v.name) ?? { type: v.resolvedType, modes: {} };
+    r.modes[d.$mode!] = { value: v.value, alias: v.alias?.name ?? null };
+    rows.set(v.name, r);
+    if (/^[^/]+\/script(-fluid)?\//.test(v.name) && (scopeFault(v.scopes) || v.hiddenFromPublishing !== true)) failures.push(`SCRIPT  ${brand}: '${v.name}' is offered to a picker or a library; it must be hidden from publishing with no scopes`);
+  }
+  /** The value a script variable ends on in a script and a viewport, following its aliases. */
+  const read = (name: string, script: string, viewport: string): unknown => {
+    for (let n: string | null = name, i = 0; n && i < 8; i++) {
+      const m: { value: unknown; alias: string | null } | undefined = rows.get(n)?.modes[/^[^/]+\/script\//.test(n) ? script : viewport] ?? rows.get(n)?.modes.Default;
+      if (!m?.alias) return m?.value;
+      n = m.alias;
+    }
+    return undefined;
+  };
+  const offSize = (viewport: string): Map<string, number> => new Map((committed(`type-sets.${viewport}.json`).variables ?? []).map((v) => [v.name, v.value as number]));
+  const sizes = { desktop: offSize('desktop'), mobile: offSize('mobile') };
+  const on = new Map((built.get('text-styles.json')?.styles ?? []).map((s) => [s.name, s]));
+  for (const off of committed('text-styles.json').styles ?? []) {
+    const s = on.get(off.name);
+    if (!s) { failures.push(`SCRIPT  ${brand}/${off.name}: the text style is gone with scripts on`); continue; }
+    const sizeVar = (off.properties.fontSize as { variable: string }).variable;
+    const fluid = sizes.desktop.has(sizeVar);
+    if (fluid) scriptFluid++; else scriptStatic++;
+    for (const field of ['lineHeight', 'letterSpacing'] as const) {
+      const p = s.properties[field] as { bound: boolean; variable?: string; collection?: string };
+      const pct = (off.properties[field] as { value?: { value?: number } }).value?.value;
+      if (pct === undefined) continue;   // the committed style binds this field or bakes no number: A or C has named it above
+      const name = p.variable ?? '';
+      const at = (['desktop', 'mobile'] as const).map((viewport) => ({ viewport, size: fluid ? sizes[viewport].get(sizeVar)! : Number(sizeVar.split('/').pop()), pct }));
+      const b: ScriptBinding = {
+        ...(p.bound ? { binds: { name, collection: p.collection ?? '', type: rows.get(name)?.type } } : {}),
+        latin: at.map((a) => ({ ...a, px: read(name, 'latin', a.viewport) })), arabic: at.map((a) => ({ viewport: a.viewport, px: read(name, 'arabic', a.viewport) })),
+      };
+      for (const r of scriptFaults(field, b)) failures.push(`SCRIPT  ${brand}/${off.name}: ${r}`);
+    }
+  }
+  notes.push(`${brand} with Arabic on, built here: ${on.size} style(s) checked against its committed export`);
+}
+if (!scriptStatic || !scriptFluid) failures.push(`SCRIPT UNEXERCISED: assertion F read ${scriptStatic} static and ${scriptFluid} fluid style(s) of a brand with scripts; it needs both, or the exception is untested`);
+
 // ---- SCOPE FLOORS --------------------------------------------------------------------------------
 for (const b of MUST_COVER) {
   if (!brands.includes(b)) {
@@ -390,7 +499,8 @@ if (failures.length) {
   console.error('\nA text style\'s line height is emitted as an UNBOUND, mode-invariant PERCENT bake — never a variable');
   console.error('binding (#1356). Figma binds line height only as PIXELS and the role is a unitless multiplier, so the');
   console.error('text-spacing variables (#2423) carry no scopes and no picker offers them. Making line height bindable');
-  console.error('would mint a new per-size PIXEL variable and lose the mode invariance — an owner contract decision.');
+  console.error('would mint a new per-size PIXEL variable and lose the mode invariance — an owner contract decision, made only for a');
+  console.error('brand with `scripts` (#5510), whose bindings assertion F holds.');
   process.exit(1);
 }
 console.log('  ✓ every text style bakes line height (and letter spacing) as an UNBOUND PERCENT, invariant across');

@@ -41,6 +41,7 @@ import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
 import { hookGuard } from '../studio/test-hooks.mjs';
+import { watchMarks } from '../studio/panel-marks.mjs';
 import { P, loadModes, resolve as resolveToken } from '../studio/chrome/tokens.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -161,6 +162,7 @@ const RECORD = { panels: true, cover: true, styleGuide: null };
  *  main thread posts it on `ui-ready`, so the page can restore from it and save from then on. */
 const openPage = async (width = 1280, height = 820, record = RECORD) => {
   const page = await browser.newPage({ viewport: { width, height } });
+  await watchMarks(page, (line) => ok(false, `#5827: the panel drew a warning, success or failure character, where Studio's icon belongs — ${line}`));
   await hooks.watch(page);
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -446,8 +448,8 @@ const runGuides = async (page, catalog = CAT) => {
   // (12px to 8px), and stays a 24px target: it is a button. Expected px typed here, never read from the stylesheet.
   await until(page, 'the verdict pill drawn', () => !!document.querySelector('[data-p3="sg-verdict"]'));
   const pill = await page.evaluate(() => { const n = document.querySelector('[data-p3="sg-verdict"]'); const c = n && getComputedStyle(n);
-    return c && { fs: c.fontSize, pl: c.paddingLeft, pr: c.paddingRight, h: n.getBoundingClientRect().height, tag: n.tagName.toLowerCase(), text: n.textContent }; });
-  ok(!!pill && pill.fs === '10px' && pill.pl === '8px' && pill.pr === '8px' && pill.h >= 24 && pill.tag === 'button' && pill.text === '✓ style guide: 2 tables',
+    return c && { fs: c.fontSize, pl: c.paddingLeft, pr: c.paddingRight, h: n.getBoundingClientRect().height, tag: n.tagName.toLowerCase(), text: n.textContent.trim(), icon: n.querySelector('svg')?.dataset.glyph ?? null }; });
+  ok(!!pill && pill.fs === '10px' && pill.pl === '8px' && pill.pr === '8px' && pill.h >= 24 && pill.tag === 'button' && pill.text === 'style guide: 2 tables' && pill.icon === 'check',
     `#2561: the verdict pill draws 10px type with 8px sides, still a 24px button (${JSON.stringify(pill)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();

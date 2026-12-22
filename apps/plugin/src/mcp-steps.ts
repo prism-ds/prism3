@@ -34,7 +34,7 @@ import { applyTextStylePlan } from './write-text-styles';
 import { renameStylesForPlan, renameTextStylesForPlan } from './rename-styles';
 import { preflightApply, capacityOf, nameHash } from './preflight';
 import type { PreflightPlan } from './preflight';
-import { fillMissingWeights, availableStylesByFamily, preloadFonts, resolveCutPlan, brandFontGaps, type BrandFace, type WeightFallback } from './preload-fonts';
+import { fillMissingWeights, availableStylesByFamily, preloadFonts, resolveCutPairs, brandFontGaps, type BrandFace, type WeightFallback } from './preload-fonts';
 import type { FontPreloadResult } from './preload-fonts';
 import { NS, persistInput } from './persist-figma';
 import { stampEmission } from './theme-emission';
@@ -413,7 +413,7 @@ export const runFont = (raw: unknown) => writeStep(raw, 'font', async (host, d, 
   const pairs = (d.cutPairs ?? []) as [string, string][];
   // #4498: a weight the family lacks takes the nearest it has, and is named, as Apply Theme does (#4474).
   const filled: WeightFallback[] = [];
-  const cut = pairs.length ? resolveCutPlan(d.plans as VarCollectionPlan[], pairs, await availableStylesByFamily(fontPreloadApiOf(host)), filled) : null;
+  const cut = pairs.length ? resolveCutPairs(d.plans as VarCollectionPlan[], pairs, await availableStylesByFamily(fontPreloadApiOf(host)), filled) : null;
   await standIn(host, r, filled);
   if (cut?.resolved) r.resolvedCuts = cut.resolved;
   const mig = await beginMigration(host.variables);

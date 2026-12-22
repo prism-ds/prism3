@@ -140,6 +140,16 @@ for (const c of verdictCases) {
   ok(step(sg, { kind: 'agent-progress', id: 's1', phase: 'build', done: 1, total: 2 }).next === sg, 'agent-progress: a build reading on a style-guide run is dropped');
   const bc = step(init, { kind: 'agent-started', id: 'b9', cmd: 'build-components' }).next;
   ok(step(bc, { kind: 'agent-progress', id: 'b9', phase: 'table', done: 1, total: 2 }).next === bc, 'agent-progress: a table reading on a build run is dropped');
+  // #5823: an update's sets, with the set it is on, then the tables it draws last; Apply Theme's stages, a color override's too.
+  const up = step(init, { kind: 'agent-started', id: 'u1', cmd: 'update-file', confirmed: true }).next;
+  const u1 = step(up, { kind: 'agent-progress', id: 'u1', phase: 'update', done: 1, total: 4, item: 'button' }).next;
+  const u2 = step(u1, { kind: 'agent-progress', id: 'u1', phase: 'table', done: 2, total: 3 }).next;
+  ok(same(u1.agentRun?.progress, { phase: 'update', done: 1, total: 4, item: 'button' }) && same(u2.agentRun?.progress, { phase: 'table', done: 2, total: 3 }),
+    '#5823 agent-progress: an agent\'s update records its sets and the set it is on, then its tables');
+  for (const cmd of ['apply-theme', 'set-override']) {
+    const th = step(step(init, { kind: 'agent-started', id: 't1', cmd }).next, { kind: 'agent-progress', id: 't1', phase: 'apply-theme', done: 3, total: 7 }).next;
+    ok(same(th.agentRun?.progress, { phase: 'apply-theme', done: 3, total: 7 }), `#5823 agent-progress: an agent's ${cmd} records Apply Theme's stages`);
+  }
 }
 // #4992 S5 (B8): an agent's write, whatever its operation, fills `agentWrite` (the drawer's tagged row) until its own
 // `agent-finished`; a read leaves it empty. (mutations: the `m.writes` test dropped → `agentWrite: a read …`; the id test

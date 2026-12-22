@@ -947,7 +947,8 @@
           "style-guide-select",
           "set-properties",
           "swap-instances",
-          "restyle-text"
+          "restyle-text",
+          "size-usage"
         ]
       }
     },
@@ -2030,15 +2031,17 @@
       "lanes": {
         "agent": {
           "status": "shipped",
-          "via": "inspect, component-keys, audit-frames and snapshot, which write nothing",
+          "via": "inspect, component-keys, audit-frames, snapshot and size-usage, which write nothing",
           "sources": [
-            "apps/plugin/src/agent-reads.ts"
+            "apps/plugin/src/agent-reads.ts",
+            "apps/plugin/src/size-usage.ts"
           ],
           "agentCommands": [
             "inspect",
             "component-keys",
             "audit-frames",
-            "snapshot"
+            "snapshot",
+            "size-usage"
           ],
           "connections": [
             "agent-link",

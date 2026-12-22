@@ -38,6 +38,7 @@ import type { MainToUi, PruneHold, StyleGuideOptions } from './messages';
 import type { OverrideChange } from './set-override';
 import { allLeaves, leafPageName } from './file-taxonomy';
 import { inspect, componentKeys, auditFrames, snapshot, context, ReadRefusal, KnownThrow } from './agent-reads';
+import { sizeUsage } from './size-usage';
 import type { ReadHost, ContextFacts } from './agent-reads';
 import { setProperties, swapInstances, restyleText, type NodeWriteResult } from './agent-writes';
 import type { WriteHost } from './agent-write-guard';
@@ -180,7 +181,8 @@ type Deps = {
   factsHost?(): FactsHost;
   now?: () => Date;
   /** Each progress reading as it arrives (the bridge streams these). */
-  onProgress?(id: string, p: AgentProgress): void;
+  /** `item` (#5823): the set an update's reading is on, beside the reading, so the envelope's `progress` is unchanged. */
+  onProgress?(id: string, p: AgentProgress, item?: string): void;
   /** Each console line as it is printed during a command (the bridge streams these). */
   onLog?(id: string, line: string): void;
   /** Each terminal verdict as it lands, so the panel's status pills show an agent's command the way they
@@ -265,6 +267,8 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   inspect: async (c, _a, sink, d) => { sink.data(await inspect(readHost(d, 'inspect'), (c as Extract<ValidCommand, { cmd: 'inspect' }>).args)); },
   'component-keys': async (c, _a, sink, d) => { sink.data(await componentKeys(readHost(d, 'component-keys'), (c as Extract<ValidCommand, { cmd: 'component-keys' }>).args)); },
   'audit-frames': async (c, _a, sink, d) => { sink.data(await auditFrames(readHost(d, 'audit-frames'), (c as Extract<ValidCommand, { cmd: 'audit-frames' }>).args)); },
+  // #5556: read-only. How many instances each size of each set has, in this file.
+  'size-usage': async (c, _a, sink, d) => { sink.data(await sizeUsage(readHost(d, 'size-usage'), (c as Extract<ValidCommand, { cmd: 'size-usage' }>).args)); },
   snapshot: async (c, _a, sink, d) => { sink.data(await snapshot(readHost(d, 'snapshot'), (c as Extract<ValidCommand, { cmd: 'snapshot' }>).args)); },
   // #5316: a node write, through the shared write guard (`agent-write-guard.ts`). Like a read, its value is its data.
   // #5329 (Q5316.1 A): through `layerEdits`, the one Layer edits operation, which holds the file while it runs.
@@ -389,7 +393,7 @@ export const createDispatcher = (deps: Deps) => {
               ? { at: now().toISOString(), phase: 'table', done: m.done, total: m.total, chunkMs: m.tableMs }
               : { at: now().toISOString(), phase: m.run as 'apply-theme' | 'update', done: m.done, total: m.total, chunkMs: 0 };
           if (progress.length < PROGRESS_CAP) progress.push(p);
-          deps.onProgress?.(c.id, p);
+          deps.onProgress?.(c.id, p, m.type === 'run-progress' && m.run === 'update' && m.item ? m.item : undefined);
         } else {
           // The panel's per-line copy of the summary (#2177) is the drawer's alone: the agent's verdict is the message
           // without it, byte for byte what it was before the drawer drew lines. The panel's forward keeps it.

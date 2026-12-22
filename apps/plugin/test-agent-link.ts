@@ -170,8 +170,9 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 const codeUnitOrder = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
 import { ENGINE_VERSION, serializeBrandInput, deserializeBrandInput, type BrandInput } from '@prism3/engine';
 import { MAILBOX, AGENT_COMMANDS, READ_COMMANDS, NODE_WRITE_COMMANDS, AGENT_PROTOCOL_VERSION, resultKey, utf8Bytes, parseCommand } from './src/agent-protocol';
-import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, AT, contextExpected } from './agent-read-fixture';
+import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, AT, contextExpected, SIZES_ARGS, SIZES_EXPECTED, SIZE_USES, sizesFixture } from './agent-read-fixture';
 import { ACTIVITY_KEEP } from './src/activity-log';
+import { panelPrint } from './src/doc-panel';
 import type { AgentResult, AgentLinkState } from './src/agent-protocol';
 import { storeResult, createAgentLink } from './src/agent-link';
 import { envelope, sendSnippet, readSnippet, doneSnippet, linkSnippet } from './agent-snippets';
@@ -372,7 +373,7 @@ section('status');
   // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
   const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
     'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text'];
+    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage'];
   for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, [...release, 'scan-facts']]] as const) {
     g.PRISM3_DEV = dev;
     const { id: sid } = await send('status', {}, `cmds-${build}`);
@@ -2153,6 +2154,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     ['snapshot', ARGS.snapshot, EXPECTED.snapshot],
     ['activity', { since: probe.latest }, activityExpected(probe.latest, Math.min(probe.total + 2, ACTIVITY_KEEP), g.PRISM3_BUILD as string)],
     ['context', {}, contextExpected('agent-link test file', ENGINE_VERSION)],
+    ['size-usage', ARGS.sizes, EXPECTED.sizes],
   ];
   ok(ARMS.map((a) => a[0]).join() === READ_COMMANDS.join(), `reads: every read command has an arm here (${READ_COMMANDS.join(', ')})`);
   for (const [cmd, args, want] of ARMS) {
@@ -2188,6 +2190,63 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     const asked = fx.exports[fx.exports.length - 1]?.settings as { format?: string; constraint?: { type?: string; value?: number } } | undefined;
     ok(shot.r.ok && asked?.format === 'PNG' && asked?.constraint?.type === 'SCALE' && asked?.constraint?.value === 2, `snapshot/scale: the export is asked for a PNG at the scale sent (${JSON.stringify(asked)})`);
   }
+  // #5556: `size-usage` over a file that holds Prism3's sets, against counts typed by hand (`SIZES_EXPECTED`).
+  // (mutations: the ownership test always false → `sizes/fixture`; a failed list read as an empty one → `sizes/uncounted`)
+  {
+    type Row = { size: string; placed: number; inPrism3: number; inInstances: number; variants: number; uncounted?: number; incomplete?: true; where?: { place: string; instances: number }[] };
+    type Usage = { components: { def: string; id: string; incomplete?: string[]; noSize?: Row & { names: string[] }; sizes: Row[] }[]; missing: string[]; unreadable: { id: string; error: string }[] };
+    const usage = async (file: Parameters<typeof sizesFixture>[0], args: unknown = { defs: ['button'] }) => {
+      const sx = await sizesFixture({ print: panelPrint, ...file });
+      root.children = sx.pages;
+      h.getNodeByIdAsync = (id: string) => sx.getNodeByIdAsync(id);
+      const { r } = await run('size-usage', args);
+      root.children = fx.pages;
+      h.getNodeByIdAsync = (id: string) => fx.getNodeByIdAsync(id);
+      const data = r.result?.data as Usage;
+      return { r, sx, data, button: data?.components?.find((c) => c.def === 'button') };
+    };
+    {
+      const { r, sx, button } = await usage({}, SIZES_ARGS);
+      ok(r.ok === true && canon(r.result?.data) === canon(SIZES_EXPECTED), `sizes/fixture: each size's variants and instances are counted by where they are — got ${canon(r.result?.data)}`);
+      const large = button?.sizes.find((s) => s.size === 'large');
+      ok(large?.uncounted === 1 && large.incomplete === true, `sizes/uncounted: a variant whose instances Figma did not list is said, never read as unused (${JSON.stringify(large)})`);
+      ok(sx.writes.length === 0, `sizes/no-write: the file is only read (${sx.writes.join(', ') || 'none'})`);
+    }
+    for (const c of SIZE_USES) {
+      const { button, r } = await usage(c.file);
+      const row = button?.sizes.find((s) => s.size === c.size);
+      ok(canon(row && [row.placed, row.inPrism3, row.inInstances]) === canon(c.want) && (!c.where || row?.where?.some((w) => w.place === c.where) === true),
+        `sizes/${c.id}: ${c.says} (want ${c.want}, got ${JSON.stringify(row ?? r.error)})`);
+    }
+    // A variant whose name gives no size: its uses are counted, and no size of the set reads as known to be unused.
+    for (const [id, name] of [['not a coordinate', 'size=large, large copy'], ['no size', 'appearance=filled']] as const) {
+      const { button } = await usage({ add: { BS: [{ id: 'BX', type: 'COMPONENT', name, key: 'k-bx' }], SF: [{ id: 'SFX', type: 'INSTANCE', name: 'Big', main: 'BX' }] } });
+      ok(canon(button?.noSize) === canon({ names: [name], variants: 1, placed: 1, inPrism3: 0, inInstances: 0, where: [{ place: 'Checkout on Screens', instances: 1 }] })
+        && button?.incomplete?.length === 1 && button.sizes.length === 3 && button.sizes.every((s) => s.incomplete === true),
+        `sizes/name/${id}: "${name}" is named on its set with what uses it, and every size is marked incomplete (${JSON.stringify(button)})`);
+    }
+    // A page that can't be loaded: what is on it is unknown, so it is said on the set and on each size.
+    {
+      const { button, data } = await usage({ add: { SP2: [] }, set: { SP2: { noLoad: true } } });
+      ok(data?.unreadable.some((u) => u.id === 'SP2') === true && button?.incomplete?.some((x) => x.includes('Screens')) === true && button.sizes.every((s) => s.incomplete === true),
+        `sizes/page: a page that couldn't be loaded marks every size incomplete, and is named (${JSON.stringify(data)})`);
+    }
+    // With no `defs`, a set the file doesn't hold under its name is listed; one it holds is not.
+    {
+      const { data } = await usage({ set: { BS: { name: 'Knop' } } }, {});
+      ok(data?.missing.includes('button') === true && data.missing.includes('switch-control') && !data.components.length, `sizes/missing: a renamed set is listed as missing when every set is asked for (${JSON.stringify(data?.missing)})`);
+      const whole = (await usage({}, {})).data;
+      ok(whole?.missing.includes('button') === false && whole.missing.includes('spinner'), `sizes/missing: one that is there is not (${JSON.stringify(whole?.missing)})`);
+    }
+    // Spinner is built as separate components, not a set. One in a Prism3 component, one on a screen, and one with no size.
+    {
+      const sp = (v: string) => ({ id: `Sp-${v}`, type: 'COMPONENT', name: `spinner/${v}`, key: `k-${v}` });
+      const { data } = await usage({ add: { SP1: [sp('small'), sp('medium'), sp('small copy')], TN: [{ id: 'TNs', type: 'INSTANCE', name: 'busy', main: 'Sp-small' }], SF: [{ id: 'SFs', type: 'INSTANCE', name: 'Busy', main: 'Sp-medium' }] } }, { defs: ['spinner'] });
+      const s = data?.components[0];
+      ok(data?.missing.length === 0 && s?.def === 'spinner' && canon(s.sizes.map((x) => [x.size, x.variants, x.placed, x.inPrism3])) === canon([['small', 1, 0, 1], ['medium', 1, 1, 0]]) && s.noSize?.names.join() === 'spinner/small copy',
+        `sizes/spinner: its separate components are read as its sizes (${JSON.stringify(data)})`);
+    }
+  }
   // Refusals: answered bad-args, never run, never a handler-threw.
   for (const [label, cmd, args, code] of [
     ['inspect/no-ids', 'inspect', {}, 'bad-args'],
@@ -2198,6 +2257,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     ['snapshot/missing', 'snapshot', { id: 'nope' }, 'bad-args'],
     ['activity/limit', 'activity', { limit: 0 }, 'bad-args'],
     ['activity/since', 'activity', { since: -1 }, 'bad-args'],
+    ['sizes/defs', 'size-usage', { defs: [] }, 'bad-args'],
   ] as const) {
     const { r, writes } = await run(cmd, args);
     ok(r.ok === false && r.error?.code === code && writes.length === 0, `refuse/${label}: answered ${code} and wrote nothing (${JSON.stringify(r.error)})`);

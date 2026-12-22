@@ -127,10 +127,10 @@ export { buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles } from './em
 // TYPOGRAPHY (docs/10 §4) — `core-font`/`type-sets` variables + Text Styles. Extracted node-free
 // (#237) so they bundle into the plugin. Imported for the CLI below + re-exported so every
 // `from './emit-figma'` importer (and `test.ts`) stay unchanged.
-import { buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles } from './emit-figma-font';
+import { buildFigmaFont, buildFigmaFontFluid, buildFigmaScript, buildFigmaTextStyles } from './emit-figma-font';
 import { isEntry } from './entry-point';
 export type { FigmaTextStyleProp, FigmaTextStyle, FigmaTextStylesFile } from './emit-figma-font';
-export { buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, darkHasOwnType, fontStyleName, FONT_FLUID_MODES } from './emit-figma-font';
+export { buildFigmaFont, buildFigmaFontFluid, buildFigmaScript, buildFigmaTextStyles, SCRIPT_COLLECTION, darkHasOwnType, fontStyleName, FONT_FLUID_MODES } from './emit-figma-font';
 // ---------------------------------------------------------------------------
 // DIMS + LAYOUT — the geometric FLOAT axes. `pxFromValue` / `aliasFigName`, the scope
 // maps, `FigmaDimsCollections`, `buildFigmaDims`, `buildFigmaLayout`, and `LAYOUT_MODES`
@@ -192,6 +192,10 @@ export const figmaArtifacts = (theme: Theme): { artifacts: FigmaArtifact[]; summ
 
   const fluid = buildFigmaFontFluid(theme);
   for (const f of fluid) add(`${f.$collection}.${f.$mode}.json`, f);
+
+  // #5510: one file per mode of the `script` collection. None for a brand with no `scripts`.
+  const script = buildFigmaScript(theme);
+  for (const f of script) add(`${f.$collection}.${f.$mode}.json`, f);
 
   const textStyles = buildFigmaTextStyles(theme);
   add('text-styles.json', textStyles);
@@ -261,7 +265,7 @@ export const figmaArtifacts = (theme: Theme): { artifacts: FigmaArtifact[]; summ
   // breakpoints = N styles; the variables stay the responsive source of truth.
   const gridStyles = buildFigmaGridStyles(theme);
   add('grid-styles.json', gridStyles);
-  const summary = `core ${palette.variables.length + dims.dimension.variables.length + fontFiles[0].variables.length} (palette ${palette.variables.length} + dimension ${dims.dimension.variables.length} + font ${fontFiles[0].variables.length}${fontFiles.length > 1 ? `×${fontFiles.length}modes` : ''}) + color ${color.length}×${color[0].variables.length} + font-fluid ${fluid.length}×${fluid[0].variables.length} + text-styles ${textStyles.styles.length} + dims ${dimsCount} (${Object.keys(dims).length - 1} colls) + layout ${layout.length}×${layout[0].variables.length} + motion ${motion.length}×${motion[0].variables.length} + shadow ${shadows.styles.length} + gradient ${gradients.styles.length} + grid ${gridStyles.styles.length}${layered.brand.length ? ` + brand ${layered.brand.length}×${layered.brand[0]!.variables.length}` : ''}`;
+  const summary = `core ${palette.variables.length + dims.dimension.variables.length + fontFiles[0].variables.length} (palette ${palette.variables.length} + dimension ${dims.dimension.variables.length} + font ${fontFiles[0].variables.length}${fontFiles.length > 1 ? `×${fontFiles.length}modes` : ''}) + color ${color.length}×${color[0].variables.length} + font-fluid ${fluid.length}×${fluid[0].variables.length} + text-styles ${textStyles.styles.length} + dims ${dimsCount} (${Object.keys(dims).length - 1} colls) + layout ${layout.length}×${layout[0].variables.length} + motion ${motion.length}×${motion[0].variables.length} + shadow ${shadows.styles.length} + gradient ${gradients.styles.length} + grid ${gridStyles.styles.length}${layered.brand.length ? ` + brand ${layered.brand.length}×${layered.brand[0]!.variables.length}` : ''}${script.length ? ` + script ${script.length}×${script[0]!.variables.length}` : ''}`;
   return { artifacts, summary };
 };
 
