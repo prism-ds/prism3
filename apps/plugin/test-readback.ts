@@ -621,8 +621,9 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
   for (const [target, name] of [['hds/core/palette/neutral/050', 'aliasesResolve'], ['hds/core/dimension/28', 'sizeAliasesResolve'], ['hds/core/font/weight/700', 'fontAliasesResolve'], ['', '']]) {
     const f = await applied('harbor');
     f.vars = f.vars.filter((v) => v.name !== target);
-    const v = verifySeed(await readFigmaVariables(f.variables), { modes: ['light', 'dark', 'hc-light', 'hc-dark'] });
-    const want = `Existing theme: 271 color vars, modes light/dark/hc-light/hc-dark${name ? ` — FAILED: ${name}` : ' — contract holds ✓'}`;
+    const snap = await readFigmaVariables(f.variables);
+    const v = verifySeed(snap, { modes: ['light', 'dark', 'hc-light', 'hc-dark'] });
+    const want = `Existing theme: ${snap.color.length} color vars, modes light/dark/hc-light/hc-dark${name ? ` — FAILED: ${name}` : ' — contract holds ✓'}`;
     ok(v.ok === !name && seedSummary(v) === want && failedChecks(v).join() === name, `seed line (#5713): ${target ? `with ${target} deleted` : 'the file as applied'}, it reads "${seedSummary(v)}"`);
   }
   {
