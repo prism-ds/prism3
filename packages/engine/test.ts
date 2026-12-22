@@ -51784,6 +51784,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 // Every EXPECTED below is typed here from the issues, never read back from the engine's own tables.
 // BY-NAME MUTATIONS, one per defect:
 //   #4031  the closing fence back to `indexOf('\n---')`           → `#4031 a '--- note ---' line …`
+//   #4031  the closing fence back to `l.trim() === '---'`          → `#4031 an indented '---' …`
 //   #4032  drop the null check in `standardToBrandInput`           → `#4032 an empty type style …`
 //   #4095  drop the `allOf` line from `validate`                   → `#4095 surfaces.light.base …`
 //   #4538  drop the `vpMin > 0` refusal                            → `#4538 a minimum viewport of -100 …`
@@ -51800,11 +51801,15 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const std = (body: string): string => `---\nname: Fernway\ncolors:\n  primary: "#6B3E26"\n  neutral-900: "#2A2522"\n${body}---\n\nProse.\n`;
   const noted = said(() => parseStandardDesignMd(std('--- note ---\nrounded:\n  sm: 4px\n')));
   ok(noted.includes('"--- note ---"') && noted.includes('line 6'), `#4031 a '--- note ---' line in a standard design.md is refused by its line, not read as the closing fence (got ${JSON.stringify(noted)})`);
+  for (const pad of ['  ', '\t']) {
+    const inset = said(() => parseStandardDesignMd(std(`${pad}---\nrounded:\n  sm: 4px\n`)));
+    ok(inset.includes('line 6') && inset.includes('---'), `#4031 an indented '---' (${JSON.stringify(pad)}) is refused by its line, not read as the closing fence (got ${JSON.stringify(inset)})`);
+  }
   const whole = parseStandardDesignMd(std('rounded:\n  sm: 4px\n'));
   ok(whole.rounded.sm === '4px' && whole.prose === 'Prose.', `#4031 the same file without the line keeps its rounded group and its prose (got ${JSON.stringify([whole.rounded, whole.prose])})`);
   ok(/frontmatter is empty/.test(said(() => parseStandardDesignMd('---\n---\n'))), `#4031 an empty front matter is reported as empty (got ${JSON.stringify(said(() => parseStandardDesignMd('---\n---\n')))})`);
   const bare = said(() => standardToBrandInput(parseStandardDesignMd(std('typography:\n  body-x:\n'))));
-  ok(bare.startsWith('typography.body-x is empty') && !bare.includes('Cannot read'), `#4032 an empty type style is refused by its name, with no internal error text (got ${JSON.stringify(bare)})`);
+  ok(bare.startsWith('typography.body-x: the type style is empty') && !bare.includes('Cannot read'), `#4032 an empty type style is refused by its name, with no internal error text (got ${JSON.stringify(bare)})`);
 
   // #4095 — `allOf`, and every other keyword the schema uses.
   for (const [tier, value, takes] of [['base', 'banana', 'white, black or a neutral step number'], ['base', { palette: 'primary', step: 900 }, 'white, black or a neutral step number'],
@@ -51841,10 +51846,13 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // #4543 — a font family with no name.
   for (const body of ['', '  ', [], ['Inter', '']]) {
     const got = said(() => brandTheme(input({ typography: { families: { body } } })));
-    ok(got.startsWith('typography.families.body has a blank font name'), `#4543 families.body: ${JSON.stringify(body)} is refused by its field (got ${JSON.stringify(got)})`);
+    ok(got.startsWith('typography.families.body: the font name is blank.') && got.endsWith('leave body out to use the default.'), `#4543 families.body: ${JSON.stringify(body)} is refused by its field (got ${JSON.stringify(got)})`);
   }
   const mode4543 = said(() => brandTheme(input({ modeLevers: { dark: { families: { title: '' } } } })));
-  ok(mode4543.startsWith('modeLevers.dark.families.title has a blank font name'), `#4543 a mode's blank font is refused by the mode's own field (got ${JSON.stringify(mode4543)})`);
+  ok(mode4543.startsWith('modeLevers.dark.families.title: the font name is blank.') && mode4543.endsWith("leave title out to use the brand's own font."), `#4543 a mode's blank font is refused by the mode's own field (got ${JSON.stringify(mode4543)})`);
+
+  const code4543 = said(() => brandTheme(input({ typography: { families: { code: '' } } })));
+  ok(code4543.endsWith('leave code out to turn code styles off.'), `#4543 a blank code font says what leaving code out does (got ${JSON.stringify(code4543)})`);
 
   // #4699, #5537 — what Add a brand reports as dropped.
   const brands = JSON.parse(readFileSync(resolve(HERE, 'schema', 'example-brands.json'), 'utf8'));

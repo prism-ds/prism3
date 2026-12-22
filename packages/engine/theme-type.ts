@@ -1091,11 +1091,13 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}, field = 't
     // omitted `code` means the same as `code: null`; every other category takes its default face.
     if (group === 'code' && chosen === undefined) continue;
     // #4543: a blank name was read as the default face, an empty list put `system-ui` first, and a blank in a list
-    // shipped in the stack, all with nothing said. `field` names the mode's own lever for a per-mode face. DRAFT wording.
+    // shipped in the stack, all with nothing said. `field` names the mode's own lever for a per-mode face. The message opens
+    // with the path and a colon and quotes nothing, which is how Studio's import finds the line. DRAFT wording.
     if (chosen !== undefined) {
       const names = Array.isArray(chosen) ? chosen : [chosen];
       if (!names.length || names.some((n) => typeof n !== 'string' || !n.trim()))
-        throw new Error(`${field}.${group} has a blank font name. Name a font, such as "Inter", or leave ${group} out to use the default.`);
+        throw new Error(`${field}.${group}: the font name is blank. Name a font, such as Inter, or leave ${group} out to ${
+          field !== 'typography.families' ? "use the brand's own font" : group === 'code' ? 'turn code styles off' : 'use the default'}.`);
     }
     const d = TYPE_FAMILY_DEFAULT[group];
     const face = (Array.isArray(chosen) ? chosen[0] : chosen) ?? d.face;

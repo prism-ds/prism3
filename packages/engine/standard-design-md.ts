@@ -60,10 +60,11 @@ const splitFrontmatter = (text: string): { fm: string; prose: string } => {
   if (firstLine !== '---') {
     throw new Error("standard design.md must open with a '---' YAML frontmatter fence on the first line");
   }
-  // The closing fence is a line that is EXACTLY `---`, as `design-md.ts` reads it (#4031). A prefix match closed the
-  // block at a line like `--- note ---`, and every group after it was dropped with nothing said.
+  // The closing fence is a line that is EXACTLY `---` (#4031). A prefix match closed the block at a line like
+  // `--- note ---`, and every group after it was dropped with nothing said. Only trailing space is trimmed (a `\r`
+  // included): an indented `---` stays in the block, where the YAML reader refuses it by its line.
   const restLines = text.slice(nl + 1).split('\n');
-  const close = restLines.findIndex((l) => l.trim() === '---');
+  const close = restLines.findIndex((l) => l.trimEnd() === '---');
   if (close < 0) throw new Error("standard design.md frontmatter is not closed with a '---' line");
   const fm = restLines.slice(0, close).join('\n');
   // DRAFT wording, for the owner (#4031).
@@ -227,7 +228,7 @@ export const standardToBrandInput = (std: StandardDesignMd, id?: string): Standa
   // #4032: a type style with nothing under it parses to null, and reading its face threw a raw TypeError. DRAFT wording,
   // for the owner. Refused here, not in the parser, which also runs on engine-native files to tell the dialects apart.
   for (const [name, tok] of Object.entries(std.typography))
-    if (tok == null) throw new Error(`typography.${name} is empty; it takes a type style, such as { fontFamily: Inter, fontSize: 16px }`);
+    if (tok == null) throw new Error(`typography.${name}: the type style is empty; it takes a type style, such as { fontFamily: Inter, fontSize: 16px }`);
   const input: BrandInput = {
     id: id ?? idFromName(std.name),
     // #2892: the brief's name is the display name the library cover shows, not only the slug's source.

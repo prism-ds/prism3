@@ -7,6 +7,6 @@
 - **#4542 refuses only a name no breakpoint can have.** `zz` is refused. `2xl` on a brand with two breakpoints still builds, with a line in the decisions log, so a saved brand that once had more breakpoints still opens.
 - **#4543: a blank name did build.** `''` was read as Inter, `[]` put `system-ui` first, and `['Inter', '']` shipped the blank in the stack.
 - **#4032 is checked in `standardToBrandInput`, not the parser.** The parser also runs on engine-native files, to tell the two dialects apart.
-- **#4031 now fails where it dropped.** `--- note ---` is a line the YAML reader can't place, so it is refused by line number, as in the engine-native dialect.
+- **#4031 now fails where it dropped.** `--- note ---` is a line the YAML reader can't place, so it is refused by line number. So is an indented `---`, which `main` refused too; the engine-native reader still ends the settings there, filed as its own issue.
 
 No committed output moves. All new wording is DRAFT for the owner.
