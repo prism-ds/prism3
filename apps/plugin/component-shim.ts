@@ -592,19 +592,29 @@ export const makeShim = (opts: ShimOpts = {}) => {
     if (page) { const i = page.children.indexOf(c); if (i >= 0) page.children.splice(i, 1); }
     c.parent = null;
   };
-  /** #5047 — A NATIVE SLOT MOVED OUT OF ITS COMPONENT COMES BACK WITH A NEW ID. Called before `c` moves under `to`: when `c`
-   *  sits in a component and `to` does not, each SLOT at or under `c` becomes a plain frame with a new id and no property
-   *  reference. MEASURED live (2026-12-22): after an update that moved Banner's slot through a loose frame, the slot had a
-   *  new id in all 10 members. INFERRED, not measured: that the loose frame is the cause, and that the slot turns into a
-   *  plain frame on the way. A move that stays inside the component keeps the slot, which is inferred too. */
-  const slotsLeave = (c: Node, to: Node): void => {
+  /** #5047 — A NATIVE SLOT OUTSIDE ITS COMPONENT KEEPS ITS ID AND ITS TYPE; ONLY ITS PROPERTY REFERENCE READS `null`. Called
+   *  before `c` moves under `to`, for each SLOT at or under `c`. MEASURED live (2026-12-22, a scratch file, one slot referencing
+   *  only `slotContentId`): in a loose frame the slot kept its id and type and its `componentPropertyReferences` read `null`;
+   *  back in the component the reference read as before. Moved into a frame already inside the component, it kept all three.
+   *  NOT MEASURED: a slot that also carries a `visible` reference, whose references all come back here, and a write to the
+   *  references while it is outside, which throws here so that no suite can rest on one. */
+  const slotRefs = new WeakMap<Node, PropertyDescriptor>();
+  const slotsMove = (c: Node, to: Node): void => {
+    if (c.type === 'COMPONENT' || c.type === 'COMPONENT_SET') return;
     const owned = (n: Node | null | undefined): boolean => { for (let u = n; u; u = u.parent as Node | null) if (u.type === 'COMPONENT') return true; return false; };
-    if (c.type === 'COMPONENT' || !owned(c.parent as Node | null) || owned(to)) return;
-    const demote = (n: Node): void => {
-      if (n.type === 'SLOT') { n.type = 'FRAME'; n.id = `${String(n.id)}:left`; n.componentPropertyReferences = null; }
-      for (const k of (n.children as Node[] | undefined) ?? []) demote(k);
+    const inside = owned(to);
+    if (inside === owned(c.parent as Node | null)) return;
+    const walk = (n: Node): void => {
+      const held = slotRefs.get(n);
+      if (n.type === 'SLOT' && inside && held) { Object.defineProperty(n, 'componentPropertyReferences', held); slotRefs.delete(n); }
+      if (n.type === 'SLOT' && !inside && !held) {
+        slotRefs.set(n, Object.getOwnPropertyDescriptor(n, 'componentPropertyReferences') ?? { configurable: true, enumerable: true, writable: true, value: null });
+        Object.defineProperty(n, 'componentPropertyReferences', { configurable: true, enumerable: true, get: () => null,
+          set: () => { throw new Error('shim: a write to the property references of a slot outside its component is not measured (#5047)'); } });
+      }
+      for (const k of (n.children as Node[] | undefined) ?? []) walk(k);
     };
-    demote(c);
+    walk(c);
   };
   const page = opts.page;
   /** #971: THE HOST PARENTS A CREATED NODE TO THE CURRENT PAGE the moment it exists (`createFrame`, `createText`,
@@ -1331,11 +1341,11 @@ export const makeShim = (opts: ShimOpts = {}) => {
       },
       // A MOVE, as Figma's `appendChild` is for a node that already has a parent (#2595): it leaves its old parent and
       // keeps its id. A fresh node's only parent is the page, which it leaves as it does in Figma.
-      appendChild(c: Node) { slotsLeave(c, node); detach(c); c.parent = node; (node.children as Node[]).push(c); },
+      appendChild(c: Node) { slotsMove(c, node); detach(c); c.parent = node; (node.children as Node[]).push(c); },
       // #2265 PR 2 — REORDER WITHOUT REPLACING: Figma's `insertChild` moves a node that already has a parent, and
       // the node keeps its id. Modelled as a move for that reason, so an update that reorders keeps identity.
       insertChild(i: number, c: Node) {
-        slotsLeave(c, node);
+        slotsMove(c, node);
         detach(c);
         c.parent = node;
         (node.children as Node[]).splice(Math.max(0, Math.min(i, (node.children as Node[]).length)), 0, c);

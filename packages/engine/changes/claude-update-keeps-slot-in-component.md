@@ -1,4 +1,4 @@
 ---
 engine: patch
 ---
-In the plugin, Update file no longer takes a component's native slot out of the component while it rearranges it (#5047). When an update adds a new frame and moves existing layers into it, the frame now goes into the component first and the layers move in after. Before, the frame was filled while it sat outside the component, and a slot moved that way came back with a new layer id. No component is drawn differently, no emitted artifact changes, and no set is offered an update for this.
+In the plugin, when Update file adds a new frame and moves existing layers into it, the frame now goes into the component first and the layers move in after (#5047). Before, a native slot moved that way sat outside its component for a moment, where Figma reads its property reference as empty. The slot kept its layer id either way. No component is drawn differently, no emitted artifact changes, and no set is offered an update for this.

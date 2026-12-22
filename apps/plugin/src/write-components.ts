@@ -2767,9 +2767,9 @@ const writeComponentSet = async (
       return appliedStyle;
     };
     const appliedStyle = kept ? undefined : await own();
-    // INTO THE MEMBER BEFORE THE KEPT CHILDREN MOVE IN (#5047). A frame made by this update is loose until its parent
-    // takes it. Filled while loose, it held a kept native slot, or a part with one inside, outside any component, and live
-    // Figma gave that slot a new layer id. Placed first, every move below is from one parent to another inside the member.
+    // INTO THE MEMBER BEFORE THE KEPT CHILDREN MOVE IN (#5047). A frame made by this update is loose until its parent takes
+    // it, and a slot in it is then outside its component, where its property reference reads null (measured live). It keeps
+    // its id and type there, so this order is NOT what keeps a slot's id; both orders do.
     adopt?.attach(node);
 
     // FLOW CHILDREN FIRST, absolute ones after — three passes, because an absolute child is positioned

@@ -6472,16 +6472,19 @@ section('image — a file\'s 7-member Image placeholder set is renamed Image in 
 }
 
 /* ── switch: the thumb glyphs and the state icon switch removed (#5564) ──────────────────────────────── */
-section('kept slots — an Update that moves a native slot, or a part holding one, never takes it out of its component (#5047)');
+section('kept slots — an Update that moves a native slot, or a part holding one, keeps the slot (#5047)');
 // THE FILE: Banner as built, ten members, each with the native slot `body content`. Each case below re-parents that slot, or
 // the column it sits in, by hand-written plan edits, so the answers are known here and not read from a def.
 // EXPECTED, typed here: the slot keeps its layer id, its type and its SLOT property in all 10 members, sits where the plan
 // puts it, and the update lists nothing to check.
-// THE HOST (`slotsLeave` in the shim): a slot taken out of its component comes back a plain frame with a new id, as the live
-// check of 2026-12-22 read it after an update. That a move INSIDE the component keeps the slot is not measured live.
-// Mutations, each on a `wip:` commit: the new frame put into the member after its children (`adopt?.attach(node)` removed) →
-// `#5047 slot stays/into a new frame`, `/inside a part` and `/between frames`; the shim's `slotsLeave` calls removed →
-// `#5047 host/slot leaves`.
+// THE HOST (`slotsMove` in the shim), as measured live on 2026-12-22: a slot outside its component keeps its id and type and
+// its property reference reads null; back inside, the reference reads as before.
+// WHAT THESE ARMS DO NOT SHOW: why live Figma gave Banner's slot a new id in all 10 members. They pass whether the new frame
+// is put in the member before or after its children, so they are no evidence for that order. `slot edited/rebuilt` below pins
+// the one way the update itself makes a kept slot anew: the check read the slot as edited by hand, and Overwrite was chosen.
+// Mutations, each on a `wip:` commit: no kept child moved into a new frame (`offer` always empty) → `#5047 slot stays/into a
+// new frame`, `/inside a part` and `/between frames`; the shim's `slotsMove` calls removed → `#5047 host/slot outside`; an
+// edited slot let through `adoptions` → `#5047 slot edited/rebuilt`.
 {
   const DEF = 'banner', SLOT = 'body content';
   // The nested Link, Button and close declare the properties the plans override on them, as a real file's do.
@@ -6534,15 +6537,44 @@ section('kept slots — an Update that moves a native slot, or a part holding on
       `#5047 slot stays/${c.name}: in all 10 members the slot keeps its layer id, type and property at ${c.at}, and nothing is listed to check (${off.length} off${off[0] ? `: ${JSON.stringify(off[0])}` : ''}; ${res.outcomes[0].content.length} listed)`);
   }
 
-  // THE HOST ITSELF, so the arms above can fail: a slot moved to a loose frame changes, alone or inside a part; one moved
-  // within its component, or carried along with it, does not.
-  const w = await world(DEF, plansOf(DEF), { componentProps });
-  const [m0, m1, m2, m3] = membersOf(w.set()), content = (m: Node) => nodeAt(m, HOLDER);
-  const put = (to: Node, n: Node, at?: number) => (at === undefined ? (to.appendChild as (c: Node) => void)(n) : (to.insertChild as (i: number, c: Node) => void)(at, n));
-  const moved = (m: Node, f: (slot: Node) => void): string => { const s = childNamed(content(m), SLOT), id = s.id; f(s); return `${s.type}${s.id === id ? ', same id' : ', new id'}`; };
-  const loose = () => w.api.createFrame() as Node;
-  const got = [moved(m0, (s) => put(loose(), s)), moved(m1, (s) => put(loose(), s, 0)), moved(m2, () => put(loose(), content(m2))), moved(m3, (s) => { const f = loose(); put(content(m3), f); put(f, s); put(content(m3), s, 0); })];
-  ok(got.join(' | ') === 'FRAME, new id | FRAME, new id | FRAME, new id | SLOT, same id', `#5047 host/slot leaves: appended to a loose frame, inserted into one, or inside a part moved to one, a slot becomes a plain frame with a new id; moved within its component it stays (${got.join(' | ')})`);
+  // THE HOST ITSELF, held to the live reading: in a loose frame, alone or inside a part, the slot keeps its id and type and
+  // its references read null; back in its component they read as before; moved within its component, nothing changes.
+  {
+    const w = await world(DEF, plansOf(DEF), { componentProps });
+    const [m0, m1, m2, m3] = membersOf(w.set()), content = (m: Node) => nodeAt(m, HOLDER);
+    const put = (to: Node, n: Node, at?: number) => (at === undefined ? (to.appendChild as (c: Node) => void)(n) : (to.insertChild as (i: number, c: Node) => void)(at, n));
+    const loose = () => w.api.createFrame() as Node;
+    const trip = (m: Node, out: (slot: Node, frame: Node) => void, back: (slot: Node, frame: Node) => void): string => {
+      const s = childNamed(content(m), SLOT), f = loose(), id = s.id, refs = JSON.stringify(s.componentPropertyReferences);
+      const say = () => `${s.type} ${s.id === id ? 'same id' : 'new id'} ${s.componentPropertyReferences === null ? 'null' : JSON.stringify(s.componentPropertyReferences) === refs ? 'refs' : 'other refs'}`;
+      out(s, f); const away = say(); back(s, f);
+      return `${away}, then ${say()}`;
+    };
+    const got = [
+      trip(m0, (s, f) => put(f, s), (_s, f) => put(content(m0), f)),
+      trip(m1, (s, f) => put(f, s, 0), (s) => put(content(m1), s, 0)),
+      trip(m2, (_s, f) => put(f, content(m2)), (_s, f) => put(m2, f)),
+      trip(m3, (s, f) => { put(content(m3), f); put(f, s); }, (s) => put(content(m3), s, 0)),
+    ];
+    const LEFT = 'SLOT same id null, then SLOT same id refs';
+    ok(got.join(' | ') === [LEFT, LEFT, LEFT, 'SLOT same id refs, then SLOT same id refs'].join(' | '),
+      `#5047 host/slot outside: in a loose frame, alone or inside a part, a slot keeps its id and type and its references read null until it is back; moved within its component, all three stay (${got.join(' | ')})`);
+  }
+
+  // A SLOT THE CHECK READS AS EDITED IS MADE AGAIN UNDER OVERWRITE. `adoptions` never moves an edited child into a new frame, so
+  // the plan's slot is built fresh and `toSlots` makes it a SLOT with a new id, still on the property it had. A pin of what
+  // the update does today, not an owner decision that it should. The edit here: the slot's `visible` link taken off.
+  {
+    const to = column('newColumn');
+    const w = await world(DEF, plansOf(DEF), { extraVars: to.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), componentProps });
+    const was = membersOf(w.set()).map(slotOf);
+    for (const m of membersOf(w.set())) { const s = nodeAt(m, pathTo(m, SLOT)!), { visible: _off, ...rest } = s.componentPropertyReferences as Record<string, string>; s.componentPropertyReferences = rest; }
+    const targets = [{ def: DEF, plans: to }], pre = await previewUpdate(w.host, targets);
+    const res = await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), { choices: { handEdits: 'overwrite' } });
+    const now = membersOf(w.set()).map(slotOf);
+    ok(pre.sets[0].counts.handEdited === 10 && res.outcomes[0].updated.length === 10 && now.every((s, i) => s.id !== was[i].id && s.type === 'SLOT' && s.prop === was[i].prop && s.path === `${HOLDER}/newColumn/${SLOT}`),
+      `#5047 slot edited/rebuilt: a slot read as edited, updated with Overwrite, is a new layer on the same property in all 10 members (${pre.sets[0].counts.handEdited} read as edited, ${now.filter((s, i) => s.id !== was[i].id).length} new ids, property ${was[0].prop} → ${now[0].prop})`);
+  }
 }
 
 section('switch glyphs — a file built before #5564 drops the check, the X and the `state icon` switch on Update, every other id and override kept');
