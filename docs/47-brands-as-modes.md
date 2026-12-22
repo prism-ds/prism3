@@ -1,6 +1,6 @@
 # 47 — Brands as modes
 
-**Status:** decided by the owner; phase 2 of §3 is built, phase 3's high contrast per brand, phase 5's engine side (the
+**Status:** decided by the owner; phases 2 and 3 of §3 are built, phase 5's engine side (the
 brand layer in the Figma emission), and phase 6's writer (Apply Theme writes the layer, and the prism3 example is two brands, §4.5); the rest is
 not. Of #5642's four decisions of 2026-12-21, §4.7 and §4.8 are built. On 2026-12-09 the owner set the multi-brand
 model in Figma: a `brand` layer under today's collections (§2.16, §2.17), which replaces §2.2's color pairs and the
@@ -208,7 +208,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    design.md leaves at the default, such as the file's `outlineInteraction`: the new modes take the file's value, so
    it is named (§2.6). Its gate is `test.ts` #4472: the round trip against the second brand compiled on its own,
    over all six ordered pairs of the example brands, and a probe that removes each schema field in turn, from the
-   design.md and from the file.
+   design.md and from the file. Since phase 3 it holds the second brand's grays and status colors too.
    **Reworked onto the brand layer (2026-12-11).** The translator stamps each added mode with the brand's record
    (`customModes[].brand`, §2.16), and a re-import of the same brand updates it in place (§2.15). Compiling its output
    still emits the added brand's modes into each collection whose values it changes (`color`, `core` fonts, `motion`,
@@ -230,11 +230,23 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    from 568 variables to 1,100. A third or fourth brand adds none for high contrast. Studio marks a brand's high contrast as
    derived, and the plugin's color override check refuses an edit to one. Gates: `test.ts` #4472 arms (c), (i) and j1 to
    j8, `test-write-brand.ts` arms A and H, `test-verdict-count.ts`, and `test-agent-link.ts`.
+   **A brand's own grays and status colors, built (2026-12-22, Q-HC1 A).** `addBrandAsModes` brings a brand's grays in as
+   `<brand>-neutral` when any shade differs from the file's, and a status color as `<brand>-<status>` only when its
+   design.md sets it and a shade differs. Each is 20 variables in `core`, so at most 100 per brand, and the brand's modes
+   swap it in through `modePalettes`, high contrast included. A status color it leaves out is the file's, and the import
+   report names it (`status.danger`) where the two brands' would differ. One whose role either brand points at another
+   palette is named too, not added. The stored color carries `brandColors[].ramp`, what it stands in for, so the ramp is
+   built as the brand's own file builds it: a gray from hue and chroma, or pinned (`pinned-neutral`), a status from hue
+   and chroma. Grays that follow the primary are stored as the hue they follow. Only an added brand's mode may swap
+   `neutral` or a status, and only for a color marked to stand in for it. The brand's page and tiers sit on its own grays,
+   and its shadow takes the tint those grays give it, unless its design.md sets one; grays with no hue can't say so in a
+   mode, so there the shadow keeps the file's tint and the report names it. The Studio's pickers read the palettes the
+   mode shown uses. A brand added before this keeps the file's grays until its design.md is added again. Gates: `test.ts`
+   #4472 arms (b), (c) and k1 to k7, `test-write-brand.ts` arm M, and `test-fills-input.ts`.
    **A saved custom mode on one of those names (2026-12-22, Q-HC2 A).** It is renamed as the file opens, to the name with
    `-2` (or the next free number), its settings with it, and a note says so (`renameClashingModes`,
    `packages/engine/mode-clash.ts`). Update file renames the Figma mode and its shadow styles in place
    (`apps/plugin/src/rename-modes.ts`). A design.md with such a name is still refused, and Studio doesn't let one be typed.
-   **Not yet:** a brand's own grays and status colors.
 4. **Engine brand axis.** Resolution stays on the per-mode machinery: an added brand is resolved as one internal mode
    per appearance, grouped by its record (§2.16), so contrast, palette swaps and levers are reused. For DTCG, overlays
    per axis with a composition gate (`base` + brand overlay + appearance overlay equals a direct resolve) arrive with

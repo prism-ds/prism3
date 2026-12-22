@@ -15,6 +15,9 @@
  *   - #5068: a `typography.links` that leaves out `body` or `caption`, or narrows either to a size (`body.lg`), gets both
  *     back as bare entries, first, with every other entry kept in its stored order. The Studio let those cells be
  *     unticked until #5069 locked them, and the engine refuses that list since #4040 (option 1, 2026-12-06).
+ *   - #4538 (owner decision 2026-12-22): a minimum viewport of 0 or below moves to 1. Studio's own field saved a 0, and an
+ *     imported design.md could bring a negative one. Type scales as it did: a 0 and a 1 give the same sizes to the half
+ *     pixel. Under a maximum of 1 or below, which the field also took, 1 is no minimum, so it moves to half the maximum.
  *   - #5729 (owner decision A, 2026-12-22): an `icons` block that uses an icon name #5131 removed takes the name that
  *     replaced it (`migrateIconNames`, in the engine beside the table it reads). What the brand set for the new name stands.
  *   - Q-HC2 (owner decision A, 2026-12-22): a custom mode holding the name of an added brand's generated high contrast
@@ -23,7 +26,7 @@
  *
  * Pure, no DOM: `test-legacy-input.ts` runs it in Node against the real engine.
  */
-import { brandTheme, migrateIconNames, renameClashingModes, TYPE_LINK_REQUIRED, type BrandInput, type ModeRename } from '@prism3/engine';
+import { brandTheme, migrateIconNames, renameClashingModes, raiseMinViewport, TYPE_LINK_REQUIRED, type BrandInput, type ModeRename } from '@prism3/engine';
 
 /** `icons`: an icon name moved (#5729). The web leaves such a brand unsaved until the next edit (`entry.ts`). */
 export type Migrated = { readonly input: unknown; readonly notes: readonly string[]; readonly icons?: true };
@@ -59,7 +62,7 @@ const modeNote = ({ from, to, brand }: ModeRename): string =>
   `The custom mode '${from}' is now named '${to}', because '${from}' is the name of ${brand}'s generated high contrast mode.`;
 
 /** The stored brand `raw` in the shape the engine takes now, and one line per change (none for a current brand).
- *  #4206's anchor and empty-list notes are still DRAFT; #5068's links note is approved. */
+ *  #4206's anchor and empty-list notes and #4538's are still DRAFT; #5068's links note is approved. */
 export const migrateStoredInput = (raw: unknown): Migrated => {
   if (!isObj(raw)) return { input: raw, notes: [] };
   // Q-HC2: first, so every note below names the mode by the name it now has.
@@ -90,6 +93,9 @@ export const migrateStoredInput = (raw: unknown): Migrated => {
       notes.push(LINKS_NOTE);
     }
   }
+
+  const vp = raiseMinViewport(b);
+  if (vp) notes.push(`The minimum viewport moved from ${vp.from}px to ${vp.to}px, because it must be above 0px.`);
 
   if (isObj(b.modeAnchors)) {
     const cols = columnsOf(b);

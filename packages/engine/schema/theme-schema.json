@@ -56,7 +56,7 @@
     },
     "modePalettes": {
       "type": "object",
-      "description": "Per-mode PALETTE SWAPS, keyed by a customizable mode other than light (dark or a `customModes` name). Each mode maps a palette (`primary` or a `brandColors` name) to its replacement (a `brandColors` name): in that mode every role, the link, each interactive column and every gradient stop that drew from the palette draws from the replacement, anchored at the replacement's own shade and held to the same contrast floors. Primitives stay mode-invariant; a swap re-points aliases. Deep-validated by brandTheme(). Omit for none (byte-identical).",
+      "description": "Per-mode PALETTE SWAPS, keyed by a customizable mode other than light (dark or a `customModes` name). Each mode maps a palette (`primary` or a `brandColors` name) to its replacement (a `brandColors` name): in that mode every role, the link, each interactive column and every gradient stop that drew from the palette draws from the replacement, anchored at the replacement's own shade and held to the same contrast floors. Primitives stay mode-invariant; a swap re-points aliases. An added brand's mode may also swap `neutral` or a status palette, for a color whose `ramp` stands in for it. Deep-validated by brandTheme(). Omit for none (byte-identical).",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
@@ -195,7 +195,8 @@
         "properties": {
           "name": { "type": "string", "title": "a lowercase slug of letters, digits and hyphens, starting with a letter, such as \"accent\"", "pattern": "^[a-z][a-z0-9-]*$", "description": "Palette name — a single lowercase slug (e.g. 'accent', 'brand-blue'). Must NOT be an engine-generated palette name (primary/neutral/success/warning/info/danger/white/black/black-alpha/white-alpha) or a duplicate; brandTheme() rejects those. No dots/spaces/symbols (it becomes an alias path segment)." },
           "oklch": { "$ref": "#/$defs/colorAnchor", "description": "The color, in OKLCH or as a hex color (converted to OKLCH)." },
-          "pins": { "type": "array", "items": { "$ref": "#/$defs/colorAnchor" }, "description": "Up to 3 more colors pinned exactly in this palette, in OKLCH or as hex colors. Each is placed at the step nearest its CIE L*, and the ramp bends through it. A color the palette cannot place is refused with the reason, never moved." }
+          "pins": { "type": "array", "items": { "$ref": "#/$defs/colorAnchor" }, "description": "Up to 3 more colors pinned exactly in this palette, in OKLCH or as hex colors. Each is placed at the step nearest its CIE L*, and the ramp bends through it. A color the palette cannot place is refused with the reason, never moved. A color whose `ramp` is a status takes none." },
+          "ramp": { "type": "string", "enum": ["neutral", "pinned-neutral", "success", "warning", "danger", "info"], "description": "Set only on an added brand's own grays or status color, which its modes swap in for the file's (`modePalettes`). It builds the ramp the way the file's own is built: from the color's hue and chroma, and for `pinned-neutral` pinned at its lightness too. Omit it on any other color." }
         }
       }
     },
@@ -567,8 +568,8 @@
           "description": "Responsive sizing. `fluid` (default true) gives heading groups a mobile endpoint (desktop × a per-group factor, snapped to the ladder); the one min/max pair drives both the web clamp() and the Figma desktop/mobile modes. Reading/UI text stays static.",
           "properties": {
             "fluid": { "type": "boolean", "default": true, "description": "Fluid heading sizing on/off. Off → all sizes static (min == max)." },
-            "minViewport": { "type": "number", "default": 375, "description": "Viewport (px) at which fluid type reaches its min." },
-            "maxViewport": { "type": "number", "default": 1280, "description": "Viewport (px) at which fluid type reaches its max." }
+            "minViewport": { "type": "number", "default": 375, "exclusiveMinimum": 0, "description": "Viewport (px) at which fluid type reaches its min." },
+            "maxViewport": { "type": "number", "default": 1280, "exclusiveMinimum": 0, "description": "Viewport (px) at which fluid type reaches its max." }
           }
         },
         "weights": {
@@ -827,6 +828,7 @@
       }
     },
     "neutralSurfaceSpec": {
+      "title": "white, black or a neutral step number, such as 50",
       "oneOf": [
         { "type": "string", "enum": ["white", "black"] },
         { "type": "number", "description": "A neutral ramp step number (e.g. 50 / 950)." }
@@ -834,6 +836,7 @@
       "description": "A NEUTRAL-ONLY surface anchor: white / black / a neutral ramp step. The page ground (`base`) uses this — a brand-colored page ground is a separate, undesigned capability, so `base` never accepts a palette band."
     },
     "surfaceSpec": {
+      "title": "white, black, a neutral step number, such as 900, or an object with palette and step",
       "oneOf": [
         { "type": "string", "enum": ["white", "black"] },
         { "type": "number", "description": "A neutral ramp step number (e.g. 50 / 950)." },
