@@ -96,8 +96,10 @@ export type DocSection =
 /** One row of "What it holds" (#822): a prop and its joined content facts. */
 export type DocHolds = { prop: string } & JoinedContent;
 
-/** One missing piece, for the maintainer record. `field` is the def path, as `component-schema.ts` names it. */
-export type DocGap = { section: DocSectionId; field: string; reason: 'empty' | 'maintainer register' | 'names a tool' };
+/** One missing piece, for the maintainer record. `field` is the def path, as `component-schema.ts` names it.
+ *  `listed earlier` (#3630): a Related list the def authors, whose every id the once-rule drew on an earlier list, so
+ *  the list is off the page and is not `empty`. */
+export type DocGap = { section: DocSectionId; field: string; reason: 'empty' | 'listed earlier' | 'maintainer register' | 'names a tool' };
 
 /** What the caller knows that the def does not: the brand's modes. Absent for a brand-independent page. */
 export type DocContext = { modes?: readonly string[] };
@@ -244,7 +246,7 @@ export const docSections = (def: ComponentDef, ctx: DocContext = {}): { sections
     ] as [string, string, string[] | undefined][]).flatMap(([label, path, all]) => {
       const ids = (all ?? []).filter((id) => !seen.has(id));
       for (const id of ids) seen.add(id);
-      return ids.length ? [{ label, ids: [...new Set(ids)] }] : (gap('related', path), []);
+      return ids.length ? [{ label, ids: [...new Set(ids)] }] : (gap('related', path, all?.length ? 'listed earlier' : 'empty'), []);
     });
     const replaces = [...(c.replacesPatterns ?? [])];
     if (!replaces.length) gap('related', 'composition.replacesPatterns');

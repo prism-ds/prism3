@@ -12,6 +12,9 @@
  * (`adapt-figma-emission.ts` and `run-tokenpress.ts`, whose five workarounds are findings in their
  * own right and are printed with the result).
  *
+ * So an edit to an engine source shows here only after `npx tsx packages/engine/regen.ts` (#1121), and since this
+ * file always exits 0, a stale read looks like no change.
+ *
  * THE DELIVERABLE IS THE CLASSIFICATION, NOT THE DIFF. A raw diff of two 500-token trees is noise.
  * Every difference is sorted into one of five categories, and each category is marked EXPECTED (a
  * consequence of a decision already recorded in #609/#696/#697) or SURPRISING (not predicted by any

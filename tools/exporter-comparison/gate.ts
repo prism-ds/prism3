@@ -14,6 +14,13 @@
  * claim that a difference in it is a DEFECT rather than a documented disagreement. Do not add one
  * because its number happens to be stable.
  *
+ * ── WHAT IT READS (#1121) ───────────────────────────────────────────────────────────────────────
+ *
+ * TokenPress's exporter runs here, in memory. The prism3 side doesn't: it is the COMMITTED
+ * `packages/engine/out/` (the token tree, and the Figma emission TokenPress is fed). So a mutation of an engine
+ * source reaches this gate only after `npx tsx packages/engine/regen.ts`. Without it nothing this gate reads has
+ * changed, and its pass says nothing about whether it can see the change.
+ *
  * ── WHAT IS PINNED, AND WHY EACH ONE ────────────────────────────────────────────────────────────
  *
  *   TYPES        asserted at 0, as a RULE. Same path, different `$type` is a break for every

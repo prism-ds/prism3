@@ -354,6 +354,11 @@ export const checkboxGroup: ComponentDef = {
     errorPattern: 'Group-level and specific — "Select at least one option", stating what is wrong and how to fix it (SC 3.3.3), never "Invalid". The group sets status=error on every row (the danger border on each box) and shows the message once, under the options.',
   },
 
+  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The options are one column and the def states no other treatment, so no overflow.
+  contentModel: {
+    items: { kind: 'items' },
+  },
+
   docs: {
     usage: 'Use to select any number — zero to many — from a bounded set, where the change is committed on save rather than applied instantly. Give the group a label that names the decision; let it own the value array, required and validation, and derive each row\'s checked state from the value array rather than wiring it on the row. Compose the rows as items. Past roughly 7–10 options, a filtering multi-select combobox (not built yet) scans better; for exactly-one selection use Radio.Group, and for a single independent opt-in a lone Checkbox.Row.',
     do: [

@@ -89,6 +89,15 @@ The label states what becomes true when checked. Group errors read "Select at le
 - **Labels:** A positive statement of what becomes true when checked — "Subscribe to newsletter", never "Do not send me emails", which a user has to mentally invert in order to uncheck. Sentence case, no terminal period for a terse single-sentence label; apply punctuation only for multi-sentence or legal labels. Abstract shared words up into the group label, so "Notification preferences" lets its rows read "Email", "SMS", "Push".
 - **Errors:** Group-level for a set — "Select at least one option" — stating what is wrong and how to fix it (SC 3.3.3). Inside a group the group sets `status=error` on every row and carries the message. A standalone row sets its own `status=error` ("Accept the terms to continue"), and its host shows the message.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `richText` | — | `wrap`: wraps onto more lines |
+| `description` | `text` | — | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Built from:** `checkbox-control`

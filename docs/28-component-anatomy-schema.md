@@ -144,9 +144,10 @@ Items 1 and 3, and the `padding-x` / `padding-y` they extended, were **removed**
 the `size.*` tier holds heights only, and each component states its padding and gaps as `space.*`
 steps in its own def. The two orderings those tokens carried (#325, #326) are now rules over the defs.
 
-A fourth, optional and still not built: a **min-width multiplier** — derived, not a
-token, would need a home if the engine adopts Spectrum's `height × multiplier`
-behaviour.
+A fourth, the **min-width multiplier**, was built in #1667 as a brand setting,
+`buttonMinWidthMultiplier` (2.25 by default), not a token. `applyButtonLayout` works out each
+size's minimum width as height × the setting, rounded up to a multiple of 8px. A token for that
+minimum is #5641, deferred.
 
 ---
 
@@ -172,7 +173,7 @@ anatomy:
     spinner:        { kind: overlay, replaces: leadingVisual, nesting: { kind: swap }, note: "width-preserved" }
     focusRing:      { kind: absolute, nests: focus-ring, nesting: { kind: nest-fixed, variant: { surface: default }, follow: [surface] } }
   derived:
-    min-width: "height × minWidthMultiplier"
+    min-width: "height × buttonMinWidthMultiplier, rounded up to a multiple of 8px"
   code-only:
     - touch-target-expansion          # ::before / absolute overlay — no Figma equivalent
 ```

@@ -334,18 +334,21 @@ Keyed by `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container/control` | — | `color.border.transparent` | — | — |
 | `container/control/entry/value` | — | — | `color.text.primary` | — |
 
 **appearance=ghost, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container/control` | — | `color.border.transparent` | — | — |
 | `container/control/entry/value` | — | — | `color.text.primary` | — |
 
 **appearance=ghost, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container/control` | — | `color.border.transparent` | — | — |
 | `container/control/entry/value` | — | — | `color.disabled.text` | — |
 
 ### Nesting and properties

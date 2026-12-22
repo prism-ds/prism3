@@ -644,6 +644,41 @@
       "section": "4.9"
     },
     {
+      "date": "2026-11-12",
+      "issue": 3698,
+      "title": "the fold runs from a bot, and live output carries a build identity (R1)",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-08",
+      "issue": 5185,
+      "title": "`statusSubtleInks` removes the subtle inks, and they are brand-dependent (slice B)",
+      "doc": "docs/30-versioning-and-compatibility.md",
+      "section": null
+    },
+    {
+      "date": "2026-10-16",
+      "issue": 2801,
+      "title": "guides grouped into titled sections, inverse under its default (Q378)",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-10-18",
+      "issue": 2816,
+      "title": "the inverse row inside a group you made, and a confirmable cleanup (Q412 A)",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
+      "date": "2026-10-30",
+      "issue": 3171,
+      "title": "the Grids & layouts page (Q3171.1–7, all A)",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
+    },
+    {
       "date": "2026-12-21",
       "issue": 5510,
       "title": "a brand's Arabic type is a mode, one size step up with taller lines",

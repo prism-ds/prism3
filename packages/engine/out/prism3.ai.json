@@ -6407,6 +6407,20 @@
         }
       ]
     },
+    "border.transparent": {
+      "$description": "Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode",
+      "meaning": "Separation / structure",
+      "when_to_use": "The border of a box that draws none in this variant or state, while another variant or state of the same box draws one. It holds that border's width, so the box keeps one size.",
+      "avoid_when": "Do not use as a general invisible border: where no variant or state draws a border, set no border. Do not use to add space (use `space.*`) or to hide a boundary that has to be perceived (use `border.tertiary`). Fully transparent in every mode, on the page and on an inverse band alike.",
+      "mode_overrides": {
+        "light": "{pds3.core.palette.transparent}",
+        "dark": "{pds3.core.palette.transparent}",
+        "hc-light": "{pds3.core.palette.transparent}",
+        "hc-dark": "{pds3.core.palette.transparent}",
+        "brand-b-light": "{pds3.core.palette.transparent}",
+        "brand-b-dark": "{pds3.core.palette.transparent}"
+      }
+    },
     "border.brand": {
       "$description": "brand border — SC 1.4.11 non-text contrast, 3:1",
       "meaning": "Brand identity",
@@ -9229,7 +9243,7 @@
       "resolves_to": "{pds3.core.dimension.6}"
     },
     "focus.ring.width": {
-      "$description": "focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)",
+      "$description": "focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)",
       "meaning": "Focus-ring geometry — width",
       "when_to_use": "The keyboard-focus ring drawn around a focused element. Its color is `color.border.focus`.",
       "resolves_to": "{pds3.core.dimension.2}"
@@ -11042,6 +11056,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.transparent",
         "color.field.fill",
         "color.inverse.field.fill",
         "color.veil.dark.clear"

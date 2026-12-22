@@ -5236,12 +5236,14 @@
                   "brand-b-light": {
                     "$value": "{pds3.core.font.weight.400}",
                     "aliasOf": "pds3.core.font.weight.400",
-                    "weight": 400
+                    "weight": 400,
+                    "description": "weight role 'max' → 400 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)"
                   },
                   "brand-b-dark": {
                     "$value": "{pds3.core.font.weight.400}",
                     "aliasOf": "pds3.core.font.weight.400",
-                    "weight": 400
+                    "weight": 400,
+                    "description": "weight role 'max' → 400 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)"
                   }
                 }
               }
@@ -8314,6 +8316,60 @@
                   "contrast": 4.99,
                   "against": "background.primary",
                   "min": 3
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
+        },
+        "transparent": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.transparent}",
+          "$description": "Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "pds3.core.palette.transparent",
+              "contrast": 1,
+              "against": "self",
+              "modes": {
+                "dark": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-light": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-dark": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "brand-b-light": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "brand-b-dark": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
                 }
               },
               "figma": {
@@ -29596,7 +29652,7 @@
         "width": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.2}",
-          "$description": "focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)",
+          "$description": "focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)",
           "$extensions": {
             "prism3": {
               "role": "semantic",

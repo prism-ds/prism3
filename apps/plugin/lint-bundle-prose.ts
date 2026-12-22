@@ -17,6 +17,12 @@
  *      `dist/main.js`, where it was 26 KB. The same probes must all be in `ui.html`, so a probe that can't match anything
  *      cannot pass. Mutation: the plugin dropped from `build.mjs`'s main entry, rebuilt → arm D, once per string.
  *
+ *   E. NO TOKEN DESCRIPTIONS ON THE MAIN THREAD (#5783). They are the DTCG export's words and the panel's;
+ *      `drop-token-prose.mjs` keeps them out of `dist/main.js`, where they were 20 KB. A theme's notes stay: writing them is
+ *      what refuses some malformed brands (`test-token-prose-drop.ts`, `refused/`). The probes are the ones the engine
+ *      writes for the example brands that `ui.html` holds word for word (most are composed at run time, so no bundle holds
+ *      those). Mutation: the plugin dropped from `build.mjs`'s main entry, or one file from its filter → arm E.
+ *
  * INDEPENDENCE (docs/34). The oracle for A and C is the real def objects, imported here; the subject is
  * the bundle esbuild wrote. The strip itself (`strip-maintainer-prose.mjs`) is NOT imported, so a strip
  * that silently did nothing, or a build that stopped using it, fails arm A by name. B's region list is
@@ -41,8 +47,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { leverManifest } from '@prism3/engine';
+import { EXAMPLE_BRANDS_JSON, brandTheme, buildTree, leverManifest, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
+import { themePlans } from './src/apply-theme';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../..');
@@ -110,6 +117,27 @@ const maintainerStrings = (): { notes: Maint[]; codeOnly: Maint[] } => {
   return { notes, codeOnly };
 };
 
+/** The token descriptions the engine writes for the example brands that `ui` holds word for word, by what writes
+ *  them: `modes.ts` the color roles' and `tree.ts` most of the others. A sentence Figma's own descriptions also use
+ *  is written into the file, so it belongs in both and is left out. */
+const tokenProseIn = (ui: string): { from: string; text: string }[] => {
+  const out = new Map<string, string>();
+  let written = '';
+  const walk = (v: unknown, from: string): void => {
+    if (!v || typeof v !== 'object') return;
+    for (const [k, x] of Object.entries(v)) {
+      if (k === '$description' && typeof x === 'string') out.set(x, from);
+      else walk(x, from === 'other' && k === 'color' ? 'color' : from);
+    }
+  };
+  for (const input of Object.values(EXAMPLE_BRANDS_JSON) as unknown as BrandInput[]) {
+    const theme = brandTheme(input);
+    walk(buildTree(theme).tree, 'other');
+    written += JSON.stringify({ ...themePlans(input), theme: undefined });
+  }
+  return [...out].filter(([t]) => t.length >= 40 && ui.includes(t) && !written.includes(JSON.stringify(t).slice(1, -1))).map(([text, from]) => ({ from, text }));
+};
+
 const selfCheck = (): string[] => {
   const f: string[] = [];
   const planted = 'var x = { notes: { contested: ["a maintainer sentence that must never ship \\u2014 held"] } };';
@@ -139,6 +167,8 @@ const main = (): void => {
   const leverText = leverManifest.flatMap((l) => (['tip', 'description'] as const).flatMap((f) => (l[f] ? [{ where: `${l.key}.${f}`, text: l[f] }] : [])));
   if (leverText.length < 100) problems.push(`representation: the lever manifest yielded ${leverText.length} tips and descriptions — arm D would scan almost nothing`);
 
+  const tokenProse = WEB ? [] : tokenProseIn(decode(existsSync(BUNDLES[1].path) ? readFileSync(BUNDLES[1].path, 'utf8') : ''));
+
   for (const b of BUNDLES) {
     if (!existsSync(b.path)) { console.error(`✗ ${TAG} — ${DIST}/${b.name} is missing. Run the build first (${BUILD}).`); process.exit(1); }
     const text = decode(readFileSync(b.path, 'utf8'));
@@ -153,6 +183,15 @@ const main = (): void => {
       const here = text.includes(t.text);
       if (b.name === 'main.js' && here) problems.push(`D ${b.name}: lever help text shipped to the main thread, which never reads it — ${t.where} "${t.text.slice(0, 80)}…"`);
       if (b.name !== 'main.js' && !here) problems.push(`D ${b.name}: ${t.where} is not in the bundle that draws it, so its absence from main.js proves nothing`);
+    }
+
+    // E — token descriptions absent from the main thread, with enough of each writer's to look for.
+    if (!WEB && b.name === 'main.js') {
+      for (const from of ['color', 'other']) {
+        const n = tokenProse.filter((t) => t.from === from).length;
+        if (n < 3) problems.push(`E representation: only ${n} ${from} string(s) found in ui.html — arm E would look for almost nothing`);
+      }
+      for (const t of tokenProse) if (text.includes(t.text)) problems.push(`E ${b.name}: token prose shipped to the main thread, which never reads it — ${t.from} "${t.text.slice(0, 80)}…"`);
     }
 
     // B — no Prism 2 in component text, with one region per def file.
@@ -172,10 +211,10 @@ const main = (): void => {
     console.error(`✗ ${TAG} — ${problems.length} problem(s) in ${DIST}:`);
     problems.slice(0, 40).forEach((p) => console.error(`    ${p}`));
     if (problems.length > 40) console.error(`    … and ${problems.length - 40} more`);
-    console.error('  Maintainer-only `notes` / `codeOnly` prose is stripped by apps/plugin/strip-maintainer-prose.mjs; shipped component text states behavior and names no Prism 2 (#1623 sign-off). Lever help text is kept off the main thread by apps/plugin/slim-lever-manifest.mjs.');
+    console.error('  Maintainer-only `notes` / `codeOnly` prose is stripped by apps/plugin/strip-maintainer-prose.mjs; shipped component text states behavior and names no Prism 2 (#1623 sign-off). Lever help text is kept off the main thread by apps/plugin/slim-lever-manifest.mjs, and token descriptions by apps/plugin/drop-token-prose.mjs.');
     process.exit(1);
   }
-  console.log(`✓ ${TAG} — ${notes.length} notes strings and ${codeOnly.length} codeOnly entries absent (${shared} wholly shared with a shipped field, not probed), 0 "Prism 2" in ${defFiles.length} component regions, ${componentDefs.length} summaries present${WEB ? '' : `, ${leverText.length} lever tips and descriptions absent from main.js`} — in ${BUNDLES.map((b) => b.name).join(' and ')} (self-check ok).`);
+  console.log(`✓ ${TAG} — ${notes.length} notes strings and ${codeOnly.length} codeOnly entries absent (${shared} wholly shared with a shipped field, not probed), 0 "Prism 2" in ${defFiles.length} component regions, ${componentDefs.length} summaries present${WEB ? '' : `, ${leverText.length} lever tips and descriptions and ${tokenProse.length} token descriptions absent from main.js`} — in ${BUNDLES.map((b) => b.name).join(' and ')} (self-check ok).`);
 };
 
 main();

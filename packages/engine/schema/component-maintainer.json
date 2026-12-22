@@ -2291,11 +2291,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2396,11 +2391,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -2562,11 +2552,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2574,7 +2559,7 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
+          "reason": "listed earlier"
         }
       ]
     },
@@ -2668,11 +2653,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -2840,11 +2820,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2930,11 +2905,6 @@
         {
           "section": "styles",
           "field": "variants.style",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.emptyPattern",
           "reason": "empty"
         },
         {
@@ -4552,11 +4522,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.composesWith",
           "reason": "empty"
@@ -4665,11 +4630,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -5552,7 +5512,7 @@
         {
           "section": "related",
           "field": "ai.commonPartners",
-          "reason": "empty"
+          "reason": "listed earlier"
         },
         {
           "section": "related",
@@ -7032,7 +6992,7 @@
         {
           "section": "related",
           "field": "ai.commonPartners",
-          "reason": "empty"
+          "reason": "listed earlier"
         },
         {
           "section": "related",
@@ -7110,11 +7070,6 @@
         {
           "section": "styles",
           "field": "variants.style",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "content.labelPattern",
           "reason": "empty"
         },
         {
@@ -7497,7 +7452,7 @@
         {
           "section": "related",
           "field": "ai.commonPartners",
-          "reason": "empty"
+          "reason": "listed earlier"
         },
         {
           "section": "related",
@@ -8178,11 +8133,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.alternativeTo",
           "reason": "empty"
@@ -8289,11 +8239,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {

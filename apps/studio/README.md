@@ -181,7 +181,7 @@ clone with no `HEAD^`, a bad ref) resolves toward *building*.
 
 What can change the site is measured, not assumed: Vercel runs `build:site`, whose bundle takes only
 `packages/engine/**`, `packages/engine/schema/**` and one plugin file, `apps/plugin/src/causes.ts` (#3326), from
-outside `apps/studio/`, and copies `docs/public/` to `/docs` (#2637). The rest of the Figma plugin is **not** part of
+outside `apps/studio/`, and copies `docs/public/` to `/docs` (#2637) and `skills/` to `/.well-known/skills/` (#5168). The rest of the Figma plugin is **not** part of
 this build, so the rest of `apps/plugin/**` deliberately does not trigger a deploy.
 
 The build also copies each hosted brand's shadcn registry item, `packages/engine/out/shadcn/<brand>.registry-item.json`, to
@@ -191,6 +191,24 @@ The hosted brands are the house brand and the engine's example brands, and no ot
 - `/r/prism3.json`
 - `/r/aurora.json`
 - `/r/harbor.json`
+
+### The skills
+
+<!-- DRAFT (#5168): wording for the owner. -->
+
+The build copies `skills/` to `/.well-known/skills/` unchanged and writes `/.well-known/skills/index.json` beside it, so one
+command installs the skills into any project:
+
+```bash
+npx skills@1.12.1 add https://prism3-ds.vercel.app
+```
+
+Running it again replaces the installed skill files, so edits and added files there are lost. The version is pinned to the one
+tested, 1.12.1; `test-skills-served.ts` holds the same command.
+
+The index is v0.1.0 of [Agent Skills Discovery](https://github.com/cloudflare/agent-skills-discovery-rfc), the version that uses this
+address: each skill's name, description and file list. `skills-hosted.mjs` writes it, and `test-skills-served.ts` checks the
+built copies against `skills/`, byte for byte.
 
 ### The shadcn/ui theme
 
@@ -277,7 +295,7 @@ npm run build:site --workspace @prism3/studio   # what Vercel runs → apps/stud
 
 `build:site` (`build-site.mjs`) bundles with the same options as `build` (`build.mjs`), then assembles
 `apps/studio/public/` containing exactly `index.html` + `dist/main.js` + `.map`, the `docs/public/` copy and the
-guide pages drawn from it (#3176), and `build.json`, the commit it was built from, which the daily
+guide pages drawn from it (#3176), the skills and their index (#5168), and `build.json`, the commit it was built from, which the daily
 production-freshness check reads back (#4634) — and **fails
 non-zero if the output is anything else**, so an emitted-but-unreferenced asset can't ship a
 broken site on a green build. `dev` and `build` are unchanged and remain the local workflow;
@@ -288,7 +306,7 @@ broken site on a green build. `dev` and `build` are unchanged and remain the loc
 build cannot resolve it.
 
 Only `apps/studio/src`, `apps/studio/chrome`, `packages/engine/{*,schema}`, `apps/plugin/src/causes.ts` and
-`docs/public/` are **read by the build**, plus two emitted files: the chrome plugin (`chrome/esbuild-plugin.mjs`, UI redesign S1.1) reads
+`docs/public/` and `skills/` are **read by the build**, plus two emitted files: the chrome plugin (`chrome/esbuild-plugin.mjs`, UI redesign S1.1) reads
 `packages/engine/out/prism3.tokens.json` and `prism3.dark.overlay.tokens.json` to generate the shell's
 `--p3-*` variables. The rest of `apps/plugin/`, `reference/` and the rest of `packages/engine/out/` are neither read
 nor served. Install is a different matter — it runs

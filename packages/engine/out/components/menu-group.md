@@ -68,6 +68,15 @@ Headings are one or two words, in sentence case.
 
 - **Labels:** A heading names what the items have in common in one or two words ("Sort by", "View"). Sentence case.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `heading` | `text` | 2 words | `wrap`: wraps onto more lines |
+| `items` | `items`: `menu-item`, 1 or more | — | — |
+
 ## Related components
 
 - **Built from:** `menu-item`

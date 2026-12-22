@@ -325,6 +325,25 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
+  // #5729: a late file brand with an icon name #5131 removed. Taking the offer loads it migrated, and the strip names the
+  // move. The engine refuses the old name, so a brand held as stored shows a refusal here, not the note. The line is typed
+  // here. Mutation: hold `raw.input` and leave `heldMigrated` null (`main.ts`) → `#5729 late-icons` fails by name.
+  {
+    const { page, errors } = await openPanel();
+    await startExample(page);
+    await page.waitForTimeout(150);
+    await post(page, { type: 'restore-input', input: { ...REF_LEGACY_BRAND, icons: { map: { home: 'eye' } } } });
+    await page.waitForTimeout(150);
+    const offered = await strip(page);
+    await hooks.click(page.locator('[data-p3="error-fix"]'));
+    await page.waitForTimeout(150);
+    const after = await readStart(page);
+    const note = await strip(page);
+    ok(offered.action === ACTION && (after.brandSel ?? '').includes('restored-brand') && note.shown && note.text.includes("Icons use their new names: 'eye' is now 'show'."),
+      `#5729 late-icons: a late file brand with an old icon name loads from the offer with the new one, and the strip names the move — offered ${JSON.stringify(offered)}, brand "${after.brandSel}", ${JSON.stringify(note)}`);
+    ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
   // Edit only (#3740 review S2): the designer chooses nothing and nudges a lever on the boot brand. An edit does not
   // reassign provenance, so only `userActed()`'s `isDirty` half sees it. Mutation: drop that half and this fails by name.
   {
@@ -816,6 +835,60 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   ok(asks === 1 && back.includes('restored-brand'),
     `#4808 plugin: Reset after a held boot read returns to the held brand (asks ${asks}; switcher "${back}")`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
+// ── §4e — a Theme edit in an added brand's mode, in the panel (#5734, owner option B) ─────────────
+// The panel bundles the Studio's own store and pages; this holds its copy. EXPECTED typed here: the two mode names, the
+// chosen tempo and its label's hook. What the panel would write is read from the `apply-theme` message Update file posts.
+// Mutation that fails here BY NAME: `setModeLever` writing `mode` alone → `#5734 plugin: a Theme edit in an added brand's mode`.
+console.log("\n4e. a Theme edit in an added brand's mode (#5734)");
+const TWO_BRANDS = { ...REF_LEGACY_BRAND, modes: ['light', 'dark'], customModes: [{ name: 'second-light', base: 'light', brand: 'second' }, { name: 'second-dark', base: 'dark', brand: 'second' }] };
+{
+  const { page, errors } = await openPanel();
+  await page.evaluate(() => { window.__applied = null; window.__sets = 0; window.addEventListener('message', (e) => {
+    const m = e.data?.pluginMessage;
+    if (m?.type === 'file-sets-request') window.__sets++;
+    if (m?.type === 'apply-theme') window.__applied = JSON.parse(JSON.stringify(m.input));
+  }); });
+  await post(page, { type: 'restore-input', input: TWO_BRANDS });
+  await waitStart(page, false);
+  await hooks.click(page.locator('[data-p3="tab-motion"]').first());
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.click(page.locator('[data-p3="brand-menu-brand"]').nth(1));
+  await hooks.click(page.locator('[data-p3="mode-option"][data-mode="second-light"]'));
+  await hooks.click(page.locator('[data-p3="tempo-snappy"]'));
+  await hooks.click(page.locator('[data-p3="mode-option"][data-mode="second-dark"]'));
+  await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="second-dark"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+  const shown = await page.locator('[data-p3="tempo-snappy"]').getAttribute('aria-checked');
+  const bar = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e?.checkVisibility() ? e.textContent : ''; });
+  await hooks.click(page.locator('[data-p3="update-file"]'));
+  await hooks.need(page, '[data-p3="update-drawer"]');
+  await page.waitForFunction(() => window.__sets > 0, null, { timeout: 3000 }).catch(() => {});
+  await post(page, { type: 'file-sets', present: [], setUp: true });
+  await hooks.need(page, '[data-p3="update-go"]');
+  if (!(await page.locator('[data-p3="update-row-theme"]').count())) {
+    const asked = await page.evaluate(() => window.__sets);
+    await hooks.click(page.locator('[data-key="add-item=theme"]'));
+    await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
+    await post(page, { type: 'file-sets', present: [], setUp: true });
+    await hooks.need(page, '[data-p3="update-go"]');
+  }
+  await hooks.click(page.locator('[data-p3="update-go"]'));
+  await page.waitForFunction(() => window.__applied !== null, null, { timeout: 4000 }).catch(() => {});
+  const levers = await page.evaluate(() => window.__applied?.modeLevers ?? null);
+  ok(shown === 'true' && bar === '' && JSON.stringify(levers) === JSON.stringify({ 'second-light': { tempo: 'snappy' }, 'second-dark': { tempo: 'snappy' } }),
+    `#5734 plugin: a Theme edit in an added brand's mode reaches both of its modes, and Update file posts both (second-dark shows it: ${shown}; bar ${JSON.stringify(bar)}; posted ${JSON.stringify(levers)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+{
+  const { page } = await openPanel();
+  await post(page, { type: 'restore-input', input: { ...TWO_BRANDS, modeLevers: { 'second-light': { tempo: 'snappy' } } } });
+  await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.checkVisibility(), null, { timeout: 5000 }).catch(() => {});
+  const said = await page.evaluate(() => document.querySelector('[data-p3="error-bar"]')?.textContent ?? '');
+  ok(said.includes("This file's saved brand didn't resolve.") && said.includes('must hold the same non-color settings'),
+    `#5734 plugin: a file whose added brand's modes disagree is not opened, and the strip says why (${JSON.stringify(said.slice(0, 80))})`);
   await page.close();
 }
 

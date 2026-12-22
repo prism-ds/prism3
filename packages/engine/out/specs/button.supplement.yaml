@@ -9,6 +9,9 @@ anatomy:
           border-width/pds3/border-width/hairline:
             dtcg: pds3.border-width.hairline
             css: "--pds3-border-width-hairline"
+          color/pds3/color/border/transparent:
+            dtcg: pds3.color.border.transparent
+            css: "--pds3-color-border-transparent"
           color/pds3/color/disabled/border:
             dtcg: pds3.color.disabled.border
             css: "--pds3-color-disabled-border"

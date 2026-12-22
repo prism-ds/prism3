@@ -218,32 +218,35 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **selection=unselected, appearance=ghost, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.neutral.overlay.hover` | — | — | — |
+| `container` | `color.interactive.neutral.overlay.hover` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.neutral.icon.hover` |
 
 **selection=unselected, appearance=ghost, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.neutral.overlay.pressed` | — | — | — |
+| `container` | `color.interactive.neutral.overlay.pressed` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.neutral.icon.pressed` |
 
 **selection=unselected, appearance=ghost, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **selection=unselected, appearance=ghost, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.disabled.icon` |
 
 **selection=selected, appearance=outline, state=rest**
