@@ -21,3 +21,5 @@ the answer, with a `previewHash`; `confirm: true` must echo it, and the plan is 
 
 **Not checked in Figma.** Writing back annotations with formatting, renaming or annotating a layer inside an instance, and
 binding a gap by name.
+
+- **Review fixes (#5835).** A confirm reads every layer again after the version and before the first write (`during/…` arms). `set-text` asks about every run field in the Figma typings, and lists a new layer name.
