@@ -679,16 +679,17 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   },
   {
     axis: 'size',
-    values: ['x-small', 'small', 'medium', 'large'],
+    values: ['2x-small', 'x-small', 'small', 'medium', 'large'],
     defs: ['spinner'],
     relation: 'superset',
     reason:
-      'The ICON ladder (16 / 20 / 24 / 32), not the control ladder, because a spinner (#1670) drops into an icon '
+      'The ICON ladder (16 / 18 / 20 / 24 / 32), not the control ladder, because a spinner (#1670) drops into an icon '
       + 'slot and is sized as the glyph it stands in for. The words are `icon`\'s own size prop enum and bind the '
-      + 'same `icon.size.{xs,sm,md,lg}` rungs, so `x-small` is the rung below `small` rather than a new vocabulary. '
+      + 'same `icon.size.{2xs,xs,sm,md,lg}` rungs, so `x-small` is the rung below `small` and `2x-small` the one below that '
+      + '(#4017, owner decision 2026-12-22), named as the tokens are. '
       + 'It is a superset of canonical by words only: `small` here is a 20px glyph where a small BUTTON is a '
       + '36px control, the same split `icon`\'s header records. No paint key crosses `size`, so the leading '
-      + '`x-small` is a rest coordinate nothing falls through to.',
+      + '`2x-small` is a rest coordinate nothing falls through to.',
   },
   {
     axis: 'size',

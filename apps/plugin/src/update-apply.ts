@@ -826,8 +826,10 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // removed, so the rename block below never sees two members land on one coordinate.
   for (const mg of p.merges ?? []) {
     const kids = kidsOf(live);
-    const gone = kids.find((c) => coordKey(String(c.name ?? '')) === coordKey(mg.member)) as MergeNode | undefined;
-    const into = kids.find((c) => coordKey(String(c.name ?? '')) === coordKey(mg.into)) as MergeNode | undefined;
+    // By coordinate: a single component's own name is `<def>/<value>` (#4017).
+    const at = (c: LiveNode): string | null => coordKey(namesFor(t).coordOf(String(c.name ?? '')));
+    const gone = kids.find((c) => at(c) === coordKey(mg.member)) as MergeNode | undefined;
+    const into = kids.find((c) => at(c) === coordKey(mg.into)) as MergeNode | undefined;
     if (!gone || !into) continue;
     const placed = (await gone.getInstancesAsync?.()) ?? [];
     for (const i of placed) {
@@ -836,6 +838,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       if (Number.isFinite(w) && Math.abs(Number(i.width) - w) > 0.5) i.resize?.(w, Number.isFinite(Number(i.height)) ? Number(i.height) : h);
     }
     gone.remove?.();
+    // A single def's `live` is a list the reader made, which the host doesn't keep (#4017).
+    if (t.single) (live as { children?: LiveNode[] }).children = kids.filter((c) => c !== gone);
     (out.merged ??= []).push({ member: mg.member, into: mg.into, instances: placed.length });
   }
 

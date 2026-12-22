@@ -1581,13 +1581,14 @@
   "spinner": {
     "axes": {
       "size": [
+        "2x-small",
         "large",
         "medium",
         "small",
         "x-small"
       ]
     },
-    "members": 4,
+    "members": 5,
     "properties": {}
   },
   "step-item": {

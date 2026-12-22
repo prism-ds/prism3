@@ -2500,6 +2500,7 @@
           "name": "size",
           "default": "medium",
           "values": [
+            "2x-small",
             "x-small",
             "small",
             "medium",
@@ -5087,6 +5088,7 @@
       "projectedStates": [],
       "axes": {
         "size": [
+          "2x-small",
           "x-small",
           "small",
           "medium",
@@ -5098,6 +5100,7 @@
           "name": "size",
           "default": "medium",
           "values": [
+            "2x-small",
             "x-small",
             "small",
             "medium",
@@ -5110,6 +5113,7 @@
         }
       ],
       "sizes": [
+        "2x-small",
         "x-small",
         "small",
         "medium",
@@ -7440,7 +7444,6 @@
           "link",
           "list",
           "list-item",
-          "spinner",
           "title"
         ]
       },
@@ -7454,6 +7457,18 @@
         "components": [
           "code-input",
           "code-input-cell"
+        ]
+      },
+      {
+        "values": [
+          "2x-small",
+          "large",
+          "medium",
+          "small",
+          "x-small"
+        ],
+        "components": [
+          "spinner"
         ]
       },
       {
@@ -10723,6 +10738,7 @@
         "id": "icon",
         "default": "medium",
         "values": [
+          "2x-small",
           "x-small",
           "small",
           "medium",
@@ -10923,6 +10939,7 @@
         "id": "spinner",
         "default": "medium",
         "values": [
+          "2x-small",
           "x-small",
           "small",
           "medium",
@@ -12351,7 +12368,7 @@
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "the size axis takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "the size axis takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [large, medium, small, x-large] in code-input, code-input-cell; [2x-small, large, medium, small, x-small] in spinner; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "axis values",

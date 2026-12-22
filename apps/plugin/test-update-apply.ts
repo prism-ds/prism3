@@ -2841,13 +2841,13 @@ section('aspect lock, in place — a square slot rebuilt under aspectLock keeps 
 }
 
 section('single — the icons, updated in place as single components (#2296)');
-const singleWorld = async (plans: AnatomyPlan[], extraVars: string[] = [], o: { keyPrefix?: string; styleIdPrefix?: string; looseHost?: string } = {}) => {
+const singleWorld = async (plans: AnatomyPlan[], extraVars: string[] = [], o: { keyPrefix?: string; styleIdPrefix?: string; looseHost?: string; varPx?: Record<string, number> } = {}) => {
   const page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), ...extraVars])],
     // #2379: SCALE children follow their frame, as on the host, so a built glyph fits its frame.
     comps: [], page, liveRoot: true, identities: true, liveComponents: true, scaleConstrained: true,
-    keyPrefix: o.keyPrefix, styleIdPrefix: o.styleIdPrefix, looseHost: o.looseHost,
+    keyPrefix: o.keyPrefix, styleIdPrefix: o.styleIdPrefix, looseHost: o.looseHost, varPx: o.varPx,
   }) as any;
   const built = await applyComponentPlan(plans, api, { emitAsComponents: true });
   if (built.misses.length) throw new Error(`premise: icons built with ${built.misses.length} miss(es): ${built.misses[0]}`);
@@ -6937,7 +6937,7 @@ section('sign-in height — a file built with the fixed height hugs above the mi
   const allowMisses: string[] = [];
   const w = await world(id, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), {
     allowMisses, extraVars: plans.flatMap((q) => planBoundVars(q.root)),
-    varPx: { 'size/sm/height': 36, 'size/md/height': 44, 'size/lg/height': 56, 'icon/size/xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 },
+    varPx: { 'size/sm/height': 36, 'size/md/height': 44, 'size/lg/height': 56, 'icon/size/2xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 },
   });
   const boundOf = (m: Node, k: string) => (m.boundVariables as Record<string, { id: string } | undefined>)[k]?.id;
   const sizeOf = (m: Node): string => /size=(\w+)/.exec(String(m.name))![1];
@@ -7756,14 +7756,101 @@ for (const edit of [
   ok(got(adoptions(slotRow, ['a'])) === '[]', `acc/adoptions frame only: only a FRAME the plan inserts is offered children, never another type that carries them (${got(adoptions(slotRow, ['a']))})`);
 }
 
+section('spinner sizes — the 16px Spinner is renamed 2x-small in place and an 18px x-small is added (#4017)');
+{
+  // THE FILE AS A BUILD BEFORE #4017 LEFT IT: four sizes, `spinner/x-small` at 16px. Its width is bound to the variable
+  // Apply Theme has since renamed `icon/size/2xs`, so the old def is today's with that one name put back. EXPECTED is
+  // typed: a component keeps its id and key, and what it draws in px. The name `spinner/x-small` is in use again, so
+  // each state a file can be in is run twice. MUTATIONS: the `reused` ledger entry dropped → `old file`; the width check
+  // in `ledgerForMember` dropped → `second update`; `reused` left out of the merge test → `both at 16`.
+  const PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'icon/size/lg': 32 };
+  const now = componentDefs.find((x) => x.id === 'spinner')!;
+  const { 'size.2x-small': _gone, ...kept } = now.tokens as Record<string, string>;
+  const oldDef = { ...now, variants: { ...now.variants, size: ['x-small', 'small', 'medium', 'large'] }, tokens: { ...kept, 'size.x-small': 'icon.size.2xs' } } as typeof now;
+  const oldPlans = figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET });
+  const plans = plansOf('spinner');
+  const t = { def: 'spinner', plans, single: true };
+  const WANT: Record<string, number> = { 'spinner/2x-small': 16, 'spinner/x-small': 18, 'spinner/small': 20, 'spinner/medium': 24, 'spinner/large': 32 };
+  const w0 = async (ps: AnatomyPlan[]) => singleWorld(ps, Object.keys(PX), { varPx: PX });
+  type SW = Awaited<ReturnType<typeof w0>>;
+  const at = (w: SW, name: string): Node => w.comps().find((c) => c.name === name)!;
+  // A PLACED INSTANCE, modelled as `dialog size` below models one: it points at its main by node, draws at the main's
+  // width, and Figma reaches it from the main through `getInstancesAsync`.
+  const place = (w: SW, name: string): Node => {
+    const m = at(w, name) as Node & { getInstancesAsync?: () => Promise<Node[]> };
+    const i = { type: 'INSTANCE', name, mainComponent: m, get width() { return Number(this.mainComponent.width); }, get height() { return Number(this.mainComponent.height); },
+      resize() { /* the widths never differ here */ }, swapComponent(c: Node) { this.mainComponent = c as typeof m; } } as unknown as Node;
+    const before = m.getInstancesAsync;
+    m.getInstancesAsync = async () => [...(before ? await before() : []), i];
+    return i;
+  };
+  const sizes = (w: SW): string => JSON.stringify(Object.fromEntries(w.comps().map((c) => [String(c.name), Number(c.width)]).sort()));
+  const wantSizes = JSON.stringify(Object.fromEntries(Object.entries(WANT).sort()));
+  const run = async (w: SW) => {
+    const pre = await previewUpdate(w.host, [t]);
+    return { p: pre.sets[0], res: await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre)) };
+  };
+  const settled = async (w: SW, label: string): Promise<void> => {
+    const ids = JSON.stringify(w.comps().map((c) => [c.id, c.name, c.width]).sort());
+    const { p } = await run(w);
+    ok(p.counts.current === 5 && !p.blockers.length && p.moves.length === 0 && JSON.stringify(w.comps().map((c) => [c.id, c.name, c.width]).sort()) === ids,
+      `#4017 spinner/${label}, second update: all 5 are current, and nothing is renamed, added or resized (${JSON.stringify(p.counts)}; ${p.blockers.join('; ') || 'no blockers'})`);
+  };
+  {
+    const w = await w0(oldPlans);
+    const old = at(w, 'spinner/x-small');
+    const was = { id: old.id, key: old.key }, inst = place(w, 'spinner/x-small');
+    ok(w.comps().length === 4 && old.width === 16 && inst.width === 16, `premise: the old file holds four spinners, x-small at 16px with one placed (${sizes(w)})`);
+    const { p, res } = await run(w);
+    const main = inst.mainComponent as Node;
+    ok(applyVerdict(res).ok && p.counts.rename === 1 && p.counts.add === 1 && p.counts.drop === 0 && sizes(w) === wantSizes
+      && old.name === 'spinner/2x-small' && old.id === was.id && old.key === was.key && main === old && inst.width === 16,
+    `#4017 spinner/old file: the 16px component is renamed spinner/2x-small with its id and key, its placed instance stays on it at 16px, and an 18px x-small is added (${applyVerdict(res).headline}; ${sizes(w)}; placed ${String(main?.name)} ${String(inst.width)}px)`);
+    await settled(w, 'old file');
+  }
+  {
+    // Stopped between the rename and the add.
+    const w = await w0(oldPlans);
+    const old = at(w, 'spinner/x-small'); old.name = 'spinner/2x-small';
+    const { res } = await run(w);
+    ok(applyVerdict(res).ok && sizes(w) === wantSizes && at(w, 'spinner/2x-small') === old,
+      `#4017 spinner/stopped halfway: the renamed component is kept and only x-small is added (${applyVerdict(res).headline}; ${sizes(w)})`);
+    await settled(w, 'stopped halfway');
+  }
+  {
+    // 2x-small deleted from an updated file: the 18px x-small is the new one, so it is not renamed onto the gap.
+    const w = await w0(plans);
+    const xs = at(w, 'spinner/x-small');
+    (at(w, 'spinner/2x-small') as unknown as { remove: () => void }).remove();
+    const { res } = await run(w);
+    ok(applyVerdict(res).ok && sizes(w) === wantSizes && at(w, 'spinner/x-small') === xs,
+      `#4017 spinner/x-small at 18 alone: it stays, and 2x-small is added (${applyVerdict(res).headline}; ${sizes(w)})`);
+    await settled(w, 'x-small at 18 alone');
+  }
+  {
+    // A build that needed a 16px spinner added 2x-small before any update ran, so the old x-small sits beside it.
+    const w = await w0(oldPlans);
+    const old = at(w, 'spinner/x-small'), a = place(w, 'spinner/x-small');
+    const built = await applyComponentPlan(plans, w.api, { emitAsComponents: true });
+    const added = at(w, 'spinner/2x-small');
+    ok(built.added === 1 && old.width === 16 && added.width === 16, `premise: a build beside the old set adds 2x-small and leaves x-small at 16px (${sizes(w)})`);
+    const b = place(w, 'spinner/2x-small');
+    const { p, res } = await run(w);
+    const mains = [a, b].map((i) => i.mainComponent as Node);
+    ok(applyVerdict(res).ok && !p.blockers.length && sizes(w) === wantSizes && at(w, 'spinner/2x-small') === old && mains.every((x) => x === old) && a.width === 16 && b.width === 16,
+      `#4017 spinner/both at 16: the old component is kept as 2x-small, the added one merges into it, and both placed instances stay at 16px (${applyVerdict(res).headline}; ${applyVerdict(res).lines.join(' | ')}; ${p.blockers.join('; ') || 'no blockers'}; ${sizes(w)}; on ${mains.map((x) => String(x?.name)).join(', ')})`);
+    await settled(w, 'both at 16');
+  }
+}
+
 section('stepdown — Segmented control, Tab and Tag move their glyph one rung down in place (#2725, owner Q337 A)');
 {
   // THE FILE AS A BUILD BEFORE #2725 LEFT IT: each def's glyph on the 1:1 rung. Reconstructed from today's def by
   // putting those three bindings back, so the subject is the real def's projection on both sides (as `accordion` does).
   const OLD_RUNG: Record<string, string> = { 'size.small.icon': 'icon.size.sm', 'size.medium.icon': 'icon.size.md', 'size.large.icon': 'icon.size.lg' };
   // EXPECTED, typed from the decision: the variable each size binds and the px it carries (the shim's `varPx`).
-  const WANT: Record<string, [string, number]> = { small: ['icon/size/xs', 16], medium: ['icon/size/sm', 20], large: ['icon/size/md', 24] };
-  const PX = { 'icon/size/xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24, 'icon/size/lg': 32 };
+  const WANT: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/sm', 20], large: ['icon/size/md', 24] };
+  const PX = { 'icon/size/2xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24, 'icon/size/lg': 32 };
   const CASES: Array<{ id: string; parts: string[]; members: number }> = [
     { id: 'segmented-control-segment', parts: ['leadingVisual'], members: 30 },
     { id: 'tab-item', parts: ['leadingVisual'], members: 30 },
@@ -7781,7 +7868,7 @@ section('stepdown — Segmented control, Tab and Tag move their glyph one rung d
     const old = { ...now, tokens: { ...now.tokens, ...OLD_RUNG } } as typeof now;
     const oldPlans = figmaAnatomySet(old, { swapTarget: SWAP_TARGET });
     const newPlans = plansOf(id);
-    const w = await world(id, oldPlans, { extraVars: ['icon/size/xs'], varPx: PX });
+    const w = await world(id, oldPlans, { extraVars: ['icon/size/2xs'], varPx: PX });
     const names = new Map(((await w.api.variables.getLocalVariablesAsync()) as { id: string; name: string }[]).map((v) => [v.id, v.name]));
     const boundName = (n: Node, f: 'width' | 'height'): string => {
       const vid = (n.boundVariables as Record<string, { id?: string }> | undefined)?.[f]?.id;
@@ -7805,7 +7892,7 @@ section('stepdown — Segmented control, Tab and Tag move their glyph one rung d
       `stepdown/${id} dry run: members read update, none added or dropped, nothing refused (${JSON.stringify(p.counts)}, ${p.blockers.join('; ') || 'no blockers'})`);
     ok(applyVerdict(res).ok, `stepdown/${id} verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 200)})`);
     const wrong = wrongGlyph(WANT);
-    ok(wrong.length === 0, `stepdown/${id} rebound: every glyph binds icon/size/xs / sm / md and is 16 / 20 / 24px at small / medium / large (${wrong.slice(0, 3).join('; ') || 'all'})`);
+    ok(wrong.length === 0, `stepdown/${id} rebound: every glyph binds icon/size/2xs / sm / md and is 16 / 20 / 24px at small / medium / large (${wrong.slice(0, 3).join('; ') || 'all'})`);
     const after = identityOf(w.set());
     const moved = [...before.members].filter(([name, b]) => after.members.get(name)?.key !== b.key || after.members.get(name)?.id !== b.id).map(([n]) => n);
     ok(JSON.stringify(after.set) === JSON.stringify(before.set) && moved.length === 0 && after.members.size === members,

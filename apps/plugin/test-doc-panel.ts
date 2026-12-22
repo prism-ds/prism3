@@ -2571,7 +2571,7 @@ section('theme font/… — Update redraws a panel nobody touched in place after
       const { api, sets } = await buildAll(p, ['button']);
       const set = sets[0];
       // The components the plan nests or swaps to, which the shim holds off the page: here on the page, where the update finds them.
-      for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close', 'spinner/small', 'spinner/x-small', 'spinner/medium'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24 }));
+      for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close', 'spinner/small', 'spinner/2x-small', 'spinner/medium'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24 }));
       for (const m of set.children) members.set(String(m.id), m);
       const panels = host([p]);
       // The file's styles, the brand's inline code style among them (#3552), so the Do item's code span is drawn in it.
@@ -3512,7 +3512,7 @@ section('specs/min height — every def that binds a minimum height shows it, la
     'nav-item': marks('root', { '—': 'size/md/min-height' }),
     'pagination-item': marks('root', HEIGHTS),
     'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...rows('Trail cell', { '—': 'icon/size/sm' })],
-    'field-message': marks('root', { '—': 'icon/size/xs' }),
+    'field-message': marks('root', { '—': 'icon/size/2xs' }),
     progress: rows('Header', { medium: 'icon/size/md' }),
   };
   const binds = (n: Record<string, unknown>): boolean => typeof (n.bound as Record<string, unknown> | undefined)?.minHeight === 'string' || ((n.children ?? []) as Record<string, unknown>[]).some(binds);

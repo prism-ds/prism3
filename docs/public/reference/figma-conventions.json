@@ -2221,9 +2221,10 @@
         "kind": "components",
         "page": "↳ Spinner",
         "section": "Subcomponents",
-        "members": 4,
+        "members": 5,
         "variantProperties": [],
         "values": [
+          "2x-small",
           "x-small",
           "small",
           "medium",

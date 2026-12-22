@@ -50,7 +50,7 @@ import { captureSlotMigration, keptLive, migrationLines, type MigNode, type Slot
 import { carryUnreadable, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
 import { captureNestText, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
 import { captureSlotText, holdsSlotText, keptTextLive, slotTextLines, type SlotTextMigration, type TextMigNode } from './slot-text-migration';
-import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, keptAxisValue, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
+import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, keptAxisValue, ledgerForMember, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
@@ -610,12 +610,13 @@ export const gridMoves = (plans: AnatomyPlan[], members: readonly HostMember[], 
  * `adoptClears` is true for the one refusal Adopt exists to clear: an axis change over members not built by Prism3.
  * Adopt claims them, so it must not be refused by it, or the set could never be updated (#2603 review).
  */
-export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'moves'> & { axes: { from: readonly string[]; to: readonly string[] } }, names: readonly string[]): { reason: string; adoptClears: boolean } | null => {
+export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'moves' | 'merges'> & { axes: { from: readonly string[]; to: readonly string[] } }, names: readonly string[]): { reason: string; adoptClears: boolean } | null => {
   if (p.needsChoice.includes('axisCollapse')) return { reason: 'an axis Prism3 removed would collapse variants onto one coordinate, and they cannot stay in the set', adoptClears: false };
   if (p.axes.from.join(',') !== p.axes.to.join(',') && p.unstamped.length)
     return { reason: `the axes change, and ${p.unstamped.length} member${p.unstamped.length === 1 ? '' : 's'} not built by Prism3 would be left on the old ones (${p.unstamped.slice(0, 3).join('; ')})`, adoptClears: true };
   const after = new Set(names);
   for (const m of p.moves) after.delete(m.from);
+  for (const m of p.merges ?? []) after.delete(m.member);   // merged away before the renames run (#4017)
   for (const m of p.moves) {
     if (after.has(m.to)) return { reason: `renaming ${m.from} would give it the name of another member (${m.to})`, adoptClears: false };
     after.add(m.to);
@@ -682,7 +683,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const hostDefault = new Map(firstHost ? coordPairs(firstHost) : []);
 
   // ---- where each lands -----------------------------------------------------------------------------------
-  type Landing = { m: HostMember; from: string; target: string; exact: boolean; merged: boolean };
+  /** `reused` (#4017): the member an older plan built under a name this plan gives another size; it takes its new name. */
+  type Landing = { m: HostMember; from: string; target: string; exact: boolean; merged: boolean; reused: boolean };
   // #3392: an axis the ledger declares merged into one value. Its `into` member is the exact one, whatever the set's
   // default, and every other member it collapses merges into it rather than blocking the set.
   const mergeInto = new Map(ledger.filter((r): r is Extract<ComponentRename, { kind: 'merge' }> => r.def === defId && r.kind === 'merge').map((r) => [r.axis, r.into] as const));
@@ -690,7 +692,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const axisRenames = ledger.filter((r) => r.def === defId && r.kind === 'axis' && hostAxes.includes((r as { from: string }).from)).map((r) => ({ from: (r as { from: string }).from, to: (r as { to: string }).to }));
   for (const [k, ms] of byKey) {
     let renamed: string;
-    try { renamed = renameCoordinate(defId, k, ledger).key; }
+    const mine = ledgerForMember(defId, k, Number(ms[0].snap.width), (x) => byKey.has(x), ledger);
+    try { renamed = renameCoordinate(defId, k, mine.ledger).key; }
     catch (err) { blockers.push(String((err as Error).message)); renamed = k; }
     let pairs = coordPairs(renamed);
     const removed = pairs.filter(([a]) => !planAxes.includes(a));
@@ -698,7 +701,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     for (const a of planAxes) if (!pairs.some(([x]) => x === a) && planDefault.has(a)) pairs.push([a, planDefault.get(a)!]);
     // A removed axis keeps the member on the set's default value of it; the rest collapse (§4).
     const exact = removed.every(([a, v]) => (mergeInto.get(a) ?? hostDefault.get(a)) === v);
-    landings.push({ m: ms[0], from: k, target: keyOf(pairs), exact, merged: removed.length > 0 && removed.every(([a]) => mergeInto.has(a)) });
+    landings.push({ m: ms[0], from: k, target: keyOf(pairs), exact, merged: removed.length > 0 && removed.every(([a]) => mergeInto.has(a)), reused: mine.reused });
   }
   const byTarget = new Map<string, Landing[]>();
   for (const l of landings) byTarget.set(l.target, [...(byTarget.get(l.target) ?? []), l]);
@@ -718,12 +721,14 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     if (!planned.has(target)) { for (const l of ours) (l.target === l.from && read.retained?.has(l.from) ? retainedKept : drops).push(l.m.name); continue; }
     // Prism3's own member is the match where there is one; an unstamped member only holds a coordinate
     // nothing stamped lands on, so the plan does not add a second member there.
-    const keep = ours.find((l) => l.exact) ?? ours[0] ?? ls.find((l) => l.exact) ?? ls[0];
+    // #4017: where a build already added the new name beside the old member, the old one is kept (the file's placed
+    // instances and the published key are its) and the added one merges into it, at the size both have.
+    const keep = ours.find((l) => l.reused) ?? ours.find((l) => l.exact) ?? ours[0] ?? ls.find((l) => l.exact) ?? ls[0];
     matched.push(keep);
     if (!keep.m.stamp) adoptable.push(keep.m.name);
     for (const l of ls) if (!l.m.stamp && l !== keep) held.push({ member: l.m.name, byPrism3: !!keep.m.stamp });
     for (const l of ours) if (l !== keep) {
-      if (l.merged && keep.m.stamp) merges.push({ member: l.m.name, into: keep.m.name }); else collapse.push(l.m.name);
+      if ((l.merged || keep.reused) && keep.m.stamp) merges.push({ member: l.m.name, into: keep.m.name }); else collapse.push(l.m.name);
     }
   }
   const adds = [...planned.keys()].filter((k) => !byTarget.has(k)).map((k) => planComponentName(planned.get(k)!));
@@ -1036,7 +1041,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   if (counts.noBaseline) needsChoice.push('noBaseline');
   if (collapse.length) needsChoice.push('axisCollapse');
   // WHAT THE APPLY WOULD REFUSE IS A BLOCKER HERE (#2592), by the one test both read, so the confirm step shows it.
-  const refused = setRefusal({ needsChoice, axes: { from: hostAxes, to: planAxes }, unstamped, moves }, [...read.members.map((m) => m.name), ...read.others]);
+  const refused = setRefusal({ needsChoice, axes: { from: hostAxes, to: planAxes }, unstamped, moves, merges }, [...read.members.map((m) => m.name), ...read.others]);
   if (refused) blockers.push(refused.reason);
   // The blockers Adopt claims its way past; every one is still a blocker here, for the update.
   const adoptClears = refused?.adoptClears ? [refused.reason] : [];

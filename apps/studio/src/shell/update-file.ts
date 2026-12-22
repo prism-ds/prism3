@@ -47,7 +47,7 @@
  * now and the run's clock written down the rail, and Stop (the run's own, as in the foot) at its foot. Its own polite line
  * names each row as it starts, never the row already said in the drawer; only one of the two lines exists at a time.
  * Focus goes to Expand as the drawer collapses, and to the head's sidebar control as Expand opens it again. The run's end takes the rail
- * away (the receipt is S4), and focus in it goes to the Updates button. The button opens the drawer from the rail.
+ * away, after a moment (#5823, below; the receipt is S4), and focus in it goes to the Updates button. The button opens the drawer from the rail.
  *
  * ANY RUN, WHENEVER THE DRAWER IS CLOSED (#5823, owner decision, 2026-12-22). It replaces S3's and #5198 slice 1's rule that
  * only the sidebar control brings the rail, and S5's (B8) that an agent's run moves the button alone. A run that starts
@@ -55,7 +55,10 @@
  * focus stays where it is; closing the drawer during a run, however it is closed, leaves the rail at once. A run is Update
  * file's, an agent's write (`agent`) or a person's other write (`own`): the rail shows each the same way, a ring by its
  * count, or its track alone where it sends none, and Stop where it has a safe place to stop. The full drawer never opens
- * by itself. The read after open (#5190) is not a run: it still takes the rail only from the sidebar control.
+ * by itself. The rail stays `RAIL_LINGER_MS` after the run ends, as it last read, its clock still and its Stop unavailable,
+ * and a run that starts in that time takes it over with no wait, so runs one after another show one rail: the page keeps
+ * its width and focus in the rail stays (owner decision, 2026-12-22). Only then does the rail go, and focus in it goes to
+ * the Updates button. The read after open (#5190) is not a run: it still takes the rail only from the sidebar control.
  * The minimized strip (#2949, `agent-link-ui.ts`)
  * shows the same status as the button, plus the row running now (`watchUpdateRun`).
  *
@@ -95,7 +98,7 @@ import type { KeptRow } from '../../../plugin/src/history-record';
 import type { UpdateProgress } from '../state/host-session';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail, ValueKind } from '../../../plugin/src/theme-detail';
-import { armEnter, entering, glyph, h, holdInert, hook, pendingLabel, setBusy, tileGlyph, trapTab, type Glyph } from './dom';
+import { armEnter, entering, glyph, h, holdInert, hook, marked, pendingLabel, setBusy, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
@@ -252,6 +255,8 @@ const TICK_MS = 1000;
 /** #5823: how long a run goes with the drawer closed before the rail shows by itself, so a run too short to read never
  *  flashes it. */
 const RAIL_WAIT_MS = 1000;
+/** #5823: how long the rail stays after its run ends, so a run that follows keeps it up. */
+const RAIL_LINGER_MS = 1000;
 
 /** Mount the button and the drawer. The bar places `button`; the frame places `layer`, whose drawer is fixed to the
  *  window's right edge and takes its width from the frame while open (`chrome.css`). */
@@ -390,6 +395,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const jobOf = (r: ReturnType<UpdateFileLend['read']>): string | null => (r.run ? 'run' : r.agent?.id ?? r.own?.id ?? null);
   const endWait = (): void => { if (railWait !== null) { clearTimeout(railWait); railWait = null; } };
   cleanups.push(endWait);
+  /** #5823: the rail's run has ended and the rail stays a moment (`RAIL_LINGER_MS`): the wait that then takes it, or null. */
+  let railLinger: ReturnType<typeof setTimeout> | null = null;
+  const endLinger = (): void => { if (railLinger !== null) { clearTimeout(railLinger); railLinger = null; } };
+  cleanups.push(endLinger);
   /** #4992 S3: the rail's own polite line, kept beside the rail through its repaints, and the row it last named. */
   const railLive = hook(h('p', 'p3-sr'), 'update-rail-live');
   railLive.setAttribute('role', 'status');
@@ -444,6 +453,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const show = (): void => {
     if (open) { tab = 'queue'; paint(); focusTab(); return; }
     railed = false;
+    endLinger();
     open = true;
     tab = 'queue';
     pruneAsked = false;
@@ -956,7 +966,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #3712 (Q-UD2): in the boxed warning, with its glyph, not in danger ink.
     if (r.stopped) {
       const warn = hook(h('div', 'p3-sg-note p3-sg-warn p3-upd-warn'), 'update-stopped');
-      warn.append(glyph('warn'), h('span', 'p3-sg-warn-text', UPDATE_COPY.stopped(STEP_TITLE[r.stopped.step], r.stopped.headline)));
+      warn.append(glyph('warn'), h('span', 'p3-sg-warn-text', UPDATE_COPY.stopped(STEP_TITLE[r.stopped.step], unmarked(r.stopped.headline))));
       body.push(warn);
     }
     if (fresh) body.push(h('p', 'p3-sub p3-upd-lead', UPDATE_COPY.leadFresh));
@@ -1623,7 +1633,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       list.tabIndex = 0;
       list.setAttribute('role', 'region');
       list.setAttribute('aria-label', UPDATE_COPY.libraryList);
-      for (const l of lib.lines) list.append(hook(h('p', 'p3-sub', l), 'update-library-line'));
+      for (const l of lib.lines) list.append(hook(h('p', 'p3-sub', unmarked(l)), 'update-library-line'));
       text.append(show, list);
       call.append(glyph('warn'), text);
       messages.push(call);
@@ -1820,12 +1830,17 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #3712 (Q-UD2): a line Clean up says alone (checking, an older host's summary, Remove's answer) is a card.
     const card = (...nodes: HTMLElement[]): HTMLElement => { const c = h('section', 'p3-upd-card'); c.append(...nodes); return c; };
     if (p.busy) body.push(card(hook(h('p', 'p3-upd-line', UPDATE_COPY.cleanChecking), 'clean-checking')));
-    else if (p.preview && !p.preview.groups) body.push(card(hook(h('p', 'p3-upd-summary', p.preview.summary), 'clean-prune-summary')));
+    else if (p.preview && !p.preview.groups) {
+      const sum = hook(h('p', 'p3-upd-summary'), 'clean-prune-summary');
+      sum.append(...marked(p.preview.summary));
+      body.push(card(sum));
+    }
     else if (p.verdict) {
       // #4217: focusable from script only, so Remove's answer can take focus where Remove was.
       // #5262 review F2: "Nothing stale" only for a check that ran and found nothing. A check or a Remove the plugin refused
       // (no brand in the file, one this build can't read, a file that moved, no version saved) says the plugin's reason.
-      const res = hook(h('p', 'p3-upd-summary', p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied ? UPDATE_COPY.cleanNone : p.verdict.summary), 'clean-prune-result');
+      const res = hook(h('p', 'p3-upd-summary'), 'clean-prune-result');
+      res.append(...marked(p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied ? UPDATE_COPY.cleanNone : p.verdict.summary));
       res.dataset.key = 'prune-result';
       res.tabIndex = -1;
       body.push(card(res));
@@ -1943,15 +1958,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     agentWas = ag?.id ?? null;
     if (agentStopping !== null && agentStopping !== (agentWas ?? r.own?.id)) agentStopping = null;
     // #4992 S2: the run ended: the rows it checked out go, and an open drawer reads the file afresh (the run's end asked).
-    // #4992 S3: the rail goes with them; focus in it goes to the Updates button.
-    let railFocus = false;
     if (runWas && !r.run) {
       // #4992 S4 (B4): the rows the run checked out stay as its receipt, seen at once only on an open drawer's Queue.
       if (rows) receipt = receiptOf(rows, r.ended);
       // #5198 slice 5: History's receipt of the run draws its rows, held and can't-update ones among them.
       if (rows && r.ended && activity) activity.attachRows(r.ended.reading.n, historyRowsOf(rows, r.ended));
       plan = null; said = null; live.textContent = '';
-      if (railed) { railed = false; railFocus = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement); }
       if (open) {
         readAfresh(false);
         // The run's read measures against the brand the run left (#3023 Q701 B: the stored one, unless it wrote Theme). The
@@ -1962,15 +1974,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       }
     }
     runWas = !!r.run;
-    // #5190: the read after open ended: a rail holding it goes, as a run's end takes its rail; focus in it goes to the button.
+    // #5190: the read after open ended: a rail holding it goes at once; one a run left up is that run's (`railLinger`).
     const rv = r.run ? null : openRead();
-    if (readWas && !rv && railed && jobOf(r) === null) { railed = false; railFocus = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement); }
+    if (readWas && !rv && railed && jobWas === null && railLinger === null) railed = false;
     readWas = !!rv;
-    // #5823: a write starts or ends. Its end takes the rail; a start with the drawer closed waits, then brings it.
+    // #5823: a write starts or ends. Its end leaves the rail a moment, then takes it; a start takes over a rail still up, its
+    // own first row said afresh, or, with the drawer closed and no rail, waits and brings it.
     const job = jobOf(r);
     if (job !== jobWas) {
       endWait();
-      if (jobWas !== null && railed) { railed = false; railFocus = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement); }
+      endLinger();
+      if (railed) railSaid = null;
+      if (job === null && railed) railLinger = setTimeout(() => { railLinger = null; railed = false; paint(); }, RAIL_LINGER_MS);
       if (job !== null && !open && !railed) railWait = setTimeout(() => { railWait = null; if (!open && jobWas === job) { railed = true; paint(); } }, RAIL_WAIT_MS);
       jobWas = job;
     }
@@ -2031,7 +2046,17 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       waited = false; pendingLines = new Set(); said = null; live.textContent = '';
       if (railed && r.run && rows) { paintRail(r, rows); park(); return; }
       if (railed && solo) { paintRail(r, null, null, solo); park(); return; }
+      const rail = layer.querySelector<HTMLElement>('[data-p3="update-rail"]');
+      if (railLinger !== null && rail) {
+        // #5823: the run is over: the rail stays as it last read, and Stop has nothing left to stop, but keeps focus.
+        const stop = rail.querySelector<HTMLElement>('[data-p3="update-rail-stop"]');
+        if (stop) { stop.setAttribute('aria-disabled', 'true'); stop.onclick = null; }
+        park();
+        return;
+      }
       if (railed && rv) { paintRail(r, null, rv); park(); return; }
+      // #4992 S3: focus in a rail that goes, goes to the Updates button.
+      const railFocus = !!rail?.contains(document.activeElement);
       railSaid = null; railLive.textContent = '';
       layer.replaceChildren();
       park();

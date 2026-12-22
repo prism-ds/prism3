@@ -1,6 +1,6 @@
 ## (2026-12-22) — Field labels can be hidden, and are by default on Search field, Counter and Slider (#5577)
 
-**What changed.** The owner's decision on #5577 (question 1, 2026-12-22). Select and Code input gain `hideLabel` in code and a `label` switch in Figma, shown by default. Search field's and Slider's labels are hidden by default: `hideLabel` is true, Search field's switch is off, and Slider's `header` axis leads with `value`. The four fields a user types a form entry into always show their label. The rule is `docs/28` §5.7.38 and the build skill's `label-visibility`. Component contract 7.2.0, engine {{ENGINE_VERSION}}.
+**What changed.** The owner's decision on #5577 (question 1, 2026-12-22). Select and Code input gain `hideLabel` in code and a `label` switch in Figma, shown by default. Search field's and Slider's labels are hidden by default: `hideLabel` is true, Search field's switch is off, and Slider's `header` axis leads with `value`. The four fields a user types a form entry into always show their label. The rule is `docs/28` §5.7.38 and the build skill's `label-visibility`. Component contract 8.1.0, engine {{ENGINE_VERSION}}.
 
 **What a default does to placed instances.** Figma shows an instance's own value for a switch, or the set's default when it has none. So moving Search field's default would take the label off every placed field nobody touched. A variant is different: a placed slider is an instance of one member, so reordering `header` only moves members in the grid.
 

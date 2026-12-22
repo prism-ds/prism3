@@ -5214,9 +5214,10 @@
         },
         {
           "id": "icon",
-          "type": "enum: 'x-small' | 'small' | 'medium' | 'large'",
+          "type": "enum: '2x-small' | 'x-small' | 'small' | 'medium' | 'large'",
           "default": "medium",
           "values": [
+            "2x-small",
             "x-small",
             "small",
             "medium",
@@ -5436,9 +5437,10 @@
         },
         {
           "id": "spinner",
-          "type": "enum: 'x-small' | 'small' | 'medium' | 'large'",
+          "type": "enum: '2x-small' | 'x-small' | 'small' | 'medium' | 'large'",
           "default": "medium",
           "values": [
+            "2x-small",
             "x-small",
             "small",
             "medium",
@@ -5584,6 +5586,7 @@
         }
       ],
       "types": [
+        "enum: '2x-small' | 'x-small' | 'small' | 'medium' | 'large'",
         "enum: 'small' | 'medium'",
         "enum: 'small' | 'medium' | 'large'",
         "enum: 'small' | 'medium' | 'large' | 'x-large'",
@@ -5666,12 +5669,23 @@
             "x-small"
           ],
           "components": [
-            "icon",
             "link",
             "list",
             "list-item",
-            "spinner",
             "title"
+          ]
+        },
+        {
+          "values": [
+            "2x-small",
+            "large",
+            "medium",
+            "small",
+            "x-small"
+          ],
+          "components": [
+            "icon",
+            "spinner"
           ]
         },
         {
@@ -7471,7 +7485,7 @@
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "size takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in icon, link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "size takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [2x-small, large, medium, small, x-small] in icon, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "value sets",

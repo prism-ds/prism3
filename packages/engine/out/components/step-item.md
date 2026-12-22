@@ -144,7 +144,7 @@ Keyed by `size`.
 | `container/connectorCell` | — | — | `icon.size.md` | — | — | — |
 | `container/connectorCell/connectorH` | — | — | `border-width.hairline` | `space.600` | — | top stroke `border-width.hairline`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.none` |
 | `container/rail/connectorV` | — | — | `space.600` | `border-width.hairline` | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
-| `container/rail/marker/checkGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/rail/marker/checkGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/rail/marker/errorGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
 **size=small**
@@ -157,7 +157,7 @@ Keyed by `size`.
 | `container/connectorCell` | — | — | `icon.size.sm` | — | — | — |
 | `container/connectorCell/connectorH` | — | — | `border-width.hairline` | `space.400` | — | top stroke `border-width.hairline`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.none` |
 | `container/rail/connectorV` | — | — | `space.400` | `border-width.hairline` | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.none`; left stroke `border-width.hairline` |
-| `container/rail/marker/checkGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/rail/marker/checkGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/rail/marker/errorGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 ### Type

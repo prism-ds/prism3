@@ -41,6 +41,12 @@
 .p3-head { position: sticky; top: 0; z-index: 30; }
 .p3-panes { display: none; }
 .p3-ico { width: var(--p3-icon-xs); height: var(--p3-icon-xs); flex: none; display: block; }
+/* #5827: a state's mark in a message (`marked` in `shell/dom.ts`), inline with its words. A specimen's takes its ink. */
+.p3-mark { display: inline-block; vertical-align: middle; }
+.p3-mark[data-kind="ok"] { color: var(--p3-ok-icon); }
+.p3-mark[data-kind="warn"] { color: var(--p3-warn-icon); }
+.p3-mark[data-kind="bad"] { color: var(--p3-bad-icon); }
+.tf-stat > .p3-mark[data-kind] { color: inherit; }
 
 /* ── the top bar ─────────────────────────────────────────────────────────────────────────── */
 .p3-bar {
@@ -93,7 +99,10 @@
 /* The brand menu (S13.1) hangs under the switcher, from its left edge. Fixed, at its static position, so its height
    can be held to the window (100% of a fixed box's containing block is the viewport) and it scrolls rather than run
    off the bottom (#432), with the import box open, at 380 × 420 too. Four layout columns wide (concept's 288). */
-.p3-brandwrap { flex: 0 1 auto; min-width: 0; }
+/* The switcher never goes under its icon's width (#5823, owner decision, 2026-12-22): the chevron in the control's own
+   padding and edge, with the swatch and its gap where the tier draws one. When the row can't hold that beside the other
+   controls, the row wraps. Before it, the switcher shrank to nothing and its chevron was drawn under Reset. */
+.p3-brandwrap { flex: 0 1 auto; min-width: calc(2 * (var(--p3-bw-hairline) + var(--p3-space-150)) + var(--p3-space-200) + var(--p3-space-100) + var(--p3-icon-xs)); }
 .p3-menu.p3-brandmenu {
   position: fixed; top: auto; right: auto; margin-top: calc(var(--p3-ctl-h-sm) + var(--p3-space-050));
   min-width: 0; width: calc(var(--p3-l-col) * 4); max-width: calc(100% - 2 * var(--p3-space-300));
@@ -558,6 +567,9 @@
 /* QA-I2, on Surfaces & fills (S4f): a ratio badge's mark in the chrome's status icon colors, a pass in the success
    icon and a miss in the danger icon, from the chrome theme `preview/badge-marks.ts` stamps on the mark (the one that
    contrasts most with the ground under it). An unstamped mark (no theme reaches 3:1 there) keeps the badge's ink. */
+/* #5827: the drawn mark is 12px, and its box's empty sides tuck into the badge's own spacing, so it takes about the width the
+   character did and a three-column card still keeps the ratio on the hex's line (#5585). */
+.sg-ratio-mk > .p3-ico { width: var(--p3-fs-12); height: var(--p3-fs-12); margin-inline: calc(-1 * var(--p3-space-025)); }
 .p3-marks .sg-ratio-mk[data-theme] { color: var(--p3-ok-icon); }
 .p3-marks .sg-ratio-no .sg-ratio-mk[data-theme] { color: var(--p3-bad-icon); }
 
@@ -579,6 +591,7 @@
    beside the Reset tile (Q-UI10, no trim). The swatch is decorative: the visible name is the switcher's brand, and its
    accessible name. The wider tiers keep it. */
 .p3-frame[data-w="narrow"] .p3-brand > .p3-swatch { display: none; }
+.p3-frame[data-w="narrow"] .p3-brandwrap { min-width: calc(2 * (var(--p3-bw-hairline) + var(--p3-space-100)) + var(--p3-icon-xs)); }
 /* And the bar's spacer takes back the second gap it adds, so it costs the row one gap, not two: with the swatch gone the
    plugin's row was still 4px short of the whole name beside Reset, the Agent switch and Update file. Nothing moves while
    the row has room, since the spacer grows into it; `fitBar` counts the margin. */
@@ -620,9 +633,11 @@
 .p3-frame[data-w="narrow"] .p3-tile-start { position: static; }
 .p3-frame[data-w="narrow"] .p3-tile-start > .p3-tile-tip { left: 0; top: 100%; }
 /* `trim` (#2214, the owner's Q83 A): the first row still does not fit, so the brand switcher takes what is left of it and
-   cuts its name short with the ellipsis `.p3-brand-name` already draws; the spacer before Theme gives up its share. */
-.p3-frame[data-bar-fit="trim"] .p3-brandwrap { flex: 1 1 0; min-width: 0; }
-.p3-frame[data-bar-fit="trim"] .p3-bar-main > .p3-spacer { flex-grow: 0; }
+   cuts its name short with the ellipsis `.p3-brand-name` already draws, down to its icon's width (`.p3-brandwrap`). Below
+   that the row wraps (#5823) and the switcher takes its room back, never more than its whole name, so Reset stays beside
+   it; the spacer takes only what the switcher leaves. With no room for the name, the chevron keeps its place at the end. */
+.p3-frame[data-bar-fit="trim"] .p3-brandwrap { flex: 1000 1 0; max-width: max-content; }
+.p3-frame[data-bar-fit="trim"] .p3-brand { justify-content: flex-end; }
 .p3-frame[data-layout="panes"][data-w="narrow"][data-pane="preview"] :is(.p3-levers, .p3-nav, .p3-subnav) { display: none; }
 .p3-frame[data-layout="panes"][data-w="narrow"] .p3-pane-toggle { display: inline-flex; }
 .p3-frame[data-layout="panes"][data-w="narrow"] .p3-bar { position: static; }
@@ -1467,7 +1482,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-facerow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--p3-space-150); align-items: center; }
 .p3-face-stat { color: var(--p3-text-2); font-size: var(--p3-fs-12); white-space: nowrap; }
 .p3-face-stat[data-kind="warn"] { color: var(--p3-text); }
-.p3-face-stat[data-kind="warn"] > .p3-ico { display: inline-block; vertical-align: text-bottom; margin-inline-end: var(--p3-space-050); color: var(--p3-warn-icon); }
 .p3-facerow > .p3-btn-icon { min-height: var(--p3-ctl-h); min-width: var(--p3-ctl-h); }
 .p3-faceadd { display: grid; gap: var(--p3-space-100); }
 .p3-faceadd-row, .p3-famrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--p3-space-100); align-items: center; }

@@ -74,7 +74,7 @@ export const buttonLayoutSection = (layout: ButtonLayoutView, theme: Theme, c: S
     const at = (k: string): number => { const key = `size.${b.size.toLowerCase()}.${k}`; return spacePx(densitySpacingStep(key, must((BUTTON_SPACING as Record<string, string>)[key], key), theme.dims.density)) ?? 0; };
     const z = { height: h.height, padX: at('padding-x'), padXVisual: at('padding-x-visual'), gap: at('gap') };
     const off = smaller && b.step === 'md';
-    const iconPx = ICON_SIZES.find((i) => i.name === (off ? 'xs' : b.icon))?.px ?? 16;
+    const iconPx = ICON_SIZES.find((i) => i.name === (off ? '2xs' : b.icon))?.px ?? 16;
     const labelPx = theme.typography.composites.find((c) => c.group === 'label' && c.variant === (off ? 'sm' : b.label))?.sizePx ?? 14;
     const floor = buttonMinWidth(z.height, mult);
     const wide = Math.max(floor, 240);
