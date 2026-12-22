@@ -266,6 +266,12 @@ const isRgba = (v: unknown): v is RGBA =>
 const aliasId = (v: unknown): string | null =>
   !!v && typeof v === 'object' && (v as { type?: unknown }).type === 'VARIABLE_ALIAS' && typeof (v as { id?: unknown }).id === 'string'
     ? (v as { id: string }).id : null;
+/**
+ * A TYPEFACE IS NOT DRAWN OR LISTED (#5642): a `core/font/typeface/<name>` holds the font its families alias, and a
+ * family's row already prints that font. So it has no row, and a family that aliases one stays a primitive with no alias
+ * to print, as it was when it held the font itself. Whether typefaces get a table of their own is the owner's call.
+ */
+const isTypeface = (v: SgVariable | undefined): boolean => !!v && v.resolvedType === 'STRING' && /(?:^|\/)font\/typeface\/[^/]+$/.test(v.name);
 const to255 = (c: RGBA): RGB => ({ r: c.r * 255, g: c.g * 255, b: c.b * 255 });
 const alphaOf = (c: RGBA): number => (typeof c.a === 'number' ? c.a : 1);
 
@@ -784,13 +790,18 @@ const planVariableTables = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
   // ONE BORDER WIDTH TABLE (#2353, owner direction: the focus ring's width and offset "go in with the border widths, not a
   // table of their own"): every border-width variable in the run's collections, in the file's order, drawn in the table
   // of the first collection that holds one (`border-width`), which keys it.
+  // A family that aliases its typeface reads as it did when it held the font itself (#5642, `isTypeface`).
+  const drawnAlias = (v: SgVariable, modeId: string): string | null => {
+    const a = aliasId(v.valuesByMode[modeId]);
+    return a && isTypeface(ix.byId.get(a)) ? null : a;
+  };
   const border = catalog.variables.filter((v) => varKind(v) === 'borderWidth' && wanted(ix.collections.get(v.variableCollectionId)));
   const borderHome = catalog.collections.find((c) => border.some((v) => v.variableCollectionId === c.id));
   for (const col of catalog.collections) {
     if (!wanted(col)) continue;
     const buckets = new Map<string, { v: SgVariable; kind: VarKind }[]>();
     for (const v of catalog.variables) {
-      if (v.variableCollectionId !== col.id) continue;
+      if (v.variableCollectionId !== col.id || isTypeface(v)) continue;
       const kind = varKind(v);
       if (!kind) continue;
       const type = typeOfKind(kind);
@@ -817,7 +828,7 @@ const planVariableTables = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
       const firsts = [...new Set(members.map((m) => m.v.name.split('/')[0]))];
       const whole = commonPrefix(members.map((m) => m.v.name.split('/').slice(0, -1)));
       const multiRoot = whole.length === 0 && firsts.length > 1 && commonPrefix(members.map((m) => m.v.name.split('/').slice(1, -1))).length > 0;
-      const literal = (m: { v: SgVariable }): boolean => col.modes.every((md) => aliasId(m.v.valuesByMode[modeIn(m.v, md)]) === null);
+      const literal = (m: { v: SgVariable }): boolean => col.modes.every((md) => drawnAlias(m.v, modeIn(m.v, md)) === null);
       for (const root of multiRoot ? firsts : [null]) {
         const inRoot = members.filter((m) => root === null || m.v.name.split('/')[0] === root);
         // FONT WEIGHT SPLITS (owner decision, #2371 Q133 A): the raw weights are primitives, drawn on Primitive tokens
@@ -844,7 +855,7 @@ const planVariableTables = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
             const cells: SgCell[] = col.modes.map((m) => {
               const modeId = modeIn(v, m);
               const lit = resolveLiteral(ix, v, modeId);
-              const first = aliasId(v.valuesByMode[modeId]);
+              const first = drawnAlias(v, modeId);
               const aliasVar = first ? ix.byId.get(first) : undefined;
               const num = typeof lit === 'number' ? lit : null;
               const str = typeof lit === 'string' ? lit : null;
@@ -4109,7 +4120,7 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
     id: col.id,
     name: col.name,
     modes: col.modes.map((m) => m.name),
-    items: catalog.variables.filter((v) => v.variableCollectionId === col.id).map((v) => ({ name: v.name, table: tableOf.get(v.id) ?? -1, value: valueOf(v, col) })),
+    items: catalog.variables.filter((v) => v.variableCollectionId === col.id && !isTypeface(v)).map((v) => ({ name: v.name, table: tableOf.get(v.id) ?? -1, value: valueOf(v, col) })),
   }));
   const styles = catalog.textStyles ?? [];
   if (styles.length) collections.push({ id: TEXT_STYLES_ID, name: 'Text styles', modes: [], textStyles: true, items: styles.map((st) => ({ name: st.name, table: tableOf.get(st.id) ?? -1, value: '' })) });
