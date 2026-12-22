@@ -5404,9 +5404,27 @@
           "keys": [
             "danger.count.contained.bold.fill",
             "danger.dot.contained.bold.fill",
-            "danger.status.contained.bold.fill"
+            "danger.status.contained.bold.fill",
+            "danger.status.inline.subtle.indicator"
           ],
           "parts": {
+            "statusDot": {
+              "members": 2,
+              "where": {
+                "emphasis": [
+                  "subtle"
+                ],
+                "style": [
+                  "inline"
+                ],
+                "tone": [
+                  "danger"
+                ],
+                "type": [
+                  "status"
+                ]
+              }
+            },
             "surface": {
               "members": 4,
               "where": {
@@ -5476,9 +5494,27 @@
           "keys": [
             "info.count.contained.bold.fill",
             "info.dot.contained.bold.fill",
-            "info.status.contained.bold.fill"
+            "info.status.contained.bold.fill",
+            "info.status.inline.subtle.indicator"
           ],
           "parts": {
+            "statusDot": {
+              "members": 2,
+              "where": {
+                "emphasis": [
+                  "subtle"
+                ],
+                "style": [
+                  "inline"
+                ],
+                "tone": [
+                  "info"
+                ],
+                "type": [
+                  "status"
+                ]
+              }
+            },
             "surface": {
               "members": 4,
               "where": {
@@ -5709,9 +5745,27 @@
           "keys": [
             "success.count.contained.bold.fill",
             "success.dot.contained.bold.fill",
-            "success.status.contained.bold.fill"
+            "success.status.contained.bold.fill",
+            "success.status.inline.subtle.indicator"
           ],
           "parts": {
+            "statusDot": {
+              "members": 2,
+              "where": {
+                "emphasis": [
+                  "subtle"
+                ],
+                "style": [
+                  "inline"
+                ],
+                "tone": [
+                  "success"
+                ],
+                "type": [
+                  "status"
+                ]
+              }
+            },
             "surface": {
               "members": 4,
               "where": {
@@ -5840,9 +5894,27 @@
           "keys": [
             "warning.count.contained.bold.fill",
             "warning.dot.contained.bold.fill",
-            "warning.status.contained.bold.fill"
+            "warning.status.contained.bold.fill",
+            "warning.status.inline.subtle.indicator"
           ],
           "parts": {
+            "statusDot": {
+              "members": 2,
+              "where": {
+                "emphasis": [
+                  "subtle"
+                ],
+                "style": [
+                  "inline"
+                ],
+                "tone": [
+                  "warning"
+                ],
+                "type": [
+                  "status"
+                ]
+              }
+            },
             "surface": {
               "members": 4,
               "where": {
@@ -5969,30 +6041,6 @@
     "color.icon.danger": {
       "type": "color",
       "components": {
-        "badge": {
-          "keys": [
-            "danger.status.inline.subtle.indicator"
-          ],
-          "parts": {
-            "statusDot": {
-              "members": 2,
-              "where": {
-                "emphasis": [
-                  "subtle"
-                ],
-                "style": [
-                  "inline"
-                ],
-                "tone": [
-                  "danger"
-                ],
-                "type": [
-                  "status"
-                ]
-              }
-            }
-          }
-        },
         "banner": {
           "keys": [
             "danger.icon"
@@ -6105,30 +6153,6 @@
     "color.icon.info": {
       "type": "color",
       "components": {
-        "badge": {
-          "keys": [
-            "info.status.inline.subtle.indicator"
-          ],
-          "parts": {
-            "statusDot": {
-              "members": 2,
-              "where": {
-                "emphasis": [
-                  "subtle"
-                ],
-                "style": [
-                  "inline"
-                ],
-                "tone": [
-                  "info"
-                ],
-                "type": [
-                  "status"
-                ]
-              }
-            }
-          }
-        },
         "banner": {
           "keys": [
             "info.icon"
@@ -6582,30 +6606,6 @@
             }
           }
         },
-        "badge": {
-          "keys": [
-            "neutral.status.inline.subtle.indicator"
-          ],
-          "parts": {
-            "statusDot": {
-              "members": 2,
-              "where": {
-                "emphasis": [
-                  "subtle"
-                ],
-                "style": [
-                  "inline"
-                ],
-                "tone": [
-                  "neutral"
-                ],
-                "type": [
-                  "status"
-                ]
-              }
-            }
-          }
-        },
         "field-message": {
           "keys": [
             "default.icon"
@@ -6643,30 +6643,6 @@
     "color.icon.success": {
       "type": "color",
       "components": {
-        "badge": {
-          "keys": [
-            "success.status.inline.subtle.indicator"
-          ],
-          "parts": {
-            "statusDot": {
-              "members": 2,
-              "where": {
-                "emphasis": [
-                  "subtle"
-                ],
-                "style": [
-                  "inline"
-                ],
-                "tone": [
-                  "success"
-                ],
-                "type": [
-                  "status"
-                ]
-              }
-            }
-          }
-        },
         "banner": {
           "keys": [
             "success.icon"
@@ -6798,30 +6774,6 @@
     "color.icon.warning": {
       "type": "color",
       "components": {
-        "badge": {
-          "keys": [
-            "warning.status.inline.subtle.indicator"
-          ],
-          "parts": {
-            "statusDot": {
-              "members": 2,
-              "where": {
-                "emphasis": [
-                  "subtle"
-                ],
-                "style": [
-                  "inline"
-                ],
-                "tone": [
-                  "warning"
-                ],
-                "type": [
-                  "status"
-                ]
-              }
-            }
-          }
-        },
         "banner": {
           "keys": [
             "warning.icon"
@@ -14138,9 +14090,27 @@
           "keys": [
             "neutral.count.contained.bold.fill",
             "neutral.dot.contained.bold.fill",
-            "neutral.status.contained.bold.fill"
+            "neutral.status.contained.bold.fill",
+            "neutral.status.inline.subtle.indicator"
           ],
           "parts": {
+            "statusDot": {
+              "members": 2,
+              "where": {
+                "emphasis": [
+                  "subtle"
+                ],
+                "style": [
+                  "inline"
+                ],
+                "tone": [
+                  "neutral"
+                ],
+                "type": [
+                  "status"
+                ]
+              }
+            },
             "surface": {
               "members": 4,
               "where": {
@@ -34757,11 +34727,6 @@
         "color.foreground.success-subtle",
         "color.foreground.warning",
         "color.foreground.warning-subtle",
-        "color.icon.danger",
-        "color.icon.info",
-        "color.icon.secondary",
-        "color.icon.success",
-        "color.icon.warning",
         "color.inverse.foreground.tertiary",
         "color.inverse.text.primary",
         "color.text.danger",

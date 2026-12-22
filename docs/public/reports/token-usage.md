@@ -503,7 +503,8 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `danger.count.contained.bold.fill`, `danger.dot.contained.bold.fill`, `danger.status.contained.bold.fill` | surface | emphasis: bold · style: contained · tone: danger (4 of 50) |
+| badge | `danger.count.contained.bold.fill`, `danger.dot.contained.bold.fill`, `danger.status.contained.bold.fill`, `danger.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: danger · type: status (2 of 50) |
+|  |  | surface | emphasis: bold · style: contained · tone: danger (4 of 50) |
 
 ### `color.foreground.danger-subtle`
 
@@ -520,7 +521,8 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `info.count.contained.bold.fill`, `info.dot.contained.bold.fill`, `info.status.contained.bold.fill` | surface | emphasis: bold · style: contained · tone: info (4 of 50) |
+| badge | `info.count.contained.bold.fill`, `info.dot.contained.bold.fill`, `info.status.contained.bold.fill`, `info.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: info · type: status (2 of 50) |
+|  |  | surface | emphasis: bold · style: contained · tone: info (4 of 50) |
 
 ### `color.foreground.info-subtle`
 
@@ -568,7 +570,8 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `success.count.contained.bold.fill`, `success.dot.contained.bold.fill`, `success.status.contained.bold.fill` | surface | emphasis: bold · style: contained · tone: success (4 of 50) |
+| badge | `success.count.contained.bold.fill`, `success.dot.contained.bold.fill`, `success.status.contained.bold.fill`, `success.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: success · type: status (2 of 50) |
+|  |  | surface | emphasis: bold · style: contained · tone: success (4 of 50) |
 
 ### `color.foreground.success-subtle`
 
@@ -597,7 +600,8 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `warning.count.contained.bold.fill`, `warning.dot.contained.bold.fill`, `warning.status.contained.bold.fill` | surface | emphasis: bold · style: contained · tone: warning (4 of 50) |
+| badge | `warning.count.contained.bold.fill`, `warning.dot.contained.bold.fill`, `warning.status.contained.bold.fill`, `warning.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: warning · type: status (2 of 50) |
+|  |  | surface | emphasis: bold · style: contained · tone: warning (4 of 50) |
 
 ### `color.foreground.warning-subtle`
 
@@ -621,11 +625,10 @@ Type: color. Bound by 2 component(s).
 
 ### `color.icon.danger`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `danger.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: danger · type: status (2 of 50) |
 | banner | `danger.icon` | toneGlyph | tone: danger (2 of 10) |
 | field-message | `error.icon` | errorGlyph | status: error (1 of 4) |
 | icon | `tone.danger` | (not drawn) | — |
@@ -636,11 +639,10 @@ Type: color. Bound by 6 component(s).
 
 ### `color.icon.info`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `info.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: info · type: status (2 of 50) |
 | banner | `info.icon` | toneGlyph | tone: info (2 of 10) |
 | icon | `tone.info` | (not drawn) | — |
 
@@ -707,7 +709,7 @@ Type: color. Bound by 9 component(s).
 
 ### `color.icon.secondary`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -715,18 +717,16 @@ Type: color. Bound by 6 component(s).
 |  |  | slashGlyph | type: slash (1 of 2) |
 | avatar | `icon` | organizationGlyph | shape: square · type: icon (5 of 30) |
 |  |  | personGlyph | shape: circular · type: icon (5 of 30) |
-| badge | `neutral.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: neutral · type: status (2 of 50) |
 | field-message | `default.icon` | (not drawn) | — |
 | icon | `tone.secondary` | (not drawn) | — |
 | textarea | `icon` | gripGlyph | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (288 of 336) |
 
 ### `color.icon.success`
 
-Type: color. Bound by 5 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `success.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: success · type: status (2 of 50) |
 | banner | `success.icon` | toneGlyph | tone: success (2 of 10) |
 | field-message | `success.icon` | successGlyph | status: success (1 of 4) |
 | icon | `tone.success` | (not drawn) | — |
@@ -746,11 +746,10 @@ Type: color. Bound by 2 component(s).
 
 ### `color.icon.warning`
 
-Type: color. Bound by 4 component(s).
+Type: color. Bound by 3 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `warning.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: warning · type: status (2 of 50) |
 | banner | `warning.icon` | toneGlyph | tone: warning (2 of 10) |
 | field-message | `warning.icon` | warningGlyph | status: warning (1 of 4) |
 | icon | `tone.warning` | (not drawn) | — |
@@ -1556,7 +1555,8 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `neutral.count.contained.bold.fill`, `neutral.dot.contained.bold.fill`, `neutral.status.contained.bold.fill` | surface | emphasis: bold · style: contained · tone: neutral (4 of 50) |
+| badge | `neutral.count.contained.bold.fill`, `neutral.dot.contained.bold.fill`, `neutral.status.contained.bold.fill`, `neutral.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: neutral · type: status (2 of 50) |
+|  |  | surface | emphasis: bold · style: contained · tone: neutral (4 of 50) |
 
 ### `color.inverse.icon.link.default`
 
@@ -4243,9 +4243,9 @@ Declared, not drawn: `color.border.focus`
 
 ### badge
 
-46 token(s); 50 design-file member(s).
+41 token(s); 50 design-file member(s).
 
-`border-width.hairline`, `color.background.primary`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger`, `color.foreground.danger-subtle`, `color.foreground.info`, `color.foreground.info-subtle`, `color.foreground.secondary`, `color.foreground.success`, `color.foreground.success-subtle`, `color.foreground.warning`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.secondary`, `color.icon.success`, `color.icon.warning`, `color.inverse.foreground.tertiary`, `color.inverse.text.primary`, `color.text.danger`, `color.text.info`, `color.text.on-danger`, `color.text.on-info`, `color.text.on-success`, `color.text.on-warning`, `color.text.primary`, `color.text.success`, `color.text.warning`, `radius.none`, `radius.round`, `radius.sm`, `space.0`, `space.025`, `space.075`, `space.100`, `space.150`, `type.caption.md.default`, `type.caption.md.line-box`, `type.caption.md.strong`, `type.label.sm.default`, `type.label.sm.emphasis`, `type.label.sm.line-box`
+`border-width.hairline`, `color.background.primary`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger`, `color.foreground.danger-subtle`, `color.foreground.info`, `color.foreground.info-subtle`, `color.foreground.secondary`, `color.foreground.success`, `color.foreground.success-subtle`, `color.foreground.warning`, `color.foreground.warning-subtle`, `color.inverse.foreground.tertiary`, `color.inverse.text.primary`, `color.text.danger`, `color.text.info`, `color.text.on-danger`, `color.text.on-info`, `color.text.on-success`, `color.text.on-warning`, `color.text.primary`, `color.text.success`, `color.text.warning`, `radius.none`, `radius.round`, `radius.sm`, `space.0`, `space.025`, `space.075`, `space.100`, `space.150`, `type.caption.md.default`, `type.caption.md.line-box`, `type.caption.md.strong`, `type.label.sm.default`, `type.label.sm.emphasis`, `type.label.sm.line-box`
 
 ### banner
 
