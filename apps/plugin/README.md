@@ -417,6 +417,13 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   each over its transport against `NodeShim` (`file-shim.ts`), whose write log must stay empty, and compare the data
   with the literals in `agent-read-fixture.ts`. Walks are capped, and a layer that throws on read is listed
   `unreadable` while its siblings are still read. The write commands (Phase 2b) are not here yet.
+- ✅ **Sizes a brand turned off** (#5556, owner decisions Q4 B and Q6) — `componentSizes` narrows a def before it is planned,
+  so a turned-off size is in the file and not in the plan. The dry run lists it as its own case (`sizesOff`), never a drop,
+  and Update file removes it only when the person ticks **Remove sizes turned off** (`src/size-removal.ts`; an agent's
+  update leaves it and says so). A size goes whole or stays whole: any use of one variant keeps the size, marked
+  deprecated, with where. The removal runs once every set is written, parents first, and counts again. A kept size whose
+  instances are gone puts its set back in the Queue; one turned back on is adopted, not built twice. Files that use the
+  library can't be seen, and the row says so. No executor change. Held by `test-size-removal.ts`.
 - ✅ **`activity`** (#3309) — History's runs this session (the Activity drawer's until #4992 S4), newest first, so an agent can read the result of a
   run the owner started from the panel: op, time, verdict, headline, lines, each set built with problems and its
   reasons, and the build stamp. Read from `src/activity-log.ts`, the main thread's memory of every verdict it posted to

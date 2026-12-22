@@ -515,7 +515,7 @@ export const UPDATE_COPY = {
   groupSizes: 'Sizes turned off',
   dropSizes: 'Remove sizes turned off',
   dropSizesLine: (name: string, sizes: readonly string[], variants: number): string => `${name}: ${sizes.join(', ')} (${variants} variant${variants === 1 ? '' : 's'}) · removed by the Sizes setting`,
-  dropSizesRule: 'Each variant is counted again after the update, and removed only if nothing in this file uses it.',
+  dropSizesRule: 'Each size is counted again after the update, and removed only if nothing in this file uses it.',
   dropSizesLimit: 'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.',
   guides: 'Style guides',
   /** #5415, DRAFT for the owner: the Cover row and its line, for a cover to draw and one that is behind. */

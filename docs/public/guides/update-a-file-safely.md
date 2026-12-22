@@ -26,6 +26,7 @@ The **Queue** tab starts with a checkbox on its own row, above every group, that
 | **Theme** | **Variables and styles**: the brand's variables and styles. Layers bound to them restyle at once. See [Write the theme to a Figma file](apply-a-theme.md). <!-- src: apps/studio/src/state/update-file.ts@"groupTheme: 'Theme',".."themeChanged: 'Differs" --> | When the file's variables differ from the brand, which the row says: "Differs from the brand". Otherwise it is unchecked and reads "Up to date". <!-- src: apps/studio/src/state/update-file.ts@"themeCurrent: 'Up to" --> |
 | **Components** | The sets chosen in the Components area, each marked "Added", and each family's usage panel, beside its lead, once usage panels are added in Docs. A set that needs sets the file lacks names them under its row, such as "+ Link". See [Build components](build-components.md). <!-- src: apps/studio/src/state/update-file.ts@"groupAdded: 'Components".."needs: (names" --> <!-- src: apps/studio/src/state/update-file.ts@"set as it is.',\n  added: 'Added'," --> Then the sets in the file that are out of date, updated in place; see [Update sets in place](#update-sets-in-place). A set whose hand edits hold back changes is marked "Hand-edited" beside its name, with its own choice at the row's end: **Keep**, **Overwrite** or **Accept as baseline**. | Every set to add and every set out of date; a set with kept edits only when its choice is **Overwrite** or **Accept as baseline** |
 | **Docs** | **Usage panels**: a usage panel beside each set in the file that has none, once usage panels are added in Docs › Usage panels with **Add *N* panels to file**. A new file has none added. <!-- src: apps/studio/src/shell/documentation.ts@"panelsAdd: (n: number" --> Each is drawn beside its set, and sets move apart to make room; no member changes. <!-- src: apps/studio/src/state/update-file.ts@"panels: 'Usage panels',\n  panelsAll".."panelsSome: (n: number"#ca3b7f9c --> The row counts its sets, <!-- src: apps/studio/src/state/update-file.ts@"panelsCount: (n: number"#7d1912d7 --> and past six sets, <!-- src: apps/studio/src/state/update-file.ts@"/** #3137 Q3137.5 A:".."export const PANELS_INLINE"#17a0fec4 --> the names sit under "Show the 8 sets". <!-- src: apps/studio/src/state/update-file.ts@"panelsShow: (n: number" --> A set already queued to add or due is left out, because its own run draws its panel. <!-- src: apps/studio/src/state/update-scope.ts@"/** #3137 Q3137.1 A: the sets".."};"#4f997d60 --> **Style guides**: the token tables, drawn with the settings in Docs. See [Build style guides](style-guides.md). <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."guidesSub: 'Drawn with" --> The row says how many tables it will draw, such as "2 tables". <!-- src: apps/studio/src/state/update-file.ts@"guidesCount: (n: number" --> Listed while there are tables you added in Docs that it hasn't drawn since, a table Docs keeps is missing, or a table the file holds no longer matches its tokens, such as after a theme change, so a new file with nothing added doesn't have it. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesQueuedOf".."export const guidesDrawOptions"#76f03f18 --> **Cover**: the library cover, once you add one in Docs › Cover, while it is still to draw or its name, version or design is behind. <!-- src: apps/studio/src/state/update-file.ts@"cover: 'Cover',\n  coverLine" --> | Usage panels, yes; <!-- src: apps/studio/src/state/update-scope.ts@"export const defaultTicks".."return { setup: fresh"#ca01dbfa --> Style guides, whenever listed <!-- src: apps/studio/src/state/update-scope.ts@"export const guidesTickedOf"#4c496a7e --> |
+| **Sizes turned off** | **Remove sizes turned off**, listed only while the file holds sizes the brand's `componentSizes` leaves out. It names each set, its sizes and how many variants, and it is off until you check it. See [Sizes turned off](#sizes-turned-off). <!-- src: apps/studio/src/state/update-file.ts@"groupSizes: 'Sizes turned off'," --> | No |
 | **Unused icons** | **Remove unused icons**, listed only while the file holds icons Prism3 no longer builds for this brand: the ones the brand's icon map replaces, and a few retired names. It names each one, and it is off until you check it. See [Unused icons](#unused-icons). <!-- src: apps/studio/src/state/update-file.ts@"groupIcons: 'Unused icons'," --> |
 
 <!-- src: apps/studio/src/state/update-scope.ts@"/** The ticks the checklist".."return { setup: fresh, theme: fresh \u007c\u007c themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, cover: !!f.cover, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };\n};" -->
@@ -111,6 +112,38 @@ A set whose updates are off is listed under **Updates off** in the drawer. <!-- 
 Choose **Turn updates back on** to hand it back. <!-- src: apps/studio/src/state/update-file.ts@"turnOn: 'Turn updates" --> That writes nothing to the set but the setting: the next Update file checks it as it checks any other set, and Keep still holds your edits until you choose otherwise. <!-- src: apps/plugin/src/main.ts@"writeUpdatesOff(set,"#c00ec9d7 -->
 
 The setting is kept in the file, on the set, so it holds when the file is opened again. <!-- src: apps/plugin/src/updates-off.ts@"export const UPDATES_OFF_KEY"#eb506b52 -->
+
+## Sizes turned off
+
+A brand can turn off the sizes a component doesn't need. The setting has no control in Studio yet, so you write it in the brand's `design.md`.
+
+1. Open **Export** in the rail, choose **Brand brief**, then **Download brief**.
+2. In the settings at the top of the file, between the two `---` lines, list the sizes each component **keeps**:
+
+   ```yaml
+   componentSizes:
+     button: [small, medium]
+     checkbox-control: [small, medium]
+     checkbox-row: [small, medium]
+     checkbox-group: [small, medium]
+   ```
+
+   A component you don't list keeps every size, and medium must always be listed. List a family's components together: a group keeps every size its rows need. A size that can't be turned off, or a name Prism3 doesn't know, is refused with the reason when you import.
+3. In the file, open **Start**, choose **Import a design.md**, and choose the file you edited.
+4. Open **Updates**. **Variables and styles** is checked, because the file's brand changed, and each component you listed is out of date. The sizes that can go are under **Sizes turned off**.
+5. Check **Remove sizes turned off**, then choose **Update file**. The row opens unchecked each time, and checking every row at once doesn't check it.
+
+The update saves a version and writes the sets first. Then it counts each size again and removes it only if nothing in this file uses any of its variants. A size goes whole or stays whole. One that stays is marked deprecated, and the result says why: <!-- src: apps/plugin/src/size-removal.ts@"/** What uses `c` now".."export const readSizes"#97a1bbfc -->
+
+- an instance of it is on any page, or inside a component or another instance, with where they are;
+- a component property starts on one of its variants or lists it as a preferred value;
+- one of its variants was edited by hand, has no record of how Prism3 built it, or couldn't be counted.
+
+A size that Toast, Banner or another component nests keeps the variants they use, whatever the setting says.
+
+**Prism3 can't see other files.** If a file that uses this library has an instance of a size you remove, that instance keeps its look and stops updating. Check those files before you publish the library.
+
+Swap the instances of a size that stayed, and its set is listed again so you can remove it. To bring a size back, add it to the list and import again: the next update builds it, or takes the mark off one that stayed. A size built again has new ids, so instances of the old one in other files don't reconnect.
 
 ## Unused icons
 

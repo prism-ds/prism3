@@ -789,7 +789,7 @@ const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: S
     for (const l of bySize(p.sizesOff!.filter((s) => kids.has(s.id)).map((s) => ({ ...s }))).values()) {
       if (take ? !await readSize(l, kids, named) : l[0].kept) kept.push(...l);
       else if (!take || !safe) left += l.length;
-      else for (const s of l) try { (kids.get(s.id) as unknown as IconLive).remove(); removed++; } catch (e) { left++; o.misses.push(`${s.member} -> NOT REMOVED (${failureDetail(e)})`); }
+      else for (const s of l) try { (kids.get(s.id) as unknown as IconLive).remove(); removed++; } catch (e) { left++; o.misses.push(`${s.member}.remove -> REFUSED (${failureDetail(e)})`); }
       await tick?.();
     }
     retire(live, kept.map((s) => coordOf(String((kids.get(s.id) as LiveNode).name ?? ''))), coordOf);
