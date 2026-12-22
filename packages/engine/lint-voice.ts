@@ -1402,6 +1402,11 @@ else {
   }
   const answered = MCP_TOOLS.filter((n) => !served.calls.some((c) => c.label.startsWith(`${n}(`)));
   if (answered.length) blind.push(`the MCP tools/call surface — no reply scanned for ${answered.join(', ')}`);
+  // Four sentences the first cut of #1875 did not read, each by its own words, so losing one is blind and not clean.
+  const read = served.calls.flatMap((c) => servedStrings({ name: c.label, payload: c.payload })).map((s) => s.text);
+  const unread = ['export_theme is unavailable: ', 'could not build the token CSS: ', '. Nothing was written.', 'write failed: ', ' must be an array (got ']
+    .filter((t) => !read.some((r) => r.includes(t)));
+  if (unread.length) blind.push(`the MCP refusals — not scanned: ${unread.map((t) => `"${t}"`).join(', ')}`);
 }
 // ---- The desktop bridge's connect note, AS SERVED (#3300) -----------------------------------------------
 // The `instructions` an agent reads on connecting to `tools/figma-bridge/server.ts` (the same string is its
@@ -1437,7 +1442,7 @@ if (blind.length) {
 console.log(`Voice lint gate — ${gated.length} shipped files scanned:`);
 for (const s of REQUIRED_SURFACES) console.log(`    ${String(gated.filter(s.test).length).padStart(3)}  ${s.label}`);
 console.log(`    ${String(mcpToolsScanned).padStart(3)}  MCP tools/list, as the server returns it (tools, #1806)`);
-console.log(`    ${String(mcpCallsScanned).padStart(3)}  MCP tools/call replies, results and refusals (#1875)`);
+console.log(`    ${String(mcpCallsScanned).padStart(3)}  MCP results and refusals: tools/call replies, and the refusals no call reaches (#1875)`);
 console.log(`    ${String(bridgeNotesScanned).padStart(3)}  the figma-bridge connect note, as initialize returns it (#3300)`);
 console.log(`    ${String(releaseCarved).padStart(3)}  release pages whose carried notes ("In detail") are read as the dated record (Q181 A)`);
 if (gatedHits.length) {

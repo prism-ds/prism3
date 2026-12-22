@@ -31,7 +31,7 @@
  * with `npx --yes tsx@4`), so its path cannot be named here directly.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, realpathSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -44,6 +44,9 @@ const BRAND = { id: 'acme', primary: { l: 0.55, c: 0.18, h: 265 }, neutral: { hu
 const NOT_A_BRAND = { id: 'acme' };
 /** Passes the schema and is refused when the modes resolve (#2159): the engine's own sentence. */
 const REFUSED_BRAND = { ...BRAND, overrides: { light: { 'text.primary': { palette: 'neutral', step: 333 } } } };
+
+/** A file in the server's throwaway directory, so an export aimed at it is refused by the disk. */
+const A_FILE = 'a-file';
 
 /** THE CALLS (#1875): what an agent gets back from each tool, success and refusal, so the prose it reads is scanned too.
  *  `want` is what the reply must be: a result, a refusal the tool returns, or a protocol error. A reply of another kind
@@ -70,6 +73,8 @@ const CALLS: readonly { tool: string; args: Record<string, unknown>; want: 'resu
   { tool: 'export_theme', args: { brand: BRAND, outDir: './tokens' }, want: 'result' },
   { tool: 'export_theme', args: { brand: BRAND, outDir: '/tokens' }, want: 'refusal' },
   { tool: 'export_theme', args: { brand: BRAND, outDir: './tokens', include: ['nope'] }, want: 'refusal' },
+  { tool: 'export_theme', args: { brand: BRAND, outDir: './tokens', include: 'tokens' }, want: 'refusal' },   // "must be an array"
+  { tool: 'export_theme', args: { brand: BRAND, outDir: `./${A_FILE}` }, want: 'refusal' },   // "write failed: "
   { tool: 'export_theme', args: { brand: { ...BRAND, id: 'CON' }, outDir: './tokens' }, want: 'refusal' },
   { tool: 'list_components', args: {}, want: 'result' },
   { tool: 'get_component', args: { id: 'button' }, want: 'result' },
@@ -78,23 +83,23 @@ const CALLS: readonly { tool: string; args: Record<string, unknown>; want: 'resu
   { tool: 'no_such_tool', args: {}, want: 'protocol' },
 ];
 
-/** Refusals `mcp.ts` writes that no call from a real client can reach. Named, and an entry that IS reached fails. */
+/** Refusals `mcp.ts` writes that no call here can reach. Named, and an entry that IS reached fails. A host or a failed
+ *  build can still send most of them, so their fixed wording is read from the source and scanned with the replies. */
 const UNREACHABLE: readonly string[] = [
   'export_theme is unavailable: ',   // the stdio server always grants the filesystem
   'export_theme cannot write "css" here: ',   // …and the CSS build
   'could not build the token CSS: ',   // needs the CSS build to throw
-  'write failed: ',   // needs the disk to refuse
   'list_levers `summary` must be true or false',   // the argument check answers first
   'Unknown tool: ',   // the protocol error answers first
 ];
 
-/** The first fixed wording of each `text({ error: … })` refusal in `mcp.ts`: the independent side of "every refusal was
+/** The fixed wording of each `text({ error: … })` refusal in `mcp.ts`, every piece between its `${…}`: the independent side of "every refusal was
  *  driven". Read from the source, never from `CALLS`, so a refusal added there with no call here fails by its own words. */
-export const refusalTexts = (src: string): string[] =>
+export const refusalTexts = (src: string): string[][] =>
   [...src.matchAll(/text\(\{ error: (?:'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`)/g)].flatMap((m) => {
     const fixed = (m[1] !== undefined ? [m[1]] : m[2]!.split(/\$\{[^}]*\}?/)).map((t) => t.replace(/\\(.)/g, '$1'));
-    const first = fixed.find((t) => /[a-z]{4}/i.test(t));
-    return first === undefined ? [] : [first];
+    const worded = fixed.filter((t) => /[a-z]{4}/i.test(t));
+    return worded.length ? [worded] : [];
   });
 
 export const servedToolsList = (repo: string): Served => {
@@ -108,6 +113,7 @@ export const servedToolsList = (repo: string): Served => {
   // `export_theme` writes under the working directory, so the server runs in a throwaway one.
   const cwd = mkdtempSync(join(realpathSync(tmpdir()), 'p3-prose-mcp-'));
   try {
+    writeFileSync(join(cwd, A_FILE), '');
     const run = spawnSync(cmd, args, { cwd, input: request, encoding: 'utf8', timeout: 120_000, maxBuffer: 64 * 1024 * 1024 });
     if (run.error) return { error: `the MCP server did not run (${run.error.message})` };
     const replies = run.stdout.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
@@ -133,7 +139,8 @@ export const servedToolsList = (repo: string): Served => {
       && !(CALLS.some((c) => c.tool === n) && ['validate_brand', 'list_components'].includes(n)));   // neither has a refusal of its own
     if (uncalled.length) return { error: `tools/call is not driven for ${uncalled.join(', ')}: add a call that succeeds and one that is refused to CALLS in mcp-served.ts` };
     const said = calls.flatMap((c) => servedStrings({ name: c.label, payload: c.payload })).map((s) => s.text).join('\n');
-    const texts = [...new Set(refusalTexts(readFileSync(server, 'utf8')))];
+    const refusals = refusalTexts(readFileSync(server, 'utf8'));
+    const texts = [...new Set(refusals.map((r) => r[0]!))];
     if (texts.length < 15) return { error: `only ${texts.length} refusal wording(s) read from mcp.ts, expected 15 or more: the reader no longer matches how they are written` };
     const silent = texts.filter((t) => !UNREACHABLE.some((u) => t.startsWith(u)) && !said.includes(t));
     if (silent.length) return { error: `no call reaches the refusal(s) ${silent.map((t) => `"${t}"`).join(', ')}: add one to CALLS in mcp-served.ts` };
@@ -141,6 +148,7 @@ export const servedToolsList = (repo: string): Served => {
     if (stale.length) return { error: `UNREACHABLE in mcp-served.ts names ${stale.map((t) => `"${t}"`).join(', ')}, which mcp.ts no longer writes: remove it` };
     const reached = UNREACHABLE.filter((u) => said.includes(u) && u !== 'Unknown tool: ');
     if (reached.length) return { error: `UNREACHABLE in mcp-served.ts names ${reached.map((t) => `"${t}"`).join(', ')}, which a call now reaches: remove it` };
+    for (const pieces of refusals) if (UNREACHABLE.some((u) => pieces[0]!.startsWith(u))) calls.push({ label: `mcp.ts refusal no call reaches: "${pieces[0]!.slice(0, 40)}"`, payload: { error: pieces } });
     return { tools, calls };
   } finally {
     rmSync(cwd, { recursive: true, force: true });

@@ -12,4 +12,5 @@ verdict on the reader, and one Studio control uses it that way. So does "easily 
 
 **Trap.** `PROMISED_REPORTS` looks like a copy of regen's lists that should be an import. The copy is the gate. In
 `mcp-served.ts`, a refusal added to `mcp.ts` fails until a call in `CALLS` reaches it. That check reads refusals written
-as `text({ error: … })`; sentences pushed into an `errors` array are scanned only where a call returns them.
+as `text({ error: … })`; sentences pushed into an `errors` array are scanned only where a call returns them. A refusal no call can reach
+(`UNREACHABLE`) is scanned from its source wording instead, so being unreachable never means being unread.
