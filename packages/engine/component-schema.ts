@@ -4338,8 +4338,8 @@ export type WeightIntent = (typeof WEIGHT_INTENTS)[number];
  *
  * The segment-vocabulary rule exempts a nested component's own token by reading `anatomy.parts[*].nests`
  * — derived, so it cannot go stale. A def with no `anatomy` yet has nowhere to state the relationship,
- * so it names the binding here instead: Button's `focus-ring` binding verbatim (`color.border.focus`,
- * byte-identical), gated per brand for the same reason.
+ * so it names the binding here instead: a host's `focus-ring` binding (`color.border.focus`; no def
+ * holds one since #4553), gated per brand for the same reason.
  *
  * This sentence used to end *"and the ring is in `composition.composesWith`"*, which is FALSE for both
  * defs it described at the time — neither `text-field` nor `textarea` listed the ring there, and the
@@ -4552,7 +4552,7 @@ const paintKeyErrors = (def: ComponentDef): string[] => {
    * ONE KIND OF COLOUR BINDING THAT THIS GRAMMAR DOES NOT GOVERN, read from the def rather than named
    * in a list here — a list would be a second place for the answer to live.
    *
-   *   A NESTED COMPONENT'S OWN TOKEN — Button and icon-button both bind `focus-ring`, and it is not a
+   *   A NESTED COMPONENT'S OWN TOKEN — a host may bind `focus-ring` (none does since #4553), and it is not a
    *   slot on them at all: the ring is a separate def reached via `nests`, and this binding exists so
    *   the host's contract can be gated per brand. Detected by asking whether the key names a part this
    *   def NESTS. That is `anatomy.parts[*].nests`, so a def that stops nesting the ring stops being

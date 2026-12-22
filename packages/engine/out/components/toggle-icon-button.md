@@ -28,7 +28,7 @@ Shown on the default member: selection `unselected`, appearance `outline`, size 
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `selection` | `unselected`, `selected` | at runtime | Set by `selected`. Whether the toggle is on, in a controlled toggle. Rendered as aria-pressed. While selected it takes a tint and a 2px outline, so the state never rests on color alone. |
+| `selection` | `unselected`, `selected` | at runtime | Set by `selected` and `defaultSelected`. |
 | `appearance` | `outline`, `ghost` | at runtime | outline = a neutral border, for a toggle on its own; ghost = no border at rest, for a row of toggles in a toolbar. There is no filled appearance, so selected stays the strongest look. |
 | `size` | `medium`, `small`, `large` | once, when authored | Square control, as on IconButton: the height drives both dimensions. |
 

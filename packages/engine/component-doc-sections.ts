@@ -113,7 +113,7 @@ export const partName = (id: string) => {
 /** The props that set an axis no prop is named after (#4529), by axis. A def takes the ones it declares, so an axis
  *  whose def declares none is a gap (`variants.<axis>`): it is derived, or fixed by the brand. */
 const AXIS_DRIVERS: Record<string, readonly string[]> = {
-  status: ['validation'], selection: ['checked', 'indeterminate', 'selected', 'current'], expansion: ['expanded', 'defaultExpanded'],
+  status: ['validation'], selection: ['checked', 'indeterminate', 'selected', 'defaultSelected', 'current'], expansion: ['expanded', 'defaultExpanded'],
   width: ['fullWidth'], labeled: ['label'], path: ['responsive'], type: ['src'], header: ['hideLabel', 'showValue'], footer: ['showMessage', 'showCount'],
 };
 
