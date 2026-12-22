@@ -10936,7 +10936,7 @@ arm: {
 // caps display), and the floor/ceiling levers behave.
 const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography: ty });
 // #5224 (owner decision 2026-12-10, option 1, A): A WEIGHT A KNOWN FACE LACKS. `face-weights.ts` holds the one list
-// (Instrument Serif [400], DM Sans [400, 500, 700], Helvetica [400, 700]). An EXPLICIT pick the face lacks is refused by
+// (Instrument Serif [400], Roboto [100, 300, 400, 500, 700, 900], Helvetica [400, 700]). An EXPLICIT pick the face lacks is refused by
 // name; a DERIVED one (the default set, or a lock) moves to the nearest weight the face has, a tie to the heavier, by
 // re-pointing to the weight role carrying that number, or by writing the number when no role carries it; per mode the
 // same way. Every expectation below is a literal, typed here, never read from the code under test (docs/34).
@@ -10984,14 +10984,23 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
     && (snap instanceof Error ? null : buildFigmaTextStyles(snap).styles.find((s) => s.name === 'display/md/strong')?.properties.fontWeight.value) === 400,
     `#5224 snap: display's default 'strong' on Instrument Serif aliases 'default', notes it once, and Figma's style reads Regular at 400 (got ${JSON.stringify(fw(snap, ['display', 'md', 'strong']))}, ${JSON.stringify(notesOf(snap))}, cut ${JSON.stringify(cutOf(snap, 'Default', 'font/style/display/strong'))})`);
 
-  // THE TIE: label's locked `emphasis` at 600 on DM Sans (400, 500, 700): 500 and 700 are both 100 away; heavier wins.
-  const tie = tryBrand('w5224-tie', { families: { label: 'DM Sans' }, weightRoles: { emphasis: 600 } });
+  // THE TIE: label's locked `emphasis` at 600 on Roboto (no 600): 500 and 700 are both 100 away; heavier wins.
+  const tie = tryBrand('w5224-tie', { families: { label: 'Roboto' }, weightRoles: { emphasis: 600 } });
   ok(fw(tie, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.strong}'
-    && JSON.stringify(notesOf(tie)) === JSON.stringify(["typography: DM Sans has no 600 weight, so label 'emphasis' uses 700, the nearest weight it has ('strong' is 700)."]),
-    `#5224 tie: 600 on DM Sans goes to 700, the heavier of 500 and 700 (got ${JSON.stringify(fw(tie, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(tie))})`);
+    && JSON.stringify(notesOf(tie)) === JSON.stringify(["typography: Roboto has no 600 weight, so label 'emphasis' uses 700, the nearest weight it has ('strong' is 700)."]),
+    `#5224 tie: 600 on Roboto goes to 700, the heavier of 500 and 700 (got ${JSON.stringify(fw(tie, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(tie))})`);
   ok(nearestWeight([400, 500, 700], 600) === 700 && nearestWeight([700, 500], 600) === 700 && nearestWeight([400], 900) === 400
     && JSON.stringify(nearestCut([{ weight: 400, italic: false }, { weight: 600, italic: false }], 500, false)) === JSON.stringify({ weight: 600, italic: false }),
     `#5224 tie: nearestWeight and nearestCut take the heavier of two equally near weights`);
+
+  // #5514: DM Sans ships 100 to 900, each upright and italic (Google Fonts' family metadata; its 1000 is past the CSS
+  // ladder). So label keeps its 600, and a heading pick at 800 is neither refused nor moved.
+  // Mutation: put DM Sans back to [400, 500, 700] → this arm fails.
+  const dm = tryBrand('w5514-dm', { families: { display: 'DM Sans', label: 'DM Sans' }, weights: { display: ['strong'] }, weightRoles: { emphasis: 600, strong: 800, max: 900 } });
+  const dmCuts = (knownCutsOf('DM Sans') ?? []).map((c) => `${c.weight}${c.italic ? 'i' : ''}`);
+  ok(fw(dm, ['display', 'md', 'strong']) === '{prism.core.font.weight-role.strong}' && fw(dm, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.emphasis}' && notesOf(dm).length === 0
+    && JSON.stringify(dmCuts) === JSON.stringify(['100', '100i', '200', '200i', '300', '300i', '400', '400i', '500', '500i', '600', '600i', '700', '700i', '800', '800i', '900', '900i']),
+    `#5514 DM Sans weights: 800 on display and 600 on label are kept, and its cuts are 100 to 900, upright and italic (got ${JSON.stringify([fw(dm, ['display', 'md', 'strong']), fw(dm, ['label', 'md', 'emphasis']), notesOf(dm), dmCuts])})`);
 
   // #5346: a face marked as shipping no italic (`NO_ITALIC`) reports its weights upright only, so an italic asked of
   // it draws the nearest upright cut. Clash Display is marked; Inter, unmarked, keeps an italic at every weight.
