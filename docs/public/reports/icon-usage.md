@@ -112,6 +112,12 @@ Parts that take any icon from the set. The file nominates the default unless the
 | `person` | avatar |
 | `placeholder` | button, button-destructive, button-neutral, card-number-field, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, password-field, segmented-control-segment, select, tab-item, tag, text-field, toggle-button, toggle-icon-button |
 | `plus` | _accordion-indicator, counter |
+| `progress-arc-determinate-medium` | progress |
+| `progress-arc-determinate-small` | progress |
+| `progress-arc-indeterminate-medium` | progress |
+| `progress-arc-indeterminate-small` | progress |
+| `progress-ring-medium` | progress |
+| `progress-ring-small` | progress |
 | `progress-stop` | progress |
 | `resize-grip` | textarea |
 | `search` | search-field |

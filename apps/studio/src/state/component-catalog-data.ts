@@ -378,6 +378,18 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       {
         "key": "size.large.facebook.gap",
         "ref": "space.150"
+      },
+      {
+        "key": "size.medium.google.padding-y",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.small.google.padding-y",
+        "ref": "space.050"
+      },
+      {
+        "key": "size.large.google.padding-y",
+        "ref": "space.100"
       }
     ],
     "page": "Sign-in button",

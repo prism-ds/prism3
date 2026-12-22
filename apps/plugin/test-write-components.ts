@@ -4849,7 +4849,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   // in its own `caretEnd` part, on text-field only (#2318, owner Q166 C), held below.
   const CARET_AT: Record<string, string[]> = { 'text-field': ['focus-visible'], textarea: ['focus-visible'], select: [] };
   const CARET_END_AT: Record<string, string[]> = { 'text-field': ['focus-visible-filled'], textarea: [], select: [] };
-  const CARET_INK = 'color/text/primary';
+  const CARET_INK = 'color/field/caret';   // #5564: the caret's own role, text.primary's value
   const CARET_WIDTH = 'border-width/hairline';
   // One line of Ref Legacy's value type: the emitted style's font size (through Ref Legacy's own tree) × its line height.
   const refLegacyTreeAll = buildTree(refLegacyTheme()).tree as any;

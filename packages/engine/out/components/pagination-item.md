@@ -40,7 +40,7 @@ Shown on the default member: type `page`, selection `unselected`, style `border`
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `type` | `page`, `ellipsis`, `previous`, `next` | once, when authored | page: a page number the user can open. ellipsis: the three-dot icon that stands for two or more pages not shown. previous and next: the cell with a left or right chevron that opens the page before or after the current one. |
-| `selection` | `unselected`, `selected` | at runtime | — |
+| `selection` | `unselected`, `selected` | at runtime | Set by `current`. Whether this is the current page: the mark and aria-current="page". Set by Pagination; do not set it on a cell inside a pagination row. |
 | `style` | `border`, `underline` | once, when authored | How the current page is marked: a border around the cell, or a 2px line under the number. Passed down by Pagination. |
 | `labeled` | `false`, `true` | once, when authored | On previous and next only: true shows the word beside the chevron, as Pagination's simple type does. Passed down by Pagination. |
 | `size` | `medium`, `small`, `large` | once, when authored | The cell height and label type, matching the icon buttons beside it. Passed down by Pagination. |
@@ -158,7 +158,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.0` / `space.100` / `space.0` / `space.100` | `space.050` | `size.md.height` | — | `size.md.height` | radius `radius.md`; stroke `border-width.hairline` |
+| `container` | `space.0` / `space.100` / `space.0` / `space.100` | `space.050` | — | — | `size.md.height` | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/labelBox/reserve` | — | — | `space.0` | — | — | — |
 | `container/labelBox/balance` | — | — | `border-width.thick` | `space.0` | — | — |
 | `container/labelBox/underline` | — | — | `border-width.thick` | — | — | — |
@@ -171,7 +171,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.0` / `space.100` / `space.0` / `space.100` | `space.050` | `size.sm.height` | — | `size.sm.height` | radius `radius.md`; stroke `border-width.hairline` |
+| `container` | `space.0` / `space.100` / `space.0` / `space.100` | `space.050` | — | — | `size.sm.height` | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/labelBox/reserve` | — | — | `space.0` | — | — | — |
 | `container/labelBox/balance` | — | — | `border-width.thick` | `space.0` | — | — |
 | `container/labelBox/underline` | — | — | `border-width.thick` | — | — | — |
@@ -184,7 +184,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.0` / `space.100` / `space.0` / `space.100` | `space.050` | `size.lg.height` | — | `size.lg.height` | radius `radius.md`; stroke `border-width.hairline` |
+| `container` | `space.0` / `space.100` / `space.0` / `space.100` | `space.050` | — | — | `size.lg.height` | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/labelBox/reserve` | — | — | `space.0` | — | — | — |
 | `container/labelBox/balance` | — | — | `border-width.thick` | `space.0` | — | — |
 | `container/labelBox/underline` | — | — | `border-width.thick` | — | — | — |

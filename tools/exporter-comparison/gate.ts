@@ -245,7 +245,7 @@ const MIN_BRANDS = 5;
  *     experimental — "just warn, don't validate structure" (`utils/dtcg-validator.ts:288`).
  *
  * So this is a CAPABILITY GAP IN TOKENPRESS'S OWN LANE — the same shape as #709 — and NOT a property
- * of Figma's model the way motion transitions and the typeface tier genuinely are. Those are
+ * of Figma's model the way motion transitions genuinely are (the typeface tier was one until #5642). Those are
  * unreachable because Figma has no variable type to hold them (line height was one until #2423); a gradient has a paint style sitting
  * right there behind an API call nobody makes. Filed as #731.
  *

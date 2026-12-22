@@ -3194,7 +3194,7 @@ const stopped = (e) => {
 // =============================================================================================
 if (runs('8')) console.log(`\n#5095 S2 — the verdict opens Color › Contrast; Tokens is a rail area; no Inspect\n${'='.repeat(78)}`);
 /** The verdict, as the owner decided it (v4 review Q2, v5 Q2) and concept v6 words it: literals. */
-const VERDICT_LINE = 'All 1260 pairs at or above floor';   // 1260 since #5196: the control track, six modes of 210; 1254 since #4472: Brand B is a brand, light and dark, six modes of 209;   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
+const VERDICT_LINE = 'All 1272 pairs at or above floor';   // 1272 since #5564: the caret and its inverse twin, six modes of 212; 1260 since #5196: the control track, six modes of 210; 1254 since #4472: Brand B is a brand, light and dark, six modes of 209;   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
 /** #5095 S2: the verdict's name, approved by the owner, 2026-12-08 (it read "Verdict: <line>. Open Inspect, Contrast"). */
 const VERDICT_NAME = `Verdict: ${VERDICT_LINE}. Open Contrast`;
 if (runs('8')) {
@@ -5671,14 +5671,15 @@ const SOFT_SETS = [['radiusScale', 'soft'], ['shadow.softness', 'soft']];
 /** T2 (v4 review) in concept v6's words: the namespace warning for each reserved or placeholder value. */
 const NS_WARN = { pds3: 'pds3 is the default theme’s placeholder. Set your brand’s namespace before you export.',
   prism: 'prism is reserved for the shipped catalog. Set your brand’s namespace before you export.' };
-/** Q3 (v4 review 3, v5): the confirm's sentence for the default theme, 210 gated pairs per mode (Health's literal; 209 until #5196, 229 until #5185 slice B, 223 until #5185 slice E, 241 until #4604). */
+/** Q3 (v4 review 3, v5): the confirm's sentence for the default theme, 212 gated pairs per mode (Health's literal; 210 until #5564, 209 until #5196, 229 until #5185 slice B, 223 until #5185 slice E, 241 until #4604). */
 const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
 // 1205 since #1729: Brand B, built on light, stays when Dark goes. 1115 since #4604 (Hover fill None), 223 per mode.
 // 1145 since #5185 slice E (the solid-tint wash), 229 per mode.
 // 1045 since #5185 slice B (subtle inks off), 209 per mode: the two modes' 418 leave, and three modes' 627 stay.
 // 1254 since #4472: Brand B is two modes, and its dark is a snapshot (#1946), so it stays when Dark goes: four modes' 836.
 // 1260 since #5196: the control track is one more gated role, 210 per mode: two modes' 420 leave, four modes' 840 stay.
-const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 420 pairs leave the contrast check (1260 becomes 840).';
+// 1272 since #5564: the caret and its inverse twin, 212 per mode: 424 leave, 848 stay.
+const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 424 pairs leave the contrast check (1272 becomes 848).';
 const persisted = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null; } catch { return null; } });
 const modeRadios = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((b) => b.dataset.mode));
 /** The default theme without Brand B (#1729): its two modes (#4472) removed on Brand, each through its confirm, so a case
@@ -5809,7 +5810,7 @@ for (const host of ['web', 'figma']) {
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 2);
   const hcd = await checkState(page, '[data-p3="mode-on-hc-dark"]');
   const verdictNow = await page.evaluate(() => document.querySelector('[data-p3="verdict-tip"]')?.textContent);
-  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light"]' && verdictNow === 'All 840 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark, so the file's own brand has two segments (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light"]' && verdictNow === 'All 848 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark, so the file's own brand has two segments (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
   ok(hcd?.checked === 'false' && hcd.locked && hcd.note === 'Off while dark is off: it follows dark.', `Q3: high contrast dark stays off and locked while dark is off, and says why (${JSON.stringify(hcd)})`);
   // A locked check keeps its focus stop (aria-disabled), so it is activated the way a keyboard user would:
   // Playwright refuses a click on an aria-disabled element, which is itself the pointer half of the claim.
@@ -6143,7 +6144,9 @@ const BORDER_ROW_ROLES = [...[...TIERS3, ...SEM_FILL].map((s) => `border.${s}`),
 const ICON_ROW_ROLES = [...inks('icon'), ...SEM_INK.map((s) => `icon.on-${s}`), ...inks('inverse.icon')];
 /** The Fields rows (S4c, owner decision Q29): one per field role the default theme EMITS, page and inverse,
  *  read from the committed emission rather than from the page, so a role the engine adds needs a row too. The
- *  count is held to the eight Q29 names, so an empty read fails. */
+ *  count is held to the eight Q29 names, so an empty read fails. The text caret and its inverse twin (#5564) are the
+ *  exception, named here: they follow `text.primary`, its override included, and have no row (the PR asks the owner). */
+const CARET_ROLES = ['field.caret', 'inverse.field.caret'];
 /** The read-only rows: the scrim (S4c, the owner's decision of 2026-10-02), a wash with no step to pick; and (#3093) the
  *  panel over it, whose control is Dialog surface in Components, so its row links there. */
 const READONLY_ROW_ROLES = ['scrim.default', 'glass.surface', 'border.focus', 'inverse.border.focus', 'foreground.raised'];
@@ -6152,7 +6155,7 @@ const FIELD_ROW_ROLES = (() => {
   const walk = (n, path) => { if (!n || typeof n !== 'object') return; if ('$value' in n) { out.push(path.join('.')); return; } for (const [k, v] of Object.entries(n)) if (!k.startsWith('$')) walk(v, [...path, k]); };
   walk(OUT[OUT_ROOT]?.color?.field, ['field']);
   walk(OUT[OUT_ROOT]?.color?.inverse?.field, ['inverse', 'field']);
-  return out;
+  return out.filter((r) => !CARET_ROLES.includes(r));
 })();
 if (runs('18-readonly')) ok(FIELD_ROW_ROLES.length === 8 && FIELD_ROW_ROLES.includes('field.fill') && FIELD_ROW_ROLES.includes('inverse.field.placeholder'),
   `the emission names the eight field roles the Fields section must carry (read ${FIELD_ROW_ROLES.join(', ')})`);
@@ -11206,6 +11209,42 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     await hooks.click(page.locator('[data-p3="weight-pick"][data-role="strong"]'));
     const tf = await frames('preview');
     ok(tf.tops.every((t) => t === 0), `QA-B9: opening a value picker on Type does not move the preview (scrollTops ${JSON.stringify([...new Set(tf.tops)])})`);
+    // (h) #5195: every pair in PAIRS_FILLS, not Border and Fields alone. One edit in each lever section, from the end of the
+    // preview its pair is wholly out of view at, brings that pair into view. "Into view" is any of the section, since a row
+    // deep in a tall section lands on its own card (#2832, section 21b). Under reduced motion, so each reveal is one step.
+    // Mutation: the `'Page background fills'` key dropped from `PREVIEW_HEADING`, or renamed → `#5195: editing Page
+    // background fills …`, alone.
+    await goPlace(page, 'color-fills');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    /** The edit made in each section: a picker (`pick`) and then a step in it, or one control that edits by itself. */
+    const FILLS_EDIT = { 'Page background fills': { pick: 'surface-secondary-pick' }, Scrim: { press: 'scrim-strength-choice-strong' }, Icon: { press: 'icons-unpair' }, Gradients: { press: 'gradient-stop-add' } };
+    const leverTitles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="fills-levers"] .p3-lsec .p3-lsec-title')].map((n) => n.textContent));
+    // Glass draws no preview section, so it has no pair to reveal.
+    ok(JSON.stringify(leverTitles.filter((t) => t !== 'Glass').sort()) === JSON.stringify(Object.keys(PAIRS_FILLS).sort()), `#5195: every Surfaces & fills lever section but Glass is a pair this section checks — drew ${JSON.stringify(leverTitles)}`);
+    /** The box of the preview section headed `title` against the preview body's: whether any of it shows. */
+    const shows = (title) => page.evaluate((t) => {
+      const body = document.querySelector('[data-p3="preview-body"]');
+      const el = [...body.querySelectorAll('[data-p3="section-title"]')].find((n) => n.textContent === t)?.closest('.psec');
+      const b = body.getBoundingClientRect(), r = el?.getBoundingClientRect();
+      return { found: !!el, shown: !!r && r.bottom > b.top + 1 && r.top < b.bottom - 1, top: Math.round(body.scrollTop) };
+    }, title);
+    for (const [lever, want] of Object.entries(PAIRS_FILLS)) {
+      const how = FILLS_EDIT[lever] ?? { pick: 'fill-pick' };
+      const box = page.locator('[data-p3="fills-levers"] .p3-lsec').filter({ has: page.locator('.p3-lsec-title', { hasText: new RegExp(`^${lever}$`) }) });
+      if (how.pick) {
+        await hooks.click(box.locator(`[data-p3="${how.pick}"]`).first());
+        await hooks.need(page, '[data-p3="levers-pane"] [data-p3="step-picker"]');
+      }
+      await setTop('preview-body', 0);
+      if ((await shows(want)).shown) await setTop('preview-body', 1e6);
+      const s0 = await shows(want);
+      await hooks.click(how.pick ? box.locator('[data-p3="step-picker-step"][aria-pressed="false"]').first() : box.locator(`[data-p3="${how.press}"]`).first());
+      await frames('preview', `#5195 ${lever}`);
+      const s1 = await shows(want);
+      ok(s0.found && !s0.shown && s1.shown, `#5195: editing ${lever} on Surfaces & fills brings the preview's ${want} section into view, from wholly out of it (before ${JSON.stringify(s0)}, after ${JSON.stringify(s1)})`);
+      if (how.pick) await page.keyboard.press('Escape');
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     ok(errors.length === 0, `QA-B9/B17/I11: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `QA-B9/B17/I11: the case stopped at a step that threw — ${stopped(e)}`);
@@ -13317,6 +13356,41 @@ for (const host of ['web', 'figma']) {
     if (!e?.reported) ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #4610: the mode control says its fit is owed from the moment it is placed, not from the observer's first callback a
+// frame later. That callback is the instant the gap ended, so the flag is read just before the app's own callback runs,
+// by a `ResizeObserver` that reads and then hands on: no timing is picked here. Both ways of placing it are held: the web
+// places it at boot in a header not drawn yet (no page is open), the plugin at 1280 in one that is. Either way the fit
+// runs and the flag clears; a flag left set would hold every wait on it. MUTATION (after a `wip:` commit): the line that
+// raises it dropped from `preview.ts`'s microtask → `#4610 web 1280, header not drawn: …` and `#4610 figma 1280, header
+// drawn: the mode control says its fit is owed before the observer's first callback …`.
+for (const [host, drawn] of [['web', false], ['figma', true]]) {
+  const where = `#4610 ${host} 1280, header ${drawn ? 'drawn' : 'not drawn'}`;
+  const prep = (page) => page.addInitScript(() => {
+    window.__p3FirstFit = null;
+    const RO = window.ResizeObserver;
+    window.ResizeObserver = class extends RO {
+      constructor(cb) {
+        super((entries, o) => {
+          const wrap = document.querySelector('[data-p3="mode-control"]')?.parentElement;
+          const head = wrap?.parentElement;
+          if (!window.__p3FirstFit && head && entries.some((e) => e.target === head)) window.__p3FirstFit = { pending: wrap.hasAttribute('data-fit-pending'), drawn: head.getClientRects().length > 0 };
+          cb(entries, o);
+        });
+      }
+    };
+  });
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900, prep });
+  try {
+    const first = await page.evaluate(() => window.__p3FirstFit);
+    ok(first?.drawn === drawn, `${where}: the premise, how the header stood at the observer's first callback — read ${JSON.stringify(first)}`);
+    ok(first?.pending === true, `${where}: the mode control says its fit is owed before the observer's first callback — read ${JSON.stringify(first)}`);
+    const cleared = await page.waitForFunction(() => !document.querySelector('[data-fit-pending]'), null, { polling: 50, timeout: 5000 }).then(() => true, () => false);
+    ok(cleared, `${where}: the fit the control owes is run, and the flag clears`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    if (!e?.reported) ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // Q59: in each derived mode every control on Shape is disabled, Base radius and the shadow's included, under the derived line, and
 // the preview is still drawn. Enumerated from the DOM: every button and input in a lever section but the info toggletips
 // and the way to Components (it only navigates).
@@ -14903,7 +14977,7 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="verdict"]')?.dataset.state === 'fail', null, { timeout: 5000 }).catch(() => {});
         const c1 = await page.evaluate(CONTRAST_PROBE);
         const lead = /^(\d+) of \d+ below floor, \d+ modes?$/.exec(c1.tip ?? '');
-        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1260 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
+        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1272 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
           `${where}: Contrast: pairs below floor, so its mark is the warning glyph and the count below floor (${JSON.stringify(c1)})`);
         ok(c1.name === `Verdict: ${c1.tip}. Open Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
 
@@ -28831,6 +28905,123 @@ const S5_CHECK = { type: 'update-check', previewHash: 'H-5198-S5', missing: [], 
   } finally { await ctx.close(); }
 }
 } // 5198-S5
+// =============================================================================================
+// #4100 — THE OPT-IN ICON DELETE IN THE QUEUE (owner decisions #3076 Q4 A, #5052 Q6 A)
+// =============================================================================================
+// The plugin at 1280 and 380, on a file with no set due that holds icons nothing builds any more. The row names every
+// icon it would remove, opens unticked, and is never ticked by the master; ticked, the update carries the offer's ids,
+// alone; an offer that changes under the tick is unticked again; closing the drawer unticks it. The ids, names and lines
+// are typed here from the fixture.
+// Mutations, each failing by name: the row opening ticked (`retireFor` read as the offer's key when null) → `opens
+// unticked`; the master ticking it (`if (!on) retireFor = null` as `retireFor = on ? iconKey : null`) → `the master
+// leaves it`; `retire` dropped from the run → `sends the ids`; `retireFor` kept as a plain true → `a changed offer`;
+// `f.retired` dropped from the check's condition → `asks the check`.
+if (runs('4100')) {
+console.log(`\n#4100 — the opt-in icon delete in the Queue\n${'='.repeat(78)}`);
+const R_FILE = { type: 'file-sets', present: ['button', 'icon'], setUp: true, queued: [], retired: 5, due: { button: { state: 'current' }, icon: { state: 'current' } } };
+const R_CHECK = { type: 'update-check', previewHash: 'H-4100', missing: [], refused: [], sets: [], retire: {
+  offer: [{ id: '1:1', name: 'icon/plus' }, { id: '1:2', name: 'icon/minus' }, { id: '1:3', name: 'icon/check' }, { id: '1:4', name: 'icon/eye-filled' }],
+  kept: [{ name: 'icon/close', why: '2 instances still use it (Card on Cards)' }, { name: 'icon/menu', why: 'edited by hand' }, { name: 'icon/edit', why: 'edited by hand' }] } };
+const rRead = (page) => page.evaluate(() => {
+  const g = document.querySelector('[data-p3="update-group-icons"]'), r = g?.querySelector('[data-id="retire"]');
+  const box = r?.querySelector('[role="checkbox"]'), go = document.querySelector('[data-p3="update-go"]'), bd = document.querySelector('[data-p3="update-body"]');
+  return { title: g?.querySelector('h3')?.textContent ?? null, name: r?.querySelector('.p3-upd-setname')?.textContent ?? null, on: box?.getAttribute('aria-checked') ?? null, boxName: box?.getAttribute('aria-label') ?? null,
+    lines: [...(r?.querySelectorAll('.p3-upd-setline') ?? [])].map((x) => x.textContent), tile: r?.querySelector('.p3-upd-tile svg')?.dataset.tile ?? null,
+    go: go ? !go.disabled : null, master: document.querySelector('[data-p3="update-master"]')?.getAttribute('aria-checked') ?? null, focus: document.activeElement?.dataset.key ?? null,
+    sideways: bd ? bd.scrollWidth > bd.clientWidth : null };
+});
+for (const w of [1280, 380]) {
+  const where = `4100 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'open';
+  try {
+    await page.evaluate(() => { window.__r = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'update-sets'].includes(m.type)) window.__r.push(m); }); });
+    await postMsg(page, R_FILE);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, R_FILE);
+    await page.waitForFunction(() => window.__r.some((m) => m.type === 'update-check-request' && m.defs), null, { timeout: 5000 }).catch(() => {});
+    const asked = await page.evaluate(() => window.__r.filter((m) => m.type === 'update-check-request').map((m) => m.defs));
+    ok(asked.length === 1 && asked[0].length === 0, `${where}: asks the check: with no set due, the check still runs, over no set, because the file holds icons nothing builds (${JSON.stringify(asked)})`);
+    await postMsg(page, R_CHECK);
+    await hooks.need(page, '[data-p3="update-group-icons"]', WAIT);
+    const o = await rRead(page);
+    ok(o.on === 'false' && o.go === false, `${where}: opens unticked, and Update file has nothing to write (${JSON.stringify([o.on, o.go])})`);
+    ok(o.title === 'Unused icons' && o.name === 'Remove unused icons' && o.boxName === 'Remove unused icons' && o.tile === 'icon' && JSON.stringify(o.lines) === JSON.stringify([
+      'icon/plus, icon/minus, icon/check, icon/eye-filled · Prism3 no longer builds them for this brand',
+      'After the update, each one is removed only if nothing in this file uses it.',
+      'Prism3 can’t tell if a glyph was only moved or rotated.',
+      'Kept icon/close: 2 instances still use it (Card on Cards).', 'Kept icon/menu, icon/edit: edited by hand.']),
+      `${where}: names every icon it would remove, the rule, what Prism3 can't tell, and each one kept with why (${JSON.stringify(o.lines)})`);
+    ok(o.sideways === false, `${where}: the long lines wrap, no sideways scroll (${o.sideways})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `4100-offer-${w}.png`) });
+    step = 'tick';
+    await hooks.click(page.locator('[data-p3="update-group-icons"] [role="checkbox"]'), WAIT);
+    await settle(page);
+    const t = await rRead(page);
+    ok(t.on === 'true' && t.go === true && t.master === 'true' && t.focus === 'retire', `${where}: ticked, Update file can run, and focus stays on the box (${JSON.stringify([t.on, t.go, t.master, t.focus])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `4100-ticked-${w}.png`) });
+    step = 'a changed offer';
+    await postMsg(page, { ...R_CHECK, retire: { offer: [...R_CHECK.retire.offer, { id: '1:9', name: 'icon/search' }], kept: [] } });
+    await settle(page);
+    const c = await rRead(page);
+    ok(c.on === 'false' && c.lines[0].includes('icon/search'), `${where}: a changed offer is unticked again: nobody agreed to the longer list (${JSON.stringify([c.on, c.lines[0]])})`);
+    await postMsg(page, R_CHECK);
+    await settle(page);
+    step = 'the master';
+    // A queued set gives the master a row beside the icons: a press clears both, and the next puts back the set alone.
+    await hooks.click(page.locator('[data-p3="update-cancel"]'), WAIT);
+    const Q_FILE = { ...R_FILE, queued: ['badge'] };
+    await postMsg(page, Q_FILE);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await postMsg(page, Q_FILE);
+    await postMsg(page, R_CHECK);
+    await hooks.need(page, '[data-p3="update-group-icons"]', WAIT);
+    const m0 = await rRead(page);
+    await hooks.click(page.locator('[data-p3="update-group-icons"] [role="checkbox"]'), WAIT);
+    await settle(page);
+    const m1 = await rRead(page);
+    const press = async () => {
+      await hooks.click(page.locator('[data-p3="update-master"]'), WAIT);
+      await settle(page);
+      // A press asks the check again; its answer is the same offer.
+      await postMsg(page, R_CHECK);
+      await settle(page);
+      return rRead(page);
+    };
+    const m2 = await press();
+    const m3 = await press();
+    ok(JSON.stringify([m1, m2, m3].map((x) => [x.on, x.master])) === JSON.stringify([['true', 'true'], ['false', 'false'], ['false', 'true']]),
+      `${where}: the master leaves it: clearing every row unticks the icons, and checking every row does not tick them (${JSON.stringify([m1, m2, m3].map((x) => [x.on, x.master]))})`);
+    step = 'open again';
+    await hooks.click(page.locator('[data-p3="update-group-icons"] [role="checkbox"]'), WAIT);
+    await settle(page);
+    const n0 = await rRead(page);
+    await hooks.click(page.locator('[data-p3="update-cancel"]'), WAIT);
+    await postMsg(page, R_FILE);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await postMsg(page, R_FILE);
+    await postMsg(page, R_CHECK);
+    await hooks.need(page, '[data-p3="update-group-icons"]', WAIT);
+    const n1 = await rRead(page);
+    ok(m0.on === 'false' && n0.on === 'true' && n1.on === 'false', `${where}: every opening starts unticked, whatever the last one held (${JSON.stringify([m0.on, n0.on, n1.on])})`);
+    step = 'the run';
+    await hooks.click(page.locator('[data-p3="update-group-icons"] [role="checkbox"]'), WAIT);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => window.__r.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
+    const sent = await page.evaluate(() => window.__r.filter((m) => m.type === 'update-sets').map((m) => [m.defs, m.previewHash, m.retire]));
+    ok(JSON.stringify(sent) === JSON.stringify([[[], 'H-4100', ['1:1', '1:2', '1:3', '1:4']]]), `${where}: sends the ids the row named, once, with no set (${JSON.stringify(sent)})`);
+    await postMsg(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ removed 4 unused icons', summary: 's', lines: ['Removed 4 unused icons: icon/plus, icon/minus, icon/check, icon/eye-filled.'], sets: 0 });
+    await hooks.need(page, '[data-p3="update-receipt"]', WAIT);
+    const rc = await page.evaluate(() => [document.querySelector('[data-p3="update-receipt-verdict"]')?.textContent, [...document.querySelectorAll('[data-p3="update-receipt-row"]')].map((x) => [x.querySelector('.p3-upd-setname')?.textContent, x.querySelector('[data-p3="update-receipt-word"]')?.textContent])]);
+    ok(JSON.stringify(rc) === JSON.stringify(['Removed 4 unused icons', [['Remove unused icons', 'Done']]]), `${where}: the receipt says what went, not "0 sets updated" (${JSON.stringify(rc)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4100
 // =============================================================================================
 // #5381 — THE TILES FOR THE ROWS SLICE 3 LEFT ON STAND-INS (approved by the owner, Q5198.13)
 // =============================================================================================

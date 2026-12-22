@@ -325,6 +325,25 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
+  // #5729: a late file brand with an icon name #5131 removed. Taking the offer loads it migrated, and the strip names the
+  // move. The engine refuses the old name, so a brand held as stored shows a refusal here, not the note. The line is typed
+  // here. Mutation: hold `raw.input` and leave `heldMigrated` null (`main.ts`) → `#5729 late-icons` fails by name.
+  {
+    const { page, errors } = await openPanel();
+    await startExample(page);
+    await page.waitForTimeout(150);
+    await post(page, { type: 'restore-input', input: { ...REF_LEGACY_BRAND, icons: { map: { home: 'eye' } } } });
+    await page.waitForTimeout(150);
+    const offered = await strip(page);
+    await hooks.click(page.locator('[data-p3="error-fix"]'));
+    await page.waitForTimeout(150);
+    const after = await readStart(page);
+    const note = await strip(page);
+    ok(offered.action === ACTION && (after.brandSel ?? '').includes('restored-brand') && note.shown && note.text.includes("Icons use their new names: 'eye' is now 'show'."),
+      `#5729 late-icons: a late file brand with an old icon name loads from the offer with the new one, and the strip names the move — offered ${JSON.stringify(offered)}, brand "${after.brandSel}", ${JSON.stringify(note)}`);
+    ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
   // Edit only (#3740 review S2): the designer chooses nothing and nudges a lever on the boot brand. An edit does not
   // reassign provenance, so only `userActed()`'s `isDirty` half sees it. Mutation: drop that half and this fails by name.
   {

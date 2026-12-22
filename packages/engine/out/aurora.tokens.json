@@ -3654,8 +3654,7 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily",
-                  "scope": "FONT_FAMILY"
+                  "field": "fontFamily"
                 }
               }
             }
@@ -3679,8 +3678,7 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily",
-                  "scope": "FONT_FAMILY"
+                  "field": "fontFamily"
                 }
               }
             }
@@ -3703,8 +3701,7 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily",
-                  "scope": "FONT_FAMILY"
+                  "field": "fontFamily"
                 }
               }
             }
@@ -11781,6 +11778,54 @@
               }
             }
           }
+        },
+        "caret": {
+          "$type": "color",
+          "$value": "{ads.core.palette.neutral.950}",
+          "$description": "Form field caret — the text insertion point, the same color as `text.primary`, 7:1 on `background.secondary` behind the transparent fill",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "ads.core.palette.neutral.950",
+              "contrast": 16.01,
+              "against": "background.secondary",
+              "min": 7,
+              "modes": {
+                "dark": {
+                  "$value": "{ads.core.palette.neutral.025}",
+                  "aliasOf": "ads.core.palette.neutral.025",
+                  "contrast": 16.71,
+                  "against": "background.secondary",
+                  "min": 7
+                },
+                "hc-light": {
+                  "$value": "{ads.core.palette.black}",
+                  "aliasOf": "ads.core.palette.black",
+                  "contrast": 21,
+                  "against": "background.secondary",
+                  "min": 15,
+                  "description": "Form field caret — the text insertion point, the same color as `text.primary`, 15:1 on `background.secondary` behind the transparent fill"
+                },
+                "hc-dark": {
+                  "$value": "{ads.core.palette.white}",
+                  "aliasOf": "ads.core.palette.white",
+                  "contrast": 21,
+                  "against": "background.secondary",
+                  "min": 15,
+                  "description": "Form field caret — the text insertion point, the same color as `text.primary`, 15:1 on `background.secondary` behind the transparent fill"
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
         }
       },
       "track": {
@@ -17638,6 +17683,54 @@
                     "against": "inverse.background.secondary",
                     "min": 7,
                     "description": "Form field placeholder ink on an inverse surface — a readable hint, 7:1 on `inverse.background.secondary` behind the transparent fill"
+                  }
+                },
+                "figma": {
+                  "collection": "color",
+                  "modes": [
+                    "light",
+                    "dark",
+                    "hc-light",
+                    "hc-dark"
+                  ]
+                }
+              }
+            }
+          },
+          "caret": {
+            "$type": "color",
+            "$value": "{ads.core.palette.neutral.025}",
+            "$description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 7:1 on `inverse.background.secondary` behind the transparent fill",
+            "$extensions": {
+              "prism3": {
+                "role": "semantic",
+                "aliasOf": "ads.core.palette.neutral.025",
+                "contrast": 16.71,
+                "against": "inverse.background.secondary",
+                "min": 7,
+                "modes": {
+                  "dark": {
+                    "$value": "{ads.core.palette.neutral.950}",
+                    "aliasOf": "ads.core.palette.neutral.950",
+                    "contrast": 16.01,
+                    "against": "inverse.background.secondary",
+                    "min": 7
+                  },
+                  "hc-light": {
+                    "$value": "{ads.core.palette.white}",
+                    "aliasOf": "ads.core.palette.white",
+                    "contrast": 21,
+                    "against": "inverse.background.secondary",
+                    "min": 15,
+                    "description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 15:1 on `inverse.background.secondary` behind the transparent fill"
+                  },
+                  "hc-dark": {
+                    "$value": "{ads.core.palette.black}",
+                    "aliasOf": "ads.core.palette.black",
+                    "contrast": 21,
+                    "against": "inverse.background.secondary",
+                    "min": 15,
+                    "description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 15:1 on `inverse.background.secondary` behind the transparent fill"
                   }
                 },
                 "figma": {

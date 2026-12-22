@@ -82,7 +82,6 @@ const SHARED_TOKENS: Record<string, string> = {
   // "Outline button border: Thick" rebinds the unselected key, the one at the hairline (`applyButtonLayout` step 6).
   'unselected.border-width': 'border-width.hairline',
   'selected.border-width': 'border-width.thick',
-  'focus-ring': 'color.border.focus',
   'ring-width': 'focus.ring.width',
   'ring-offset': 'focus.ring.offset',
   // Button's motion bindings (#3408 Q146 A), on the presets the `hover`, `pressed` and `pressed/release` patterns name

@@ -68,7 +68,7 @@ const SEGMENT_ORDER: Record<string, string[][]> = {
   scrim: [['default']],
   glass: [['surface']],
   veil: [['dark', 'light'], ['subtle', 'medium', 'strong', 'clear']],
-  field: [['fill', 'border', 'placeholder'], ['rest', 'hover']],
+  field: [['fill', 'border', 'placeholder', 'caret'], ['rest', 'hover']],
   // #5196: the control track, built like `field`; one leaf today.
   track: [['fill']],
 };

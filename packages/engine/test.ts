@@ -1337,6 +1337,7 @@ for (const hx of ['#000000', '#333333', '#7f7f7f', '#808080', '#ffffff']) {
     'apps/plugin/src/spec-panel.ts': [/const num = .*Math\.round\(v \* 100\) \/ 100/],         // a measured px dimension
     'apps/studio/src/domains/shape.ts': [/out\.push\(Math\.round\(v \* 100\) \/ 100\)/],      // a lever's step values
     'apps/plugin/src/style-guide.ts': [/const a = Math\.round\(alphaOf\(c\) \* 100\) \/ 100/],   // a swatch's alpha, printed
+    'apps/plugin/src/update-apply.ts': [/aspectRatio: \[.*Math\.round\(Number\(said\(to\)\) \* 100\) \/ 100/],   // an image's aspect ratio, printed (#5685)
     // TokenPress is a guest (CLAUDE.md): its px conversion, two places, not a ratio.
     'apps/tokenpress/src/plugin/exporter.ts': [/const pxValue = Math\.round\(value \* 100\) \/ 100/],
     'apps/tokenpress/src/plugin/converters/dimension-converter.ts': [/const pxValue = Math\.round\(value \* 100\) \/ 100/],
@@ -3284,6 +3285,9 @@ it03: {
   if (scopeOf('color/field/border/rest') !== JSON.stringify(['STROKE_COLOR'])) fieldScopeBad.push('field/border/rest');
   if (scopeOf('color/field/border/hover') !== JSON.stringify(['STROKE_COLOR'])) fieldScopeBad.push('field/border/hover');
   if (scopeOf('color/field/placeholder') !== JSON.stringify(['TEXT_FILL'])) fieldScopeBad.push('field/placeholder');
+  // The caret is a filled bar (#5564): the fill pickers, page and inverse, never the text one.
+  for (const v of ['color/field/caret', 'color/inverse/field/caret'])
+    if (scopeOf(v) !== JSON.stringify(['FRAME_FILL', 'SHAPE_FILL'])) fieldScopeBad.push(v.slice('color/'.length));
   ok(fieldScopeBad.length === 0, 'field: Figma slots carry slot-aware scopes' + (fieldScopeBad.length ? ` — ${fieldScopeBad.join(',')}` : ''));
 
   // (e4) TOP-LEVEL ROLE-FAMILY scopes (#1484). The blocks above pin the SLOT-scoped families
@@ -4768,8 +4772,9 @@ it03: {
       'search-field': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
       // #2343 PR 4: the Card number field too.
       'card-number-field': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
-      // #2343 PR 5: SignInButton's Apple and Facebook spacing is Button's, per provider; Google's is Google's and fixed.
-      'sign-in-button': { keys: ['apple.padding-x', 'apple.padding-x-visual', 'apple.padding-y', 'apple.gap', 'facebook.padding-x', 'facebook.padding-x-visual', 'facebook.padding-y', 'facebook.gap', 'google.padding-x', 'google.padding-x-visual', 'google.gap'], sizes: ['small', 'medium', 'large'] },
+      // #2343 PR 5: SignInButton's Apple and Facebook spacing is Button's, per provider; Google's sides and gap are Google's and
+      // fixed, and its block padding follows density (#1758, Q2 A).
+      'sign-in-button': { keys: ['apple.padding-x', 'apple.padding-x-visual', 'apple.padding-y', 'apple.gap', 'facebook.padding-x', 'facebook.padding-x-visual', 'facebook.padding-y', 'facebook.gap', 'google.padding-x', 'google.padding-x-visual', 'google.padding-y', 'google.gap'], sizes: ['small', 'medium', 'large'] },
       textarea: { keys: ['pad-x', 'pad-y'], sizes: ['small', 'medium', 'large'] },
       select: { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
       // #2894 (owner Q539, Q?4 A): the rows' block padding follows density too.
@@ -4812,11 +4817,12 @@ it03: {
       'text-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       'password-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       'search-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
-      // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 / 8 at every density.
+      // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 and an 8 gap at
+      // every density, and its block padding (third of its four) steps 4 · 8 · 8 from comfortable.
       'sign-in-button': {
-        compact: 'small 12/8/4/6/12/8/4/6/12/12/8 · medium 12/8/6/6/12/8/6/6/12/12/8 · large 20/12/6/8/20/12/6/8/12/12/8',
-        comfortable: 'small 16/12/6/8/16/12/6/8/12/12/8 · medium 16/12/8/8/16/12/8/8/12/12/8 · large 24/16/8/12/24/16/8/12/12/12/8',
-        spacious: 'small 20/16/8/12/20/16/8/12/12/12/8 · medium 20/16/12/12/20/16/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/8',
+        compact: 'small 12/8/4/6/12/8/4/6/12/12/2/8 · medium 12/8/6/6/12/8/6/6/12/12/6/8 · large 20/12/6/8/20/12/6/8/12/12/6/8',
+        comfortable: 'small 16/12/6/8/16/12/6/8/12/12/4/8 · medium 16/12/8/8/16/12/8/8/12/12/8/8 · large 24/16/8/12/24/16/8/12/12/12/8/8',
+        spacious: 'small 20/16/8/12/20/16/8/12/12/12/6/8 · medium 20/16/12/12/20/16/12/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/12/8',
       },
       'card-number-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       textarea: { compact: 'small 12/4 · medium 12/6 · large 20/6', comfortable: 'small 16/6 · medium 16/8 · large 24/8', spacious: 'small 20/8 · medium 20/12 · large 32/12' },
@@ -5901,6 +5907,21 @@ arm: {
     textStyles: ['x'],
   });
   ok(!danglingTypo.ok && !danglingTypo.checks.weightAliasesResolve, 'verifyTypographyReadback: a dangling weight-role alias fails (negative)');
+  // #5642: a family aliases its typeface. Read back whole it passes; with the typeface gone it fails, naming the family.
+  const FAM = { name: 'zzclient/core/font/family/body', scopes: ['FONT_FAMILY'], hidden: true, valuesByMode: { Default: { alias: 'zzclient/core/font/typeface/inter' } } };
+  const TF = { name: 'zzclient/core/font/typeface/inter', scopes: [], hidden: true, valuesByMode: { Default: 'Inter' } };
+  const famTypo = (rows: (typeof FAM | typeof TF)[]) => verifyTypographyReadback({ collections: [], palette: [], color: [], font: { 'core/font': rows as never }, textStyles: ['x'] });
+  ok(famTypo([TF, FAM]).ok && !famTypo([FAM]).ok && JSON.stringify(famTypo([FAM]).details.danglingAliases) === '["zzclient/core/font/family/body @Default -> zzclient/core/font/typeface/inter"]',
+    `#5642 read-back: a family resolves to its typeface, and a missing typeface is named (${JSON.stringify(famTypo([FAM]).details.danglingAliases)})`);
+  // The same in a two-brand file, where the family aliases its twin and the twin aliases each brand's typeface. Only
+  // brand-b's typeface is missing, so the family's own alias still resolves. Mutation: the twins' aliases unread → this.
+  const LORA = { name: 'zzclient/core/font/typeface/lora', scopes: [], hidden: true, valuesByMode: { Default: 'Lora' } };
+  const FAM2 = { ...FAM, valuesByMode: { Default: { alias: 'zzclient/brand/core/font/family/body' } } };
+  const TWIN = { name: 'zzclient/brand/core/font/family/body', scopes: [], hidden: true, valuesByMode: { zzclient: { alias: 'zzclient/core/font/typeface/inter' }, 'brand-b': { alias: 'zzclient/core/font/typeface/lora' } } };
+  const twoBrand = (rows: unknown[]) => verifyTypographyReadback({ collections: [], palette: [], color: [], font: { 'core/font': rows as never }, brand: [TWIN], textStyles: ['x'] });
+  const lost = twoBrand([TF, FAM2]);
+  ok(twoBrand([TF, LORA, FAM2]).ok && !lost.ok && JSON.stringify(lost.details.danglingAliases) === '["zzclient/brand/core/font/family/body @brand-b -> zzclient/core/font/typeface/lora"]',
+    `#5642 read-back: in a two-brand file, one brand's missing typeface is named (${JSON.stringify(lost.details.danglingAliases)})`);
 }
 
 // INVERSE + neutralEmphasis + accentPalette (docs/20 §9/§10/§3, increment 4).
@@ -7541,7 +7562,7 @@ arm: {
   }
 
   // (h) THE SHARED SCALES (owner 2026-11-29, docs/47 §2.14): adding a brand adds no dimension, radius, spacing, motion or
-  // other non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`) or a font weight. Read
+  // other non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`), a font weight or a font family's typeface (#5642). Read
   // from the Figma emission of the file with the brand added, against the file's own, over all six example pairs. Motion
   // durations are held to it too since owner Q-BL3 A (2026-12-11): a brand's durations snap to the file's steps.
   // Since phase 5 a `brand` twin is allowed when it feeds a variable the file already had, and nothing else in `brand` is.
@@ -7567,9 +7588,9 @@ arm: {
         return !!m && bare.has(`${m[1]}/${m[2]}`);
       };
       const outside = added.filter((n) => !new RegExp(`^core:[^/]+/core/palette/${slug}-[a-z0-9-]+/[0-9]+$`).test(n)
-        && !/^core:[^/]+\/core\/font\/weight\/[0-9]+$/.test(n) && !feedsExisting(n));
+        && !/^core:[^/]+\/core\/font\/(weight\/[0-9]+|typeface\/[a-z0-9-]+)$/.test(n) && !feedsExisting(n));
       ok(added.length > 0 && outside.length === 0,
-        `#4472 ${hostId} + ${incId} adds no variable outside the shared scales, motion durations included, but its own palettes and font weights (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
+        `#4472 ${hostId} + ${incId} adds no variable outside the shared scales, motion durations included, but its own palettes, font weights and typefaces (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
     }
   }
 
@@ -7796,8 +7817,8 @@ arm: {
     `#4472 an added brand's durations land on the file's own steps: no new motion variable, one motion mode (${JSON.stringify({ motionTwins, motionOff: motionOff.slice(0, 3) })})`);
 
   // (h) Today's collections keep their names and their variables; no internal brand mode is a Figma mode or in any name.
-  // An added brand's palettes and font weights are the new primitives §2.14 allows; arm (h) of phase 2 holds those.
-  const allowed = /\/core\/palette\/|\/core\/font\/weight\/[0-9]+$/;
+  // An added brand's palettes, font weights and typefaces are the new primitives §2.14 allows; arm (h) of phase 2 holds those.
+  const allowed = /\/core\/palette\/|\/core\/font\/(weight\/[0-9]+|typeface\/[a-z0-9-]+)$/;
   const shape = (m: Map<string, F>): string[] => [...new Set([...m.values()].filter((f) => f.$collection !== 'brand' && Array.isArray(f.variables))
     .map((f) => `${f.$collection}: ${f.variables.map((v) => v.name).filter((n) => !allowed.test(n)).join(',')}`))].sort();
   const oneShape = shape(filesOf(prism3));
@@ -9298,15 +9319,15 @@ arm: {
 // is a `close` glyph in a square slot the tag's height), a trailing and switchable check mark on a selected
 // select tag, a minimum width equal to the height, a selected tint + 2px primary outline at a constant label
 // weight, the group spacing bound to `space.100` and measured at >= 8px, and every color ref in the interactive
-// family (plus disabled and the focus ring).
+// family (plus disabled).
 {
   const tagDef = componentDefs.find((d) => d.id === 'tag')!;
   ok(!!tagDef, 'tag: the def is registered');
   const colorRefs = Object.entries(tagDef.tokens).filter(([, r]) => r.startsWith('color.'));
   const TAG_COLOR_FAMILIES = ['interactive', 'disabled'];
-  const offFamily = colorRefs.filter(([k, r]) => !TAG_COLOR_FAMILIES.includes(r.split('.')[1]) && !(k === 'focus-ring' && r === 'color.border.focus'));
+  const offFamily = colorRefs.filter(([, r]) => !TAG_COLOR_FAMILIES.includes(r.split('.')[1]));
   ok(offFamily.length === 0 && colorRefs.filter(([, r]) => r.startsWith('color.interactive.')).length >= 5,
-    `tag binds the interactive family: every color ref is interactive.* or disabled.* (plus the focus ring)${offFamily.length ? ` — ${offFamily.map(([k, r]) => `${k} → ${r}`).join('; ')}` : ''}`);
+    `tag binds the interactive family: every color ref is interactive.* or disabled.*${offFamily.length ? ` — ${offFamily.map(([k, r]) => `${k} → ${r}`).join('; ')}` : ''}`);
   const projected = tagDef.figmaProperties?.stateAxis?.values ?? [];
   ok(['rest', 'hover', 'pressed', 'focus-visible', 'disabled'].every((st) => projected.includes(st)),
     `tag is interactive: the projected state axis carries rest, hover, pressed, focus-visible and disabled (${JSON.stringify(projected)})`);
@@ -12507,6 +12528,78 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   let variantThrew = false;
   try { tBrand('lib-ok', { families: { body: 'Inter' }, typefaceLibrary: ['Fraunces', 'Fira Code'] }); } catch { variantThrew = true; }
   ok(!variantThrew, 'two DISTINCT faces in the library are accepted');
+
+  // #5642: two different names on one slug are refused wherever they meet, not only inside the library, and the message
+  // names both. The names are literals. Mutations: the binding check dropped → the first three; the library's → the fourth.
+  const clash = (typography: unknown, more: object = {}): string => {
+    try { brandTheme({ id: 'slug-clash', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography, ...more } as unknown as BrandInput); return 'accepted'; } catch (e) { return (e as Error).message; }
+  };
+  const names = (msg: string, a: string, b: string): boolean => msg.includes(`'${a}'`) && msg.includes(`'${b}'`);
+  const spelled = clash({ families: { display: 'DM Sans', body: 'DM-Sans' } });
+  ok(names(spelled, 'DM Sans', 'DM-Sans'), `#5642: two font names that share a slug are refused, both named (${spelled})`);
+  const kana = clash({ families: { display: 'ヒラギノ角ゴ', body: '游ゴシック' } });
+  ok(names(kana, 'ヒラギノ角ゴ', '游ゴシック'), `#5642: two fonts named only in a non-Latin script are refused, not merged (${kana})`);
+  const byMode = clash({ families: { display: 'Inter', body: 'Inter' } }, { customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { display: 'INTER.' } } } });
+  ok(names(byMode, 'Inter', 'INTER.'), `#5642: a mode's font that shares a slug with the brand's is refused (${byMode})`);
+  const libBound = clash({ families: { body: 'DM Sans' }, typefaceLibrary: ['DM-Sans'] });
+  ok(names(libBound, 'DM Sans', 'DM-Sans'), `#5642: a library font that shares a slug with a bound one is refused (${libBound})`);
+  // One such font builds, and so does one beside a Latin-named font.
+  const oneArabic = clash({ families: { display: 'الجزيرة', body: 'Noto Sans Arabic' } });
+  ok(oneArabic === 'accepted', `#5642: one font named only in Arabic script builds beside a Latin-named one (${oneArabic})`);
+
+  // Review S3 on #5679: names that differ only in case or spacing are ONE font, so the brand builds, with one spelling in
+  // every family, mode and typeface. Expected names are literals. `faces` reads the emitted Figma rows, so a value that
+  // parts from its typeface fails too. Mutation: `oneSpellingPerFont` returning its input → every row but the control.
+  const faces = (typography: unknown, more: object = {}): string => {
+    try {
+      const layered = figmaLayered(brandTheme({ id: 'one-font', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography, ...more } as unknown as BrandInput));
+      const rows = [...layered.font, ...layered.brand].flatMap((f) => f.variables).filter((v) => /\/font\/(typeface|family)\//.test(v.name));
+      const held = new Map(rows.filter((v) => v.name.includes('/typeface/')).map((v) => [v.name, v.value]));
+      const apart = rows.filter((v) => v.alias && held.has(v.alias.name) && held.get(v.alias.name) !== v.value).map((v) => v.name);
+      return [...new Set(rows.map((v) => String(v.value)))].sort().join(', ') + (apart.length ? ` APART ${apart.join()}` : '');
+    } catch (e) { return `refused: ${(e as Error).message}`; }
+  };
+  const promo = { customModes: [{ name: 'promo', base: 'light' }] };
+  const every = (name: string) => ({ display: name, title: name, label: name, eyebrow: name, body: name, caption: name });
+  const ONE_FONT: [string, string, unknown, object?][] = [
+    ['display DM Sans, body dm sans', 'DM Sans', { families: { ...every('DM Sans'), body: 'dm sans' } }],
+    ['the known spelling wins wherever it sits', 'DM Sans', { families: { ...every('DM Sans'), display: 'dm sans' } }],
+    ['two spaces', 'DM Sans', { families: { ...every('DM Sans'), display: 'DM  Sans' } }],
+    ['dark', 'DM Sans', { families: every('DM Sans') }, { modeLevers: { dark: { families: { display: 'dm sans' } } } }],
+    ['a custom mode', 'DM Sans', { families: every('DM Sans') }, { ...promo, modeLevers: { promo: { families: { display: 'dm sans' } } } }],
+    ['body inter, the rest left out', 'Inter', { families: { body: 'inter' } }],
+    ['display INTER, the rest left out', 'Inter', { families: { display: 'INTER' } }],
+    ['the library', 'DM Sans', { families: every('DM Sans'), typefaceLibrary: ['dm sans'] }],
+    ['a font stack', 'DM Sans', { families: { ...every('DM Sans'), body: ['dm sans', 'Arial'] } }],
+    ['an unknown font, lower case first', 'Zz Grotesk', { families: { ...every('Zz Grotesk'), display: 'zz grotesk' } }],
+    // Review S4: a word that starts with a digit has no lower case, so it counts as capitalized. Mutation: the test back to
+    // `w[0] !== w[0].toLowerCase()` → these two.
+    ['a number in the name, Exo 2, lower case first', 'Exo 2', { families: { ...every('Exo 2'), display: 'exo 2' } }],
+    ['a number in the name, Baloo 2, lower case first', 'Baloo 2', { families: { ...every('Baloo 2'), display: 'baloo 2' } }],
+    ['a non-Latin name, by spacing', 'ヒラギノ 角ゴ', { families: { ...every('ヒラギノ 角ゴ'), body: 'ヒラギノ角ゴ' } }],
+    ['a face pin in the other spelling', 'Zz Grotesk', { families: { ...every('Zz Grotesk'), display: 'zz grotesk' }, faces: { display: { strong: { family: 'zz grotesk', style: 'Condensed Bold' } } } }],
+    ['control: one spelling stays as written', 'dm sans', { families: every('dm sans') }],
+    ['control: DMSans and DM Sans stay two typefaces', 'DM Sans, DMSans', { families: { ...every('DM Sans'), body: 'DMSans' } }],
+  ];
+  for (const [label, want, typography, more] of ONE_FONT) {
+    const got = faces(typography, more);
+    ok(got === want, `#5642 one font, one spelling, ${label}: ${want} (${got})`);
+  }
+  // An added brand's record, through the path the plugin adds one by.
+  const added = ((): string => {
+    try {
+      const file = readExampleBrand('./examples/prism3.design.md');
+      const r = addBrandAsModes(file, { ...file, id: 'probe', customModes: undefined, modePalettes: undefined, modeLevers: undefined, surfaces: undefined, overrides: undefined, modeAnchors: undefined, typography: { ...file.typography, families: { ...file.typography?.families, display: 'dm sans', body: 'dm sans' } } } as unknown as BrandInput);
+      return brandTheme(r.input).typography.typefaces.map((t) => t.name).sort().join(', ');
+    } catch (e) { return `refused: ${(e as Error).message}`; }
+  })();
+  ok(added === 'DM Sans, Instrument Serif, Inter, JetBrains Mono', `#5642 one font, one spelling, an added brand: the file's DM Sans (${added})`);
+  // A third name that differs in more than case or spacing is still refused, and the caller's own brand is not respelled.
+  const mixed = clash({ families: { display: 'DM Sans', title: 'dm sans', body: 'dm-sans' } });
+  ok(names(mixed, 'DM Sans', 'dm-sans'), `#5642: beside one font spelled two ways, a different name on its slug is refused (${mixed})`);
+  const own = { families: { body: 'inter' } };
+  faces(own);
+  ok(own.families.body === 'inter', `#5642: the caller's brand keeps its own spelling (${own.families.body})`);
 }
 
 // ---- code is optional (#269, re-keyed by #415), and OFF unless named (#4806) ----
@@ -13697,7 +13790,7 @@ arm: {
     veil: ['dark.clear', 'dark.medium', 'dark.strong', 'dark.subtle', 'light.clear', 'light.medium', 'light.strong', 'light.subtle'],
     foreground: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'primary', 'raised', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
     disabled: ['border', 'fill', 'icon', 'on-fill', 'text'],
-    field: ['border.hover', 'border.rest', 'fill', 'placeholder'],
+    field: ['border.hover', 'border.rest', 'caret', 'fill', 'placeholder'],
     track: ['fill'],
     text: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
     icon: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
@@ -16803,8 +16896,9 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
   // floor + a per-slot value check). `docs/34`: a fixture predating a feature does not get to silence it.
   const isCutVar = (n: string) => /(?:^|\/)font\/style\/[^/]+\/[^/]+$/.test(n);
   const missingF = [...fontByName.keys()].filter((n) => !emitByName.has(n));
-  const extraF = [...emitByName.keys()].filter((n) => !fontByName.has(n) && !isCutVar(n));
-  ok(missingF.length === 0 && extraF.length === 0, `figma font: variable names match fixture (${fontFix.variables.length}) modulo the #1485 cut vars` + (missingF.length ? ` — MISSING ${missingF.slice(0, 3).join(',')}` : '') + (extraF.length ? ` — EXTRA ${extraF.slice(0, 3).join(',')}` : ''));
+  // #5642: the typeface variable postdates the fixture too. Named here, so any other new row still fails.
+  const extraF = [...emitByName.keys()].filter((n) => !fontByName.has(n) && !isCutVar(n) && n !== 'refds/core/font/typeface/inter');
+  ok(missingF.length === 0 && extraF.length === 0, `figma font: variable names match fixture (${fontFix.variables.length}) modulo the #1485 cut vars and the #5642 typeface` + (missingF.length ? ` — MISSING ${missingF.slice(0, 3).join(',')}` : '') + (extraF.length ? ` — EXTRA ${extraF.slice(0, 3).join(',')}` : ''));
   // The cut variables ARE emitted (representation floor) — STRING, unscoped (#2602: every `core` row is;
   // the Text Style binds the cut through the API, which scopes do not limit), alias-free, one per
   // distinct (category, weight-role, italic) slot. A mutation that stops emitting them fails HERE.
@@ -16834,7 +16928,9 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
     const wantFS = /\/font\/family\//.test(name) ? '["FONT_FAMILY"]' : /\/font\/weight-role\//.test(name) ? '["FONT_WEIGHT"]' : '[]';
     if (JSON.stringify(ov.scopes) !== wantFS) badFS.push(`${name}=${JSON.stringify(ov.scopes)} (want ${wantFS})`);
     if (fv.value !== ov.value) badFV.push(name);
-    if ((fv.alias ? refLegacyFixName(fv.alias.name) : null) !== (ov.alias?.name ?? null)) badFA.push(name);
+    // #5642: a family aliases its typeface, which the fixture predates. Ref Legacy binds one font, Inter: a literal here.
+    const wantFA = name.startsWith(refLegacyVar('core/font/family/')) ? 'refds/core/font/typeface/inter' : fv.alias ? refLegacyFixName(fv.alias.name) : null;
+    if (wantFA !== (ov.alias?.name ?? null)) badFA.push(name);
     // The fixture's line is `stack: A, B, C`; the Figma register names face A, then B, C… in order, as many
     // as fit (#1623 sign-off). So the emitted fallbacks must be a PREFIX of the fixture's, face first.
     if (name.startsWith(refLegacyVar('core/font/family/'))) {
@@ -16847,7 +16943,7 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
   ok(badFT.length === 0, 'figma font: resolvedType matches fixture' + (badFT.length ? ` — ${badFT.slice(0, 3).join(',')}` : ''));
   ok(badFS.length === 0, 'figma font: fixture size and numeric weight rows are emitted unscoped, family rows FONT_FAMILY, weight-role rows FONT_WEIGHT (#2602, Q334 A)' + (badFS.length ? ` — ${badFS.slice(0, 3).join(',')}` : ''));
   ok(badFV.length === 0, 'figma font: values match fixture' + (badFV.length ? ` — ${badFV.slice(0, 3).join(',')}` : ''));
-  ok(badFA.length === 0, 'figma font: weight-role aliases target the same numeric weight as fixture' + (badFA.length ? ` — ${badFA.slice(0, 3).join(',')}` : ''));
+  ok(badFA.length === 0, 'figma font: weight-role aliases target the same numeric weight as fixture, and each family its typeface (#5642)' + (badFA.length ? ` — ${badFA.slice(0, 3).join(',')}` : ''));
   ok(badFD.length === 0, 'figma font: family descriptions name the fixture face, then its fallback stack in order (fix #4 preserved)' + (badFD.length ? ` — ${badFD.slice(0, 3).join(',')}` : ''));
 
   // (b) font-fluid.{mobile,desktop} — byte-reproduce (10 vars per mode).
@@ -19846,7 +19942,7 @@ arm: {
 // every emitted tree, so a stale one tells a consumer a scope no Figma row has: it named FONT_SIZE and
 // FONT_WEIGHT after #2602 and #2616 had unscoped those rows. Two independent writers are compared, the DTCG tree
 // (`tree.ts`) and the Figma emission (`emit-figma-font.ts`, `core` collection, Default mode), by path, in ref-legacy and
-// every committed brief. A leaf with no Figma row (a `typeface` primitive) is not compared. The family, size and
+// every committed brief. A leaf with no Figma row is not compared. The typeface (a row since #5642), family, size and
 // numeric weight groups must each be REPRESENTED per brand, so an empty match passes over nothing by name.
 {
   const briefs = readdirSync(resolve(HERE, './examples')).filter((f) => f.endsWith('.design.md')).sort();
@@ -19855,7 +19951,7 @@ arm: {
     const std = parseStandardDesignMd(text);
     return brandTheme(isStandardDesignMd(std) ? standardToBrandInput(std).input : parseDesignMd(text).input);
   })])];
-  const GROUPS_2736 = ['family', 'size', 'weight']; // literal
+  const GROUPS_2736 = ['typeface', 'family', 'size', 'weight']; // literal
   const bad: string[] = [], unrepresented: string[] = [];
   let brandsSwept = 0, compared = 0;
   for (const [id, th] of loadedRows(brands)) {
@@ -19883,8 +19979,8 @@ arm: {
     if (missing.length) unrepresented.push(`${id} [${missing.join(', ')}]`);
   }
   ok(brandsSwept >= 5 && compared > 0 && unrepresented.length === 0,
-    `#2736 sweep floor: ${brandsSwept} brand(s) (≥5), ${compared} DTCG font leaves compared to their Figma rows, family/size/weight each represented per brand` + (unrepresented.length ? ` — MISSING: ${unrepresented.slice(0, 4).join('; ')}` : ''));
-  ok(bad.length === 0, `#2736 every DTCG \`core.font\` leaf's figma.scope names the scope its emitted Figma row carries, absent where the row carries none (size and numeric weight), in every brand (${compared} leaves)` + (bad.length ? ` — ${bad.length} wrong: ${bad.slice(0, 3).join('; ')}` : ''));
+    `#2736 sweep floor: ${brandsSwept} brand(s) (≥5), ${compared} DTCG font leaves compared to their Figma rows, typeface/family/size/weight each represented per brand` + (unrepresented.length ? ` — MISSING: ${unrepresented.slice(0, 4).join('; ')}` : ''));
+  ok(bad.length === 0, `#2736 every DTCG \`core.font\` leaf's figma.scope names the scope its emitted Figma row carries, absent where the row carries none (typeface, size and numeric weight), in every brand (${compared} leaves)` + (bad.length ? ` — ${bad.length} wrong: ${bad.slice(0, 3).join('; ')}` : ''));
 }
 
 // ----------------------------------------- component-definition schema (docs/14 §2, DRAFT v0)
@@ -20018,6 +20114,9 @@ arm: {
       for (const n of nested) {
         nestsRead++;
         ok(cw.has(n), `component-refs: ${def.id} nests '${n}' in its anatomy but its composition.composesWith leaves it out — a nested component is one it composes with (#1238)`);
+        // #4526, THE REVERSE: the nested component names this host as a partner, so a reader of either page finds the
+        // other. BY-NAME MUTATION: drop 'tag' from focus-ring's `commonPartners` → fails here, naming both.
+        ok(!!componentDefs.find((d) => d.id === n)?.ai.commonPartners?.includes(def.id), `#4526 component-refs: ${def.id} nests '${n}', and ${n}'s ai.commonPartners leaves ${def.id} out — every host is a partner`);
       }
       for (const c of cw) {
         listedRead++;
@@ -21141,6 +21240,45 @@ arm: {
         ok(checked > 0 && bad.length === 0,
           `#1758 one-line button height: ${def.id} hugs above a bound minHeight, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
       }
+      // SIGNINBUTTON, the same rule on its own terms (#1758, Q2 A): its edge is the hairline whatever the brand's button border,
+      // and Google's label is a literal 20px line where Apple's and Facebook's read the brand's. Over every brand's committed
+      // tokens, so the brand's own files are the source. The second arm doubles the label, which is both a second line and
+      // 200% text: the frame hugs it, so nothing overflows, and it stands taller than the floor except where the doubled
+      // label still fits, typed here.
+      // MUTATIONS: Google's `padding-y` off `densitySpacing` → the first arm, at compact small and medium; `sizing.y` back to
+      // fixed with a bound `height` → both.
+      {
+        const sb = componentDefs.find((d) => d.id === 'sign-in-button')!;
+        const LINE = 20, EDGE = 1;
+        const STILL_FITS = ['spacious large apple', 'spacious large facebook', 'spacious large google'];
+        const files = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
+        const bad: string[] = [], still = new Set<string>(), short: string[] = [];
+        let checked = 0;
+        for (const f of files) {
+          const tr = JSON.parse(readFileSync(resolve(HERE, `out/${f}.tokens.json`), 'utf8'));
+          const label = tr[Object.keys(tr).find((k) => !k.startsWith('$'))!].type.label;
+          for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const p of figmaAnatomySet(applySpacingDensity(sb, density), {})) {
+            const r = p.root, size = p.size!, provider = String(p.coord.provider), at = `${f} ${density} ${planComponentName(p)}`, floor = FLOOR_PX[density]![size]!;
+            if (r.bound.height !== undefined || r.bound.minHeight !== `size/${RUNG[size]}/height` || r.counterAxisSizingMode !== 'AUTO') {
+              bad.push(`${at}: height ${r.bound.height}, minHeight ${r.bound.minHeight}, ${r.counterAxisSizingMode}`);
+              short.push(`${at}: does not hug`);
+              continue;
+            }
+            const text = r.children.find((c) => c.type === 'TEXT')!, mark = r.children.find((c) => c.nestTarget?.startsWith('provider-logo/'))!;
+            const line = provider === 'google' ? LINE : parseFloat(String(label[text.textStyle!.split('/')[1]!]['line-box'].$value));
+            const need = (labelPx: number): number => spacePx.get(r.bound.paddingTop!)! + spacePx.get(r.bound.paddingBottom!)! + 2 * EDGE + Math.max(labelPx, ICON_PX[mark.bound.height!] ?? NaN);
+            checked++;
+            if (!(need(line) <= floor)) bad.push(`${at}: one line needs ${need(line)}px, the floor is ${floor}px`);
+            const doubled = need(2 * line);
+            if (Number.isNaN(doubled)) short.push(`${at}: not measurable`);
+            else if (doubled <= floor) still.add(`${density} ${size} ${provider}`);
+          }
+        }
+        ok(checked === 96 * 3 * files.length && bad.length === 0,
+          `#1758 one-line sign-in button height: every provider hugs above the same bound minHeight, and one line fits under it at every size and density in every committed brand (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+        ok(checked > 0 && short.length === 0 && JSON.stringify([...still].sort()) === JSON.stringify(STILL_FITS),
+          `#1758 sign-in button growth: a second line or 200% text makes the button taller at every size and density, except where it still fits under the floor (fits: ${[...still].sort().join(', ') || 'none'}; ${short.slice(0, 3).join('; ') || 'all hug'})`);
+      }
     }
 
     // (2) "Attached to label" IS TODAY'S PLAN plus the floor: every member of every family, with the root's
@@ -21827,7 +21965,7 @@ arm: {
               const endAt = names.indexOf('caretEnd');
               const end = findIn(root, 'caretEnd');
               if (endAt < 0 || names[endAt - 1] !== 'value') bad.push(`${at}: no caret immediately after the value (${names.join(' ')})`);
-              else if (end?.paints?.fills !== 'color/text/primary') bad.push(`${at}: end caret ink ${String(end?.paints?.fills)}`);
+              else if (end?.paints?.fills !== 'color/field/caret') bad.push(`${at}: end caret ink ${String(end?.paints?.fills)}`);
             } else if (names.includes('caretEnd')) bad.push(`${at}: an end caret is drawn`);
           }
           const set = figmaAnatomySet(def, { swapTarget: 'placeholder' });
@@ -24172,7 +24310,7 @@ arm: {
     ok(narrow.length === 0, `#2343 PR 5 provider rules WIDTH: every member's width floor is at least 140 (${narrow.slice(0, 3).join(', ') || 'clean'})`);
     // PARITY: every provider in a stack is the same height at a size (Apple's and Google's parity rules, Q-S3 A).
     const heights = new Map<string, Set<string>>();
-    for (const p of plans) heights.set(String(p.size), (heights.get(String(p.size)) ?? new Set()).add(String(p.root.bound?.height)));
+    for (const p of plans) heights.set(String(p.size), (heights.get(String(p.size)) ?? new Set()).add(String(p.root.bound?.minHeight)));
     ok([...heights.values()].every((h) => h.size === 1) && heights.size === 3, `#2343 PR 5 provider rules PARITY: one height per size across every provider (${[...heights].map(([s, h]) => `${s}: ${[...h].join('|')}`).join('; ')})`);
     // MARK: the provider's own glyph for the style, nested whole, height bound, width from its proportion, its own paint
     // or, on a dark fill, the typed tint in its place (Q846 A).
@@ -35409,6 +35547,64 @@ arm: {
   ok(passOrder().includes('motion-vars'), 'materialise: motion-vars is in the paste order');
 }
 
+// ── #5642 (owner decision Q2 A, 2026-12-21) — A FONT FAMILY IS A TOKEN IN FIGMA'S ONE `core` SET ─────────────────────
+// One hidden, unscoped `core/font/typeface/<name>` per font the brand's token files name, every family aliasing its own,
+// and every brand's twin aliasing that brand's. Names and fonts are typed from the example briefs (docs/34 shape 1); the
+// name set is also compared with the token tree's, the other writer. Then the CLI paste's font passes RUN against the
+// shared file model, over a file as the engine before this wrote it, and the families must keep their ids.
+// Mutations: a family's alias back to null → `#5642(a) … each family aliases`; one typeface skipped → `#5642(a) … one
+// hidden typeface`; a typeface given a FONT_FAMILY scope → the same; the twins' alias dropped → `#5642(b)`.
+{
+  const LITERAL: Array<[string, Theme, string, Record<string, string>, Record<string, string>]> = [
+    ['harbor', brandTheme(readExampleBrand('./examples/harbor.design.md')), 'hds', { inter: 'Inter' }, {}],
+    ['aurora', brandTheme(readExampleBrand('./examples/aurora.design.md')), 'ads', { 'clash-display': 'Clash Display', inter: 'Inter', 'jetbrains-mono': 'JetBrains Mono' }, { display: 'clash-display', title: 'clash-display', eyebrow: 'clash-display', body: 'inter', caption: 'inter', label: 'inter', code: 'jetbrains-mono' }],
+    ['prism3', brandTheme(readExampleBrand('./examples/prism3.design.md')), 'pds3', { 'dm-sans': 'DM Sans', inter: 'Inter', 'jetbrains-mono': 'JetBrains Mono', 'instrument-serif': 'Instrument Serif' }, {}],
+  ];
+  const sorted = (o: Record<string, unknown>): string => JSON.stringify(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
+  for (const [id, theme, root, faces, families] of LITERAL) {
+    const rows = figmaLayered(theme).font[0].variables;
+    const tf = rows.filter((v) => v.name.startsWith(`${root}/core/font/typeface/`));
+    const got = Object.fromEntries(tf.map((v) => [v.name.split('/').pop()!, v.value]));
+    const inTree = Object.keys((buildTree(theme).tree as any)[root].core.font.typeface).sort().join();
+    ok(sorted(got) === sorted(faces) && Object.keys(got).sort().join() === inTree && tf.every((v) => v.resolvedType === 'STRING' && v.hiddenFromPublishing === true && JSON.stringify(v.scopes) === '[]' && !v.alias),
+      `#5642(a) ${id}: one hidden typeface variable per font, unscoped, the names the token files have (${JSON.stringify(got)}, tree ${inTree})`);
+    if (Object.keys(families).length) {
+      const at = Object.fromEntries(rows.filter((v) => v.name.startsWith(`${root}/core/font/family/`)).map((v) => [v.name.split('/').pop()!, v.alias?.name]));
+      ok(sorted(at) === sorted(Object.fromEntries(Object.entries(families).map(([k, slug]) => [k, `${root}/core/font/typeface/${slug}`]))),
+        `#5642(a) ${id}: each family aliases its typeface (${JSON.stringify(at)})`);
+    }
+  }
+  // (b) THE BRAND LAYER: a family aliases its twin, and the twin aliases each brand's typeface.
+  const layered = figmaLayered(LITERAL[2][1]);
+  const twinAlias = (mode: string, role: string): string | undefined => layered.brand.find((f) => f.$mode === mode)?.variables.find((v) => v.name === `pds3/brand/core/font/family/${role}`)?.alias?.name;
+  ok(layered.font[0].variables.find((v) => v.name === 'pds3/core/font/family/display')?.alias?.name === 'pds3/brand/core/font/family/display'
+    && twinAlias('prism3', 'display') === 'pds3/core/font/typeface/dm-sans' && twinAlias('brand-b', 'display') === 'pds3/core/font/typeface/instrument-serif' && twinAlias('brand-b', 'body') === 'pds3/core/font/typeface/inter',
+    `#5642(b) in a two-brand file the twin aliases each brand's typeface (${JSON.stringify([twinAlias('prism3', 'display'), twinAlias('brand-b', 'display'), twinAlias('brand-b', 'body')])})`);
+  // (c) A PLAIN CUSTOM MODE (Q1, unchanged) re-points the alias in its own mode, and its font is a typeface too.
+  const promo = buildFigmaFont(brandTheme({ id: 'tf', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, typography: { families: { display: 'Inter', body: 'Inter' }, typefaceLibrary: ['Roboto Slab'] }, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { display: 'Georgia' } } } } as unknown as BrandInput));
+  const inMode = (mode: string, name: string) => promo.find((f) => f.$mode === mode)?.variables.find((v) => v.name === `prism/core/font/${name}`);
+  ok(inMode('Default', 'family/display')?.alias?.name === 'prism/core/font/typeface/inter' && inMode('promo', 'family/display')?.alias?.name === 'prism/core/font/typeface/georgia'
+    && inMode('promo', 'typeface/georgia')?.value === 'Georgia' && inMode('Default', 'typeface/georgia')?.value === 'Georgia' && inMode('Default', 'typeface/roboto-slab')?.value === 'Roboto Slab',
+    `#5642(c) a custom mode's own family aliases its typeface there, and a library font no family uses is a typeface too (${JSON.stringify([inMode('Default', 'family/display')?.alias?.name, inMode('promo', 'family/display')?.alias?.name, inMode('Default', 'typeface/roboto-slab')?.value])})`);
+  // (d) THE CLI PASTE, run over a file whose families hold their font as text, as the engine before #5642 wrote them.
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<{ misses: string[] }>;
+  const shim = new FileShim();
+  const core = shim.createVariableCollection('core');
+  const roles: Record<string, string> = { display: 'clash-display', title: 'clash-display', eyebrow: 'clash-display', body: 'inter', caption: 'inter', label: 'inter', code: 'jetbrains-mono' };
+  const ids = Object.fromEntries(Object.keys(roles).map((r) => { const v = shim.createVariable(`ads/core/font/family/${r}`, core, 'STRING'); v.setValueForMode(core.modes[0].modeId, 'Old'); return [r, v.id]; }));
+  let misses: string[] = ['did not run'];
+  try { misses = (await new AsyncFunction('figma', passJs('aurora', 'font-vars'))(shim)).misses; } catch (e) { misses = [(e as Error).message]; }
+  const vars = shim.vars as unknown as { id: string; name: string; valuesByMode: Record<string, any> }[];
+  const wrong = Object.entries(roles).filter(([r, slug]) => {
+    const held = vars.filter((v) => v.name === `ads/core/font/family/${r}`);
+    const target = vars.find((v) => v.name === `ads/core/font/typeface/${slug}`);
+    return held.length !== 1 || held[0].id !== ids[r] || !target || Object.values(held[0].valuesByMode)[0]?.id !== target.id;
+  }).map(([r]) => r);
+  const heldFaces = Object.fromEntries(vars.filter((v) => v.name.startsWith('ads/core/font/typeface/')).map((v) => [v.name.split('/').pop()!, Object.values(v.valuesByMode)[0]]));
+  ok(misses.length === 0 && !wrong.length && sorted(heldFaces) === sorted(LITERAL[1][3]),
+    `#5642(d) CLI paste: the families keep their ids and alias the typefaces it creates (wrong ${JSON.stringify(wrong)}, misses ${JSON.stringify(misses.slice(0, 2))}, ${JSON.stringify(heldFaces)})`);
+}
+
 // The motion paste pass EXECUTED against the shared file model (#2412 review finding 1). A 0.235.0 file holds
 // `motion` as FLOAT ms. Before this check existed the pass wrote 0.2 into the FLOAT `duration-ms/200` (read as
 // 0.2ms) and then threw on the first TIMING alias, 37 variables in. Seeded with that one FLOAT, the pass must name
@@ -36028,11 +36224,11 @@ arm: {
   // NOTHING here and `fontTargets.size === 5` would be the only thing that noticed.
   // #4741: the alias list is followed by the row's code syntax field (0, 1 or a string), then the row closes.
   for (const m of fontVars.matchAll(/,\["([a-z0-9/\-.]*core\/font\/weight\/\d+)"\],(?:0|1|"[^"]*")\]/g)) fontTargets.add(m[1]);
-  // 58 = 49 pre-#1485 (6 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 9 STRING
+  // 59 = 1 typeface (#5642) + 58, and 58 = 49 pre-#1485 (6 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 9 STRING
   // cut variables (#1485), one per distinct Ref Legacy (category, weight-role, italic) slot, (label, default) among them,
   // which every brand ships since Q226 A (2026-10-10). 6 families and 9 cuts, not 7 and 10: the reference brand names no
   // code face, so it ships no `font/family/code` and no (code, default) cut (#4806).
-  ok(fontCreated.size === 58, `materialise: font-vars creates all 58 typography variables incl. the 9 #1485 cut vars (${fontCreated.size})`);
+  ok(fontCreated.size === 59 && fontCreated.has('refds/core/font/typeface/inter'), `materialise: font-vars creates all 59 typography variables incl. the 9 #1485 cut vars and the #5642 typeface (${fontCreated.size})`);
   ok(fontTargets.size === 5 && [...fontTargets].every((x) => fontCreated.has(x)),
     `materialise: every weight-role alias target is created by the same pass (${fontTargets.size} roles)`);
 
@@ -40213,6 +40409,13 @@ arm: {
   const wrongUnused = Object.keys(USED).filter((g) => usage.notDrawnByAnyComponent.includes(g));
   ok(!wrongUnused.length && usage.notDrawnByAnyComponent.includes('edit'),
     `#5179: icon usage lists edit as named by no component, and none of the icons above (wrongly listed: ${wrongUnused.join(', ') || 'none'})`);
+  // #5694 — a component-owned glyph drawn from a templated name (`progress-arc-{type}-{size}`) is listed under its real
+  // name. EXPECTED SIDE: the seven glyphs `progress` draws, typed. Mutation: the inverse matched on the name as written
+  // → the six templated ones, by name.
+  const PROGRESS = ['progress-arc-determinate-medium', 'progress-arc-determinate-small', 'progress-arc-indeterminate-medium', 'progress-arc-indeterminate-small',
+    'progress-ring-medium', 'progress-ring-small', 'progress-stop'];
+  const missed = PROGRESS.filter((g) => JSON.stringify(usage.glyphs[g]) !== '["progress"]');
+  ok(!missed.length, `#5694: icon usage says progress draws each of its seven own glyphs (missing: ${missed.join(', ') || 'none'})`);
 }
 
 // #4229 — `keysNotDrawn` probes every shared key of a def in ONE projection, not one projection per key. That is the
@@ -40446,10 +40649,10 @@ arm: {
     // vertical labeled divider is a column that hugs the word across, so its two lines center under and over it.
     'divider.container':
       "a labeled divider's label is one short word, drawn on one line; across a row the root is one label line box tall, so the two lines center against the only line, and down a column it hugs the word, so the lines center above and below it; the plain rule stretches across and is not moved by it.",
-    // `sign-in-button` (#2343 PR 5): the button is one fixed height and its wording is one short line that never wraps
+    // `sign-in-button` (#2343 PR 5): the button hugs above a minimum height (#1758) and its wording is one short line
     // (the provider's own words), so the glyph centers against the only line, as Button's icon does.
     'sign-in-button.container':
-      "a sign-in button is one fixed height and its label is the provider's one-line wording, which never wraps, so the glyph centers against the only line, as on Button.",
+      "a sign-in button's label is the provider's one-line wording, drawn on one line, so the glyph centers against the only line, as on Button.",
     // `avatar` (#4110): the mask holds one or two initials, which never wrap, or a glyph, never both, in a fixed square.
     'avatar.mask':
       "an avatar's initials are one or two letters on one line, never wrapped, in a fixed square, so a centered glyph or line is the only case.",
@@ -41240,7 +41443,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
       ok(stale.length === 0, `#3336 ${m.mode}: no role aliases brand-neutral${stale.length ? ` — ${stale.slice(0, 5).join(', ')}${stale.length > 5 ? ` and ${stale.length - 5} more` : ''}` : ''}`);
       // (c)
       const { checked, broken } = contracts(roles);
-      ok(checked.length === 215 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 215: #2750 rates the two disabled borders, #5185 slice B leaves the twenty subtle inks off, and #5196 adds the control track)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
+      ok(checked.length === 217 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 217: #2750 rates the two disabled borders, #5185 slice B leaves the twenty subtle inks off, #5196 adds the control track, and #5564 adds the caret and its inverse twin)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
       // (d)
       const b = roles['interactive.primary.border.rest'];
       ok(!!b && b.hex === '#8f8d8d' && /\.palette\.neutral\.400$/.test(b.path) && Math.abs(b.ratio - 3.30) < 0.005 && b.min === 3 && b.against === 'background.primary',
@@ -47081,12 +47284,12 @@ arm: {
     const texts: string[] = [];
     const walkText = (n: AnatomyPlan['root']): void => { if (n.type === 'TEXT') texts.push(n.name); n.children.forEach(walkText); };
     walkText(m.root);
-    const got = { h: m.root.bound?.height, minW: m.root.bound?.minWidth, r: m.root.bound?.topLeftRadius, px: m.root.bound?.paddingLeft, fill: m.root.paints?.fills, stroke: m.root.paints?.strokes,
+    const got = { h: m.root.bound?.minHeight, fixedH: m.root.bound?.height, minW: m.root.bound?.minWidth, r: m.root.bound?.topLeftRadius, px: m.root.bound?.paddingLeft, fill: m.root.paints?.fills, stroke: m.root.paints?.strokes,
       sw: m.root.bound?.strokeWeight ?? m.root.bound?.strokeTopWeight, bar: bar && [bar.paints?.fills, bar.bound?.height], balance: balance?.bound?.height, ink: page ? text?.paints?.fills : gap?.descendantFills,
       type: text?.textStyle, reserve: reserve?.textStyle, ring: !!ring, chars: text?.characters, ref: text?.propertyRef?.prop,
       icon: gap && [gap.type, gap.nestTarget, gap.bound?.width, gap.bound?.height], texts: texts.join(','),
       under: ((u) => u && [u.textStyle, u.propertyRef?.prop])(findIn(m.root, 'underlineLabel')) };
-    const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', fill: want?.fill, stroke: want?.stroke,
+    const exp = { h: `size/${RUNG[size]}/height`, fixedH: undefined, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', fill: want?.fill, stroke: want?.stroke,
       sw: 'border-width/hairline', bar: want?.bar && [want.bar, 'border-width/thick'], balance: want?.bar && 'border-width/thick', ink: want?.ink,
       type: page ? `label/${RUNG[size]}/${c.selection === 'selected' ? 'emphasis' : 'default'}` : undefined, reserve: page ? `label/${RUNG[size]}/emphasis` : undefined, ring: c.state === 'focus-visible',
       chars: page ? '1' : undefined, ref: page ? 'label' : undefined,
@@ -47096,7 +47299,7 @@ arm: {
     if (JSON.stringify(got) !== JSON.stringify(exp)) cellOff.push(`${planComponentName(m)}: ${JSON.stringify(got)} (want ${JSON.stringify(exp)})`);
   }
   ok(pageCells.length === 27 && cellOff.length === 0,
-    `#2665 call 8 / Q381 / Q427 A / Q428 A pagination item cell: size/{md,sm,lg}/height tall and as wide, radius/md, space/100 inset; the current page unfilled with a hairline border/secondary border (border style, Q427 A) or a 2px interactive/neutral/indicator underline balanced above (underline style, Q-CC12 A), its number neutral in the emphasis weight; a page neutral text with the overlay wash at hover and pressed; the ellipsis the more-horizontal icon at icon/size/{sm,xs,md} (Q428 A) in icon/primary (owner QA) with no text node (Q404 A); the bold reserve in emphasis; the ring at focus-visible only (${cellOff.length} off — ${cellOff.slice(0, 2).join('; ') || 'none'})`);
+    `#2665 call 8 / Q381 / Q427 A / Q428 A pagination item cell: at least size/{md,sm,lg}/height tall and as wide, radius/md, space/100 inset; the current page unfilled with a hairline border/secondary border (border style, Q427 A) or a 2px interactive/neutral/indicator underline balanced above (underline style, Q-CC12 A), its number neutral in the emphasis weight; a page neutral text with the overlay wash at hover and pressed; the ellipsis the more-horizontal icon at icon/size/{sm,xs,md} (Q428 A) in icon/primary (owner QA) with no text node (Q404 A); the bold reserve in emphasis; the ring at focus-visible only (${cellOff.length} off — ${cellOff.slice(0, 2).join('; ') || 'none'})`);
 
   // (2b) PREVIOUS AND NEXT (Q414 A), per member: the page cell's box (rung height and floor, radius.md, the space.100
   // inset), a chevron (left on previous, right on next) at the chevrons' glyph rung in the neutral icon ink, and on a
@@ -47119,11 +47322,11 @@ arm: {
     const [icon, ink, stateWash] = STEP_INK[c.state];
     // Q426 A: a labeled cell (simple's) draws no fill at any state; only its inks move.
     const wash = labeled ? undefined : stateWash;
-    const got = { h: m.root.bound?.height, minW: m.root.bound?.minWidth, r: m.root.bound?.topLeftRadius, px: m.root.bound?.paddingLeft, gap: m.root.bound?.itemSpacing,
+    const got = { h: m.root.bound?.minHeight, fixedH: m.root.bound?.height, minW: m.root.bound?.minWidth, r: m.root.bound?.topLeftRadius, px: m.root.bound?.paddingLeft, gap: m.root.bound?.itemSpacing,
       fill: m.root.paints?.fills, stroke: m.root.paints?.strokes, kids: m.root.children.map((k) => k.name).filter((n) => n !== 'focusRing'), ring: !!findIn(m.root, 'focusRing'),
       chev: chev && [chev.type, chev.nestTarget, chev.bound?.width, chev.bound?.height, chev.descendantFills],
       word: word && [word.characters, word.propertyRef?.prop, word.textStyle, word.paints?.fills] };
-    const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
+    const exp = { h: `size/${RUNG[size]}/height`, fixedH: undefined, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
       fill: wash, stroke: undefined, kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
       chev: ['NESTED_INSTANCE', `icon/chevron-${prev ? 'left' : 'right'}`, `icon/size/${GLYPH[size]}`, `icon/size/${GLYPH[size]}`, icon],
       word: labeled ? [prev ? 'Previous' : 'Next', prev ? '↳ previous label' : '↳ next label', `label/${RUNG[size]}/default`, ink] : undefined };
@@ -47131,6 +47334,67 @@ arm: {
   }
   ok(stepCells.length === 60 && stepOff.length === 0,
     `#2665 Q414 A / Q426 A / Q428 A pagination item previous and next: the page cell's box, a chevron-left or chevron-right at icon/size/{sm,xs,md} in interactive/neutral/icon, the word "Previous" before or "Next" after it on a labeled cell (its own TEXT property, label default, neutral text, 4px gap), the neutral wash at hover and pressed on an unlabeled cell only (a labeled one no fill, its inks moving), disabled inks with no wash at disabled, the ring at focus-visible only (${stepCells.length} cells, ${stepOff.length} off — ${stepOff.slice(0, 2).join('; ') || 'none'})`);
+
+  // (2c) #1758 — ONE LINE KEEPS THE OLD HEIGHT, AND MORE TEXT GROWS THE CELL. The cell hugs above a bound `minHeight`, as
+  // Button does, so its height is the larger of the floor and what it holds. ACTUAL lays each member's plan out: every
+  // bound space, border and icon at its px, and a text at its brand's emitted line box times `lines`, in every committed
+  // brand (each `out/<brand>.tokens.json`) at every density. EXPECTED is typed here. `lines` is how many line boxes a text
+  // stands in: 2 is two lines, or one line at 200% text; 4 is two lines at 200%. Two lines still fit under the floor at
+  // comfortable and spacious, so the cell first grows at compact; at 4 it grows everywhere. The current page's underline
+  // and the empty frame that balances it add 2px each. MUTATIONS: `pad-y` to space.100 fails both arms; `height`
+  // fixed again fails the growth arm.
+  {
+    type Need = Record<string, Record<string, [plain: number, underlined: number]>>;
+    const FLOOR: Record<string, Record<string, number>> = {
+      compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 },
+    };
+    const TWO: Need = {
+      compact: { small: [30, 34], medium: [36, 38], large: [44, 48] },
+      comfortable: { small: [36, 36], medium: [44, 44], large: [56, 56] },
+      spacious: { small: [44, 44], medium: [56, 56], large: [68, 68] },
+    };
+    const FOUR: Record<string, [number, number]> = { small: [58, 62], medium: [66, 70], large: [86, 90] };
+    const FIXED_PX = new Map<string, number>([...spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px] as const),
+      ['border-width/hairline', 1], ['border-width/thick', 2], ['icon/size/xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
+    const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
+    type PN = AnatomyPlan['root'];
+    const heightOf = (n: PN, px: (v: string) => number, line: (style: string | undefined) => number): number => {
+      if (n.type === 'TEXT') return line(n.textStyle);
+      const b = n.bound as Record<string, string | undefined>;
+      if (b.height !== undefined) return px(b.height);
+      const kids = n.children.filter((c) => c.name !== 'focusRing').map((c) => heightOf(c, px, line));
+      const gaps = b.itemSpacing ? px(b.itemSpacing) * Math.max(0, kids.length - 1) : 0;
+      const content = n.layoutMode === 'VERTICAL' ? kids.reduce((x, y) => x + y, 0) + gaps : Math.max(0, ...kids);
+      const pad = (['paddingTop', 'paddingBottom'] as const).reduce((x, k) => x + (b[k] ? px(b[k]!) : 0), 0);
+      const edge = n.strokeInLayout ? 2 * px((b.strokeWeight ?? b.strokeTopWeight)!) : 0;
+      return Math.max(b.minHeight ? px(b.minHeight) : 0, pad + content + edge);
+    };
+    const oneOff: string[] = [], growOff: string[] = [];
+    let one = 0, grown = 0;
+    for (const brand of brands) {
+      const tree = JSON.parse(readFileSync(resolve(HERE, `out/${brand}.tokens.json`), 'utf8'));
+      const label = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!].type.label;
+      for (const density of ['compact', 'comfortable', 'spacious'] as const) {
+        const ladder = sizeRefPx(componentSizes(density));
+        const px = (v: string): number => FIXED_PX.get(v) ?? ladder(v.replace(/\//g, '.')) ?? NaN;
+        for (const m of figmaAnatomySet(applySpacingDensity(itemDef, density), { swapTarget: 'placeholder' })) {
+          const c = m.coord as Record<string, string>, size = m.size!, at = `${brand} ${density} ${planComponentName(m)}`;
+          const tall = (lines: number) => heightOf(m.root, px, (style) => lines * parseFloat(String(label[style?.split('/')[1] ?? '']?.['line-box']?.$value)));
+          one++;
+          if (tall(1) !== FLOOR[density][size]) oneOff.push(`${at}: ${tall(1)}px, not ${FLOOR[density][size]}px`);
+          if (c.type !== 'page' && c.labeled !== 'true') continue;   // an icon alone: no text to grow
+          grown++;
+          const i = c.selection === 'selected' && c.style === 'underline' ? 1 : 0;
+          if (tall(2) !== TWO[density][size][i] || tall(4) !== FOUR[size][i])
+            growOff.push(`${at}: ${tall(2)}px and ${tall(4)}px, not ${TWO[density][size][i]}px and ${FOUR[size][i]}px`);
+        }
+      }
+    }
+    ok(brands.length >= 5 && one === brands.length * 3 * 87 && oneOff.length === 0,
+      `#1758 one-line pagination item height: every member stands at its size's height, in every committed brand at every density (${brands.length} brands, ${one} checked)${oneOff.length ? ` — WRONG (${oneOff.length}): ${oneOff.slice(0, 3).join('; ')}` : ''}`);
+    ok(grown === brands.length * 3 * 54 && growOff.length === 0,
+      `#1758 pagination item growth: two lines, or one at 200%, grow a cell once they pass its minimum height (at compact), and two lines at 200% grow every cell with text (${grown} checked)${growOff.length ? ` — WRONG (${growOff.length}): ${growOff.slice(0, 3).join('; ')}` : ''}`);
+  }
 
   // Q404 A (superseding Q396): the gap marker is an icon, so the item has no `mark` prop, and the ellipsis no TEXT
   // property: the item's TEXT properties are the page number and, Q414 A, previous's and next's words, one caption each;
@@ -50070,16 +50334,11 @@ arm: {
 
   // (5) NO SHAPE BINDS A TEXT ROLE (owner, 2026-11-03), even where the values match. SUBJECT = every projected member
   // of every def; a node whose part is a `box` may not fill or stroke with a `text` role on either band. The oracle is
-  // the rule, typed here. `TEXT_CARET` is the one exception, exempt by owner decision (#3397 A, 2026-11-18): the text
-  // cursor keeps the field's value ink, matching CSS `caret-color: currentColor`, so it is not rebound to a shape role.
-  // It is a floor: an entry that stops breaching fails as stale. The skill states the same exemption, so an agent
-  // authoring a def reads it where it reads the rule (the arm below this one).
+  // the rule, typed here, with no exception: the text caret was exempt by #3397 A until #5564 gave it a fill role of its
+  // own, `field.caret`, at the same value.
   // MUTATION: bind the tab's selected bar to `color.interactive.primary.text.rest` and this arm fails by name.
   const TEXT_ROLE = /^color\/(?:inverse\/)?(?:interactive\/[^/]+\/)?text\//;
-  const TEXT_CARET = new Set(['text-field caret', 'text-field caretEnd', 'textarea caret', 'password-field caret', 'password-field caretEnd',
-    'search-field caret', 'search-field caretEnd', 'card-number-field caret', 'card-number-field caretEnd', 'code-input-cell caret']);
   const shapeOnText = new Set<string>();
-  const caretSeen = new Set<string>();
   let shapeNodes = 0;
   const walkShapes = (n: any, f: (x: any) => void): void => { f(n); (n.children ?? []).forEach((k: any) => walkShapes(k, f)); };
   for (const d of componentDefs) {
@@ -50087,25 +50346,70 @@ arm: {
     for (const p of figmaAnatomySet(d, { swapTarget: 'placeholder' })) walkShapes(p.root, (n) => {
       if (kinds[n.name] !== 'box') return;
       shapeNodes++;
-      for (const v of [n.paints?.fills, n.paints?.strokes]) if (typeof v === 'string' && TEXT_ROLE.test(v)) {
-        const at = `${d.id} ${n.name}`;
-        if (TEXT_CARET.has(at)) caretSeen.add(at); else shapeOnText.add(`${at}: ${v}`);
-      }
+      for (const v of [n.paints?.fills, n.paints?.strokes]) if (typeof v === 'string' && TEXT_ROLE.test(v)) shapeOnText.add(`${d.id} ${n.name}: ${v}`);
     });
   }
-  const stale = [...TEXT_CARET].filter((x) => !caretSeen.has(x));
-  ok(shapeNodes > 1000 && shapeOnText.size === 0 && stale.length === 0,
-    `#3346 no shape binds a text role: no box part fills or strokes with a text role on either band, the caret exempt by #3397 A (${shapeNodes} box nodes; ${shapeOnText.size} off — ${[...shapeOnText].slice(0, 3).join('; ') || 'none'}; ${stale.length} stale caret exemption(s) ${stale.join(', ')})`);
+  ok(shapeNodes > 1000 && shapeOnText.size === 0,
+    `#3346 no shape binds a text role: no box part fills or strokes with a text role on either band, the caret included (${shapeNodes} box nodes; ${shapeOnText.size} off — ${[...shapeOnText].slice(0, 3).join('; ') || 'none'})`);
 
-  // (6) THE CARET EXEMPTION IS RECORDED WHERE THE RULE IS READ (#3397 A). `TEXT_CARET` above is the code's half; an
-  // agent authoring a def reads the rule in `prism3-build-component`, so the skill names the caret as the exemption,
-  // cites the decision and states the ink it keeps. The oracle is the skill's text, independent of the set.
+  // (6) THE CARET'S ROLE IS RECORDED WHERE THE RULE IS READ (#5564). An agent authoring a def reads the rule in
+  // `prism3-build-component`, so the skill names the role a caret binds. The oracle is the skill's text.
   // MUTATION: delete the skill's caret sentence and this arm fails by name.
   // The rule sits in the skill's `styling.md` pack (#4442); read that pack by name, so moving it fails here too.
   const skillText = readFileSync(resolve(HERE, '../../skills/prism3-build-component/styling.md'), 'utf8').replace(/\s+/g, ' ');
   const caretRule = skillText.match(/The text cursor \(caret\).{0,240}?currentColor/)?.[0] ?? '';
-  ok(/#3397/.test(caretRule) && /color\.text\.primary/.test(caretRule) && /caret-color: currentColor/.test(caretRule),
-    `#3397 the skill records the caret's exemption from "no shape binds a text role": it keeps color.text.primary, matching caret-color: currentColor (${caretRule ? 'found: ' + caretRule.slice(0, 80) : 'no caret sentence in prism3-build-component'})`);
+  ok(/#5564/.test(caretRule) && /color\.field\.caret/.test(caretRule) && /color\.text\.primary/.test(caretRule),
+    `#5564 the skill names the caret's role: color.field.caret, which holds color.text.primary's value (${caretRule ? 'found: ' + caretRule.slice(0, 80) : 'no caret sentence in prism3-build-component'})`);
+
+  // (7) THE CARET BINDS ITS OWN ROLE, AND NOTHING MOVED (#5564, owner D3 and the name, 2026-12-21).
+  // (a) BINDINGS: every projected node painted by a caret slot, listed by hand, fills with `color/field/caret`, and no
+  //     other node does. MUTATION: put `caret` back on `color.text.primary` in one def and this arm names it.
+  const CARETS = ['card-number-field caret', 'card-number-field caretEnd', 'code-input-cell caret', 'password-field caret', 'password-field caretEnd',
+    'search-field caret', 'search-field caretEnd', 'text-field caret', 'text-field caretEnd', 'textarea caret'];
+  const onCaret = new Set<string>();
+  for (const d of componentDefs) for (const p of figmaAnatomySet(d, { swapTarget: 'placeholder' })) walkShapes(p.root, (n) => {
+    if (n.paints?.fills === 'color/field/caret') onCaret.add(`${d.id} ${n.name}`);
+    else if (/^caret(End)?$/.test(n.name)) onCaret.add(`${d.id} ${n.name} fills ${n.paints?.fills ?? 'nothing'}`);
+  });
+  ok(JSON.stringify([...onCaret].sort()) === JSON.stringify(CARETS),
+    `#5564 the caret's 10 nodes, and only they, fill with color.field.caret (${onCaret.size} of ${CARETS.length}; ${[...onCaret].filter((x) => !CARETS.includes(x)).join('; ') || 'none'} off)`);
+
+  // (b) VALUE AND CONTRACT, over the contract corpus and the example brands, every mode, page and inverse. The value
+  //     oracle is `text.primary`'s own resolved color; the floors are typed here (7:1, 15:1 in high contrast) and the
+  //     ratio is measured from the two hexes, never read off the role. MUTATION: pick the caret from `text.secondary`
+  //     in `modes.ts` and this arm fails by name.
+  const caretBrands: Array<[string, Theme]> = [['ref-legacy', refLegacyTheme()],
+    ...corpus().filter(({ id }) => id.split(' ')[0] !== 'ref-legacy').map(({ id, theme }) => [id, theme] as [string, Theme]),
+    ...EXAMPLE_IDS.map((id) => [`example ${id}`, brandTheme(exampleBrands()[id] as BrandInput)] as [string, Theme])];
+  const caretOff: string[] = [], caretLow: string[] = []; let caretCells = 0, caretMin = Infinity;
+  for (const [id, t] of caretBrands) for (const m of resolveAllModes(t)) for (const p of ['', 'inverse.']) {
+    caretCells++;
+    const R = m.roles as Record<string, { path: string; hex: string; against: string } | undefined>;
+    const c = R[`${p}field.caret`], ink = R[`${p}text.primary`], at = `${id} ${m.mode} ${p}field.caret`;
+    if (!c || !ink || c.path !== ink.path || c.hex !== ink.hex) { caretOff.push(`${at} ${c?.path ?? '(none)'} ≠ ${ink?.path ?? '(none)'}`); continue; }
+    // Its ground is the one the field's own border is gated on.
+    const ground = R[c.against];
+    if (!ground || c.against !== R[`${p}field.border.rest`]?.against) { caretLow.push(`${at} rated on ${c.against}`); continue; }
+    const r = contrast(hexToRgb(c.hex), hexToRgb(ground.hex));
+    caretMin = Math.min(caretMin, r);
+    if (r < (m.mode.startsWith('hc') ? 15 : 7)) caretLow.push(`${at} ${r.toFixed(2)}`);
+  }
+  ok(caretCells >= 80 && caretOff.length === 0,
+    `#5564 no visual change: field.caret resolves to text.primary's own step in every brand and mode, page and inverse (${caretBrands.length} brands, ${caretCells} cells${caretOff.length ? `; OFF ${caretOff.length}: ${caretOff.slice(0, 4).join('; ')}` : ''})`);
+  ok(caretLow.length === 0 && caretMin < Infinity,
+    `#5564 field.caret clears 7:1, 15:1 in high contrast, on the ground the field's border is gated on (lowest ${caretMin.toFixed(2)}${caretLow.length ? `; BELOW ${caretLow.length}: ${caretLow.slice(0, 4).join('; ')}` : ''})`);
+
+  // (c) AN OVERRIDE FOLLOWS: `text.primary` pinned alone moves the caret with it, and a caret pinned on its own wins.
+  //     Steps are literals. MUTATION: drop `withCaretTwin` from `modes.ts` and this arm fails by name.
+  const pinned = (ov: object): Array<string | undefined> => {
+    const R = resolveAllModes(brandTheme({ ...exampleBrands()['prism3'], overrides: { light: ov } } as BrandInput)).find((m) => m.mode === 'light')!.roles;
+    return ['field.caret', 'inverse.field.caret'].map((k) => R[k]?.path.split('.').slice(-2).join('.'));
+  };
+  const N = (step: string) => ({ palette: 'neutral', step });
+  const carried = pinned({ 'text.primary': N('800'), 'inverse.text.primary': N('100') });
+  const own = pinned({ 'text.primary': N('800'), 'field.caret': N('900') });
+  ok(JSON.stringify(carried) === JSON.stringify(['neutral.800', 'neutral.100']) && own[0] === 'neutral.900',
+    `#5564 an override on text.primary carries to field.caret, page and inverse, and the caret's own override wins (${carried.join(', ')}; own ${own[0]})`);
 }
 
 // #3555 C10 — A DERIVED SPEC RULE STATES ITS OWN ARITHMETIC. Tag's Specs rows read "64px (derived: height × 1.5)" while

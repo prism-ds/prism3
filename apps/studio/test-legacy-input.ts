@@ -17,7 +17,7 @@
  * `#5068 [body.lg, caption] …`; always add the note → `#5068 compliant …: … no note`; return a copy of a compliant brand
  * (`input: b`) → `#5068 compliant …: returned as given` and `#4206 current: …`.
  *
- * #5729 (section 7): an `icons` block with a name #5131 removed. The 23 pairs are typed here, never read off the engine's table.
+ * #5729 (section 8): an `icons` block with a name #5131 removed. The 23 pairs are typed here, never read off the engine's table.
  * Mutations that fail here by name: drop the icon step → `#5729 …` for each name; drop the note for a setting left out →
  * `#5729 conflict: …`; move the icon step below the anchor loop → `#5729 beside an off-ramp anchor …`.
  */
@@ -175,7 +175,30 @@ console.log('\n6. #5068: typography.links without bare body or caption (written 
     `#5068 the web's strip line carries the links note and no save step ("${migratedWebLine(m.notes)}")`);
 }
 
-console.log('\n7. #5729: an icon name #5131 removed');
+console.log('\n7. #5642: a stored brand that spells one font two ways, by case or spacing');
+{
+  // The engine takes these as one font, so nothing is migrated: returned as given, no note, and the restore accepts it.
+  // The families are planted whole, so the clash is the one named here. Mutation: `oneSpellingPerFont` (`theme-type.ts`)
+  // returning its input → every `… loads as stored`.
+  const typo = (aurora as { typography?: Record<string, unknown> }).typography ?? {};
+  const { families: _f, faces: _p, ...rest } = typo;
+  const stored: [string, Record<string, unknown>][] = [
+    ['display DM Sans, body dm sans', plant({ typography: { ...rest, families: { display: 'DM Sans', body: 'dm sans' } } })],
+    ['display DM  Sans (two spaces), body DM Sans', plant({ typography: { ...rest, families: { display: 'DM  Sans', body: 'DM Sans' } } })],
+    ['dark in dm sans', plant({ typography: { ...rest, families: { display: 'DM Sans' } }, modeLevers: { dark: { families: { display: 'dm sans' } } } })],
+    ['body inter, the other families left out', plant({ typography: { ...rest, families: { body: 'inter' } } })],
+  ];
+  for (const [name, b] of stored) {
+    const m = migrateStoredInput(b);
+    ok(refusal(b) === null && restores(b) && m.input === b && m.notes.length === 0, `#5642 ${name}: loads as stored, with no note (${refusal(b)}; ${JSON.stringify(m.notes)})`);
+  }
+  // Not migrated: the engine can't tell whether `DM-Sans` is another font, so it stays refused, both named.
+  const two = plant({ typography: { ...rest, families: { display: 'DM Sans', body: 'DM-Sans' } } });
+  const said = refusal(migrateStoredInput(two).input) ?? '';
+  ok(said.includes("'DM Sans'") && said.includes("'DM-Sans'") && !restores(two), `#5642 DM Sans and DM-Sans: a stored brand stays refused, both named (${said})`);
+}
+
+console.log('\n8. #5729: an icon name #5131 removed');
 {
   const PAIRS: Record<string, string> = {
     'close-filled': 'clear', 'info-circle': 'status-info', 'info-circle-filled': 'status-info-solid', 'check-circle': 'status-success',
@@ -186,7 +209,7 @@ console.log('\n7. #5729: an icon name #5131 removed');
     'plus-circle': 'plus', 'plus-circle-filled': 'plus', 'eye-filled': 'show', 'eye-off-filled': 'hide',
   };
   const A = { path: 'M4 4h16v16H4z' }, B = { path: 'M6 6h12v12H6z' };
-  const iconsOf = (b: unknown): string => JSON.stringify((b as { icons?: unknown }).icons);
+  const iconsOf = (b: unknown): string => JSON.stringify((b as { icons?: unknown } | null)?.icons);
   ok(Object.keys(PAIRS).length === 23, '#5729 premise: 23 names typed');
   for (const [from, to] of Object.entries(PAIRS)) {
     const cases: [string, unknown, unknown][] = [
@@ -214,7 +237,9 @@ console.log('\n7. #5729: an icon name #5131 removed');
   const mixed = migrateStoredInput(plant({ icons: { map: { home: 'eye' } }, actionAnchorStep: 333 }));
   ok(refusal(mixed.input) === null && mixed.notes.length === 2 && /from 333 to 350/.test(mixed.notes[1] ?? ''), `#5729 beside an off-ramp anchor both are fixed (${JSON.stringify(mixed.notes)}, ${refusal(mixed.input)})`);
   // Reset reads the file's brand again, and it is migrated the same way.
-  ok(iconsOf(savedFrom(plant({ icons: { map: { home: 'eye' } } }))) === JSON.stringify({ map: { home: 'show' } }), '#5729 Reset: the saved brand it returns to is migrated');
+  // Mutation: `savedFrom` (`reset-brand.ts`) not migrating → null, and `#5729 Reset` fails by name.
+  const reset = savedFrom(plant({ icons: { map: { home: 'eye' } } }));
+  ok(iconsOf(reset) === JSON.stringify({ map: { home: 'show' } }), `#5729 Reset: the saved brand it returns to is migrated (${iconsOf(reset)})`);
   ok(migrateStoredInput(plant({ typography: { links: ['title'] } })).icons === undefined, '#5729 a brand migrated for another reason is not marked as an icon move');
   ok(migratedWebLine(['N.'], false) === 'The saved brand was updated to load in this version: N. Your next edit saves the change in this browser.',
     `#5729 the web's line says what saves a brand that was not written back ("${migratedWebLine(['N.'], false)}")`);

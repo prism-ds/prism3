@@ -744,7 +744,22 @@
           "radio-control",
           "switch-control",
           "link",
-          "counter"
+          "counter",
+          "wallet-button",
+          "sign-in-button",
+          "flush-icon-button",
+          "flush-icon-button-destructive",
+          "flush-icon-button-neutral",
+          "toggle-button",
+          "toggle-icon-button",
+          "tag",
+          "tab-item",
+          "accordion",
+          "segmented-control-segment",
+          "pagination-item",
+          "_slider-thumb",
+          "nav-item",
+          "menu-item"
         ],
         "triggerKeywords": [
           "focus ring",
@@ -1058,7 +1073,10 @@
           "button-group",
           "popover",
           "menu",
-          "tooltip"
+          "tooltip",
+          "password-field",
+          "toast",
+          "banner"
         ],
         "triggerKeywords": [
           "button",
@@ -1410,7 +1428,10 @@
           "button-group",
           "popover",
           "menu",
-          "tooltip"
+          "tooltip",
+          "password-field",
+          "toast",
+          "banner"
         ],
         "triggerKeywords": [
           "destructive button",
@@ -1759,7 +1780,10 @@
           "button-group",
           "popover",
           "menu",
-          "tooltip"
+          "tooltip",
+          "password-field",
+          "toast",
+          "banner"
         ],
         "triggerKeywords": [
           "neutral button",
@@ -2287,7 +2311,7 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED"
+          "disposition": "CARRIED"
         },
         {
           "class": "responsive-layout",
@@ -3283,7 +3307,12 @@
         "commonPartners": [
           "icon",
           "focus-ring",
-          "counter"
+          "counter",
+          "dialog",
+          "toast",
+          "breadcrumb-item",
+          "banner",
+          "popover"
         ],
         "triggerKeywords": [
           "primary flush icon button",
@@ -3519,7 +3548,12 @@
         "commonPartners": [
           "icon",
           "focus-ring",
-          "counter"
+          "counter",
+          "dialog",
+          "toast",
+          "breadcrumb-item",
+          "banner",
+          "popover"
         ],
         "triggerKeywords": [
           "destructive flush icon button",
@@ -3754,7 +3788,12 @@
         "commonPartners": [
           "icon",
           "focus-ring",
-          "counter"
+          "counter",
+          "dialog",
+          "toast",
+          "breadcrumb-item",
+          "banner",
+          "popover"
         ],
         "triggerKeywords": [
           "flush icon button",
@@ -4636,7 +4675,15 @@
           "checkbox-row",
           "counter",
           "field-label",
-          "icon"
+          "icon",
+          "checkbox-group",
+          "radio-group",
+          "password-field",
+          "progress",
+          "search-field",
+          "card-number-field",
+          "slider",
+          "code-input"
         ],
         "triggerKeywords": [
           "helper text",
@@ -4998,7 +5045,8 @@
           "icon",
           "button",
           "spinner",
-          "tooltip"
+          "tooltip",
+          "slider"
         ],
         "triggerKeywords": [
           "text field",
@@ -8202,7 +8250,11 @@
           "button",
           "icon-button",
           "text-field",
-          "select"
+          "select",
+          "button-destructive",
+          "button-neutral",
+          "icon-button-destructive",
+          "icon-button-neutral"
         ],
         "triggerKeywords": [
           "spinner",
@@ -8477,7 +8529,8 @@
           "icon-button",
           "button",
           "tab-item",
-          "avatar"
+          "avatar",
+          "nav-item"
         ],
         "triggerKeywords": [
           "badge",
@@ -9484,6 +9537,10 @@
           "disposition": "UNSUPPORTED"
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED"
         }
@@ -9860,7 +9917,8 @@
         "commonPartners": [
           "accordion",
           "list",
-          "menu"
+          "menu",
+          "dialog"
         ],
         "triggerKeywords": [
           "divider",
@@ -10857,6 +10915,10 @@
           "disposition": "UNSUPPORTED"
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED"
         },
@@ -11304,7 +11366,10 @@
           "icon",
           "button",
           "text-field",
-          "breadcrumbs"
+          "breadcrumbs",
+          "breadcrumb-item",
+          "banner",
+          "step-item"
         ],
         "triggerKeywords": [
           "link",
@@ -11484,7 +11549,8 @@
           "dialog",
           "button",
           "button-destructive",
-          "button-neutral"
+          "button-neutral",
+          "popover"
         ],
         "triggerKeywords": [
           "button group",
@@ -13590,7 +13656,7 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED"
+          "disposition": "CARRIED"
         },
         {
           "class": "hit-target",

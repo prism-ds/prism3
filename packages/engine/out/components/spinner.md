@@ -77,7 +77,7 @@ Label: specific and in sentence case â€” "Loading results", "Updating profile" â
 ## Related components
 
 - **Instead, consider:** `progress`, `skeleton`
-- **Often used with:** `button`, `icon-button`, `text-field`, `select`
+- **Often used with:** `button`, `icon-button`, `text-field`, `select`, `button-destructive`, `button-neutral`, `icon-button-destructive`, `icon-button-neutral`
 - **Replaces:**
   - an animated loading GIF
   - a static loading glyph in the icon set

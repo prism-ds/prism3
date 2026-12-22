@@ -205,6 +205,7 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       if (k === 'border.rest') return `Form field border — ${claim}`;
       if (k === 'border.hover') return `Form field hover border — ${claim}; pair it with a second cue`;
       if (k === 'placeholder') return `Form field placeholder — ${claim}`;
+      if (k === 'caret') return `Form field caret — ${claim}`;
       return fail();
     }
     case 'track':   // #5196: one leaf, `track.fill`
@@ -432,6 +433,9 @@ export const figmaTextStyleDescription = (s: { words: string; group: string; var
 /** A `font-fluid/*` size variable: the rung's size in each Figma mode. */
 export const figmaFluidSizeDescription = (words: string, byMode: Array<[string, number]>): string =>
   `${words} size — ${byMode.map(([m, px]) => `${px}px ${m}`).join(', ')}`;
+
+/** `font/typeface/<name>` (#5642): the face, one per font family. The families that point here carry the fallbacks. */
+export const figmaTypefaceDescription = (face: string): string => `Font family — ${face}`;
 
 /** `font/family/<category>`: the face, then as many fallbacks as fit the register. */
 export const figmaFontFamilyDescription = (category: string, stack: string[]): string => {
