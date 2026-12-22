@@ -99,6 +99,7 @@ export const ARGS = {
   audit: { ids: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'], legacy: { components: ['Old Button'] } },
   auditLegacyLists: { ids: ['A6'], legacy: { textStyles: ['Heading/Large'], variablePrefixes: ['color/'] } },
   snapshot: { id: 'F1', scale: 2 },
+  sizes: { defs: ['button'] },
 } as const;
 
 const zero = { legacyInstances: 0, unstyledText: 0, rawFills: 0, standInDividers: 0, badName: 0 };
@@ -156,7 +157,112 @@ export const EXPECTED = {
     truncated: false,
   },
   snapshot: { png: PNG_BASE64, width: 750, height: 1624, local: true },
+  // #5556: this file's `Button` is not one Prism3 names (its set would be `button`), so it is missing, never counted. What a
+  // Prism3 set answers is `SIZES_EXPECTED` below.
+  sizes: { components: [], missing: ['button'], unreadable: [], otherFiles: 'Files that use this library are not counted: Prism3 can only see the open file.' },
 } as const;
+
+/**
+ * #5556 — `size-usage`'s OWN FILE: Prism3's sets by their ids, and every kind of place an instance can be. The expected
+ * counts are typed by hand from the tree. A layer of an instance has the id Figma gives it, `I<instance>;<layer in the main>`.
+ *   button   small: one on a screen, one in a designer's own component, one a layer of a placed Toast. Medium: one on a
+ *            screen. Large: nothing uses its one plain variant; another's instances can't be listed.
+ *   toast    (no size axis, so not counted itself) holds a small Button: a layer of a component Prism3 built.
+ *   switch-control   not in this file, so it is missing.
+ */
+/** What Prism3 writes on a component it builds: its stamp, and an as-built record that names the node (`id`). */
+const built = (id: string): Record<string, string> => ({ 'prism3/memberStamp': '0.1.0|0123456789abcdef|1', 'prism3/memberAsBuilt': JSON.stringify({ v: 3, id, nodes: {} }) });
+const sizePages = (): NodeSpec[] => [
+  { id: 'SP1', type: 'PAGE', name: 'Buttons', children: [
+    { id: 'BS', type: 'COMPONENT_SET', name: 'button', key: 'k-b', publish: 'CURRENT', children: [
+      { id: 'BM', type: 'COMPONENT', name: 'appearance=filled, size=medium', key: 'k-bm', data: built('BM') },
+      { id: 'BSm', type: 'COMPONENT', name: 'appearance=filled, size=small', key: 'k-bs', data: built('BSm') },
+      { id: 'BL', type: 'COMPONENT', name: 'appearance=filled, size=large', key: 'k-bl', data: built('BL') },
+      { id: 'BL2', type: 'COMPONENT', name: 'appearance=text, size=large', key: 'k-bl2', data: built('BL2'), noInstances: true },
+    ] },
+    { id: 'PANEL', type: 'FRAME', name: 'usage', data: { 'prism3/docPanel': '{"v":1,"def":"button","set":"BS","state":"live"}' }, children: [
+      { id: 'PBLK', type: 'INSTANCE', name: 'Specimen block', main: 'CARD', children: [{ id: 'IPBLK;CARDb', type: 'INSTANCE', name: 'specimen', main: 'BM' }] },
+    ] },
+    { id: 'TS', type: 'COMPONENT_SET', name: 'toast', key: 'k-t', children: [
+      { id: 'TN', type: 'COMPONENT', name: 'tone=neutral', key: 'k-tn', data: built('TN'), children: [{ id: 'TNB', type: 'INSTANCE', name: 'action', main: 'BSm' }] },
+    ] },
+  ] },
+  { id: 'SP2', type: 'PAGE', name: 'Screens', children: [
+    { id: 'SF', type: 'FRAME', name: 'Checkout', children: [
+      { id: 'SF1', type: 'INSTANCE', name: 'Pay', main: 'BSm' },
+      { id: 'SF2', type: 'INSTANCE', name: 'Cancel', main: 'BM' },
+      { id: 'SF3', type: 'INSTANCE', name: 'Saved', main: 'TN', children: [{ id: 'ISF3;TNB', type: 'INSTANCE', name: 'action', main: 'BSm' }] },
+    ] },
+    { id: 'CARD', type: 'COMPONENT', name: 'Card', key: 'k-card', children: [
+      { id: 'CARDb', type: 'INSTANCE', name: 'action', main: 'BSm' },
+    ] },
+  ] },
+];
+const specIn = (l: readonly NodeSpec[], id: string): NodeSpec | undefined => { for (const n of l) { const hit = n.id === id ? n : specIn(n.children ?? [], id); if (hit) return hit; } return undefined; };
+/** The file, its panel carrying the print Prism3 leaves on one it drew. `add` puts nodes under others, by id, before the
+ *  print is taken; `byHand` after it, as a person would; `set` changes a node's own fields. */
+export const sizesFixture = async (o: { add?: Record<string, NodeSpec[]>; byHand?: Record<string, NodeSpec[]>; set?: Record<string, Partial<NodeSpec>>; print?: (n: any) => Promise<string> } = {}): Promise<NodeShim> => {
+  const pages = sizePages();
+  const put = (to: Record<string, NodeSpec[]> = {}): void => { for (const [id, l] of Object.entries(to)) { const n = specIn(pages, id)!; n.children = [...(n.children ?? []), ...l]; } };
+  put(o.add);
+  for (const [id, f] of Object.entries(o.set ?? {})) Object.assign(specIn(pages, id)!, f);
+  if (o.print) { const panel = specIn(pages, 'PANEL')!; panel.data = { ...panel.data, 'prism3/docPanelPrint': await o.print(await new NodeShim(pages).getNodeByIdAsync('PANEL')) }; }
+  put(o.byHand);
+  return new NodeShim(pages);
+};
+export const SIZES_ARGS = { defs: ['button', 'switch-control'] };
+export const SIZES_EXPECTED = {
+  components: [{
+    def: 'button', name: 'Button', id: 'BS', page: 'Buttons', canTurnOff: ['small', 'large'],
+    nestedBy: { small: ['Banner', 'PasswordField', 'Toast'], medium: ['Button.Group'] },
+    sizes: [
+      { size: 'small', variants: 1, placed: 2, inPrism3: 1, inInstances: 1, where: [{ place: 'Checkout on Screens', instances: 1 }, { place: 'Card on Screens', instances: 1 }] },
+      { size: 'medium', variants: 1, placed: 1, inPrism3: 1, inInstances: 0, where: [{ place: 'Checkout on Screens', instances: 1 }] },
+      { size: 'large', incomplete: true, variants: 2, placed: 0, inPrism3: 0, inInstances: 0, uncounted: 1 },
+    ],
+  }],
+  missing: ['switch-control'],
+  unreadable: [],
+  otherFiles: 'Files that use this library are not counted: Prism3 can only see the open file.',
+};
+
+/**
+ * #5556 (PR #5845's review) — A PERSON'S USE THAT READ AS NONE. Each case puts one more use of Button into the file above;
+ * `want` is the size's counts, `[placed, inPrism3, inInstances]`, typed by hand, and `where` the first place named.
+ * Without the case, large is [0, 0, 0] and small [2, 1, 1].
+ */
+const inst = (id: string, main: string, children: NodeSpec[] = [], name = 'layer'): NodeSpec => ({ id, type: 'INSTANCE', name, main, children });
+/** A component with a slot, holding `items` as it was built. */
+const dialog = (items: NodeSpec[] = [], data?: Record<string, string>): NodeSpec => ({ id: 'DLG', type: 'COMPONENT', name: 'dialog', key: 'k-dlg', ...(data ? { data } : {}), children: [{ id: 'DLGs', type: 'SLOT', name: 'body', children: items }] });
+const onScreen = (l: NodeSpec[]): NodeSpec[] => [{ id: 'CASE', type: 'FRAME', name: 'Case', children: l }];
+export const SIZE_USES: { id: string; says: string; size: string; want: [number, number, number]; where?: string; file: Parameters<typeof sizesFixture>[0] }[] = [
+  { id: 'slot/placed', says: 'a Button a person put in the slot of a placed instance is placed', size: 'large', want: [1, 0, 0], where: 'Case on Screens',
+    file: { add: { SP1: [dialog([], built('DLG'))], SP2: onScreen([inst('D1', 'DLG', [{ id: 'ID1;DLGs', type: 'SLOT', name: 'body', children: [inst('D1b', 'BL')] }])]) } } },
+  { id: 'slot/default', says: 'one the slot holds by default in a placed instance is placed too, since the two look alike', size: 'large', want: [1, 1, 0], where: 'Case on Screens',
+    file: { add: { SP1: [dialog([inst('DLGb', 'BL')], built('DLG'))], SP2: onScreen([inst('D1', 'DLG', [{ id: 'ID1;DLGs', type: 'SLOT', name: 'body', children: [inst('ID1;DLGb', 'BL')] }])]) } } },
+  { id: 'slot/layer', says: 'a layer of a Toast in a slot follows the Toast', size: 'small', want: [2, 1, 2],
+    file: { add: { SP1: [dialog([], built('DLG'))], SP2: onScreen([inst('D1', 'DLG', [{ id: 'ID1;DLGs', type: 'SLOT', name: 'body', children: [inst('D1t', 'TN', [inst('ID1t;TNB', 'BSm')])] }])]) } } },
+  { id: 'nested/changed', says: 'a nested Button whose size was changed on a placed Card is placed', size: 'large', want: [1, 0, 0], where: 'Case on Screens',
+    file: { add: { SP2: onScreen([inst('C1', 'CARD', [inst('IC1;CARDb', 'BL')])]) } } },
+  { id: 'nested/same', says: 'one left as its component has it follows the Card', size: 'small', want: [2, 1, 2],
+    file: { add: { SP2: onScreen([inst('C1', 'CARD', [inst('IC1;CARDb', 'BSm')])]) } } },
+  { id: 'nested/set back', says: 'one a designer’s component changed, and a person set back on a placed copy, is placed', size: 'small', want: [3, 1, 1], where: 'Checkout on Screens',
+    file: { add: { SP2: [{ id: 'PG', type: 'COMPONENT', name: 'Page', key: 'k-pg', children: [inst('PGt', 'TN', [inst('IPGt;TNB', 'BM')])] }, ...onScreen([inst('P1', 'PG', [inst('IP1;PGt', 'TN', [inst('IP1;PGt;TNB', 'BSm')])])])] } } },
+  { id: 'nested/two deep', says: 'a layer two instances down that is as the outer component has it follows it', size: 'small', want: [2, 1, 3],
+    file: { add: { SP2: [{ id: 'PG', type: 'COMPONENT', name: 'Page', key: 'k-pg', children: [inst('PGt', 'TN', [inst('IPGt;TNB', 'BSm')])] }, ...onScreen([inst('P1', 'PG', [inst('IP1;PGt', 'TN', [inst('IP1;PGt;TNB', 'BSm')])])])] } } },
+  { id: 'nested/no twin', says: 'a layer its component no longer holds is placed, never guessed at', size: 'large', want: [1, 0, 0], where: 'Case on Screens',
+    file: { add: { SP2: onScreen([inst('C1', 'CARD', [inst('IC1;gone', 'BL')])]) } } },
+  { id: 'copy/set', says: 'a duplicate of a Prism3 component keeps its stamp and is still the designer’s', size: 'large', want: [1, 0, 0], where: 'toast on Screens',
+    file: { add: { SP2: [{ id: 'TS2', type: 'COMPONENT_SET', name: 'toast', key: 'k-t2', children: [{ id: 'TN2', type: 'COMPONENT', name: 'tone=neutral', key: 'k-tn2', data: built('TN'), children: [inst('TN2b', 'BL')] }] }] } } },
+  { id: 'copy/variant', says: 'so is a duplicate of one variant inside Prism3’s own set', size: 'large', want: [1, 0, 0], where: 'toast on Buttons',
+    file: { add: { TS: [{ id: 'TN2', type: 'COMPONENT', name: 'tone=mine', key: 'k-tn2', data: built('TN'), children: [inst('TN2b', 'BL')] }] } } },
+  { id: 'copy/original', says: 'and the original is still Prism3’s', size: 'large', want: [0, 1, 0],
+    file: { add: { TS: [{ id: 'TN3', type: 'COMPONENT', name: 'tone=other', key: 'k-tn3', data: built('TN3'), children: [inst('TN3b', 'BL')] }] } } },
+  { id: 'updates off', says: 'a Prism3 set whose updates are off is the designer’s', size: 'small', want: [3, 0, 1], where: 'Checkout on Screens',
+    file: { set: { TS: { data: { 'prism3/updatesOff': 'designer' } } } } },
+  { id: 'panel/edited', says: 'a Button a person added to a usage panel is placed, since Prism3 never removes an edited panel', size: 'large', want: [1, 0, 0], where: 'usage on Buttons',
+    file: { byHand: { PANEL: [inst('PH', 'BL')] } } },
+];
 
 /** Key-order-free JSON, so a check compares what an envelope says and not how its keys happen to be ordered. */
 export const canon = (x: unknown): string => JSON.stringify(x, (_k, v) => (v && typeof v === 'object' && !Array.isArray(v)
@@ -216,7 +322,7 @@ export const contextExpected = (fileName: string, engineVersion: string) => ({
     note: 'Read-only: leave these, and anything inside them, unchanged.',
   },
   commands: {
-    read: ['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'scan-facts'],
+    read: ['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage', 'scan-facts'],
     write: ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'panels-clean', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'run-code'],
   },
   readFirst: ['prism3://skills/prism3-rebind', 'prism3://skills/prism3-build-ui', 'prism3://commands'],

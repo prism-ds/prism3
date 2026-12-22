@@ -10,7 +10,7 @@
  *   · `color` keeps only its appearance modes. In `light` and `dark` each role ALIASES its twin in `brand`, at
  *     `<root>/brand/<appearance>/color/…` (Q-BL1 A, §4.1: appearance first, then the path of the variable it feeds), and
  *     so does each role in the high-contrast modes (phase 3: the engine generates each brand's, §2.17). Wireframe and any
- *     custom mode no brand owns are left exactly as they were. A tinted wash is not twinned: it aliases a fill role in `color`, which follows the
+ *     custom mode no brand owns are left exactly as they were. A tinted wash the brands share is not twinned: it aliases a fill role in `color`, which follows the
  *     brand already.
  *   · Every non-color collection keeps one mode where a brand used to add one. Its `Default` row aliases a twin at
  *     `<root>/brand/<path of the row>` when any brand's value differs from the file's own. `core/font/family/*` always
@@ -113,7 +113,9 @@ const twinRow = (name: string, feeds: FigmaVar, source: FigmaVar, root: string, 
   scopes: [],
   description: figmaBrandTwinDescription(feeds.name.slice(root.length + 1), appearance),
   value: source.value,
-  alias: source.alias,
+  // A see-through color (an alias at an opacity) is held as its own literal, which already carries the alpha: a twin row
+  // has no opacity of its own, and the bare alias would paint the solid fill (#5792).
+  alias: source.aliasOpacity ? null : source.alias,
   hiddenFromPublishing: true,
 });
 
@@ -149,14 +151,13 @@ export const applyBrandLayer = <S extends FigmaEffectStylesFile | undefined = un
         base.variables = base.variables.map((v, i) => {
           const per = sources.map((s) => s.variables[i]!);
           if (per.some((p) => p.name !== v.name)) throw new Error(`emit-figma-brand: ${collection}'s modes list '${v.name}' in different places`);
-          if (v.aliasOpacity) {
-            // A wash follows its fill role, which is twinned. One that differs between brands would need a twin of its own.
-            if (per.some((p) => held(p) !== held(v))) throw new Error(`emit-figma-brand: the wash '${v.name}' differs between brands in ${appearance}`);
-            return v;
-          }
+          // A wash follows its fill role, which is twinned. Where brands differ (one set its own solid dark status
+          // background, #5792) the row takes a twin like any other, and drops the opacity the twin's value holds.
+          if (v.aliasOpacity && per.every((p) => held(p) === held(v))) return v;
           const name = brandTwinName(root, v.name, appearance);
           twins.push({ name, perBrand: per.map((p) => twinRow(name, v, p, root, appearance)) });
-          return { ...v, alias: { type: 'VARIABLE_ALIAS' as const, name } };
+          const { aliasOpacity: _opacity, ...row } = v;
+          return { ...row, alias: { type: 'VARIABLE_ALIAS' as const, name } };
         });
       }
       return { key, files: next };

@@ -53,7 +53,7 @@
  * HELD FOR THE OWNER: `SPEC_GAP`, the redline geometry, `REDLINE` (the spec magenta, Q from 2026-10-19), the color
  * table (Q2830.8, Q2830.9), and every sentence this file writes (DRAFT wording, Q2830.7).
  */
-import { componentSpec, specMaterialize, type ComponentSpec, type SpecValue, docSections, type ComponentDef, componentDefs, figmaTextStyleName, figmaVarName } from '@prism3/engine/components';
+import { componentSpec, partsBuiltHidden, specMaterialize, type ComponentSpec, type SpecValue, docSections, type ComponentDef, componentDefs, figmaTextStyleName, figmaVarName } from '@prism3/engine/components';
 import { fnv } from './style-guide';
 import { readTag } from './canvas-furniture';
 import { CAPTION, DOC_BLOCK_SET, SPECIMEN, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
@@ -147,10 +147,12 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
 
   // ANATOMY (Q2830.4 A): the usage panel's numbers, as rows.
   const anat: SpecBlock[] = [{ type: 'Paragraph', text: 'Numbers match the usage panel\'s Anatomy.' }];
+  const hidden = partsBuiltHidden(authored, def);
   for (const p of spec.anatomy) {
     const n = numbers.get(leafOf(p.part));
     const inText = p.members === spec.members ? 'every member' : p.when ? Object.entries(p.when).map(([ax, vs]) => `${ax} ${vs.join(' or ')}`).join(', ') : `${p.members} of ${spec.members} members`;
-    anat.push({ type: 'Field', label: `${n ?? '·'}  ${nameOf(p.part)}`, text: `${below(p.part).join(' / ') || 'root'} · ${p.kind} · ${inText}` });
+    const off = hidden.get(p.part);
+    anat.push({ type: 'Field', label: `${n ?? '·'}  ${nameOf(p.part)}`, text: `${below(p.part).join(' / ') || 'root'} · ${p.kind} · ${inText}${off ? `, hidden at ${off.axis} ${off.values.join(' or ')}` : ''}` });
   }
   if (spec.codeOnlyStates.length) anat.push({ type: 'Paragraph', text: `Code-only states, with no design-file member: ${spec.codeOnlyStates.join(', ')}.` });
   sections.push({ id: 'anatomy', title: 'Anatomy', blocks: anat });

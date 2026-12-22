@@ -148,8 +148,8 @@ Generated from the plan that builds the design-file component: 48 members. Value
 | `container/header/titleRow/leadingIndicator/leadingGlyph` | instance | iconPosition=leading |
 | `container/header/titleRow/titleBox` | frame | every member |
 | `container/header/titleRow/titleBox/label` | text | every member |
-| `container/content` | slot | every member |
-| `container/content/placeholder` | text | every member |
+| `container/content` | slot | every member, hidden at expansion=collapsed |
+| `container/content/placeholder` | text | every member, hidden at expansion=collapsed |
 | `container/divider` | instance | every member |
 | `container/header/focusRing` | instance | state=focus-visible |
 | `container/header/titleRow/trailingIndicator` | frame | iconPosition=trailing |

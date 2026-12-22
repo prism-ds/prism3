@@ -19,7 +19,7 @@
  * (`aria-controls`, `aria-expanded`). Ratios and token paths are isolated left to right (`dir="ltr"`) so a right-to-left
  * page keeps "4.62 / 4.5" and `text.primary` readable; everything else follows the page's direction (logical CSS).
  */
-import { contrast, hexToRgb } from '@prism3/engine';
+import { contrastOnSurface, hexToRgb } from '@prism3/engine';
 import { el, fmtRatio, hook, scrollBox, specimen } from './sections/kit';
 import { glyph } from '../shell/dom';
 import { chipChoice } from '../ui/lever-kit';
@@ -73,7 +73,8 @@ const mark = (s: Verdict3): HTMLElement => {
   return m;
 };
 const ratioText = (c: { ratio: number; min: number }): string => C.ratio(fmt(c.ratio), fmt(c.min));
-const ratioOf = (a: string, b: string): number | null => (/^#[0-9a-f]{6}$/i.test(a) && /^#[0-9a-f]{6}$/i.test(b) ? contrast(hexToRgb(a), hexToRgb(b)) : null);
+/** An ink on a ground role in `m`, its lowest where the ground is see-through (#5792). */
+const ratioOn = (m: PairMode) => (ink: string, ground: string): number | null => (/^#[0-9a-f]{6}$/i.test(ink) && m.roles[ground] ? contrastOnSurface(hexToRgb(ink), m.roles, ground) : null);
 const rgba = (hx: string, a: number): string => { const n = parseInt(hx.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
 /** The ink as drawn on its ground: "Aa" for text, a block for anything else; a wash draws over the ground with the ink it
@@ -140,7 +141,7 @@ const roleDetail = (p: RolePair, d: ViewData, nav: ContrastNav, id: string): HTM
       if (w.unresolved) say(C.whyUnresolved(name, w.unresolved));
       else if (!w.against) say(C.whyWarning(name));
     }
-    for (const a of alsoOf(p.role, pm, ratioOf)) say(C.whyAlso(name, a.against, a.ratio === null ? '—' : fmt(a.ratio), fmt(a.min)));
+    for (const a of alsoOf(p.role, pm, ratioOn(pm))) say(C.whyAlso(name, a.against, a.ratio === null ? '—' : fmt(a.ratio), fmt(a.min)));
   }
   if (cur.model === 'ink-on-composite') say(C.whyWash(cur.against, cur.legibleFor ?? ''));
   box.append(why);

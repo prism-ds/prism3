@@ -4403,6 +4403,53 @@ for (const [def, renames] of RENAMES_5577) {
   ok(!post.rename.length && !post.add.length && !post.remove.length, `#5577 rename/settled: ${def}: a second dry run lists no property change (${JSON.stringify(post)})`);
 }
 {
+  // PROGRESS'S `label` SWITCH IS REMOVED and its text loses the arrow (owner decision, 2026-12-22). Typed here from the
+  // decision: a placed bar keeps its words, and one whose label was off shows it again. Mutation: the `property-rename`
+  // entry dropped from COMPONENT_RENAMES → `#5577 progress/dry run` and `#5577 progress/words kept`.
+  const DEF = 'progress', FROM = '↳ label text', TO = 'label text', SWITCH = 'label';
+  const planned = plansOf(DEF);
+  type PNode = { name: string; propertyRef?: { field: string; prop: string }; visibleProp?: string; children?: PNode[] };
+  const labels = (n: PNode): PNode[] => [...(n.propertyRef?.prop === TO || n.propertyRef?.prop === FROM ? [n] : []), ...(n.children ?? []).flatMap(labels)];
+  const old = planned.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    for (const l of labels(q.root as unknown as PNode)) { l.propertyRef!.prop = FROM; l.visibleProp = SWITCH; }
+    return q;
+  });
+  const drawn = planned.flatMap((p) => labels(p.root as unknown as PNode));
+  ok(drawn.length === 4 && drawn.every((l) => l.propertyRef!.prop === TO && l.visibleProp === undefined), `premise: ${DEF}: the 4 linear members draw '${TO}' with no switch on it (${drawn.length})`);
+  const misses: string[] = [];
+  const w = await world(DEF, old, { allowMisses: misses });
+  const defsOf = (): Record<string, { type: string }> => w.set().componentPropertyDefinitions as Record<string, { type: string }>;
+  const keyOf = (name: string): string => Object.keys(defsOf()).find((k) => k.split('#')[0] === name) ?? '';
+  const textKey = keyOf(FROM), switchKey = keyOf(SWITCH), id = textKey.slice(textKey.lastIndexOf('#'));
+  ok(defsOf()[textKey]?.type === 'TEXT' && defsOf()[switchKey]?.type === 'BOOLEAN', `premise: ${DEF}: the file's set declares '${FROM}' and the switch '${SWITCH}' (${Object.keys(defsOf()).join(', ')})`);
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const place = (props: Record<string, string | boolean>): Node => {
+    const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
+    (inst.setProperties as (p: Record<string, string | boolean>) => void)(props);
+    return inst;
+  };
+  const shown = place({ [textKey]: 'Uploading photo.jpg' }), off = place({ [textKey]: 'Saving your changes', [switchKey]: false });
+  const words = (n: Node): unknown => Object.entries(n.componentProperties as Record<string, { value: unknown }>).find(([k]) => k.endsWith(id))?.[1].value;
+  const before = identityOf(w.set());
+  const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
+  const pr = pre.sets[0].properties;
+  ok(JSON.stringify(pr.rename.map((r) => [r.from, r.to])) === JSON.stringify([[FROM, TO]]) && pr.remove.length === 1 && JSON.stringify(pr.remove).includes(`"${SWITCH}`) && !pr.add.length && !pr.retype.length,
+    `#5577 progress/dry run: '${FROM}' → '${TO}', the '${SWITCH}' switch removed, and nothing else (${JSON.stringify(pr)})`);
+  const res = await applyUpdate(w.host, w.api as any, [{ def: DEF, plans: planned }], previewHashOf(pre));
+  ok(misses.length > 0 ? applyVerdict(res).completed : applyVerdict(res).ok, `#5577 progress/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
+  ok(keyOf(TO) === `${TO}${id}` && !keyOf(FROM) && !keyOf(SWITCH), `#5577 progress/in place: '${TO}' is under the id it had, and no '${SWITCH}' switch is left (${Object.keys(defsOf()).join(', ')})`);
+  ok(words(shown) === 'Uploading photo.jpg' && words(off) === 'Saving your changes', `#5577 progress/words kept: both placed bars keep what was typed into them (${JSON.stringify([words(shown), words(off)])})`);
+  const layers = membersOf(w.set()).flatMap((m) => ((m as { findAll?: (f: (x: Node) => boolean) => Node[] }).findAll?.((x) => x.type === 'TEXT' && x.name === 'label') ?? []))
+    .filter((n) => (n.componentPropertyReferences as Record<string, string> | null)?.characters === `${TO}${id}`);
+  ok(layers.length === 4 && layers.every((n) => n.visible !== false && !(n.componentPropertyReferences as Record<string, string>).visible),
+    `#5577 progress/label shows: on all ${layers.length} linear members the label is drawn and no switch hides it, so a bar placed with its label off shows it again`);
+  const after = identityOf(w.set());
+  ok(after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key), '#5577 progress/keys: the set and every member keep their keys and ids');
+  const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0].properties;
+  ok(!post.rename.length && !post.add.length && !post.remove.length, `#5577 progress/settled: a second dry run lists no property change (${JSON.stringify(post)})`);
+}
+{
   // BANNER'S SLOT: its layer `richBody` → `body content`, its property `richBody` → `↳ body content`. Two old names meet here: `body` was the slot before
   // #3225 and is a switch since, and the ledger's `body` chain now ends at a name the set does not hold yet, so only the
   // type tells the switch from the slot. Mutation: drop the type check in `update-plan.ts` and `#5577 slot/dry run` and
