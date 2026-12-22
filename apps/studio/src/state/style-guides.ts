@@ -4,9 +4,8 @@
  *
  * THE OWNER'S DECISIONS IT CARRIES (2026-10-05, on the approved mockup):
  *   • P2 A: THE TREE IS THE ONE SELECTION. The selection is a set of tables. The four kind boxes check or clear every
- *     table of their kind in view and show checked, mixed or empty from it; the title box writes into it (typing
- *     titles selects exactly those tables, emptying it selects every table in view); checking anything in the tree
- *     clears the title box, which no longer describes the selection.
+ *     table of their kind in view and show checked, mixed or empty from it. Adding tables by typed title was removed
+ *     (#5404, owner decision 2026-12-14).
  *   • P3 B: WHOLE TABLES. A group's box checks every table under it. The tree stops at the table level: a group or a
  *     variable inside a single table shows, with no box of its own, since it cannot be drawn apart from its table.
  *   • P4 A: every mode, side by side. The page sends no mode.
@@ -138,14 +137,6 @@ export const kindsOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>): Set<S
 /** REM shows only when a length kind is selected. */
 export const hasLengths = (k: ReadonlySet<StyleGuideKind>): boolean => k.has('dimension') || k.has('font') || k.has('text');
 
-/** The title box (H8): one title a line. Returns the tables named, and the names that match none. */
-export const byTitles = (cat: StyleGuideCatalog, text: string, inView: readonly number[]): { tables: number[]; unknown: string[] } => {
-  const names = text.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-  const unknown = names.filter((n) => !cat.tables.some((t) => t.title.toLowerCase() === n.toLowerCase()));
-  const tables = inView.filter((i) => names.some((n) => cat.tables[i].title.toLowerCase() === n.toLowerCase()));
-  return { tables, unknown };
-};
-
 /** The page's options and their defaults (H4–H9). */
 export type PageOptions = {
   header: 'dark' | 'light'; aliases: boolean; description: boolean; nameCell: boolean; rem: boolean;
@@ -180,15 +171,15 @@ export const drawOptions = (cat: StyleGuideCatalog, sel: ReadonlySet<number>, o:
 // (`apps/plugin/src/doc-settings.ts`, whose `styleGuide` field is this record, stored as sent). The selection is kept by
 // table KEY, as `keepSelection` maps one across catalogs, so a later catalog with more or fewer tables reads it the same
 // way; `tables: null` means every table, so a table the file gains later is drawn too.
-export type SavedStyleGuide = { readonly tables: readonly string[] | null; readonly view: string | null; readonly titles: string; readonly opt: PageOptions;
+export type SavedStyleGuide = { readonly tables: readonly string[] | null; readonly view: string | null; readonly opt: PageOptions;
   /** #4762 (owner decision, 2026-12-02): Update file's style-guide queue, by table key: the tables Docs' add action queued
    *  (`addedWith`). Never written by a settings change, only by the add, and emptied of each table a run draws. */
   readonly added: readonly string[] };
 
-/** The record for a selection, a collection view, the title box and the options. */
-export const savedOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>, view: string | null, titles: string, opt: PageOptions, added: readonly string[] = []): SavedStyleGuide => {
+/** The record for a selection, a collection view and the options. */
+export const savedOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>, view: string | null, opt: PageOptions, added: readonly string[] = []): SavedStyleGuide => {
   const all = cat.tables.length > 0 && cat.tables.every((_, i) => sel.has(i));
-  return { tables: all ? null : [...sel].sort((a, b) => a - b).map((i) => cat.tables[i]?.key).filter((k): k is string => !!k), view, titles, opt: { ...opt }, added: [...added] };
+  return { tables: all ? null : [...sel].sort((a, b) => a - b).map((i) => cat.tables[i]?.key).filter((k): k is string => !!k), view, opt: { ...opt }, added: [...added] };
 };
 
 const OPTION_VALUES: { readonly [K in keyof PageOptions]: readonly PageOptions[K][] } = {
@@ -209,7 +200,6 @@ export const readSaved = (v: unknown): SavedStyleGuide | null => {
   return {
     tables: Array.isArray(o.tables) ? o.tables.filter((t): t is string => typeof t === 'string') : null,
     view: typeof o.view === 'string' && o.view ? o.view : null,
-    titles: typeof o.titles === 'string' ? o.titles : '',
     opt: opt as PageOptions,
     added: Array.isArray(o.added) ? [...new Set(o.added.filter((t): t is string => typeof t === 'string'))] : [],
   };

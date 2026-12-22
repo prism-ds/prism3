@@ -3423,7 +3423,8 @@
           "A `size` axis, `small | medium`, for the status label (owner direction on #2983, 2026-10-24): small is 11px text at 2px × 8px padding, about 19px tall. The count and dot stay medium. A large size, or a small count, once a host needs one.",
           "A third emphasis, `surface` (owner decision on #2983, 2026-10-24): the page surface with the tone's text and no edge, for a label on a photo or any busy ground. It replaces a separate `surface: default | media` axis drafted first, which the owner turned down: the style is an emphasis level, and its name must not say \"media\".",
           "An inline style, `style: contained | inline` (owner decisions on #3199, 2026-10-31, Q-ST1 A and Q1–Q8 A): a status dot and plain body text on a text line, with no fill, padding, radius or edge, as tall as the line. The label is `text.primary`; the dot is `icon.<tone>` (neutral `icon.secondary`) at `space.100`, centered in a cell one line box tall. Spectrum ships the same look as a separate Status light; Carbon treats it as a status-indicator pattern apart from Tag; Polaris, GOV.UK and Atlassian have no inline form. The owner kept it inside Badge so a status choice is never a fork between two components. The 40 contained members gained `style=contained` in place.",
-          "The inline label's text size (owner decision Q93 B on #3475, 2026-11-07): the inline style takes the contained label's rung at each size, at the regular weight, `type.label.sm` (12px) at medium and `type.caption.md` (11px) at small, in place of #3199's body roles (16px and 14px). The inline style is a standalone status label like the others, only quieter, not text set in running copy. Its dot cell follows the new line box."
+          "The inline label's text size (owner decision Q93 B on #3475, 2026-11-07): the inline style takes the contained label's rung at each size, at the regular weight, `type.label.sm` (12px) at medium and `type.caption.md` (11px) at small, in place of #3199's body roles (16px and 14px). The inline style is a standalone status label like the others, only quieter, not text set in running copy. Its dot cell follows the new line box.",
+          "The inline dot takes the `dot` type's roles (owner decision D6 on #5564, 2026-12-21): `foreground.<tone>`, neutral `inverse.foreground.tertiary`, in place of #3199's `icon.<tone>` and `icon.secondary`, so one tone's two dots are one color. The neutral dot is darker than it was, which the owner approved."
         ],
         "projection": []
       },
@@ -3916,6 +3917,7 @@
         "contested": [],
         "unverified": [],
         "evolution": [
+          "2026-12 (#5564, owner decision T1): the bar is drawn as a 2px stroke on the bottom side of its box, inside, where it was a filled box. Same roles, same thickness, same place: a border role paints a stroke, never a fill.",
           "2026-11 (#3346): the selected bar binds `interactive.primary.indicator.*`, the selection mark, which matches the label's color, so a brand's outline-edge setting never reaches it. The hover preview stays on `border.secondary` by decision (Q2 A), and pressed on an unselected tab shows the same bar as hover, with only the label ink stepping (Q3 A); both were held as contested items.",
           "2026-10-10 (Q225 A, Q226 A): the selected label in the emphasis weight and the unselected in the default weight, with every tab held at its bold width by a hidden bold copy of the label, so selecting still never moves the neighbors. Revises Q178.1 A's one weight; its goal stands.",
           "2026-10-09 (#2416): owner decisions Q177 (the nested Tab + Tabs shape, line tabs only, its own page), Q178.1 A (primary label plus a 2px primary bar on a 1px border.primary baseline, one weight), Q178.2 B (no hover wash; a 2px neutral bar previews the selected bar), Q179 A (names Tab and Tabs, S/M/L, the count as a nested Badge, automatic activation). The hover bar's role, border.secondary, was the build PR's technical pick: contracted at 3:1 against the page when picked (#1745), and a decorative ~2:1 rung since #2569 (owner Q259 C), which the bar keeps: a pointer-only preview reads lighter than the selected bar."
@@ -4017,6 +4019,7 @@
         "contested": [],
         "unverified": [],
         "evolution": [
+          "2026-12 (#5564, owner decision T1): the baseline is drawn as a 1px stroke on the bottom side of its box, inside, where it was a filled box. Same role, same thickness, same place.",
           "2026-10-10 (#2518): owner decision Q222 A, a centered alignment beside start. Centered tabs hug their labels and sit centered in a bar that spans its placement; the baseline spans the full width. The Figma member is built 480 wide (DRAFT).",
           "2026-10-09 (#2416): owner decisions Q177 (Tab nested in Tabs, the radio-group pattern for a variable child count; line tabs only; its own page), Q178 (primary label and 2px primary bar on the 1px border.primary baseline; no hover wash) and Q179 A (names, sizes, the count badge, six tabs at most with three shown, automatic activation, vertical and overflow code-only)."
         ],

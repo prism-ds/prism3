@@ -108,6 +108,9 @@
  *                  compared whole, as before. The host's instances are modelled by `figmaInstances` (`component-shim.ts`).
  *                  Mutations: `baselineDiff`'s own-part branch dropped → `#3474/main`; `ownSignature` keeping only the
  *                  host keys → `#3474/host`, `#3474/host override`; the snapshot not reading `overrides` → `#3474/main`.
+ *   #4558/…        a theme that moves the opacity of a bound paint set on a nested instance is not a hand edit; that
+ *                  paint rebound to another variable on the instance still is. Mutation: `ownSignature` hashing the
+ *                  opacity in full → `#4558/theme`.
  *                  A binding the host sets or clears is listed as `boundVariables`, not by its field (read on the real
  *                  file, #3477), and the instance's `boundVariables` holds its main's bindings too, so the entry is
  *                  resolved against the main: a main rebind is not a hand edit, a host rebind is. Mutations:
@@ -1338,6 +1341,57 @@ section('#3474 nested main — a change that reaches a member only through its n
   const legacy = await check();
   ok(legacy.handEdits.some((h) => h.member === old.name && h.path === 'focusRing'),
     `#3474/earlier record: a record with no own part is compared whole, as before (${legacy.handEdits.some((h) => h.member === old.name) ? 'flagged' : 'not flagged'})`);
+}
+
+/* ── #4558 nested bound paint ────────────────────────────────────────────────────────────────────────────── */
+section('#4558 nested bound paint — a theme that moves its opacity is not a hand edit');
+{
+  const ring = plansOf('focus-ring'), host = plansOf('icon-button');
+  const page: Page = { children: [] };
+  const comps = [...new Set([SWAP_TARGET, ...host.flatMap((p) => planComps(p.root))])].filter((c) => c !== 'focus-ring');
+  const shim = makeShim({
+    vars: [...new Set([...ring, ...host].flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]).concat('space/0'))],
+    styles: [...new Set(host.flatMap((p) => planTextStyles(p.root)))],
+    effects: [...new Set(host.flatMap((p) => planEffectStyles(p.root)))],
+    comps, page, liveRoot: true, identities: true, scaleConstrained: true, wrapNode: figmaInstances(page),
+  }) as any;
+  await applyComponentPlan(ring, shim);
+  await applyComponentPlan(host, shim);
+  const hostSet = page.children.find((n) => n.type === 'COMPONENT_SET' && n.name === 'icon-button') as Node;
+  const file = { ...shim, root: { findAllWithCriteria: (c: { types: string[] }) => [
+    ...page.children.filter((n) => c.types.includes(String(n.type))),
+    ...(c.types.includes('COMPONENT') ? comps.map((name) => ({ name, type: 'COMPONENT' })) : []),
+  ] } };
+  const check = async () => (await previewUpdate(file as any, [{ def: 'icon-button', plans: host }])).sets[0];
+  const member = membersOf(hostSet).filter((m) => /state=focus-visible/.test(String(m.name)))[3];
+  const nested = childNamed(member, 'focusRing');
+  // The ring's stroke set on this instance, bound to a variable with alpha below 1, and recorded so.
+  const vars = [...new Set([...ring, ...host].flatMap((p) => planPaintVars(p.root)))];
+  const paint = (name: string, opacity: number) => ({ type: 'SOLID', color: { r: 0, g: 0, b: 1 }, visible: true, opacity, blendMode: 'NORMAL', boundVariables: { color: { type: 'VARIABLE_ALIAS', id: `V:${name}` } } });
+  nested.strokes = [paint(vars[0], 0.5)];
+  const written = await writeBaseline(member);
+  const fresh = await check();
+  ok(vars.length > 1 && !!written.own?.focusRing && !!written.inst?.focusRing && fresh.counts.handEdited === 0,
+    `#4558 premise: the ring's overridden bound paint is recorded in the member's own and inst hashes, and reads current (${fresh.counts.handEdited} flagged)`);
+  // The theme moves the variable's alpha, and the host writes it on the bound paint.
+  nested.strokes = [paint(vars[0], 0.2)];
+  const moved = baselineOf(await snapshotMember(member));
+  const themed = await check();
+  ok(moved.nodes.focusRing !== written.nodes.focusRing && themed.counts.handEdited === 0 && themed.handEdits.length === 0,
+    `#4558/theme: a bound paint's opacity moved on a nested instance is not a hand edit (${themed.counts.handEdited} flagged: ${JSON.stringify(themed.handEdits)})`);
+  // The binding itself is still compared.
+  nested.strokes = [paint(vars[1], 0.2)];
+  const rebound = await check();
+  ok(rebound.counts.handEdited === 1 && rebound.handEdits[0]?.member === member.name && rebound.handEdits[0]?.path === 'focusRing',
+    `#4558/binding still seen: the nested instance's paint rebound to another variable is a hand edit (${JSON.stringify(rebound.handEdits)})`);
+  // An UNBOUND paint's opacity is the designer's: still compared.
+  const bare = (opacity: number) => ({ type: 'SOLID', color: { r: 0, g: 0, b: 1 }, visible: true, opacity, blendMode: 'NORMAL' });
+  nested.strokes = [bare(0.5)];
+  await writeBaseline(member);
+  nested.strokes = [bare(0.2)];
+  const faded = await check();
+  ok(faded.counts.handEdited === 1 && faded.handEdits[0]?.path === 'focusRing',
+    `#4558/unbound opacity still seen: an unbound paint's opacity set on the nested instance is a hand edit (${JSON.stringify(faded.handEdits)})`);
 }
 
 // ── #2650: "What changed in <version>" — the version's breaking and new Figma items, for the sets the check would change ──
