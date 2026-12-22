@@ -15,12 +15,13 @@ Prism3 name. Use only a name that is in the set (rule 1); what each icon is for 
 **A medium or large flush text button keeps a 44×44 hit area in code.** `inset=flush` drops a text button's
 inline padding and its minimum width, so its box is only as wide as its label and the label
 lines up with the content edge. At medium and large sizes, the hit area doesn't shrink with
-the box: extend it to at least 44×44px with a transparent `::before` inset outward and
-centered on the label. Extend it the same way to at least 24×24px at small. Figma has no
-hit areas, so the design file shows only the label-width box.
+the box: extend it to `size.md.min-height`, which is never under 44px, with a transparent
+`::before` inset outward and centered on the label. Extend it the same way to
+at least 24×24px at small; no size role names that number, so write it as `24px`. Figma has
+no hit areas, so the design file shows only the label-width box.
 
 ```css
-.flush-button { position: relative; --flush-hit: 44px; }
+.flush-button { position: relative; --flush-hit: var(--<root>-size-md-min-height); }
 .flush-button.small { --flush-hit: 24px; }
 .flush-button::before {
   content: "";
@@ -34,7 +35,8 @@ half of what the label lacks, on each side: (44px − label width) / 2 at medium
 (24px − label width) / 2 at small. Leave at least that much between the label and the next
 control, and between two flush buttons the two reaches added together, so a tap never lands on
 the wrong control (WCAG 2.5.8). Beside the label, 22px is always enough at medium and large, and
-12px at small.
+12px at small. Where the brand's `size.md.min-height` is over 44px, use its value for 44px here, and
+half of it for 22px.
 
 **Strikethrough is a modifier, not a style.** Prism3 has no strikethrough text style, so don't
 look for one or invent one (rule 1). A struck run, such as a was-price beside a sale price, uses
