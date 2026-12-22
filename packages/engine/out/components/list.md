@@ -77,6 +77,14 @@ One phrase or sentence per item, sentence case, every item the same grammatical 
 
 - **Labels:** Items short and parallel, sentence case. Phrases take no closing period; full sentences take one each. Three to seven items read at a glance; past that, group them or use a table.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `list-item`, 1 or more | — | — |
+
 ## Related components
 
 - **Built from:** `list-item`

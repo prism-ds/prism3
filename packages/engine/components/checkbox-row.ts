@@ -579,6 +579,13 @@ export const checkboxRow: ComponentDef = {
     errorPattern: 'Group-level for a set — "Select at least one option" — stating what is wrong and how to fix it (SC 3.3.3). Inside a group the group sets `status=error` on every row and carries the message. A standalone row sets its own `status=error` ("Accept the terms to continue"), and its host shows the message.',
   },
 
+  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The label prop is rich content (it can hold a link), so `richText`. Both wrap in code and
+  // hug one line in the design file (#4473), admitted in the overflow arm. No length is stated, so no budget.
+  contentModel: {
+    label: { kind: 'richText', overflow: 'wrap' },
+    description: { kind: 'text', overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use a single Checkbox.Row for one independent opt-in (a consent line, "Remember me"), and a Checkbox.Group to select any number — zero to many — from a bounded set. Use the indeterminate state for a select-all broadcasting partial selection over a table or tree. Compose FieldMessage below exactly as TextField does; the host wires the ids and the `aria-describedby` chain. Past roughly 7–10 options, scanning and vertical space suffer and a filtering multi-select combobox (not built yet) is the better control. A consent line with inline links keeps the links in the label itself. In the design file, apply the link style as a text-style override on the link words of the label text; replacing the label text can reset that override, so reapply it. In code, the label holds real links.',
     do: [
