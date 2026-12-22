@@ -392,14 +392,17 @@ const press = async (page: Page): Promise<string> => {
 /** #4816: from now on, log every CSS transition that starts playing on the page (`transitionstart`: its active phase
  *  began, so one cancelled before it began is not logged). A read of what runs right after a press was a race on a
  *  loaded machine: a short transition could start and finish before the read, and both sides read 0. Read with
- *  `playedOn` instead. Each call starts a fresh log. */
-const logTransitions = (page: Page) => page.evaluate(() => {
-  const w = window as unknown as { __p3Tx: { t: EventTarget | null; prop: string }[]; __p3TxOn?: boolean };
+ *  `playedOn` instead. Each call starts a fresh log. With `redrawn`, only elements drawn after this call count (#5372):
+ *  a Motion edit redraws the stage, so a transition still to start on the elements drawn before it is the last press's,
+ *  and counting it passed an edit that played nothing. */
+const logTransitions = (page: Page, redrawn = false) => page.evaluate((re) => {
+  const w = window as unknown as { __p3Tx: { t: EventTarget | null; prop: string }[]; __p3TxOld: Set<EventTarget | null>; __p3TxOn?: boolean };
   w.__p3Tx = [];
+  w.__p3TxOld = new Set(re ? document.querySelectorAll('[data-motion-pattern]') : []);
   if (w.__p3TxOn) return;
   w.__p3TxOn = true;
-  document.addEventListener('transitionstart', (e) => { w.__p3Tx.push({ t: e.target, prop: e.propertyName }); }, true);
-});
+  document.addEventListener('transitionstart', (e) => { if (!w.__p3TxOld.has(e.target)) w.__p3Tx.push({ t: e.target, prop: e.propertyName }); }, true);
+}, redrawn);
 /** #4816: how many CSS transitions on the stage's elements of `pattern` (on each side asked, `null` for either; with
  *  `element` and `prop`, only that element's transitions of that property) have started playing since the last
  *  `logTransitions`. Waits, bounded (5 s), for every side asked to have one, then reads. */
@@ -493,7 +496,8 @@ const barsTell = (at: string, bars: Bar[], times: Map<string, Want>, total: numb
 const totalOf = (...times: Want[][]): number => Math.max(1, ...times.flat().map((w) => msOf(w.delay) + msOf(w.duration)));
 /** A Motion edit that leaves the brand as it was: the tempo moved to another value, then back. The second edit changes
  *  the data the stage drew, so the stage plays once by itself (D9 A), on the brand's own timings again. False where the
- *  mode's controls are held (a derived mode, Q59). */
+ *  mode's controls are held (a derived mode, Q59). The transition log starts just before the second edit, on the elements
+ *  that edit draws, so `playedOn` then reads that edit's own play and nothing left over (#5372). */
 const TEMPO_CHIPS: Record<string, string> = { snappy: '[data-p3="tempo-snappy"]', standard: '[data-p3="tempo-standard"]', relaxed: '[data-p3="tempo-relaxed"]' };
 const motionEdit = async (page: Page): Promise<boolean> => {
   const now = await page.evaluate((chips) => Object.keys(chips).find((t) => {
@@ -505,6 +509,7 @@ const motionEdit = async (page: Page): Promise<boolean> => {
   const other = Object.keys(TEMPO_CHIPS).find((t) => t !== now)!;
   await hooks.click(page.locator(TEMPO_CHIPS[other]!));
   await checked(other);
+  await logTransitions(page, true);
   await hooks.click(page.locator(TEMPO_CHIPS[now]!));
   await checked(now);
   return true;
@@ -609,7 +614,6 @@ try {
           pressed.add(label);
           await checkPattern(page, `${b.label} ${mode}`, pattern, tracks, wants, `after ${label}`);
           // Once per mode, on its first pattern: a Motion edit plays the stage by itself (D9 A); then Replay.
-          if (pi === 0) await logTransitions(page);
           if (pi === 0 && await motionEdit(page)) {
             edits++;
             const [played] = await playedOn(page, pattern, [null]);
