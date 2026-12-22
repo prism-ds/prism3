@@ -154,12 +154,11 @@ console.log('placed instances keep their look when a default moves (#5577)');
 
 /* ── a placed field deleted while the update reads them (#5846 review) ──────────────────────────────────── */
 {
-  // 60 untouched fields, and one of those already read is deleted during the 1st pause, then the 2nd, and so on. A removed
+  // The whole 84-member set, so that reading it pauses: 60 untouched fields, and one of those already read is deleted during the 1st pause, then the 2nd, and so on. A removed
   // node throws on every read but `removed`. The second shape leaves `removed` unset, so the read itself has to be caught.
   const now = defOf('search-field');
   const fp = now.figmaProperties!;
   const was: ComponentDef = { ...now, figmaProperties: { ...fp, booleans: { ...fp.booleans, showLabel: { ...(fp.booleans!.showLabel as object), default: true } as NonNullable<typeof fp.booleans>[string] } } };
-  const medium = (d: ComponentDef): AnatomyPlan[] => project(d).filter((p) => (p.size ?? p.coord.size) === 'medium' && p.coord.status === 'default');
   const kill = (i: Node, reported: boolean): void => {
     const gone = (): never => { throw new Error('in get: The node does not exist'); };
     for (const k of ['parent', 'name', 'componentProperties', 'setProperties']) Object.defineProperty(i, k, { configurable: true, get: gone });
@@ -169,7 +168,7 @@ console.log('placed instances keep their look when a default moves (#5577)');
     const bad: string[] = [];
     let pauses = 0;
     for (let at = 1; at <= 60; at++) {
-      const w = await world(medium(was), medium(now));
+      const w = await world(project(was), project(now));
       const key = Object.keys(w.set().componentPropertyDefinitions as object).find((k) => k.split('#')[0] === 'label')!;
       const names = (w.set().children as Node[]).map((m) => String(m.name));
       const placed = [names[0], names[1]].flatMap((n) => Array.from({ length: 30 }, () => w.place(n)));
