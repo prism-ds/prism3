@@ -67,7 +67,7 @@ import { RETAINED_KEY, REACTIONS, deprecatedDescription, nestedFirst, breakingCl
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { fillNestText, type NestNode, type NestTextOutcome } from './nest-text-carry';
-import { keepCarry, readCarry, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
+import { keepCarry, keptCarry, readCarry, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
 import { saveVersion } from './version-title';
 import type { Held, Ledger, LedgerEntry } from './as-built-ledger';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText } from './reactions';
@@ -1276,6 +1276,7 @@ export const applyUpdate = async (
     res.refusedAll = `the named version could not be saved (${failureDetail(err)}), so nothing was written`;
     return res;
   }
+  const reported: (() => void)[] = [];   // #5106: the kept entries to narrow once this run has its verdict to give
   // #3697 L1: A THROW FROM HERE ON KEEPS WHAT WAS DONE. A throw outside a set's own write (a slot fill, a re-read, the
   // re-spacing) used to leave this function with nothing, so the caller wrote no ledger for the sets already updated and
   // the verdict was one "update failed" line. Now the run's result so far is returned, with `failed` saying why it ended.
@@ -1373,7 +1374,14 @@ export const applyUpdate = async (
     const note = (u: CarryUnkept | null): void => { if (u && !unkept.some((x) => x.kind === u.kind)) unkept.push(u); };
     if (mig) note(keepCarry(fresh, 'rows', mig.migration, own(mig.migration)));
     if (tmig) note(keepCarry(fresh, 'text', tmig.migration, own(tmig.migration)));
-    if (nmig) note(keepCarry(fresh, 'nest', nmig.carry, new Set(nmig.carry.instances.filter((c) => !c.owned && Object.keys(c.values).length).map((c) => c.id))));
+    // #5106: an item with nothing to carry but something lost (its menu arrow) is kept too, so a close still names it on
+    // the next run. Should that not fit, the labels are kept without it: a label is content, the arrow only a report.
+    const nestIds = (labeled: boolean): string[] => (nmig?.carry.instances ?? []).filter((c) => !c.owned && (Object.keys(c.values).length > 0) === labeled).map((c) => c.id);
+    if (nmig) {
+      const u = keepCarry(fresh, 'nest', nmig.carry, new Set([...nestIds(true), ...nestIds(false)]));
+      note(u);
+      if (u) keepCarry(fresh, 'nest', nmig.carry, new Set([...nestIds(true), ...(keptCarry(fresh, 'nest')?.instances ?? []).map((c) => c.id)]));
+    }
     // #3796 review B2: an entry this version can't read, with nothing of its kind to carry, is cleared by this write.
     for (const k of ['rows', 'text', 'nest'] as CarryKind[]) if (!(k === 'rows' ? mig : k === 'text' ? tmig : nmig) && readCarry(fresh, k).unreadable) keepCarry(fresh, k, null);
     const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger });
@@ -1415,7 +1423,11 @@ export const applyUpdate = async (
     if (nmig && !o.refused) {
       o.carriedNest = await fillNestText(p.set, nmig.live, nmig.carry, opts.breathe);
       o.content.push(...o.carriedNest.misses);
-      note(keepCarry(fresh, 'nest', nmig.carry, new Set(o.carriedNest.pending)));
+      const { pending } = o.carriedNest;
+      note(keepCarry(fresh, 'nest', nmig.carry, new Set([...pending, ...nestIds(false)])));
+      // #5106: a lost arrow is only reported in the run's verdict, so it stays kept until the run ends. A stopped
+      // set's lines don't name it, so there it stays kept for the run that finishes the set.
+      if (!o.stopped && nestIds(false).length) reported.push(() => { keepCarry(fresh, 'nest', nmig.carry, new Set(pending)); });
       if (unkept.length) o.unkept = unkept;
     }
     // #3177: the members this set gained are on its page (a single-component def's, on its components' pages); the
@@ -1434,6 +1446,7 @@ export const applyUpdate = async (
   } catch (err) {
     res.failed = failureDetail(err);
   }
+  for (const done of reported) done();
   return res;
 };
 

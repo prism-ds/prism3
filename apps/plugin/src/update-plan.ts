@@ -2160,7 +2160,7 @@ export const descriptionLines = (p: Pick<SetPreview, 'set' | 'description' | 'de
  *  only that left (the plugin closed after the set's write, before its fill) is not up to date: its content is carried. */
 export const carryDue = (p: Pick<SetPreview, 'slotMigration' | 'slotTextMigration' | 'nestTextCarry'>): boolean =>
   !!p.slotMigration?.instances.some((c) => !c.nested) || !!p.slotTextMigration?.instances.some((c) => !c.nested)
-  || !!p.nestTextCarry?.instances.some((c) => !c.owned && Object.keys(c.values).length > 0);
+  || !!p.nestTextCarry?.instances.some((c) => !c.owned);   // #5106: one with only a menu arrow lost is still to report
 /** No changes, and every member current. A member not built by Prism3 that sits on a PLANNED coordinate is one Adopt
  *  could claim (`adoptable`, #2283), so a set holding one reads "no changes", never up to date (owner decision Q191
  *  2B). Off the plan (the owner's own icons, #2464), it doesn't stop a set reading up to date. */
