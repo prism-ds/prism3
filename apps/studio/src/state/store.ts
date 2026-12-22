@@ -352,7 +352,9 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
 export const resetToSaved = (saved: BrandInput | null, name: string): UndoLoad | null => {
   const to = resetProvenance(provenance, saved);
   const keep = isDirty(brandState, to) ? stashBefore(brandState, provenance, name, lastGoodInput) : null;
-  restoreInput(to.baseline, to, to.baseline, true);
+  // #5509: the baseline can itself be one the engine refuses (a file that opened on it), so what the screen falls back to
+  // is the brand it shows now, never the baseline, which would throw here. The refusal reads as it did on load.
+  restoreInput(to.baseline, to, lastGoodInput, true);
   return keep;
 };
 
