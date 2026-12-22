@@ -364,6 +364,11 @@
           "description": "width — not projected: a designer resizes an auto-layout frame, so a variant axis over auto | full would double the whole set to buy nothing a drag does not already do (#487 §4). In code the axis stays, and a consumer sets auto or full on the element."
         },
         {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "Height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
+        },
+        {
           "class": "localization",
           "disposition": "LOWERED",
           "description": "Label overflow (brief §9) — the label wraps to a second line rather than truncating, since an ellipsis hides the action. The button takes no fixed English width: `min-inline-size` plus padding, so a German or Finnish label widens it. Figma holds one line of placeholder text, so neither rule projects."
@@ -467,6 +472,11 @@
           "description": "width — not projected: a designer resizes an auto-layout frame, so a variant axis over auto | full would double the whole set to buy nothing a drag does not already do (#487 §4). In code the axis stays, and a consumer sets auto or full on the element."
         },
         {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "Height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
+        },
+        {
           "class": "localization",
           "disposition": "LOWERED",
           "description": "Label overflow (brief §9) — the label wraps to a second line rather than truncating, since an ellipsis hides the action. The button takes no fixed English width: `min-inline-size` plus padding, so a German or Finnish label widens it. Figma holds one line of placeholder text, so neither rule projects."
@@ -568,6 +578,11 @@
           "class": "not-projected",
           "disposition": "REFUSED",
           "description": "width — not projected: a designer resizes an auto-layout frame, so a variant axis over auto | full would double the whole set to buy nothing a drag does not already do (#487 §4). In code the axis stays, and a consumer sets auto or full on the element."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "Height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
         },
         {
           "class": "localization",
@@ -800,6 +815,11 @@
           "class": "localization",
           "disposition": "UNSUPPORTED",
           "description": "the wording — a fixed key per provider × wording (continue, sign-in, sign-up for Apple and Google; continue, login for Facebook), translated by the app; the provider's name is never translated. The wording prop is typed per provider, so a wording the provider does not offer is a type error, not a fallback."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
         },
         {
           "class": "responsive-layout",
@@ -1472,6 +1492,11 @@
           "description": "focus-ring-offset — as on Button: the ring projects as an absolute sibling nesting the shared `focus-ring`, and its position is frozen at paste from `focus.ring.offset` plus `focus.ring.width`."
         },
         {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "Height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
+        },
+        {
           "class": "localization",
           "disposition": "LOWERED",
           "description": "Label overflow (button brief §9) — the label wraps rather than truncating, and the button takes no fixed English width. Figma holds one line of placeholder text."
@@ -1884,6 +1909,11 @@
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
           "description": "RTL — logical properties mirror the row: the leading icon sits at the inline start (the right) and the trailing icon at the inline end (the left), and the pending spinner takes the inline end. An icon in either slot flips only if it points a direction, such as an arrow. The entered text follows `dir=\"auto\"`, which the field does not mirror. Figma members are drawn left to right."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed."
         },
         {
           "class": "responsive-layout",
@@ -5235,6 +5265,11 @@
       "codeOnly": [
         {
           "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed."
+        },
+        {
+          "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
           "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
         },
@@ -5840,6 +5875,11 @@
           "description": "the announcement — a button press writes the new value to the app's one shared polite live region, such as \"Quantity 3\", never a region of the counter's own. An arrow-key change is announced by the spinbutton itself and is not written there again."
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the counter taller, and the value is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
           "description": "touch-target-expansion — each nested button extends its hit area in code to at least 44×44px at every size (the flush icon button's own rule). On outline the medium inset is 12px, so a 20px glyph's 44px area reaches the edge exactly; the value between the two buttons keeps their areas apart, at least 44px center to center."
@@ -5966,6 +6006,11 @@
           "class": "visual-treatment",
           "disposition": "UNSUPPORTED",
           "description": "The label weight in code — the current page sets its number in the emphasis weight and every cell reserves that width (a hidden bold copy of the label in a column with it, aria-hidden=\"true\", as Tab does), so the row never moves. The underline is a 2px border or pseudo-element under the number, as wide as it; the Figma part's hidden copy of the number that sizes it has no code element."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the cell taller, and its number or word is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
         },
         {
           "class": "hit-target",
@@ -6322,6 +6367,11 @@
       "codeOnly": [
         {
           "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed."
+        },
+        {
+          "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
           "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
         },
@@ -6422,6 +6472,11 @@
     },
     "card-number-field": {
       "codeOnly": [
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed."
+        },
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",

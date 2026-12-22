@@ -287,6 +287,12 @@ export const counter: ComponentDef = {
           'the announcement — a button press writes the new value to the app\'s one shared polite live region, such as "Quantity 3", never a region of the counter\'s own. An arrow-key change is announced by the spinbutton itself and is not written there again.',
       },
       {
+        class: 'responsive-layout',
+        disposition: 'lowered',
+        description:
+          'the height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the counter taller, and the value is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed.',
+      },
+      {
         class: 'hit-target',
         disposition: 'unsupported',
         description:

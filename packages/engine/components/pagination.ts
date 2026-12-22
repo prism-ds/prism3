@@ -401,6 +401,12 @@ export const paginationItem: ComponentDef = {
           'The label weight in code — the current page sets its number in the emphasis weight and every cell reserves that width (a hidden bold copy of the label in a column with it, aria-hidden="true", as Tab does), so the row never moves. The underline is a 2px border or pseudo-element under the number, as wide as it; the Figma part\'s hidden copy of the number that sizes it has no code element.',
       },
       {
+        class: 'responsive-layout',
+        disposition: 'lowered',
+        description:
+          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the cell taller, and its number or word is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed.',
+      },
+      {
         class: 'hit-target',
         disposition: 'unsupported',
         description:

@@ -460,6 +460,8 @@ $extensions:
           disposition: LOWERED
         - class: not-projected
           disposition: REFUSED
+        - class: responsive-layout
+          disposition: CARRIED
         - class: localization
           disposition: LOWERED
         - class: right-to-left
