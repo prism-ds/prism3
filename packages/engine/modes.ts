@@ -690,25 +690,22 @@ export function withIndicatorTwins(
 }
 
 /**
- * THE PURE-EXTREME INK ON A FILL, WITH THE DARK-FAMILY TIE RULE (#1773, owner, 2026-09-29). `onColor`'s last
- * resort (and its whole answer in HC) is pure white or pure black, whichever contrasts more with the fill. On
- * a mid-tone fill the two can land within a hair of each other — prism3 dark's primary rest fill `#3d68fc`
- * measures black 4.584 against white 4.581 — and the higher ratio then paints a black label on a dark-mode
- * button by 0.003. The owner's rule: in a DARK-family mode (dark, hc-dark), when BOTH extremes clear `min`
- * and sit within `EXTREME_TIE` of each other, take WHITE. Otherwise the higher ratio wins, as before, and
- * light-family modes are untouched. Exported so `test.ts` can hold the rule on synthetic fills with literal
- * expectations; `onColor` is its only production caller.
+ * THE PURE-EXTREME INK ON A FILL (#1773, widened by #5792, owner Q5792.4 B, 2026-12-22). `onColor`'s last resort (and
+ * its whole answer in HC) is pure white or pure black. In a DARK-family mode (dark, hc-dark) it is WHITE whenever white
+ * clears `min` on the fill, else whichever contrasts more. In a light-family mode the higher ratio wins, as before.
  *
- * EVERY `onColor` CALLER TAKES IT: the interactive `on-fill` (page and inverse, owner, 2026-09-29) and, since
- * the owner extended it the same day, the semantic `text.on-<status>` / `icon.on-<status>` inks on the solid
- * status fills (on-brand, on-danger, on-info, on-success, on-warning). Extending it moved 42 dark-mode status
- * cells black → white, every one still at or above 4.5:1; the list is in `docs/00-progress.md`.
+ * What it costs is bounded: white and black contrast multiply to 21 on any fill, so where white reaches 4.5:1 black
+ * leads by at most 0.17. #1773 took white only on a tie of 0.05:1, and Prism3's #026DFD (white 4.557, black 4.608)
+ * missed that by 0.001, so its dark button flipped to a black label.
+ *
+ * EVERY `onColor` CALLER TAKES IT: the interactive `on-fill` (page and inverse) and the semantic `text.on-<status>` /
+ * `icon.on-<status>` inks on the solid status fills. Exported so `test.ts` can hold the rule on synthetic fills with
+ * literal expectations; `onColor` is its only production caller.
  */
-export const EXTREME_TIE = 0.05;
 export const pureExtremeInk = (fill: RGB, family: 'light' | 'dark', min: number): 'white' | 'black' => {
-  const w = contrast(WHITE, fill), b = contrast(BLACK, fill);
-  if (family === 'dark' && w >= min && b >= min && Math.abs(w - b) <= EXTREME_TIE) return 'white';
-  return w >= b ? 'white' : 'black';
+  const w = contrast(WHITE, fill);
+  if (family === 'dark' && w >= min) return 'white';
+  return w >= contrast(BLACK, fill) ? 'white' : 'black';
 };
 
 /**
@@ -1044,7 +1041,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // Pure black is permitted HERE and only here. This is ink on a saturated FILL, where black on a
     // bright amber is the legible, conventional answer; the no-pure-black rule is about ink on the
     // page CANVAS, and is scoped to that in test.ts rather than applied to every role blindly.
-    // A near-tie in a dark-family mode takes white (owner, #1773) — see `pureExtremeInk`.
+    // A dark-family mode takes white wherever white clears (owner, #1773 and #5792) — see `pureExtremeInk`.
     return extreme();
   };
   // Wireframe (docs/11 Pillar 1b): a mechanical greyscale. Every CHROMATIC role resolves on

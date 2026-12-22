@@ -1,0 +1,5 @@
+## (2026-12-22) — Dark buttons and solid status fills take a white label wherever white passes (#5792, PR 1 of 4)
+
+**What changed.** In dark, the label on a solid fill is white whenever white reaches 4.5:1 there (owner, Q5792.4 B). The fills don't move. Three labels in the example brands go from black to white: Prism3's main button and solid brand fill, the reference brand's solid warning, and Ref Standard's solid success. Light and both high contrast modes are byte-identical.
+
+**What a diff cannot show.** This widens #1773's near-tie rule, which gave white the label only within 0.05:1 of black. Prism3's #026DFD missed that by 0.001. White and black contrast multiply to 21 on any fill, so where white passes, black can lead by at most 0.17: the rule never costs more than that. The reference brand's warning label is the closest, at 4.50:1 on `#B36203`; the engine compares it unrounded and it passes. High contrast dark shares the code and can't be moved by it, because its fills clear 7:1 on the page and white reads under 3:1 on them.

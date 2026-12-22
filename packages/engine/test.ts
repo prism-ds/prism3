@@ -41831,8 +41831,9 @@ arm: {
   // Ref Legacy master theme ships light only. Switch: on thumb vs on track. Checkbox: checked mark vs checked box,
   // read through `checkbox-control`'s own bindings. Re-measured after the tertiary gate (#1773): ref-legacy, harbor,
   // ref-standard and prism3 moved their dark rest fill one step lighter, and the label escalated to a pure extreme.
-  // Aurora dark then moved 4.60 → 4.56 with the owner's dark-family tie rule (black 4.601 → white 4.565).
-  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.58, 'ref-standard': 4.8, minimal: 4.63, prism3: 4.61 };
+  // Aurora dark then moved 4.60 → 4.56 with the owner's dark-family tie rule (black 4.601 → white 4.565), and prism3
+  // 4.61 → 4.56 when that rule widened to white wherever white clears (#5792, black 4.608 → white 4.557).
+  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.58, 'ref-standard': 4.8, minimal: 4.63, prism3: 4.56 };
   const cbRole = (key: string) => (checkboxControl.tokens[key] ?? '').replace(/^color\./, '');
   const darkWrong: string[] = [];
   let darkSeen = 0;
@@ -41848,16 +41849,13 @@ arm: {
     if (cb !== DARK_ON[short]) darkWrong.push(`${short} checkbox checked mark ${cb}:1 (want ${DARK_ON[short]})`);
   }
   ok(darkSeen === 6 && darkWrong.length === 0,
-    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.56, harbor 4.58, ref-standard 4.80, minimal 4.63, prism3 4.61:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
+    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.56, harbor 4.58, ref-standard 4.80, minimal 4.63, prism3 4.56:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
 
-  // THE DARK-FAMILY TIE RULE (#1773, owner, 2026-09-29): when pure white and pure black both clear 4.5:1 on a
-  // fill and sit within 0.05:1 of each other, a dark-family mode takes WHITE; otherwise the higher ratio wins,
-  // and light modes are unchanged. (a) prism3 dark's primary label is white at 4.58:1 on `#3d68fc`, where black
-  // measures 4.584 against white's 4.581 — removing the rule paints it black and fails here by name. Since #5185
-  // slice E prism3's primary is #026DFD, which is no tie (black 4.608, white 4.557), so the witness is prism3 on
-  // its former primary, #1E1EFF, the brand that produced this fill. (b) The same
-  // near-tie fill in a LIGHT-family mode still takes the higher ratio, black. (c) A fill where white is under
-  // 4.5:1 (`#7398f8`, white 2.83) still takes black in a dark-family mode — the rule never trades legibility.
+  // THE DARK-FAMILY WHITE LABEL (#1773, widened by #5792, owner Q5792.4 B, 2026-12-22): a dark-family mode takes WHITE
+  // wherever white clears the floor; otherwise the higher ratio wins, and light modes are unchanged. (a) prism3 on its
+  // former primary, #1E1EFF, still paints white at 4.58:1 on `#3d68fc`, the tie #1773 was made for. (b) The same fill in
+  // a LIGHT-family mode still takes the higher ratio, black. (c) A fill where white is under 4.5:1 (`#7398f8`, white
+  // 2.83) still takes black in a dark-family mode: the rule never trades legibility.
   {
     const tieInput = { ...parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input, primary: { l: 0.4709, c: 0.3001, h: 266.75 } } as BrandInput;
     const pDark = resolveAllModes(brandTheme(tieInput)).find((m) => m.mode === 'dark')!;
@@ -41870,20 +41868,52 @@ arm: {
     ok(ratio('#ffffff', '#7398f8') < 4.5 && pureExtremeInk(lightFill, 'dark', 4.5) === 'black',
       `#1773 tie rule: where white is under 4.5:1 (#7398f8, white ${ratio('#ffffff', '#7398f8')}:1) a dark-family mode still takes black (got ${pureExtremeInk(lightFill, 'dark', 4.5)})`);
 
-    // (d) THE TIE IS 0.05:1, NOT WIDER (review of #1773). `#767676` in a dark-family mode: both extremes clear
-    // 4.5:1 (white 4.54, black 4.62) but black leads by 0.08, above `EXTREME_TIE`, so the higher ratio wins.
-    // Widening the tie to 0.2 paints it white and fails here by name.
+    // (d) NOT ONLY ON A TIE (#5792). `#767676`: white 4.54, black 4.62, a 0.08 lead #1773's 0.05 tie gave to black. White
+    // clears, so a dark-family mode now paints it white. Narrowing the rule back to the tie fails here by name.
     const nearMiss = hexToRgb('#767676');
     const nmW = contrast(hexToRgb('#ffffff'), nearMiss), nmB = contrast(hexToRgb('#000000'), nearMiss);
-    ok(nmW >= 4.5 && nmB >= 4.5 && nmB - nmW > 0.05 && nmB - nmW < 0.1 && pureExtremeInk(nearMiss, 'dark', 4.5) === 'black',
-      `#1773 tie rule: a dark-family near-miss outside the 0.05:1 tie still takes the higher ratio (#767676: white ${nmW.toFixed(3)}, black ${nmB.toFixed(3)}, gap ${(nmB - nmW).toFixed(3)}; got ${pureExtremeInk(nearMiss, 'dark', 4.5)})`);
-    // (e) THE BOTH-CLEAR GUARD. At the engine's 4.5:1 on-fill floor the guard cannot fire: two inks within
-    // 0.05:1 of each other sit at 4.558:1 or above (they meet at 4.583, the fill where white and black tie),
-    // so neither is under 4.5. It protects a RAISED floor, so the witness raises it: at 7:1 on `#3d68fc`
-    // neither extreme clears (white 4.581, black 4.584), and the rule must not trade the higher ratio for
-    // white. Dropping the guard paints it white and fails here by name.
-    ok(pureExtremeInk(tieFill, 'dark', 7) === 'black',
-      `#1773 tie rule: when an extreme misses the floor (7:1 on #3d68fc, white 4.581, black 4.584) a dark-family near-tie still takes the higher ratio (got ${pureExtremeInk(tieFill, 'dark', 7)})`);
+    ok(nmW >= 4.5 && nmB - nmW > 0.05 && pureExtremeInk(nearMiss, 'dark', 4.5) === 'white' && pureExtremeInk(nearMiss, 'light', 4.5) === 'black',
+      `#5792 white label: where white clears 4.5:1 a dark-family mode takes it even when black leads, and a light-family one does not (#767676: white ${nmW.toFixed(3)}, black ${nmB.toFixed(3)}; dark ${pureExtremeInk(nearMiss, 'dark', 4.5)}, light ${pureExtremeInk(nearMiss, 'light', 4.5)})`);
+    // (e) THE FLOOR GUARD, one hair past the bar: `#777777` holds white at 4.478, so black wins in dark. And at a raised
+    // 7:1 on `#3d68fc` neither extreme clears (white 4.581, black 4.584), so the higher ratio wins.
+    ok(pureExtremeInk(hexToRgb('#777777'), 'dark', 4.5) === 'black' && pureExtremeInk(tieFill, 'dark', 7) === 'black',
+      `#5792 white label: where white misses the floor (4.478 on #777777 at 4.5; 4.581 on #3d68fc at 7) a dark-family mode takes the higher ratio, black (got ${pureExtremeInk(hexToRgb('#777777'), 'dark', 4.5)}, ${pureExtremeInk(tieFill, 'dark', 7)})`);
+  }
+
+  // THE RULE ON EVERY LABEL A BRAND SHIPS (#5792). Read from the emitted colors: in dark, a label on a solid fill is
+  // darker than the fill only where white misses 4.5:1 there. Corpus, prism3 with its second brand, and four hard hues.
+  // The labels that moved are pinned as literals below. MUTATION: restore the 0.05 tie and both arms fail.
+  {
+    const hard = Object.entries({ yellow: { l: 0.86, c: 0.19, h: 95 }, cyan: { l: 0.8, c: 0.14, h: 205 }, 'deep-blue': { l: 0.32, c: 0.18, h: 264 }, 'near-gray': { l: 0.45, c: 0.01, h: 270 } })
+      .map(([id, primary]) => ({ id, theme: brandTheme({ id, primary, neutral: { hue: primary.h, chroma: 0.006, auto: true } } as BrandInput) }));
+    const all = [...corpus(), { id: 'prism3', theme: prism3 }, ...hard];
+    const PAIRS: Array<[RegExp, (m: RegExpExecArray) => string]> = [
+      [/^interactive\.([^.]+)\.on-fill$/, (m) => `interactive.${m[1]}.fill.rest`],
+      [/^(?:text|icon)\.on-(brand|success|warning|danger|info)$/, (m) => `foreground.${m[1]}`],
+    ];
+    const darkLabels: string[] = [], low: string[] = [];
+    let seen = 0;
+    for (const { id, theme } of all) for (const m of resolveAllModes(theme)) {
+      if (m.mode !== 'dark' && !m.mode.endsWith('-dark')) continue;
+      for (const [k, r] of Object.entries(m.roles)) for (const [re, fillOf] of PAIRS) {
+        const hit = re.exec(k); if (!hit) continue;
+        const fill = hexToRgb(m.roles[fillOf(hit)].hex), ink = hexToRgb(r.hex), white = contrast(hexToRgb('#ffffff'), fill);
+        seen++;
+        if (contrast(ink, fill) < 4.5) low.push(`${id} ${m.mode} ${k} ${contrast(ink, fill).toFixed(2)}`);
+        if (white >= 4.5 && contrast(ink, hexToRgb('#000000')) < contrast(fill, hexToRgb('#000000'))) darkLabels.push(`${id} ${m.mode} ${k}: ${r.hex}, where white reads ${white.toFixed(2)}`);
+      }
+    }
+    ok(seen >= 400 && darkLabels.length === 0, `#5792 white label: every dark-mode label on a solid fill is light wherever white reaches 4.5:1 there, across ${seen} labels (dark ones: ${darkLabels.slice(0, 4).join('; ') || 'none'})`);
+    ok(low.length === 0, `#5792 white label: each of those ${seen} labels still clears 4.5:1 on its fill (under: ${low.slice(0, 4).join('; ') || 'none'})`);
+    const MOVED: Array<[string, string, string, string]> = [
+      ['prism3', 'interactive.primary.on-fill', 'interactive.primary.fill.rest', '#026dfd'], ['prism3', 'text.on-brand', 'foreground.brand', '#026dfd'],
+      ['ref-legacy', 'text.on-warning', 'foreground.warning', '#b36203'], ['ref-standard', 'text.on-success', 'foreground.success', '#498344'],
+    ];
+    const wrong = MOVED.flatMap(([id, label, fill, hex]) => {
+      const roles = resolveAllModes(all.find((x) => x.id.split(' ')[0] === id)!.theme).find((m) => m.mode === 'dark')!.roles;
+      return roles[label].hex === '#ffffff' && roles[fill].hex === hex ? [] : [`${id} ${label} ${roles[label].hex} on ${roles[fill].hex} (want #ffffff on ${hex})`];
+    });
+    ok(wrong.length === 0, `#5792 white label: the labels black used to win by a hair are white in dark, on fills that did not move (${wrong.join('; ') || 'all four'})`);
   }
 
   // THE TIE RULE ON THE STATUS ON-COLORS (owner, 2026-09-29, extending #1773). `text.on-<status>` /
