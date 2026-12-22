@@ -663,7 +663,7 @@
         "textarea"
       ],
       "required": true,
-      "mirror": false,
+      "mirror": true,
       "usedBy": [
         "textarea"
       ]
@@ -1447,6 +1447,7 @@
     "textarea.gripGlyph": {
       "component": "textarea",
       "part": "gripGlyph",
+      "mirror": "mirrors",
       "kind": "drawn",
       "glyph": "resize-grip"
     },
