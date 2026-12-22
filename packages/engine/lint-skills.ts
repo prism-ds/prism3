@@ -39,6 +39,9 @@
  *        linked from the entry; an unlinked pack, or a link to a pack that is not there, fails by the pack's name (#4442).
  *   13.  ENTRY CAP check — a `SKILL.md` over `ENTRY_CAP` lines or bytes fails by its name; a skill not split yet is
  *        admitted by name in `NOT_SPLIT`, and fails there once it fits (#5164).
+ *   14.  SETTLED RULE check — each entry in the build-component skill's `rules-*.md` files states an obligation, the
+ *        mistake it forbids and the decision that settled it; every decision cited is in the decisions index, and every
+ *        component authoring decision in that index is cited by a rule (#4443).
  *
  * Check 4 is the one that fires on the real defect, and it is deliberately opt-in per skill
  * (`documents: brandInput` in the frontmatter) rather than inferred — the same "declare it, don't
@@ -286,7 +289,7 @@ type Finding = { file: string; kind: string; detail: string };
 
 /** How many times each scan actually RAN. See the wiring floor at the bottom of this file — the
  *  self-check can prove a scan works without proving anything still calls it. */
-const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0, packs: 0, cap: 0 };
+const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0, packs: 0, cap: 0, rules: 0 };
 
 /**
  * Scan one skill's TEXT. Split out from `scanSkill` so the self-check can drive **this** function
@@ -664,6 +667,81 @@ export const entryCapFindings = (entry: string, dir: string, notSplit: readonly 
   return [];
 };
 
+/**
+ * 14. SETTLED RULES (#4443). The build-component skill keeps its settled rules as entries, one `rules-<concern>.md` per
+ * concern, so a ruling is one block an agent or a script can read and not a clause in a paragraph. An entry is a `### id`
+ * heading and exactly three field lines:
+ *
+ *   - **Must:** | **Should:** | **Never:** | **Declined:**   the obligation, or the proposal that was turned down
+ *   - **Mistake:**                                          what the rule forbids, spelled out
+ *   - **Settled by:**                                       `Q345 on #2706`, `#1443` or `docs/28 §5.4`, `;` between several
+ *
+ * Detail may follow the fields. The forms are strict because a citation that can be written loosely can't be looked up: a
+ * question id alone is ambiguous (there are many a `Q1`), so it is always given with its issue. A bare issue is refused
+ * where the index holds more than one decision on it: it would count as citing them all, and then one rule covers for
+ * another that was deleted. That rule cites its question, or its decision's section.
+ *
+ * Independence (docs/34). The rules files are the subject. The oracle is `schema/decisions-index.json`, an authored
+ * baseline that `lint-decisions-index.ts` holds to the `Decided` headings in `docs/`, so neither side here is read off the
+ * other. Both directions are checked: a rule citing a decision the index lacks fails, and so does an indexed decision in
+ * docs/28 §5.7 (component authoring decisions) that no rule cites, so a rule can't be deleted quietly. The six concerns
+ * are a literal, so a rules file that is renamed or emptied fails by name.
+ *
+ * MUTATIONS VERIFIED (each fails by name): drop a rule's `Settled by` line · cite a question the index doesn't have ·
+ * delete a whole rule, `selection-axis-words` included, whose issue holds a second decision · cite a bare `#2706`.
+ *
+ * WHAT IT CANNOT SEE: whether the rule says what the decision said, and a ruling written as prose in another pack.
+ */
+const RULES_SKILL = 'prism3-build-component';
+const RULE_CONCERNS: readonly string[] = ['anatomy', 'naming', 'nesting', 'paint', 'props', 'slots'];
+type IndexedDecision = { issue?: number | null; issues?: number[]; title: string; doc: string; section: string | null };
+const AUTHORING = { doc: 'docs/28-component-anatomy-schema.md', section: /^5\.7\.\d+$/ };
+const decisionIssues = (d: IndexedDecision): number[] => d.issues ?? (d.issue ? [d.issue] : []);
+/** The question ids an indexed title records: the last parenthesis, `(Q1 B, Q2 A)` → Q1, Q2. */
+const decisionIds = (d: IndexedDecision): string[] => [...(/\(([^()]*)\)$/.exec(d.title)?.[1] ?? '').matchAll(/(?<![\w-])(?:Q[\w-]*\d+|[A-Z]\d+)(?![\w-])/g)].map((m) => m[0]);
+/** The decisions one citation names, or undefined where it isn't in one of the three forms. */
+const citedDecisions = (cite: string, index: readonly IndexedDecision[]): IndexedDecision[] | undefined => {
+  const issue = /^(?:([A-Z][\w-]*\d+) on )?#(\d+)$/.exec(cite);
+  if (issue) return index.filter((d) => decisionIssues(d).includes(Number(issue[2])) && (!issue[1] || decisionIds(d).includes(issue[1])));
+  const doc = /^docs\/(\d+) §([\d.]+\d)$/.exec(cite);
+  return doc ? index.filter((d) => d.doc.startsWith(`docs/${doc[1]}-`) && d.section === doc[2]) : undefined;
+};
+export const settledRuleFindings = (files: Record<string, string>, index: readonly IndexedDecision[], dir: string = RULES_SKILL): Finding[] => {
+  ran.rules++;
+  const out: Finding[] = [];
+  const cited = new Set<IndexedDecision>();
+  const seen = new Map<string, string>();
+  const found = Object.keys(files).map((f) => /^rules-(.+)\.md$/.exec(f)?.[1]).filter((c): c is string => c !== undefined);
+  for (const c of found) if (!RULE_CONCERNS.includes(c)) out.push({ file: `skills/${dir}/rules-${c}.md`, kind: 'rules file', detail: `\`${c}\` is not one of the rule concerns (${RULE_CONCERNS.join(', ')}), so nothing says what belongs in it` });
+  for (const c of RULE_CONCERNS) {
+    const rel = `skills/${dir}/rules-${c}.md`;
+    const entries = (files[`rules-${c}.md`] ?? '').split(/^### /m).slice(1);
+    if (!entries.length) { out.push({ file: rel, kind: 'rules file', detail: `holds no \`### rule-id\` entry; the ${c} rules are gone` }); continue; }
+    for (const e of entries) {
+      const id = e.split('\n', 1)[0].trim();
+      const bad = (detail: string): void => { out.push({ file: rel, kind: 'settled rule', detail: `rule \`${id}\` ${detail}` }); };
+      if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id)) bad('has an id that is not kebab-case');
+      if (seen.has(id)) bad(`is also in ${seen.get(id)}; one ruling is one entry`);
+      seen.set(id, rel);
+      const field = (names: string): string[] => [...e.matchAll(new RegExp(`^- \\*\\*(?:${names}):\\*\\*[ \\t]*(.*)$`, 'gm'))].map((m) => m[1].trim());
+      for (const [label, names] of [['obligation (Must, Should, Never or Declined)', 'Must|Should|Never|Declined'], ['Mistake', 'Mistake'], ['Settled by', 'Settled by']] as const) {
+        const got = field(names);
+        if (got.length !== 1 || !got[0]) bad(got.length > 1 ? `has ${got.length} ${label} lines, expected 1` : names === 'Settled by' ? 'names no decision: it has no `- **Settled by:**` line' : `has no ${label} line`);
+      }
+      for (const cite of (field('Settled by')[0] ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
+        const hits = citedDecisions(cite, index);
+        if (!hits) bad(`cites "${cite}", which is not \`Q345 on #2706\`, \`#1443\` or \`docs/28 §5.4\``);
+        else if (!hits.length) bad(`cites "${cite}", which is not in the decisions index (docs/42-current-decisions.md). Add its \`Decided\` heading and index row, or fix the citation`);
+        else if (/^#\d+$/.test(cite) && hits.length > 1) bad(`cites "${cite}", which holds ${hits.length} decisions (${hits.map((h) => `§${h.section}`).join(', ')}). Cite the one that settled it, as \`Q345 on #2706\` or \`docs/28 §5.4\``);
+        else hits.forEach((h) => cited.add(h));
+      }
+    }
+  }
+  for (const d of index) if (d.doc === AUTHORING.doc && AUTHORING.section.test(d.section ?? '') && !cited.has(d))
+    out.push({ file: `skills/${dir}/`, kind: 'settled rule', detail: `no rule cites docs/28 §${d.section}, "${d.title}". A component authoring decision lands as an entry in a \`rules-*.md\` file` });
+  return out;
+};
+
 /** Read one skill and run every check over it. Thin on purpose: both scans are exported functions so
  *  the self-check exercises exactly what CI does. */
 const scanSkill = (dir: string, findings: Finding[]): void => {
@@ -676,6 +754,10 @@ const scanSkill = (dir: string, findings: Finding[]): void => {
   for (const p of packs) scanText(readFileSync(join(skillsDir, dir, p), 'utf8'), `skills/${dir}/${p}`, findings);
   findings.push(...packFindings(text, packs, dir));
   findings.push(...entryCapFindings(text, dir, NOT_SPLIT));
+  if (dir === RULES_SKILL) findings.push(...settledRuleFindings(
+    Object.fromEntries(packs.map((p) => [p, readFileSync(join(skillsDir, dir, p), 'utf8')])),
+    JSON.parse(readFileSync(resolve(repo, 'packages/engine/schema/decisions-index.json'), 'utf8')).decisions,
+  ));
   const whole = wholeSkill(dir);
   const wholeRel = packs.length ? `skills/${dir}/ (SKILL.md and its packs ${packs.join(', ')})` : rel;
   scanCoverage(whole, wholeRel, findings);
@@ -963,6 +1045,38 @@ const selfCheck = (): string[] => {
   // PACKS (#4442). Both directions through the shipping function: a linked pack passes, an unlinked one and a link
   // to a missing one fail by name; a backticked name, a link in the front matter and a link into another folder
   // are not links to a pack.
+  // 14 (#4443), through the shipping function over a hand-written index and six one-rule files: the good set passes, and
+  // each way a rule can lose its decision fails, by the rule's id or the decision's title.
+  {
+    const ix: IndexedDecision[] = [
+      { issue: 7, title: 'names are lowercase (Q345)', doc: AUTHORING.doc, section: '5.7.1' },
+      { issue: 7, title: 'edges take an edge role (Q346)', doc: AUTHORING.doc, section: '5.7.2' },
+      { issue: null, title: 'size is for size', doc: AUTHORING.doc, section: '5.4' },
+      { issue: 9, title: 'one decision on its issue', doc: AUTHORING.doc, section: '5.1' },
+    ];
+    const rule = (id: string, by: string | undefined, first = '- **Must:** do it.') => [`### ${id}`, '', first, '- **Mistake:** not doing it.', ...(by ? [`- **Settled by:** ${by}`] : []), '', 'Detail.', ''].join('\n');
+    const good: Record<string, string> = {
+      'rules-anatomy.md': rule('a', '#9'), 'rules-naming.md': rule('n', 'Q345 on #7'), 'rules-nesting.md': rule('ne', 'docs/28 §5.4'),
+      'rules-paint.md': rule('p', 'Q346 on #7; Q345 on #7'), 'rules-props.md': rule('pr', '#9', '- **Declined:** a second way.'), 'rules-slots.md': rule('s', '#9'),
+    };
+    const only: Record<string, string> = Object.fromEntries(Object.keys(good).map((k) => [k, rule(k.slice(6, -3), 'Q345 on #7')]));
+    const sr = (over: Record<string, string>, base = good) => settledRuleFindings({ ...base, ...over }, ix, 'fx').map((f) => f.detail);
+    const probes: [string, string[], string][] = [
+      ['the good set', sr({}), ''],
+      ['a dropped citation', sr({ 'rules-naming.md': rule('n', undefined) }), 'rule `n` names no decision'],
+      ['a question the index lacks', sr({ 'rules-naming.md': rule('n', 'Q999 on #7') }), 'cites "Q999 on #7", which is not in the decisions index'],
+      ['an issue the index lacks', sr({ 'rules-naming.md': rule('n', '#8') }), 'cites "#8", which is not in the decisions index'],
+      ['a bare issue that holds two decisions', sr({ 'rules-slots.md': rule('s', '#7') }), 'rule `s` cites "#7", which holds 2 decisions (§5.7.1, §5.7.2)'],
+      ['a question with no issue', sr({ 'rules-naming.md': rule('n', 'Q345') }), 'cites "Q345", which is not `Q345 on'],
+      ['no obligation', sr({ 'rules-naming.md': rule('n', 'Q345 on #7', '- **Maybe:** do it.') }), 'rule `n` has no obligation'],
+      ['an emptied file', sr({ 'rules-slots.md': '## Slot rules\n' }), 'the slots rules are gone'],
+      ['an unknown concern', sr({ 'rules-misc.md': rule('m', '#9') }), '`misc` is not one of the rule concerns'],
+      ['an id used twice', sr({ 'rules-slots.md': rule('n', '#9') }), 'one ruling is one entry'],
+      ['a decision no rule cites', sr({}, only), 'no rule cites docs/28 §5.7.2'],
+    ];
+    for (const [what, got, want] of probes)
+      if (want ? !(got.length === 1 && got[0].includes(want)) : got.length) bad.push(`the settled-rule check: ${what} gave ${JSON.stringify(got)}, expected ${want ? `one finding with "${want}"` : 'none'}`);
+  }
   {
     const pk = (entry: string, packs: string[]) => packFindings(entry, packs, 'fx').map((f) => `${f.kind}:${f.file}`);
     if (pk('---\nname: fx\n---\nRead [`a.md`](a.md), then [b](b.md#top).\n', ['a.md', 'b.md']).length) bad.push('packs flags an entry that links every pack');
@@ -1669,40 +1783,47 @@ const RULE_PHRASES: RulePhrase[] = [
   rulePhrase('build-component: wireframe before you build', 'prism3-build-component', undefined,
     [/\*\*Wireframe before you build\*\* \(owner rule, #2382\)/, /The build starts after the owner has seen it/],
     'owner rule, #2382'),
+  // #4448: the requirements are split before the def, in the entry (every authoring session reads it) and in §0.
+  rulePhrase('build-component: split the requirements before the def', 'prism3-build-component', '## Order of operations',
+    [/\*\*Split the requirements, before any def is written\*\*/, /name the def\s+field it lands in/, /Number the decisions to confirm/, /Build nothing from a\s+suggestion unless the owner asked for it/],
+    '#4448'),
+  rulePhrase('build-component: a suggestion is not a requirement', 'prism3-build-component', '## 0.',
+    [/\*\*A suggestion isn't a requirement\.\*\* Build nothing/, /unless the owner asked for it/],
+    '#4448'),
   rulePhrase('build-component: never write brandGlyphs', 'prism3-build-component', '## 0.',
     [/Never write `brandGlyphs`/, /`applyIconMap`/],
     '#3076'),
   rulePhrase('build-component: the root part is never `root` or the component id', 'prism3-build-component', '## 2.',
     [/\*\*The root part is named for its role, never `root` and never the component's own id\.\*\*/, /a new\s+role needs an owner decision \(Q365\)/],
     'owner decision Q365'),
-  rulePhrase('build-component: error is a status axis, never a state', 'prism3-build-component', '## 5.',
-    [/\*\*Error is a `status` axis, never a state\.\*\*/, /owner Q354, #2751/],
+  rulePhrase('build-component: error is a status axis, never a state', 'prism3-build-component', '## Props rules',
+    [/Error is a `status` axis, never a state/],
     'owner Q354, #2751'),
-  rulePhrase('build-component: a border never binds an icon or text role', 'prism3-build-component', '## 5.',
-    [/\*\*A border never binds an icon or text role\*\* \(owner decision Q346\)/],
+  rulePhrase('build-component: a border never binds an icon or text role', 'prism3-build-component', '## Paint rules',
+    [/a border never binds an icon or text role/],
     'owner decision Q346'),
-  rulePhrase('build-component: a selection mark binds an indicator role', 'prism3-build-component', '## 5.',
-    [/binds `color\.interactive\.<c>\.indicator\.\*`, never a text role and\s+never the outline edge/],
+  rulePhrase('build-component: a selection mark binds an indicator role', 'prism3-build-component', '## Paint rules',
+    [/A selection mark is never a text role and never the outline edge/],
     '#3346 (owner, 2026-11-03), narrowed by Q-CC13 A'),
-  rulePhrase('build-component: glyph ink binds an icon role, never a text role', 'prism3-build-component', '## 5.',
-    [/\*\*Glyph ink binds an icon role, never a text role \(#1471\)\.\*\*/],
+  rulePhrase('build-component: glyph ink binds an icon role, never a text role', 'prism3-build-component', '## Paint rules',
+    [/Glyph ink binds an icon role, never a text role/],
     '#1471'),
   rulePhrase('build-component: Figma property names are lowercase', 'prism3-build-component', '## 6.',
-    [/\*\*Figma property names are lowercase \(owner decision Q345\)\.\*\*/, /never `Check icon`/],
+    [/every name a designer reads in the properties panel lowercase/],
     'owner decision Q345'),
   rulePhrase('build-component: never add a PENDING naming entry', 'prism3-build-component', '## 6.',
     [/`PENDING`/, /Never add one: a new def follows the table/],
     '#2759 (#2763)'),
-  rulePhrase('build-component: never name an axis for a viewport', 'prism3-build-component', '## 6.',
+  rulePhrase('build-component: never name an axis for a viewport', 'prism3-build-component', '## Props rules',
     [/Never name an axis for a viewport or a width/, /the parent controls\s+the width/],
     '#3383, owner decision Q3 A (#3396)'),
-  rulePhrase('build-component: repeating content is an items slot, never a boolean per child', 'prism3-build-component', '## 6.',
+  rulePhrase('build-component: repeating content is an items slot, never a boolean per child', 'prism3-build-component', '## Slot rules',
     [/Never declare a toggle\s+per child/],
     '#2660, owner decision Q307'),
   // #5461: the retired prop names stay retired. Found holding nothing in #5397 L6's review (#5455): deleting the sentence
   // left every gate green.
   rulePhrase('build-component: never reintroduce isReadOnly, isDisabled or pending', 'prism3-build-component', '## 6.',
-    [/The older `isReadOnly`\/`isDisabled`\/`pending` prop names no longer exist/, /do not\s+reintroduce them/],
+    [/`isReadOnly`, `isDisabled` or `pending`/, /do not\s+reintroduce them/],
     '#1328 (the skill as first written), #5397 L5 audit finding 9'),
   // prism3-build-ui
   rulePhrase('build-ui: names are the API, never invent a token', 'prism3-build-ui', '## Rules',
@@ -2310,6 +2431,10 @@ if (ran.coverage - before.coverage !== optedIn.length) {
 // rules stopped being checked while the samples still pass.
 if (ran.ownerRule - before.ownerRule !== ownerSelfRuns + OWNER_RULES.length + RULE_PHRASES.length) {
   wiring.push(`the owner-rule check ran ${ran.ownerRule - before.ownerRule}× for ${ownerSelfRuns} self-check sample(s), ${OWNER_RULES.length} owner rule(s) and ${RULE_PHRASES.length} rule phrase(s) (#5226) — the real rules are no longer checked`);
+}
+// Check 14 runs once, over the one skill that keeps its rules as entries.
+if (ran.rules - before.rules !== 1) {
+  wiring.push(`the settled-rule check ran ${ran.rules - before.rules}× over the real skills, expected once, for ${RULES_SKILL} (#4443)`);
 }
 // Check 11 runs its self-check samples and then the real cases once.
 if (ran.routing - before.routing !== routingSelfRuns + 1) {

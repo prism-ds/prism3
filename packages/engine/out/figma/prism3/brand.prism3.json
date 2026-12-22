@@ -4734,14 +4734,14 @@
       "scopes": [],
       "description": "Each brand's value for color/text/on-brand in dark",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/core/palette/white"
       },
       "hiddenFromPublishing": true
     },
@@ -5210,14 +5210,14 @@
       "scopes": [],
       "description": "Each brand's value for color/icon/on-brand in dark",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/core/palette/white"
       },
       "hiddenFromPublishing": true
     },
@@ -5465,14 +5465,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/on-fill in dark",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/black"
+        "name": "pds3/core/palette/white"
       },
       "hiddenFromPublishing": true
     },

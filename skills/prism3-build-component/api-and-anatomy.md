@@ -22,6 +22,33 @@ rewrites it (#2488). A def citing a brief the snapshot lacks fails until you ref
 `No KB brief` and states the choice beside it (`Category \`foundations\`` and why), as
 `packages/engine/components/veil.ts` does.
 
+### Split the requirements before you write the def
+
+Do this once, after reading the brief and before opening a def file. List every requirement in the brief, in the
+request and in the decisions on its issue, one row each, and give each row one place:
+
+| Goes to | What belongs there | The row names |
+|---|---|---|
+| **The def carries it** | what a projection or a gate reads: a prop, an axis, a state, a part, a binding, a relation | the field, from the mapping below (`props`, `variants`, `anatomy`, `tokens`, `composition` …) |
+| **Docs or notes** | guidance for a reader, or a rule only the code can keep | the field that holds the words: `docs` (`usage`, `do`, `dont`, `implementation`), `content`, `accessibility`, or `anatomy.codeOnly` and `notes` for what doesn't ship |
+| **Out of scope** | what this component won't do | where it goes instead: another component's id, an issue, or "not built" |
+
+For example, for a field: "shows an error" is carried, in `variants` (`status`); "write the error as an instruction" is
+docs, in `content` (`errorPattern`); "announce the error once" is code-only, in `anatomy.codeOnly`; "check the value
+against a server" is out of scope, because the host does it. A row that fits two places is two requirements: split it.
+A row with no field to name isn't understood yet, or it needs a schema change, which is the owner's.
+
+**Decisions to confirm.** Under the table, number everything the sources leave open or disagree on, so the owner can
+answer "1 A, 2 B". Each one gives its options and a recommendation, labeled as one. Check
+[`docs/42-current-decisions.md`](../../docs/42-current-decisions.md) and the `rules-*.md` files first: a settled call
+isn't a question. Component API, variant sets, names, copy and visual design are always the owner's.
+
+**A suggestion isn't a requirement.** Build nothing from a line that says "could", "consider", "nice to have" or
+"suggested", or from an example, unless the owner asked for it. List it under the decisions, or leave it out of scope.
+
+Put the table and the numbered decisions on the component's issue, beside the wireframe. Don't write the def past a
+decision that changes its props, axes, states or parts until it is answered.
+
 ### The brief → def field mapping
 
 The brief's sections follow one locked spine, so each lands in a known place:
@@ -77,7 +104,7 @@ identity (`id`, `name`, `aliases`, `category`, `status`, `tileGlyph`), `inherits
 (`paintKeys`, `densitySpacing`, `visibleGaps`), `tokens`, `anatomy`, `figmaProperties`, `accessibility`, `content`, `contentModel`, `docs`, `ai`,
 `composition`, `motion` and `notes`. `summary` comes before `description`. Button's factory and the Icon
 button factory write them the other way round; do not copy that. Which keys to write empty is still open there; the one empty
-value that is already a statement is `figmaProperties.booleans` (§6). Never write `brandGlyphs`: `applyIconMap`
+value that is already a statement is `figmaProperties.booleans` ([`icon-presence`](rules-slots.md#icon-presence)). Never write `brandGlyphs`: `applyIconMap`
 attaches it from the brand input's icon art (#3076).
 
 ### What ships, and who reads it
@@ -197,7 +224,7 @@ state through `presentWhen`), and `type` on a `text` part only (a text style goe
 `builtSize.grow` names a `box` or `nest` child (#3779). `role`, `optional` and `note` go on any kind.
 
 **The root part is named for its role, never `root` and never the component's own id.** Pick it
-from the role list in §6's naming table (`container` for most controls, `row` for the Rows, `track`
+from the role list in the naming table ([`rules-naming.md`](rules-naming.md), §6) (`container` for most controls, `row` for the Rows, `track`
 for switch-control, `panel` for dialog, and so on) rather than inventing one. The list is closed: a new
 role needs an owner decision (Q365).
 
@@ -223,6 +250,73 @@ state you do project — silently permits that state to vanish from Figma with e
 Lead such entries with something else (`the spinner swap —`, `RTL —`); the same test refuses an
 entry that leads with a name the set projects.
 
+### Part fields beyond the basics
+
+Most parts need only `layout`, `padding`, `gap`, `size`, `radius`, a paint slot and `presentWhen`. Reach for these when the case is
+yours. `packages/engine/component-schema.ts` documents each on `PartFields`, with the kinds that refuse it.
+
+| Field | When |
+|---|---|
+| **Size and placement** | |
+| `placementWidth` | a root that fills its placement: the literal px width the Figma component is built at |
+| `placementHeight` | the same for height. Author it through `builtSize`, never by hand |
+| `minWidth` | a literal px floor on a box: a comfortable Figma default (320 on Select), not a token |
+| `minWidthKey` | a minimum width that is a token's value |
+| `minWidthRatio` | a minimum width as a multiple of the box's own bound height (Tag: 1.5) |
+| `sizingWhen` | a box that hugs at some members and not at others (Divider's vertical label) |
+| `directionWhen` | one box that is a row at some members and a column at others (Button group's slot) |
+| `positionWhen` | one part that sits at the start, center or end by member (a switch's thumb). Never two parts gated to one value each |
+| `center` | a root that centers its children in a full-width bar at one value of an axis (Tabs) |
+| `rowGap` | the space between the lines of a wrapping row |
+| `paddingTop` | the space above a part a boolean hides, so the space hides with it |
+| `firstLine` | a glyph beside a text that can wrap, centered on the text's first line |
+| `verticalAlign` | where the glyphs sit in a text's own box, when it isn't centered |
+| **Edges and surface** | |
+| `strokeEdges` | a stroke that differs by side: one key per side, never beside `strokeWidth` |
+| `radiusEdges` | corners that differ top and bottom, or start and end, never beside `radius` |
+| `elevation` | a shadow, bound to a `shadow.*` step and projected as an effect style |
+| `gradient` | a box whose fill fades to a second role at some values of an axis (Veil) |
+| `paintGroup` | boxes that are one surface drawn in pieces, so they may share a paint slot (Divider's lines) |
+| `flush` | a member whose inline paddings go to zero, by axis value (the text button) |
+| `tileEdge` | a glyph that is a tile of its own: its frame draws the corner radius and the edge (a payment mark) |
+| **Out of the flow** | |
+| `drawnInside` | a nested ring drawn on the host's own bounds on purpose. The stated alternative to `strokeInset` |
+| `stackCentered` | a glyph drawn over its sibling, centered (Progress's arc on its track) |
+| `atNextStart` | a box drawn over the start of the next sibling (the field's caret) |
+| `scaleWithParent` | a glyph that keeps its proportion when the parent is resized. The parent must be aspect-locked |
+| `pin` | a slot held to one inline edge of its row, however wide the row grows (Button's icons locked to the edges) |
+| `corner` | a glyph held in the parent's bottom-right corner, taking no cell (Textarea's resize grip) |
+| `glyphPx` | a glyph at a literal px size no icon rung reaches |
+| `hiddenWhenAbsent` | a box holding a slot, gated by `presentWhen`: built hidden instead of left out, so a designer's content survives a variant switch |
+| **Nested components and slots** | |
+| `preferredWhenBuilt` | components a slot offers only when the file has them |
+| `prefersWhenBuilt` | a sibling the instance is made from when the file has it, else from `nests` |
+| `nestItemPrefers` | the same, for a default item inside the component you nest (Dialog's Cancel) |
+| `nestTexts` | the older way to set a nested instance's text. A new def uses `overrides` |
+| `nestPaddingBlock` | the nested instance's own block padding, overridden in Figma only (Password field's Show) |
+| `hostInk` | a nested glyph that takes the host's icon ink, because the host lays a ground under it |
+| `fixedPaint` | content that keeps its own colors, such as a provider's logo |
+| `aspectLock` | a slot or nest whose width follows its content's proportion (a payment tile) |
+| `swapDefault` | the icon a slot's swap starts at |
+| `characters` | the placeholder copy of a text inside a `contentSlot` box, where a text property can't reach |
+| **Text direction** | |
+| `mirror` | what the part does right to left: `reverses`, `mirrors`, `never` or `per-glyph`. It must agree with the def's right-to-left prose, or the `#3986` test fails |
+| **Written for you** | |
+| `footShare` | `applyCurrentIndicator` writes it. Author `foot` |
+| `mappedGlyphs` | `applyIconMap` writes it. Author `glyph` |
+
+`LayoutDef` is `direction`, `align`, `justify`, `sizing` and `wrap`. `PaddingDef` takes `block`, `inlineLabel` and
+`inlineVisual`, plus `inlineEnd` or `blockEnd` where the trailing or bottom side differs. A prop's `values` list what an
+enum takes and its `default` names one of them; `requiredOneOf`
+names a group of which a consumer sets exactly one, and `deprecated` marks a prop on its way out.
+
+**A field of the text-field family comes from the factory.** `makeTextField` in
+`packages/engine/components/text-field.ts` builds Text field, Password field, Search field and Card number field from
+one token block, so a specialization passes its identity, props and prose and never copies the bindings. Its `edge`
+picks the end of the box: `trailing-glyph`, `toggle` or `mark`. A new edge is a change to the factory. Each `codeOnly`
+`description` is written out as a string literal in the def's own file, because the plugin build refuses one it
+can't read as a constant.
+
 ## 3. Nesting — how a part points at another component
 
 A part whose content is another component declares a `NestingRelation` (`nesting`), and the
@@ -247,9 +341,8 @@ fact about the design (the def declares it). Three kinds:
   than the parent re-enumerating them into its own variant matrix. The two lists are disjoint — the
   validator refuses an axis in both. `checkbox-row` nests `checkbox-control` `nest-exposed`, exposing
   `selection` + `state` and `follow`ing its own `size`, which collapses the Row's Figma set to 3
-  members. A host's label is the other common case: every host that nests FieldLabel nests it
-  `nest-exposed`, exposing `emphasis` and `weight`, so a designer adjusts it from the host's panel.
-  Only the default differs: a field's label is regular, a group's heading bold (owner decision Q348).
+  members. When to expose, and what every host exposes on its label, are rules, in
+  [`rules-nesting.md`](rules-nesting.md).
 - **`variantWhen`** (on either nested kind) maps a host axis value to a nested coordinate, for when
   the two axes use different words and `follow` cannot pass the value by name:
   `{ appearance: { ghost: { shape: 'round' } } }` (the schema's own illustration). A host value with
@@ -309,55 +402,12 @@ The read-back gate `test:roundtrip` builds each projected def, reads the built `
 back out of the host shim, and diffs it against the declared proportion — the one component check
 whose actual value comes from the host, not from the plan.
 
-## 6. Naming canon — settled, not yours to re-decide
+## Props, axes and content
+
+The settled naming, props and slot rules are in [`rules-naming.md`](rules-naming.md) (§6),
+[`rules-props.md`](rules-props.md) and [`rules-slots.md`](rules-slots.md). This section is the reference they lean on.
 
 Before a def names a prop, read `docs/public/reports/props-vocabulary.md`: it lists every prop name in use with its types and value sets, so a new prop reuses a name and a value list that already exist.
-
-**Part and layer names (owner decision Q350).** Part keys are the layer names a designer reads in
-Figma, so one job takes one name across every def:
-
-| Job | Name | Examples |
-|---|---|---|
-| Root part | named for its role, from this list: `container`, `row`, `control`, `track`, `message`, `ring`, `glyph`, `frame`, `wash`, `surface`, `panel`. Never the component's own id | Divider's root is `container`, not `divider` |
-| Main text | `label` | Button, Tag and the Rows already use it |
-| Glyph layer (a non-root `vector` part) | picked by an axis: `<value>Glyph`, the axis value it shows; fixed: `<shape>Glyph` (owner decision Q-CC27 A) | `successGlyph` and `warningGlyph` (FieldMessage and Toast pick them by status or intent); `toneGlyph` (Banner: one part templated on the tone, `status-{tone}-solid`, #2797); `checkGlyph`, `chevronGlyph`, `closeGlyph` |
-| A Row's control cell (the box holding a nested `*-control`) | `controlCell` | Checkbox, Radio and Switch rows |
-
-**The `_` prefix (owner decisions Q349, Q355, Q394).** A component that should not be used outside its
-parent takes the `_` prefix on its id, which Figma reads as a building block and leaves out of a published
-library. Its `ai.whenToUse` opens with one of two wordings: "Only as a child of …" or "Never directly
-…". The prefixed set is `_accordion-indicator`, `_breadcrumb-separator` and `_slider-thumb`. A native slot's preferred item never takes the prefix
-(Q394): a designer inserts it from the assets panel, which works only for a published set, so it stays
-unprefixed even where its `ai.whenToUse` says "Only as a child of …". The slot items are `tab-item`,
-`list-item`, `segmented-control-segment`, `breadcrumb-item`, `pagination-item`, `nav-item`,
-`step-item`, `code-input-cell`, `radio-row` and `menu-item`. The checkbox and radio controls (`checkbox-control`,
-`radio-control`) stay unprefixed because they may be used on their own.
-
-**Figma property names are lowercase (owner decision Q345).** Every name a designer reads in the
-properties panel is lowercase: each `figmaName` (or the key, when there is none), and each variant axis
-under its display name. So `check icon`, `card mark`, `marker`, `label`, never `Check icon`.
-Renaming a property a placed instance already uses is a rename for that instance, so it rides
-`COMPONENT_RENAMES` in `packages/engine/component-renames.ts` and an update carries the instance across in place.
-
-`packages/engine/lint-naming.ts` checks all of this except the main-text row, which is a judgment
-(a dialog has a title and a description). Its rules are literals in the gate, never read off a def,
-and the gate reads this section's root list, prefixed set, slot items and exempt controls back and fails if they
-differ from its literals.
-Breaches the gate already knows about are listed as `PENDING` in `packages/engine/lint-naming.ts`, and
-leave it as their renames land. Never add one: a new def follows the table.
-
-**Boolean props.** DOM-backed booleans are bare; synthetic-state booleans
-are `is`-prefixed. So switch-row carries `readOnly` and `checked` (DOM-backed) beside `isPending`
-(synthetic); button and icon-button carry `disabled` (DOM-backed) beside `isPending`/`isInactive`
-(synthetic). The older `isReadOnly`/`isDisabled`/`pending` prop names no longer exist — do not
-reintroduce them.
-
-**A state a consumer sets (disabled, read-only, pending) has a prop that drives it, on the component the
-consumer places** (owner decision Q351); hover, pressed and focus come from the user and need none. A Row that nests a control restates `disabled` and `readOnly` itself rather than
-leaving them to the control inside it: a consumer disables a labeled checkbox, not its box. The same holds
-for any declared state with no prop behind it (Textarea's `disabled` and `readOnly`, #2708). The one
-exception is a part that is never placed on its own: field-label dims through its `disabled` state alone
-(#1339), because its host sets that state, so it takes the state and no duplicating prop.
 
 **Axis and state names are closed vocabularies.** `VARIANT_AXES` in
 `packages/engine/component-schema.ts` closes the axis names (the validator refuses any other, and
@@ -367,91 +417,6 @@ exception is a part that is never placed on its own: field-label dims through it
 which is an owner decision: flag it in the PR with the case for it, and never add it to either list
 to clear a validator error.
 
-**A variant only when layout or structure changes (#3383, owner decision Q3 A).** Variant counts
-multiply: every axis in `figmaProperties.variantAxes` multiplies the projected set by its value count, so
-an axis has to earn its place by changing what the member is built from. Before you add one, sort what
-actually differs between its values:
-
-| What differs | Declare it as |
-|---|---|
-| Layout or structure: stacked versus side by side, a part replaced, padding that moves with a part | A variant axis |
-| One part shown or hidden | A `booleans` entry (the node-visibility boolean below) |
-| Text content | A `texts` entry |
-| A choice the nested component already offers | `nest-exposed` on that part (§3), not an axis on the parent |
-| Width only | No axis. The component fills its container; the parent, or the spacing inside it, sets the width |
-| Color only, for a state or a status | A variant axis: Figma has no other way to repaint a member without an override |
-
-Never name an axis for a viewport or a width (`desktop`/`mobile`, `wide`/`narrow`): the parent controls
-the width. Where the layout really changes between breakpoints, the axis names the layout
-(`stacked`/`inline`), and the parent picks the member. Where the narrow member is the wide one at a smaller
-width, build one member and let the container set the width. Button's
-`leading` and `trailing` slot axes hold to the rule rather than break it: the slot moves the box's
-padding, which is layout. When a def you are writing seems to need an axis the table sends elsewhere,
-flag it in the PR with the case for it; the exception is the owner's call.
-
-**Selection-axis vocabulary.** Switch spells its axis `[off, on]`;
-checkbox and radio spell theirs `[unchecked, checked]`, checkbox adding `indeterminate`. The
-switch spelling is a decision taken, not a default inherited — a def whose axis reads
-`[unchecked, checked]` is a checkbox somebody asked for. Match the family your component joins.
-
-**Figma display names (#1380).** `slotAxes`, `swaps`, `texts` and `booleans` each take an
-optional `figmaName` — the label a designer reads in the Figma properties panel, decoupled from the
-code prop. The key stays the idiomatic code prop (`leadingVisual`, `label`) and is still validated
-against `props[].name`; `figmaName`, when present, is the panel name and need not be a declared prop.
-Absent, the key is the panel name. A variant axis whose code name is not the panel name takes its display
-name in `figmaProperties.variantAxisNames` (Accordion's `iconPosition` reads `icon position`).
-
-**The icon-property canon (#1380, #1331).** A leading/trailing icon has two Figma
-properties — its presence (is the glyph there?) and its content (which glyph) — and the canon governs how
-each projects. Content is always a swap: `figmaName` `↳ swap leading icon` / `↳ swap trailing icon`, the
-`↳ ` prefix (U+21B3 + space) making Figma nest it beneath the presence toggle, while the key stays the
-idiomatic code prop (`leadingIcon`, validated against `props`). A required single icon has no presence
-toggle, so its swap takes `figmaName: 'swap icon'` — no `↳`, nothing to nest under (icon-button). The
-component's text property (`label` / `entered text`) projects first, at the top of the panel. A text or a
-slot that a switch shows also takes the `↳ ` and sits under its switch, and a text is named `<switch> text`
-(`body`, then `↳ body text`). A text that only a variant shows takes the `↳ ` where the owner has decided it
-(Textarea's `↳ count`). All lowercase.
-
-Presence is where the split lives, and it turns on one question — does the glyph's presence move the
-container's geometry?
-
-- **Node-visibility boolean (the default).** Presence is a Figma boolean in `figmaProperties.booleans`: the
-  glyph node is emitted at every member `visible: false` and the `leading icon` switch flips it in place, so
-  presence does not multiply the projected set. This is the case whenever the glyph sits inside the content
-  row rather than against the box edge. `select` and `text-field` use booleans for their icons (and
-  text-field for `showMessage`) — see `packages/engine/components/select.ts` and
-  `packages/engine/components/text-field.ts`.
-- **A boolean over variant-gated parts.** A boolean's part may also carry a `presentWhen` gate on variant
-  axes: the gate decides which members build the node, and the boolean toggles it there. `part` takes a list
-  when one toggle governs nodes that never coexist — `tooltip`'s `arrow` is `{ part: ['topGlyph',
-  'bottomGlyph', 'startGlyph', 'endGlyph'], default: true, figmaName: 'arrow' }`, one arrow per `placement`
-  value. One part is enough when the node belongs to some members only — Tag's `check icon` is
-  present only on a selected select tag. `figmaPropertyErrors` refuses three shapes: a `when`-gated part or a
-  `presentWhen` on `state` (a boolean composes with a variant gate only); two targeted parts that both build
-  at one member, including an ungated part beside a gated one (the gates must be disjoint, so the boolean
-  drives one node per member); and gates that no member of the set builds (`excludeCoordinates` removed every
-  such member). The gates need not cover an axis: a member with no node has nothing to toggle. See
-  `packages/engine/components/tooltip.ts` and `packages/engine/components/tag.ts`.
-- **Variant axis (Button only).** Presence is a true/false variant axis (`figmaProperties.slotAxes`, with
-  `booleans` stated-empty) only when it drives edge-hugging asymmetric padding. On Button the #326 slot-aware
-  inset sets the container's `paddingLeft = leading ? inlineVisual : inlineLabel` per side, and a boolean's
-  single-node `visible` cannot touch the container above it — so Button keeps `leading` / `trailing` as
-  variant axes with `figmaName` `leading icon` / `trailing icon` (see `packages/engine/components/button.ts`).
-
-So the rule is: **variant axis only when presence drives edge-hugging asymmetric padding; a node-visibility
-boolean otherwise.** Verify which case a new component is in against the actual defs before wiring it.
-
-**Axis value order is fixed (owner decisions Q213, Q1 B and Q2 A).** A size axis leads with medium, the code default, and the rest run small to large, so an
-inserted control is medium. There are two named exceptions: Field label, whose code default is small, leads
-with small, and Spinner keeps the icon ladder from `x-small` up, because it builds one component per size and
-no set member is ever inserted as a default. A slot
-presence axis leads with `false`, so the inserted member's slots are empty, as in code. States run in ladder
-order, for example rest, hover, pressed, pending, focus-visible, disabled (the full ladder is `STATE_LADDER`
-in `packages/engine/test.ts`). Figma's default member is the one at the top left of the set on the canvas,
-not the first child, so axis order does not by itself pick the Figma default. The `#2501 <def>` test in
-`packages/engine/test.ts` fails a def that breaks the order, and a size or state the order doesn't know
-fails as unplaced. The `#2752 <def>` test fails a def whose inserted member does not carry the code default.
-
 **A sparse grid.** A variant set is the full cross product of its axes unless the def says otherwise. When
 one axis value has no meaning at a value of another (Badge's count and dot have no `subtle` emphasis), list
 the missing coordinates in `figmaProperties.excludeCoordinates` as partial coordinates —
@@ -459,23 +424,6 @@ the missing coordinates in `figmaProperties.excludeCoordinates` as partial coord
 value. The validator refuses an entry naming an axis or value the set does not have, an exclusion that
 empties the set or leaves a declared value on no member, and one that removes the first member or the code
 default. `packages/engine/components/badge.ts` is the worked example.
-
-### Repeating content: an `items` slot, never a boolean per child (#2660, owner decision Q307)
-
-A component that holds a variable run of like children (the rows of a group, the tabs of Tabs, the
-items of a List, the segments of a Segmented control) holds them in a native Figma slot named `items`:
-a `box` part with `contentSlot: true`, its children the default content. Give it `preferred` naming the
-child def, and `slotSettings` with `minChildren`, `maxChildren` where the component has a limit, and
-`allowPreferredValuesOnly`, so the slot offers that child only.
-The default content is three items. In code it is a prop named `items` of type `slot`, with `anyOf`
-naming the child def and `minItems`/`maxItems` matching the slot. `children` stays the name for open
-content of any kind (Accordion's body).
-
-A boolean is for one optional piece of content: an icon, a message, a label. Never declare a toggle
-per child (`Option 3`, `Tab 4`). Those are Figma-only booleans with no code prop behind them, and the
-slot replaced them. A Figma-only toggle that does not stand for a child is still fine where the
-component needs one (the Segmented control's label toggle): mark it `figmaOnly: true` and give it a
-`figmaName`, since it has no prop to take its panel name from.
 
 ### What a content prop holds: `contentModel` (#822)
 
@@ -497,41 +445,6 @@ def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`
   `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed.
 - `max` is advisory, checked only against the Figma placeholder, and a single icon slot is not content.
 
-### Text wraps; it is cut off only where the full text is still available (#1758)
-
-"Wrap by default" is a **Prism3 rule, stricter than WCAG** (owner direction on #1757, restated 2026-12-21). WCAG does
-not forbid cut-off text: it accepts it when the full text is available on focus or activation, or on a linked page,
-and something shows that more exists (1.4.4 Resize Text, 1.4.12 Text Spacing). A def's text wraps. An exception is
-cut off, with an ellipsis or otherwise, only where it meets that WCAG condition, and says how. No shipped def
-truncates or clamps (owner decision D3, 2026-12-21). Each rule below carries its reason.
-
-- **Wrap by default.** Wrapped text stays whole at every size and needs no second control to read it. Describe the
-  wrap in the text part's note and in `codeOnly`, as Tag, Select and Button do.
-- **"Available" is WCAG's bar; ours is higher.** Our house test is that the full text reaches keyboard, touch, screen
-  reader and 200% text zoom users alike, all four. WCAG asks for available (focus, activation or a linked page) plus
-  an indication, so a miss against the house test is not by itself a WCAG failure. Say which one a note means.
-- **A `title` attribute does not qualify.** It is user-agent content, outside 1.4.13, and it does not open from the
-  keyboard or on touch, so two of the four groups never see the text.
-- **A tooltip qualifies only if it opens on focus as well as hover, stays open while hovered (hoverable), stays until
-  dismissed (persistent), and closes without moving the pointer (Escape).** That is 1.4.13 Content on Hover or Focus.
-  The trigger must also show that more exists, which the ellipsis does. A hover-only tooltip fails keyboard and touch.
-- **A native single-line input is exempt from the ellipsis rule, not from growing.** Its text scrolls with the caret, so
-  it stays reachable and is not truncation. In Figma it clips at the edge with no ellipsis (Text field). The box still
-  has to resize with its text (F80), so a text-size or spacing change must not clip the line.
-- **Spacing overrides count.** Truncated or clamped text has to survive the reader's 1.4.12 spacing (line height 1.5,
-  letter spacing 0.12em, word spacing 0.16em): a box sized by lines, or by a fixed width, hides more once the spacing
-  grows (F104). The brand's own spacing need not reach those values.
-- **Reflow is a separate test.** 1.4.10 Reflow asks for no two-direction scroll at 320 CSS px (the 400% case), and it
-  allows two-dimensional parts such as tables and toolbars. 1.4.4 is the 200% test. Do not cite one for the other.
-- **A gate holds it.** An `engine-test` arm fails on a `contentModel` whose overflow is `truncate` or `clamp`, and on a
-  sentence, in a def or in a page or `.ai.json` generated from it, that cuts text off: `truncate`, `ellipsis`, `clamp`,
-  "cut off", a line limit, `text-overflow`, `nowrap`, `overflow: hidden`, or a text that clips. A sentence passes when
-  each such word is negated right before it ("rather than truncating", "never truncates", "no ellipsis"), or in a
-  "don't" line. Saying the full text is reachable does not clear it.
-- **Do not add an exception for a component that cuts text off.** Ask on #1758: the first one is designed with its
-  reveal. The arm's literal list is for sentences that use the word for something else, such as Pagination's gap glyph
-  or a clamped number, one sentence at a time with its reason, and an entry whose sentence is gone fails.
-
 ### The `figmaProperties` fields beyond the basics
 
 Most defs need only `variantAxes`, `swaps`, `texts` and `booleans`. Reach for the others when the case
@@ -546,8 +459,10 @@ below is yours, and read the field's comment in `packages/engine/component-schem
 | `excludeCoordinates` | a sparse grid (above) |
 | `footprintVaries` | an axis along which the box legitimately changes size, because a `presentWhen` part sits in the flow or an `aspectRatio` lock reads it; it exempts that axis from the build's footprint check |
 | `emitAsComponents` | standalone parts rather than one set (§3) |
+| `pressState` | a set with hover but no `pressed` look: the state its press goes to in a prototype (Code input's cell goes to its active one) |
+| `notStandalone` | a def whose projection is no use alone on a canvas: the reason, in prose. No def declares it today |
 | a `booleans` entry's `together` | one toggle over several parts that build in the same member and show and hide as one (Dialog's `dividers`) |
-| a `texts` entry's `also` | further text parts that must spell the same string (the selected-weight reserve, §5) |
+| a `texts` entry's `also` | further text parts that must spell the same string ([the selected-weight reserve](rules-paint.md#bold-label-for-peers-in-a-row)) |
 | a `texts` entry's `byVariant` | the placeholder copy changes with an axis (FieldMessage's error copy) |
 
 `variantWhen` is not a `figmaProperties` field: it sits on a nesting relation (§3).

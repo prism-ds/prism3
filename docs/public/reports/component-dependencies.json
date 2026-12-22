@@ -3333,6 +3333,13 @@
       "inherits": "text-field",
       "inheritedBy": []
     },
+    "title": {
+      "nests": [],
+      "nestsTransitively": [],
+      "nestedBy": [],
+      "affectedByChange": [],
+      "inheritedBy": []
+    },
     "toast": {
       "nests": [
         "button",
@@ -3470,6 +3477,7 @@
     "tag-group": 2,
     "text-field": 1,
     "textarea": 1,
+    "title": 0,
     "toast": 2,
     "toggle-button": 1,
     "toggle-icon-button": 1,
