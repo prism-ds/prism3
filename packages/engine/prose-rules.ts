@@ -39,6 +39,13 @@
  * PURE — no I/O, no imports.
  */
 
+// ══ JSON ESCAPES (#1874) ════════════════════════════════════════════════════════════════════════
+// In raw JSON (and in a built bundle's string literals) a newline is the two characters `\n`, so the word after it
+// reads as `nSimply` and every rule that starts at a word boundary misses it. Blank the escapes that stand for white
+// space, same length out as in, so a hit keeps its line. An escaped backslash (`\\n`, a path or a regex source) is read
+// as a pair first, so the letter after it is left alone. Called by both gates on the text a rule is about to read.
+export const maskEscapes = (raw: string): string => raw.replace(/\\(?:[\\"]|[nrt]|u00(?:0[9ad]|a0)|u202[89])/gi, (m) => (/^\\["\\]$/.test(m) ? m : ' '.repeat(m.length)));
+
 // ══ US ENGLISH ══════════════════════════════════════════════════════════════════════════════════
 
 // The pattern, not a word list. `[A-Za-z]{3,}` keeps `is`/`our` themselves out.
@@ -204,8 +211,13 @@ export const enGb = (raw: string): { word: string; index: number }[] => {
 // ---- Rule 1: fixed banned vocabulary — voice-standard.md §2's "simply, just, easy, obviously"
 // row, minus "just" (handled separately below because its false positive is contextual, not a
 // single token). Literal words, not a suffix family, so a word-boundary list under-counts nothing
-// here the way a fixed list under-counts en-GB spellings.
-const BANNED_WORD = /\b(simply|easy|obviously)\b/gi;
+// here the way a fixed list under-counts en-GB spellings. `easily` is listed too (#4536): it tells a stuck
+// reader the same thing as `easy`. The comparatives (`easier`, `easiest`) are not: "easier to search" compares two
+// named things, which is a claim about them. `simple` and `obvious` are other words, and §2 does not ban them.
+const BANNED_WORD = /\b(simply|easy|easily|obviously)\b/gi;
+// `easily` before a failure ("easily confused", "easily missed") names a risk to the reader, not how little work a step
+// is. A false positive is fixed by widening this set, never by dropping the word.
+const EASILY_ALLOWED = /^\s+(?:confused|mistaken|missed|overlooked)\b/i;
 
 // ---- Rule 2: "just" — banned UNLESS it means exactly/barely, per §2's own stated exception
 // ("just below the floor" is fine). The allow-set is a PHRASE context, checked against the text
@@ -247,7 +259,11 @@ export type RawHit = { rule: string; match: string; index: number };
 // reimplementation, not the code path that ships.
 export const voiceHits = (txt: string): RawHit[] => {
   const found: RawHit[] = [];
-  for (const m of txt.matchAll(BANNED_WORD)) found.push({ rule: 'banned-word', match: m[0], index: m.index ?? 0 });
+  for (const m of txt.matchAll(BANNED_WORD)) {
+    const idx = m.index ?? 0;
+    if (/^easily$/i.test(m[0]) && EASILY_ALLOWED.test(txt.slice(idx + m[0].length, idx + m[0].length + 16))) continue; // a risk, not a promise
+    found.push({ rule: 'banned-word', match: m[0], index: idx });
+  }
   for (const m of txt.matchAll(JUST)) {
     const idx = m.index ?? 0;
     const after = txt.slice(idx + m[0].length, idx + m[0].length + 24);
