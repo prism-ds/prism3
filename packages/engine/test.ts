@@ -54454,7 +54454,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   type Listed = { id: string; variantProperties: unknown[]; values?: string[] };
   const listed = (id: string) => conv.components.list.find((c) => c.id === id) as unknown as Listed;
   for (const id of Object.keys(STANDALONE)) ok(listed(id).variantProperties.length === 0, `#5674 figma-conventions lists no variant property for ${id} (got ${JSON.stringify(listed(id).variantProperties).slice(0, 120)})`);
-  ok(JSON.stringify(listed('spinner').values) === '["sm","md","lg","xl"]' && listed('icon').values!.includes('search') && listed('scrim').values === undefined,
+  ok(JSON.stringify(listed('spinner').values) === '["x-small","small","medium","large"]' && listed('icon').values!.includes('search') && listed('scrim').values === undefined,
     `#5674 figma-conventions lists what <value> can be for a standalone component (spinner ${JSON.stringify(listed('spinner').values)}; icon ${listed('icon').values?.length ?? 0}; scrim ${JSON.stringify(listed('scrim').values)})`);
 }
 
