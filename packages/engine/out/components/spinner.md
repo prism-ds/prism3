@@ -9,7 +9,7 @@
 
 ## Overview
 
-A rotating arc over a faint full ring, showing that work is in progress with no known end. Sized on the icon ladder (16 / 20 / 24 / 32) and inked from the surrounding text or icon color, so it drops into any icon slot — a button's leading visual, a field's trailing slot. On its own it announces a polite "Loading", or a more specific label, through a status region that is already on the page; inside a host that announces its own busy state, the host hides it with aria-hidden. It has no value, so it never stands in for a determinate progress bar.
+A rotating arc over a faint full ring, showing that work is in progress with no known end. Sized on the icon ladder (16 / 18 / 20 / 24 / 32) and inked from the surrounding text or icon color, so it drops into any icon slot — a button's leading visual, a field's trailing slot. On its own it announces a polite "Loading", or a more specific label, through a status region that is already on the page; inside a host that announces its own busy state, the host hides it with aria-hidden. It has no value, so it never stands in for a determinate progress bar.
 
 - **Purpose:** Show that work is in progress with no known end, inside the control or region that is waiting.
 - **Use when:** A short indeterminate wait of about 200ms to 5s inside a host: a pending Button, a field validating its value, a region reloading. Size it to the host's icon slot.
@@ -17,7 +17,7 @@ A rotating arc over a faint full ring, showing that work is in progress with no 
 
 ## Anatomy
 
-Shown on the default member: size `x-small`.
+Shown on the default member: size `2x-small`.
 
 1. **Frame** — The square the spinner turns in; it paints nothing and takes the size of the slot it is placed in.
 2. **Ring glyph** — The composed drawing: the track (a full ring at 20% layer opacity) under the head arc (33% of the circle, round caps), both filled outlines inked with the one icon color. Drawn at the rest position — the arc starting at twelve o'clock and running clockwise.
@@ -26,7 +26,7 @@ Shown on the default member: size `x-small`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `x-small`, `small`, `medium`, `large` | once, when authored | The icon ladder: 16 / 20 / 24 / 32. The band scales with it (2px at 24). Inside a host slot, take the slot's own icon size. |
+| `size` | `2x-small`, `x-small`, `small`, `medium`, `large` | once, when authored | The icon ladder: 16 / 18 / 20 / 24 / 32. The band scales with it (2px at 24). Inside a host slot, take the slot's own icon size. |
 
 ## Usage guidelines
 
@@ -92,12 +92,12 @@ Label: specific and in sentence case — "Loading results", "Updating profile" �
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `size` | enum: 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | The icon ladder: 16 / 20 / 24 / 32. The band scales with it (2px at 24). Inside a host slot, take the slot's own icon size. |
+| `size` | enum: '2x-small' \| 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | The icon ladder: 16 / 18 / 20 / 24 / 32. The band scales with it (2px at 24). Inside a host slot, take the slot's own icon size. |
 | `label` | string | `Loading` | no | The text announced when the spinner shows, written into a polite role="status" region that is present and empty before it shows, and visually hidden. "Loading" by default; name the work when it is known ("Loading results"). A host that already announces its own busy state (a Button or IconButton isPending, which set aria-busy and carry their own live region) puts aria-hidden="true" on the spinner instead, so the state is announced once. |
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 5 members. Values are token names; a px value appears only where the build writes a number.
 
 ### Anatomy
 
@@ -111,6 +111,13 @@ Generated from the plan that builds the design-file component: 4 members. Values
 Padding reads top / right / bottom / left when its sides differ.
 
 Keyed by `size`.
+
+**size=2x-small**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `frame` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `frame/ringGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=x-small**
 

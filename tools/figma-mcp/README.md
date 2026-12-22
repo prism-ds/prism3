@@ -150,6 +150,7 @@ npx tsx tools/figma-mcp/agent-link.ts send inspect '{"ids":["12:34"],"depth":1}'
 npx tsx tools/figma-mcp/agent-link.ts send component-keys '{"sets":true}'               # read-only: keys, in the master
 npx tsx tools/figma-mcp/agent-link.ts send audit-frames '{"ids":["12:34"],"legacy":{"components":["Old Button"]}}'
 npx tsx tools/figma-mcp/agent-link.ts send snapshot '{"id":"12:34","scale":1}'          # read-only: a local PNG
+npx tsx tools/figma-mcp/agent-link.ts send size-usage '{"defs":["button"]}'             # read-only: uses per size
 npx tsx tools/figma-mcp/agent-link.ts send activity '{"limit":5}'                       # read-only: the Activity drawer's runs
 npx tsx tools/figma-mcp/agent-link.ts send context                                      # read-only: what the open file is
 npx tsx tools/figma-mcp/agent-link.ts send set-properties '{"version":"Before rebind","edits":[{"id":"12:34","props":{"Size":"lg"}}]}'
@@ -213,6 +214,12 @@ Rules:
   verdict: `result.verdict` is `null` and the facts are in `result.data`. A layer that cannot be read is listed in
   `unreadable`, and a capped walk says `truncated: true`. `snapshot`'s PNG is this session's render (`local: true`),
   not the server's: confirm slot and swap work with a server read-back. A snapshot of a big frame is chunked.
+- **`size-usage` writes nothing either** (#5556). For each component with sizes it counts the instances of each size in
+  the open file: `placed` by a person (with where; slot content and a changed nested layer included), `inPrism3` (in
+  components Prism3 built and the panels it drew) and `inInstances` (layers that show what their instance's own component
+  holds). `defs` limits it to those component ids; left out, it reads every one and lists in `missing` those not found
+  under their names. A size marked `incomplete` is not known to be unused, whatever its counts: the component's
+  `incomplete` says why. Files that use the library are never counted.
 - **`activity` writes nothing either** (#3309). It returns the Activity drawer's runs this session, newest first, the
   panel's own runs included: read it to diagnose a run the owner started, such as "built with problems", instead of
   asking for the drawer's text. `result.data.runs[].problems` lists each set that was not clean and why.

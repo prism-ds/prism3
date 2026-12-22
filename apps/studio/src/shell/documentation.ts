@@ -28,7 +28,7 @@
 import { subscribe } from '../state/store';
 import type { ActionState, DocSettingsView } from '../state/host-session';
 import { DOC_TABS, type DocTabId } from './pages';
-import { glyph, h, hook, pendingLabel, setBusy, switchEl } from './dom';
+import { glyph, h, hook, marked, pendingLabel, setBusy, switchEl } from './dom';
 import { mountStyleGuides, type StyleGuidesLend } from './style-guides';
 
 /** #4864: which Docs add a save is (`doc-settings-save`'s `add`): `new` changes the queue, `again` re-adds what it holds. */
@@ -297,7 +297,8 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       else draw.removeAttribute('aria-disabled');
       draw.title = off ?? '';
       const v = state && state !== 'pending' ? state : null;
-      result.textContent = v ? `${v.headline}. ${v.summary}` : '';
+      const said = v ? `${v.headline}. ${v.summary}` : '';
+      if (result.dataset.said !== said) { result.dataset.said = said; result.replaceChildren(...marked(said)); }   // unchanged words are not announced again
       result.hidden = !v;
       const ms = lend.manifest.read();
       setBusy(mGo, ms === 'pending');
