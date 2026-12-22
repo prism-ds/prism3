@@ -330,7 +330,7 @@ Keyed by `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.field.fill` | `color.border.focus` | — | — |
-| `container/content/caret` | `color.text.primary` | — | — | — |
+| `container/content/caret` | `color.field.caret` | — | — | — |
 
 **status=default, state=focus-visible-filled**
 
@@ -369,7 +369,7 @@ Keyed by `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.field.fill` | `color.border.danger` | — | — |
-| `container/content/caret` | `color.text.primary` | — | — | — |
+| `container/content/caret` | `color.field.caret` | — | — | — |
 
 **status=error, state=focus-visible-filled**
 

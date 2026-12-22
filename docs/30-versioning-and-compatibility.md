@@ -534,6 +534,7 @@ brand inks are off by default, so no client developer receives twenty colors no 
 | `CONTRACT_VERSION` | PR | guaranteed paths added |
 |---|---|---|
 | 18.1.0 | #5196 (owner decision 2026-12-19, family A, one name) | `color.track.fill`, the control track: the slider rail's fill in a new `track` group built like `field`, 3:1 on every `background.*` step and under the neutral selection ink at rest. 1 path |
+| 18.2.0 | #5564 (owner decisions D3 and the name, 2026-12-21) | `color.field.caret` and `color.inverse.field.caret`, the text caret: `text.primary`'s value, scoped as a fill, gated on the field's own ground. 2 paths |
 
 ## Deprecations
 

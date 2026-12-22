@@ -271,9 +271,9 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     // Hairline wide and exactly one line of the value's type tall: `control.size.{sm,md,lg}.line-box` is body
     // sm/md/lg's font size × line height, asserted per rung in `tree.ts` (#1201/#1220), the same `type` this
     // field's text binds at each size (`size.{size}.caret-height`, below).
-    'caret': 'color.text.primary',
+    'caret': 'color.field.caret',
     // The end caret (#2318, owner Q166 C): the focused field that holds a value, after the value, in the same ink.
-    'caret-end': 'color.text.primary',
+    'caret-end': 'color.field.caret',
     'caret-width': 'border-width.hairline',
 
     // ── BORDER — stateful, with the status-led swaps (border-ONLY). `border` (bare) is the rest value;
@@ -829,7 +829,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
       class: 'platform-owned',
       disposition: 'lowered',
       description:
-        'the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser\'s native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder\'s muted one.',
+        'the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser\'s native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder\'s muted one.',
     },
     {
       class: 'semantics',

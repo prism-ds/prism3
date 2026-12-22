@@ -3584,7 +3584,7 @@ export const fillKey = (
  * `caret` (owner decision, 2026-09-26, the field family's focus caret) passes that test as a ROLE: it is
  * the insertion point's ink, which CSS carries as its own property (`caret-color`), apart from the text
  * color. No existing entry expresses it. At focus-visible a field's `label` IS the placeholder ink
- * (`text.secondary`) while the caret is the value ink (`text.primary`); `indicator` is already textarea's
+ * (`text.secondary`) while the caret is the value ink's color (`field.caret`, #5564); `indicator` is already textarea's
  * counter in `text.secondary`; `icon` is the glyph role (#1471). Because `paintOf` is part-blind, reusing
  * any of the three repaints a sibling. Its dispatch is the box branch, which calls `paintOf` on every
  * slot a box declares, so it sits in `BOX_PAINT_SLOTS` too: the caret is a bar that draws itself, the

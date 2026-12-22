@@ -3284,6 +3284,9 @@ it03: {
   if (scopeOf('color/field/border/rest') !== JSON.stringify(['STROKE_COLOR'])) fieldScopeBad.push('field/border/rest');
   if (scopeOf('color/field/border/hover') !== JSON.stringify(['STROKE_COLOR'])) fieldScopeBad.push('field/border/hover');
   if (scopeOf('color/field/placeholder') !== JSON.stringify(['TEXT_FILL'])) fieldScopeBad.push('field/placeholder');
+  // The caret is a filled bar (#5564): the fill pickers, page and inverse, never the text one.
+  for (const v of ['color/field/caret', 'color/inverse/field/caret'])
+    if (scopeOf(v) !== JSON.stringify(['FRAME_FILL', 'SHAPE_FILL'])) fieldScopeBad.push(v.slice('color/'.length));
   ok(fieldScopeBad.length === 0, 'field: Figma slots carry slot-aware scopes' + (fieldScopeBad.length ? ` — ${fieldScopeBad.join(',')}` : ''));
 
   // (e4) TOP-LEVEL ROLE-FAMILY scopes (#1484). The blocks above pin the SLOT-scoped families
@@ -13697,7 +13700,7 @@ arm: {
     veil: ['dark.clear', 'dark.medium', 'dark.strong', 'dark.subtle', 'light.clear', 'light.medium', 'light.strong', 'light.subtle'],
     foreground: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'primary', 'raised', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
     disabled: ['border', 'fill', 'icon', 'on-fill', 'text'],
-    field: ['border.hover', 'border.rest', 'fill', 'placeholder'],
+    field: ['border.hover', 'border.rest', 'caret', 'fill', 'placeholder'],
     track: ['fill'],
     text: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
     icon: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
@@ -21827,7 +21830,7 @@ arm: {
               const endAt = names.indexOf('caretEnd');
               const end = findIn(root, 'caretEnd');
               if (endAt < 0 || names[endAt - 1] !== 'value') bad.push(`${at}: no caret immediately after the value (${names.join(' ')})`);
-              else if (end?.paints?.fills !== 'color/text/primary') bad.push(`${at}: end caret ink ${String(end?.paints?.fills)}`);
+              else if (end?.paints?.fills !== 'color/field/caret') bad.push(`${at}: end caret ink ${String(end?.paints?.fills)}`);
             } else if (names.includes('caretEnd')) bad.push(`${at}: an end caret is drawn`);
           }
           const set = figmaAnatomySet(def, { swapTarget: 'placeholder' });
@@ -41247,7 +41250,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
       ok(stale.length === 0, `#3336 ${m.mode}: no role aliases brand-neutral${stale.length ? ` — ${stale.slice(0, 5).join(', ')}${stale.length > 5 ? ` and ${stale.length - 5} more` : ''}` : ''}`);
       // (c)
       const { checked, broken } = contracts(roles);
-      ok(checked.length === 215 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 215: #2750 rates the two disabled borders, #5185 slice B leaves the twenty subtle inks off, and #5196 adds the control track)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
+      ok(checked.length === 217 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 217: #2750 rates the two disabled borders, #5185 slice B leaves the twenty subtle inks off, #5196 adds the control track, and #5564 adds the caret and its inverse twin)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
       // (d)
       const b = roles['interactive.primary.border.rest'];
       ok(!!b && b.hex === '#8f8d8d' && /\.palette\.neutral\.400$/.test(b.path) && Math.abs(b.ratio - 3.30) < 0.005 && b.min === 3 && b.against === 'background.primary',
@@ -50138,16 +50141,11 @@ arm: {
 
   // (5) NO SHAPE BINDS A TEXT ROLE (owner, 2026-11-03), even where the values match. SUBJECT = every projected member
   // of every def; a node whose part is a `box` may not fill or stroke with a `text` role on either band. The oracle is
-  // the rule, typed here. `TEXT_CARET` is the one exception, exempt by owner decision (#3397 A, 2026-11-18): the text
-  // cursor keeps the field's value ink, matching CSS `caret-color: currentColor`, so it is not rebound to a shape role.
-  // It is a floor: an entry that stops breaching fails as stale. The skill states the same exemption, so an agent
-  // authoring a def reads it where it reads the rule (the arm below this one).
+  // the rule, typed here, with no exception: the text caret was exempt by #3397 A until #5564 gave it a fill role of its
+  // own, `field.caret`, at the same value.
   // MUTATION: bind the tab's selected bar to `color.interactive.primary.text.rest` and this arm fails by name.
   const TEXT_ROLE = /^color\/(?:inverse\/)?(?:interactive\/[^/]+\/)?text\//;
-  const TEXT_CARET = new Set(['text-field caret', 'text-field caretEnd', 'textarea caret', 'password-field caret', 'password-field caretEnd',
-    'search-field caret', 'search-field caretEnd', 'card-number-field caret', 'card-number-field caretEnd', 'code-input-cell caret']);
   const shapeOnText = new Set<string>();
-  const caretSeen = new Set<string>();
   let shapeNodes = 0;
   const walkShapes = (n: any, f: (x: any) => void): void => { f(n); (n.children ?? []).forEach((k: any) => walkShapes(k, f)); };
   for (const d of componentDefs) {
@@ -50155,25 +50153,70 @@ arm: {
     for (const p of figmaAnatomySet(d, { swapTarget: 'placeholder' })) walkShapes(p.root, (n) => {
       if (kinds[n.name] !== 'box') return;
       shapeNodes++;
-      for (const v of [n.paints?.fills, n.paints?.strokes]) if (typeof v === 'string' && TEXT_ROLE.test(v)) {
-        const at = `${d.id} ${n.name}`;
-        if (TEXT_CARET.has(at)) caretSeen.add(at); else shapeOnText.add(`${at}: ${v}`);
-      }
+      for (const v of [n.paints?.fills, n.paints?.strokes]) if (typeof v === 'string' && TEXT_ROLE.test(v)) shapeOnText.add(`${d.id} ${n.name}: ${v}`);
     });
   }
-  const stale = [...TEXT_CARET].filter((x) => !caretSeen.has(x));
-  ok(shapeNodes > 1000 && shapeOnText.size === 0 && stale.length === 0,
-    `#3346 no shape binds a text role: no box part fills or strokes with a text role on either band, the caret exempt by #3397 A (${shapeNodes} box nodes; ${shapeOnText.size} off — ${[...shapeOnText].slice(0, 3).join('; ') || 'none'}; ${stale.length} stale caret exemption(s) ${stale.join(', ')})`);
+  ok(shapeNodes > 1000 && shapeOnText.size === 0,
+    `#3346 no shape binds a text role: no box part fills or strokes with a text role on either band, the caret included (${shapeNodes} box nodes; ${shapeOnText.size} off — ${[...shapeOnText].slice(0, 3).join('; ') || 'none'})`);
 
-  // (6) THE CARET EXEMPTION IS RECORDED WHERE THE RULE IS READ (#3397 A). `TEXT_CARET` above is the code's half; an
-  // agent authoring a def reads the rule in `prism3-build-component`, so the skill names the caret as the exemption,
-  // cites the decision and states the ink it keeps. The oracle is the skill's text, independent of the set.
+  // (6) THE CARET'S ROLE IS RECORDED WHERE THE RULE IS READ (#5564). An agent authoring a def reads the rule in
+  // `prism3-build-component`, so the skill names the role a caret binds. The oracle is the skill's text.
   // MUTATION: delete the skill's caret sentence and this arm fails by name.
   // The rule sits in the skill's `styling.md` pack (#4442); read that pack by name, so moving it fails here too.
   const skillText = readFileSync(resolve(HERE, '../../skills/prism3-build-component/styling.md'), 'utf8').replace(/\s+/g, ' ');
   const caretRule = skillText.match(/The text cursor \(caret\).{0,240}?currentColor/)?.[0] ?? '';
-  ok(/#3397/.test(caretRule) && /color\.text\.primary/.test(caretRule) && /caret-color: currentColor/.test(caretRule),
-    `#3397 the skill records the caret's exemption from "no shape binds a text role": it keeps color.text.primary, matching caret-color: currentColor (${caretRule ? 'found: ' + caretRule.slice(0, 80) : 'no caret sentence in prism3-build-component'})`);
+  ok(/#5564/.test(caretRule) && /color\.field\.caret/.test(caretRule) && /color\.text\.primary/.test(caretRule),
+    `#5564 the skill names the caret's role: color.field.caret, which holds color.text.primary's value (${caretRule ? 'found: ' + caretRule.slice(0, 80) : 'no caret sentence in prism3-build-component'})`);
+
+  // (7) THE CARET BINDS ITS OWN ROLE, AND NOTHING MOVED (#5564, owner D3 and the name, 2026-12-21).
+  // (a) BINDINGS: every projected node painted by a caret slot, listed by hand, fills with `color/field/caret`, and no
+  //     other node does. MUTATION: put `caret` back on `color.text.primary` in one def and this arm names it.
+  const CARETS = ['card-number-field caret', 'card-number-field caretEnd', 'code-input-cell caret', 'password-field caret', 'password-field caretEnd',
+    'search-field caret', 'search-field caretEnd', 'text-field caret', 'text-field caretEnd', 'textarea caret'];
+  const onCaret = new Set<string>();
+  for (const d of componentDefs) for (const p of figmaAnatomySet(d, { swapTarget: 'placeholder' })) walkShapes(p.root, (n) => {
+    if (n.paints?.fills === 'color/field/caret') onCaret.add(`${d.id} ${n.name}`);
+    else if (/^caret(End)?$/.test(n.name)) onCaret.add(`${d.id} ${n.name} fills ${n.paints?.fills ?? 'nothing'}`);
+  });
+  ok(JSON.stringify([...onCaret].sort()) === JSON.stringify(CARETS),
+    `#5564 the caret's 10 nodes, and only they, fill with color.field.caret (${onCaret.size} of ${CARETS.length}; ${[...onCaret].filter((x) => !CARETS.includes(x)).join('; ') || 'none'} off)`);
+
+  // (b) VALUE AND CONTRACT, over the contract corpus and the example brands, every mode, page and inverse. The value
+  //     oracle is `text.primary`'s own resolved color; the floors are typed here (7:1, 15:1 in high contrast) and the
+  //     ratio is measured from the two hexes, never read off the role. MUTATION: pick the caret from `text.secondary`
+  //     in `modes.ts` and this arm fails by name.
+  const caretBrands: Array<[string, Theme]> = [['ref-legacy', refLegacyTheme()],
+    ...corpus().filter(({ id }) => id.split(' ')[0] !== 'ref-legacy').map(({ id, theme }) => [id, theme] as [string, Theme]),
+    ...EXAMPLE_IDS.map((id) => [`example ${id}`, brandTheme(exampleBrands()[id] as BrandInput)] as [string, Theme])];
+  const caretOff: string[] = [], caretLow: string[] = []; let caretCells = 0, caretMin = Infinity;
+  for (const [id, t] of caretBrands) for (const m of resolveAllModes(t)) for (const p of ['', 'inverse.']) {
+    caretCells++;
+    const R = m.roles as Record<string, { path: string; hex: string; against: string } | undefined>;
+    const c = R[`${p}field.caret`], ink = R[`${p}text.primary`], at = `${id} ${m.mode} ${p}field.caret`;
+    if (!c || !ink || c.path !== ink.path || c.hex !== ink.hex) { caretOff.push(`${at} ${c?.path ?? '(none)'} ≠ ${ink?.path ?? '(none)'}`); continue; }
+    // Its ground is the one the field's own border is gated on.
+    const ground = R[c.against];
+    if (!ground || c.against !== R[`${p}field.border.rest`]?.against) { caretLow.push(`${at} rated on ${c.against}`); continue; }
+    const r = contrast(hexToRgb(c.hex), hexToRgb(ground.hex));
+    caretMin = Math.min(caretMin, r);
+    if (r < (m.mode.startsWith('hc') ? 15 : 7)) caretLow.push(`${at} ${r.toFixed(2)}`);
+  }
+  ok(caretCells >= 80 && caretOff.length === 0,
+    `#5564 no visual change: field.caret resolves to text.primary's own step in every brand and mode, page and inverse (${caretBrands.length} brands, ${caretCells} cells${caretOff.length ? `; OFF ${caretOff.length}: ${caretOff.slice(0, 4).join('; ')}` : ''})`);
+  ok(caretLow.length === 0 && caretMin < Infinity,
+    `#5564 field.caret clears 7:1, 15:1 in high contrast, on the ground the field's border is gated on (lowest ${caretMin.toFixed(2)}${caretLow.length ? `; BELOW ${caretLow.length}: ${caretLow.slice(0, 4).join('; ')}` : ''})`);
+
+  // (c) AN OVERRIDE FOLLOWS: `text.primary` pinned alone moves the caret with it, and a caret pinned on its own wins.
+  //     Steps are literals. MUTATION: drop `withCaretTwin` from `modes.ts` and this arm fails by name.
+  const pinned = (ov: object): Array<string | undefined> => {
+    const R = resolveAllModes(brandTheme({ ...exampleBrands()['prism3'], overrides: { light: ov } } as BrandInput)).find((m) => m.mode === 'light')!.roles;
+    return ['field.caret', 'inverse.field.caret'].map((k) => R[k]?.path.split('.').slice(-2).join('.'));
+  };
+  const N = (step: string) => ({ palette: 'neutral', step });
+  const carried = pinned({ 'text.primary': N('800'), 'inverse.text.primary': N('100') });
+  const own = pinned({ 'text.primary': N('800'), 'field.caret': N('900') });
+  ok(JSON.stringify(carried) === JSON.stringify(['neutral.800', 'neutral.100']) && own[0] === 'neutral.900',
+    `#5564 an override on text.primary carries to field.caret, page and inverse, and the caret's own override wins (${carried.join(', ')}; own ${own[0]})`);
 }
 
 // #3555 C10 — A DERIVED SPEC RULE STATES ITS OWN ARITHMETIC. Tag's Specs rows read "64px (derived: height × 1.5)" while

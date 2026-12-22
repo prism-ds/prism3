@@ -436,7 +436,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
@@ -447,7 +447,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
 **status=default, state=disabled**
@@ -501,7 +501,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
@@ -512,7 +512,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
 **status=error, state=disabled**
@@ -566,7 +566,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
@@ -577,7 +577,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
 **status=warning, state=disabled**
@@ -631,7 +631,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
@@ -642,7 +642,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
 **status=success, state=disabled**
