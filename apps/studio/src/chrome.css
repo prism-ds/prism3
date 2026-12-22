@@ -250,10 +250,12 @@
   animation: p3-spin-hide var(--p3-dur-fast) linear calc(var(--p3-dur-fast) * 3) both; }
 .p3-spin::before {
   content: ""; position: absolute; inset: 0; opacity: 0; border-radius: var(--p3-radius-pill);
-  border: var(--p3-bw-thick) solid transparent; border-top-color: var(--p3-text);
+  /* A faint full circle behind the arc (#5866), a mix of the arc's own ink: with the other three sides
+     transparent the spinner read as a small curved stroke. */
+  border: var(--p3-bw-thick) solid color-mix(in srgb, var(--p3-text) 22%, transparent); border-top-color: var(--p3-text);
   animation: p3-spin-show var(--p3-dur-fast) linear calc(var(--p3-dur-fast) * 3) both, p3-spin var(--p3-dur-spin) linear infinite;
 }
-.p3-btn-primary .p3-spin::before { border-top-color: var(--p3-inv-text); }
+.p3-btn-primary .p3-spin::before { border-color: color-mix(in srgb, var(--p3-inv-text) 22%, transparent); border-top-color: var(--p3-inv-text); }
 /* #3553 Q-UI8 A: an icon on a primary button (Export's Download) takes the button's own ink, as its words do (the
    inverse text; a disabled one takes the disabled icon ink, below), never the page's secondary icon gray. */
 .p3-btn-primary .p3-ico { color: var(--p3-inv-text); }
