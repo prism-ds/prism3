@@ -390,7 +390,6 @@ const isBrandTwin = (name: string): boolean => /^[^/]+\/brand\//.test(name);
 const isTypefaceVar = (name: string): boolean => /^[^/]+\/core\/font\/typeface\//.test(name);
 /** A `script` variable's name (#5510). Its Latin mode aliases a `core` row, and holds that row's face or cut as its literal. */
 const isScriptVar = (name: string): boolean => /^[^/]+\/script\//.test(name);
-const isPairs = (t: TextStylePlan | readonly (readonly [string, string])[]): t is readonly (readonly [string, string])[] => Array.isArray(t[0]);
 
 /**
  * THE CUT VARIABLES, IN EACH FAMILY'S OWN SPELLING, BEFORE THE VARIABLE STAGE WRITES THEM (#1728).
@@ -413,12 +412,20 @@ const isPairs = (t: TextStylePlan | readonly (readonly [string, string])[]): t i
  */
 export const resolveCutPlan = (
   plans: readonly VarCollectionPlan[],
-  text: TextStylePlan | readonly (readonly [string, string])[],
+  text: TextStylePlan,
+  stylesByFamily: ReadonlyMap<string, readonly string[]> | undefined,
+): { plans: VarCollectionPlan[]; resolved: number } => resolveCutPairs(plans, cutPairsOf(text, plans), stylesByFamily);
+
+/** `resolveCutPlan` from the pairing itself, which is all the agent paste's font step carries (#3861). Its own function so
+ *  that script never bundles `followScripts` (#5510), which it has no text plan to call with and no room for. */
+export const resolveCutPairs = (
+  plans: readonly VarCollectionPlan[],
+  pairs: readonly (readonly [string, string])[],
   stylesByFamily: ReadonlyMap<string, readonly string[]> | undefined,
   filled?: WeightFallback[],
 ): { plans: VarCollectionPlan[]; resolved: number } => {
   if (!stylesByFamily) return { plans: [...plans], resolved: 0 };
-  const familyVarOf = new Map<string, string>(isPairs(text) ? text : cutPairsOf(text, plans));
+  const familyVarOf = new Map<string, string>(pairs);
   const rowOf = new Map(plans.flatMap((p) => p.rows.map((r) => [r.name, { plan: p, row: r }] as const)));
   // #5347: a cut's `brand` twin (`<root>/brand/core/font/style/<cat>/<role>`) is bound by no text style, so the text
   // plan never pairs it. It pairs with the twin of the family its cut pairs with (`<root>/brand/core/font/family/<cat>`),
