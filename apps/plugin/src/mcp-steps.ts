@@ -331,17 +331,17 @@ export const runPreflight = async (raw: unknown): Promise<StepReport> => {
 
 /**
  * CAPACITY (#4157, #4472 review): the check `guardApply` runs after a clean pre-flight, for the paste path. Read before
- * any write: Figma's 5,000-variable cap per collection (the planned names arrive as hashes, `nameHash`, to fit the
- * script), then the plan's mode cap, whose probe makes and removes one scratch collection. `ok: false` with a limit
+ * any write: Figma's 5,000-variable cap per collection (the planned names arrive as `nameHash`'s 8 digits each, run
+ * together to fit the script), then the plan's mode cap, whose probe makes and removes one scratch collection. `ok: false` with a limit
  * means: stop, write nothing, report it.
  */
 export const runCapacity = async (raw: unknown): Promise<StepReport> => {
-  const d = unpack(raw) as StepBase & { modes: PreflightPlan['modes']; planned: { collection: string; hashes: string[] }[]; brandFonts?: string[][] };
+  const d = unpack(raw) as StepBase & { modes: PreflightPlan['modes']; planned: { collection: string; hashes: string }[]; brandFonts?: string[][] };
   const { host, shared, ledger } = hostOf(d.ledger);
   const r = base(d, 'capacity', shared, ledger);
   delete r.ledger;
   try {
-    const planned = d.planned.map((p) => { const set = new Set(p.hashes); return { collection: p.collection, count: set.size, has: (n: string) => set.has(nameHash(n)) }; });
+    const planned = d.planned.map((p) => { const set = new Set(p.hashes.match(/.{8}/g)); return { collection: p.collection, count: set.size, has: (n: string) => set.has(nameHash(n)) }; });
     // The live file, never the ledger wrapper: this step writes no record, and its mode probe's scratch collection must
     // really be removed, which a ledger-wrapped collection does not model.
     void host;

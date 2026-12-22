@@ -6,7 +6,7 @@
  * itself would expose DESIGN-REVIEW.md at the site root (the sourcemap ships source deliberately),
  * so this assembles a clean apps/studio/public/ holding only the three files the site actually needs,
  * plus the repo's `docs/public/` at `public/docs/`, served at `/docs` (#2637), a page drawn from each guide's
- * markdown at `public/docs/guides/<name>.html` (#3176), and each hosted brand's shadcn registry item at `public/r/<brand>.json`,
+ * markdown at `public/docs/guides/<name>.html` (#3176), `llms.txt` and `llms-full.txt` at the root (#5171), and each hosted brand's shadcn registry item at `public/r/<brand>.json`,
  * served at `/r/<brand>.json` so `npx shadcn add https://<site>/r/<brand>.json` installs it (#2997, Q2997.19 A, #4373),
  * and the shipped skills with their index at `public/.well-known/skills/`, so `npx skills add https://<site>` installs them (#5168).
  *
@@ -20,7 +20,7 @@
 import { build } from 'esbuild';
 import { chromeCss } from './chrome/esbuild-plugin.mjs';
 import { webEntryPoints, specsChunkExternal, maintainerProsePlugin, SPECS_CHUNK_FILE } from './component-specs-build.mjs';
-import { DOCS_DIR, REQUIRED_DOCS, docsFiles, guidePages } from './docs-route.mjs';
+import { DOCS_DIR, REQUIRED_DOCS, agentEntryPoints, docsFiles, guidePages } from './docs-route.mjs';
 import { HOSTED, REGISTRY_SRC_DIR, REGISTRY_SUFFIX, registryPath, registrySource } from './registry-hosted.mjs';
 import { SKILLS_DIR, SKILLS_PATH, skillFiles, skillsIndex } from './skills-hosted.mjs';
 import { existsSync } from 'node:fs';
@@ -82,6 +82,10 @@ await cp(DOCS_DIR, resolve(pub, 'docs'), { recursive: true, filter: (src) => !sr
 // with, so `/docs/guides/<name>.html` is the same bytes on both. Not committed: the `.md` stays canonical.
 const GUIDES = guidePages();
 for (const g of GUIDES) await writeFile(resolve(pub, 'docs', g.path), g.html);
+// The agent entry points (#5171): `llms.txt` at the site root, where the convention looks for it, and `llms-full.txt`, every
+// page it links in one file, at the root and under `/docs/`. Drawn by the function the dev server answers with.
+const ENTRY_POINTS = agentEntryPoints();
+for (const e of ENTRY_POINTS) await writeFile(resolve(pub, e.path), e.text);
 
 // `/r/<brand>.json` (#2997, Q2997.19 A): each HOSTED brand's shadcn registry item, the committed regen artifact
 // `packages/engine/out/shadcn/<brand>.registry-item.json`, copied as is, so the site serves the exact bytes `regen --check`
@@ -122,7 +126,7 @@ await writeFile(resolve(pub, 'build.json'), `${JSON.stringify({ commit: process.
 // all. `build:site` is NOT in ci.yml (it runs on Vercel's preview deploy), so run it by hand.
 // The docs are listed from `docs/public/` itself, so this checks the copy landed whole, not which docs exist.
 // The component specs chunk (#3429) is the one other script: `main.js` loads it on Download, never index.html.
-const EXPECTED = ['build.json', 'dist/main.js', 'dist/main.js.map', `dist/${SPECS_CHUNK_FILE}`, `dist/${SPECS_CHUNK_FILE}.map`, 'index.html', ...DOCS.map((f) => `docs/${f}`), ...GUIDES.map((g) => `docs/${g.path}`), ...REGISTRY.map((item) => item.path), `${SKILLS_PATH}/index.json`, ...SKILLS.map((f) => `${SKILLS_PATH}/${f}`)];
+const EXPECTED = ['build.json', 'dist/main.js', 'dist/main.js.map', `dist/${SPECS_CHUNK_FILE}`, `dist/${SPECS_CHUNK_FILE}.map`, 'index.html', ...DOCS.map((f) => `docs/${f}`), ...GUIDES.map((g) => `docs/${g.path}`), ...ENTRY_POINTS.map((e) => e.path), ...REGISTRY.map((item) => item.path), `${SKILLS_PATH}/index.json`, ...SKILLS.map((f) => `${SKILLS_PATH}/${f}`)];
 const found = (await readdir(pub, { recursive: true, withFileTypes: true }))
   .filter((e) => e.isFile())
   .map((e) => relative(pub, resolve(e.parentPath, e.name)).split('\\').join('/'))

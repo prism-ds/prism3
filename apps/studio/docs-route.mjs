@@ -11,9 +11,10 @@
  *
  * Guide pages (#3176, Q3176.3 A): `guides/<name>.html` is not a file. Both hosts draw it from `guides/<name>.md` with
  * `renderGuide` (`docs-markdown.mjs`): `serveDocs` on request, and the site build through `guidePages()`, so the two
- * answer the same bytes. A file whose name starts with `_` (the page template) is neither served nor copied.
+ * answer the same bytes. The agent entry points (#5171) are drawn the same way, from `llms.txt`: `agentEntryPoints()`.
+ * A file whose name starts with `_` (the page template) is neither served nor copied.
  */
-import { createReadStream, readdirSync, statSync } from 'node:fs';
+import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderGuide } from './docs-markdown.mjs';
@@ -50,6 +51,32 @@ export const guidePages = () => readdirSync(GUIDES_DIR)
   .map((f) => f.slice(0, -3))
   .sort()
   .map((name) => ({ path: `guides/${name}.html`, html: renderGuide(GUIDES_DIR, name) }));
+
+const LINK = /\]\(([^)\s]+)\)/g;
+const isRelative = (url) => !/^([a-z]+:|\/)/i.test(url);
+
+/** `llms.txt` as the site root serves it (#5171): the same text, each relative link reaching the file under `/docs/`. */
+const rootLlms = (llms) => llms.replace(LINK, (all, url) => (isRelative(url) ? `](${DOCS_ROUTE.slice(1)}${url})` : all));
+
+/** `llms-full.txt` (#5171): `llms.txt`, then every markdown page it links, whole, in its order. The data files stay links.
+ *  A page's HTML comments are its citations and are dropped, as on its HTML page. Links are absolute paths, so the text
+ *  reads the same at the root and under `/docs/`. */
+const llmsFull = (llms) => {
+  const absolute = (text, from) => text.replace(LINK, (all, url) => (isRelative(url) ? `](${new URL(url, `http://x${DOCS_ROUTE}${from}`).href.slice('http://x'.length)})` : all));
+  const pages = [...new Set([...llms.matchAll(LINK)].map((m) => m[1].split('#')[0]).filter((url) => isRelative(url) && url.endsWith('.md')))];
+  return [absolute(llms, 'llms.txt').trimEnd(), ...pages.map((p) => {
+    const body = readFileSync(join(DOCS_DIR, p), 'utf8').replace(/[ \t]*<!--[\s\S]*?-->/g, '').replace(/\n{3,}/g, '\n\n').trim();
+    return `---\n\nSource: ${DOCS_ROUTE}${p}\n\n${absolute(body, p)}`;
+  })].join('\n\n').concat('\n');
+};
+
+/** The agent entry points no file holds, as `{ path, text }`, `path` relative to the site root (#5171). `docs/llms.txt` is
+ *  `docs/public/llms.txt` itself, copied with the rest. */
+export const agentEntryPoints = () => {
+  const llms = readFileSync(join(DOCS_DIR, 'llms.txt'), 'utf8');
+  const full = llmsFull(llms);
+  return [{ path: 'llms.txt', text: rootLlms(llms) }, { path: 'llms-full.txt', text: full }, { path: 'docs/llms-full.txt', text: full }];
+};
 
 /** The guide page a request path names, as HTML, or null. */
 const guidePage = (urlPath) => {
@@ -90,9 +117,11 @@ export const docsPath = (urlPath) => {
   return null;
 };
 
-/** Answer a `/docs` request and return true, or return false for a path outside the route. */
+/** Answer a `/docs` request, or an agent entry point at the root, and return true, or return false for any other path. */
 export const serveDocs = (req, res) => {
   const path = req.url.split('?')[0];
+  const entry = path.endsWith('.txt') && agentEntryPoints().find((e) => path === `/${e.path}`);
+  if (entry) { res.writeHead(200, { 'content-type': TYPES['.txt'], 'cache-control': 'no-store' }); res.end(entry.text); return true; }
   if (path !== '/docs' && !path.startsWith(DOCS_ROUTE)) return false;
   const moved = docsRedirect(req.url);
   if (moved) { res.writeHead(301, { location: moved }); res.end(); return true; }

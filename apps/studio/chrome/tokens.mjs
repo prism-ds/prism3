@@ -246,10 +246,10 @@ export function brandLeaks(modes, vars) {
 // move when the default theme's `core.font.family.body` lever does (that lever is brand content).
 // Both faces are embedded from `fonts/` beside this file (SIL OFL 1.1, licenses alongside) as woff2
 // data URIs, so the page makes no network request and renders the same on a machine with neither
-// installed. JetBrains Mono is the fontsource latin variable subset as fetched (`@fontsource-variable/
-// jetbrains-mono` 5.3.0). Inter was re-subset for #1924, because the fontsource latin subset has no →,
-// ✓, ✗ or ⚠, and the chrome draws all four. The `[glyphs]` build check (`glyphs.mjs`) names any code
-// point the chrome can be handed that the Inter file lacks.
+// installed. JetBrains Mono is the fontsource latin variable subset (`@fontsource-variable/jetbrains-mono` 5.3.0,
+// 40,404 B as fetched), without its light weights (below). Inter was re-subset for #1924, because the fontsource
+// latin subset has no →, ✓, ✗ or ⚠, and the chrome draws all four. The `[glyphs]` build check (`glyphs.mjs`)
+// names any code point the chrome can be handed that the Inter file lacks.
 //
 // RE-SUBSETTING INTER. Use a scratch virtualenv: fonttools is a one-off tool, not a repo dependency.
 //   source   google/fonts `ofl/inter/Inter[opsz,wght].ttf`, "Version 4.001;git-66647c0bb", the build
@@ -270,6 +270,21 @@ export function brandLeaks(modes, vars) {
 // Pinning opsz at 14, its default, and keeping those features and name IDs matches the fontsource file it
 // replaced. Shaped with HarfBuzz, every code point of the old file draws the same outlines at the same
 // positions, at seven weights and four feature sets.
+//
+// NO WEIGHT UNDER 400 (#5787). Nothing draws a chrome face lighter than `CHROME_MIN_WEIGHT`, and those weights were 19,600 B
+// of the two files, which gzip can't shrink. This took them out of the two files above, with the tools above:
+//     old, font = TTFont(src), TTFont(src, recalcBBoxes=False, recalcTimestamp=False)
+//     font = instantiateVariableFont(font, {'wght': (400, None)})
+//     upper = {g: [v for v in vs if v.axes['wght'][1] > 0] for g, vs in old['gvar'].variations.items()}
+//     font['gvar'].variations.update(upper)      # the tool rounds these; the old ones draw exactly as before
+//     for tag in ('OS/2', 'hhea', 'head', 'maxp'): font[tag] = old[tag]      # an <input>'s width is read from OS/2
+//     font.save(out)
+//   result   Inter 37,272 B, sha256 8ca73735f7a7954c5682c24173b60c4d57ad6c219b0bfdb58f9768f0237dce9d
+//            JetBrains Mono 31,528 B, sha256 dcc661494f3a40afb0aaffe41bdefc9943ad38928aa411a5607a8f770b8dc401
+// Every glyph's outline is equal at 14 weights from 400 to 900, and at five of them so is the shaping of every pair of
+// ASCII characters.
+// The `[fonts]` build check fails when a file has lighter weights again, or a stylesheet asks for one.
+export const CHROME_MIN_WEIGHT = 400;
 export const CHROME_FONTS = [
   // [variable, family, woff2 file, fallback stack]
   ['font-ui', 'Inter', 'inter-latin-wght-normal.woff2', 'system-ui, sans-serif'],
@@ -283,7 +298,7 @@ export const CHROME_FONTS = [
 export function fontFaceCss(alias = {}) {
   return CHROME_FONTS.map(([, family, file]) => {
     const b64 = readFileSync(join(FONTS_DIR, file)).toString('base64');
-    return `@font-face {\n  font-family: "${alias[family] || family}"; font-style: normal; font-weight: 100 900; font-display: block;\n`
+    return `@font-face {\n  font-family: "${alias[family] || family}"; font-style: normal; font-weight: ${CHROME_MIN_WEIGHT} 900; font-display: block;\n`
       + `  src: url(data:font/woff2;base64,${b64}) format("woff2");\n}`;
   }).join('\n');
 }

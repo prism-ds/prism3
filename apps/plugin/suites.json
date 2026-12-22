@@ -89,6 +89,7 @@
     { "file": "test-open-docs.ts", "floor": 6, "shard": 4 },
     { "file": "test-manifest.ts", "floor": 9, "shard": 3 },
     { "file": "test-size-budget.ts", "floor": 21, "shard": 2 },
+    { "file": "test-mark-outlines-drop.ts", "floor": 14, "shard": 2 },
     { "file": "test-git-stamp.ts", "floor": 34, "shard": 3 },
     { "file": "test-absolute-path.ts", "floor": 14, "shard": 3 },
     { "file": "test-loose-host.ts", "floor": 14, "shard": 2 },

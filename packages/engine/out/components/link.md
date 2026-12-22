@@ -94,6 +94,15 @@ Descriptive text that stands alone, sentence case. Front-load the words that nam
 
 - **Labels:** Names the destination and makes sense on its own: "Shipping and returns", "Annual report (PDF, 2 MB)". Link the noun phrase, not the whole sentence. Never a bare "click here" or "learn more", and never a raw URL.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+| `href` | `url` | — | — |
+
 ## Related components
 
 - **Built from:** `focus-ring`

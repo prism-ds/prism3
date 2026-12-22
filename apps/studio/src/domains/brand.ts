@@ -30,7 +30,7 @@ import {
   personality, planModeOff, removeCustomMode, renameCustomMode, renameNamespace, setModeOff, setModeOn, setName, setPersonality, shownName,
   traitLevers, modeDrops,
 } from '../state/brand-input';
-import { verdictOf } from '../state/verdict';
+import { baseOf, isDerived, verdictOf } from '../state/verdict';
 import { DOMAINS, type PageData, type Section } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
 import { addRowButton, checkRow, inlineConfirm, leverBlock, leverOf, selectField, setText, stateLine, subLine, textField, toggleChip, type LeverBlock, keepFocus } from '../ui/lever-kit';
@@ -274,7 +274,8 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   const modeOffConfirm = (mode: (typeof MODE_ROWS)[number]['mode']): HTMLElement => {
     const plan = planModeOff(mode);
     const v = verdictOf(theme, rp.modes);
-    const pairs = plan.off.reduce((n, m) => n + (v.per.find((p) => p.mode === m)?.n ?? 0), 0);
+    // An added brand's high contrast goes with the file's (#4472), so its pairs leave the check too.
+    const pairs = v.per.reduce((n, p) => n + ((plan.off as readonly string[]).includes(isDerived(p.mode) ? baseOf(p.mode) : p.mode) ? p.n : 0), 0);
     const body: (string | HTMLElement)[] = [];
     if (plan.off.length > 1) body.push(`High contrast dark follows dark, so it turns off too. The two modes’ ${plural(pairs, 'pair')} leave the contrast check (${v.total} becomes ${v.total - pairs}).`);
     if (plan.drops.length) {
