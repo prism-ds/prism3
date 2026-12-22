@@ -221,7 +221,7 @@ export const tooltip: ComponentDef = {
         class: 'content-rule',
         disposition: 'refused',
         description:
-          'the trigger — always focusable. On a control that is unavailable, use `aria-disabled="true"` (an IconButton\'s `isInactive`), never native `disabled`, which takes it out of the focus order so the tooltip can never be reached by keyboard.',
+          'the trigger — always focusable. On an inactive control, use `aria-disabled="true"` (an IconButton\'s `isInactive`), never native `disabled`, which takes it out of the focus order so the tooltip can never be reached by keyboard.',
       },
       {
         class: 'deferred',
@@ -255,7 +255,7 @@ export const tooltip: ComponentDef = {
     ],
     keyboard: 'Tab to the control shows the tooltip at once. Escape hides it and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.',
     focus: 'Focus stays on the control. The tooltip never takes focus and holds nothing focusable.',
-    aria: 'role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an unavailable control use aria-disabled="true", never the native disabled attribute. The text is translatable; start and end swap sides in right-to-left text.',
+    aria: 'role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an inactive control use aria-disabled="true", never the native disabled attribute. The text is translatable; start and end swap sides in right-to-left text.',
   },
 
   content: {
@@ -268,7 +268,7 @@ export const tooltip: ComponentDef = {
       'Use label mode when an icon-only control has a tooltip',
       'Keep it to a few words of plain text',
       'Keep the words the same as the control\'s accessible name',
-      'Use `aria-disabled="true"` on an unavailable control that has a tooltip',
+      'Use `aria-disabled="true"` on an inactive control that has a tooltip',
     ],
     dont: [
       'Put a link, a button or anything focusable in a tooltip. Use a popover.',

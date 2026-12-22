@@ -51,7 +51,7 @@ Use Image for content imagery: a card's media, a product shot, a hero, a gallery
 - Put text that matters inside an image, other than a logo
 - Mirror a photo for a right-to-left layout; supply a mirrored file only for directional artwork
 - Use Image for an icon (Icon), a person's picture (Avatar) or a decorative background
-- Expect a play overlay or a scrim over the image yet; a legibility scrim over media is Veil
+- Expect a play button over the media. This frame holds a still image; a wash that keeps text legible over media is Veil
 
 ## Accessibility
 

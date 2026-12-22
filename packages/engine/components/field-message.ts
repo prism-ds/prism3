@@ -69,12 +69,12 @@ export const fieldMessage: ComponentDef = {
   category: 'feedback',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['field-message'],
-  summary: 'Helper or validation caption below a field; status sets its icon and ink.',
+  summary: 'Helper or validation caption below a field; status sets its icon and text color.',
   description:
     'The small icon + caption below a form field. In its default status it is persistent helper guidance (the format shown before failure); its error / warning / success statuses carry a validation result. A shared field part — the same component under every field control, not re-authored per host. Icon + text together, never color alone.',
 
   props: [
-    { name: 'status', type: "enum: 'default' | 'error' | 'warning' | 'success'", values: ['default', 'error', 'warning', 'success'], default: 'default', required: false, description: 'default = helper guidance (neutral); error / warning / success = a validation result. The status re-points both the caption ink and the icon at the matching semantic role.' },
+    { name: 'status', type: "enum: 'default' | 'error' | 'warning' | 'success'", values: ['default', 'error', 'warning', 'success'], default: 'default', required: false, description: 'default = helper guidance (neutral); error / warning / success = a validation result. The status sets both the caption\'s text color and the icon to the matching semantic role.' },
     // #1242 — `message`, not `children`. The prop name is the Figma property name a designer reads
     // (`figmaProperties.texts` keys against `props`), and this component's text is a MESSAGE, not a
     // label — so the sweep off the React-ism lands here on the meaningful name this def's own comment
@@ -444,8 +444,8 @@ export const fieldMessage: ComponentDef = {
       '1.4.1 Use of Color (status is carried by icon + text, never color alone; a non-default status also starts with a visually hidden prefix, so it is named without the glyph)',
       '3.3.1 Error Identification / 3.3.3 Error Suggestion (the error status names the problem and the fix — wired by the host)',
       '3.3.2 Labels or Instructions (the default status states the format or constraint before the user can fail)',
-      '1.4.3 Contrast (caption ink clears 4.5:1; the engine gates text.<role> per mode)',
-      '1.4.11 Non-text Contrast (the status glyph\'s ink, icon.<role>, is gated at 3:1 per mode)',
+      '1.4.3 Contrast (the caption text clears 4.5:1; the engine gates text.<role> per mode)',
+      '1.4.11 Non-text Contrast (the status icon\'s color, icon.<role>, is gated at 3:1 per mode)',
       '1.3.1 Info and Relationships / 4.1.2 Name, Role, Value (the host associates the message through aria-describedby and sets aria-invalid on error)',
       '4.1.3 Status Messages (the form\'s error summary announces; the message itself is read through aria-describedby when focus reaches its field)',
     ],
@@ -475,7 +475,7 @@ export const fieldMessage: ComponentDef = {
     dont: [
       'Signal error with color alone (fails SC 1.4.1)',
       'Wrap the message in a live region — focus moves to the field, so the error is read twice; the form\'s error summary is the only region that announces',
-      'Use warning as a hard blocker — it is a soft, non-blocking caution (many systems fold it into helper/error)',
+      'Use warning as a hard blocker — it is a soft, non-blocking caution',
     ],
     // Brief §7.
     contentGuidelines: 'Say what is wrong and how to fix it, with the constraint stated: "Enter a valid email address, like name@example.com", "First name must be 35 characters or less" — never "Invalid" or an error code. Use plain language with no blame ("Enter your first name", not "You forgot to enter your name") and no humor. Reuse the field label\'s own words, and keep the message identical to its line in any error summary. Use a success status sparingly, for an asynchronous confirmation such as "Username available". In the default status, state the requirement up front so the error never has to.',

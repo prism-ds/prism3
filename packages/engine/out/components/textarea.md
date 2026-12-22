@@ -22,8 +22,8 @@ Shown on the default member: size `medium`, style `outline`, status `default`, f
 
 1. **Label** — The accessible name, composed rather than re-declared. Its size follows the field's, one step below the value; its label text, required marker, emphasis and weight surface on the textarea. Starts primary and regular. Fills the field's width; a long name wraps at FieldLabel's max width.
 2. **Caret** — The insertion point in a focused, empty field, right before the placeholder, in the value color.
-3. **Placeholder** — The placeholder, in the placeholder ink (the disabled ink when disabled). Shown on the empty field: rest, hover, focus and disabled. Wraps across the field width and reserves the default rows of its own line height.
-4. **Value** — The entered value, in the value ink. Shown on the filled, focused filled and read-only field. Wraps across the field width and reserves the default rows of its own line height.
+3. **Placeholder** — The placeholder, in the placeholder color (the disabled color when disabled). Shown on the empty field: rest, hover, focus and disabled. Wraps across the field width and reserves the default rows of its own line height.
+4. **Value** — The entered value, in the value's text color. Shown on the filled, focused filled and read-only field. Wraps across the field width and reserves the default rows of its own line height.
 5. **Grip glyph** (optional) — The resize grip in the bottom-right corner, shown by default; it takes no space, so the field keeps its size with it on or off.
 6. **Message** — Helper or validation text, hidden until the field has something to say; it takes the field's status.
 7. **Counter** — The character count at the field's end edge, hidden by default; it shows with or without a message.
@@ -56,7 +56,7 @@ Use for free-form text expected to exceed one line — comments, descriptions, m
 
 - Offer horizontal or both resize — it shatters grid and flex layouts and breaks responsive viewports
 - Use the native maxlength attribute for substantial text — it silently swallows pasted overflow with no feedback
-- Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible hint
+- Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible line saying Enter submits
 - Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead, not built yet
 - Drop in a one-row Textarea as a "bigger input" — the semantics and the Enter behavior differ from TextField
 
@@ -72,7 +72,7 @@ Use for free-form text expected to exceed one line — comments, descriptions, m
 
 - 4.1.3 Status Messages (the counter and over-limit live region — the most Textarea-specific SC)
 - 1.4.4 Resize Text / 1.4.10 Reflow (the field, counter and resize handle must survive 200% zoom and 320px without colliding or clipping)
-- 3.3.2 Labels or Instructions (the "Shift+Enter for a new line" hint whenever Enter submits)
+- 3.3.2 Labels or Instructions (the "Shift+Enter for a new line" instruction whenever Enter submits)
 - 1.3.5 Identify Input Purpose / 1.3.1 Info and Relationships (inherited substrate wiring)
 - 3.3.1 Error Identification / 3.3.3 Error Suggestion (over-limit states the overage and how to fix it)
 - 1.4.3 Contrast / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 2.4.13 Focus Appearance (as intent) / 4.1.2 Name, Role, Value

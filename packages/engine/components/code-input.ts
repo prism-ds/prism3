@@ -185,7 +185,7 @@ export const codeInputCell: ComponentDef = {
         height: 'size.{size}.caret-height',
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'fixed', y: 'fixed' } },
         presentWhen: { state: ['focus-visible'] },
-        note: 'The insertion point on the active empty cell, in the character ink, as tall as the character.',
+        note: 'The insertion point on the active empty cell, in the character\'s color, as tall as the character.',
       },
       digit: {
         kind: 'text',
@@ -291,7 +291,7 @@ export const codeInputCell: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one character of a one-time code inside a code input.',
-    whenToUse: 'Only as a child of CodeInput. Generate CodeInput, which places one cell per character and sets which one is active.',
+    whenToUse: 'Only inside a CodeInput. Use the CodeInput, which adds one cell per character and sets the active one.',
     avoidWhen: 'Anywhere outside a code input: a single character field is a text field, and a code is always one code input.',
     commonPartners: ['code-input'],
     triggerKeywords: ['code cell', 'otp cell', 'verification code box'],
@@ -368,7 +368,7 @@ export const codeInput: ComponentDef = {
   category: 'form',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['code-input'],
-  summary: 'Field for a one-time code: one input, shown as a row of cells, one per character. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'Field for a one-time code: one input, shown as a row of cells, one per character.',
   description:
     'A field for a short one-time code sent by text message, email or an authenticator app: four to eight characters. It shows the code as a row of cells, so the user sees how long the code is and how far they have got. Underneath is one input holding one string, so pasting the code or filling it from the message fills every cell. A label names it and a message under it says how many characters to enter and where the code was sent. Not for a code of unknown length or one inside a longer form (TextField with one-time-code autocomplete), and not for a password or a PIN the user keeps (PasswordField).',
 

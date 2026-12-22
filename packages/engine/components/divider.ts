@@ -369,7 +369,7 @@ export const divider: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — the labeled divider is symmetric, so nothing moves; flex order and logical properties mirror it for free.',
+          'RTL — the labeled divider is symmetric, so nothing moves; flex order and logical properties mirror it.',
       },
       {
         class: 'localization',

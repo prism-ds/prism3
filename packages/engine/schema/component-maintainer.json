@@ -2573,7 +2573,7 @@
         {
           "class": "keyboard-and-focus",
           "disposition": "REFUSED",
-          "description": "roving tabindex / single tab stop — THE OPPOSITE OF CHECKBOX-GROUP, and radio's headline keyboard difference. The whole group is ONE tab stop: Tab moves into it and the next Tab moves out, while arrow keys move between options (wrapping, Home/End to first/last) and Space/selection-follows-focus selects. Implement with roving tabindex (the checked option at tabindex=\"0\", siblings at -1). Making each option its own tab stop is the most common radio a11y failure. Figma has no accessibility tree and no keyboard model, so none of this is projectable — it lives in `accessibility.keyboard` and here."
+          "description": "roving tabindex / single tab stop — THE OPPOSITE OF CHECKBOX-GROUP, and radio's headline keyboard difference. The whole group is ONE tab stop: Tab moves into it and the next Tab moves out, while arrow keys move between options (wrapping, Home/End to first/last) and Space/selection-follows-focus selects. Implement with roving tabindex (the checked option at tabindex=\"0\", siblings at -1). Making each option its own tab stop makes a keyboard user step through every option to get past the group. Figma has no accessibility tree and no keyboard model, so none of this is projectable — it lives in `accessibility.keyboard` and here."
         },
         {
           "class": "not-projected",
@@ -4114,7 +4114,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — the labeled divider is symmetric, so nothing moves; flex order and logical properties mirror it for free."
+          "description": "RTL — the labeled divider is symmetric, so nothing moves; flex order and logical properties mirror it."
         },
         {
           "class": "localization",
@@ -8248,7 +8248,7 @@
         {
           "class": "content-rule",
           "disposition": "REFUSED",
-          "description": "the trigger — always focusable. On a control that is unavailable, use `aria-disabled=\"true\"` (an IconButton's `isInactive`), never native `disabled`, which takes it out of the focus order so the tooltip can never be reached by keyboard."
+          "description": "the trigger — always focusable. On an inactive control, use `aria-disabled=\"true\"` (an IconButton's `isInactive`), never native `disabled`, which takes it out of the focus order so the tooltip can never be reached by keyboard."
         },
         {
           "class": "deferred",
