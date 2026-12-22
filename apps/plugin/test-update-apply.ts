@@ -6484,6 +6484,9 @@ section('kept slots — an Update that moves a native slot, or a part holding on
 // `#5047 host/slot leaves`.
 {
   const DEF = 'banner', SLOT = 'body content';
+  // The nested Link, Button and close declare the properties the plans override on them, as a real file's do.
+  const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
+  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
   const clone = (n: PlanNode): PlanNode => JSON.parse(JSON.stringify(n)) as PlanNode;
   const edit = (f: (root: PlanNode) => void): AnatomyPlan[] => plansOf(DEF).map((p) => { const q = { ...p, root: clone(p.root) }; f(q.root); return q; });
   /** A new column named `name` in place of `names`, holding them in their order: a copy of the title's row, so its paint, padding and sizing are a real frame's. */
@@ -6517,7 +6520,7 @@ section('kept slots — an Update that moves a native slot, or a part holding on
     { name: 're-ordered', from: plansOf(DEF), to: edit((r) => { const c = planChild(r, 'content'); c.children = [planChild(c, SLOT), ...c.children!.filter((k) => k.name !== SLOT)]; }), at: `content/${SLOT}` },
   ];
   for (const c of cases) {
-    const w = await world(DEF, c.from, { extraVars: c.to.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]) });
+    const w = await world(DEF, c.from, { extraVars: c.to.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), componentProps });
     const was = membersOf(w.set()).map(slotOf);
     ok(was.length === 10 && was.every((s) => s.type === 'SLOT' && s.prop !== 'undefined') && (c.name === 're-ordered' || was.every((s) => s.path !== c.at)), `premise: #5047 slot stays/${c.name}: 10 members hold the slot, before the move (${was[0].path})`);
     const { pre, res } = await confirm(w, [{ def: DEF, plans: c.to }]);
@@ -6529,7 +6532,7 @@ section('kept slots — an Update that moves a native slot, or a part holding on
 
   // THE HOST ITSELF, so the arms above can fail: a slot moved to a loose frame changes, alone or inside a part; one moved
   // within its component, or carried along with it, does not.
-  const w = await world(DEF);
+  const w = await world(DEF, plansOf(DEF), { componentProps });
   const [m0, m1, m2, m3] = membersOf(w.set()), content = (m: Node) => childNamed(m, 'content');
   const put = (to: Node, n: Node, at?: number) => (at === undefined ? (to.appendChild as (c: Node) => void)(n) : (to.insertChild as (i: number, c: Node) => void)(at, n));
   const moved = (m: Node, f: (slot: Node) => void): string => { const s = childNamed(content(m), SLOT), id = s.id; f(s); return `${s.type}${s.id === id ? ', same id' : ', new id'}`; };
