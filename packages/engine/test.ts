@@ -45952,7 +45952,9 @@ arm: {
   const RAMPS = { label: ['medium', 'small', 'large'], body: ['medium', 'x-small', 'small', 'large'] } as const;
   const STEP: Record<string, string> = { 'x-small': 'xs', small: 'sm', medium: 'md', large: 'lg' };
   const NAMES = Object.entries(RAMPS).flatMap(([ramp, sizes]) => sizes.flatMap((size) => ['regular', 'bold'].flatMap((weight) => ['default', 'inverse'].map((surface) => `ramp=${ramp}, weight=${weight}, surface=${surface}, size=${size}`)))).sort();
-  const set = figmaAnatomySet(def, {});
+  // A dropped exclusion makes the projection throw on the missing label key: one named failure, not a crash.
+  const set = refusable('#2456 title/members: the set', () => figmaAnatomySet(def, {}));
+  if (!set) break arm;
   const got = set.map(planComponentName);
   ok(NAMES.length === 28 && JSON.stringify([...got].sort()) === JSON.stringify(NAMES) && got[0] === 'ramp=label, weight=regular, surface=default, size=medium' && figmaVariantCount(def) === 28,
     `#2456 title/members: 28 members, both ramps at every size but label at x-small, both weights, both surfaces, label medium regular first (${got.length}; first ${got[0]}; extra ${got.filter((n) => !NAMES.includes(n)).slice(0, 2).join(' | ') || 'none'})`);

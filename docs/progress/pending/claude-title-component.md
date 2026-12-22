@@ -23,7 +23,11 @@ Toast, List item and Banner follow, one PR each.
 'glyphCell' sits in a row a hugging text derives its width from … with no width the engine can state in px". Banner's body
 text hugs up to a width worked out from its row, and `shownFlowWidth` (`anatomy-figma.ts`) can state only a glyph's own
 size, not the width of a box around one. Giving the cell a fixed width does not help. PR 5 has to teach it a cell whose
-only child is an icon-sized glyph. Banner's templated tone glyph (#5582) passes through the helper as it is.
+only child is an icon-sized glyph. Banner's templated tone glyph (#5582) works in the
+helper as it is: with the body set to fill instead of hug, all ten trial members project.
+
+**`ui.html` had no room.** Main's was 2,794,737 B of 2,800,000 and Title adds about 6 KB, after its wording was cut to say
+each thing once. The branch carries #5788's head, which frees 172 KB there, as a normal merge. It must not land before #5788.
 
 **Held.** `componentSizes` keeps every Title size (Q-TR12 on #2456). Title's agent priority is 3 until its first host is
 registered. No live Figma file was opened.
