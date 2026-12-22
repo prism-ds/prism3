@@ -318,7 +318,8 @@ export class NodeShim {
     };
     // #5317: the text's style runs: the spec's `runs`, else one.
     // A field the host does not know throws, as in Figma (the list is the typings' `StyledTextSegment`).
-    raw.getStyledTextSegments = (fields: string[]) => {
+    // A fixture that gives its own keeps it.
+    raw.getStyledTextSegments ??= (fields: string[]) => {
       const bad = fields.find((f) => !['fontSize', 'fontName', 'fontWeight', 'textDecoration', 'textCase', 'lineHeight', 'letterSpacing', 'fills', 'textStyleId', 'fillStyleId', 'listOptions', 'indentation', 'hyperlink', 'boundVariables'].includes(f));
       if (bad) throw new Error(`in getStyledTextSegments: unknown field ${bad}`);
       return (spec.runs as unknown[] | undefined) ?? [{ characters: raw.characters, textStyleId: raw.textStyleId }];
