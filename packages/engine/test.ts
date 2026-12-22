@@ -71,6 +71,9 @@ import { verifyReadback, verifyFloatReadback, verifyTypographyReadback, Readback
 import { tailOf } from './figma-names';
 import { serializeBrandInput, deserializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError } from './persist-input';
 import { rtlNote, withMirrors } from './rtl-mirror';
+import { glyphInkBox } from './icon-map';
+import { standaloneComponentNames } from './anatomy-figma';
+import { mirrorPath, mirrorPlan, rtlAnatomySets, type RtlNodePlan, type RtlPlan } from './rtl-plan';
 import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, ICON_ALIASES, resolveIconName } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
@@ -47510,6 +47513,227 @@ arm: {
     : !['packages/engine', 'apps/plugin'].some((d) => existsSync(join(HERE, '..', '..', d, g))));
   ok(citedGates.length >= 50 && strayGates.length === 0,
     `#3986: every gate rtl-mirror.ts and component-schema.ts cite exists (${citedGates.length} cited, floor 50)${strayGates.length ? ` — no such file: ${strayGates.map(([f, g]) => `${f} → ${g}`).join(', ')}` : ''}`);
+}
+
+// ------------------------------------------------------------------- #5510: the right-to-left plan
+// `rtl-plan.ts` mirrors a component's Figma plan by its parts' `mirror` fields. EXPECTED is typed here by hand (three
+// members' trees, the glyph names, the drawings, the parts that state nothing); ACTUAL is the projected and mirrored plan.
+{
+  type N = RtlNodePlan;
+  const defOf = (id: string): ComponentDef => componentDefs.find((d) => d.id === id)!;
+  const memberOf = (plans: readonly RtlPlan[], ...parts: string[]): RtlPlan => {
+    const hit = plans.filter((p) => parts.every((x) => planComponentName(p as AnatomyPlan).split(', ').includes(x)));
+    if (hit.length !== 1) throw new Error(`#5510: ${hit.length} members at ${parts.join(', ')}`);
+    return hit[0];
+  };
+  const rtlSet = (d: ComponentDef): RtlPlan[] => rtlAnatomySets([d]).get(d.id)!;
+  // What a designer would see move, one line a node: layout and alignment, left|right padding, placement, what it holds.
+  const drawn = (n: N, depth = 0): string[] => [
+    `${'  '.repeat(depth)}${n.name}`
+      + (n.layoutMode ? ` ${n.layoutMode === 'HORIZONTAL' ? 'row' : 'column'} ${n.primaryAxisAlignItems}/${n.counterAxisAlignItems}` : '')
+      + (n.bound.paddingLeft ? ` pad ${n.bound.paddingLeft}|${n.bound.paddingRight}` : '')
+      + (n.nestTarget ? ` -> ${n.nestTarget}` : '') + (n.characters ? ` "${n.characters}"` : ''),
+    ...n.children.flatMap((c) => drawn(c, depth + 1))];
+  const expectTree = (what: string, plan: RtlPlan, want: string[]) => {
+    const got = drawn(plan.root);
+    const at = want.findIndex((l, i) => l !== got[i]);
+    ok(got.length === want.length && at < 0, `#5510 ${what} mirrors as written by hand${at >= 0 || got.length !== want.length ? ` — line ${at < 0 ? want.length : at}: want "${want[at]}", got "${got[at < 0 ? want.length : at]}"` : ''}`);
+  };
+
+  // ---- three components, by hand
+  const btn = rtlSet(button);
+  const BTN = ['appearance=filled', 'surface=default', 'inset=default', 'size=medium'];
+  expectTree('Button with a leading icon', memberOf(btn, ...BTN, 'state=rest', 'leading icon=true', 'trailing icon=false'), [
+    'container row CENTER/CENTER pad space/200|space/150',
+    '  label "Button"',
+    '  leadingVisual',
+  ]);
+  expectTree('Button, disabled, with a trailing icon', memberOf(btn, ...BTN, 'state=disabled', 'leading icon=false', 'trailing icon=true'), [
+    'container row CENTER/CENTER pad space/150|space/200',
+    '  trailingVisual',
+    '  label "Button"',
+  ]);
+  expectTree('Text field', memberOf(rtlSet(textField), 'status=default', 'size=medium', 'state=rest'), [
+    'container column MIN/MIN',
+    '  label -> field-label',
+    '  control row SPACE_BETWEEN/CENTER pad space/200|space/200',
+    '    trailingVisual',
+    '    content row MAX/CENTER',
+    '      entry row MIN/CENTER',
+    '        placeholder "Placeholder"',
+    '      leadingVisual',
+    '  message -> field-message',
+  ]);
+  expectTree('Dialog', memberOf(rtlSet(defOf('dialog')), 'placement=center', 'footer=inline', 'title=title'), [
+    'panel column MIN/MIN pad space/0|space/0',
+    '  header row MAX/MIN pad space/300|space/300',
+    '    close -> flush-icon-button-neutral',
+    '    titleBox column MIN/MIN',
+    '      title "Dialog title"',
+    '  headerDivider -> divider',
+    '  body column MIN/MIN pad space/300|space/300',
+    '    placeholder "Dialog content. Replace this with the text or components the dialog holds."',
+    '  footerDivider -> divider',
+    '  footer column MIN/MIN pad space/300|space/300',
+    '    actionsInline -> button-group',
+  ]);
+
+  // ---- what is placed out of the flow
+  const edged = applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, () => 20);
+  const pinAt = [...BTN, 'state=rest', 'leading icon=true', 'trailing icon=false'];
+  const pinned = memberOf(rtlSet(edged), ...pinAt).root, unpinned = memberOf(figmaAnatomySet(edged), ...pinAt).root;
+  const pinOf = (n: N) => n.children.find((c) => c.name === 'leadingVisual')?.pin;
+  ok(pinOf(unpinned)?.edge === 'MIN' && pinOf(pinned)?.edge === 'MAX' && pinOf(pinned)?.inset === pinOf(unpinned)?.inset
+    && unpinned.paddingPx?.paddingLeft !== undefined && pinned.paddingPx?.paddingRight === unpinned.paddingPx.paddingLeft && pinned.paddingPx?.paddingLeft === unpinned.paddingPx.paddingRight,
+    `#5510 a leading icon pinned to the left edge pins to the right one, with the padding that reserves its room (${JSON.stringify(pinned.paddingPx)})`);
+  const presence = memberOf(rtlSet(defOf('avatar')), 'shape=circular', 'type=initials', 'size=medium').root.children;
+  ok(presence.map((c) => `${c.name}:${c.cornerEdge ?? '-'}`).join() === 'mask:-,presenceRing:MIN',
+    `#5510 Avatar's presence dot moves to the bottom left corner and stays above the photo (${presence.map((c) => `${c.name}:${c.cornerEdge ?? '-'}`).join()})`);
+  const focusField = memberOf(figmaAnatomySet(textarea), 'status=default', 'footer=none', 'size=medium', 'state=focus-visible');
+  const control = mirrorPlan(textarea, focusField).root.children.find((c) => c.name === 'body')!.children[0];
+  ok(control.children.map((c) => `${c.name}:${c.nextEdge ?? c.cornerEdge ?? '-'}`).join() === 'caret:MAX,placeholder:-,gripGlyph:MIN',
+    `#5510 Textarea's caret moves to the right edge of its text (${control.children.map((c) => `${c.name}:${c.nextEdge ?? c.cornerEdge ?? '-'}`).join()})`);
+  // A caret starts at the sibling AFTER it, so it travels with that sibling; a ring keeps its place in the list.
+  const box = (name: string, extra: Partial<N> = {}): N => ({ name, type: 'FRAME', bound: {}, children: [], ...extra });
+  const rowOf = (...children: N[]): string => {
+    const row = box('control', { layoutMode: 'HORIZONTAL', primaryAxisAlignItems: 'MIN', children });
+    return mirrorPlan(textarea, { ...focusField, root: row }).root.children.map((c) => c.name).join();
+  };
+  ok(rowOf(box('caret', { atNextStart: true }), box('a'), box('b'), box('ring', { absoluteInset: 'x' })) === 'b,caret,a,ring',
+    '#5510 a row reverses its flow only: the caret stays before its sibling and the focus ring stays last');
+  const lone = memberOf(rtlSet(defOf('progress')), 'shape=linear', 'type=indeterminate', 'status=active', 'size=medium').root.children[0];
+  ok(lone.name === 'header' && lone.children.length === 1 && lone.primaryAxisAlignItems === 'MAX',
+    `#5510 Progress's header holds its lone label at the right, where SPACE_BETWEEN would leave it at the left (${lone.primaryAxisAlignItems})`);
+
+  const listBox = rtlSet(defOf('list'))[0].root;
+  ok(drawn(listBox)[0] === 'container column MIN/MAX', `#5510 List's column aligns its items to the right (${drawn(listBox)[0]})`);
+  // Nav item's current-page mark in a vertical nav is its left edge.
+  const nav = figmaAnatomySet(defOf('nav-item')).find((p) => p.root.bound.strokeLeftWeight === 'border-width/thick')!;
+  const navSides = (p: RtlPlan): string => `${p.root.bound.strokeLeftWeight}|${p.root.bound.strokeRightWeight}`;
+  ok(navSides(nav) === 'border-width/thick|border-width/none' && navSides(mirrorPlan(defOf('nav-item'), nav)) === 'border-width/none|border-width/thick',
+    `#5510 Nav item's edge mark moves to the right (${navSides(mirrorPlan(defOf('nav-item'), nav))})`);
+
+  // No def reverses a box with uneven corners yet, so Slider's bar is told to here: its rounded end moves to the right.
+  const barred = withMirrors(defOf('slider'), { bar: 'reverses' });
+  const barOf = (n: N): N | undefined => (n.name === 'bar' ? n : n.children.map(barOf).find((x) => x !== undefined));
+  const corners = (n: N): string => ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].map((k) => n.bound[k]).join();
+  const roundLeft = figmaAnatomySet(barred).find((p) => corners(barOf(p.root)!) === 'radius/round,radius/none,radius/round,radius/none')!;
+  ok(!!roundLeft && corners(barOf(mirrorPlan(barred, roundLeft).root)!) === 'radius/none,radius/round,radius/none,radius/round',
+    `#5510 a box rounded at the left is rounded at the right (${roundLeft ? corners(barOf(mirrorPlan(barred, roundLeft).root)!) : 'no such member'})`);
+
+  // ---- glyphs
+  const DIRECTIONAL = ['arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up-left', 'arrow-up-right',
+    'chevron-double-left', 'chevron-double-right', 'chevron-left', 'chevron-right', 'external-link'];
+  const svgOf = (n: N): string | undefined => n.glyphSvg ?? n.children.map(svgOf).find((x) => x !== undefined);
+  const iconLtr = figmaAnatomySet(icon), iconRtl = rtlSet(icon);
+  const flipped = iconRtl.filter((p, i) => svgOf(p.root) !== svgOf(iconLtr[i].root)).map((p) => p.coord.name).sort();
+  ok(JSON.stringify(flipped) === JSON.stringify(DIRECTIONAL) && iconRtl.map((p) => p.coord.name).join() === iconLtr.map((p) => p.coord.name).join(),
+    `#5510 the directional glyphs, and only those, are redrawn under their own names (${flipped.length} of ${iconRtl.length}: ${flipped.join(', ')})`);
+  // The set draws these pairs as each other's mirror image, so its own right-pointing drawing is the oracle for the left one.
+  const numbers = (d: string): number[] => (d.match(/-?[\d.]+/g) ?? []).map(Number).sort((a, b) => a - b);
+  const drawnAs = (name: string): number[] => numbers(/ d="([^"]*)"/.exec(svgOf(iconRtl.find((p) => p.coord.name === name)!.root)!)![1]);
+  const pairOff = [['chevron-left', 'chevron-right'], ['chevron-double-left', 'chevron-double-right'], ['arrow-left', 'arrow-right']]
+    .flatMap(([l, r]) => [[l, r], [r, l]]).filter(([a, b]) => {
+      const got = drawnAs(a), want = numbers(ICON_PATHS[b as keyof typeof ICON_PATHS]);
+      return got.length !== want.length || got.some((x, i) => Math.abs(x - want[i]) > 0.001);
+    }).map(([a, b]) => `${a} is not ${b}`);
+  ok(pairOff.length === 0, `#5510 a mirrored left glyph is the set's own right one, and the reverse${pairOff.length ? ` — ${pairOff.join('; ')}` : ''}`);
+  // Arcs, relative commands and packed flags, by hand; the box of what it draws is measured by `glyphInkBox`, not by the mirror.
+  ok(mirrorPath('m1.5.5h2a1 2 30 01.5.5L5-3z', 24) === 'm22.5 .5h-2a1 2 -30 0 0-0.5 .5L19-3z' && mirrorPath('M10 6V8H5', 24) === 'M14 6V8H19',
+    `#5510 a path mirrors command by command (${mirrorPath('m1.5.5h2a1 2 30 01.5.5L5-3z', 24)})`);
+  const arcOf = (p: RtlPlan) => { const b = glyphInkBox(/ d="([^"]*)"/.exec(svgOf(p.root.children.flatMap((c) => c.children).flatMap((c) => [c, ...c.children]).find((c) => c.name === 'arcGlyph')!)!)![1]); if (typeof b === 'string') throw new Error(b); return b; };
+  const RING = ['shape=circular', 'type=determinate', 'status=active', 'size=medium'];
+  const arcL = arcOf(memberOf(figmaAnatomySet(defOf('progress')), ...RING)), arcR = arcOf(memberOf(rtlSet(defOf('progress')), ...RING));
+  ok(arcL.maxX > 23.9 && arcL.minX > 10 && arcR.minX < 0.1 && arcR.maxX < 14 && Math.abs(arcL.minY - arcR.minY) < 0.01 && Math.abs(arcL.maxY - arcR.maxY) < 0.01,
+    `#5510 Progress's half ring fills the left half, not the right (${arcL.minX.toFixed(1)}..${arcL.maxX.toFixed(1)} -> ${arcR.minX.toFixed(1)}..${arcR.maxX.toFixed(1)})`);
+  const refused = ['L1 2', 'M1', 'M1 2 X3', 'M1 2Z3'].filter((d) => { try { mirrorPath(d, 24); return false; } catch { return true; } });
+  ok(refused.length === 4, `#5510 a path the mirror cannot read is refused, never drawn in part (${refused.length} of 4)`);
+
+  // ---- every def: nothing lost, nothing invented, and back again
+  const corpus = [...componentDefs, edged];
+  const walk = (n: N, path = ''): [string, N][] => [[`${path}/${n.name}`, n], ...n.children.flatMap((c) => walk(c, `${path}/${n.name}`))];
+  const sorted = (r: Record<string, unknown> | undefined): string => JSON.stringify(Object.entries(r ?? {}).map(([k, v]) => `${k.replace(/Left|Right/, 'Side')}=${v}`).sort());
+  // A node without what mirroring may change; padding, corners and strokes keep their values, whichever side they are on.
+  const kept = ([path, n]: [string, N]): string => {
+    const { children: _c, primaryAxisAlignItems: _p, counterAxisAlignItems: _a, cornerEdge: _e, nextEdge: _n, loneSpaceBetween: _l, bound, paddingPx, glyphSvg, pin, ...rest } = n;
+    return JSON.stringify([path, rest, sorted(bound), sorted(paddingPx), glyphSvg?.replace(/ d="[^"]*"/g, ''), pin?.inset]);
+  };
+  const notBack: string[] = [], lost: string[] = [], strayed: string[] = [], unturned: string[] = [];
+  const flowOf = (n: N): string[] => n.children.filter((c) => !c.pin && !c.absoluteInset && !c.absoluteCenter && !c.cornerInset && !c.footPin && !c.atNextStart).map((c) => c.name);
+  let members = 0, turned = 0;
+  for (const d of corpus) for (const ltr of figmaAnatomySet(d)) {
+    members++;
+    const where = `${d.id} ${planComponentName(ltr)}`, rtl = mirrorPlan(d, ltr);
+    if (JSON.stringify(mirrorPlan(d, rtl)) !== JSON.stringify(ltr)) notBack.push(where);
+    const a = walk(ltr.root), b = walk(rtl.root);
+    if (JSON.stringify(a.map(kept).sort()) !== JSON.stringify(b.map(kept).sort()) || JSON.stringify({ ...ltr, root: 0 }) !== JSON.stringify({ ...rtl, root: 0 })) lost.push(where);
+    const was = new Map(a);
+    for (const [path, n] of b) {
+      const o = was.get(path)!, says = d.anatomy?.parts[n.name]?.mirror;
+      if (says === 'reverses') { if (n.layoutMode === 'HORIZONTAL' && flowOf(o).length > 1) { turned++; if (flowOf(n).join() !== flowOf(o).reverse().join()) unturned.push(`${where} ${n.name}`); } }
+      else if (JSON.stringify([n.bound, n.paddingPx, n.primaryAxisAlignItems, n.counterAxisAlignItems, flowOf(n)]) !== JSON.stringify([o.bound, o.paddingPx, o.primaryAxisAlignItems, o.counterAxisAlignItems, flowOf(o)])
+        || (says === undefined && n.glyphSvg !== o.glyphSvg)) strayed.push(`${where} ${n.name}`);
+    }
+  }
+  const few = (xs: string[]): string => (xs.length ? ` — ${xs.length}: ${xs.slice(0, 3).join(' | ')}` : '');
+  ok(notBack.length === 0 && members >= 5000, `#5510 mirroring twice gives every member back (${members})${few(notBack)}`);
+  ok(lost.length === 0, `#5510 no part, binding, text, paint or property is lost or added by mirroring${few(lost)}`);
+  ok(unturned.length === 0 && turned >= 1000, `#5510 every row that says reverses is reversed (${turned})${few(unturned)}`);
+  ok(strayed.length === 0, `#5510 a part that does not say reverses keeps its order, alignment and sides${few(strayed)}`);
+
+  // ---- the cut-down set holds everything it nests
+  const statesOf5510 = (plans: readonly RtlPlan[]): string => [...new Set(plans.map((p) => p.coord.state ?? 'none'))].sort().join();
+  const alone = componentDefs.map((d) => [d.id, statesOf5510(rtlSet(d))] as const).filter(([, s]) => !['disabled,rest', 'rest', 'none'].includes(s));
+  const rtlSets = rtlAnatomySets(componentDefs);
+  // Built together, the one state a nested instance needs past those two: Slider's inputs are Text fields holding a value.
+  const extra = [...rtlSets].map(([id, plans]) => [id, statesOf5510(plans)] as const).filter(([, s]) => !['disabled,rest', 'rest', 'none'].includes(s)).map(([id, s]) => `${id}:${s}`);
+  const sizes = [btn.length, rtlSet(textField).length, rtlSet(defOf('dialog')).length].join();
+  ok(alone.length === 0 && sizes === '192,24,64', `#5510 a right-to-left set carries default and disabled only (Button, Text field, Dialog: ${sizes})${alone.length ? ` — ${alone.join(' | ')}` : ''}`);
+  ok(extra.join() === 'text-field:disabled,filled,rest', `#5510 built together, only Text field keeps a third state, the filled one Slider nests (${extra.join(' | ') || 'none'})`);
+  const standalone = new Set(componentDefs.flatMap(standaloneComponentNames));
+  const namesOf = new Map([...rtlSets].map(([id, plans]) => [id, plans.map((p) => planComponentName(p as AnatomyPlan))]));
+  const resolves = (target: string, variant: Record<string, string> | undefined): boolean =>
+    standalone.has(target) || nestVariantMatch(variant ?? {}, namesOf.get(target) ?? []) !== null;
+  const unresolved = new Set<string>();
+  let nested = 0;
+  for (const [id, plans] of rtlSets) for (const p of plans) for (const [, n] of walk(p.root)) {
+    const need = (t: string | undefined, v?: Record<string, string>) => { if (t === undefined) return; nested++; if (!resolves(t, v)) unresolved.add(`${id}.${n.name} -> ${t} ${JSON.stringify(v ?? {})}`); };
+    need(n.nestTarget, n.nestVariant); need(n.nestPrefer, n.nestVariant); need(n.swapTarget);
+    for (const i of n.nestItemPrefer ?? []) need(i.prefer, i.variant);
+    for (const o of n.nestOverrides ?? []) if (o.type === 'INSTANCE_SWAP') need(o.value);
+  }
+  ok(unresolved.size === 0 && nested >= 1000, `#5510 every nested instance resolves inside the right-to-left sets, by its left-to-right name (${nested})${few([...unresolved])}`);
+
+  // ---- where the contract says nothing and the member comes out wrong
+  // Each of these parts holds something that sits at a start or an end, and its def states no `mirror` for it, so the
+  // mirrored member leaves it as drawn. Typed here, so a new one fails, and so does one that has since been stated.
+  const RTL_UNSTATED = [
+    'accordion.titleRow', 'banner.bodyRow', 'banner.content', 'breadcrumbs.container', 'card-number-field.control',
+    'checkbox-row.content', 'checkbox-row.textStack', 'code-input.container', 'counter.container', 'list-item.markerBox',
+    'nav-item.labelBox', 'pagination.items', 'pagination.simpleRow', 'password-field.content', 'progress.container',
+    'progress.ringRow', 'radio-row.content', 'radio-row.textStack', 'search-field.control', 'slider.bar', 'slider.header',
+    'slider.inputs', 'slider.milestones', 'switch-row.textStack', 'tag.content', 'tag.labelCheck',
+    // The owner decided `mirrors` (Q4005.1 A); the field is not filled yet, so the grip moves corner and keeps its drawing.
+    'textarea.gripGlyph',
+    'toast.content', 'toast.controls', 'tooltip.container',
+  ];
+  const unstated = new Set<string>();
+  for (const d of componentDefs) for (const p of rtlSets.get(d.id) ?? []) for (const [, n] of walk(p.root)) {
+    const says = d.anatomy?.parts[n.name]?.mirror;
+    const flow = n.children.filter((c) => flowOf(n).includes(c.name));
+    // A left stroke as wide as its box fills it (Step item's vertical line), so it has no side.
+    const uneven = [n.bound, n.paddingPx ?? {}].some((r: Record<string, unknown>) => Object.keys(r).some((k) => k.includes('Left') && r[k] !== r[k.replace('Left', 'Right')] && !(k === 'strokeLeftWeight' && r[k] === r.width)));
+    const row = n.layoutMode === 'HORIZONTAL' && (flow.length > 1
+      || (flow.length === 1 && n.primaryAxisAlignItems !== 'CENTER' && n.primaryAxisSizingMode === 'FIXED' && !flow[0].layoutGrow));
+    const column = n.layoutMode === 'VERTICAL' && n.counterAxisAlignItems !== 'CENTER' && flow.some((c) => c.layoutAlign !== 'STRETCH')
+      && (n.counterAxisSizingMode === 'FIXED' || flow.length > 1);
+    // An icon whose drawing mirrors, held by a part that does not say so, or the reverse.
+    const glyph = n.nestTarget?.startsWith('icon/') && (DIRECTIONAL.includes(n.nestTarget.slice(5)) !== (says === 'mirrors') || !!n.cornerInset);
+    if (glyph || (says === undefined && (uneven || row || column))) unstated.add(`${d.id}.${n.name}`);
+  }
+  const found = [...unstated].sort();
+  const fresh = found.filter((x) => !RTL_UNSTATED.includes(x)), stale = RTL_UNSTATED.filter((x) => !unstated.has(x));
+  ok(fresh.length === 0 && stale.length === 0, `#5510 the parts that hold a start or an end and state no mirror are the ones listed (${found.length})${fresh.length ? ` — not listed: ${fresh.join(', ')}` : ''}${stale.length ? ` — listed and now stated: ${stale.join(', ')}` : ''}`);
 }
 
 // ------------------------------------------------------------------- #2661: the Button group
