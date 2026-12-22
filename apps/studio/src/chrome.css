@@ -2375,6 +2375,21 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-hist-row > .p3-op-when { margin-left: 0; font-size: var(--p3-fs-12); line-height: var(--p3-space-300); }
 .p3-hist-row > .p3-upd-word, .p3-hist-row > .p3-op-agent { line-height: var(--p3-space-300); }
 .p3-hist-row > .p3-hist-chev { flex: none; align-self: center; color: var(--p3-icon-2); }
+/* #5872: at the narrow tier one line can't hold all the columns (the text column got 9px, and the name printed under the
+   Agent tag). There the name, word and chevron keep the first line and the Agent tag and time go below the name. A grid,
+   with the spacing as margins so a row with no Agent tag leaves no gap before its time. `:not([hidden])`: an open run's
+   own head stays hidden. */
+.p3-frame[data-w="narrow"] .p3-upd-history .p3-op-head.p3-hist-row:not([hidden]) { display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; gap: 0; }
+.p3-frame[data-w="narrow"] .p3-hist-row > * { grid-row: 1; }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-op-markslot { grid-column: 1; margin-inline-end: var(--p3-space-100); }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-upd-tile { grid-column: 2; margin-inline-end: var(--p3-space-100); }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-hist-text { grid-column: 3 / 5; }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-upd-word { grid-column: 5; margin-inline-start: var(--p3-space-100); }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-hist-chev { grid-column: 6; margin-inline-start: var(--p3-space-100); align-self: start;
+  margin-top: calc((var(--p3-space-300) - var(--p3-icon-xs)) / 2); }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-op-agent { grid-row: 2; grid-column: 3; margin-inline-end: var(--p3-space-100); }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-op-when { grid-row: 2; grid-column: 4; justify-self: start; }
 .p3-op-body.p3-hist-receipt { padding: 0; }
 .p3-hist-receipthead { margin: 0; color: var(--p3-text-2); }
 .p3-upd-runrow { align-items: flex-start; }

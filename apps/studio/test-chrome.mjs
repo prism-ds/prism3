@@ -29148,6 +29148,41 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #5872: at 380 an agent's run that ended "With problems" printed its Agent tag and time over its own name, the text
+// column squeezed to 9px. The boxes are the drawn text's, by a Range: the name's element box stayed clear of the tag while
+// its words ran under it. EXPECTED, typed here: no shared pixel, a text column of 120px or more, the word and chevron
+// level with the name, the tag and time under it. MUTATION: the narrow rules for `.p3-hist-row` dropped from `chrome.css`
+// → the arm below, by name, in both themes.
+for (const theme of ['light', 'dark']) {
+  const where = `#5872 figma ${theme} 380`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
+  try {
+    await postMsg(page, { ...S5_KEPT, runs: S5_KEPT.runs.map((r) => (r.op === 'update' ? { ...r, agent: true } : r)) });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const g = await page.evaluate(() => {
+      const row = document.querySelector('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]');
+      const text = (sel) => { const n = row.querySelector(sel); if (!n?.checkVisibility()) return null; const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+      const name = text('[data-p3="history-run-name"]'), tag = text('.p3-op-agent'), when = text('[data-p3="history-run-when"]'), word = text('[data-p3="history-run-word"]');
+      const chev = row.querySelector('.p3-hist-chev').getBoundingClientRect(), col = row.querySelector('.p3-hist-text').getBoundingClientRect(), box = row.getBoundingClientRect();
+      const meet = (a, c) => (!a || !c ? null : Math.max(0, Math.min(a.r, c.r) - Math.max(a.l, c.l)) * Math.max(0, Math.min(a.b, c.b) - Math.max(a.t, c.t)));
+      const mid = (a) => (a.t + a.b) / 2;
+      return { overlap: [meet(name, tag), meet(name, when)], column: Math.round(col.width),
+        first: [word && Math.round(mid(word) - mid(name)), Math.round((chev.top + chev.bottom) / 2 - mid(name))],
+        below: !!tag && !!when && tag.t >= name.b && when.t >= name.b, inside: chev.right <= box.right + 0.5 };
+    });
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5872-history-${theme}-380.png`) });
+    ok(JSON.stringify(g.overlap) === '[0,0]' && g.column >= 120,
+      `${where}: an agent's "With problems" run prints neither its Agent tag nor its time over its name, and its text column is at least 120px (${JSON.stringify(g)})`);
+    ok(g.below && g.inside && Math.abs(g.first[0]) <= 4 && Math.abs(g.first[1]) <= 4,
+      `${where}: the word and chevron stay on the name's line, the Agent tag and time below the name (${JSON.stringify(g)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // A run this session: the drawer hands its rows to History as it ends, the row it held and the set it can't update among
 // them, and the file keeps them with the run (`history-keep`).
 const S5_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'popover'], setUp: true, queued: [],
