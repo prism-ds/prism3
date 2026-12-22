@@ -192,7 +192,7 @@ const built: ComponentDef = makeTextField({
     dont: [
       'Use the placeholder as the label',
       'Show the clear button on an empty field',
-      'Add a suggestions list to this field; use a combobox for that',
+      'Add a suggestions list to this field; that is a combobox, not built yet',
       'Set the search field\'s edge per instance; the brand sets it once',
     ],
     contentGuidelines: 'Label = noun phrase, sentence case, no trailing colon, naming what is searched. Placeholder = an example query. Clear button = "Clear search". After clearing, announce "Search cleared".',

@@ -181,7 +181,7 @@ clone with no `HEAD^`, a bad ref) resolves toward *building*.
 
 What can change the site is measured, not assumed: Vercel runs `build:site`, whose bundle takes only
 `packages/engine/**`, `packages/engine/schema/**` and one plugin file, `apps/plugin/src/causes.ts` (#3326), from
-outside `apps/studio/`, and copies `docs/public/` to `/docs` (#2637) and `skills/` to `/.well-known/skills/` (#5168). The rest of the Figma plugin is **not** part of
+outside `apps/studio/`, and copies `docs/public/` to `/docs` (#2637), with `llms.txt` and `llms-full.txt` at the root as well (#5171), and `skills/` to `/.well-known/skills/` (#5168). The rest of the Figma plugin is **not** part of
 this build, so the rest of `apps/plugin/**` deliberately does not trigger a deploy.
 
 The build also copies each hosted brand's shadcn registry item, `packages/engine/out/shadcn/<brand>.registry-item.json`, to
@@ -300,7 +300,7 @@ npm run build:site --workspace @prism3/studio   # what Vercel runs → apps/stud
 
 `build:site` (`build-site.mjs`) bundles with the same options as `build` (`build.mjs`), then assembles
 `apps/studio/public/` containing exactly `index.html` + `dist/main.js` + `.map`, the `docs/public/` copy and the
-guide pages drawn from it (#3176), the skills and their index (#5168), and `build.json`, the commit it was built from, which the daily
+guide pages and agent entry points drawn from it (#3176, #5171), the skills and their index (#5168), and `build.json`, the commit it was built from, which the daily
 production-freshness check reads back (#4634) — and **fails
 non-zero if the output is anything else**, so an emitted-but-unreferenced asset can't ship a
 broken site on a green build. `dev` and `build` are unchanged and remain the local workflow;

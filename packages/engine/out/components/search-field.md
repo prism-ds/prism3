@@ -54,7 +54,7 @@ Use for a query that finds or filters: a site search, a search within a section,
 
 - Use the placeholder as the label
 - Show the clear button on an empty field
-- Add a suggestions list to this field; use a combobox for that
+- Add a suggestions list to this field; that is a combobox, not built yet
 - Set the search field's edge per instance; the brand sets it once
 
 ## Accessibility

@@ -17,7 +17,7 @@
  */
 import { buildReport, issueUrl, REPORT_COPY, type ReportInput } from '../state/report';
 import { focusables, glyph, h, hook, trapTab } from './dom';
-import { copyText } from './activity';
+import { copyText } from '../ui/copy-text';
 
 export type ReportLend = {
   /** The bundle's inputs as they are now, less the opt-in, which the dialog holds. */

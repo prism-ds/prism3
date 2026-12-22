@@ -21,6 +21,6 @@ export const foregroundSection = (c: SgCtx, fills?: { readonly desc: string }): 
   // Inverse: bold dark surfaces PLACED on the page (a dark card), as distinct from the inverse page band.
   secFg.append(subHead('Inverse'), c.grid(3, ([['Primary', 'inverse.foreground.primary'], ['Secondary', 'inverse.foreground.secondary'], ['Tertiary', 'inverse.foreground.tertiary']] as Array<[string, string]>).map(([n, k]) => surfaceCard(c, k, n, 'inverse.text.primary', undefined, [], true))));
   secFg.append(subHead('Bold'), stacking(c.grid(5, SEM.map(([n, s]) => surfaceCard(c, `foreground.${s}`, n, `text.on-${s}`, 'On-color text', c.chip(`text.on-${s}`))))));
-  secFg.append(subHead('Subtle'), stacking(c.grid(5, SEM.map(([n, s]) => surfaceCard(c, `foreground.${s}-subtle`, n, `text.${s}`, 'On-color text', [c.pill(`text.${s}`), c.onFillBadge(`text.${s}`, `foreground.${s}-subtle`, `text.${s}`)].filter((x): x is HTMLElement => x !== null))))));
+  secFg.append(subHead('Subtle'), stacking(c.grid(5, SEM.map(([n, s]) => surfaceCard(c, `foreground.${s}-subtle`, n, `text.${s}`, 'On-color text', [c.pill(`text.${s}`), c.ident(`text.${s}`, c.onFillBadge(`text.${s}`, `foreground.${s}-subtle`, `text.${s}`))].filter((x): x is HTMLElement => x !== null))))));
   return secFg;
 };
