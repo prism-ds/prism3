@@ -42,7 +42,8 @@ Decided (YYYY-MM-DD, #NNN): <title>
 
 or, where no single issue owns it, `Decided (YYYY-MM-DD): <title>`. The date and (where present) the
 issue number are part of the heading text itself, not metadata beside it, so the gate's detector needs
-nothing but the heading. `docs/28` §5.1 and §5.2 are the original two instances this convention is
+nothing but the heading. A question id or a slice name goes at the end of the title (`… (Q378)`); any other
+heading that opens with "Decided" fails the gate (#1165). `docs/28` §5.1 and §5.2 are the original two instances this convention is
 lifted from verbatim.
 
 **Heading-level, not inline.** An inline `**Decision: ...**` paragraph reads fine but is not a
@@ -105,10 +106,13 @@ decision recorded there is correct prose forever and is not this file's subject 
 | a PR declares the engine bump in a change note, and a fold assigns one version per batch | 2026-09-30 | `docs/30-versioning-and-compatibility.md` | #1807 |
 | never detach a Prism3 component to match a design; place it attached and file the differences | 2026-10-06 | `docs/46-never-detach.md` | #2259 |
 | emit a conforming DTCG projection beside the canonical `$extensions` tree, so Style Dictionary is a consumability gate rather than a dependency *(decided 2026-08-07; indexed 2026-10-09, after `19` §9 had described it as open for two months — the first code-layer decision in this table)* | 2026-08-07 | `docs/19-code-library-and-dx.md` §9 | #609 |
+| the style guide's guides are grouped into titled sections, and each inverse family sits under its default (Q378) *(superseded in part on 2026-10-19, below: the inverse guides are no longer a second row in Semantic colors; they have their own group, Inverse colors)* | 2026-10-16 | `docs/45-style-guide-generator.md` | #2801 |
+| inverse guides are paired inside a group the designer made, and a table the generator no longer draws is offered for removal, never removed silently (Q412 A; the inverse pairing was superseded on 2026-10-19, below) | 2026-10-18 | `docs/45-style-guide-generator.md` | #2816 |
 | Inverse colors is its own group below Semantic colors, column-aligned; a group the style-guide generator draws or rearranges is never clipped and never overlaps the frames below it (Q423 A, after the first real run of #2818) | 2026-10-19 | `docs/45-style-guide-generator.md` | — |
 | the effect-style and gradient-style tables each sit in a group frame of their own, Effect styles and Gradient styles, stacked last on the semantic page; an effect specimen sits at its header's x in every row, its shadow overflowing the cell | 2026-10-28 | `docs/45-style-guide-generator.md` | #3135 |
 | a brand's own glass roles are brand-dependent | 2026-10-27 | `docs/30-versioning-and-compatibility.md` | #3073 |
 | the opaque outline hover fill is brand-dependent | 2026-10-27 | `docs/30-versioning-and-compatibility.md` | #3071 |
+| grid styles and containers are drawn on their own Grids & layouts page (Q3171.1–7, all A) | 2026-10-30 | `docs/45-style-guide-generator.md` | #3171 |
 | the reference brand's secondary text is fitted on the page (Q-TXT1 A: `secondaryTextGround: page`, light and dark only) | 2026-10-31 | `docs/06-surface-and-content-color-model.md` | #3221 |
 | the code POC's arm 1 ships `@prism3/web-components` and `@prism3/css` (Q83 A, Q87 A) | 2026-11-07 | `docs/35-naming-and-packaging.md` §9.1 | #3408 |
 | the class and custom-element prefix is `p3-` (Q97 A); the CSS custom-property prefix (Q98) is still open | 2026-11-07 | `docs/35-naming-and-packaging.md` §9.2 | #3408 |
@@ -121,6 +125,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | `password-field` is in the POC as a third top-level component (Q100 A) | 2026-11-07 | `docs/19-code-library-and-dx.md` §10.2 | #3408 |
 | Prism3 never renames a mode in a built file, custom modes included (Q172 A) | 2026-11-11 | `docs/44-materialization-renames.md` §9.1 | #1040 |
 | text, effect and gradient styles carry a rename record; the plugin renames the existing style in place (Q173 A) | 2026-11-11 | `docs/44-materialization-renames.md` §10.1 | #1040 |
+| the fold runs from a bot, and live output carries a build identity beside the version (R1) | 2026-11-12 | `docs/30-versioning-and-compatibility.md` | #3698 |
 | plain HTML/CSS ships a written behavior contract per interactive component, and web components carry their own behavior (Q-BH1 A) | 2026-11-18 | `docs/41-internal-and-ejected.md` §7.2 | #2454 |
 | the scrim's steps are declared taste, not a derivation | 2026-11-18 | `docs/20-interactive-color-system.md` §8.3 | #1043 |
 | the export package — no Style Dictionary preset, no value-shape options, a ZIP, CSS from the Style Dictionary build | 2026-11-19 | `docs/12-token-press-monorepo-eval.md` §12 | #2425 |
@@ -153,6 +158,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | an extra `core` mode in a file is never removed without a confirm, and the run log names every one; not built when recorded (#5642 Q4 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.9 | #5642 |
 | No jargon in labels or descriptions: every line on screen in the Studio and the plugin is plain | 2026-12-02 | `docs/29-tone-of-voice.md` §6 | #618 |
 | A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |
+| `statusSubtleInks` removes the subtle inks, and they are brand-dependent (slice B) | 2026-12-08 | `docs/30-versioning-and-compatibility.md` | #5185 |
 | Studio: web and plugin first, brand startup first, the pull request carries a full ejection, ejection tracking parked (Q-SA1 to Q-SA13) | 2026-12-10 | `docs/49-studio-app-and-repo-sync.md` §10.1 | #5254 |
 
 ## Known gaps, named rather than silent

@@ -944,6 +944,19 @@ for (const [id, e] of Object.entries<any>(entries)) walkStrings(e, '', (text, pa
 });
 if (unbuiltChecked < 5) note(`NOT BUILT YET floor: only ${unbuiltChecked} "…, not built yet" phrase(s) found in components.ai.json — the scan has stopped seeing them`);
 
+// ---- ARM H2: a `planned` relation names nothing that is built (#4376) ----------------------------------------------------
+// `composition.planned` ships in components.ai.json as work not done yet, so a built component left there tells an agent
+// it can't be used. Oracle: the registry's ids. Subject: the field as the JSON ships it, read off disk.
+{
+  const built = new Set(componentDefs.map((d) => d.id));
+  let read = 0;
+  for (const [id, c] of Object.entries(entries as Record<string, { composition?: { planned?: string[] } }>)) for (const p of c.composition?.planned ?? []) {
+    read++;
+    if (built.has(p)) note(`PLANNED, BUT BUILT: \`${id}\` lists \`${p}\` under composition.planned, and \`${p}\` is a registered component — move it to the relation it really has, or drop it`);
+  }
+  if (read < 10) note(`PLANNED floor: only ${read} composition.planned entries found in components.ai.json — the arm is reading almost nothing`);
+}
+
 // ---- ARM I: a labeled field states its target size (#3554 M-A) --------------------------------------------------------
 // CardNumberField was the one field host with no 2.5.8 line; every sibling carried one. A def that nests FieldLabel is a
 // labeled form control a pointer must hit, so its WCAG list names 2.5.8. The hosts are read off the anatomy (a part that
