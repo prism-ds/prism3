@@ -360,9 +360,9 @@ export const componentSizes = (density: Density, _spaceBase = 8): SizeStep[] => 
 // So a brand-variable icon ramp would break the rule the research exists to state. What IS derived
 // is the tier's structure: every step must land on the brand's `dimension` grid, and the emitted
 // token aliases `dimension.<px>` rather than carrying a loose literal — asserted in `test.ts`, not
-// assumed. `baseUnit` 4 (default) puts all five on the grid; a coarser `baseUnit` is checked at emit.
+// assumed. `baseUnit` 4 (default) puts them all on the grid (18 joins it as an icon size); a coarser `baseUnit` is checked at emit.
 //
-// The ladder pairs 1:1 with `componentSizes`' xs…xl, so the component layer's control-size →
+// From `sm` up the ladder pairs 1:1 with `componentSizes`' sm…xl, so the component layer's control-size →
 // icon-size mapping is the identity rather than a reconciliation between a 4-step and a 5-step
 // scale. The fixed icon ladder runs a little over half the control height across the range and
 // widens toward the top — the largest control with a half-size glyph reads sparse, so the top
@@ -374,15 +374,25 @@ export const componentSizes = (density: Density, _spaceBase = 8): SizeStep[] => 
 //
 // 64 (`2xl`, #4110, owner OD-A3 A) is the one step past the pairing: Avatar binds the ladder at four sizes so an
 // avatar fits any icon slot, and its x-large size is 64px, a profile header's picture. It extends the ladder by one
-// more on-grid step, as 40 did, and pairs with no `size.*` rung, since no control is 64px tall: `ICON_PAIRED` is
-// the paired five. The ladder still prohibits arbitrary sizes; 64 is on the base-4 and base-8 grids.
+// more on-grid step, as 40 did, and pairs with no `size.*` rung, since no control is 64px tall.
+//
+// 16 AND 18 (#4017, owner decision 2026-12-22). 16px is `2xs` and 18px is `xs`; `xs` was the 16px step before
+// CONTRACT 19.0.0 (`REASSIGNED_PATHS`, version.ts). 18 is the step between a small and a large control's glyph, so an
+// icon in a field can go 16 / 18 / 20. It is off the base-4 grid, one exception the owner chose. Neither pairs by
+// name with a control: `size.xs` keeps the 16px glyph it had, now under `2xs`. `ICON_PAIRED` is the paired four.
+// The ladder still prohibits arbitrary sizes; 64 is on the base-4 and base-8 grids.
 export type IconSizeStep = { name: string; px: number };
 export const ICON_SIZES: IconSizeStep[] = [
-  { name: 'xs', px: 16 }, { name: 'sm', px: 20 }, { name: 'md', px: 24 },
+  { name: '2xs', px: 16 }, { name: 'xs', px: 18 }, { name: 'sm', px: 20 }, { name: 'md', px: 24 },
   { name: 'lg', px: 32 }, { name: 'xl', px: 40 }, { name: '2xl', px: 64 },
 ];
-/** The steps that pair 1:1 with the `size.*` rungs (xs…xl). `2xl` is past the control ladder. */
-export const ICON_PAIRED: readonly string[] = ['xs', 'sm', 'md', 'lg', 'xl'];
+/** The steps that pair 1:1 by name with the `size.*` rungs (sm…xl). `2xs` and `xs` are glyph sizes inside a control, and
+ *  `2xl` is past the control ladder. */
+export const ICON_PAIRED: readonly string[] = ['sm', 'md', 'lg', 'xl'];
+/** What each step with no control rung of its own name is for, as its description says it (#4017). */
+export const ICON_UNPAIRED_NOTE: Readonly<Record<string, string>> = {
+  '2xs': 'the icon in a small control', xs: 'between 2xs and sm', '2xl': 'past the control ladder, an x-large avatar',
+};
 export const iconSizes = (): IconSizeStep[] => ICON_SIZES.map((s) => ({ ...s }));
 
 // ---------------------------------------------------------------------------

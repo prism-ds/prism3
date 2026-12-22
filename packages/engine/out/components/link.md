@@ -154,21 +154,21 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.050` | — | — | — | — |
-| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=x-small**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.050` | — | — | — | — |
-| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.050` | — | — | — | — |
-| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large**
 

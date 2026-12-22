@@ -166,10 +166,10 @@ Keyed by `orientation`, `selection`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.200` | `space.100` | — | — | — | min height `size.md.min-height`; stroke `border-width.none` |
 | `container/content` | — | `space.100` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
-| `container/collapsedGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/expandedGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/collapsedGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/expandedGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **orientation=horizontal, selection=selected**
 
@@ -177,11 +177,11 @@ Keyed by `orientation`, `selection`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.200` | `space.100` | — | — | — | min height `size.md.min-height`; stroke `border-width.none` |
 | `container/content` | — | `space.100` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
 | `container/bar` | — | — | `border-width.thick` | — | — | — |
-| `container/collapsedGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/expandedGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/collapsedGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/expandedGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **orientation=vertical, selection=unselected**
 
