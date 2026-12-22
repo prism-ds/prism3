@@ -504,6 +504,7 @@ import { firstLineAndWhy, hookGuard, WHY } from './test-hooks.mjs';
 import { BOUND_MS, boundEvaluates, browserSwitches, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
+import { runLanes } from './chrome-lanes.mjs';
 import { LANES, SHARDS } from './chrome-shards.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -537,7 +538,13 @@ if (SHARD && !Object.hasOwn(SHARDS, SHARD)) {
   process.exit(1);
 }
 // #4520: `CHROME_LANE=a` or `b`, with `CHROME_SHARD`, runs that half of the shard's sections and writes a record of its
-// own (`shard-1a.json`). `chrome-lanes.mjs` sets it, one process per lane, in CI.
+// own (`shard-1a.json`). `CHROME_LANES=both`, which CI sets, runs both lanes side by side, each a process of this file.
+const BOTH = MODE === 'run' ? (process.env.CHROME_LANES ?? '') : '';
+if (BOTH && (BOTH !== 'both' || !SHARD)) {
+  console.error(`✗ CHROME_LANES=${BOTH} with CHROME_SHARD=${SHARD || '(unset)'}: it takes "both", and splits one shard.`);
+  process.exit(1);
+}
+if (BOTH) process.exit(await runLanes(fileURLToPath(import.meta.url), SHARD) ? 0 : 1);
 const LANE = SHARD ? (process.env.CHROME_LANE ?? '') : '';
 if (LANE && !Object.hasOwn(LANES[SHARD], LANE)) {
   console.error(`✗ CHROME_LANE=${LANE} names no lane of shard ${SHARD} in chrome-shards.mjs (it has ${Object.keys(LANES[SHARD]).join(', ')}).`);

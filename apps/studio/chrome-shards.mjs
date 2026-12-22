@@ -15,7 +15,7 @@
  * sections; ids are listed in suite order.
  *
  * TWO LANES A SHARD (#4520). The suite keeps about one CPU busy and CI's runner has four, so CI runs each shard as two
- * processes side by side in its one job: `CHROME_LANES=both` makes `chrome-lanes.mjs` start the suite once per lane,
+ * processes side by side in its one job: `CHROME_LANES=both` makes the suite start itself once per lane (`chrome-lanes.mjs`),
  * with `CHROME_LANE=a` and `CHROME_LANE=b`. Each lane writes its own record (`shard-1a.json`), so the exactly-once
  * check above holds the lanes as it holds the shards. Without `CHROME_LANES` a shard is one process, both lanes'
  * sections in suite order, as `npm run verify` runs it. A new section goes in the lane with the least measured time.
