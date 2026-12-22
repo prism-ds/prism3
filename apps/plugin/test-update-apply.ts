@@ -10227,6 +10227,36 @@ for (const id of ['tab-item', 'segmented-control-segment'] as const) {
   ok([stale.state, stale.reason].filter(Boolean).join(' ') === want, `live rule/${id} repair: a set already updated under revision 94 reads ${want} (${JSON.stringify(stale)})`);
 }
 
+// THE SAME FAULT ACROSS THE WIDTH (#1758). Before #4507, Checkbox.Row's and Radio.Row's `content` and `textStack` grew across
+// the row; both hug now. A row updated by an executor before revision 95 keeps the two FIXED under today's def on record,
+// so revision 95's reach names both rows. THE FILE is today's plans with the two boxes' growth put back.
+section('live rule — a checkbox row and a radio row whose boxes filled the row come out hugging (#1758)');
+for (const id of ['checkbox-row', 'radio-row'] as const) {
+  const next = plansOf(id);
+  const old = next.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    q.root.primaryAxisSizingMode = 'FIXED';
+    const content = planChild(q.root, 'content');
+    Object.assign(content, { layoutGrow: 1, primaryAxisSizingMode: 'FIXED' });
+    Object.assign(planChild(content, 'textStack'), { layoutGrow: 1, counterAxisSizingMode: 'FIXED' });
+    return q;
+  });
+  const boxes = (m: Node) => { const c = childNamed(m, 'content'); const t = childNamed(c, 'textStack'); return [[c.layoutGrow, c.primaryAxisSizingMode], [t.layoutGrow, t.counterAxisSizingMode]]; };
+  const w = await world(id, old);
+  ok(membersOf(w.set()).length > 0 && membersOf(w.set()).every((m) => boxes(m).join() === '1,FIXED,1,FIXED'),
+    `live rule/${id} premise: every member's content and textStack fill the row`);
+  const { res } = await confirm(w, [{ def: id, plans: next }]);
+  const stuck = membersOf(w.set()).filter((m) => boxes(m).join() !== '0,AUTO,0,AUTO').length;
+  const again = (await previewUpdate(w.host, [{ def: id, plans: next }])).sets[0].counts.current;
+  ok(stuck === 0 && res.outcomes[0].content.length === 0 && applyVerdict(res).ok && again === membersOf(w.set()).length,
+    `live rule/${id}: every member hugs, nothing left over (${stuck} stuck, ${res.outcomes[0].content.length} left over, then ${again} current)`);
+
+  // MUTATION: the row's name taken out of `"95"` in `executor-reach.json`.
+  const def = componentDefs.find((d) => d.id === id)!;
+  const stale = dueOf({ [id]: entryFor(def, next, 94) }, [id], () => entryFor(def), () => printOf(next))[id] as { state: string; reason?: string };
+  ok(`${stale.state} ${stale.reason}` === 'due executor', `live rule/${id} repair: a set already updated under revision 94 reads due executor (${JSON.stringify(stale)})`);
+}
+
 void STYLE_FONT; void BASELINE_KEY;
 console.log(`\n${failed ? `❌ ${failed} FAILED` : '✓ all passed'} — ${executed} assertions executed`);
 if (failed) process.exit(1);

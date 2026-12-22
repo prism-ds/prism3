@@ -14,6 +14,8 @@
 
 **Revision 95's reach names `tab-item` by hand.** The reach gate doesn't ask for it, because no set on `main` has the change. A tab an earlier build of this branch left stuck has today's def on record, so without the entry Update would never offer it again. `live rule/tab-item repair` holds the entry.
 
+**Checkbox row and Radio row had the same fault, across the width.** Before #4507 their `content` and `textStack` grew across the row; both hug now. A row updated by an earlier executor keeps the two `FIXED` and reads current, so revision 95's reach names `checkbox-row` and `radio-row` too. A reach entry can't change once it merges. `live rule/<row>` and `live rule/<row> repair` hold both. Found in review; on the stand-in only.
+
 **#5769 does not have the fault.** Its five controls hug a height that nothing ever grew down: they stretch across the field's width, which stays fixed. Every layer of every set was compared across that change, and every lever change on `main`: no layer hugs an axis it filled before. `field height/written` runs with the live rule on, as every suite now does.
 
 **Trap: "not checked" in the same live check was the build, not Update file.** The PR's head was older than the `main` that built the file, and #5766 had moved the as-built record to shared data between the two, so the older build found no record for any set. With `main` merged in, both sets read due. Check an Update with a build that has the file's `main` merged in. The scratch file from that check should not be used again: it was updated by a build with the fault.
