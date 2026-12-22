@@ -51,9 +51,16 @@
  *     each set is placed once, by its own script, before its first chunk
  *   · font preload/<custom mode's own family|brand twins> (#5378): a paste over bound styles loads the faces Apply Theme
  *     preloads beside the text plan's, so the host refuses no family write
+ *   · missing weight (#4498): on a family with no Semi Bold, a paste writes the nearest weight, skips no style, and names it
+ *   · set description (#1657): a pasted set carries its def's description, and a designer's own is kept
+ *   · skipped keys (#4089): the paste planner names each x-prism3 key it does not read
  */
-import { readFileSync, readdirSync } from 'node:fs';
-import { figmaAnatomySet, componentDefs, standaloneComponentDescription, planBoundVars, planPaintVars } from '@prism3/engine/components';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { figmaAnatomySet, componentDefs, standaloneComponentDescription, planBoundVars, planPaintVars, planTextStyles } from '@prism3/engine/components';
 import { planSetChunks } from '@prism3/engine/paste';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
@@ -1042,6 +1049,93 @@ await section('font preload', async () => {
   const badB = [...s0, ...s1].filter((r) => !r.ok).map((r) => `${r.kind}: ${J(r.refused?.slice(0, 2) ?? r.threw ?? r.misses?.slice(0, 2))}`);
   ok(s0.length > 0 && s1.length > 0 && badB.length === 0,
     `font preload/brand twins (#5378): a second brand's own family pasted over bound styles is loaded by the brand twins' step, and Figma refuses no write (${badB.length} step(s) not ok: ${J(badB.slice(0, 2))})`);
+});
+
+/* ── a weight the family lacks (#4498): the paste writes Apply Theme's own fallback, and names it ─────────── */
+await section('missing weight', async () => {
+  // A host with every face harbor asks for except Inter Semi Bold, and with Inter Medium and Bold, so the nearest to a
+  // missing 600 is Bold (CSS's tie rule). Typed here, as `test-weight-fallback.ts` types it for Apply Theme.
+  // Mutations: the fill dropped from `runText` → `/no style skipped`, `/styles`; from `runFont` → `/cuts`; the summary's
+  // `weights` line dropped → `/reported`; `compareReadback` handed no fallbacks → `/summary`.
+  const harbor = (exampleBrands as Record<string, BrandInput>).harbor;
+  const semi = themePlans(harbor).textPlan.filter((r) => r.fontFamilyPrimary === 'Inter' && r.fontStyle === 'Semi Bold');
+  const f = fresh();
+  f.faces = [...allFaces([harbor]).filter((x) => !(x.family === 'Inter' && x.style === 'Semi Bold')), { family: 'Inter', style: 'Medium' }, { family: 'Inter', style: 'Bold' }];
+  const scripts = number(themeScripts(harbor));
+  const reports = await runAll(scripts, f);
+  const bad = reports.filter((r) => !r.ok);
+  ok(semi.length > 0 && bad.length === 0, `#4498 premise: harbor asks for Inter Semi Bold in ${semi.length} text styles, and every step is ok (${bad.map((r) => `${r.label}: ${r.threw ?? J(r.misses ?? r.refused)}`).slice(0, 2).join('; ') || 'none not ok'})`);
+  const skipped = reports.flatMap((r) => r.skipped ?? []);
+  ok(skipped.length === 0, `#4498 missing weight/no style skipped (${skipped.length} skipped: ${skipped.slice(0, 2).map((x) => x.name).join(', ') || 'none'})`);
+  const styles = new Map(f.styles.text.map((s: any) => [s.name, s]));
+  ok(semi.every((r) => styles.get(r.name)?.fontName?.family === 'Inter' && styles.get(r.name)?.fontName?.style === 'Bold'),
+    `#4498 missing weight/styles: each of the ${semi.length} styles is written in Inter Bold (${semi.slice(0, 2).map((r) => `${r.name}: ${styles.get(r.name)?.fontName?.style ?? 'missing'}`).join(', ')})`);
+  const cutNames = new Set(semi.map((r) => r.fontStyleVar));
+  const cuts = f.vars.filter((v) => cutNames.has(v.name));
+  ok(cuts.length > 0 && cuts.length === cutNames.size && cuts.every((v) => Object.values(v.valuesByMode).every((x) => x === 'Bold')),
+    `#4498 missing weight/cuts: the cut variables those styles bind hold Bold too (${cuts.map((v) => `${v.name}=${J(Object.values(v.valuesByMode))}`).join(' ')})`);
+  const manifest = { brandInput: harbor, engineVersion: ENGINE_VERSION, scripts: scripts.map((s, i) => ({ ...s, order: i + 1 })) };
+  const sum = summarize(manifest, new Map(reports.map((r, i) => [i + 1, r] as const)));
+  const line = `Not in this Figma: Inter Semi Bold — ${semi.length} text styles use Bold instead. To choose the weight, set Theme › Type › Weights and styles.`;
+  ok(sum.warn.filter((w) => w === line).length === 1, `#4498 missing weight/reported: the run's summary names the face once, in Apply Theme's words (${sum.warn.find((w) => w.startsWith('Not in this Figma')) ?? 'no line'})`);
+  ok(sum.verdict === 'PASS', `#4498 missing weight/summary: a named fallback is a warning, not a failure (${sum.verdict}; ${sum.fail[0] ?? 'nothing failed'})`);
+});
+
+/* ── a pasted set's description (#1657) ──────────────────────────────────────────────────────────────────── */
+await section('set description', async () => {
+  // Badge's scripts, run AS EMITTED on the component shim. Expected text typed here, not composed by
+  // `componentDescription`: an edit to Badge's guidance updates this literal with it. Mutations: the description dropped
+  // from the last chunk's data in `mcp-paste.ts` → `/written`; `runComponentChunk` writing whatever is there → `/theirs`.
+  const BADGE = [
+    'A static status label, count or dot. Nothing to click; color is not meant to be the only signal.',
+    "Use when: A short state or attribute shown next to what it describes (status), an actionable number over an icon button or tab (count), or presence or unread state over an avatar or nav item (dot). Inline style: a quieter status in a list or table row or a card's details, where a filled label would draw too much attention.",
+    'Avoid when: The user can click, toggle or remove it (use Tag), the message is feedback about an action (use Toast or Banner), or the color would be the only signal.',
+  ].join('\n');
+  const badge = componentDefs.find((d) => d.id === 'badge')!;
+  const input = PARITY[1][1];
+  const plans = figmaAnatomySet(materializeForBrand(badge, input), { swapTarget: SWAP_TARGET });
+  const canvas: Page = { children: [] };
+  const api = makeShim({
+    vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
+    comps: [SWAP_TARGET], page: canvas, liveRoot: true, identities: true, scaleConstrained: true,
+  }) as any;
+  const pages: any[] = [];
+  const addPage = (type: string, name: string) => { const page = { type, name, isPageDivider: type === 'PAGE_DIVIDER', children: [] }; pages.push(page); return page; };
+  const pasting = {
+    ...api,
+    root: { ...api.root, children: pages, insertChild: (i: number, n: unknown) => { const at = pages.indexOf(n); if (at >= 0) pages.splice(at, 1); pages.splice(i, 0, n); } },
+    createPage: () => addPage('PAGE', ''), createPageDivider: (name?: string) => addPage('PAGE_DIVIDER', name ?? ''),
+    setCurrentPageAsync: async () => {},
+  };
+  const scripts = number(componentScripts(input, ['badge'])).filter((s) => s.kind === 'component-place' || s.kind === 'component-chunk');
+  const chunks = scripts.filter((s) => s.kind === 'component-chunk');
+  const run = async (list: { js: string }[]) => { const out: StepReport[] = []; for (const s of list) out.push(await new AsyncFunction('figma', s.js)(pasting)); return out; };
+  const first = await run(scripts);
+  const set = canvas.children.find((n) => n.type === 'COMPONENT_SET' && n.name === 'badge') as any;
+  const bad = first.filter((r) => !r.ok);
+  ok(!!set && bad.length === 0 && set.children.length === plans.length, `#1657 premise: Badge's ${scripts.length} scripts run clean and build ${set?.children.length} of ${plans.length} members (${bad[0] ? bad[0].threw ?? J(bad[0].misses?.slice(0, 2)) : 'none not ok'})`);
+  ok(set?.description === BADGE, `#1657 set description/written: the pasted set carries Badge's description (${J(set?.description)})`);
+  set.description = 'Our badge: status only.';
+  await run(chunks.slice(-1));
+  ok(set.description === 'Our badge: status only.', `#1657 set description/theirs: a description a designer wrote is kept when the last chunk runs again (${J(set.description)})`);
+  set.description = '';
+  await run(chunks.slice(-1));
+  ok(set.description === BADGE, `#1657 set description/empty: an emptied one is filled (${J(String(set.description).slice(0, 40))})`);
+});
+
+/* ── what a brief sets and Prism3 skips (#4089) ──────────────────────────────────────────────────────────── */
+await section('skipped keys', async () => {
+  // The planner run as an agent runs it, on a brief with one key the dialect doesn't read. The line is typed, the CLI's
+  // own. Mutation: the loop dropped from `tools/figma-mcp/plan.ts` → this arm.
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-4089-'));
+  try {
+    const brief = join(dir, 'skipped.design.md');
+    writeFileSync(brief, '---\nname: Skipped\ncolors:\n  primary: "#3366cc"\n  neutral: "#888888"\nx-prism3:\n  controlShape: pill\n  root: uk\n---\n');
+    const r = spawnSync('npx', ['tsx', fileURLToPath(new URL('../../tools/figma-mcp/plan.ts', import.meta.url)), '--brand', brief, '--out', join(dir, 'out'), '--build', 'badge'], { encoding: 'utf8' });
+    const lines = (r.stdout ?? '').split('\n').filter((l) => l.includes('⚠'));
+    ok(r.status === 0 && J(lines) === J(["  ⚠ x-prism3: ignored unknown setting 'controlShape'"]),
+      `#4089 skipped keys: the paste planner names the one key it skipped, and not the one it read (exit ${r.status}; ${J(lines)}; ${(r.stderr ?? '').slice(0, 200)})`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 console.log(`${failed ? `\n${failed} FAILED` : '\nmcp-paste: all assertions pass'} — ${executed} assertions executed`);
