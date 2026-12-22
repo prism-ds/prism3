@@ -21782,15 +21782,14 @@ arm: {
           const filledCtl = findIn(filled, 'control');
           if (`${String(filledCtl?.bound.paddingTop)} ${String(filledCtl?.bound.paddingLeft)}` !== padOf(def, size)) bad.push(`padding ${String(filledCtl?.bound.paddingTop)} ${String(filledCtl?.bound.paddingLeft)}`);
           if (ctl?.minWidth !== 120) bad.push(`minWidth ${String(ctl?.minWidth)}`);
-          // The height: text-field FIXES it, select floors it (a wrapped value grows), textarea binds none (rows).
-          const h = def === textField ? ctl?.bound.height : def === select ? ctl?.bound.minHeight : undefined;
-          if (def !== textarea && h !== HEIGHT[size]) bad.push(`height ${String(h)}`);
+          // The height: text-field and select floor it (#1758: larger text grows the box), textarea binds none (rows).
+          if (def !== textarea && (ctl?.bound.minHeight !== HEIGHT[size] || ctl?.bound.height !== undefined)) bad.push(`min height ${String(ctl?.bound.minHeight)}, height ${String(ctl?.bound.height)}`);
           if (def === textarea && (ctl?.bound.height !== undefined || ctl?.bound.minHeight !== undefined)) bad.push(`textarea binds a height (${String(ctl?.bound.height ?? ctl?.bound.minHeight)})`);
           if (def !== select && findIn(empty, 'caret')?.bound.height !== CARET[size]) bad.push(`caret ${String(findIn(empty, 'caret')?.bound.height)}`);
           // The message stays one size (Q8): the nest names only its status, never a size.
           if (Object.keys(findIn(empty, 'message')?.nestVariant ?? {}).join() !== 'status') bad.push(`message nests ${JSON.stringify(findIn(empty, 'message')?.nestVariant)}`);
           ok(bad.length === 0,
-            `#2266 ${def.id} size=${size}: label ${LABEL_STYLE[size]} over input ${INPUT_STYLE[size]}, height ${def === textarea ? 'from rows' : HEIGHT[size]}, padding ${padOf(def, size)}, a 120 floor${bad.length ? ` — WRONG: ${bad.join('; ')}` : ''}`);
+            `#2266 ${def.id} size=${size}: label ${LABEL_STYLE[size]} over input ${INPUT_STYLE[size]}, height ${def === textarea ? 'from rows' : `at least ${HEIGHT[size]}`}, padding ${padOf(def, size)}, a 120 floor${bad.length ? ` — WRONG: ${bad.join('; ')}` : ''}`);
         }
         // 84 members, led by medium: the default variant (Figma takes it from the top-left member), and where an
         // in-place update (#2265) lands every member of a set built before #2266 (they were all the medium field).
@@ -24745,17 +24744,21 @@ arm: {
       const entry = control?.children.find((c) => c.name === 'entry');
       // At focus the edge draws inside and each inset is held as a literal, the inset plus the 1px rest border (#4599, Q2 A).
       const spacePxOf = (v: string): number => (Number(/^space\/([0-9]+)$/.exec(v)?.[1] ?? NaN) / 100) * 8;
-      const insetOk = (side: 'paddingLeft' | 'paddingRight'): boolean => st === 'focus-visible'
+      // Ghost draws no edge and its side weights never change (#1758), so its insets stay bound.
+      const insetOk = (side: 'paddingLeft' | 'paddingRight'): boolean => st === 'focus-visible' && ap === 'outline'
         ? control?.bound?.[side] === undefined && control?.paddingPx?.[side] === spacePxOf(INSET[ap][sz]) + 1
         : control?.bound?.[side] === INSET[ap][sz];
-      if (control?.bound?.height !== HEIGHT[sz] || !insetOk('paddingLeft') || !insetOk('paddingRight') || entry?.minWidth !== 32)
-        offRow.push(`${name}: height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft ?? control?.paddingPx?.paddingLeft}/${control?.bound?.paddingRight ?? control?.paddingPx?.paddingRight}, value ${entry?.minWidth} wide`);
+      if (control?.bound?.minHeight !== HEIGHT[sz] || control?.bound?.height !== undefined || !insetOk('paddingLeft') || !insetOk('paddingRight') || entry?.minWidth !== 32)
+        offRow.push(`${name}: min height ${control?.bound?.minHeight}, height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft ?? control?.paddingPx?.paddingLeft}/${control?.bound?.paddingRight ?? control?.paddingPx?.paddingRight}, value ${entry?.minWidth} wide`);
       const own = control ? planPaintVars({ ...control, children: [] }) : [];
       // Q-CC10 A (#3554): a disabled outline keeps a box, Text field's disabled fill and edge, literals.
       const wantPaint = ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest'];
       // The edge weight (#3399): the hairline, and the focus width while the value has focus. Literals.
-      const wantWeight = st === 'focus-visible' ? 'focus/ring/width' : 'border-width/hairline';
-      if (control?.bound?.strokeWeight !== wantWeight) offPaint.push(`${name}: edge weight ${control?.bound?.strokeWeight}, want ${wantWeight}`);
+      // Ghost's transparent edge (#1758): nothing at the top and bottom, the hairline at the ends.
+      const wantWeight = ap === 'ghost' ? 'border-width/none border-width/hairline border-width/none border-width/hairline'
+        : Array(4).fill(st === 'focus-visible' ? 'focus/ring/width' : 'border-width/hairline').join(' ');
+      const gotWeight = (['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'] as const).map((k) => String(control?.bound?.[k])).join(' ');
+      if (gotWeight !== wantWeight) offPaint.push(`${name}: edge weights ${gotWeight}, want ${wantWeight}`);
       if (JSON.stringify([...own].sort()) !== JSON.stringify([...wantPaint].sort())) offPaint.push(`${name}: box paints [${own.join(', ')}], want [${wantPaint.join(', ')}]`);
       const value = entry?.children.find((c) => c.name === 'value');
       // The value on the disabled outline fill takes the on-fill ink (#784); ghost's sits on the page.
@@ -24766,7 +24769,7 @@ arm: {
     }
     ok(offNest.length === 0, `#2427 counter/nests: both buttons nest FlushIconButton.Neutral exposing [state], outline → flush and ghost → round (Q287 A), at rest unless the Counter is disabled (Q283.7)${offNest.length ? ` — ${offNest.slice(0, 3).join('; ')}` : ''}`);
     ok(offLabel.length === 0, `#2427 counter/label-dims: the nested FieldLabel is primary and regular (#3200) at the Counter's size, disabled on the Counter's disabled members and at rest on the rest${offLabel.length ? ` — ${offLabel.slice(0, 3).join('; ')}` : ''}`);
-    ok(offRow.length === 0, `#2427 counter/row: the row is 36 / 44 / 56 tall (Q287 A), inset 12 / 12 / 16 on outline and 0 on ghost, the value at least 32 wide (Q283.13 A)${offRow.length ? ` — ${offRow.slice(0, 3).join('; ')}` : ''}`);
+    ok(offRow.length === 0, `#2427 counter/row: the row is at least 36 / 44 / 56 tall (Q287 A), inset 12 / 12 / 16 on outline and 0 on ghost, the value at least 32 wide (Q283.13 A)${offRow.length ? ` — ${offRow.slice(0, 3).join('; ')}` : ''}`);
     ok(offPaint.length === 0, `#2427 counter/paint: outline draws the field fill and edge (the focus edge at focus-visible, #3399; the disabled fill and edge at disabled, Q-CC10 A), ghost paints no box at any state, the value full contrast until disabled, then on-fill ink on outline and page ink on ghost${offPaint.length ? ` — ${offPaint.slice(0, 3).join('; ')}` : ''}`);
     ok(offRing.length === 0, `#2427 counter/ring: the ring at focus-visible only, on ghost only, at the control offset (Q283.10 A); outline draws none, its edge is the focus edge (#3399)${offRing.length ? ` — ${offRing.slice(0, 3).join('; ')}` : ''}`);
     const b = counter.figmaProperties?.booleans ?? {};
@@ -32931,7 +32934,7 @@ arm: {
           [select, [/\/label undefined p:FIXED .*align:STRETCH /, /\/message undefined p:FIXED .*align:STRETCH /, /\/content HORIZONTAL p:FIXED c:AUTO align:INHERIT grow:1 /,
             /\/control HORIZONTAL p:FIXED c:AUTO align:STRETCH /, /\/(value|placeholder) undefined .*grow:1 text:HEIGHT/, new RegExp(`^/[^/]+/[^/]+ VERTICAL p:AUTO c:FIXED .* w:${BUILD_W}$`)]],
           [textField, [/\/label undefined p:FIXED .*align:STRETCH /, /\/message undefined p:FIXED .*align:STRETCH /, /\/content HORIZONTAL p:FIXED c:AUTO align:INHERIT grow:1 /,
-            /\/control HORIZONTAL p:FIXED c:FIXED align:STRETCH /, new RegExp(`^/[^/]+/[^/]+ VERTICAL p:AUTO c:FIXED .* w:${BUILD_W}$`)]],
+            /\/control HORIZONTAL p:FIXED c:AUTO align:STRETCH /, new RegExp(`^/[^/]+/[^/]+ VERTICAL p:AUTO c:FIXED .* w:${BUILD_W}$`)]],
           // #3360: the caption sits in `captionCell`, which grows across the row; the caption stretches across the cell.
           [fieldMessage, [new RegExp(`^/[^/]+/[^/]+ HORIZONTAL p:FIXED c:AUTO .* w:${BUILD_W}$`), /\/captionCell VERTICAL p:AUTO c:FIXED align:INHERIT grow:1 /, /\/captionCell\/label undefined .*align:STRETCH grow:0 text:HEIGHT/]],
           // #1762: field-label's name HUGS (no grow, auto width) and wraps at its 316 max width, on both hosts —
@@ -47204,6 +47207,99 @@ arm: {
       `#1758 one-line pagination item height: every member stands at its size's height, in every committed brand at every density (${brands.length} brands, ${one} checked)${oneOff.length ? ` — WRONG (${oneOff.length}): ${oneOff.slice(0, 3).join('; ')}` : ''}`);
     ok(grown === brands.length * 3 * 54 && growOff.length === 0,
       `#1758 pagination item growth: two lines, or one at 200%, grow a cell once they pass its minimum height (at compact), and two lines at 200% grow every cell with text (${grown} checked)${growOff.length ? ` — WRONG (${growOff.length}): ${growOff.slice(0, 3).join('; ')}` : ''}`);
+  }
+
+  // (2d) #1758 — THE FIELDS AND COUNTER: ONE LINE KEEPS THE OLD HEIGHT, LARGER TEXT GROWS THE BOX, AND WHAT IS INSIDE STAYS
+  // CENTERED. (2c)'s method over each def's `control`: every bound space, border and icon at its px, a text at its brand's
+  // emitted line box times `lines` (2 is one line at 200% text), every optional glyph counted as shown, and Counter's two
+  // nested buttons laid out from their own def's member. Every member, in every committed brand, at every density and, for
+  // the fields, in both field styles. EXPECTED is typed here: FLOOR is the height main fixed each control at. MUTATIONS:
+  // Counter's ghost block weight to border-width.hairline fails the one-line arm at 2px over; a field's `pad-y` to space.200
+  // fails it too; `height` fixed again fails the growth arm; `align: 'start'` on the control fails the centered arm.
+  {
+    const FIELDS = ['text-field', 'password-field', 'search-field', 'card-number-field'];
+    type By = Record<string, Record<string, number>>;
+    const FIELD_FLOOR: By = { compact: { small: 44, medium: 44, large: 44 }, comfortable: { small: 44, medium: 44, large: 56 }, spacious: { small: 56, medium: 56, large: 68 } };
+    const COUNTER_FLOOR: By = { compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } };
+    // One line at 200% text: the outline field; the underline field, with one 1px line, is 1px less.
+    const FIELD_200: By = { compact: { small: 52, medium: 62, large: 68 }, comfortable: { small: 56, medium: 66, large: 72 }, spacious: { small: 60, medium: 74, large: 80 } };
+    // Counter pads nothing above or below, so ghost is the text alone and outline adds its two 1px edges.
+    const COUNTER_200: Record<string, By> = {
+      ghost: { compact: { small: 42, medium: 48, large: 54 }, comfortable: { small: 42, medium: 48, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } },
+      outline: { compact: { small: 44, medium: 50, large: 56 }, comfortable: { small: 44, medium: 50, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } },
+    };
+    const FIXED_PX = new Map<string, number>([...spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px] as const),
+      ['border-width/none', 0], ['border-width/hairline', 1], ['border-width/thick', 2], ['focus/ring/width', 2], ['icon/size/xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
+    const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
+    type PN = AnatomyPlan['root'];
+    const inFlow = (n: PN): PN[] => n.children.filter((c) => c.absoluteInset === undefined && !c.absoluteCenter && !c.atNextStart && !c.pin);
+    const FLUSH = componentDefs.find((d) => d.id === 'flush-icon-button-neutral')!;
+    // The plans do not move with the brand, only the type they are laid out in, so each set is projected once.
+    const sets = (['compact', 'comfortable', 'spacious'] as const).flatMap((density) => [...FIELDS, 'counter'].flatMap((id) =>
+      (id === 'counter' ? ['outline'] as const : ['outline', 'underline'] as const).map((style) => ({ density, id, style,
+        plans: figmaAnatomySet(applySpacingDensity(applyFieldStyle(componentDefs.find((d) => d.id === id)!, style), density), { swapTarget: 'placeholder' }) }))));
+    const flushSets = Object.fromEntries((['compact', 'comfortable', 'spacious'] as const).map((d) => [d, figmaAnatomySet(applySpacingDensity(FLUSH, d), { swapTarget: 'placeholder' })]));
+    const oneOff: string[] = [], growOff: string[] = [], centerOff: string[] = [], caretOff: string[] = [];
+    let checked = 0, carets = 0;
+    for (const brand of brands) {
+      const tree = JSON.parse(readFileSync(resolve(HERE, `out/${brand}.tokens.json`), 'utf8'));
+      const top = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!];
+      const at = (path: string): number => parseFloat(String(path.split('/').reduce((n, k) => n?.[k], top)?.$value));
+      const line = (style: string | undefined): number => at(`type/${(style ?? '').split('/').slice(0, 2).join('/')}/line-box`);
+      for (const { density, id, style, plans } of sets) {
+        const ladder = sizeRefPx(componentSizes(density));
+        const px = (v: string): number => v === 'size/md/min-height' ? Math.max(ladder('size.md.height') ?? NaN, 44) : FIXED_PX.get(v) ?? ladder(v.replace(/\//g, '.')) ?? at(v);
+        const heightOf = (n: PN, lines: number): number => {
+          if (n.type === 'TEXT') return lines * line(n.textStyle);
+          if (n.nestTarget === FLUSH.id) {
+            const want = Object.entries(n.nestVariant ?? {});
+            const hit = flushSets[density].filter((p) => want.every(([k, v]) => (k === 'size' ? p.size : (p.coord as Record<string, string>)[k]) === v));
+            return hit.length === 1 ? heightOf(hit[0].root, 1) : NaN;
+          }
+          const b = n.bound as Record<string, string | undefined>, lit = n.paddingPx as Record<string, number | undefined> | undefined;
+          if (b.height !== undefined) return px(b.height);
+          const pad = ['paddingTop', 'paddingBottom'].reduce((x, k) => x + (lit?.[k] ?? (b[k] ? px(b[k]!) : 0)), 0);
+          const edge = n.strokeInLayout ? px((b.strokeTopWeight ?? b.strokeWeight)!) + px((b.strokeBottomWeight ?? b.strokeWeight)!) : 0;
+          return Math.max(b.minHeight ? px(b.minHeight) : 0, pad + edge + Math.max(0, ...inFlow(n).map((c) => heightOf(c, lines))));
+        };
+        for (const m of plans) {
+          const c = m.coord as Record<string, string>, size = m.size!, name = `${brand} ${density} ${id} ${style} ${planComponentName(m)}`;
+          const control = m.root.children.find((k) => k.name === 'control')!;
+          const floor = (id === 'counter' ? COUNTER_FLOOR : FIELD_FLOOR)[density][size];
+          const twice = id === 'counter' ? COUNTER_200[c.appearance][density][size] : FIELD_200[density][size] - (style === 'underline' ? 1 : 0);
+          checked++;
+          const one = heightOf(control, 1), two = heightOf(control, 2);
+          if (one !== floor) oneOff.push(`${name}: ${one}px, not ${floor}px`);
+          if (two !== twice) growOff.push(`${name}: ${two}px at 200%, not ${twice}px`);
+          // CENTERED: every row from the control down centers what it holds, pads evenly, and stretches or pins nothing.
+          const walk = (n: PN): void => {
+            if (!n.layoutMode) return;
+            const b = n.bound as Record<string, string | undefined>;
+            if (n.layoutMode !== 'HORIZONTAL' || n.counterAxisAlignItems !== 'CENTER' || (style === 'outline' && b.paddingTop !== b.paddingBottom)) centerOff.push(`${name} ${n.name}: ${n.layoutMode} ${n.counterAxisAlignItems}, padding ${b.paddingTop}/${b.paddingBottom}`);
+            for (const k of n.children) {
+              if (k.layoutAlign === 'STRETCH' || k.pin) centerOff.push(`${name} ${k.name}: ${k.pin ? 'pinned' : 'stretched'}`);
+              walk(k);
+            }
+          };
+          walk(control);
+          // The caret on an empty focused field is laid over the placeholder's start, so it is centered while it is one line tall.
+          const entry = control.children.find((k) => k.name === 'content')?.children.find((k) => k.name === 'entry');
+          const caret = entry?.children.find((k) => k.name === 'caret' || k.name === 'caretEnd');
+          if (caret) {
+            carets++;
+            const text = entry!.children.find((k) => k.type === 'TEXT');
+            if (px(caret.bound.height!) !== line(text?.textStyle)) caretOff.push(`${name} ${caret.name}: ${px(caret.bound.height!)}px beside a ${line(text?.textStyle)}px line`);
+          }
+        }
+      }
+    }
+    const say = (off: string[]): string => off.length ? ` — WRONG (${off.length}): ${off.slice(0, 3).join('; ')}` : '';
+    // 84 members x 4 fields x 2 field styles, and Counter's 18.
+    ok(brands.length >= 5 && checked === brands.length * 3 * (84 * 4 * 2 + 18) && oneOff.length === 0,
+      `#1758 one-line field height: every member of the four fields and Counter stands at its size's height, in every committed brand, density and field style (${brands.length} brands, ${checked} checked)${say(oneOff)}`);
+    ok(growOff.length === 0, `#1758 field growth: one line at 200% text grows every field, and Counter where two line boxes pass its minimum (${checked} checked)${say(growOff)}`);
+    ok(centerOff.length === 0, `#1758 field centering: the glyphs, the value, the caret after it and Counter's buttons center in the box at any height (${checked} checked)${say(centerOff)}`);
+    ok(carets === brands.length * 3 * 4 * 2 * 24 && caretOff.length === 0, `#1758 field caret: both carets are one line of the field's text tall (${carets} checked)${say(caretOff)}`);
   }
 
   // Q404 A (superseding Q396): the gap marker is an icon, so the item has no `mark` prop, and the ellipsis no TEXT

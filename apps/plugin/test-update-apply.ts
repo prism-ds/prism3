@@ -354,7 +354,7 @@ const planChild = (n: PlanNode, name: string): PlanNode => n.children!.find((c) 
 type World = { host: ApplyHost; api: Record<string, any>; page: Page; set: () => Node; plans: AnatomyPlan[] };
 /** A fresh file holding one set, built by the executor, with identities on. `extraVars` are variables the file
  *  holds beyond the plans', for a later plan to bind. */
-const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; looseHost?: string } = {}): Promise<World> => {
+const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; looseHost?: string; mark?: string } = {}): Promise<World> => {
   const page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0', ...(o.extraVars ?? [])])],
@@ -362,7 +362,7 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
     effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
     // A name in `fileSets` is in the file as a SET, its members under their own coordinates, so a nested instance
     // resolves by member (#2738); every other component the plans name is a plain one.
-    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...plans.flatMap((p) => planComps(p.root)), ...(o.extraComps ?? [])])].filter((c) => !(o.fileSets ?? []).some((x) => x.name === c)),
+    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...plans.flatMap((p) => planComps(p.root)), ...(o.extraComps ?? [])])].filter((c) => c !== o.mark && !(o.fileSets ?? []).some((x) => x.name === c)),
     fileNodes: (o.fileSets ?? []).map((x) => ({ ...x, type: 'COMPONENT_SET' as const })),
     page,
     liveRoot: true,
@@ -374,7 +374,16 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
     varPx: o.varPx,
     componentProps: o.componentProps,
     looseHost: o.looseHost,
+    liveComponents: o.mark !== undefined,
   }) as any;
+  // A provider logo the plans nest is a real 32×20 component: its slot locks to that proportion, which a name alone lacks.
+  if (o.mark !== undefined) {
+    const frame = api.createFrame();
+    frame.resize(32, 20);
+    const mark = api.createComponentFromNode(frame);
+    mark.name = o.mark;
+    if (!page.children.includes(mark)) page.children.push(mark);
+  }
   const built = await applyComponentPlan(plans, api);
   if (o.allowMisses) o.allowMisses.push(...built.misses);
   else if (built.misses.length) throw new Error(`premise: ${id} built with ${built.misses.length} miss(es): ${built.misses[0]}`);
@@ -4059,6 +4068,89 @@ section('pagination item height — a set built at a fixed height hugs above a m
   const post = (await previewUpdate(w.host, [{ def: DEF, plans }])).sets[0];
   ok(post?.counts.update === 0 && post.counts.current === 86 && post.handEdits.length === 1,
     `pagination height/current: the next dry run has nothing to update and still reports the hand edit (${JSON.stringify(post?.counts)})`);
+}
+
+section('field and Counter height — a set built at a fixed height hugs above a minimum in place; ids, a hand edit and typed text kept (#1758)');
+{
+  // The file as main built it: the control's height fixed at its size's variable, and Counter's edge one weight, with
+  // ghost's focus member holding its 1px as a literal padding. Typed here; the plan it updates to is the engine's current
+  // one. A designer set one member's side padding to space/0 and typed into a placed instance. Mutation: `height` back in
+  // the def → `premise` and `/written`.
+  const FIELD: Record<string, string> = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
+  const COUNTER: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
+  const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
+  for (const [DEF, count, WANT, prop, typed] of [
+    ['text-field', 84, FIELD, 'entered text', 'Ada'], ['password-field', 84, FIELD, 'entered text', '••••'], ['search-field', 84, FIELD, 'entered text', 'boots'],
+    ['card-number-field', 84, FIELD, 'entered text', '4111'], ['counter', 18, COUNTER, 'value', '7'],
+  ] as const) {
+    const plans = plansOf(DEF);
+    const control = (p: AnatomyPlan): PlanNode => planChild(p.root, 'control');
+    const old = plans.map((p) => {
+      const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+      const c = control(q), b = c.bound as Record<string, string>;
+      delete b.minHeight;
+      b.height = WANT[q.size!];
+      c.counterAxisSizingMode = 'FIXED';
+      if (DEF === 'counter') {
+        const focus = (q.coord as Record<string, string>).state === 'focus-visible';
+        for (const k of SIDES) delete b[k];
+        b.strokeWeight = focus ? 'focus/ring/width' : 'border-width/hairline';
+        if (focus && (q.coord as Record<string, string>).appearance === 'ghost') {
+          for (const k of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft']) delete b[k];
+          (c as { paddingPx?: Record<string, number> }).paddingPx = { paddingTop: 1, paddingRight: 1, paddingBottom: 1, paddingLeft: 1 };
+          delete (c as { strokeInLayout?: true }).strokeInLayout;
+        }
+      }
+      return q;
+    });
+    ok(plans.length === count && plans.every((p) => (control(p).bound as Record<string, string>).height === undefined && control(p).counterAxisSizingMode === 'AUTO'),
+      `premise ${DEF}: the ${count} plans fix no control height, and the file is built from plans that do`);
+    // Password field sets its nested Button's label and Counter its nested buttons' icons, so those carry the properties.
+    const w = await world(DEF, old, { extraVars: [...new Set(plans.flatMap((p) => planBoundVars(p.root)))], componentProps: {
+      button: { 'label#1:0': { type: 'TEXT', defaultValue: 'Button' } }, 'flush-icon-button-neutral': { 'swap icon#1:0': { type: 'INSTANCE_SWAP', defaultValue: SWAP_TARGET } } },
+      mark: DEF === 'card-number-field' ? planChild(control(plans[0]), 'cardMark').swapTarget : undefined });
+    const names = new Map(((await w.api.variables.getLocalVariablesAsync()) as { id: string; name: string }[]).map((v) => [v.id, v.name]));
+    const boundTo = (m: Node, f: string): string | undefined => {
+      const id = (childNamed(m, 'control').boundVariables as Record<string, { id: string } | undefined>)[f]?.id;
+      return id === undefined ? undefined : names.get(id)!.split('/').slice(1).join('/');
+    };
+    const sizeOf = (m: Node): string => /size=(\w+)/.exec(String(m.name))![1];
+    ok(membersOf(w.set()).every((m) => boundTo(m, 'height') === WANT[sizeOf(m)] && boundTo(m, 'minHeight') === undefined), `premise ${DEF}: every member as built fixes its control's height and binds no minimum`);
+    const edited = membersOf(w.set())[0];
+    const zero = (await w.api.variables.getLocalVariablesAsync()).find((v: { name: string }) => v.name.endsWith('/space/0'));
+    const box = childNamed(edited, 'control');
+    for (const f of ['paddingLeft', 'paddingRight']) (box.setBoundVariable as (f: string, v: unknown) => void)(f, zero);
+    const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+    const inst = comps.find((c) => c.name === String(membersOf(w.set())[1].name))!.createInstance();
+    const key = Object.keys(w.set().componentPropertyDefinitions as Record<string, unknown>).find((k) => k.split('#')[0] === prop)!;
+    (inst.setProperties as (p: Record<string, string>) => void)({ [key]: typed });
+    const before = identityOf(w.set());
+    const { pre, res } = await confirm(w, [{ def: DEF, plans }]);
+    const p = pre.sets[0];
+    ok(!!p && !p.blockers.length && p.counts.add === 0 && p.counts.drop === 0 && p.replacements.length === 0 && p.handEdits.length === 1 && p.handEdits[0].member === String(edited.name),
+      `field height/dry run ${DEF}: nothing added, dropped or replaced, and the one hand edit is reported (${JSON.stringify(p?.counts)}, ${p?.handEdits.length} hand edits)`);
+    const after = identityOf(w.set());
+    const moved = [...before.members].filter(([name, b]) => after.members.get(name)?.key !== b.key || after.members.get(name)?.id !== b.id).map(([n]) => n);
+    const kidsMoved = [...before.members].flatMap(([name, b]) => [...b.kids].filter(([path, id]) => after.members.get(name)?.kids.get(path) !== id).map(([path]) => `${name}/${path}`));
+    ok(applyVerdict(res).ok && after.set.join() === before.set.join() && moved.length === 0 && kidsMoved.length === 0 && after.members.size === count,
+      `field height/in place ${DEF}: the set, every member and every layer keeps its key and id (${applyVerdict(res).headline}; ${moved.length} members, ${kidsMoved.length} layers moved)`);
+    // Every binding on each control is the plan's and nothing else, so no old height or edge weight stays behind.
+    const plan = new Map(plans.map((q) => [planComponentName(q), control(q)]));
+    const wrong = membersOf(w.set()).filter((m) => m !== edited).filter((m) => {
+      const c = childNamed(m, 'control'), want: Record<string, string> = { ...(plan.get(String(m.name))!.bound as Record<string, string>) };
+      if (want.strokeWeight) { for (const k of SIDES) want[k] = want.strokeWeight; delete want.strokeWeight; }
+      const have = Object.keys(c.boundVariables as object).filter((f) => f !== 'fills' && f !== 'strokes');
+      return want.minHeight !== WANT[sizeOf(m)] || c.counterAxisSizingMode !== 'AUTO' || have.sort().join() !== Object.keys(want).sort().join() || have.some((f) => boundTo(m, f) !== want[f]);
+    }).map((m) => `${String(m.name)}: height ${boundTo(m, 'height')}, minHeight ${boundTo(m, 'minHeight')}, ${String(childNamed(m, 'control').counterAxisSizingMode)}`);
+    ok(wrong.length === 0, `field height/written ${DEF}: the ${count - 1} members no one edited hug above their size's minimum and bind only what the plan binds (${wrong.length} off: ${wrong.slice(0, 2).join('; ')})`);
+    const kept = res.outcomes[0].kept;
+    ok(['paddingLeft', 'paddingRight'].every((f) => boundTo(edited, f) === 'space/0') && boundTo(edited, 'height') === WANT[sizeOf(edited)] && kept.length === 1,
+      `field height/hand edit kept ${DEF}: the edited member keeps the designer's side padding and the height it had, and is listed as kept (${JSON.stringify(kept)})`);
+    ok((inst.componentProperties as Record<string, { value: unknown }>)[key]?.value === typed, `field height/instance kept ${DEF}: the placed instance still reads what was typed into it`);
+    const post = (await previewUpdate(w.host, [{ def: DEF, plans }])).sets[0];
+    ok(post?.counts.update === 0 && post.counts.current === count - 1 && post.handEdits.length === 1,
+      `field height/current ${DEF}: the next dry run has nothing to update and still reports the hand edit (${JSON.stringify(post?.counts)})`);
+  }
 }
 
 section('#5577 renames — each text the owner renamed is renamed in place, and a placed instance keeps what was typed into it');
