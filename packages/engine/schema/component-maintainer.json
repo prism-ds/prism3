@@ -7170,7 +7170,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The current page in code — current renders aria-current=\"page\" on the <a>, never on the <li> and never as a class alone. Style off the attribute ([aria-current=\"page\"]), so the look and the state cannot drift apart. It stays a real link with its href, in the Tab order. The item for the section the current page sits inside takes aria-current=\"true\" and the same look."
+          "description": "The current page in code — current renders aria-current=\"page\" on the <a>, never on the <li> and never as a class alone. Style off the attribute ([aria-current=\"page\"]), so the look and the state cannot drift apart. It stays a real link with its href, in the Tab order. The item for the section the current page sits inside takes aria-current=\"true\" and the same look: a horizontal item whose menu holds the current page takes it, menu open or closed, on its button, or on its link when the item is also a page, and the page's own link inside the menu keeps aria-current=\"page\"."
         },
         {
           "class": "visual-treatment",
@@ -7185,12 +7185,12 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The second level — a disclosure, never role=menu: a <button aria-expanded aria-controls> pointing at a nested <ul> of Nav items. A row that only groups is the button as a whole and never carries aria-current; a row that is also a page is the link plus an adjacent chevron button. Space or Enter toggles. Level-two items sit one inset step in from the row above."
+          "description": "The second level — a disclosure, never role=menu: a <button aria-expanded aria-controls> pointing at a nested <ul> of Nav items. A vertical row that only groups is the button as a whole and never carries aria-current; a row that is also a page is the link plus an adjacent chevron button. Space or Enter toggles. Level-two items sit one inset step in from the row above. A horizontal item that opens a menu is the same disclosure, over a list of links on the popover's panel surface: no aria-haspopup, no role=dialog and no role=menu. An item that only opens a menu is one <button aria-expanded aria-controls>. An item that is also a page is its <a href> plus a separate <button aria-expanded aria-controls> holding the arrow, named for the section (\"Products menu\", translated), so two Tab stops; both cases are drawn the same way in the design file. The arrow button fills the item's height and reaches from the gap to the item's edge, about 40 by 48px (8 + 16 + 16 wide), or about 34px wide at compact density. The simpler pattern is the one button, with the section's own page as the first link inside."
         },
         {
           "class": "keyboard-and-focus",
           "disposition": "REFUSED",
-          "description": "Keyboard — tabbed, not roving: Tab moves through the links and disclosure buttons in order, Enter follows a link, Space or Enter toggles a second level. No arrow keys."
+          "description": "Keyboard — tabbed, not roving: Tab moves through the links and disclosure buttons in order, Enter follows a link, Space or Enter toggles a second level or a menu, and so does a click, never hover alone. Escape closes an open menu and returns focus to the button that opened it. No arrow keys."
         },
         {
           "class": "runtime-behavior",
@@ -7200,7 +7200,7 @@
         {
           "class": "motion",
           "disposition": "REFUSED",
-          "description": "The color and the chevron — the text color step on motion.duration.fast; the second level opens with Accordion's height animation and the chevron turns with it. A page-to-page change does not slide the bar. Under prefers-reduced-motion both snap."
+          "description": "The color and the chevron — the text color step on motion.duration.fast; the second level opens with Accordion's height animation and the chevron turns with it. A horizontal item's arrow turns on motion.preset.move, both ways, and its panel plays popover/open and popover/close; the design file swaps the two arrows and animates neither. A page-to-page change does not slide the bar. Under prefers-reduced-motion the arrow swaps without turning, the second level snaps, the panel only fades, with no scale, and the text color steps on motion.duration-reduced.fast."
         },
         {
           "class": "semantics",
@@ -7210,7 +7210,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — logical properties move the vertical edge to the right of the row, the leading icon to the right of the label and the chevron to the left; the horizontal bar is unaffected."
+          "description": "RTL — logical properties move the vertical edge to the right of the row, the leading icon to the right of the label and the chevron to the left; the horizontal bar is unaffected. The row mirrors, so a horizontal item's arrow sits to the left of the label and its panel lines up with the item's right edge. The down and up arrows do not mirror. A leading icon flips only when it points a direction."
         },
         {
           "class": "localization",
@@ -7221,7 +7221,8 @@
       "notes": {
         "contested": [
           "One item for both orientations (owner D1): the brief records Carbon and Primer splitting the horizontal and vertical items and GOV.UK keeping one. Split when orientation-only props outnumber shared ones.",
-          "The brief lists a horizontal item that opens a panel of destinations as a disclosure button; this build has a second level on vertical items only (the brief's has-children is vertical only), so the header dropdown is not projected yet.",
+          "The panel a horizontal item opens is not projected: its layout, and whether `children` or the navigation holds it, wait with the navigation bar (#5651).",
+          "`current` is one boolean, so on a horizontal item that is both a page and a menu it does not say whether the page itself or a page inside the menu is current; the host derives page or true from the route, as before.",
           "Level-two indentation: the brief indents level-two items one inset step. No `level` axis exists; the host (or the designer, with a frame) indents the nested list. Held for the owner.",
           "A surface axis for an item on an inverse band (#4871 gap 3) is not built: held with the page-nav surface question."
         ],
@@ -7230,7 +7231,8 @@
           "A client-routed horizontal row may slide its bar (the brief leaves it allowed, not required); code only, not projected."
         ],
         "evolution": [
-          "2026-12-06 (#4981, owner decisions D1–D4, the 2026-12-06 confirmations and indicator Q1–Q6): built as its own component, separate from Link; re-points the retired PageNav.Item, so a placed page navigation item becomes a horizontal Nav item in place."
+          "2026-12-06 (#4981, owner decisions D1–D4, the 2026-12-06 confirmations and indicator Q1–Q6): built as its own component, separate from Link; re-points the retired PageNav.Item, so a placed page navigation item becomes a horizontal Nav item in place.",
+          "2026-12-22 (#5115, owner decisions Q1 A to Q4 A): a horizontal item that opens a menu takes `expansion`, with a 16px arrow that alone changes when open, and is marked current while the current page is inside its menu. 32 members became 48; the 32 keep their names and layouts. The brief already listed this item as a disclosure button."
         ],
         "projection": []
       },

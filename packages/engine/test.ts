@@ -29706,13 +29706,14 @@ arm: {
       const C = (m: (typeof members)[number]) => m.coord as Record<string, string>;
       const NAV_BRANDS = readdirSync(resolve(HERE, 'out/figma')).filter((b) => existsSync(resolve(HERE, 'out/figma', b, 'space.json'))).sort();
       const varsOf = (brand: string, file: string): Map<string, any> => new Map((JSON.parse(readFileSync(resolve(HERE, 'out/figma', brand, file), 'utf8')).variables as { name: string; value: unknown }[]).map((v) => [v.name.replace(/^[^/]+\//, ''), v.value]));
-      // THE SHAPE: orientation [horizontal, vertical] × selection × expansion [none, collapsed, expanded] × 4 states, less
-      // horizontal × {collapsed, expanded} (a second level is vertical only, D1) = 8 + 24 = 32. Mutation: allow a
-      // horizontal second level (drop the exclusion) → `#4981 nav-item shape`.
-      ok(members.length === 32 && members.every((m) => C(m).orientation === 'vertical' || C(m).expansion === 'none')
+      // THE SHAPE: orientation [horizontal, vertical] × selection × expansion [none, collapsed, expanded] × 4 states
+      // = 2 × 2 × 3 × 4 = 48 (#5115 Q1 A: a horizontal item takes `expansion` too; 32 before). Mutation: exclude the
+      // horizontal collapsed and expanded members again → `#4981 nav-item shape`.
+      const crossed = new Set(members.map((m) => `${C(m).orientation}/${C(m).selection}/${C(m).expansion}/${C(m).state}`));
+      ok(members.length === 48 && crossed.size === 48 && members.filter((m) => C(m).orientation === 'horizontal' && C(m).expansion !== 'none').length === 16
         && JSON.stringify(nav.variants.orientation) === JSON.stringify(['horizontal', 'vertical']) && JSON.stringify(nav.variants.expansion) === JSON.stringify(['none', 'collapsed', 'expanded'])
         && JSON.stringify(nav.states) === JSON.stringify(['rest', 'hover', 'pressed', 'focus-visible']),
-        `#4981 nav-item shape: 32 members, a second level on vertical items only, no disabled and no visited (got ${members.length}; states ${JSON.stringify(nav.states)})`);
+        `#4981 nav-item shape: 48 members, expansion on both orientations (#5115 Q1 A), no disabled and no visited (got ${members.length}; states ${JSON.stringify(nav.states)})`);
 
       // ARM 1 — ROWS LINE UP BY CONSTRUCTION (#4975, owner decision A): every member, plain or expandable, horizontal or
       // vertical, floors at size/md/min-height (44px in every brand), insets 16px (space/200) at both inline ends and sets
@@ -29725,6 +29726,12 @@ arm: {
       {
         const off: string[] = [];
         const tall: string[] = [];
+        // #5115 Q2 A: a horizontal item with the menu arrow is as tall as its plain twin, in every brand, so labels and
+        // current-page bars line up across a row. Measured the same way, from the same exports. Mutation: the horizontal
+        // arrow to icon.size.sm (20px, taller than the label's line) → `#5115 nav-item arrow height`.
+        const uneven: string[] = [];
+        const rowPx: string[] = [];
+        let arrowsMeasured = 0;
         for (const brand of NAV_BRANDS) {
           const all = new Map<string, any>();
           for (const f of readdirSync(resolve(HERE, 'out/figma', brand)).filter((f) => f.endsWith('.json'))) {
@@ -29740,7 +29747,7 @@ arm: {
             return lh?.unit === 'PERCENT' ? fs * lh.value / 100 : lh?.unit === 'PIXELS' ? lh.value : fs * 1.2;
           };
           const navPx = (v: string | undefined): number => (v === undefined ? 0 : Number(all.get(v)));
-          for (const m of members.filter((q) => C(q).orientation === 'vertical')) {
+          const heightOf = (m: (typeof members)[number]): number => {
             const r = m.root as NN;
             const kids: number[] = [];
             const walk = (n: NN): void => {
@@ -29750,10 +29757,27 @@ arm: {
               n.children.forEach(walk);
             };
             walk(r);
-            const h = Math.max(navPx(r.bound?.minHeight), navPx(r.bound?.paddingTop) + navPx(r.bound?.paddingBottom) + Math.max(...kids));
+            return Math.max(navPx(r.bound?.minHeight), navPx(r.bound?.paddingTop) + navPx(r.bound?.paddingBottom) + Math.max(...kids));
+          };
+          for (const m of members.filter((q) => C(q).orientation === 'vertical')) {
+            const h = heightOf(m);
             if (!(Math.abs(h - 44) < 0.01)) tall.push(`${brand} ${planComponentName(m)} ${h.toFixed(1)}px`);
           }
+          const seen = new Set<string>();
+          for (const m of members.filter((q) => C(q).orientation === 'horizontal' && C(q).expansion !== 'none')) {
+            const twin = members.find((q) => C(q).orientation === 'horizontal' && C(q).expansion === 'none' && C(q).selection === C(m).selection && C(q).state === C(m).state);
+            const h = heightOf(m), plain = twin ? heightOf(twin) : NaN;
+            const glyph = find(m.root as NN, C(m).expansion === 'collapsed' ? 'collapsedGlyph' : 'expandedGlyph');
+            const arrow = navPx(glyph?.bound?.height);
+            arrowsMeasured++;
+            seen.add(h.toFixed(1));
+            // `!(… < …)`, so an unreadable height (NaN) fails rather than passes.
+            if (!(Math.abs(h - plain) < 0.01) || arrow !== 16) uneven.push(`${brand} ${planComponentName(m)} ${h.toFixed(1)}px beside ${plain.toFixed(1)}px, arrow ${arrow}px`);
+          }
+          rowPx.push(`${brand} ${[...seen].join('/')}px`);
         }
+        ok(uneven.length === 0 && NAV_BRANDS.length > 0 && arrowsMeasured === 16 * NAV_BRANDS.length,
+          `#5115 nav-item arrow height: a horizontal item with the 16px menu arrow is as tall as its plain twin in every brand (${arrowsMeasured} measured; ${rowPx.join(', ')}; ${uneven.length} off — ${uneven.slice(0, 2).join('; ') || 'none'})`);
         ok(tall.length === 0,
           `#4981 nav-item rows line up at 44px: every vertical row, plain or expandable, measures 44px in every brand (${tall.length} off — ${tall.slice(0, 3).join('; ') || 'none'})`);
         const geo = (m: (typeof members)[number]) => { const b = (m.root as NN).bound ?? {}; return JSON.stringify([b.minHeight, b.paddingLeft, b.paddingRight, b.paddingTop, b.paddingBottom, find(m.root as NN, 'label')?.textStyle]); };
@@ -29770,6 +29794,34 @@ arm: {
         const px = NAV_BRANDS.map((b) => `${b}=${varsOf(b, 'size.json').get('size/md/min-height')}/${varsOf(b, 'space.json').get('space/200')}`);
         ok(off.length === 0 && px.every((x) => x.endsWith('=44/16')),
           `#4981 nav-item rows line up: every member floors at 44px, insets 16px and sets label/md, and a vertical expandable row binds its plain twin's geometry (#4975) (${off.length} off — ${off.slice(0, 2).join('; ') || 'none'}; ${px.join(', ')})`);
+      }
+
+      // ARM 1b — THE MENU ARROW (#5115, owner decisions Q1 A to Q4 A, 2026-12-22). A horizontal item at collapsed or
+      // expanded holds one arrow, chevron-down closed and chevron-up open, at icon/size/xs, straight after the content box
+      // (icon, label, count) with the row's space/100 gap, in the item's own neutral icon ink. Open changes the arrow and
+      // nothing else: with the arrow taken out, the open, closed and plain members are one plan. So a current item keeps
+      // its bar and bold label open or closed. Every value is typed from the decisions. Mutations: the horizontal arrow
+      // to icon.size.sm, the arrow listed before the content, or the bar limited to `expansion: none` → this arm.
+      {
+        const off: string[] = [];
+        const glyphOf: Record<string, [string, string]> = { collapsed: ['collapsedGlyph', 'chevron-down'], expanded: ['expandedGlyph', 'chevron-up'] };
+        const INK: Record<string, string> = { rest: 'rest', hover: 'hover', pressed: 'pressed', 'focus-visible': 'rest' };
+        const bare = (m: (typeof members)[number]): string => JSON.stringify({ ...m.root, children: m.root.children.filter((k) => k.name !== 'collapsedGlyph' && k.name !== 'expandedGlyph') });
+        const arrows = members.filter((m) => C(m).orientation === 'horizontal' && C(m).expansion !== 'none');
+        for (const m of arrows) {
+          const c = C(m), root = m.root as NN, [part] = glyphOf[c.expansion];
+          const names = root.children.map((k) => k.name).filter((n) => n !== 'bar' && n !== 'focusRing');
+          const g = find(root, part) as (NN & { descendantFills?: string }) | undefined;
+          if (JSON.stringify(names) !== JSON.stringify(['content', part])) off.push(`${planComponentName(m)}: row ${names.join(', ')}`);
+          if (g?.bound?.height !== 'icon/size/xs' || root.bound?.itemSpacing !== 'space/100') off.push(`${planComponentName(m)}: arrow ${g?.bound?.height}, gap ${root.bound?.itemSpacing}`);
+          if (g?.descendantFills !== `color/interactive/neutral/icon/${INK[c.state]}`) off.push(`${planComponentName(m)}: arrow ink ${g?.descendantFills}`);
+          if (nav.anatomy?.parts[part]?.glyph !== glyphOf[c.expansion][1]) off.push(`${part}: ${nav.anatomy?.parts[part]?.glyph}`);
+          if (!!find(root, 'bar') !== (c.selection === 'selected')) off.push(`${planComponentName(m)}: bar ${!!find(root, 'bar')}`);
+          const plain = members.find((q) => C(q).orientation === 'horizontal' && C(q).expansion === 'none' && C(q).selection === c.selection && C(q).state === c.state);
+          if (!plain || bare(plain) !== bare(m)) off.push(`${planComponentName(m)}: more than the arrow differs from its plain twin`);
+        }
+        ok(arrows.length === 16 && off.length === 0,
+          `#5115 nav-item menu arrow: down when closed and up when open, 16px, 8px after the label and count, in the item's icon ink, and nothing else changes, the current item's bar included (${arrows.length} members; ${off.length} off — ${off.slice(0, 2).join('; ') || 'none'})`);
       }
 
       // ARM 2 — THE INDICATOR GAP (2026-12-06 confirmation 3: "a real gap from the label, about 10–14px, from the space
@@ -29900,6 +29952,31 @@ arm: {
         const text = [...codeOnlyText(nav.anatomy?.codeOnly), nav.accessibility?.aria ?? '', nav.accessibility?.keyboard ?? ''].join('\n');
         const want = ['aria-current="page"', 'aria-expanded', '<a href', 'never role=menu'].filter((x) => !text.includes(x));
         ok(want.length === 0 && /tabbed, not roving/i.test(text), `#4981 nav-item code contract: aria-current="page" on the link, a disclosure with aria-expanded, never role=menu, tabbed not roving (missing: ${want.join(', ') || 'none'})`);
+      }
+
+      // ARM 8 — THE MENU'S CONTRACT (#5115: the options comment's accessibility and motion lists, and Q4 A). Each phrase is
+      // typed from there and read in the field that ships it, or in the maintainer entry named. Mutation: drop
+      // aria-current="true" from the aria field, or Escape from the keyboard field → `#5115 nav-item menu contract`.
+      {
+        const aria = nav.accessibility?.aria ?? '', keys = nav.accessibility?.keyboard ?? '', motion = nav.motion;
+        const code = codeOnlyText(nav.anatomy?.codeOnly).join('\n');
+        const pageNavDef = componentDefs.find((d) => d.id === 'page-nav')!;
+        const want: [string, string, RegExp][] = [
+          ['one button', aria, /only opens a menu is one button with aria-expanded and aria-controls/],
+          ['two controls', aria, /also a page is a link plus a separate arrow button named for the section/],
+          ['no haspopup', aria, /Neither takes aria-haspopup/],
+          ['the item marked', aria, /the item carries aria-current="true", open or closed/],
+          ['the page marked', aria, /own link inside keeps aria-current="page"/],
+          ['escape', keys, /Escape closes an open menu and returns focus to its button/],
+          ['two tab stops', keys, /two Tab stops, the link and then the arrow button/],
+          ['never hover alone', code, /never hover alone/],
+          ['arrow open', motion?.enter ?? '', /arrow turns up on motion\.preset\.move, and its menu plays the popover\/open pattern/],
+          ['arrow close', motion?.exit ?? '', /arrow turns back on motion\.preset\.move, and its menu plays the popover\/close pattern/],
+          ['reduced', motion?.reduceMotion ?? '', /arrow swaps without turning, and a horizontal item's menu fades only, with no scale/],
+          ['page navigation says no', (pageNavDef.docs?.dont ?? []).join('\n'), /Turn on an item's menu arrow/],
+        ];
+        const gone = want.filter(([, text, re]) => !re.test(text)).map(([n]) => n);
+        ok(gone.length === 0, `#5115 nav-item menu contract: the button, the link plus arrow button, the current item, the keys, the motion and page navigation's guidance are stated (${want.length} read; missing: ${gone.join(', ') || 'none'})`);
       }
     }
 
@@ -47428,6 +47505,8 @@ arm: {
     'field-label': ['row'], 'field-message': ['row', 'hold'], 'text-field': ['row', 'flip', 'hold'], textarea: ['row'],
     'checkbox-group': ['row'], 'radio-group': ['row'], 'switch-control': ['row'], select: ['row', 'flip', 'hold'],
     badge: ['row'], 'tag-group': ['row'], list: ['row'], menu: ['row'],
+    // #5115: the row mirrors, so the menu arrow moves to the left of the label; the arrow itself does not mirror.
+    'nav-item': ['row', 'flip', 'hold'],
   };
   const ownOff = Object.entries(OWN_PARTS).flatMap(([id, claims]) => {
     const d = rtlById.get(id);
@@ -47462,6 +47541,7 @@ arm: {
   // glyph this PR reads as `never` is pinned on its own part, as #4113 pins Image's marker. Typed here, never derived.
   const FIXED_GLYPHS: Record<string, string[]> = {
     select: ['chevronGlyph'], 'field-message': ['errorGlyph', 'warningGlyph', 'successGlyph'],
+    'nav-item': ['collapsedGlyph', 'expandedGlyph'],   // #5115
   };
   const fixedOff = Object.entries(FIXED_GLYPHS).flatMap(([id, names]) => names
     .filter((n) => rtlById.get(id)?.anatomy?.parts[n]?.mirror !== 'never').map((n) => `${id}.${n}`));

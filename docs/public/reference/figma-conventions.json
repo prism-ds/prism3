@@ -3850,7 +3850,7 @@
         "kind": "component set",
         "page": "↳ Page navigation",
         "section": "Components",
-        "members": 32,
+        "members": 48,
         "variantProperties": [
           {
             "name": "orientation",

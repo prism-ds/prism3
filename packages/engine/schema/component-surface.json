@@ -937,8 +937,8 @@
       ]
     },
     "nav-item": {
-      "members": 32,
-      "sha256": "398acd45a390360b8ac5f0d084f8b02eadffb2cdeccab488b65f9c9cede64da8",
+      "members": 48,
+      "sha256": "da7bad6634eb88de3da9457ebebd817c4b5a58921858625e5ef676ed80ddc5f7",
       "properties": [
         "count:BOOLEAN",
         "label:TEXT",
@@ -946,8 +946,8 @@
       ]
     },
     "nav-item@outline-none": {
-      "members": 32,
-      "sha256": "1821ec26b36fc22ccf9edfc83b13c0be10f39847e9562ad1c791aba4bf73daa3",
+      "members": 48,
+      "sha256": "394248421b7b5d8c727006bbe723b31e396091c9654b36088cd57ccfddd31751",
       "properties": [
         "count:BOOLEAN",
         "label:TEXT",
