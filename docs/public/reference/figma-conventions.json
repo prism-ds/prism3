@@ -1831,7 +1831,16 @@
             ]
           }
         ],
-        "properties": [],
+        "properties": [
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/checkbox-group.md"
       },
       {
@@ -1955,7 +1964,16 @@
             ]
           }
         ],
-        "properties": [],
+        "properties": [
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/radio-group.md"
       },
       {

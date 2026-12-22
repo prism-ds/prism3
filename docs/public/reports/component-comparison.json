@@ -1299,6 +1299,9 @@
           "name": "label"
         },
         {
+          "name": "description"
+        },
+        {
           "name": "items"
         },
         {
@@ -4243,6 +4246,9 @@
       "props": [
         {
           "name": "label"
+        },
+        {
+          "name": "description"
         },
         {
           "name": "items"
@@ -8366,6 +8372,9 @@
     ],
     "description": [
       {
+        "id": "checkbox-group"
+      },
+      {
         "id": "checkbox-row"
       },
       {
@@ -8373,6 +8382,9 @@
       },
       {
         "id": "menu-item"
+      },
+      {
+        "id": "radio-group"
       },
       {
         "id": "radio-row"

@@ -482,9 +482,11 @@
     },
     "checkbox-group": {
       "members": 6,
-      "sha256": "98391fd511ae2bc992b5d602cc881fdb9fcfb096e126c7b9ed084d064f81db76",
+      "sha256": "4837d24111843026d93ec7eb1c64dcde2e0f7d742704e06eaebcb423e12381e6",
       "properties": [
-        "items:SLOT"
+        "description:BOOLEAN",
+        "items:SLOT",
+        "↳ description text:TEXT"
       ]
     },
     "radio-control": {
@@ -503,9 +505,11 @@
     },
     "radio-group": {
       "members": 6,
-      "sha256": "bdb8c6cb1928f97a1a8208b6f48d7f617d01790d4b9371a3506f136a95fcd0d9",
+      "sha256": "ef585d9f3e3aea888cce42ca9848e358ff73267e3f0622b9a77021290355efe5",
       "properties": [
-        "items:SLOT"
+        "description:BOOLEAN",
+        "items:SLOT",
+        "↳ description text:TEXT"
       ]
     },
     "switch-control": {

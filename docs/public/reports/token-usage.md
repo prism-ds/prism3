@@ -2256,11 +2256,12 @@ Type: color. Bound by 25 component(s).
 
 ### `color.text.secondary`
 
-Type: color. Bound by 18 component(s).
+Type: color. Bound by 20 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | card-number-field | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
+| checkbox-group | `indicator` | description | every member (6 of 6) |
 | checkbox-row | `indicator` | description | every member (6 of 6) |
 | dialog | `indicator` | description | title: both, description (32 of 64) |
 | divider | `label` | label | inset: none · labeled: true (4 of 14) |
@@ -2275,6 +2276,7 @@ Type: color. Bound by 18 component(s).
 |  |  | ringValueComplete | shape: circular · status: complete · type: determinate (2 of 12) |
 |  |  | value | shape: linear · size: medium · status: active, error · type: determinate (2 of 12) |
 |  |  | valueComplete | shape: linear · size: medium · status: complete · type: determinate (1 of 12) |
+| radio-group | `indicator` | description | every member (6 of 6) |
 | radio-row | `indicator` | description | every member (6 of 6) |
 | search-field | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
 | select | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
@@ -3406,6 +3408,7 @@ Type: dimension. Bound by 29 component(s).
 | button-destructive | `inset.flush` | container | appearance: text · inset: flush (144 of 576) |
 | button-neutral | `inset.flush` | container | appearance: text · inset: flush (144 of 576) |
 | checkbox-group | `gap`, `pad-x` | container | every member (6 of 6) |
+|  |  | descriptionCell | every member (6 of 6) |
 |  |  | items | every member (6 of 6) |
 | checkbox-row | `pad-x` | row | every member (6 of 6) |
 | code-input-cell | `pad` | content | every member (48 of 48) |
@@ -3427,6 +3430,7 @@ Type: dimension. Bound by 29 component(s).
 |  |  | underlineReserve | labeled: false · selection: selected · state: focus-visible, rest · style: underline · type: page (6 of 87) |
 | password-field | `toggle.pad-block` | toggle | every member (84 of 84) |
 | radio-group | `gap`, `pad-x` | container | every member (6 of 6) |
+|  |  | descriptionCell | every member (6 of 6) |
 |  |  | items | every member (6 of 6) |
 | radio-row | `pad-x` | row | every member (6 of 6) |
 | segmented-control | `track-gap`, `track-pad` | items | every member (3 of 3) |
@@ -3459,7 +3463,7 @@ Type: dimension. Bound by 4 component(s).
 
 ### `space.050`
 
-Type: dimension. Bound by 22 component(s).
+Type: dimension. Bound by 24 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3471,6 +3475,7 @@ Type: dimension. Bound by 22 component(s).
 | breadcrumb-item | `size.small.gap` | container | size: small (5 of 10) |
 | breadcrumbs | `back-gap`, `size.small.gap` | container | every member (6 of 6) |
 |  |  | items | path: full · size: small (2 of 6) |
+| checkbox-group | `description-gap` | descriptionCell | every member (6 of 6) |
 | checkbox-row | `description-gap` | textStack | every member (6 of 6) |
 | counter | `size.medium.value-pad`, `size.small.value-pad` | entry | size: medium, small (12 of 18) |
 | field-label | `gap` | container | every member (24 of 24) |
@@ -3483,6 +3488,7 @@ Type: dimension. Bound by 22 component(s).
 |  |  | row | type: compact, numbered (9 of 12) |
 |  |  | simpleRow | style: border · type: simple (3 of 12) |
 | pagination-item | `gap` | container | every member (87 of 87) |
+| radio-group | `description-gap` | descriptionCell | every member (6 of 6) |
 | radio-row | `description-gap` | textStack | every member (6 of 6) |
 | segmented-control-segment | `inset` | container | every member (30 of 30) |
 | sign-in-button | `size.small.google.padding-y` | container | provider: google · size: small · style: dark, light, neutral (12 of 96) |
@@ -3547,7 +3553,8 @@ Type: dimension. Bound by 42 component(s).
 | card-number-field | `root-gap`, `size.large.gap`, `size.large.pad-y`, `size.medium.gap`, `size.medium.pad-y`, `size.small.gap` | container | every member (84 of 84) |
 |  |  | content | every member (84 of 84) |
 |  |  | control | every member (84 of 84) |
-| checkbox-group | `pad-y` | container | every member (6 of 6) |
+| checkbox-group | `description-end`, `pad-y` | container | every member (6 of 6) |
+|  |  | descriptionCell | every member (6 of 6) |
 | checkbox-row | `size.medium.pad-y`, `size.small.gap` | content | size: small (2 of 6) |
 |  |  | row | size: medium (2 of 6) |
 | code-input | `cell-gap`, `root-gap` | container | every member (48 of 48) |
@@ -3571,7 +3578,8 @@ Type: dimension. Bound by 42 component(s).
 |  |  | labelRow | every member (84 of 84) |
 | progress | `header-gap`, `ring-gap` | header | shape: linear · size: medium (4 of 12) |
 |  |  | ringRow | shape: circular (8 of 12) |
-| radio-group | `pad-y` | container | every member (6 of 6) |
+| radio-group | `description-end`, `pad-y` | container | every member (6 of 6) |
+|  |  | descriptionCell | every member (6 of 6) |
 | radio-row | `size.medium.pad-y`, `size.small.gap` | content | size: small (2 of 6) |
 |  |  | row | size: medium (2 of 6) |
 | search-field | `root-gap`, `size.large.gap`, `size.large.pad-y`, `size.medium.gap`, `size.medium.pad-y`, `size.small.gap` | container | every member (84 of 84) |
@@ -3878,7 +3886,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.sm.default`
 
-Type: typography. Bound by 23 component(s).
+Type: typography. Bound by 25 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3886,6 +3894,7 @@ Type: typography. Bound by 23 component(s).
 | breadcrumb-item | `size.small.type` | label | kind: current · separator: chevron · size: small (1 of 10) |
 | card-number-field | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: small · state: filled, focus-visible-filled, read-only (12 of 84) |
+| checkbox-group | `description.large.text` | description | size: large (2 of 6) |
 | checkbox-row | `description.large.text`, `size.medium.text` | description | size: large (2 of 6) |
 |  |  | label | size: medium (2 of 6) |
 | counter | `size.small.type` | value | size: small (6 of 18) |
@@ -3903,6 +3912,7 @@ Type: typography. Bound by 23 component(s).
 |  |  | ringValueComplete | shape: circular · status: complete · type: determinate (2 of 12) |
 |  |  | value | shape: linear · size: medium · status: active, error · type: determinate (2 of 12) |
 |  |  | valueComplete | shape: linear · size: medium · status: complete · type: determinate (1 of 12) |
+| radio-group | `description.large.text` | description | size: large (2 of 6) |
 | radio-row | `description.large.text`, `size.medium.text` | description | size: large (2 of 6) |
 |  |  | label | size: medium (2 of 6) |
 | search-field | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (16 of 84) |
@@ -3964,10 +3974,11 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.xs.default`
 
-Type: typography. Bound by 8 component(s).
+Type: typography. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| checkbox-group | `description.medium.text`, `description.small.text` | description | size: medium, small (4 of 6) |
 | checkbox-row | `description.medium.text`, `description.small.text`, `size.small.text` | description | size: medium, small (4 of 6) |
 |  |  | label | size: small (2 of 6) |
 | field-label | `size.small.regular.text` | indicator | size: small · weight: regular (4 of 24) |
@@ -3975,6 +3986,7 @@ Type: typography. Bound by 8 component(s).
 | link | `size.x-small.type.default.standalone.rest` | label | size: x-small · state: rest · style: standalone · weight: default (4 of 256) |
 | list-item | `size.x-small.text` | label | size: x-small (3 of 12) |
 |  |  | number | size: x-small · type: ordered (1 of 12) |
+| radio-group | `description.medium.text`, `description.small.text` | description | size: medium, small (4 of 6) |
 | radio-row | `description.medium.text`, `description.small.text`, `size.small.text` | description | size: medium, small (4 of 6) |
 |  |  | label | size: small (2 of 6) |
 | slider | `milestone-type` | maxLabel | every member (120 of 120) |
@@ -4357,9 +4369,9 @@ Drawn, not declared: `color.border.transparent`
 
 ### checkbox-group
 
-2 token(s); 6 design-file member(s).
+6 token(s); 6 design-file member(s).
 
-`space.0`, `space.100`
+`color.text.secondary`, `space.0`, `space.050`, `space.100`, `type.body.sm.default`, `type.body.xs.default`
 
 ### checkbox-row
 
@@ -4595,9 +4607,9 @@ Declared, not drawn: `icon.size.lg`, `icon.size.md`, `icon.size.sm`
 
 ### radio-group
 
-2 token(s); 6 design-file member(s).
+6 token(s); 6 design-file member(s).
 
-`space.0`, `space.100`
+`color.text.secondary`, `space.0`, `space.050`, `space.100`, `type.body.sm.default`, `type.body.xs.default`
 
 ### radio-row
 
