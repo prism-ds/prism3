@@ -40213,6 +40213,13 @@ arm: {
   const wrongUnused = Object.keys(USED).filter((g) => usage.notDrawnByAnyComponent.includes(g));
   ok(!wrongUnused.length && usage.notDrawnByAnyComponent.includes('edit'),
     `#5179: icon usage lists edit as named by no component, and none of the icons above (wrongly listed: ${wrongUnused.join(', ') || 'none'})`);
+  // #5694 — a component-owned glyph drawn from a templated name (`progress-arc-{type}-{size}`) is listed under its real
+  // name. EXPECTED SIDE: the seven glyphs `progress` draws, typed. Mutation: the inverse matched on the name as written
+  // → the six templated ones, by name.
+  const PROGRESS = ['progress-arc-determinate-medium', 'progress-arc-determinate-small', 'progress-arc-indeterminate-medium', 'progress-arc-indeterminate-small',
+    'progress-ring-medium', 'progress-ring-small', 'progress-stop'];
+  const missed = PROGRESS.filter((g) => JSON.stringify(usage.glyphs[g]) !== '["progress"]');
+  ok(!missed.length, `#5694: icon usage says progress draws each of its seven own glyphs (missing: ${missed.join(', ') || 'none'})`);
 }
 
 // #4229 — `keysNotDrawn` probes every shared key of a def in ONE projection, not one projection per key. That is the
