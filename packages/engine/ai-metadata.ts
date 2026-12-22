@@ -223,12 +223,12 @@ const TIER_WHEN: Record<string, Record<string, string>> = {
   text: {
     primary: 'Body copy, headings and any text the reader must read.',
     secondary: 'Supporting text beside primary text, such as a description or a line of metadata.',
-    tertiary: 'Quiet text the reader can skip, such as a large step number.',
+    tertiary: 'Quiet text the reader can skip.',
   },
   icon: {
-    primary: 'An icon the reader must notice, such as one that stands alone as an action.',
-    secondary: 'An icon that supports the text beside it, such as the icon before a list item.',
-    tertiary: 'A quiet icon the reader can skip, because the text beside it already says the same.',
+    primary: 'An icon the reader must notice, such as the icon before a list item.',
+    secondary: 'An icon that supports the text beside it, such as the icon beside helper text.',
+    tertiary: 'A quiet icon the reader can skip, such as the icon in an empty image frame.',
   },
 };
 const modeList = (ms: string[]) => (ms.length === 1 ? `${ms[0]} mode` : `${ms.slice(0, -1).join(', ')} and ${ms[ms.length - 1]} modes`);

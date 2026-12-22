@@ -13765,12 +13765,22 @@ arm: {
 //   MUTATIONS: put "status chips" back in `ai-metadata.ts`'s foreground sentence → `#4204 one word per thing`; make the
 //   `dot` sentence say "a checkbox or radio" → `#4204 control parts`; move the dialog hint from `moderate` to `slow` →
 //   `#4204 duration hints`; give `border.success` the example "an invalid field" → `#4204 border examples`.
+//   Put "A third surface step." back on `foreground.tertiary` → `#4204 tier siblings`; give `icon.secondary` "the icon
+//   before a list item" → `#4204 tier examples`.
 {
   const BRANDS = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
   // The retired words and the one that replaced each. "ground" is the word for a surface, never part of `background`.
   const RETIRED: [RegExp, string][] = [
     [/\bcanvas\b/i, 'page'], [/\bgrounds?\b/i, 'page, surface or inverse band'], [/\bchips?\b/i, 'Tag or Badge (no Chip exists)'],
     [/placeholder \/ hint/i, 'placeholder text'], [/\bunavailable\b/i, 'disabled or inactive'], [/`surfaces\./, 'a role (a client repo has no brand setting to move)'],
+  ];
+  // The sentences that only repeated a tier's name. Each is unique, so the sibling check below can't see one come back.
+  const RETIRED_TIERS = [/\b(primary|secondary|tertiary) (text|icon)\./i, /\bthe page \/ base\b/i, /\ba third (page-level )?surface step\b/i, /\bfilled \w+ elements\b/i, /\blow-emphasis \w+ surfaces\b/i];
+  // Each tier's example and the binding that makes it true: the def, and the slot that must hold the role.
+  const TIER_EXAMPLES: [string, string, string, string][] = [
+    ['icon.primary', 'such as the icon before a list item', 'list-item', 'icon'],
+    ['icon.secondary', 'such as the icon beside helper text', 'field-message', 'default.icon'],
+    ['icon.tertiary', 'such as the icon in an empty image frame', 'image', 'icon'],
   ];
   const CONTROL_NOUNS = ['checkbox', 'radio', 'switch', 'slider'];
   // Which controls bind each part, read off every string in the defs that IS a `control.size.*` path.
@@ -13783,7 +13793,7 @@ arm: {
     };
     visit(d);
   }
-  const words: string[] = [], parts: string[] = [], durations: string[] = [], borders: string[] = [], same: string[] = [];
+  const words: string[] = [], parts: string[] = [], durations: string[] = [], borders: string[] = [], same: string[] = [], examples: string[] = [];
   let read = 0, partsRead = 0;
   for (const b of BRANDS) {
     const ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8'));
@@ -13813,6 +13823,14 @@ arm: {
       const e = ai.color[`${p}border.${i}`]; if (!e) { if (!p) borders.push(`${b} border.${i}: missing`); continue; }
       if (/\b(invalid|error)\b/.test(e.when_to_use) !== (i === 'danger')) borders.push(`${b} ${p}border.${i}: "${e.when_to_use}"`);
     }
+    for (const [k, e] of Object.entries<any>(ai.color)) for (const re of RETIRED_TIERS) if (re.test(e.when_to_use ?? '')) same.push(`${b} ${k}: "${re.exec(e.when_to_use)![0]}" is a retired tier sentence`);
+    // A tier's example names a part that binds it. `text.tertiary` has no example, because no component binds it.
+    for (const [role, phrase, id, slot] of TIER_EXAMPLES) {
+      const bound = (componentDefs.find((d) => d.id === id)?.tokens as Record<string, unknown> | undefined)?.[slot];
+      if (!ai.color[role]?.when_to_use.includes(phrase)) examples.push(`${b} ${role}: does not say "${phrase}"`);
+      if (bound !== `color.${role}`) examples.push(`${b} ${role}: says "${phrase}", but ${id}'s ${slot} binds ${bound}`);
+    }
+    if (/\bsuch as\b/.test(ai.color['text.tertiary']?.when_to_use ?? 'such as')) examples.push(`${b} text.tertiary: names an example, and no component binds it`);
     // Siblings that differ only by tier or emphasis never share the sentence before their measured surfaces.
     for (const fam of [['text.primary', 'text.secondary', 'text.tertiary'], ['icon.primary', 'icon.secondary', 'icon.tertiary'], ['background.primary', 'background.secondary', 'background.tertiary'], ['foreground.primary', 'foreground.secondary', 'foreground.tertiary'], ['foreground.brand', 'foreground.brand-subtle']]) {
       const lead = fam.map((r) => String(ai.color[r]?.when_to_use ?? '').split(/ Clears | Below /)[0]);
@@ -13825,6 +13843,7 @@ arm: {
   ok(durations.length === 0, `#4204 duration hints: each motion.duration step has its own hint, and names a dialog, hover, press, switch or tooltip only where that motion runs${say(durations)}`);
   ok(borders.length === 0, `#4204 border examples: only the error border's example is an invalid field${say(borders)}`);
   ok(same.length === 0, `#4204 tier siblings: each tier of text, icon, background, foreground and brand fill says what it is for${say(same)}`);
+  ok(examples.length === 0, `#4204 tier examples: the example of each text and icon tier is a part that binds it${say(examples)}`);
 }
 // #1623 sign-off — the sidecar is validated against a published JSON Schema (`schema/ai-metadata.schema.json`),
 // the machine-readability practice the owner asked for: every field an agent reads is declared, typed and

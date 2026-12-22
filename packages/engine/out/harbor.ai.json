@@ -4548,7 +4548,7 @@
     "text.tertiary": {
       "$description": "Tertiary text — 3:1 on `background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
       "meaning": "Content hierarchy / reading emphasis",
-      "when_to_use": "Quiet text the reader can skip, such as a large step number. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode — use `text.primary` there.",
+      "when_to_use": "Quiet text the reader can skip. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode — use `text.primary` there.",
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.secondary` (4.5:1). Do not use on solid or vivid fills. Use the `text.on-*` ink paired with the fill. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.500}",
@@ -4991,7 +4991,7 @@
     "icon.primary": {
       "$description": "Primary icon — strongest neutral",
       "meaning": "Content hierarchy / reading emphasis",
-      "when_to_use": "An icon the reader must notice, such as one that stands alone as an action. Clears 7:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
+      "when_to_use": "An icon the reader must notice, such as the icon before a list item. Clears 7:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use on solid or vivid fills. Use the `icon.on-*` ink paired with the fill.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.950}",
@@ -5019,7 +5019,7 @@
     "icon.secondary": {
       "$description": "Secondary icon — 4.5:1 on `background.secondary`",
       "meaning": "Content hierarchy / reading emphasis",
-      "when_to_use": "An icon that supports the text beside it, such as the icon before a list item. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode — use `icon.primary` there.",
+      "when_to_use": "An icon that supports the text beside it, such as the icon beside helper text. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode — use `icon.primary` there.",
       "avoid_when": "Do not use on solid or vivid fills. Use the `icon.on-*` ink paired with the fill. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.600}",
@@ -5044,7 +5044,7 @@
     "icon.tertiary": {
       "$description": "Tertiary icon — 3:1 on `background.secondary`",
       "meaning": "Content hierarchy / reading emphasis",
-      "when_to_use": "A quiet icon the reader can skip, because the text beside it already says the same. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode — use `icon.primary` there.",
+      "when_to_use": "A quiet icon the reader can skip, such as the icon in an empty image frame. Clears 3:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode — use `icon.primary` there.",
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.secondary` (4.5:1). Do not use on solid or vivid fills. Use the `icon.on-*` ink paired with the fill. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.500}",
@@ -5546,7 +5546,7 @@
     "inverse.text.tertiary": {
       "$description": "Tertiary text on an inverse surface — 3:1 on `inverse.background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
       "meaning": "Content hierarchy / reading emphasis (inverse band)",
-      "when_to_use": "Quiet text the reader can skip, such as a large step number. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode — use `inverse.text.primary` there. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "when_to_use": "Quiet text the reader can skip. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode — use `inverse.text.primary` there. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
       "avoid_when": "Do not use on the page; that is `text.tertiary`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.secondary` (4.5:1). Do not use on solid or vivid fills. No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. Text there needs `inverse.text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.550}",
@@ -5874,7 +5874,7 @@
     "inverse.icon.primary": {
       "$description": "Primary icon on an inverse surface — strongest neutral",
       "meaning": "Content hierarchy / reading emphasis (inverse band)",
-      "when_to_use": "An icon the reader must notice, such as one that stands alone as an action. Clears 7:1 in every mode on `inverse.background.primary`, `inverse.background.secondary`, `inverse.background.tertiary`, `inverse.foreground.primary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary`. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "when_to_use": "An icon the reader must notice, such as the icon before a list item. Clears 7:1 in every mode on `inverse.background.primary`, `inverse.background.secondary`, `inverse.background.tertiary`, `inverse.foreground.primary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary`. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
       "avoid_when": "Do not use on the page; that is `icon.primary`. Do not use on solid or vivid fills.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.025}",
@@ -5902,7 +5902,7 @@
     "inverse.icon.secondary": {
       "$description": "Secondary icon on an inverse surface — 4.5:1 on `inverse.background.secondary`",
       "meaning": "Content hierarchy / reading emphasis (inverse band)",
-      "when_to_use": "An icon that supports the text beside it, such as the icon before a list item. Clears 4.5:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 4.5:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode — use `inverse.icon.primary` there. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "when_to_use": "An icon that supports the text beside it, such as the icon beside helper text. Clears 4.5:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 4.5:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode — use `inverse.icon.primary` there. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
       "avoid_when": "Do not use on the page; that is `icon.secondary`. Do not use on solid or vivid fills. No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. An icon there needs `inverse.icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.450}",
@@ -5927,7 +5927,7 @@
     "inverse.icon.tertiary": {
       "$description": "Tertiary icon on an inverse surface — 3:1 on `inverse.background.secondary`",
       "meaning": "Content hierarchy / reading emphasis (inverse band)",
-      "when_to_use": "A quiet icon the reader can skip, because the text beside it already says the same. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode — use `inverse.icon.primary` there. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "when_to_use": "A quiet icon the reader can skip, such as the icon in an empty image frame. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode — use `inverse.icon.primary` there. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
       "avoid_when": "Do not use on the page; that is `icon.tertiary`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.secondary` (4.5:1). Do not use on solid or vivid fills. No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. An icon there needs `inverse.icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.550}",
