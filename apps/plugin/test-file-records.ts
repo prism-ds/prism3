@@ -16,7 +16,7 @@
  * the online build wrote` fails; drop the private fallback from `readRecord` → `#4154: a file saved before keeps its
  * doc settings` fails; set `RECORD_NS` to any other value → `#4154: the record is kept in shared data under the prism3
  * namespace` fails; the ledger back to `root.getPluginData` → `#4154: the offline build reads the as-built record` and the
- * register fail; `writeRecord` clearing the shared copy only → `#4154: a cleared record stays cleared`; put `figma.root.getPluginData(FILE_ID_KEY)` back in main.ts → the register arm names main.ts.
+ * register fail; `readLedger` reading the shared copy alone → `#4154: a set only this build's private record holds`; no `MOVED_KEY` → `#4154: a set an older version of this plugin rebuilt`; `writeRecord` clearing the shared copy only → `#4154: a cleared record stays cleared`; put `figma.root.getPluginData(FILE_ID_KEY)` back in main.ts → the register arm names main.ts.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -89,6 +89,34 @@ console.log('Plugin records both builds read (#4154)\n');
   old.priv(ONLINE).set('prism3:asBuilt', JSON.stringify({ v: 1, sets: { button: E } }));
   recordSets(old.as(ONLINE), { tag: E });
   ok(JSON.stringify(Object.keys(readLedger(old.as(OFFLINE)))) === '["button","tag"]', `#4154: a file saved before keeps its as-built record, and the next write shares it (${Object.keys(readLedger(old.as(OFFLINE))).join(', ')})`);
+}
+{
+  // BOTH BUILDS KEPT THEIR OWN RECORD before #4154: the first to write must not hide the other's entries.
+  const E = (def: string, engine = '0.244.0') => ({ def, rev: 88, engine });
+  const priv = (sets: unknown): string => JSON.stringify({ v: 1, sets });
+  const file = fileRoot();
+  file.priv(ONLINE).set('prism3:asBuilt', priv({ button: E('old') }));
+  file.priv(OFFLINE).set('prism3:asBuilt', priv({ button: E('new'), tag: E('t') }));
+  recordSets(file.as(ONLINE), { badge: E('b') });
+  const off = readLedger(file.as(OFFLINE));
+  ok(off.tag?.def === 't' && off.badge?.def === 'b', `#4154: a set only this build's private record holds is still read once the other build writes (${Object.keys(off).join(', ')})`);
+  ok(off.button?.def === 'old', `#4154: a set both records hold, before this build has written, reads as the shared one (${off.button?.def})`);
+  recordSets(file.as(OFFLINE), { chip: E('c') });
+  ok(readLedger(file.as(ONLINE)).tag?.def === 't', `#4154: and this build's next write shares it (${Object.keys(readLedger(file.as(ONLINE))).join(', ')})`);
+
+  // AN OLDER VERSION OF THE SAME PLUGIN, run after this one: it writes its private record only.
+  const mixed = fileRoot();
+  mixed.priv(ONLINE).set('prism3:asBuilt', JSON.stringify({ v: 1, parts: 3, sets: { button: E('first') } }));
+  mixed.priv(ONLINE).set('prism3:asBuilt:1', JSON.stringify({ sets: { tag: E('t') } }));
+  mixed.priv(ONLINE).set('prism3:asBuilt:2', JSON.stringify({ sets: { chip: E('c') } }));
+  recordSets(mixed.as(ONLINE), { button: E('now') });
+  const left = [...mixed.priv(ONLINE).keys()].filter((k) => /^prism3:asBuilt(:\d+)?$/.test(k));
+  ok(!left.length && Object.keys(readLedger(mixed.as(OFFLINE))).length === 3, `#4154: a write moves the private record, every part, to shared data (left: ${left.join(', ') || 'none'})`);
+  mixed.priv(ONLINE).set('prism3:asBuilt', priv({ button: E('older', '0.200.0') }));
+  const on = readLedger(mixed.as(ONLINE));
+  ok(on.button?.def === 'older' && on.tag?.def === 't', `#4154: a set an older version of this plugin rebuilt since reads as that build, not as current (${on.button?.def})`);
+  recordSets(mixed.as(ONLINE), { button: E('now') });
+  ok(readLedger(mixed.as(ONLINE)).button?.def === 'now', `#4154: and reads current again once this version updates it (${readLedger(mixed.as(ONLINE)).button?.def})`);
 }
 {
   // Clearing: a read falls back to the private copy, so a clear that left it there would bring the record back.

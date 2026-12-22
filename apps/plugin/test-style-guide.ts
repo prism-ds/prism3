@@ -1741,6 +1741,37 @@ const main = async (): Promise<void> => {
       const o = await draw(old.api, contract);
       ok(o.tables.length === many && o.tables.every((t) => t.status === 'updated') && JSON.stringify([...tablesOn(old.sem), ...tablesOn(old.prim)].map((t) => t.id).sort()) === was,
         `6c: #4154 a file drawn before keeps its tables: the build that drew it updates them in place and moves their marks to shared data (${JSON.stringify([...new Set(o.tables.map((t) => t.status))])})`);
+      // A NAME A DESIGNER TYPED survives the offline build's run, whatever the online build ran first: nothing, every
+      // table, one table (a filtered run), or a run stopped after one. A partial run shares every table's marks, so each
+      // table's name cells, name record, header and grid must be shared with it.
+      // (mutations: the name cells not shared, `NAMES_KEY` out of `MARK_KEYS`, or only the table's frame shared → the
+      // filtered and stopped rows)
+      const rows: [string, ((api: StyleGuideApi) => Promise<StyleGuideResult>) | null][] = [
+        ['nothing', null],
+        ['every table', (api) => draw(api, contract, { titleCell: true })],
+        ['only Radius', (api) => draw(api, contract, { titleCell: true, tables: [radiusKey] })],
+        ['a run stopped after one table', (api) => draw(api, contract, { titleCell: true }, { stop: () => true })],
+      ];
+      let radiusKey = '';
+      for (const [what, first] of rows) {
+        N.plugin = 'prism3-theming-plugin';
+        const f = await phase2File();
+        await draw(f.api, contract, { titleCell: true });
+        radiusKey = tableFrame(f.sem, 'Radius')!.pluginData['prism3-style-guide'];
+        const space = tableFrame(f.sem, 'Space')!, spaceId = space.id;
+        const nameText = (w: N): N | undefined => { const g = gridOf(w); return cellAt(g, rowOf(g, '050', 1), 0)?.findOne((k) => k.type === 'TEXT') ?? undefined; };
+        nameText(space)!.characters = 'Gutter small';
+        for (const p of [f.sem, f.prim]) for (const n of p.findAll(() => true)) { if (Object.keys(n.pluginData).length) n.own[N.plugin] = n.pluginData; n.pluginData = {}; }
+        const ran = first ? await first(f.api) : null;
+        const partial = what === 'only Radius' ? ran?.tables.length === 1 && ran.tables[0].status === 'updated' : what.startsWith('a run stopped') ? ran?.stopped?.done === 1 && ran.tables[0].name !== space.name : true;
+        N.plugin = 'prism3-theming-plugin-offline';
+        await draw(f.api, contract, { titleCell: true });
+        const kept = f.sem.findOne((n) => n.id === spaceId);
+        const doubled = [...tablesOn(f.sem), ...tablesOn(f.prim)].filter((w) => w.children.filter((k) => k.name === 'Table').length !== 1 || w.children.length !== new Set(w.children.map((k) => k.name)).size).map((w) => w.name);
+        ok(partial && !!kept && nameText(kept)?.characters === 'Gutter small',
+          `6c: #4154 a file drawn before, then ${what} online, then every table offline: the name a designer typed is kept ("${kept ? nameText(kept)?.characters : 'no table'}"${partial ? '' : '; premise: the online run was not partial'})`);
+        ok(!doubled.length, `6c: #4154 and each table holds one header and one grid, after ${what} online (${doubled.join(', ') || 'none doubled'})`);
+      }
     } finally { N.plugin = 'prism3-theming-plugin'; }
   }
 

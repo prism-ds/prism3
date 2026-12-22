@@ -28,6 +28,14 @@ export type RecordNode = {
 export const readRecord = (node: RecordNode, key: string): string =>
   node.getSharedPluginData?.(RECORD_NS, key) || node.getPluginData?.(key) || '';
 
+/** Each copy on its own, for a record whose two copies are merged (`readLedger`). */
+export const sharedCopy = (node: RecordNode, key: string): string => node.getSharedPluginData?.(RECORD_NS, key) ?? '';
+export const ownCopy = (node: RecordNode, key: string): string => node.getPluginData?.(key) ?? '';
+/** Set this build's private copy; nothing on a node with no shared data, whose private copy is the record. */
+export const setOwnCopy = (node: RecordNode, key: string, value: string): void => {
+  if (node.setSharedPluginData) node.setPluginData?.(key, value);
+};
+
 /** Keep `value` under `key`, in shared data. An empty value clears the record, this build's private copy too: a read
  *  falls back to that copy when the shared one is empty, so leaving it would bring the cleared record back. */
 export const writeRecord = (node: RecordNode, key: string, value: string): void => {
