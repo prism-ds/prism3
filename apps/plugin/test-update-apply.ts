@@ -308,7 +308,7 @@
  *
  * Run: `npx tsx apps/plugin/test-update-apply.ts`
  */
-import { applyIconMap, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { applyIconMap, figmaAnatomySet, planBoundVars, planSetProperties, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey, parseDesignMd, type BrandInput } from '@prism3/engine';
 import { createHash } from 'node:crypto';
 import { adoptions, applyComponentPlan, lifts, memberStamp, respaceSets, snugSets, STAMP_KEY } from './src/write-components';
@@ -2841,13 +2841,13 @@ section('aspect lock, in place — a square slot rebuilt under aspectLock keeps 
 }
 
 section('single — the icons, updated in place as single components (#2296)');
-const singleWorld = async (plans: AnatomyPlan[], extraVars: string[] = [], o: { keyPrefix?: string; styleIdPrefix?: string; looseHost?: string } = {}) => {
+const singleWorld = async (plans: AnatomyPlan[], extraVars: string[] = [], o: { keyPrefix?: string; styleIdPrefix?: string; looseHost?: string; varPx?: Record<string, number> } = {}) => {
   const page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), ...extraVars])],
     // #2379: SCALE children follow their frame, as on the host, so a built glyph fits its frame.
     comps: [], page, liveRoot: true, identities: true, liveComponents: true, scaleConstrained: true,
-    keyPrefix: o.keyPrefix, styleIdPrefix: o.styleIdPrefix, looseHost: o.looseHost,
+    keyPrefix: o.keyPrefix, styleIdPrefix: o.styleIdPrefix, looseHost: o.looseHost, varPx: o.varPx,
   }) as any;
   const built = await applyComponentPlan(plans, api, { emitAsComponents: true });
   if (built.misses.length) throw new Error(`premise: icons built with ${built.misses.length} miss(es): ${built.misses[0]}`);
@@ -4210,6 +4210,8 @@ section('field and Counter height — a set built at a fixed height hugs above a
   // one. A designer set one member's side padding to space/0 and typed into a placed instance. Mutation: `height` back in
   // the def → `premise` and `/written`.
   const FIELD: Record<string, string> = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
+  // Small since #4017: the update also moves the minimum to the small Button's height.
+  const FIELD_NOW: Record<string, string> = { ...FIELD, small: 'size/sm/height' };
   const COUNTER: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
   const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
   for (const [DEF, count, WANT, prop, typed] of [
@@ -4273,7 +4275,7 @@ section('field and Counter height — a set built at a fixed height hugs above a
       const c = childNamed(m, 'control'), want: Record<string, string> = { ...(plan.get(String(m.name))!.bound as Record<string, string>) };
       if (want.strokeWeight) { for (const k of SIDES) want[k] = want.strokeWeight; delete want.strokeWeight; }
       const have = Object.keys(c.boundVariables as object).filter((f) => f !== 'fills' && f !== 'strokes');
-      return want.minHeight !== WANT[sizeOf(m)] || c.counterAxisSizingMode !== 'AUTO' || have.sort().join() !== Object.keys(want).sort().join() || have.some((f) => boundTo(m, f) !== want[f]);
+      return want.minHeight !== (WANT === FIELD ? FIELD_NOW : WANT)[sizeOf(m)] || c.counterAxisSizingMode !== 'AUTO' || have.sort().join() !== Object.keys(want).sort().join() || have.some((f) => boundTo(m, f) !== want[f]);
     }).map((m) => `${String(m.name)}: height ${boundTo(m, 'height')}, minHeight ${boundTo(m, 'minHeight')}, ${String(childNamed(m, 'control').counterAxisSizingMode)}`);
     ok(wrong.length === 0, `field height/written ${DEF}: the ${count - 1} members no one edited hug above their size's minimum and bind only what the plan binds (${wrong.length} off: ${wrong.slice(0, 2).join('; ')})`);
     const kept = res.outcomes[0].kept;
@@ -4284,6 +4286,74 @@ section('field and Counter height — a set built at a fixed height hugs above a
     ok(post?.counts.update === 0 && post.counts.current === count - 1 && post.handEdits.length === 1,
       `field height/current ${DEF}: the next dry run has nothing to update and still reports the hand edit (${JSON.stringify(post?.counts)})`);
   }
+}
+
+section('Select caret — a set built before the caret had its own cell updates in place; ids, a designer\'s edit and typed text kept (#4017)');
+{
+  // The file as main built it: the caret directly in the control at icon/size/sm, the leading icon at icon/size/sm, small at the
+  // 44px floor and large with 24px side padding. Typed here; the plan it updates to is the engine's current one. A designer
+  // changed one member's side padding and another's caret, and typed into a placed instance. EXPECTED, also typed: the caret's variable
+  // and its cell's at each size. Mutation: `stackCentered` dropped from the def → `/caret`; the cell unwrapped → `premise`.
+  const DEF = 'select', plans = plansOf(DEF);
+  const CARET: Record<string, [string, string]> = { small: ['icon/size/2xs', 'icon/size/xs'], medium: ['icon/size/xs', 'icon/size/sm'], large: ['icon/size/sm', 'icon/size/md'] };
+  const control = (p: AnatomyPlan): PlanNode => planChild(p.root, 'control');
+  const old = plans.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    const c = control(q), cell = planChild(c, 'chevronCell'), caret = planChild(cell, 'chevronGlyph'), lead = planChild(planChild(c, 'content'), 'leadingVisual');
+    delete (caret as { absoluteCenter?: boolean }).absoluteCenter;
+    for (const n of [caret, lead]) for (const k of ['width', 'height']) (n.bound as Record<string, string>)[k] = 'icon/size/sm';
+    c.children = c.children.map((k) => (k === cell ? caret : k));
+    const b = c.bound as Record<string, string>;
+    if (q.size === 'small') b.minHeight = 'size/md/min-height';
+    if (q.size === 'large' && b.paddingLeft) { b.paddingLeft = 'space/300'; b.paddingRight = 'space/300'; }
+    return q;
+  });
+  ok(plans.length === 84 && old.every((p) => control(p).children.some((k) => k.name === 'chevronGlyph') && !control(p).children.some((k) => k.name === 'chevronCell'))
+    && plans.every((p) => control(p).children.some((k) => k.name === 'chevronCell')), 'select caret/premise: the 84 plans put the caret in a cell, and the file is built from plans that do not');
+  const w = await world(DEF, old, { extraVars: [...new Set(plans.flatMap((p) => planBoundVars(p.root)))] });
+  const names = new Map(((await w.api.variables.getLocalVariablesAsync()) as { id: string; name: string }[]).map((v) => [v.id, v.name]));
+  const boundOf = (n: Node, f: string): string | undefined => names.get((n.boundVariables as Record<string, { id: string } | undefined>)[f]?.id ?? '')?.split('/').slice(1).join('/');
+  const edited = membersOf(w.set())[0], zero = (await w.api.variables.getLocalVariablesAsync()).find((v: { name: string }) => v.name.endsWith('/space/0'))
+    ?? (await w.api.variables.getLocalVariablesAsync()).find((v: { name: string }) => v.name.endsWith('/space/050'));
+  for (const f of ['paddingLeft', 'paddingRight']) (childNamed(edited, 'control').setBoundVariable as (f: string, v: unknown) => void)(f, zero);
+  // …and sized another member's caret.
+  const resized = membersOf(w.set())[2], md = (await w.api.variables.getLocalVariablesAsync()).find((v: { name: string }) => v.name.endsWith('/icon/size/md'));
+  for (const f of ['width', 'height']) (childNamed(childNamed(resized, 'control'), 'chevronGlyph').setBoundVariable as (f: string, v: unknown) => void)(f, md);
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const inst = comps.find((c) => c.name === String(membersOf(w.set())[1].name))!.createInstance();
+  const key = Object.keys(w.set().componentPropertyDefinitions as Record<string, unknown>).find((k) => k.split('#')[0] === 'value')!;
+  (inst.setProperties as (p: Record<string, string>) => void)({ [key]: 'Canada' });
+  const before = identityOf(w.set());
+  const { pre, res } = await confirm(w, [{ def: DEF, plans }]);
+  const p = pre.sets[0];
+  ok(!!p && !p.blockers.length && p.counts.add === 0 && p.counts.drop === 0 && p.replacements.length === 0 && new Set(p.handEdits.map((h) => h.member)).size === 2,
+    `select caret/dry run: nothing added, dropped or replaced, and both hand edits are reported (${JSON.stringify(p?.counts)}, ${p?.handEdits.length} hand edits)`);
+  const after = identityOf(w.set());
+  const moved = [...before.members].filter(([n, b]) => after.members.get(n)?.key !== b.key || after.members.get(n)?.id !== b.id).map(([n]) => n);
+  // Every layer keeps its id, the caret too: it is moved into its new cell, never drawn again, which is what keeps a
+  // designer's overrides on it. So ids are compared anywhere under the member, not at the path they had. Mutation: the
+  // executor rebuilding a moved layer → this arm, by name.
+  const kids = [...before.members].flatMap(([n, b]) => {
+    const now = new Set(after.members.get(n)?.kids.values());
+    return [...b.kids].filter(([, id]) => !now.has(id)).map(([path]) => `${n}/${path}`);
+  });
+  ok(applyVerdict(res).ok && after.set.join() === before.set.join() && moved.length === 0 && kids.length === 0,
+    `select caret/in place: the set, every member and every layer, the caret included, keeps its key and id (${applyVerdict(res).headline}; ${moved.length} members, ${kids.length} layers lost: ${kids.slice(0, 2).join('; ')})`);
+  const wrong = membersOf(w.set()).filter((m) => m !== edited && m !== resized).filter((m) => {
+    const c = childNamed(m, 'control'), cells = (c.children as Node[]).filter((k) => k.name === 'chevronCell'), loose = (c.children as Node[]).filter((k) => k.name === 'chevronGlyph');
+    const caret = (cells[0]?.children as Node[] | undefined) ?? [], want = CARET[/size=(\w+)/.exec(String(m.name))![1]];
+    return cells.length !== 1 || loose.length !== 0 || caret.length !== 1 || caret[0].layoutPositioning !== 'ABSOLUTE' || boundOf(cells[0], 'width') !== want[0] || boundOf(caret[0], 'width') !== want[1]
+      || Math.abs(((caret[0].x as number) + (caret[0].width as number) / 2) - (cells[0].width as number) / 2) > 0.01;
+  }).map((m) => String(m.name));
+  ok(wrong.length === 0, `select caret/caret: the 82 members no one edited hold one caret, centered in one cell, at the variables typed here, with none left beside it (${wrong.length} off: ${wrong.slice(0, 2).join('; ')})`);
+  // The caret can't move into its cell without rebuilding a box someone edited, so those two members stay as they were and the
+  // run says so (the existing rule for a layer added or moved inside a hand edit).
+  const skipped = res.outcomes[0].skipped.map((k) => k.member).sort();
+  const oldCaret = (m: Node): boolean => (childNamed(m, 'control').children as Node[]).some((k) => k.name === 'chevronGlyph' && boundOf(k, 'width') === (m === resized ? 'icon/size/md' : 'icon/size/sm'));
+  ok(boundOf(childNamed(edited, 'control'), 'paddingLeft') === String((zero as { name: string }).name).split('/').slice(1).join('/') && skipped.join() === [edited, resized].map((m) => String(m.name)).sort().join() && [edited, resized].every(oldCaret)
+    && applyVerdict(res).lines.some((l) => l.includes('2 left as they are')),
+    `select caret/hand edits left: a member whose box or caret was edited by hand keeps it and its old caret, and the run names both (${JSON.stringify(res.outcomes[0].skipped)}; ${applyVerdict(res).lines[0]})`);
+  ok((inst.componentProperties as Record<string, { value: unknown }>)[key]?.value === 'Canada', 'select caret/instance kept: the placed instance still reads what was typed into it');
 }
 
 section('#5577 renames — each text the owner renamed is renamed in place, and a placed instance keeps what was typed into it');
@@ -4333,6 +4403,53 @@ for (const [def, renames] of RENAMES_5577) {
   ok(!post.rename.length && !post.add.length && !post.remove.length, `#5577 rename/settled: ${def}: a second dry run lists no property change (${JSON.stringify(post)})`);
 }
 {
+  // PROGRESS'S `label` SWITCH IS REMOVED and its text loses the arrow (owner decision, 2026-12-22). Typed here from the
+  // decision: a placed bar keeps its words, and one whose label was off shows it again. Mutation: the `property-rename`
+  // entry dropped from COMPONENT_RENAMES → `#5577 progress/dry run` and `#5577 progress/words kept`.
+  const DEF = 'progress', FROM = '↳ label text', TO = 'label text', SWITCH = 'label';
+  const planned = plansOf(DEF);
+  type PNode = { name: string; propertyRef?: { field: string; prop: string }; visibleProp?: string; children?: PNode[] };
+  const labels = (n: PNode): PNode[] => [...(n.propertyRef?.prop === TO || n.propertyRef?.prop === FROM ? [n] : []), ...(n.children ?? []).flatMap(labels)];
+  const old = planned.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    for (const l of labels(q.root as unknown as PNode)) { l.propertyRef!.prop = FROM; l.visibleProp = SWITCH; }
+    return q;
+  });
+  const drawn = planned.flatMap((p) => labels(p.root as unknown as PNode));
+  ok(drawn.length === 4 && drawn.every((l) => l.propertyRef!.prop === TO && l.visibleProp === undefined), `premise: ${DEF}: the 4 linear members draw '${TO}' with no switch on it (${drawn.length})`);
+  const misses: string[] = [];
+  const w = await world(DEF, old, { allowMisses: misses });
+  const defsOf = (): Record<string, { type: string }> => w.set().componentPropertyDefinitions as Record<string, { type: string }>;
+  const keyOf = (name: string): string => Object.keys(defsOf()).find((k) => k.split('#')[0] === name) ?? '';
+  const textKey = keyOf(FROM), switchKey = keyOf(SWITCH), id = textKey.slice(textKey.lastIndexOf('#'));
+  ok(defsOf()[textKey]?.type === 'TEXT' && defsOf()[switchKey]?.type === 'BOOLEAN', `premise: ${DEF}: the file's set declares '${FROM}' and the switch '${SWITCH}' (${Object.keys(defsOf()).join(', ')})`);
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const place = (props: Record<string, string | boolean>): Node => {
+    const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
+    (inst.setProperties as (p: Record<string, string | boolean>) => void)(props);
+    return inst;
+  };
+  const shown = place({ [textKey]: 'Uploading photo.jpg' }), off = place({ [textKey]: 'Saving your changes', [switchKey]: false });
+  const words = (n: Node): unknown => Object.entries(n.componentProperties as Record<string, { value: unknown }>).find(([k]) => k.endsWith(id))?.[1].value;
+  const before = identityOf(w.set());
+  const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
+  const pr = pre.sets[0].properties;
+  ok(JSON.stringify(pr.rename.map((r) => [r.from, r.to])) === JSON.stringify([[FROM, TO]]) && pr.remove.length === 1 && JSON.stringify(pr.remove).includes(`"${SWITCH}`) && !pr.add.length && !pr.retype.length,
+    `#5577 progress/dry run: '${FROM}' → '${TO}', the '${SWITCH}' switch removed, and nothing else (${JSON.stringify(pr)})`);
+  const res = await applyUpdate(w.host, w.api as any, [{ def: DEF, plans: planned }], previewHashOf(pre));
+  ok(misses.length > 0 ? applyVerdict(res).completed : applyVerdict(res).ok, `#5577 progress/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
+  ok(keyOf(TO) === `${TO}${id}` && !keyOf(FROM) && !keyOf(SWITCH), `#5577 progress/in place: '${TO}' is under the id it had, and no '${SWITCH}' switch is left (${Object.keys(defsOf()).join(', ')})`);
+  ok(words(shown) === 'Uploading photo.jpg' && words(off) === 'Saving your changes', `#5577 progress/words kept: both placed bars keep what was typed into them (${JSON.stringify([words(shown), words(off)])})`);
+  const layers = membersOf(w.set()).flatMap((m) => ((m as { findAll?: (f: (x: Node) => boolean) => Node[] }).findAll?.((x) => x.type === 'TEXT' && x.name === 'label') ?? []))
+    .filter((n) => (n.componentPropertyReferences as Record<string, string> | null)?.characters === `${TO}${id}`);
+  ok(layers.length === 4 && layers.every((n) => n.visible !== false && !(n.componentPropertyReferences as Record<string, string>).visible),
+    `#5577 progress/label shows: on all ${layers.length} linear members the label is drawn and no switch hides it, so a bar placed with its label off shows it again`);
+  const after = identityOf(w.set());
+  ok(after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key), '#5577 progress/keys: the set and every member keep their keys and ids');
+  const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0].properties;
+  ok(!post.rename.length && !post.add.length && !post.remove.length, `#5577 progress/settled: a second dry run lists no property change (${JSON.stringify(post)})`);
+}
+{
   // BANNER'S SLOT: its layer `richBody` → `body content`, its property `richBody` → `↳ body content`. Two old names meet here: `body` was the slot before
   // #3225 and is a switch since, and the ledger's `body` chain now ends at a name the set does not hold yet, so only the
   // type tells the switch from the slot. Mutation: drop the type check in `update-plan.ts` and `#5577 slot/dry run` and
@@ -4378,7 +4495,7 @@ for (const [def, renames] of RENAMES_5577) {
   await applyUpdate(w.host, w.api as any, [{ def: DEF, plans: planned }], previewHashOf(pre));
   const slots = Object.entries(defsOf()).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
   ok(slots.length === 1 && slots[0] === `${TO}${slotKey.slice(slotKey.lastIndexOf('#'))}`, `#5577 slot/in place: one slot property, '${TO}', under the id it had (${slots.join(', ')})`);
-  ok(membersOf(w.set()).every((m, i) => String(slotIn(m)?.id) === slotIds[i] && slotIn(m)?.name === LAYER), `#5577 slot/layer kept: on all ${slotIds.length} members the slot layer is '${LAYER}', with no arrow, under the id it had`);
+  ok(membersOf(w.set()).every((m, i) => String(slotIn(m)?.id) === slotIds[i] && slotIn(m)?.name === TO), `#5577 slot/layer kept: on all ${slotIds.length} members the slot layer is under the id it had, named '${TO}' for its property as Figma names it`);
   ok(membersOf(w.set()).every((m) => (slotIn(m)?.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slots[0]), `#5577 slot/reference: every member's slot points at '${slots[0]}'`);
   ok(contentOf() === 'A designer\'s list', `#5577 slot/content kept: the placed banner's slot still holds what the designer put in it (${String(contentOf())})`);
   ok(keyOf('body') === bodyKey && valueOf(bodyKey) === false && valueOf(richKey) === true, `#5577 slot/switch kept: 'body' is still the switch it was, off on the placed banner, and 'rich body' still on (${keyOf('body')}: ${String(valueOf(bodyKey))}, ${String(valueOf(richKey))})`);
@@ -4389,7 +4506,7 @@ for (const [def, renames] of RENAMES_5577) {
 }
 
 {
-  // A FRESH BUILD gives Banner's slot property the arrow and leaves its layer plain, and a set whose property still has
+  // A FRESH BUILD gives Banner's slot property the arrow, and Figma names the layer for it (#5789), and a set whose property still has
   // the layer's name (a build stopped before the rename) is put right by one update, under the id it had. Mutations: the
   // executor's rename dropped → `#5577 slot/fresh build`; the `layer` clause in `update-plan.ts` dropped → `#5577 slot/half-built`.
   const DEF = 'banner', LAYER = 'body content', TO = '↳ body content';
@@ -4398,8 +4515,8 @@ for (const [def, renames] of RENAMES_5577) {
   const slotKeys = (): string[] => Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string }>).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
   const slotsOf = (n: Node): Node[] => (n.type === 'SLOT' ? [n] : n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(slotsOf));
   const layers = (): Node[] => membersOf(w.set()).flatMap(slotsOf);
-  const wired = (): boolean => layers().length === planned.length && layers().every((n) => n.name === LAYER && (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slotKeys()[0]);
-  ok(slotKeys().length === 1 && slotKeys()[0].split('#')[0] === TO && wired(), `#5577 slot/fresh build: one slot property '${TO}', which all ${layers().length} layers named '${LAYER}' point at (${slotKeys().join(', ')})`);
+  const wired = (): boolean => layers().length === planned.length && layers().every((n) => n.name === TO && (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slotKeys()[0]);
+  ok(slotKeys().length === 1 && slotKeys()[0].split('#')[0] === TO && wired(), `#5577 slot/fresh build: one slot property '${TO}', which all ${layers().length} layers point at (${slotKeys().join(', ')})`);
   const id = slotKeys()[0].split('#')[1];
   (w.set().editComponentProperty as (k: string, e: { name: string }) => string)(slotKeys()[0], { name: LAYER });
   const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
@@ -4427,6 +4544,8 @@ for (const [def, renames] of RENAMES_5577) {
   // The shim's own model of a slot made on a member already in the set (`component-shim.ts`): a property named for the layer.
   // It sets the slot's references whole, so the switch's one, which a build wires on such a slot too, is put back.
   const refs = { ...(odd.componentPropertyReferences as Record<string, string>) };
+  odd.componentPropertyReferences = {};
+  odd.name = LAYER;
   (w.set() as unknown as { _slotProp: (n: Node) => void })._slotProp(odd);
   odd.componentPropertyReferences = { ...refs, slotContentId: refOf(odd)! };
   ok(slotKeys().length === 2 && refOf(odd) !== kept && refOf(odd)?.split('#')[0] === LAYER && layers().length === 10 && layers().filter((n) => refOf(n) === kept).length === 9,
@@ -4944,23 +5063,23 @@ section('page — an update re-spaces the sets Prism3 built on a page as a new b
     `page/untouched: a frame Prism3 didn't build, and the page header, stay where they were (${noteAt} → ${JSON.stringify([note.x, note.y])}; header ${headerAt} → ${JSON.stringify([header.x, header.y])})`);
   // IN ORDER, AS LITTLE AS IT TAKES: a note far right in the row pulls no set past it, and a set Prism3 didn't build stays
   // put as an obstacle the later set goes around, never jumps over. Squeezed to 100 apart, too close, with the note
-  // moved into the row: 0..780, then 940 and 1880. (864, 1024 and 2048 before #4599: the shim now resolves `space/*`
-  // and the border widths at their real px, and each button lays its border out; the measured set is 780 wide.)
+  // moved into the row: 0..828, then 988 and 1976. The measured set is 828 wide (780 before #4017, whose buttons
+  // bind other icon variables, which this shim sizes by name; 864 before #4599.)
   const squeeze = (): void => { for (let k = 1; k < sets.length; k++) sets[k].x = Number(sets[k - 1].x) + Number(sets[k - 1].width) + 100; };
   squeeze();
   note.x = 9000; note.y = 0;
   const pre2 = await previewUpdate(host, targets);
-  ok(JSON.stringify(pre2.sets.map((p) => p.setMove?.to ?? null)) === JSON.stringify([null, { x: 940, y: 0 }, { x: 1880, y: 0 }]),
+  ok(JSON.stringify(pre2.sets.map((p) => p.setMove?.to ?? null)) === JSON.stringify([null, { x: 988, y: 0 }, { x: 1976, y: 0 }]),
     `page/in order: a note far right in the row pulls no set past it; the sets take the fresh spacing (${JSON.stringify(pre2.sets.map((p) => p.setMove?.to ?? null))})`);
   const neutral = sets[2];
   const stampsWas = membersOf(neutral).map((m) => (m.getSharedPluginData as (a: string, b: string) => string)(NS, STAMP_KEY));
   for (const m of membersOf(neutral)) (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, STAMP_KEY, '');
   neutral.x = 1700;
   const pre3 = await previewUpdate(host, targets.slice(0, 2));
-  // button at 0..780; the unbuilt set at 1700..2480; button-destructive would sit at 940..1720, which overlaps it, so it
-  // goes past it: 2480 + 160 = 2640. The unbuilt set never moves.
+  // button at 0..828; the unbuilt set at 1700..2528; button-destructive would sit at 988..1816, which overlaps it, so it
+  // goes past it: 2528 + 160 = 2688. The unbuilt set never moves.
   await applyUpdate(host, api, targets.slice(0, 2), previewHashOf(pre3));
-  ok(pre3.sets[1]?.setMove?.to.x === 2640 && Number(sets[1].x) === 2640 && Number(neutral.x) === 1700,
+  ok(pre3.sets[1]?.setMove?.to.x === 2688 && Number(sets[1].x) === 2688 && Number(neutral.x) === 1700,
     `page/around: a set Prism3 didn't build stays put, and the set that would overlap it goes just past it, in the dry run and the apply (${JSON.stringify(pre3.sets[1]?.setMove ?? null)}; applied at ${sets[1].x}; the unbuilt set at ${neutral.x})`);
   membersOf(neutral).forEach((m, k) => (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, STAMP_KEY, stampsWas[k]));
   note.x = 0; note.y = 6000;
@@ -4985,63 +5104,62 @@ section('page — an update re-spaces the sets Prism3 built on a page as a new b
   twin[1].name = nameWas;
   // THE RE-SPACING ONLY MAKES ROOM (owner decision Q248 A): a set moves only when it sits closer to its left neighbour
   // than a fresh build's 160, or at the old rule's 400 (#2723), and then to exactly 160. Each laid out by hand here,
-  // button at 0..780 (864 before #4599, as above).
+  // button at 0..828 (as above).
   const movesOf = async () => (await previewUpdate(host, targets)).sets.map((p) => p.setMove?.to ?? null);
   // Spaced wider than a fresh build: 600 apart. Nothing moves. Mutation: the "only when too close" check removed → this.
-  sets[1].x = 780 + 600; sets[2].x = sets[1].x + 780 + 600;
+  sets[1].x = 828 + 600; sets[2].x = sets[1].x + 828 + 600;
   const wider = await movesOf();
   ok(JSON.stringify(wider) === JSON.stringify([null, null, null]),
     `page/wider: sets a designer spaced wider than a fresh build (600 apart) stay exactly where they are (${JSON.stringify(wider)})`);
   // A second row: button-neutral below the first row (its top under the first row's 4984, 3480 before #1758's hug), its x inside button's span.
   // It has no Prism3 set to its left in its own row, so it stays; button-destructive, 100 from button, still moves.
   // Mutation: the left neighbour taken from any row, not the set's own → this.
-  sets[1].x = 780 + 100; sets[2].x = 300; sets[2].y = 8000;
+  sets[1].x = 828 + 100; sets[2].x = 300; sets[2].y = 8000;
   const rows = await movesOf();
-  ok(JSON.stringify(rows) === JSON.stringify([null, { x: 940, y: 0 }, null]),
+  ok(JSON.stringify(rows) === JSON.stringify([null, { x: 988, y: 0 }, null]),
     `page/second row: a set in a second row below the first stays where it is, never lifted into the first; the too-close set in the first row still moves (${JSON.stringify(rows)})`);
   sets[2].y = 0;
-  // Too close by a little, 100 apart: it moves to exactly 160 clear (940), no further, and the set beyond it, already
-  // 980 clear of where it lands (and 1040 from where it was, not the old rule's 400), stays. Mutation: the move sent
+  // Too close by a little, 100 apart: it moves to exactly 160 clear (988), no further, and the set beyond it, already
+  // 884 clear of where it lands (and 944 from where it was, not the old rule's 400), stays. Mutation: the move sent
   // past a fixed step rather than to `SET_GAP` → this.
-  sets[1].x = 780 + 100; sets[2].x = 2700;
+  sets[1].x = 828 + 100; sets[2].x = 2700;
   const enough = await movesOf();
-  ok(JSON.stringify(enough) === JSON.stringify([null, { x: 940, y: 0 }, null]),
-    `page/just enough: a set 100 from its neighbour moves just far enough to sit 160 clear (940), and the one beyond, already clear, stays (${JSON.stringify(enough)})`);
-  // NEVER ONTO A SET THAT STAYS (the UI lane's repro on #2548): button at 0, button-destructive at 876 (96 clear, too
-  // close), a frame of the designer's at 1600..1700, button-neutral at 1780 (1000 clear of button, so it stays). Pushed
-  // past the frame alone, button-destructive would land at 1860, over button-neutral (1780..2560); it goes past that set
-  // too, to 2560 + 160 = 2720. (960, a frame at 1800, button-neutral at 1920 and 2944 before #4599, on an 864 set: at
-  // 940..1720 the frame has to sit inside the set's new span to be in its way.) Read after the APPLY, from the page: no two nodes in the row overlap. Mutation: the
+  ok(JSON.stringify(enough) === JSON.stringify([null, { x: 988, y: 0 }, null]),
+    `page/just enough: a set 100 from its neighbour moves just far enough to sit 160 clear (988), and the one beyond, already clear, stays (${JSON.stringify(enough)})`);
+  // NEVER ONTO A SET THAT STAYS (the UI lane's repro on #2548): button at 0, button-destructive at 924 (96 clear, too
+  // close), a frame of the designer's at 1600..1700, button-neutral at 1780 (952 clear of button, so it stays). Pushed
+  // past the frame alone, button-destructive would land at 1860, over button-neutral (1780..2608); it goes past that set
+  // too, to 2608 + 160 = 2768. (At 988..1816 the frame has to sit inside the set's new span to be in its way.) Read after the APPLY, from the page: no two nodes in the row overlap. Mutation: the
   // obstacle push reading only the nodes Prism3 didn't build → this, and `page/respace onto a set` below.
   const post = { type: 'FRAME', name: 'my post-it', x: 1600, y: 0, width: 100, height: 200, children: [] } as unknown as Node;
   page.children.push(post);
-  sets[1].x = 876; sets[2].x = 1780;
+  sets[1].x = 924; sets[2].x = 1780;
   const pre5 = await previewUpdate(host, targets);
   await applyUpdate(host, api, targets, previewHashOf(pre5));
   const row = page.children.filter((n) => n.type === 'COMPONENT_SET' || n === post) as Node[];
   const box = (n: Node) => [Number(n.x), Number(n.y), Number(n.width), Number(n.height)];
   const over = row.flatMap((a, i) => row.slice(i + 1).filter((b) => { const [ax, ay, aw, ah] = box(a), [bx, by, bw, bh] = box(b); return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by; }).map((b) => `${a.name} over ${b.name}`));
-  ok(over.length === 0 && Number(sets[1].x) === 2720 && Number(sets[2].x) === 1780 && Number(post.x) === 1600,
-    `page/never onto a set: a set pushed past a frame of the designer's goes past the Prism3 set that stays there too (2720), and after the apply no two nodes in the row overlap (${over.join(', ') || 'none overlap'}; at ${JSON.stringify(sets.map((st) => Number(st.x)))}; the frame at ${post.x})`);
+  ok(over.length === 0 && Number(sets[1].x) === 2768 && Number(sets[2].x) === 1780 && Number(post.x) === 1600,
+    `page/never onto a set: a set pushed past a frame of the designer's goes past the Prism3 set that stays there too (2768), and after the apply no two nodes in the row overlap (${over.join(', ') || 'none overlap'}; at ${JSON.stringify(sets.map((st) => Number(st.x)))}; the frame at ${post.x})`);
   page.children.splice(page.children.indexOf(post), 1);
   // A SET WHOSE ONLY STAMPS ARE NOT PRISM3'S is a designer's set, by the members' shared test (`builtByPrism3`, #2510),
   // so it stays put as an obstacle and does not hold the page still as a set the update didn't read. button-neutral at
   // 1700, read by neither update: first every stamp malformed, then a single valid stamp copied with its record from
-  // another member (a Duplicate), the rest blank. Either way button-destructive goes around it, to 2640. Mutation: the
+  // another member (a Duplicate), the rest blank. Either way button-destructive goes around it, to 2688. Mutation: the
   // set-level check reading "any member has a stamp" again → this.
   const nm = membersOf(neutral);
   const pdOfM = (m: Node, k: string): string => (m.getSharedPluginData as (a: string, b: string) => string)(NS, k);
   const putM = (m: Node, k: string, v: string): void => (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, k, v);
   const was6 = nm.map((m) => [pdOfM(m, STAMP_KEY), pdOfM(m, BASELINE_KEY)]);
-  const around = async (): Promise<number | null> => { sets[1].x = 780 + 100; neutral.x = 1700; return (await previewUpdate(host, targets.slice(0, 2))).sets[1]?.setMove?.to.x ?? null; };
+  const around = async (): Promise<number | null> => { sets[1].x = 828 + 100; neutral.x = 1700; return (await previewUpdate(host, targets.slice(0, 2))).sets[1]?.setMove?.to.x ?? null; };
   for (const m of nm) putM(m, STAMP_KEY, 'not a stamp');
   const malformed = await around();
   nm.forEach((m, k) => putM(m, STAMP_KEY, k === 1 ? was6[0][0] : ''));
   putM(nm[1], BASELINE_KEY, was6[0][1]);
   const copied = await around();
   nm.forEach((m, k) => { putM(m, STAMP_KEY, was6[k][0]); putM(m, BASELINE_KEY, was6[k][1]); });
-  ok(malformed === 2640 && copied === 2640,
-    `page/not ours by its stamps: a set whose stamps are all malformed, or whose one stamp is a copy, is a designer's set the moving set goes around (malformed → ${malformed}, copied → ${copied}; want 2640 each)`);
+  ok(malformed === 2688 && copied === 2688,
+    `page/not ours by its stamps: a set whose stamps are all malformed, or whose one stamp is a copy, is a designer's set the moving set goes around (malformed → ${malformed}, copied → ${copied}; want 2688 each)`);
 }
 
 /* ── sets beside a wide page header go below it (#2802, owner decision Q379 A) ───────────────────────────── */
@@ -6564,6 +6682,245 @@ section('image — a file\'s 7-member Image placeholder set is renamed Image in 
 }
 
 /* ── switch: the thumb glyphs and the state icon switch removed (#5564) ──────────────────────────────── */
+section('kept slots — an Update that moves a native slot, or a part holding one, keeps the slot (#5047)');
+// THE FILE: Banner as built, ten members, each with the native slot `body content`. Each case below re-parents that slot, or
+// the column it sits in, by hand-written plan edits, so the answers are known here and not read from a def.
+// EXPECTED, typed here: the slot keeps its layer id, its type, its SLOT property and its link to the `rich body` switch in all 10
+// members, sits where the plan puts it, and the update lists nothing to check.
+// THE HOST (`slotsMove` in the shim), as measured live on 2026-12-22: a slot outside its component keeps its id and type and
+// its references read null; back inside, its SLOT property reads as before and its `visible` link is gone.
+// THE ORDER IS HELD BY `slot link/stopped run` ALONE. The executor puts a new frame in the member before it moves the slot in, so
+// the slot never leaves its component. The other way round the link is lost at the move, and is back only once the wire
+// loop, after the last member, writes it again: `slot stays/…` reads a finished run, so it passes either way.
+// WHAT THESE ARMS DO NOT SHOW: why live Figma gave Banner's slot a new id in all 10 members. `slot edited/rebuilt` below pins
+// the one way the update itself makes a kept slot anew: the check read the slot as edited by hand, and Overwrite was chosen.
+// Mutations, each on a `wip:` commit: no kept child moved into a new frame (`offer` always empty) → `#5047 slot stays/into a
+// new frame`, `/inside a part` and `/between frames`; the shim's `slotsMove` calls removed → `#5047 host/slot outside`; the
+// old order (`adopt?.attach(node)` dropped from `build`) → `#5047 slot link/stopped run`; an
+// edited slot let through `adoptions` → `#5047 slot edited/rebuilt`.
+{
+  const DEF = 'banner', SLOT = 'body content';
+  // The nested Link, Button and close declare the properties the plans override on them, as a real file's do.
+  const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
+  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
+  const clone = (n: PlanNode): PlanNode => JSON.parse(JSON.stringify(n)) as PlanNode;
+  const edit = (f: (root: PlanNode) => void): AnatomyPlan[] => plansOf(DEF).map((p) => { const q = { ...p, root: clone(p.root) }; f(q.root); return q; });
+  // Found by search, never by a fixed path, so a change to Banner's own columns does not move these arms.
+  const trail = (n: PlanNode, at: PlanNode[] = []): PlanNode[] | undefined => {
+    for (const c of n.children ?? []) { const hit = c.name === SLOT ? [...at, n] : trail(c, [...at, n]); if (hit) return hit; }
+    return undefined;
+  };
+  /** `parent`'s children named in `names`, moved into a new frame `name`: a copy of the slot's own column, so its layout is a real frame's. */
+  const wrapIn = (parent: PlanNode, name: string, names: string[], column: PlanNode): void => {
+    const kids = parent.children!, held = kids.filter((c) => names.includes(c.name));
+    const frame = { ...clone(column), name, children: held } as PlanNode;
+    parent.children = kids.filter((c) => !held.includes(c));
+    parent.children.splice(kids.indexOf(held[0]), 0, frame);
+  };
+  const holderOf = (r: PlanNode): PlanNode => trail(r)!.at(-1)!;
+  const HOLDER = trail(plansOf(DEF)[0].root)!.slice(1).map((n) => n.name).join('/'), PART = HOLDER.split('/')[0];
+  const column = (name: string) => edit((r) => { const h = holderOf(r); wrapIn(h, name, h.children!.map((c) => c.name), h); });
+  // The slot's layer is named for its property (`↳ body content`), so these arms spell it as the part, arrow off.
+  const spelled = (n: Node): string => (n.type === 'SLOT' ? String(n.name).replace('↳ ', '') : String(n.name));
+  const pathTo = (n: Node, name: string, at = ''): string | undefined => {
+    for (const c of (n.type === 'INSTANCE' ? [] : (n.children as Node[] | undefined) ?? [])) {
+      const here = at ? `${at}/${spelled(c)}` : spelled(c);
+      const hit = spelled(c) === name ? here : pathTo(c, name, here);
+      if (hit) return hit;
+    }
+    return undefined;
+  };
+  const nodeAt = (n: Node, path: string): Node => path.split('/').reduce((k, name) => (k.children as Node[]).find((c) => spelled(c) === name)!, n);
+  const slotOf = (m: Node) => { const path = pathTo(m, SLOT) ?? 'missing', s = path === 'missing' ? undefined : nodeAt(m, path);
+    return { path, id: String(s?.id), type: String(s?.type), prop: String((s?.componentPropertyReferences as Record<string, string> | null | undefined)?.slotContentId), link: String((s?.componentPropertyReferences as Record<string, string> | null | undefined)?.visible) }; };
+
+  const cases: { name: string; from: AnatomyPlan[]; to: AnatomyPlan[]; at: string }[] = [
+    { name: 'into a new frame', from: plansOf(DEF), to: column('newColumn'), at: `${HOLDER}/newColumn/${SLOT}` },
+    { name: 'inside a part', from: plansOf(DEF), to: edit((r) => wrapIn(r, 'newColumn', [PART], holderOf(r))), at: `newColumn/${HOLDER}/${SLOT}` },
+    { name: 'between frames', from: column('oldColumn'), to: column('newColumn'), at: `${HOLDER}/newColumn/${SLOT}` },
+    { name: 'out of a removed frame', from: column('oldColumn'), to: plansOf(DEF), at: `${HOLDER}/${SLOT}` },
+    { name: 're-ordered', from: plansOf(DEF), to: edit((r) => { const h = holderOf(r); h.children = [planChild(h, SLOT), ...h.children!.filter((k) => k.name !== SLOT)]; }), at: `${HOLDER}/${SLOT}` },
+  ];
+  for (const c of cases) {
+    const w = await world(DEF, c.from, { extraVars: c.to.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), componentProps });
+    const was = membersOf(w.set()).map(slotOf);
+    ok(was.length === 10 && was.every((s) => s.type === 'SLOT' && s.prop !== 'undefined') && (c.name === 're-ordered' || was.every((s) => s.path !== c.at)), `premise: #5047 slot stays/${c.name}: 10 members hold the slot, before the move (${was[0].path})`);
+    const { pre, res } = await confirm(w, [{ def: DEF, plans: c.to }]);
+    const now = membersOf(w.set()).map(slotOf);
+    const off = now.filter((s, i) => s.id !== was[i].id || s.type !== 'SLOT' || s.prop !== was[i].prop || s.link !== was[i].link || s.link === 'undefined' || s.path !== c.at);
+    ok(pre.sets[0].counts.update === 10 && now.length === 10 && off.length === 0 && applyVerdict(res).ok && !res.outcomes[0].content.length,
+      `#5047 slot stays/${c.name}: in all 10 members the slot keeps its layer id, type, property and switch link at ${c.at}, and nothing is listed to check (${off.length} off${off[0] ? `: ${JSON.stringify(off[0])}` : ''}; ${res.outcomes[0].content.length} listed)`);
+  }
+
+  // A RUN THAT STOPS BEFORE THE WIRE LOOP (an error, or the plugin closed) after every member was built: the file is left as the
+  // moves left it. EXPECTED: each slot is in its new frame and the `rich body` switch still shows and hides it.
+  {
+    const to = column('newColumn');
+    const w = await world(DEF, plansOf(DEF), { extraVars: to.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), componentProps });
+    const was = membersOf(w.set()).map(slotOf), targets = [{ def: DEF, plans: to }], pre = await previewUpdate(w.host, targets);
+    let boundary = 0;
+    const res = await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), { chunk: 1, yieldTo: async () => { if (++boundary === 10) throw new Error('the plugin was closed'); } });
+    const now = membersOf(w.set()).map(slotOf), moved = now.filter((s) => s.path === `${HOLDER}/newColumn/${SLOT}`).length;
+    ok(boundary === 10 && /the plugin was closed/.test(String(res.outcomes[0].stopped)) && moved === 10 && was.every((s) => s.link !== 'undefined'), `premise: #5047 slot link: the run stopped once all 10 members were built, with the slot moved in each (${moved} moved; ${res.outcomes[0].stopped})`);
+    const cut = now.filter((s, i) => s.link !== was[i].link);
+    ok(cut.length === 0, `#5047 slot link/stopped run: an update that stops part-way leaves the rich body switch linked to the slot in all 10 members (${cut.length} unlinked${cut[0] ? `: visible reads ${cut[0].link}` : ''})`);
+  }
+
+  // THE HOST ITSELF, held to the live reading: in a loose frame, alone or inside a part, the slot keeps its id and type and
+  // its references read null; back in its component its SLOT property reads as before and its `visible` link is gone; moved
+  // within its component, nothing changes.
+  {
+    const w = await world(DEF, plansOf(DEF), { componentProps });
+    const [m0, m1, m2, m3] = membersOf(w.set()), content = (m: Node) => nodeAt(m, HOLDER);
+    const put = (to: Node, n: Node, at?: number) => (at === undefined ? (to.appendChild as (c: Node) => void)(n) : (to.insertChild as (i: number, c: Node) => void)(at, n));
+    const loose = () => w.api.createFrame() as Node;
+    const trip = (m: Node, out: (slot: Node, frame: Node) => void, back: (slot: Node, frame: Node) => void): string => {
+      const s = nodeAt(content(m), SLOT), f = loose(), id = s.id, refs = JSON.stringify(s.componentPropertyReferences);
+      const { visible: link, ...rest } = s.componentPropertyReferences as Record<string, string>;
+      if (!link || !rest.slotContentId) throw new Error('premise: the slot has a visible link and a SLOT property before it moves');
+      const say = () => `${s.type} ${s.id === id ? 'same id' : 'new id'} ${s.componentPropertyReferences === null ? 'null' : JSON.stringify(s.componentPropertyReferences) === refs ? 'refs' : JSON.stringify(s.componentPropertyReferences) === JSON.stringify(rest) ? 'refs but visible' : 'other refs'}`;
+      out(s, f); const away = say(); back(s, f);
+      return `${away}, then ${say()}`;
+    };
+    const got = [
+      trip(m0, (s, f) => put(f, s), (_s, f) => put(content(m0), f)),
+      trip(m1, (s, f) => put(f, s, 0), (s) => put(content(m1), s, 0)),
+      trip(m2, (_s, f) => put(f, content(m2)), (_s, f) => put(m2, f)),
+      trip(m3, (s, f) => { put(content(m3), f); put(f, s); }, (s) => put(content(m3), s, 0)),
+    ];
+    const LEFT = 'SLOT same id null, then SLOT same id refs but visible';
+    ok(got.join(' | ') === [LEFT, LEFT, LEFT, 'SLOT same id refs, then SLOT same id refs'].join(' | '),
+      `#5047 host/slot outside: in a loose frame, alone or inside a part, a slot keeps its id and type and its references read null; back inside it has its SLOT property and no visible link; moved within its component, all of it stays (${got.join(' | ')})`);
+  }
+
+  // A SLOT THE CHECK READS AS EDITED IS MADE AGAIN UNDER OVERWRITE. `adoptions` never moves an edited child into a new frame, so
+  // the plan's slot is built fresh and `toSlots` makes it a SLOT with a new id, still on the property it had. A pin of what
+  // the update does today, not an owner decision that it should. The edit here: the slot's `visible` link taken off.
+  {
+    const to = column('newColumn');
+    const w = await world(DEF, plansOf(DEF), { extraVars: to.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), componentProps });
+    const was = membersOf(w.set()).map(slotOf);
+    for (const m of membersOf(w.set())) { const s = nodeAt(m, pathTo(m, SLOT)!), { visible: _off, ...rest } = s.componentPropertyReferences as Record<string, string>; s.componentPropertyReferences = rest; }
+    const targets = [{ def: DEF, plans: to }], pre = await previewUpdate(w.host, targets);
+    const res = await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), { choices: { handEdits: 'overwrite' } });
+    const now = membersOf(w.set()).map(slotOf);
+    ok(pre.sets[0].counts.handEdited === 10 && res.outcomes[0].updated.length === 10 && now.every((s, i) => s.id !== was[i].id && s.type === 'SLOT' && s.prop === was[i].prop && s.path === `${HOLDER}/newColumn/${SLOT}`),
+      `#5047 slot edited/rebuilt: a slot read as edited, updated with Overwrite, is a new layer on the same property in all 10 members (${pre.sets[0].counts.handEdited} read as edited, ${now.filter((s, i) => s.id !== was[i].id).length} new ids, property ${was[0].prop} → ${now[0].prop})`);
+  }
+}
+
+section('slot names — Figma names a slot\'s layer for its property, and an Update still finds the slot (#5789)');
+// THE FILE, as the live trace read it (2026-12-22): Banner's slot layer reads `↳ body content`, its property's name, where the
+// plan's part is `body content`. The update looked for a child of the part's name, made a plain frame, took the real slot out and
+// made another in all 10 members, and its read-back listed 10 `ABSENT` notes. EXPECTED, typed here: every slot keeps its layer
+// id, its type, its property's id and its switch, a placed banner keeps what it holds, and nothing is listed to check.
+// THREE FILES: `main`, whose record paths hold the arrow as main's builds wrote them; `last release`, whose slot layer and
+// property are both `richBody`; and `this build`.
+// Mutations, each on a `wip:` commit: `layerPart` reading the layer's own name → Banner's build reports 10 lost links, which
+// `world` refuses as a premise; `plainPaths` returning its input → the `main` arms and `/hand edit`; the slot's property renamed after the
+// layers, as before → `#5789 slot named/last release, …/layer`.
+{
+  const DEF = 'banner', PART = 'body content', NAMED = '↳ body content';
+  const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
+  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
+  type Kid = { name: string; type?: string; children?: Kid[] };
+  const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+  const slotsUnder = (n: Node): Node[] => (n.type === 'SLOT' ? [n] : n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(slotsUnder));
+  const refsOf = (n: Node): Record<string, string> => (n.componentPropertyReferences as Record<string, string> | null) ?? {};
+  const idOfProp = (k?: string): string => String(k).replace(/^.*#/, '#');
+  const readSlots = (w: World) => membersOf(w.set()).flatMap((m) => slotsUnder(m).map((s) => ({ member: String(m.name), id: String(s.id), prop: idOfProp(refsOf(s).slotContentId), link: idOfProp(refsOf(s).visible) })));
+  /** Each native slot of the plan put in a new frame of its own: the holder's layout, one level down. */
+  const wrapSlots = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => {
+    const q = clone(p);
+    const walk = (n: Kid): void => { n.children = (n.children ?? []).map((c) => { walk(c); return c.type === 'CONTENT_SLOT' ? { ...clone({ ...n, children: [] }), type: 'FRAME', name: `new ${c.name}`, children: [c] } : c; }); };
+    walk(q.root as unknown as Kid);
+    return q;
+  });
+  const varsIn = (plans: AnatomyPlan[]) => plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]);
+  const planned = plansOf(DEF);
+  const older = planned.map((p) => JSON.parse(JSON.stringify(p).split(`"slotProp":${JSON.stringify(NAMED)},`).join('').split(JSON.stringify(PART)).join('"richBody"')) as AnatomyPlan);
+  /** What main's builds wrote: the record's paths under the layer's own name. */
+  const asMain = (w: World): number => membersOf(w.set()).filter((m) => {
+    const was = pdOfMember(m, BASELINE_KEY), now = was.split(`/${PART}"`).join(`/${NAMED}"`);
+    (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, now);
+    return now !== was;
+  }).length;
+
+  {
+    const built: string[] = [];
+    const w = await world(DEF, planned, { componentProps, allowMisses: built });
+    const slots = membersOf(w.set()).flatMap(slotsUnder);
+    ok(!built.length && slots.length === 10 && slots.every((s) => s.name === NAMED && idOfProp(refsOf(s).visible) !== '#undefined' && refsOf(s).visible?.startsWith('rich body#')),
+      `#5789 slot named/fresh build: a build reports nothing it could not bind, and all ${slots.length} slots, their layers named '${String(slots[0]?.name)}', are shown by 'rich body' (${built.length} listed${built[0] ? `: ${built[0]}` : ''})`);
+  }
+
+  for (const file of ['main', 'last release', 'this build'] as const) for (const [change, to] of [['a gap', moveGap(planned)], ['a new column', wrapSlots(planned)]] as const) {
+    const w = await world(DEF, file === 'last release' ? older : planned, { componentProps, extraVars: [...varsIn(planned), ...varsIn(to)] });
+    const main = file === 'main' ? asMain(w) : 10;
+    const was = readSlots(w), names = [...new Set(membersOf(w.set()).flatMap(slotsUnder).map((s) => String(s.name)))].join();
+    ok(main === 10 && was.length === 10 && names === (file === 'last release' ? 'richBody' : NAMED), `premise: #5789 slot named/${file}, ${change}: 10 slots, their layers named '${names}'`);
+    // What a placed banner's slot holds, keyed as the host keys it: the main's slot layer and the slot property's id.
+    const held = new Map([[`${was[0].id}|${was[0].prop}`, 'A designer\'s list']]);
+    // A layer's name is its property's, so the update may not write one: the property is renamed, and Figma names the layer.
+    let namings = 0;
+    for (const s of membersOf(w.set()).flatMap(slotsUnder)) {
+      const d = Object.getOwnPropertyDescriptor(s, 'name')!;
+      Object.defineProperty(s, 'name', { ...d, set: (v: string) => { namings++; d.set!.call(s, v); } });
+    }
+    const { pre, res } = await confirm(w, [{ def: DEF, plans: to }]);
+    const now = readSlots(w), off = was.filter((s, i) => JSON.stringify(s) !== JSON.stringify(now[i]) || s.link === '#undefined');
+    ok(pre.sets[0].counts.handEdited === 0 && !pre.sets[0].replacements.length && !off.length && now.length === 10 && held.get(`${now[0].id}|${now[0].prop}`) === 'A designer\'s list',
+      `#5789 slot named/${file}, ${change}/update: every slot keeps its layer id, property and switch, and a placed banner its content (${off.length} off; ${pre.sets[0].counts.handEdited} read as edited)`);
+    ok(applyVerdict(res).ok && !res.outcomes[0].content.length && !res.outcomes[0].misses.length && !res.outcomes[0].identity.length,
+      `#5789 slot named/${file}, ${change}/read back: nothing is listed to check (${[...res.outcomes[0].content, ...res.outcomes[0].misses, ...res.outcomes[0].identity].slice(0, 2).join(' | ') || 'none'})`);
+    ok(namings === 0 && membersOf(w.set()).flatMap(slotsUnder).every((s) => s.name === NAMED), `#5789 slot named/${file}, ${change}/layer: the update names no slot layer itself, and each reads '${NAMED}' (${namings} written)`);
+    const post = (await previewUpdate(w.host, [{ def: DEF, plans: to }])).sets[0];
+    ok(post.counts.current === 10, `#5789 slot named/${file}, ${change}/settled: a second dry run reads every member current (${JSON.stringify(post.counts)})`);
+  }
+
+  // A SLOT EDITED BY HAND IN A FILE MAIN BUILT is reported under its part's path and kept, as any other layer's edit is.
+  {
+    const w = await world(DEF, planned, { componentProps, extraVars: varsIn(moveGap(planned)) });
+    asMain(w);
+    const slot = slotsUnder(membersOf(w.set())[0])[0], id = slot.id;
+    slot.clipsContent = !slot.clipsContent;
+    const edit = slot.clipsContent;
+    const { pre, res } = await confirm(w, [{ def: DEF, plans: moveGap(planned) }]);
+    const paths = pre.sets[0].handEdits.flatMap((h) => JSON.stringify(h).includes(`/${PART}`) ? [PART] : []);
+    const now = slotsUnder(membersOf(w.set())[0])[0];
+    ok(pre.sets[0].counts.handEdited === 1 && paths.length === 1 && now.id === id && now.clipsContent === edit && applyVerdict(res).completed,
+      `#5789 slot named/hand edit: one member reads as edited, at the slot's part, and the update keeps the slot and the edit (${pre.sets[0].counts.handEdited} edited; ${JSON.stringify(pre.sets[0].handEdits).slice(0, 160)})`);
+  }
+
+  // A LINK THAT REALLY IS MISSING IS STILL NAMED (#5753): the host drops the `visible` write on one member's slot.
+  {
+    const w = await world(DEF, planned, { componentProps, extraVars: varsIn(moveGap(planned)) });
+    const slot = slotsUnder(membersOf(w.set())[3])[0];
+    let kept: Record<string, string> = refsOf(slot);
+    Object.defineProperty(slot, 'componentPropertyReferences', { configurable: true, get: () => kept, set: (v: Record<string, string>) => { const { visible: _dropped, ...rest } = v; kept = rest; } });
+    const { res } = await confirm(w, [{ def: DEF, plans: moveGap(planned) }]);
+    const said = res.outcomes[0].misses.concat(res.outcomes[0].editedMisses ?? []).filter((x) => x.includes('body content.visible'));
+    ok(said.length === 1 && said[0].includes(String(membersOf(w.set())[3].name)), `#5789 slot named/link missing: a slot whose switch link the host drops is named, once, on its member (${said.join(' | ') || 'nothing said'})`);
+  }
+
+  // EVERY SET WITH A NATIVE SLOT, not Banner alone: each slot moved into a frame the plan gains.
+  const sets = componentDefs.filter((d) => d.figmaProperties && planSetProperties(plansOf(d.id)).some((p) => p.type === 'SLOT')).map((d) => d.id);
+  ok(sets.length === 18 && sets.includes(DEF), `premise: #5789 every slot: ${sets.length} sets hold a native slot (${sets.join(', ')})`);
+  for (const def of sets) {
+    const plans = plansOf(def), to = wrapSlots(plans);
+    // The nested components here are plain stand-ins with none of their sets' properties, so a build names each value it could
+    // not write on one. Those are collected; one that names a slot or a lost link fails the arm.
+    const built: string[] = [];
+    const w = await world(def, plans, { extraVars: varsIn(to), componentProps, allowMisses: built });
+    const was = readSlots(w);
+    const { pre, res } = await confirm(w, [{ def, plans: to }]);
+    const now = new Map(readSlots(w).map((s) => [s.id, s])), off = was.filter((s) => JSON.stringify(now.get(s.id)) !== JSON.stringify(s));
+    const absent = [...built, ...res.outcomes[0].content, ...res.outcomes[0].misses].filter((x) => /ABSENT|\.slot |DISCARDED|REFUSED/.test(x));
+    ok(was.length > 0 && now.size === was.length && !off.length && !absent.length && pre.sets[0].counts.handEdited === 0,
+      `#5789 every slot/${def}: all ${was.length} slots keep their layer id, property and switch (${off.length} off; ${absent.slice(0, 1).join('') || 'nothing listed'})`);
+  }
+}
+
 section('switch glyphs — a file built before #5564 drops the check, the X and the `state icon` switch on Update, every other id and override kept');
 // THE FILE: switch-control as main built it before #5564 (a check at on, an X at off, both behind the `state icon`
 // boolean) and Switch.Row nesting it live. Reconstructed from today's def by putting the glyphs back; the row's plans
@@ -6696,7 +7053,7 @@ section('sign-in height — a file built with the fixed height hugs above the mi
   const allowMisses: string[] = [];
   const w = await world(id, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), {
     allowMisses, extraVars: plans.flatMap((q) => planBoundVars(q.root)),
-    varPx: { 'size/sm/height': 36, 'size/md/height': 44, 'size/lg/height': 56, 'icon/size/xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 },
+    varPx: { 'size/sm/height': 36, 'size/md/height': 44, 'size/lg/height': 56, 'icon/size/2xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 },
   });
   const boundOf = (m: Node, k: string) => (m.boundVariables as Record<string, { id: string } | undefined>)[k]?.id;
   const sizeOf = (m: Node): string => /size=(\w+)/.exec(String(m.name))![1];
@@ -6993,6 +7350,65 @@ for (const [ROW, MEMBERS] of [['checkbox-row', 6], ['radio-row', 6]] as const) {
   const post = (await previewUpdate(w.host, [{ def: ROW, plans: newPlans }])).sets[0];
   ok(post.counts.current === MEMBERS - 1 && post.handEdits.length === 1 && post.handEdits[0].member === edited.name,
     `${ROW} rows3153/current: the next dry run reads the other ${MEMBERS - 1} current and still reports the one hand edit (${JSON.stringify(post.counts)}, ${JSON.stringify(post.handEdits).slice(0, 200)})`);
+}
+
+/* ── the groups' description (#5843) ─────────────────────────────────────────────────────────────────── */
+section('groups — a set built before #5843 takes the hidden description in place, and nothing already in it moves');
+// THE FILE: each group as main built it before #5843, reconstructed by taking the description out of today's def. THE
+// UPDATE: today's plans. EXPECTED, typed here: 6 members, every node keeping its id (the native `items` slot and its
+// rows among them), every one of those nodes keeping each layout and paint field it had, and one new hidden box between
+// the label and the options. A placed copy shows what its member shows, so that is the most this stand-in can say;
+// whether a real file's placed copies stay put is the live check on the PR. Mutation: the switch on by default →
+// `groups5843/structure`, `groups5843/property`.
+for (const GROUP of ['checkbox-group', 'radio-group'] as const) {
+  const def = componentDefs.find((x) => x.id === GROUP)!;
+  const { descriptionCell: _c, description: _d, ...parts } = def.anatomy!.parts;
+  const { booleans: _b, texts: _t, ...fp } = def.figmaProperties!;
+  const old = {
+    ...def, paintKeys: undefined, tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))),
+    anatomy: { ...def.anatomy!, parts: { ...parts, container: { ...parts.container, children: ['label', 'items', 'message'] } } }, figmaProperties: fp,
+  } as unknown as ComponentDef;
+  const newPlans = plansOf(GROUP);
+  const w = await world(GROUP, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), {
+    extraVars: newPlans.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]),
+    extraStyles: newPlans.flatMap((q) => planTextStyles(q.root)),
+  });
+  const kids = (n: Node | undefined): string[] => ((n?.children as Node[] | undefined) ?? []).map((c) => String(c.name));
+  // What a node looks like, by id: every field that places, sizes or paints it.
+  const LOOK = ['type', 'visible', 'layoutMode', 'layoutAlign', 'layoutGrow', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'minWidth', 'boundVariables', 'fills', 'strokes', 'characters', 'textStyleId'];
+  const looks = (): Map<string, string> => {
+    const out = new Map<string, string>();
+    const walk = (n: Node): void => { out.set(String(n.id), JSON.stringify(LOOK.map((k) => (k === 'visible' ? n[k] !== false : n[k])))); ((n.children as Node[] | undefined) ?? []).forEach(walk); };
+    membersOf(w.set()).forEach(walk);
+    return out;
+  };
+  ok(membersOf(w.set()).length === 6 && !membersOf(w.set()).some((m) => kids(m).includes('descriptionCell')), `${GROUP} #5843 groups5843 premise: the file holds 6 members with no description (${kids(membersOf(w.set())[0]).join(', ')})`);
+  const before = identityOf(w.set()), lookBefore = looks();
+  const { pre, res } = await confirm(w, [{ def: GROUP, plans: newPlans }]);
+  const p = pre.sets[0];
+  ok(p.counts.update === 6 && p.counts.add === 0 && p.counts.drop === 0 && p.handEdits.length === 0 && !p.renames.length && !p.blockers.length && !p.replacements.length,
+    `${GROUP} #5843 groups5843/dry run: all 6 members read update, with nothing added, dropped, renamed, replaced or refused (${JSON.stringify(p.counts)}, ${p.blockers.join('; ') || 'no blockers'})`);
+  ok(applyVerdict(res).ok, `${GROUP} #5843 groups5843/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
+  const after = identityOf(w.set()), lookAfter = looks();
+  const lost = [...before.members].flatMap(([name, b]) => {
+    const a = after.members.get(name), now = new Set(a?.kids.values() ?? []);
+    return [...(a?.key === b.key && a?.id === b.id ? [] : [`${name} itself`]), ...[...b.kids].filter(([, id]) => !now.has(id)).map(([path]) => `${name}: ${path}`)];
+  });
+  const slots = [...before.members.values()].filter((b) => [...b.kids.keys()].some((path) => /^items#/.test(path))).length;
+  ok(JSON.stringify(after.set) === JSON.stringify(before.set) && after.members.size === 6 && slots === 6 && lost.length === 0,
+    `${GROUP} #5843 groups5843/kept: the set, its 6 members and every node in them keep their ids, the ${slots} items slots among them (${lost.slice(0, 2).join('; ') || 'none lost'})`);
+  const changed = [...lookBefore].filter(([id, look]) => lookAfter.get(id) !== look).map(([id, look]) => `${id}: ${look} -> ${lookAfter.get(id)}`);
+  ok(lookBefore.size > 6 && changed.length === 0, `${GROUP} #5843 groups5843/unmoved: none of the ${lookBefore.size} nodes already there changes a layout, size or paint field (${changed.slice(0, 1).join('').slice(0, 400) || 'none changed'})`);
+  const shape = membersOf(w.set()).filter((m) => {
+    const want = ['label', 'descriptionCell', 'items', ...(/status=error/.test(String(m.name)) ? ['message'] : [])];
+    return !(JSON.stringify(kids(m)) === JSON.stringify(want) && childNamed(m, 'descriptionCell').visible === false && JSON.stringify(kids(childNamed(m, 'descriptionCell'))) === '["description"]');
+  });
+  ok(shape.length === 0, `${GROUP} #5843 groups5843/structure: every member holds the description between the label and the options, hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(m).join(', ')}]`).join('; ') || 'all 6'})`);
+  const props = Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>);
+  ok(props.some(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k) && d.defaultValue === false) && props.some(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k)),
+    `${GROUP} #5843 groups5843/property: the set gains the description switch, off, and its text (${JSON.stringify(props.map(([k]) => k))})`);
+  const post = (await previewUpdate(w.host, [{ def: GROUP, plans: newPlans }])).sets[0];
+  ok(post.counts.current === 6 && post.handEdits.length === 0, `${GROUP} #5843 groups5843/current: the next dry run reads all 6 current (${JSON.stringify(post.counts)})`);
 }
 
 /* ── option rows' control-to-label gap (#3173) ──────────────────────────────────────────────────────────── */
@@ -7515,14 +7931,101 @@ for (const edit of [
   ok(got(adoptions(slotRow, ['a'])) === '[]', `acc/adoptions frame only: only a FRAME the plan inserts is offered children, never another type that carries them (${got(adoptions(slotRow, ['a']))})`);
 }
 
+section('spinner sizes — the 16px Spinner is renamed 2x-small in place and an 18px x-small is added (#4017)');
+{
+  // THE FILE AS A BUILD BEFORE #4017 LEFT IT: four sizes, `spinner/x-small` at 16px. Its width is bound to the variable
+  // Apply Theme has since renamed `icon/size/2xs`, so the old def is today's with that one name put back. EXPECTED is
+  // typed: a component keeps its id and key, and what it draws in px. The name `spinner/x-small` is in use again, so
+  // each state a file can be in is run twice. MUTATIONS: the `reused` ledger entry dropped → `old file`; the width check
+  // in `ledgerForMember` dropped → `second update`; `reused` left out of the merge test → `both at 16`.
+  const PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'icon/size/lg': 32 };
+  const now = componentDefs.find((x) => x.id === 'spinner')!;
+  const { 'size.2x-small': _gone, ...kept } = now.tokens as Record<string, string>;
+  const oldDef = { ...now, variants: { ...now.variants, size: ['x-small', 'small', 'medium', 'large'] }, tokens: { ...kept, 'size.x-small': 'icon.size.2xs' } } as typeof now;
+  const oldPlans = figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET });
+  const plans = plansOf('spinner');
+  const t = { def: 'spinner', plans, single: true };
+  const WANT: Record<string, number> = { 'spinner/2x-small': 16, 'spinner/x-small': 18, 'spinner/small': 20, 'spinner/medium': 24, 'spinner/large': 32 };
+  const w0 = async (ps: AnatomyPlan[]) => singleWorld(ps, Object.keys(PX), { varPx: PX });
+  type SW = Awaited<ReturnType<typeof w0>>;
+  const at = (w: SW, name: string): Node => w.comps().find((c) => c.name === name)!;
+  // A PLACED INSTANCE, modelled as `dialog size` below models one: it points at its main by node, draws at the main's
+  // width, and Figma reaches it from the main through `getInstancesAsync`.
+  const place = (w: SW, name: string): Node => {
+    const m = at(w, name) as Node & { getInstancesAsync?: () => Promise<Node[]> };
+    const i = { type: 'INSTANCE', name, mainComponent: m, get width() { return Number(this.mainComponent.width); }, get height() { return Number(this.mainComponent.height); },
+      resize() { /* the widths never differ here */ }, swapComponent(c: Node) { this.mainComponent = c as typeof m; } } as unknown as Node;
+    const before = m.getInstancesAsync;
+    m.getInstancesAsync = async () => [...(before ? await before() : []), i];
+    return i;
+  };
+  const sizes = (w: SW): string => JSON.stringify(Object.fromEntries(w.comps().map((c) => [String(c.name), Number(c.width)]).sort()));
+  const wantSizes = JSON.stringify(Object.fromEntries(Object.entries(WANT).sort()));
+  const run = async (w: SW) => {
+    const pre = await previewUpdate(w.host, [t]);
+    return { p: pre.sets[0], res: await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre)) };
+  };
+  const settled = async (w: SW, label: string): Promise<void> => {
+    const ids = JSON.stringify(w.comps().map((c) => [c.id, c.name, c.width]).sort());
+    const { p } = await run(w);
+    ok(p.counts.current === 5 && !p.blockers.length && p.moves.length === 0 && JSON.stringify(w.comps().map((c) => [c.id, c.name, c.width]).sort()) === ids,
+      `#4017 spinner/${label}, second update: all 5 are current, and nothing is renamed, added or resized (${JSON.stringify(p.counts)}; ${p.blockers.join('; ') || 'no blockers'})`);
+  };
+  {
+    const w = await w0(oldPlans);
+    const old = at(w, 'spinner/x-small');
+    const was = { id: old.id, key: old.key }, inst = place(w, 'spinner/x-small');
+    ok(w.comps().length === 4 && old.width === 16 && inst.width === 16, `premise: the old file holds four spinners, x-small at 16px with one placed (${sizes(w)})`);
+    const { p, res } = await run(w);
+    const main = inst.mainComponent as Node;
+    ok(applyVerdict(res).ok && p.counts.rename === 1 && p.counts.add === 1 && p.counts.drop === 0 && sizes(w) === wantSizes
+      && old.name === 'spinner/2x-small' && old.id === was.id && old.key === was.key && main === old && inst.width === 16,
+    `#4017 spinner/old file: the 16px component is renamed spinner/2x-small with its id and key, its placed instance stays on it at 16px, and an 18px x-small is added (${applyVerdict(res).headline}; ${sizes(w)}; placed ${String(main?.name)} ${String(inst.width)}px)`);
+    await settled(w, 'old file');
+  }
+  {
+    // Stopped between the rename and the add.
+    const w = await w0(oldPlans);
+    const old = at(w, 'spinner/x-small'); old.name = 'spinner/2x-small';
+    const { res } = await run(w);
+    ok(applyVerdict(res).ok && sizes(w) === wantSizes && at(w, 'spinner/2x-small') === old,
+      `#4017 spinner/stopped halfway: the renamed component is kept and only x-small is added (${applyVerdict(res).headline}; ${sizes(w)})`);
+    await settled(w, 'stopped halfway');
+  }
+  {
+    // 2x-small deleted from an updated file: the 18px x-small is the new one, so it is not renamed onto the gap.
+    const w = await w0(plans);
+    const xs = at(w, 'spinner/x-small');
+    (at(w, 'spinner/2x-small') as unknown as { remove: () => void }).remove();
+    const { res } = await run(w);
+    ok(applyVerdict(res).ok && sizes(w) === wantSizes && at(w, 'spinner/x-small') === xs,
+      `#4017 spinner/x-small at 18 alone: it stays, and 2x-small is added (${applyVerdict(res).headline}; ${sizes(w)})`);
+    await settled(w, 'x-small at 18 alone');
+  }
+  {
+    // A build that needed a 16px spinner added 2x-small before any update ran, so the old x-small sits beside it.
+    const w = await w0(oldPlans);
+    const old = at(w, 'spinner/x-small'), a = place(w, 'spinner/x-small');
+    const built = await applyComponentPlan(plans, w.api, { emitAsComponents: true });
+    const added = at(w, 'spinner/2x-small');
+    ok(built.added === 1 && old.width === 16 && added.width === 16, `premise: a build beside the old set adds 2x-small and leaves x-small at 16px (${sizes(w)})`);
+    const b = place(w, 'spinner/2x-small');
+    const { p, res } = await run(w);
+    const mains = [a, b].map((i) => i.mainComponent as Node);
+    ok(applyVerdict(res).ok && !p.blockers.length && sizes(w) === wantSizes && at(w, 'spinner/2x-small') === old && mains.every((x) => x === old) && a.width === 16 && b.width === 16,
+      `#4017 spinner/both at 16: the old component is kept as 2x-small, the added one merges into it, and both placed instances stay at 16px (${applyVerdict(res).headline}; ${applyVerdict(res).lines.join(' | ')}; ${p.blockers.join('; ') || 'no blockers'}; ${sizes(w)}; on ${mains.map((x) => String(x?.name)).join(', ')})`);
+    await settled(w, 'both at 16');
+  }
+}
+
 section('stepdown — Segmented control, Tab and Tag move their glyph one rung down in place (#2725, owner Q337 A)');
 {
   // THE FILE AS A BUILD BEFORE #2725 LEFT IT: each def's glyph on the 1:1 rung. Reconstructed from today's def by
   // putting those three bindings back, so the subject is the real def's projection on both sides (as `accordion` does).
   const OLD_RUNG: Record<string, string> = { 'size.small.icon': 'icon.size.sm', 'size.medium.icon': 'icon.size.md', 'size.large.icon': 'icon.size.lg' };
   // EXPECTED, typed from the decision: the variable each size binds and the px it carries (the shim's `varPx`).
-  const WANT: Record<string, [string, number]> = { small: ['icon/size/xs', 16], medium: ['icon/size/sm', 20], large: ['icon/size/md', 24] };
-  const PX = { 'icon/size/xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24, 'icon/size/lg': 32 };
+  const WANT: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/sm', 20], large: ['icon/size/md', 24] };
+  const PX = { 'icon/size/2xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24, 'icon/size/lg': 32 };
   const CASES: Array<{ id: string; parts: string[]; members: number }> = [
     { id: 'segmented-control-segment', parts: ['leadingVisual'], members: 30 },
     { id: 'tab-item', parts: ['leadingVisual'], members: 30 },
@@ -7540,7 +8043,7 @@ section('stepdown — Segmented control, Tab and Tag move their glyph one rung d
     const old = { ...now, tokens: { ...now.tokens, ...OLD_RUNG } } as typeof now;
     const oldPlans = figmaAnatomySet(old, { swapTarget: SWAP_TARGET });
     const newPlans = plansOf(id);
-    const w = await world(id, oldPlans, { extraVars: ['icon/size/xs'], varPx: PX });
+    const w = await world(id, oldPlans, { extraVars: ['icon/size/2xs'], varPx: PX });
     const names = new Map(((await w.api.variables.getLocalVariablesAsync()) as { id: string; name: string }[]).map((v) => [v.id, v.name]));
     const boundName = (n: Node, f: 'width' | 'height'): string => {
       const vid = (n.boundVariables as Record<string, { id?: string }> | undefined)?.[f]?.id;
@@ -7564,7 +8067,7 @@ section('stepdown — Segmented control, Tab and Tag move their glyph one rung d
       `stepdown/${id} dry run: members read update, none added or dropped, nothing refused (${JSON.stringify(p.counts)}, ${p.blockers.join('; ') || 'no blockers'})`);
     ok(applyVerdict(res).ok, `stepdown/${id} verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 200)})`);
     const wrong = wrongGlyph(WANT);
-    ok(wrong.length === 0, `stepdown/${id} rebound: every glyph binds icon/size/xs / sm / md and is 16 / 20 / 24px at small / medium / large (${wrong.slice(0, 3).join('; ') || 'all'})`);
+    ok(wrong.length === 0, `stepdown/${id} rebound: every glyph binds icon/size/2xs / sm / md and is 16 / 20 / 24px at small / medium / large (${wrong.slice(0, 3).join('; ') || 'all'})`);
     const after = identityOf(w.set());
     const moved = [...before.members].filter(([name, b]) => after.members.get(name)?.key !== b.key || after.members.get(name)?.id !== b.id).map(([n]) => n);
     ok(JSON.stringify(after.set) === JSON.stringify(before.set) && moved.length === 0 && after.members.size === members,
@@ -7572,6 +8075,42 @@ section('stepdown — Segmented control, Tab and Tag move their glyph one rung d
     const post = (await previewUpdate(w.host, [{ def: id, plans: newPlans }])).sets[0];
     ok(post.counts.current === members && post.handEdits.length === 0, `stepdown/${id} current: the next dry run reads all ${members} current (${JSON.stringify(post.counts)})`);
   }
+}
+
+section('button icons — a file built at 16 / 20 / 24 takes 16 / 18 / 20 in place, the pending spinner with it (#4017)');
+{
+  // THE FILE AS A BUILD BEFORE #4017 LEFT IT, reconstructed from today's def by putting its two bindings back.
+  // EXPECTED, typed from the owner's decision of 2026-12-22. Mutation: medium back to `icon.size.sm` → `button icons/written`.
+  const id = 'button';
+  const now = componentDefs.find((x) => x.id === id)!;
+  const old = { ...now, tokens: { ...now.tokens, 'size.medium.icon': 'icon.size.sm', 'size.large.icon': 'icon.size.md' } } as typeof now;
+  const PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'size/sm/height': 36, 'size/md/height': 44, 'size/lg/height': 56 };
+  // One slice of the 576: every size with an icon on each side, at rest and pending.
+  const slice = (d: ComponentDef) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }).filter((q) => ['rest', 'pending'].includes(String(q.coord.state)) && q.coord.appearance === 'filled' && q.coord.surface === 'default');
+  const newPlans = slice(now);
+  // The spinner sizes the new plans swap in are in the file: Update file runs Spinner before the sets that nest it.
+  const w = await world(id, slice(old), { extraVars: newPlans.flatMap((q) => planBoundVars(q.root)), extraComps: newPlans.flatMap((q) => planComps(q.root)), varPx: PX });
+  const sizeOf = (m: Node): string => /size=(small|medium|large)/.exec(String(m.name))?.[1] ?? '?';
+  const PARTS = ['leadingVisual', 'trailingVisual', 'spinner'];
+  const read = (): string => {
+    const seen: Record<string, Set<string>> = {};
+    for (const m of membersOf(w.set())) for (const g of (m.children as Node[]).filter((c) => PARTS.includes(String(c.name))))
+      (seen[`${sizeOf(m)} ${g.name === 'spinner' ? 'spinner' : 'icon'}`] ??= new Set()).add(`${String(g.width)}×${String(g.height)}`);
+    return Object.entries(seen).map(([k, v]) => `${k} ${[...v].join('+')}`).sort().join(', ');
+  };
+  const heights = (): string => ['small', 'medium', 'large'].map((z) => [...new Set(membersOf(w.set()).filter((m) => sizeOf(m) === z).map((m) => m.height))].join('+')).join('/');
+  ok(read() === 'large icon 24×24, large spinner 24×24, medium icon 20×20, medium spinner 20×20, small icon 16×16, small spinner 16×16', `premise: the old buttons carry 16 / 20 / 24px icons and spinners (${read()})`);
+  const before = identityOf(w.set()), oldHeights = heights();
+  const { pre, res } = await confirm(w, [{ def: id, plans: newPlans }]);
+  const c = pre.sets[0].counts;
+  ok(c.update > 0 && c.add === 0 && c.drop === 0 && !pre.sets[0].blockers.length && applyVerdict(res).ok,
+    `button icons/dry run: members update in place, none added or dropped, and the update applies (${JSON.stringify(c)}; ${applyVerdict(res).headline})`);
+  ok(read() === 'large icon 20×20, large spinner 20×20, medium icon 18×18, medium spinner 18×18, small icon 16×16, small spinner 16×16', `button icons/written: icons and the pending spinner are 16 / 18 / 20px (${read()})`);
+  ok(heights() === oldHeights, `button icons/heights: no button's height moves (${oldHeights} → ${heights()})`);
+  const after = identityOf(w.set());
+  ok(JSON.stringify(after.set) === JSON.stringify(before.set) && JSON.stringify([...after.members]) === JSON.stringify([...before.members]), 'button icons/kept: the set and every member keep their keys and ids');
+  const post = (await previewUpdate(w.host, [{ def: id, plans: newPlans }])).sets[0];
+  ok(post.counts.current === newPlans.length, `button icons/current: the next dry run reads all ${newPlans.length} current (${JSON.stringify(post.counts)})`);
 }
 
 /* ── stretched mode (#2696) ──────────────────────────────────────────────────────────────────────────── */

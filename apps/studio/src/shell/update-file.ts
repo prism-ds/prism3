@@ -47,8 +47,19 @@
  * now and the run's clock written down the rail, and Stop (the run's own, as in the foot) at its foot. Its own polite line
  * names each row as it starts, never the row already said in the drawer; only one of the two lines exists at a time.
  * Focus goes to Expand as the drawer collapses, and to the head's sidebar control as Expand opens it again. The run's end takes the rail
- * away (the receipt is S4), and focus in it goes to the Updates button. Hide updates, Escape and the button still close
- * the drawer outright, as before; the button opens it from the rail. The minimized strip (#2949, `agent-link-ui.ts`)
+ * away, after a moment (#5823, below; the receipt is S4), and focus in it goes to the Updates button. The button opens the drawer from the rail.
+ *
+ * ANY RUN, WHENEVER THE DRAWER IS CLOSED (#5823, owner decision, 2026-12-22). It replaces S3's and #5198 slice 1's rule that
+ * only the sidebar control brings the rail, and S5's (B8) that an agent's run moves the button alone. A run that starts
+ * with the drawer closed brings the rail by itself once it has gone `RAIL_WAIT_MS`, so a short one never flashes it, and
+ * focus stays where it is; closing the drawer during a run, however it is closed, leaves the rail at once. A run is Update
+ * file's, an agent's write (`agent`) or a person's other write (`own`): the rail shows each the same way, a ring by its
+ * count, or its track alone where it sends none, and Stop where it has a safe place to stop. The full drawer never opens
+ * by itself. The rail stays `RAIL_LINGER_MS` after the run ends, as it last read, its clock still and its Stop unavailable,
+ * and a run that starts in that time takes it over with no wait, so runs one after another show one rail: the page keeps
+ * its width and focus in the rail stays (owner decision, 2026-12-22). Only then does the rail go, and focus in it goes to
+ * the Updates button. The read after open (#5190) is not a run: it still takes the rail only from the sidebar control.
+ * The minimized strip (#2949, `agent-link-ui.ts`)
  * shows the same status as the button, plus the row running now (`watchUpdateRun`).
  *
  * WHAT IS COUNTED (Q2909.8 A, #3081 Q810 A): the button's count is the badge's live recount (`badgeParts`), which never
@@ -66,11 +77,12 @@
  * UNSEEN (#4992 S4, board B12): a run that ends while the receipt is not in view (the drawer closed, in the rail, or on
  * another tab) leaves the top bar's button saying so, "Updates · Done" (or "Failed"), until the drawer is opened on it.
  * A result History holds that nobody has seen, or a write running outside the run (an agent's, Draw specs), puts a dot
- * on the button (`Activity.state`), and an opening with nothing else to show opens on History.
+ * on the button (`Activity.state`), and a result nobody has seen marks the History tab (#5824, owner decision, 2026-12-22,
+ * which replaced S4's opening on History: every opening shows the Queue).
  *
  * HISTORY (#4992 S4): Activity, as the drawer's third tab (`activity.ts` draws its rows). The full-width bar at the
  * frame's foot, and the status strip in it, are gone; the read after open and an agent's Capture baseline or Adopt head
- * the Queue and History instead (`reading`), and the strip's polite line stays beside the top bar (`status`).
+ * the Queue instead (`reading`; History too until #5824), and the strip's polite line stays beside the top bar (`status`).
  *
  * It names no legacy repaint tier (`test-shell-imports.ts`): it reads through `lend.read` and repaints on the host topics.
  * Every string is a DRAFT placeholder (Q2909.10 A), in `UPDATE_COPY`.
@@ -78,15 +90,16 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView, IconOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, agentLinkNow, watchAgentLink, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
 import type { KeptRow } from '../../../plugin/src/history-record';
-import type { UpdateProgress } from '../state/host-session';
+import type { HostSession, UpdateProgress } from '../state/host-session';
+import type { OutputChoice } from '../../../plugin/src/output-choice';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail, ValueKind } from '../../../plugin/src/theme-detail';
-import { armEnter, entering, glyph, h, holdInert, hook, pendingLabel, setBusy, tileGlyph, trapTab, type Glyph } from './dom';
+import { armEnter, entering, glyph, h, holdInert, hook, marked, pendingLabel, setBusy, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
@@ -139,6 +152,9 @@ export type UpdateFileLend = {
     readonly runNow: () => RunNow | null;
     /** #3137 Q3137.7 A: Documentation has the usage panels off, as the host last said; and Clean up's panels item. */
     readonly panelsOff: boolean;
+    /** #4876: Docs' choice of components for specs (null until the host says), and every component it can name. #5411:
+     *  on None, the drawn specs, as `panelsClean`. */
+    readonly specsKept?: OutputChoice | null; readonly leads?: readonly string[]; readonly specsClean?: HostSession['specsClean'];
     readonly panelsClean: { readonly busy: false | 'count' | 'remove'; readonly count: { readonly drawn: number; readonly removable: number;
       readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null };
     /** #2956: the last "Turn off updates" / "Turn updates back on" the host could not write, and why; null otherwise. */
@@ -148,12 +164,14 @@ export type UpdateFileLend = {
     readonly ended?: RunEnd | null;
     /** #4992 S5 (boards B8–B10): the agent's write out now, or null (and on the web). */
     readonly agent?: AgentRunView | null;
+    /** #5823: a person's write out now that is not Update file's run, or null. */
+    readonly own?: AgentRunView | null;
   };
   /** #2956 (owner decisions 2026-11-17): turn the set's updates off (`off`) or back on (`updates-off`); `theme` is Theme's
    *  tick, which picks the brand the read that follows measures against. */
   readonly setUpdatesOff: (def: string, off: boolean, theme: boolean) => void;
   /** #3137 Q3137.7 A: count the drawn usage panels (`confirm` false), or remove the unedited ones (`panels-clean`). */
-  readonly panelsClean: (confirm: boolean, hold?: readonly string[]) => void;
+  readonly panelsClean: (confirm: boolean, hold?: readonly string[], specs?: boolean) => void;
   /** #3129: queue `ids` in the file (`on`), or take them out (`add-queue`). `add`: Components' own add (#4940); Update
    *  file's writes never pass it, so they show no add notice. */
   readonly queueSets: (ids: readonly string[], on: boolean, add?: boolean) => void;
@@ -199,7 +217,9 @@ export const watchUpdateRun = (fn: (line: string | null) => void): (() => void) 
  *  operation in words, how far it has got when its operation counts its work, and, when it has a safe place to stop
  *  (B9), what it stops after: an update after the set it is on, a style guide after the table it is drawing. */
 export type AgentRunView = { readonly id: string; readonly title: string; readonly progress: { readonly done: number; readonly total: number } | null;
-  readonly stopsAfter: 'set' | 'table' | null };
+  readonly stopsAfter: 'set' | 'table' | null;
+  /** #5823: the set it is on, by name, when it says; how long it has run; and a person's own write, never an agent's. */
+  readonly item: string | null; readonly clock: string; readonly own?: true };
 
 /** #4992 S4: the last run as it ended: its reading (History's), and how each set the build queue added went. */
 export type RunEnd = { readonly reading: UpdateReading; readonly built: (id: string) => 'ok' | 'warn' | 'bad' | null };
@@ -222,6 +242,8 @@ type ListRow = { readonly role: string; readonly id: string; readonly tile: Queu
   readonly name: string; readonly line: HTMLElement | null; readonly word: HTMLElement | null; readonly box: HTMLElement | null;
   readonly held?: boolean; readonly heldLine?: string; readonly end?: HTMLElement | null; readonly extra?: readonly HTMLElement[];
   readonly badge?: HTMLElement | null; readonly choice?: HTMLElement | null };
+/** #5411: whether Docs › Specs is None, as the host last said. */
+const specsOff = (r: { readonly specsKept?: OutputChoice | null }): boolean => r.specsKept?.choice === 'none';
 /** #4992 S2 (owner call 12): how a finished row went: ok, with problems, or failed. */
 type RowTone = 'ok' | 'warn' | 'bad';
 /** #4992 S2: the run's rows as they stand now, in their groups, how many are done, and the row running, if one is. */
@@ -236,6 +258,11 @@ const KIND_MARK = { ok: 'check', warn: 'warn', bad: 'error' } as const;
 
 /** #4992 S2: the run's clock ticks once a second, as the status strip's does. */
 const TICK_MS = 1000;
+/** #5823: how long a run goes with the drawer closed before the rail shows by itself, so a run too short to read never
+ *  flashes it. */
+const RAIL_WAIT_MS = 1000;
+/** #5823: how long the rail stays after its run ends, so a run that follows keeps it up. */
+const RAIL_LINGER_MS = 1000;
 
 /** Mount the button and the drawer. The bar places `button`; the frame places `layer`, whose drawer is fixed to the
  *  window's right edge and takes its width from the frame while open (`chrome.css`). */
@@ -294,6 +321,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let pruneAsked = false;
   /** #3137: Clean up's panel count was asked for in this opening; the Usage panels group's names are shown. */
   let panelsAsked = false;
+  /** #5411: the drawn specs' count, asked once an opening while Docs › Specs is None. */
+  let specsAsked = false;
   let panelsOpen = false;
   /** #4481: the library callout's full list is shown in this opening. */
   let libOpen = false;
@@ -317,11 +346,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let cleanScroll = 0;
   /** #5198 slice 4: what Remove's removals leave, as its press read the rows: the prune's held rows, the usage panels'
    *  held sets, and the retired tables to remove. */
-  let removal: { prune: PruneHold; panels: readonly string[]; tables: readonly string[] } = { prune: {}, panels: [], tables: [] };
+  let removal: { prune: PruneHold; panels: readonly string[]; specs: readonly string[]; tables: readonly string[] } = { prune: {}, panels: [], specs: [], tables: [] };
   /** #4878 (#4882 Q9): the removals Clean up's one Remove still has to run, in order, and whether the first is out. Each
    *  is a write the host holds the file for (#3697 R7), so they go one at a time: the next starts once the one out has
    *  answered (`advance`, on every repaint). A prune that fails stops the rest. */
-  let removing: ('prune' | 'panels' | 'tables')[] = [];
+  let removing: ('prune' | 'panels' | 'specs' | 'tables')[] = [];
   let removeOut = false;
   /** The sets this opening asked the scoped check for, or null before it has (Q2909.8 A). */
   let checkedFor: readonly string[] | null = null;
@@ -365,8 +394,19 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #4992 S2: while a run goes and the drawer is open, the head's clock ticks once a second, in place. */
   let clock: ReturnType<typeof setInterval> | null = null;
   cleanups.push(() => { if (clock !== null) clearInterval(clock); });
-  /** #4992 S3: the run sits in the right rail (Collapse), until Expand, the button, or the run's end. */
+  /** #4992 S3: the run sits in the right rail, until Expand, the button, or the run's end. #5823: so does any write out
+   *  (`jobOf`) while the drawer is closed. */
   let railed = false;
+  /** #5823: the write out at the last repaint, and the wait before its rail shows by itself. */
+  let jobWas: string | null = null;
+  let railWait: ReturnType<typeof setTimeout> | null = null;
+  const jobOf = (r: ReturnType<UpdateFileLend['read']>): string | null => (r.run ? 'run' : r.agent?.id ?? r.own?.id ?? null);
+  const endWait = (): void => { if (railWait !== null) { clearTimeout(railWait); railWait = null; } };
+  cleanups.push(endWait);
+  /** #5823: the rail's run has ended and the rail stays a moment (`RAIL_LINGER_MS`): the wait that then takes it, or null. */
+  let railLinger: ReturnType<typeof setTimeout> | null = null;
+  const endLinger = (): void => { if (railLinger !== null) { clearTimeout(railLinger); railLinger = null; } };
+  cleanups.push(endLinger);
   /** #4992 S3: the rail's own polite line, kept beside the rail through its repaints, and the row it last named. */
   const railLive = hook(h('p', 'p3-sr'), 'update-rail-live');
   railLive.setAttribute('role', 'status');
@@ -416,15 +456,16 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   };
   cleanups.push(() => setBehind(false));
   const focusTab = (): void => { layer.querySelector<HTMLElement>(`[data-key="tab=${tab}"]`)?.focus({ preventScroll: true }); };
-  /** #4992 S4: the tab an opening shows: the Queue, which holds a receipt; else History while it holds something unseen. */
-  const firstTab = (): 'queue' | 'history' => (receipt || !activity || !activity.state().unseen ? 'queue' : 'history');
-  const show = (to: 'queue' | 'history' | null = null): void => {
-    if (open) { tab = to ?? 'queue'; paint(); focusTab(); return; }
+  /** #5824 (owner decision, 2026-12-22): every opening shows the Queue. It replaces #4992 S4's rule, which opened History
+   *  while it held a result nobody had seen: the History tab carries a mark for that instead (`tabMark`). */
+  const show = (): void => {
+    if (open) { tab = 'queue'; paint(); focusTab(); return; }
     railed = false;
+    endLinger();
     open = true;
-    tab = to ?? firstTab();
+    tab = 'queue';
     pruneAsked = false;
-    panelsAsked = false;
+    panelsAsked = false; specsAsked = false;
     panelsOpen = false;
     libOpen = false;
     retireFor = null;
@@ -439,7 +480,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const close = (): void => {
     if (!open) return;
     open = false;
-    railed = false;
+    // #5823: closed during a run, the drawer leaves the rail, which does not say again the row the drawer said.
+    railed = jobOf(lend.read()) !== null;
+    if (railed) railSaid = said;
     // #4992 S4: a receipt seen goes with the close; the next opening shows the Queue.
     if (receipt?.seen) receipt = null;
     paint();
@@ -447,9 +490,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   };
   /** #4992 S3: the run folds into the rail and focus moves to its Expand. #5198 slice 1 (owner, 2026-12-09): the head's
    *  sidebar control does this while a run goes; the foot's Collapse is gone. The row the drawer has already said is not
-   *  said again by the rail. */
+   *  said again by the rail. #5823: an agent's run, and a person's other write, fold the same way. */
   const collapse = (): void => {
-    if (!open || !(lend.read().run || openRead())) return;
+    if (!open || !(jobOf(lend.read()) || openRead())) return;
     open = false;
     railed = true;
     railSaid = said;
@@ -459,14 +502,14 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #4992 S3: Expand: the drawer opens again, as the button opens it, and focus moves to the head's sidebar control,
    *  the control that brought the rail (#5198 slice 1). */
   const expand = (): void => {
-    show('queue');
+    show();
     layer.querySelector<HTMLElement>('[data-key="collapse"]')?.focus({ preventScroll: true });
   };
   // Busy, it still opens: the drawer then shows the step running and Stop.
   button.onclick = () => { if (open) close(); else show(); };
   // #4864: View updates opens the drawer on its Queue, or brings an open one to it. #4992 S4: so does History's "Update
   // again" (Q3390.2 A), and both ask for the Queue itself, so a receipt still showing gives way to it.
-  const toQueue = (): void => { receipt = null; show('queue'); };
+  const toQueue = (): void => { receipt = null; show(); };
   opener = toQueue;
   cleanups.push(() => { if (opener === toQueue) opener = null; });
   const onResize = (): void => { if (open) paint(); };
@@ -813,7 +856,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return { body, foot: footOf([], [done]) };
   };
   /** #4992 S4: the read after open, or an agent's Capture baseline or Adopt, as the strip said it (Q3170.1 A, #3189): its
-   *  words and count, its bar, and its line, at the head of the Queue and of History while it goes. */
+   *  words and count, its bar, and its line, at the head of the Queue while it goes (of History too until #5824). */
   /** #5190 (owner decision, 2026-12-14): the read after open, as the strip says it, or null: the rail and the minimized
    *  strip show it as they show a run. Not an agent's run, which the strip already says in its own words. */
   const openRead = (): Extract<StripView, { kind: 'reading' }> | null => { const v = strip?.(); return v?.kind === 'reading' && v.read ? v : null; };
@@ -830,10 +873,16 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     box.append(top, bar, h('p', 'p3-sub', v.sub));
     return box;
   };
-  /** #4992 S4: History, Activity's rows (`activity.ts`), under the read after open while it goes. */
-  const historyBody = (): { body: HTMLElement[]; foot: HTMLElement[] } => {
-    const rd = readingEl();
-    return { body: [...(rd ? [rd] : []), ...(history ? [history] : [])], foot: [] };
+  /** #4992 S4: History, Activity's rows (`activity.ts`). */
+  const historyBody = (): { body: HTMLElement[]; foot: HTMLElement[] } => ({ body: history ? [history] : [], foot: [] });
+  /** #5824: the History tab's mark while it holds a result nobody has seen: the Updates button's dot, or, for a failure,
+   *  the failure glyph, so it is told apart by more than its color. The tab's name says it too. */
+  const tabMark = (unseen: Kind): Element => {
+    const m = unseen === 'bad' ? glyph('error') : h('span', 'p3-dot p3-status-dot');
+    m.classList.add('p3-upd-tabmark');
+    m.setAttribute('data-state', unseen === 'bad' ? 'bad' : 'unread');
+    m.setAttribute('aria-hidden', 'true');
+    return hook(m, 'update-history-mark');
   };
 
   /** #4992 S5 (board B7): the agent link's status, the line History opens with, heading an otherwise empty Queue while
@@ -851,6 +900,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #4992 S5 (boards B8, B9): an agent's run that writes the file, as a tagged row at the head of the Queue: its operation,
    *  History's Agent tag, "Running", its bar (filled where its operation counts its work), and Stop where it has a safe
    *  place to stop; else a line saying it runs to its end. It never opens the drawer by itself (B8). */
+  const stopName = (a: AgentRunView): string => (a.own ? `${UPDATE_COPY.agentStop} ${a.title}` : UPDATE_COPY.agentStopName(a.title));
+  const stopSolo = (id: string): void => {
+    if (agentStopping === id) return;
+    agentStopping = id;
+    lend.stopAgent!(id);
+    paint();
+  };
   const agentGroup = (a: AgentRunView): HTMLElement => {
     const { grp, list } = group('update-agent-group', UPDATE_COPY.agentGroup);
     const stopping = agentStopping === a.id;
@@ -864,7 +920,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const state = hook(h('span', 'p3-sg-tag', UPDATE_COPY.rowState.running), 'update-agent-state');
     const text = h('div', 'p3-upd-qtext');
     const top = h('span', 'p3-check-text p3-upd-checktext');
-    top.append(h('span', 'p3-upd-setname', a.title), tag, state);
+    top.append(h('span', 'p3-upd-setname', a.title), ...(a.own ? [] : [tag]), state);
     const bar = hook(h('progress', 'p3-op-prog p3-upd-rowbar'), 'update-agent-bar') as HTMLProgressElement;
     if (a.progress && a.progress.total > 0) { bar.max = a.progress.total; bar.value = Math.min(a.progress.done, a.progress.total); }
     bar.setAttribute('aria-label', a.title);
@@ -874,13 +930,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     el.append(mark, text);
     if (a.stopsAfter && lend.stopAgent) {
       // Stopping, it is unavailable but keeps focus, as the run's own Stop does (`aria-disabled`, not `disabled`).
-      const stop = btn('p3-btn p3-btn-page p3-upd-agentstop', 'update-agent-stop', 'agent-stop', UPDATE_COPY.agentStop, () => {
-        if (agentStopping === a.id) return;
-        agentStopping = a.id;
-        lend.stopAgent!(a.id);
-        paint();
-      });
-      stop.setAttribute('aria-label', UPDATE_COPY.agentStopName(a.title));
+      const stop = btn('p3-btn p3-btn-page p3-upd-agentstop', 'update-agent-stop', 'agent-stop', UPDATE_COPY.agentStop, () => stopSolo(a.id));
+      stop.setAttribute('aria-label', stopName(a));
       if (stopping) stop.setAttribute('aria-disabled', 'true');
       el.append(stop);
     }
@@ -892,7 +943,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const updateBody = (): { body: HTMLElement[]; foot: HTMLElement[] } => {
     const r = lend.read();
     const out = queueBody();
-    const a = !r.run && r.agent ? agentGroup(r.agent) : null;
+    const at = r.agent ?? r.own;
+    const a = !r.run && at ? agentGroup(at) : null;
     const link = !r.run && !receipt && out.body.some((b) => b.dataset.p3 === 'update-empty') ? linkEl() : null;
     return { body: [...(link ? [link] : []), ...(a ? [a] : []), ...out.body], foot: out.foot };
   };
@@ -922,7 +974,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #3712 (Q-UD2): in the boxed warning, with its glyph, not in danger ink.
     if (r.stopped) {
       const warn = hook(h('div', 'p3-sg-note p3-sg-warn p3-upd-warn'), 'update-stopped');
-      warn.append(glyph('warn'), h('span', 'p3-sg-warn-text', UPDATE_COPY.stopped(STEP_TITLE[r.stopped.step], r.stopped.headline)));
+      warn.append(glyph('warn'), h('span', 'p3-sg-warn-text', UPDATE_COPY.stopped(STEP_TITLE[r.stopped.step], unmarked(r.stopped.headline))));
       body.push(warn);
     }
     if (fresh) body.push(h('p', 'p3-sub p3-upd-lead', UPDATE_COPY.leadFresh));
@@ -1012,7 +1064,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       readonly line: string | null; readonly held: boolean; readonly more: boolean }[] = [];
     const lateRows: (typeof drawnRows)[number][] = [];
     let inGroup = '';
-    const RUN_ROLES = new Set(['update-blocked-row', 'update-row-setup', 'update-row-theme', 'update-add-row', 'update-due-row', 'update-kept-row', 'update-row-panels', 'update-row-guides', 'update-row-cover', 'update-row-retire']);
+    const RUN_ROLES = new Set(['update-blocked-row', 'update-row-setup', 'update-row-theme', 'update-add-row', 'update-due-row', 'update-kept-row', 'update-row-panels', 'update-row-guides', 'update-row-specs', 'update-row-cover', 'update-row-retire']);
     /** A Queue row (`listRow`), and the run's record of it: a row the run checks out is listed there in its group. */
     const pickRow = (o: ListRow & { readonly late?: boolean }): HTMLElement => {
       const row = listRow(r.catalog, o);
@@ -1372,6 +1424,17 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         extra: [line('update-guides-line', UPDATE_COPY.guidesSub)],
         box: pick('update-pick', on ? 'remove-item=guides' : 'add-item=guides', UPDATE_COPY.guides, on, flip, on ? 'add-item=guides' : 'remove-item=guides') }));
     }
+    // #4876: the Specs row, while a component Docs keeps a spec for has none drawn, or one behind.
+    const specRun = specRunOf(f, r.specsKept ?? null, r.leads ?? [], runQueue);
+    if (specRun.length) {
+      const on = t.specs;
+      counted.push(on);
+      // #5412: what the template is made from that the file lacks, built alongside, once.
+      const also = inListOrder(r.catalog, (f.docBlockLacks ?? []).filter((id) => !runQueue.includes(id) && !isPrivate(id))).map(nameOf);
+      docs.list.append(pickRow({ role: 'update-row-specs', id: 'specs', tile: { row: 'usage-panels' }, name: UPDATE_COPY.specs, held: !on, word: null,
+        line: line('update-specs-count', UPDATE_COPY.specsCount(specRun.length)), extra: also.length ? [line('update-specs-also', UPDATE_COPY.alsoAdds(also))] : [],
+        box: pick('update-pick', on ? 'remove-item=specs' : 'add-item=specs', UPDATE_COPY.specs, on, () => { ticks = { ...t, specs: !on }; }, on ? 'add-item=specs' : 'remove-item=specs') }));
+    }
     // #5415 (owner decision 2026-12-22): the Cover row, only once a cover is added in Docs, while it is to draw or behind.
     if (f.cover) {
       const on = t.cover;
@@ -1402,7 +1465,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // A tick left on from when the row was listed never runs a step the Queue no longer shows.
     const t2 = listedTicks(ticks ?? t, guides);
     const keptRun = keptSets.filter((id) => (t2.kept.get(id) ?? 'keep') !== 'keep').length;
-    const items = queueItemsOf({ setup: t2.setup && setupOfferedOf(f), theme: t2.theme, added: runQueue.length, due: ticked.length, kept: keptRun, panels: t2.panels && panelRun.length > 0, guides: t2.guides && guidesTickedOf(guides), icons: retireOn, cover: t2.cover && !!f.cover });
+    const items = queueItemsOf({ setup: t2.setup && setupOfferedOf(f), theme: t2.theme, added: runQueue.length, due: ticked.length, kept: keptRun, panels: t2.panels && panelRun.length > 0, guides: t2.guides && guidesTickedOf(guides), icons: retireOn, specs: t2.specs && specRun.length > 0, cover: t2.cover && !!f.cover });
     queueN = items;
     // #5198 slice 1: the master checkbox, "In this update (12 of 15)", over the rows that carry changes: checked while every
     // one is in, mixed while some are, and a press puts every one in, or, all in, holds every one.
@@ -1419,7 +1482,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         const theme = on ? t.theme || !!themeChanges : false;
         // Holding every row puts each Kept edits set back on Keep, its own way out of this update; checking every row
         // leaves their choices as they are (a Kept row on Keep is not counted, so the master still reads all in).
-        const next: Ticks = { ...t, setup: setupOfferedOf(f) ? on : t.setup, update: on ? new Set([...t.update, ...updating]) : new Set(), panels: panelRun.length ? on : t.panels, guides: guidesTickedOf(guides) ? on : t.guides, cover: f.cover ? on : t.cover, theme,
+        const next: Ticks = { ...t, setup: setupOfferedOf(f) ? on : t.setup, update: on ? new Set([...t.update, ...updating]) : new Set(), panels: panelRun.length ? on : t.panels, guides: guidesTickedOf(guides) ? on : t.guides, specs: specRun.length ? on : t.specs, cover: f.cover ? on : t.cover, theme,
           kept: on ? t.kept : new Map([...t.kept].filter(([id]) => !keptSets.includes(id))) };
         if (guidesTickedOf(guides)) guidesOwn = true;
         if (!on) retireFor = null;
@@ -1481,7 +1544,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // template's sets first (`panelsFirstOf`), and the update checks its sets again after it, since that build moved the file.
     const first = panelsFirstOf(r.catalog, f, runQueue, r.panels, updatable.filter((id) => panelSets.includes(id)));
     const runSets = first ?? (runQueue.length ? runOrderOf(f, runQueue, r.panels) : []);
-    const steps = stepsOf({ ...t2, update: new Set(updatable) }, f, runSets, first !== null, retireOn);
+    const steps = stepsOf({ ...t2, update: new Set(updatable) }, f, runSets, first !== null, retireOn, specRun.length > 0);
     const asks = t2.update.size > 0 || (t2.panels && panelRun.length > 0) || keptSets.some((id) => (t2.kept.get(id) ?? 'keep') !== 'keep');
     const waiting = asks && !answered;
     // #3711 (Q-UF2 A): the changes this update passes on to files that use the library, named above the button, which
@@ -1507,7 +1570,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const planOf = (x: (typeof drawnRows)[number]): PlanRow | null => {
         const at = (key: string, step: StepKey, ids: readonly string[] = [], out?: 'held' | 'blocked'): PlanRow => ({ key, name: x.name, step, ids, tile: x.tile, line: x.line, more: x.more, ...(out ? { out } : {}) });
         if (x.role === 'update-blocked-row') return at(`blocked=${x.id}`, 'update', [x.id], 'blocked');
-        if (x.held) return at(`held=${x.id}`, x.role === 'update-add-row' ? 'sets' : x.role === 'update-row-theme' ? 'theme' : x.role === 'update-row-guides' ? 'guides' : x.role === 'update-row-cover' ? 'cover' : 'update', [x.id], 'held');
+        if (x.held) return at(`held=${x.id}`, x.role === 'update-add-row' ? 'sets' : x.role === 'update-row-theme' ? 'theme' : x.role === 'update-row-guides' ? 'guides' : x.role === 'update-row-specs' ? 'specs' : x.role === 'update-row-cover' ? 'cover' : 'update', [x.id], 'held');
         switch (x.role) {
           case 'update-row-setup': return has('setup') ? at('setup', 'setup') : null;
           case 'update-row-theme': return has('theme') ? at('theme', 'theme') : null;
@@ -1516,6 +1579,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           case 'update-kept-row': return has('update') && keptOn(x.id) ? at(`due=${x.id}`, 'update', [x.id]) : null;
           case 'update-row-panels': return has('update') && t2.panels && panelRun.length ? at('panels', 'update', panelRun) : null;
           case 'update-row-guides': return has('guides') ? at('guides', 'guides') : null;
+          case 'update-row-specs': return has('specs') ? at('specs', 'specs') : null;
           case 'update-row-cover': return has('cover') ? at('cover', 'cover') : null;
           case 'update-row-retire': return retireOn ? at('retire', 'update') : null;
           default: return null;
@@ -1589,7 +1653,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       list.tabIndex = 0;
       list.setAttribute('role', 'region');
       list.setAttribute('aria-label', UPDATE_COPY.libraryList);
-      for (const l of lib.lines) list.append(hook(h('p', 'p3-sub', l), 'update-library-line'));
+      for (const l of lib.lines) list.append(hook(h('p', 'p3-sub', unmarked(l)), 'update-library-line'));
       text.append(show, list);
       call.append(glyph('warn'), text);
       messages.push(call);
@@ -1718,7 +1782,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #5198 slice 4: Clean up's rows as the host last answered. */
   const cleanItemsNow = (): CleanItem[] => {
     const r = lend.read();
-    return cleanItemsOf({ groups: r.prune.preview?.groups ?? null, panels: r.panelsOff ? r.panelsClean.count : null, tables: r.retired, offTables: r.guidesOff ?? [], setName: (id: string) => displayNameOf(r.catalog, id) });
+    return cleanItemsOf({ groups: r.prune.preview?.groups ?? null, panels: r.panelsOff ? r.panelsClean.count : null, specs: specsOff(r) ? r.specsClean?.count ?? null : null, tables: r.retired, offTables: r.guidesOff ?? [], setName: (id: string) => displayNameOf(r.catalog, id) });
   };
   /** #5198 slice 4: a Clean up row's tile. Canvas labels draw the set's own glyph and the Docs rows theirs (slice 3's); a
    *  style kind and a collection draw the slide-over's tiles (#5381's drafts, and text styles' T); a mode draws #5381's
@@ -1773,6 +1837,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #3137 Q3137.7 A: while Documentation has panels off, the panels drawn while it had them on; edited ones stay.
     // A count already out (Documentation asks when panels turn off) is this opening's: its answer is the one drawn.
     if (r0.panelsOff && !panelsAsked) { panelsAsked = true; if (!r0.panelsClean.busy) lend.panelsClean(false); }
+    if (specsOff(r0) && !specsAsked) { specsAsked = true; if (!r0.specsClean?.busy) lend.panelsClean(false, undefined, true); }
     // Read again after asking: the dry run is out now, and the tab says so rather than drawing the reading from before.
     const r = lend.read();
     const p = r.prune;
@@ -1786,12 +1851,17 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #3712 (Q-UD2): a line Clean up says alone (checking, an older host's summary, Remove's answer) is a card.
     const card = (...nodes: HTMLElement[]): HTMLElement => { const c = h('section', 'p3-upd-card'); c.append(...nodes); return c; };
     if (p.busy) body.push(card(hook(h('p', 'p3-upd-line', UPDATE_COPY.cleanChecking), 'clean-checking')));
-    else if (p.preview && !p.preview.groups) body.push(card(hook(h('p', 'p3-upd-summary', p.preview.summary), 'clean-prune-summary')));
+    else if (p.preview && !p.preview.groups) {
+      const sum = hook(h('p', 'p3-upd-summary'), 'clean-prune-summary');
+      sum.append(...marked(p.preview.summary));
+      body.push(card(sum));
+    }
     else if (p.verdict) {
       // #4217: focusable from script only, so Remove's answer can take focus where Remove was.
       // #5262 review F2: "Nothing stale" only for a check that ran and found nothing. A check or a Remove the plugin refused
       // (no brand in the file, one this build can't read, a file that moved, no version saved) says the plugin's reason.
-      const res = hook(h('p', 'p3-upd-summary', p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied ? UPDATE_COPY.cleanNone : p.verdict.summary), 'clean-prune-result');
+      const res = hook(h('p', 'p3-upd-summary'), 'clean-prune-result');
+      res.append(...marked(p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied ? UPDATE_COPY.cleanNone : p.verdict.summary));
       res.dataset.key = 'prune-result';
       res.tabIndex = -1;
       body.push(card(res));
@@ -1840,6 +1910,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         if (renamed.length) grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanRenamed(renamed)), 'clean-renamed'));
         // The board's footnote under Usage panels.
         if (g === 'panels') grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanPanelsKeep), 'clean-panels-keep'));
+        if (g === 'specs') grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanSpecsKeep), 'clean-specs-keep'));
         if (g === 'tables' && r.guidesOff?.length) grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanTablesKeep), 'clean-tables-keep'));
         // #5392: what keeps a page on the list, and off the canvas, under Pages.
         if (g === 'pages') grp.append(hook(h('p', 'p3-sub p3-upd-groupnote', UPDATE_COPY.cleanPagesNote), 'clean-pages-note'));
@@ -1855,12 +1926,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const del = btn('p3-btn p3-btn-primary', 'clean-prune-confirm', 'prune', UPDATE_COPY.remove(k), () => {
         const plan = cleanRemovalOf(items, cleanHeld);
         const pruneLeft = !!p.preview && (!p.preview.groups || plan.prune !== null);
-        removal = { prune: plan.prune ?? {}, panels: plan.panels ?? [], tables: plan.tables ?? [] };
-        removing = [...(pruneLeft ? ['prune' as const] : []), ...(plan.panels ? ['panels' as const] : []), ...(plan.tables ? ['tables' as const] : [])];
+        removal = { prune: plan.prune ?? {}, panels: plan.panels ?? [], specs: plan.specs ?? [], tables: plan.tables ?? [] };
+        removing = [...(pruneLeft ? ['prune' as const] : []), ...(plan.panels ? ['panels' as const] : []), ...(plan.specs ? ['specs' as const] : []), ...(plan.tables ? ['tables' as const] : [])];
         if (pruneLeft) awaitKey = 'prune-result';
         advance();
       });
-      del.disabled = !!r.off || running || !!pc.busy || r.cleanupBusy || k === 0;
+      del.disabled = !!r.off || running || !!pc.busy || (specsOff(r) && !!r.specsClean?.busy) || r.cleanupBusy || k === 0;
       if (r.off) del.title = r.off;
       const cancel = btn('p3-btn p3-btn-page p3-upd-cancel', 'clean-cancel', 'clean-cancel', UPDATE_COPY.cancel, close);
       // The line counts as the Queue's does ("Updating 12 of 15 changes"), on the foot's message row.
@@ -1883,7 +1954,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const r = lend.read();
       const k = removing[0];
       // A removal waits while its own kind is busy, before it starts (a count, a style-guide run) and until it answers.
-      if (k === 'prune' ? !!r.prune.busy : k === 'panels' ? !!r.panelsClean.busy : r.cleanupBusy) return;
+      if (k === 'prune' ? !!r.prune.busy : k === 'panels' ? !!r.panelsClean.busy : k === 'specs' ? !!r.specsClean?.busy : r.cleanupBusy) return;
       if (removeOut) {
         removeOut = false;
         if (k === 'prune' && r.prune.verdict && !r.prune.verdict.ok) { removing = []; return; }
@@ -1892,7 +1963,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       }
       removeOut = true;
       // #5198 slice 4: each removal leaves the rows Clean up held.
-      if (k === 'prune') lend.pruneDelete(removal.prune); else if (k === 'panels') lend.panelsClean(true, removal.panels); else lend.cleanUp(removal.tables);
+      if (k === 'prune') lend.pruneDelete(removal.prune); else if (k === 'panels') lend.panelsClean(true, removal.panels); else if (k === 'specs') lend.panelsClean(true, removal.specs, true); else lend.cleanUp(removal.tables);
     }
   };
   const paint = (): void => {
@@ -1907,17 +1978,14 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       else if (open && !r.run) readAfresh();
     }
     agentWas = ag?.id ?? null;
-    if (agentStopping !== null && agentStopping !== agentWas) agentStopping = null;
+    if (agentStopping !== null && agentStopping !== (agentWas ?? r.own?.id)) agentStopping = null;
     // #4992 S2: the run ended: the rows it checked out go, and an open drawer reads the file afresh (the run's end asked).
-    // #4992 S3: the rail goes with them; focus in it goes to the Updates button.
-    let railFocus = false;
     if (runWas && !r.run) {
       // #4992 S4 (B4): the rows the run checked out stay as its receipt, seen at once only on an open drawer's Queue.
       if (rows) receipt = receiptOf(rows, r.ended);
       // #5198 slice 5: History's receipt of the run draws its rows, held and can't-update ones among them.
       if (rows && r.ended && activity) activity.attachRows(r.ended.reading.n, historyRowsOf(rows, r.ended));
       plan = null; said = null; live.textContent = '';
-      if (railed) { railed = false; railFocus = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement); }
       if (open) {
         readAfresh(false);
         // The run's read measures against the brand the run left (#3023 Q701 B: the stored one, unless it wrote Theme). The
@@ -1928,10 +1996,22 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       }
     }
     runWas = !!r.run;
-    // #5190: the read after open ended: a rail holding it goes, as a run's end takes its rail; focus in it goes to the button.
+    // #5190: the read after open ended: a rail holding it goes at once; one a run left up is that run's (`railLinger`).
     const rv = r.run ? null : openRead();
-    if (readWas && !rv && railed && !r.run) { railed = false; railFocus = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement); }
+    if (readWas && !rv && railed && jobWas === null && railLinger === null) railed = false;
     readWas = !!rv;
+    // #5823: a write starts or ends. Its end leaves the rail a moment, then takes it; a start takes over a rail still up, its
+    // own first row said afresh, or, with the drawer closed and no rail, waits and brings it.
+    const job = jobOf(r);
+    if (job !== jobWas) {
+      endWait();
+      endLinger();
+      if (railed) railSaid = null;
+      if (job === null && railed) railLinger = setTimeout(() => { railLinger = null; railed = false; paint(); }, RAIL_LINGER_MS);
+      if (job !== null && !open && !railed) railWait = setTimeout(() => { railWait = null; if (!open && jobWas === job) { railed = true; paint(); } }, RAIL_WAIT_MS);
+      jobWas = job;
+    }
+    const solo = r.run ? null : ag ?? r.own ?? null;
     if (r.run) { runTheme = r.run.steps.includes('theme'); lastSteps = r.run.steps; lastStopping = r.run.stopping; receipt = null; }
     // The run's own answer passes; the Queue's read is the next. Consumed here, on every repaint whichever tab is shown, so
     // both answers landing while Clean up is open still leave the Queue on the second. It takes the first answer as the
@@ -1978,7 +2058,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #5190: the read after open too, in the words and count the drawer's head gives it.
     const stripLine = rows ? UPDATE_COPY.stripRun(rows.done, rows.total, rows.running?.name ?? null) : rv && !ag ? (rv.n ? `${rv.what} · ${rv.n}` : rv.what) : null;
     if (stripLine !== runLine) { runLine = stripLine; runSink?.(stripLine); }
-    if ((open || railed) && r.run) { if (clock === null) clock = setInterval(tick, TICK_MS); }
+    if (((open || railed) && r.run) || (railed && solo)) { if (clock === null) clock = setInterval(tick, TICK_MS); }
     else if (clock !== null) { clearInterval(clock); clock = null; }
     // Busy, it still opens the drawer (the step running, and Stop), so it is not announced as unavailable.
     button.removeAttribute('aria-disabled');
@@ -1987,7 +2067,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       setBehind(false);
       waited = false; pendingLines = new Set(); said = null; live.textContent = '';
       if (railed && r.run && rows) { paintRail(r, rows); park(); return; }
+      if (railed && solo) { paintRail(r, null, null, solo); park(); return; }
+      const rail = layer.querySelector<HTMLElement>('[data-p3="update-rail"]');
+      if (railLinger !== null && rail) {
+        // #5823: the run is over: the rail stays as it last read, and Stop has nothing left to stop, but keeps focus.
+        const stop = rail.querySelector<HTMLElement>('[data-p3="update-rail-stop"]');
+        if (stop) { stop.setAttribute('aria-disabled', 'true'); stop.onclick = null; }
+        park();
+        return;
+      }
       if (railed && rv) { paintRail(r, null, rv); park(); return; }
+      // #4992 S3: focus in a rail that goes, goes to the Updates button.
+      const railFocus = !!rail?.contains(document.activeElement);
       railSaid = null; railLive.textContent = '';
       layer.replaceChildren();
       park();
@@ -2049,11 +2140,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     x.append(glyph('sidebar'));
     // #5198 slice 1 (owner, 2026-12-09): while a run goes it minimizes the run to the rail; else it closes the drawer.
     // #5190: the read after open, too, minimizes to the rail, as a run does.
-    x.onclick = () => { if (lend.read().run || openRead()) collapse(); else close(); };
+    x.onclick = () => { if (jobOf(lend.read()) || openRead()) collapse(); else close(); };
     head.append(title, x);
     // The body first, so each tab's count is the one this repaint draws.
     const { body, foot } = tab === 'queue' ? updateBody() : tab === 'clean' ? cleanBody() : historyBody();
-    const cleanN = r.prune.preview || r.retired.length || r.guidesOff?.length || (r.panelsOff && r.panelsClean.count) ? cleanCountNow(cleanItemsNow()).n || null : null;
+    const cleanN = r.prune.preview || r.retired.length || r.guidesOff?.length || (r.panelsOff && r.panelsClean.count) || (specsOff(r) && r.specsClean?.count) ? cleanCountNow(cleanItemsNow()).n || null : null;
     const tabs = h('div', 'p3-tabs p3-upd-tabs');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', UPDATE_COPY.title);
@@ -2067,6 +2158,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', String(tab === k));
       b.setAttribute('aria-controls', 'p3-upd-panel');
+      if (k === 'history' && k !== tab && hs.unseen) {
+        b.append(tabMark(hs.unseen));
+        b.setAttribute('aria-label', `${UPDATE_COPY.tabHistory}, ${historyWords({ running: 0, unseen: hs.unseen })}`);
+      }
       b.tabIndex = tab === k ? 0 : -1;
       b.onclick = () => { if (tab !== k) { tab = k; paint(); focusTab(); } };
       return b;
@@ -2131,7 +2226,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const tick = (): void => {
     const n = lend.read().runNow();
     const rl = layer.querySelector<HTMLElement>('[data-p3="update-rail-now"]');
-    if (rl && n) rl.textContent = UPDATE_COPY.railNow(rl.dataset.what ?? '', n.clock);
+    const at = n?.clock ?? (rl ? lend.read().agent ?? lend.read().own : null)?.clock;
+    if (rl && at) rl.textContent = UPDATE_COPY.railNow(rl.dataset.what ?? '', at);
     if (!open) return;
     const el = layer.querySelector('[data-p3="update-run-clock"]');
     if (el && n) el.textContent = n.clock;
@@ -2144,10 +2240,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #5190: the read after open in the rail (`rd`, with no run): the ring filled by the pages read, its count in it, and
    *  "Reading this file…" down the rail; no clock, and no Stop, since the read is not stopped. While the read gives no
    *  page count (before its first page, and through the hand-edit pass) the ring is a track alone. */
-  const paintRail = (r: ReturnType<UpdateFileLend['read']>, rr: RunRows | null, rd: Extract<StripView, { kind: 'reading' }> | null = null): void => {
+  const paintRail = (r: ReturnType<UpdateFileLend['read']>, rr: RunRows | null, rd: Extract<StripView, { kind: 'reading' }> | null = null, solo: AgentRunView | null = null): void => {
     const run = r.run;
     const now = rr ? r.runNow() : null;
-    const ringOf = rr ? { done: rr.done, total: rr.total } : rd?.read && rd.read.done > 0 ? rd.read : null;
+    const ringOf = rr ? { done: rr.done, total: rr.total } : solo?.progress && solo.progress.total > 0 ? { done: Math.min(solo.progress.done, solo.progress.total), total: solo.progress.total } : rd?.read && rd.read.done > 0 ? rd.read : null;
     const active = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement) ? document.activeElement : null;
     const focused = active?.dataset.key ?? null;
     const rail = hook(h('section', 'p3-upd-rail'), 'update-rail');
@@ -2168,7 +2264,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // screen reader, named as the drawer's head names it ("4 of 7 done").
     const ring = hook(h('div', 'p3-upd-ring'), 'update-rail-ring');
     ring.setAttribute('role', 'img');
-    ring.setAttribute('aria-label', ringOf ? UPDATE_COPY.runDone(ringOf.done, ringOf.total) : rd?.what ?? '');
+    ring.setAttribute('aria-label', ringOf ? UPDATE_COPY.runDone(ringOf.done, ringOf.total) : solo?.title ?? rd?.what ?? '');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 36 36');
     svg.setAttribute('aria-hidden', 'true');
@@ -2183,17 +2279,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       svg.append(c);
     }
     ring.append(svg, hook(h('span', 'p3-upd-ringcount', ringOf ? UPDATE_COPY.railCount(ringOf.done, ringOf.total) : ''), 'update-rail-count'));
-    const what = rr ? rr.running?.name ?? now?.line ?? '' : rd?.what ?? '';
-    const line = hook(h('p', 'p3-upd-railnow', UPDATE_COPY.railNow(what, now?.clock ?? '')), 'update-rail-now');
+    const what = rr ? rr.running?.name ?? now?.line ?? '' : solo ? solo.item ?? solo.title : rd?.what ?? '';
+    const line = hook(h('p', 'p3-upd-railnow', UPDATE_COPY.railNow(what, now?.clock ?? solo?.clock ?? '')), 'update-rail-now');
     line.dataset.what = what;
     line.title = what;
     rail.append(ex, ring, line);
-    if (run) {
-      const label = r.stopLabel() ?? UPDATE_COPY.stop;
-      const stop = iconBtn('update-rail-stop', 'rail-stop', label, 'stop', () => { if (!lend.read().run?.stopping) lend.stop(); });
+    if (run || (solo?.stopsAfter && lend.stopAgent)) {
+      const stopping = run ? run.stopping : agentStopping === solo!.id;
+      const label = run ? r.stopLabel() ?? UPDATE_COPY.stop : stopping ? UPDATE_COPY.agentStopping(solo!.stopsAfter!) : stopName(solo!);
+      const stop = iconBtn('update-rail-stop', 'rail-stop', label, 'stop', () => { if (!run) stopSolo(solo!.id); else if (!lend.read().run?.stopping) lend.stop(); });
       stop.classList.add('p3-upd-railstop');
       // Stopping, it is unavailable but keeps focus, as the foot's Stop does.
-      if (run.stopping) stop.setAttribute('aria-disabled', 'true');
+      if (stopping) stop.setAttribute('aria-disabled', 'true');
       rail.append(stop);
     }
     // A row as it starts, said once, politely; never the row the drawer said before it collapsed.
@@ -2230,7 +2327,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   // #4762: and `host:docs`, where Docs' add action lands, so the count takes in the queued tables at once.
   for (const t of ['host', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide', 'host:sgpage', 'host:run', 'host:docs'] as const) cleanups.push(subscribe(t, paint));
   // #4992 S5 (B8): an agent's run's own readings (a build's variants, a style guide's tables) fill its row's bar.
-  cleanups.push(subscribe('host:progress', () => { if (lend.read().agent) paint(); }));
+  cleanups.push(subscribe('host:progress', () => { const r = lend.read(); if (r.agent || r.own) paint(); }));
   // #4992 S4: History's state moves the button's dot and name.
   activity?.watch(paint);
   // #4992 S5 (B7): the link's status heads an empty Queue, so a change to it repaints.

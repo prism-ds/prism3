@@ -116,6 +116,12 @@
  *                  never read off the role. `HELD_PAIRS` does the same for second pairs. A role in neither table
  *                  fails, so a new family is classified the day it is emitted.
  *
+ *   I. SEE-THROUGH — a partner that is a see-through surface (`foreground.<status>-subtle` in a standard dark mode,
+ *                  #5792) is measured as what is SEEN: its color laid over each ground it sits on, at the alpha that
+ *                  ships, the lowest taken. The grounds are typed here (`SEEN_OVER`), not read from the engine's list, and
+ *                  the blend is this file's own arithmetic, so an engine that measured the opaque fill, or left out the
+ *                  card, disagrees by name. It also holds the surface to the fill role and opacity it names.
+ *
  * ── `against: 'self'` COVERS TWO CASES, AND THIS GATE CHECKS NEITHER (#1045) ────────────────────
  *
  * Arms A, B, C and E skip a role whose `against` is `'self'` (`ratio: 1`, `min: 0`). Only arm F runs
@@ -189,6 +195,11 @@ const CASES: Array<{ label: string; input: BrandInput }> = [
   // and 500 flips the ink to the dark end. The override sweep reaches one too (overriding the ink to
   // `neutral.500`), so arm F is exercised by both routes rather than by an override alone.
   { label: 'surfaces.light.inverseBase=650', input: { ...MINIMAL_BRAND, surfaces: { light: { inverseBase: 650 } } } as BrandInput },
+  // Arm I's shortfalls (#5792): in dark, `danger.400` clears 4.5:1 on the floor and on the see-through danger background over
+  // the page (4.9), and misses it over a card (4.4), so only a check that sees through the background, and looks past the
+  // page, asks for the warning. The second case sets a lighter card, so the card alone is what `danger.350` misses on.
+  { label: 'overrides.dark[text.danger]=danger.400', input: { ...MINIMAL_BRAND, overrides: { dark: { 'text.danger': { palette: 'danger', step: '400' } } } } as BrandInput },
+  { label: 'overrides.dark[foreground.primary]=neutral.750, [text.danger]=danger.350', input: { ...MINIMAL_BRAND, overrides: { dark: { 'foreground.primary': { palette: 'neutral', step: '750' }, 'text.danger': { palette: 'danger', step: '350' } } } } as BrandInput },
 ];
 
 
@@ -307,6 +318,10 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
   }
   return out;
 };
+/** ARM I — the grounds a see-through status background sits on, typed here from the decision (#5792): the page, its second
+ *  tier (the contrast floor), a card and the raised panel. */
+const SEEN_OVER = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'];
+let seenThrough = 0, shortPastPage = 0, shortOnCard = 0;
 
 const failures: string[] = [];
 const floorRowsUsed = new Set<object>();
@@ -376,7 +391,7 @@ const sweep = (label: string, theme: ReturnType<typeof brandTheme>, ctx?: Overri
   }
   if (committed && stepHex.size) committedRead.add(committed);
   for (const m of resolveAllModes(theme)) {
-    const roles = m.roles as Record<string, { hex: string; against?: string; ratio?: number; min?: number; alpha?: number; model: string; legibleFor?: string; alsoAgainst?: { against: string; min: number } }>;
+    const roles = m.roles as Record<string, { hex: string; against?: string; ratio?: number; min?: number; alpha?: number; model: string; legibleFor?: string; alsoAgainst?: { against: string; min: number }; tint?: { fill: string; opacity: number } }>;
     // A warning that carries `against` is about a role's SECOND pair (arm F), so it does not confess the
     // role's own pair — keyed apart, or a shortfall on one pair would silently excuse the other.
     // An override's UNRESOLVED-ground warning (#2034) names that ground in `unresolved`, never in `against`
@@ -403,7 +418,26 @@ const sweep = (label: string, theme: ReturnType<typeof brandTheme>, ctx?: Overri
           failures.push(`${label}/${m.mode}: '${key}' names alsoAgainst '${partner}', which is not a role in this mode — the second pair measures against nothing.`);
         } else {
           alsoChecked++;
-          const truth = contrast(hexToRgb(r.hex), hexToRgb(roles[partner].hex));
+          // ARM I — a see-through partner is measured as it is seen, over every ground it sits on.
+          const p = roles[partner], see = p.alpha !== undefined && p.alpha < 1;
+          const shippedAlpha = see ? (theme.colorFormat === 'hex' ? Math.round(p.alpha! * 255) / 255 : Math.round(p.alpha! * 100) / 100) : 1;
+          const seen = see ? SEEN_OVER.map((g) => {
+            const under = hexToRgb(roles[g].hex), top = hexToRgb(p.hex), mix = (u: number, t: number) => Math.round(u + (t - u) * shippedAlpha);
+            return { r: mix(under.r, top.r), g: mix(under.g, top.g), b: mix(under.b, top.b) };
+          }) : [hexToRgb(p.hex)];
+          if (see) {
+            seenThrough++;
+            const fill = p.tint && roles[p.tint.fill];
+            if (!p.tint || !fill || fill.hex !== p.hex || p.tint.opacity !== Math.round(p.alpha! * 100))
+              failures.push(`SEE-THROUGH: ${label}/${m.mode}: '${partner}' is ${p.hex} at ${p.alpha}, but names ${p.tint ? `'${p.tint.fill}' (${fill?.hex ?? 'no such role'}) at ${p.tint.opacity}%` : 'no fill'} — what it says it is made of is not what it is.`);
+          }
+          const truth = Math.min(...seen.map((g) => contrast(hexToRgb(r.hex), g)));
+          // Short, though it clears over the page alone; and short though it clears over everything but the card and its panel.
+          if (see && truth < r.alsoAgainst.min) {
+            const [page, tier] = seen.map((g) => contrast(hexToRgb(r.hex), g));
+            if (page >= r.alsoAgainst.min) shortPastPage++;
+            if (page >= r.alsoAgainst.min && tier >= r.alsoAgainst.min) shortOnCard++;
+          }
           if (truth < r.alsoAgainst.min) {
             alsoConfessions++;
             if (!warnedAlso.has(`${key} @ ${partner}`))
@@ -624,6 +658,12 @@ for (const id of COMMITTED_TREES)
     failures.push(`COMMITTED_TREES names '${id}', but no corpus brand read out/${id}.tokens.json — the corpus id or the file moved, so that brand's step colors are not being read from what ships.`);
 if (committedOnStep === 0)
   failures.push(`no ratio on a palette-step ground was checked against a committed tree — the out/ read in sweep() is not happening.`);
+
+// FLOOR 7 — arm I must see a see-through partner, and see two kinds come up short, or it is asserting over nothing: one that
+// clears over the page alone, and one that only the card misses. Without them an engine that measured fewer grounds would
+// agree with this arm. Five statuses, text and icon, in every corpus brand's dark mode.
+if (seenThrough < 10 * corpus().length || !shortPastPage || !shortOnCard)
+  failures.push(`SEE-THROUGH: arm I measured ${seenThrough} pair(s) on a see-through background (at least ${10 * corpus().length} are expected), ${shortPastPage} short though they clear over the page (at least one is) and ${shortOnCard} short on the card alone (at least one is) — either the dark status backgrounds stopped being see-through, or a CASES row that comes up short stopped doing so: pick its step again.`);
 
 if (confessions === 0)
   failures.push(`arm B never fired: no case produced a role below its minimum, so "complies or confesses" was never tested. CASES needs a ground the ramp genuinely cannot serve (a mid-grey base is the reliable one).`);

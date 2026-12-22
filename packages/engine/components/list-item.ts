@@ -11,7 +11,7 @@
  * No state axis and no reactions: a read list is not interactive.
  *
  * THE EXTRA-SMALL SIZE (#3330, owner decisions Q1–Q4 A). `x-small` sets `type.body.xs` (12/18) for tight rule lists such
- * as password requirements: a 16px (`space.200`) bullet or number column, a 6px bullet, and a 16px check (`icon.size.xs`)
+ * as password requirements: a 16px (`space.200`) bullet or number column, a 6px bullet, and a 16px check (`icon.size.2xs`)
  * in a 24px (`space.300`) icon column. Its line box is `type.body.xs.line-box`, because there is no `control.size.xs`
  * (checkbox-row's xs construction). The word is Link's, Icon's and Spinner's for the rung below `small` (Q3179.1 A).
  *
@@ -115,7 +115,7 @@ export const listItem: ComponentDef = {
     // (`icon.size.sm/md/lg`), inside the 21/24/27 line box, so large's 32px icon is taller than its 27px line. Q280.5 A's
     // note recorded "16/20/24" beside these same bindings; the owner kept the bindings and the note was corrected.
     // The proposal's one-rung-smaller 16/16/20 would be an `ICON_OFFSET_DEFS` exception, which is the owner's to grant.
-    'size.x-small.icon': 'icon.size.xs',
+    'size.x-small.icon': 'icon.size.2xs',
     'size.small.icon': 'icon.size.sm',
     'size.medium.icon': 'icon.size.md',
     'size.large.icon': 'icon.size.lg',
@@ -273,7 +273,7 @@ export const listItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Hold one item inside a List: a marker in a fixed column, then text that wraps under itself.',
-    whenToUse: 'Only as a child of a List. Generate a List, which places its items and sets their marker type and size.',
+    whenToUse: 'Only inside a List. Use the List, which adds its items and sets their marker type and size.',
     avoidWhen: 'Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (NavItem).',
     commonPartners: ['list', 'icon'],
     triggerKeywords: ['list item', 'bullet point', 'list entry'],
@@ -300,7 +300,7 @@ export const listItem: ComponentDef = {
       'Whether the number glyph and the text\'s first line share one baseline on a real host: both bind the same type style and the number sits in a box one line tall, so they should; not measured on a built file.',
     ],
     evolution: [
-      '2026-11-03 (#3330): owner decisions Q1–Q4 A — an `x-small` size below `small`, for every type: `type.body.xs` 12/18 (Q3 A), a 16px bullet or number column (`space.200`), a 6px bullet (`space.075`), and a 16px check (`icon.size.xs`) in a 24px column (`space.300`, Q2 A). Named `x-small`, Link\'s word for the rung (Q1 A).',
+      '2026-11-03 (#3330): owner decisions Q1–Q4 A — an `x-small` size below `small`, for every type: `type.body.xs` 12/18 (Q3 A), a 16px bullet or number column (`space.200`), a 6px bullet (`space.075`), and a 16px check (`icon.size.2xs`) in a 24px column (`space.300`, Q2 A). Named `x-small`, Link\'s word for the rung (Q1 A).',
       '2026-10-29 (#3155): owner decisions — the bullet smaller, 6/8/8 (`space.075` / `100` / `100`, medium 8 the owner\'s, small and large Q3155.1 A), bound to the space ladder rather than the radio dot, so it no longer follows density or the radio dot setting; and the icon column one step wider, 32/40/48 (`space.400` / `500` / `600`, medium 40 the owner\'s, small and large Q3155.2 A), revising Q280.1 A\'s 24/32/40. The bullet and number column keeps Q340 A\'s 20/24/32.',
       '2026-10-13 (#2319): owner decisions Q273 — the read list now as List and List.Item (Q273.1), two components with every marker bound (Q273.2), the icon marker as a third type starting at check (Q273.3), body sm / md / lg (Q273.4), no nested list in Figma (Q273.5), no tone (Q273.6), category data (Q273.7), markers at the text\'s strength (Q273.8), native text lists for running text (Q273.9).',
       '2026-10-15 (#2727): owner decision Q340 A — the bullet and number marker column one step tighter, 20/24/32 (`space.250` / `300` / `400`), revising Q280.1 A\'s 24/32/40 for those two types; the icon column keeps 24/32/40, so the column is fixed per type rather than in every type, and an icon item\'s text edge sits further in.',

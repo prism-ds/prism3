@@ -425,7 +425,9 @@
     },
     "members": 6,
     "properties": {
-      "items": "SLOT"
+      "description": "BOOLEAN",
+      "items": "SLOT",
+      "↳ description text": "TEXT"
     }
   },
   "checkbox-row": {
@@ -471,6 +473,7 @@
     "members": 48,
     "properties": {
       "items": "SLOT",
+      "label": "BOOLEAN",
       "message": "BOOLEAN"
     }
   },
@@ -1217,11 +1220,10 @@
     },
     "members": 12,
     "properties": {
-      "label": "BOOLEAN",
+      "label text": "TEXT",
       "message": "BOOLEAN",
       "value": "BOOLEAN",
       "↳ complete value text": "TEXT",
-      "↳ label text": "TEXT",
       "↳ value text": "TEXT"
     }
   },
@@ -1359,7 +1361,9 @@
     },
     "members": 6,
     "properties": {
-      "items": "SLOT"
+      "description": "BOOLEAN",
+      "items": "SLOT",
+      "↳ description text": "TEXT"
     }
   },
   "radio-row": {
@@ -1486,6 +1490,7 @@
     },
     "members": 84,
     "properties": {
+      "label": "BOOLEAN",
       "leading icon": "BOOLEAN",
       "message": "BOOLEAN",
       "placeholder": "TEXT",
@@ -1579,13 +1584,14 @@
   "spinner": {
     "axes": {
       "size": [
+        "2x-small",
         "large",
         "medium",
         "small",
         "x-small"
       ]
     },
-    "members": 4,
+    "members": 5,
     "properties": {}
   },
   "step-item": {

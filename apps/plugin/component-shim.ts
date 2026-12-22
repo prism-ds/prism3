@@ -132,6 +132,11 @@ export type ShimOpts = {
    *  COMPONENT (#1012's `icon/<glyph>`). That is what lets one shim hold a dependency build followed by
    *  the parent that nests it — the multi-def run the live host performs. Opt-in, so nothing else moves. */
   liveRoot?: boolean;
+  /** #5412 — THE SETS THEMSELVES, under `liveRoot`. A search for sets otherwise answers with stand-ins, which have no
+   *  parent, place or id of their own, so nothing drawn beside a set can be tested. On, it answers with the node on the
+   *  page, its members making instances as the stand-ins' do; and a FRAME search by shared plugin data answers with the
+   *  top-level frames that carry it, as Figma's does. Opt-in, so nothing else moves. */
+  liveSets?: boolean;
   /** #3308 — A FILE OF SEVERAL PAGES, as Set up file makes one. Under `liveRoot`, the root's searches read the top level
    *  of every page this returns instead of `page`'s alone, so a set built onto one page is found from another, as on
    *  Figma, and found the shim's own way (a member answers as a reference that makes instances). `getNodeByIdAsync` also
@@ -591,6 +596,37 @@ export const makeShim = (opts: ShimOpts = {}) => {
     if (kids) { const i = kids.indexOf(c); if (i >= 0) kids.splice(i, 1); }
     if (page) { const i = page.children.indexOf(c); if (i >= 0) page.children.splice(i, 1); }
     c.parent = null;
+  };
+  /** #5047 — A NATIVE SLOT THAT LEAVES ITS COMPONENT AND COMES BACK KEEPS ITS ID, ITS TYPE AND ITS SLOT PROPERTY, AND LOSES ITS
+   *  `visible` REFERENCE. Called before `c` moves under `to`, for each SLOT at or under `c`. MEASURED live (2026-12-22, two scratch
+   *  files): in a loose frame the slot kept its id and type and its `componentPropertyReferences` read `null`; back in the
+   *  component `slotContentId` read as before and a `visible` reference it had was gone. Moved into a frame already inside the
+   *  component, it kept its id, type and `slotContentId`.
+   *  NOT MEASURED, and assumed here: that a move inside the component keeps a `visible` reference too (that slot had none); any
+   *  layer but a slot, whose references this leaves alone; and a write to the references while the slot is outside, which throws
+   *  here so that no suite can rest on one. */
+  const slotRefs = new WeakMap<Node, PropertyDescriptor>();
+  const slotsMove = (c: Node, to: Node): void => {
+    if (c.type === 'COMPONENT' || c.type === 'COMPONENT_SET') return;
+    const owned = (n: Node | null | undefined): boolean => { for (let u = n; u; u = u.parent as Node | null) if (u.type === 'COMPONENT') return true; return false; };
+    const inside = owned(to);
+    if (inside === owned(c.parent as Node | null)) return;
+    const walk = (n: Node): void => {
+      const held = slotRefs.get(n);
+      if (n.type === 'SLOT' && inside && held) {
+        Object.defineProperty(n, 'componentPropertyReferences', held); slotRefs.delete(n);
+        const { visible: _lost, ...back } = (n.componentPropertyReferences ?? {}) as Record<string, string>;
+        if (_lost !== undefined) n.componentPropertyReferences = back;
+      }
+      if (n.type === 'SLOT' && !inside && !held) {
+        void n.name;   // its name now is the one it keeps outside (`slotNamed`)
+        slotRefs.set(n, Object.getOwnPropertyDescriptor(n, 'componentPropertyReferences') ?? { configurable: true, enumerable: true, writable: true, value: null });
+        Object.defineProperty(n, 'componentPropertyReferences', { configurable: true, enumerable: true, get: () => null,
+          set: () => { throw new Error('shim: a write to the property references of a slot outside its component is not measured (#5047)'); } });
+      }
+      for (const k of (n.children as Node[] | undefined) ?? []) walk(k);
+    };
+    walk(c);
   };
   const page = opts.page;
   /** #971: THE HOST PARENTS A CREATED NODE TO THE CURRENT PAGE the moment it exists (`createFrame`, `createText`,
@@ -1317,10 +1353,13 @@ export const makeShim = (opts: ShimOpts = {}) => {
       },
       // A MOVE, as Figma's `appendChild` is for a node that already has a parent (#2595): it leaves its old parent and
       // keeps its id. A fresh node's only parent is the page, which it leaves as it does in Figma.
-      appendChild(c: Node) { detach(c); c.parent = node; (node.children as Node[]).push(c); },
+      appendChild(c: Node) { slotsMove(c, node); detach(c); c.parent = node; (node.children as Node[]).push(c); },
+      // A GRID frame's own: the child lands in a cell, and says which.
+      appendChildAt(c: Node, row: number, column: number) { node.appendChild(c); Object.assign(c, { gridRowAnchorIndex: row, gridColumnAnchorIndex: column }); },
       // #2265 PR 2 — REORDER WITHOUT REPLACING: Figma's `insertChild` moves a node that already has a parent, and
       // the node keeps its id. Modelled as a move for that reason, so an update that reorders keeps identity.
       insertChild(i: number, c: Node) {
+        slotsMove(c, node);
         detach(c);
         c.parent = node;
         (node.children as Node[]).splice(Math.max(0, Math.min(i, (node.children as Node[]).length)), 0, c);
@@ -1791,7 +1830,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
     //     through the instance (for a library instance, not at all).
     //   · FRAME/GROUP — nothing, for the same reason.
     root: {
-      findAllWithCriteria: (criteria?: { types?: string[] }) => {
+      findAllWithCriteria: (criteria?: { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } }) => {
         const types = criteria?.types ?? ['COMPONENT'];
         // `owner` is the node this component sits in — the SET it is a member of, or the page for a plain
         // component. It is what the instance's `mainComponent.parent` reads back (#1781), and it is recorded
@@ -1945,7 +1984,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
           if (n.type === 'COMPONENT_SET') {
             const owner = { name: String(n.name), type: 'COMPONENT_SET' };
             const members = live.map((c) => mkRef(String(c.name), seq++, c, owner));
-            if (types.includes('COMPONENT_SET')) found.push(mkSet(String(n.name), members, n));
+            if (opts.liveSets) live.forEach((c, i) => {
+              if (!Object.getOwnPropertyDescriptor(c, 'createInstance')) Object.defineProperty(c, 'createInstance', { configurable: true, enumerable: false, value: members[i].createInstance });
+            });
+            if (types.includes('COMPONENT_SET')) found.push(opts.liveSets ? n as unknown as ReturnType<typeof mkSet> : mkSet(String(n.name), members, n));
             if (types.includes('COMPONENT')) for (const m of members) found.push(m);
           } else if (n.type === 'COMPONENT' && types.includes('COMPONENT')) {
             if (opts.liveComponents) {
@@ -1961,6 +2003,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
               found.push(n as unknown as ReturnType<typeof mkRef>);
             } else found.push(mkRef(String(n.name), seq++));
           }
+          else if (opts.liveSets && n.type === 'FRAME' && types.includes('FRAME') && criteria?.sharedPluginData?.keys.some((k) =>
+            !!(n as { getSharedPluginData?(ns: string, key: string): string }).getSharedPluginData?.(criteria.sharedPluginData!.namespace, k))) found.push(n as unknown as ReturnType<typeof mkRef>);
         }
         return found;
       },
@@ -2296,24 +2340,50 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // property on the set at the combine, and each slot node references it as `slotContentId`. A slot property
       // has no default value. Registered before `guardRefs` below installs its validating setter.
       const slotKeys = new Map<string, string>();
+      // #5789 — A SLOT'S LAYER AND ITS PROPERTY SHARE ONE NAME, AS MEASURED LIVE (2026-12-22, the trace on #5789): renaming the
+      // property renames the layer in every member (Banner's read `↳ body content` after a build), pointing a slot at another
+      // SLOT property gives the layer that property's name, and renaming a layer renames its property. So the layer's name is
+      // read off the property here. NOT MEASURED, and assumed: that renaming one member's layer renames a property the other
+      // members share, and so their layers too. A slot with no property reads the name it last had.
+      const named = new WeakSet<Node>();
+      const slotNamed = (sl: Node): void => {
+        if (named.has(sl)) return;
+        named.add(sl);
+        let last = String(sl.name);
+        const keyNow = (): string | undefined => { const k = (sl.componentPropertyReferences as Record<string, string> | null | undefined)?.slotContentId; return k && defs[k] ? k : undefined; };
+        Object.defineProperty(sl, 'name', { configurable: true, enumerable: true,
+          get: () => { const k = keyNow(); if (k) last = k.slice(0, k.lastIndexOf('#')); return last; },
+          set: (v: string) => { const k = keyNow(); last = v; if (k) renameProp(k, v); } });
+      };
+      const renameProp = (key: string, name: string): string => {
+        const renamed = `${name}#${key.split('#')[1]}`;
+        if (renamed === key) return key;
+        defs[renamed] = defs[key];
+        delete defs[key];
+        // #2759 — A RENAME KEEPS THE PROPERTY'S ID, so the host moves every reference to the new key, and an instance's
+        // value stays with the id (`installProps` keys a value by it). Unmodelled, a renamed property would read as wired
+        // to nothing, and a rename could not be told from a delete.
+        for (const n of (set.findAll as () => Node[])()) {
+          const refs = n.componentPropertyReferences as Record<string, string> | null;
+          if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) refs[f] = renamed;
+        }
+        return renamed;
+      };
       (set as Record<string, unknown>)._mergeSlots = (m: Node): void => {
         for (const sl of ((m.findAll as () => Node[])?.() ?? []).filter((x) => x.type === 'SLOT')) {
           const nm = String(sl.name);
           let key = Object.keys(defs).find((k) => defs[k].type === 'SLOT' && k.split('#')[0] === nm);
           if (!key) { key = `${nm}#103:${seq++}`; defs[key] = { type: 'SLOT' }; }
           sl.componentPropertyReferences = { slotContentId: key };
+          slotNamed(sl);
         }
       };
       // A slot made on a member already in this set: its own property, named for the node and renamed with it.
       (set as Record<string, unknown>)._slotProp = (sl: Node): void => {
-        let key = `${String(sl.name)}#103:${seq++}`;
+        const key = `${String(sl.name)}#103:${seq++}`;
         defs[key] = { type: 'SLOT' };
         sl.componentPropertyReferences = { slotContentId: key };
-        let nm = String(sl.name);
-        Object.defineProperty(sl, 'name', { configurable: true, enumerable: true, get: () => nm, set: (v: string) => {
-          nm = v;
-          if (defs[key]) { const next = `${v}#${key.split('#')[1]}`; defs[next] = defs[key]; delete defs[key]; key = next; sl.componentPropertyReferences = { slotContentId: key }; }
-        } });
+        slotNamed(sl);
       };
       for (const m of members)
         for (const sl of ((m.findAll as () => Node[])?.() ?? []).filter((x) => x.type === 'SLOT')) {
@@ -2321,6 +2391,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
           let key = slotKeys.get(nm);
           if (!key) { key = `${nm}#103:${seq++}`; slotKeys.set(nm, key); defs[key] = { type: 'SLOT' }; }
           sl.componentPropertyReferences = { slotContentId: key };
+          slotNamed(sl);
         }
       // A GETTER, not a snapshot: the axes Figma derives come from the member NAMES, so a set that
       // gained members by `appendChild` must report the wider axis. And a DUPLICATE member name makes
@@ -2431,17 +2502,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (edit.preferredValues !== undefined) d.preferredValues = (edit.preferredValues as Record<string, unknown>[]).map((v) => ({ ...v }));
         if (edit.defaultValue !== undefined) d.defaultValue = edit.defaultValue;
         if (edit.name === undefined) return key;
-        const renamed = `${edit.name}#${key.split('#')[1]}`;
-        delete defs[key];
-        defs[renamed] = d as (typeof defs)[string];
-        // #2759 — A RENAME KEEPS THE PROPERTY'S ID, so the host moves every reference to the new key, and an instance's
-        // value stays with the id (`installProps` keys a value by it). Unmodelled, a renamed property would read as wired
-        // to nothing, and a rename could not be told from a delete.
-        for (const n of (set.findAll as () => Node[])()) {
-          const refs = n.componentPropertyReferences as Record<string, string> | null;
-          if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) refs[f] = renamed;
-        }
-        return renamed;
+        return renameProp(key, edit.name);
       };
       set.editComponentProperty = (key: string, edit: { name?: string; defaultValue?: unknown; slotSettings?: unknown; preferredValues?: unknown }) => {
         if (dead) throw staleErr('editComponentProperty');

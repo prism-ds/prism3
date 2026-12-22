@@ -67,7 +67,7 @@ ok(typeof (globalThis as { document?: unknown }).document === 'undefined', 'prem
 
 const init = initialHostSession();
 ok(same(plain(init), {
-  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, overrideState: null, layerEditsState: null,
+  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
   pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
@@ -140,6 +140,16 @@ for (const c of verdictCases) {
   ok(step(sg, { kind: 'agent-progress', id: 's1', phase: 'build', done: 1, total: 2 }).next === sg, 'agent-progress: a build reading on a style-guide run is dropped');
   const bc = step(init, { kind: 'agent-started', id: 'b9', cmd: 'build-components' }).next;
   ok(step(bc, { kind: 'agent-progress', id: 'b9', phase: 'table', done: 1, total: 2 }).next === bc, 'agent-progress: a table reading on a build run is dropped');
+  // #5823: an update's sets, with the set it is on, then the tables it draws last; Apply Theme's stages, a color override's too.
+  const up = step(init, { kind: 'agent-started', id: 'u1', cmd: 'update-file', confirmed: true }).next;
+  const u1 = step(up, { kind: 'agent-progress', id: 'u1', phase: 'update', done: 1, total: 4, item: 'button' }).next;
+  const u2 = step(u1, { kind: 'agent-progress', id: 'u1', phase: 'table', done: 2, total: 3 }).next;
+  ok(same(u1.agentRun?.progress, { phase: 'update', done: 1, total: 4, item: 'button' }) && same(u2.agentRun?.progress, { phase: 'table', done: 2, total: 3 }),
+    '#5823 agent-progress: an agent\'s update records its sets and the set it is on, then its tables');
+  for (const cmd of ['apply-theme', 'set-override']) {
+    const th = step(step(init, { kind: 'agent-started', id: 't1', cmd }).next, { kind: 'agent-progress', id: 't1', phase: 'apply-theme', done: 3, total: 7 }).next;
+    ok(same(th.agentRun?.progress, { phase: 'apply-theme', done: 3, total: 7 }), `#5823 agent-progress: an agent's ${cmd} records Apply Theme's stages`);
+  }
 }
 // #4992 S5 (B8): an agent's write, whatever its operation, fills `agentWrite` (the drawer's tagged row) until its own
 // `agent-finished`; a read leaves it empty. (mutations: the `m.writes` test dropped → `agentWrite: a read …`; the id test
@@ -505,9 +515,9 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
 {
   // #4881 (owner decision A): the page's lead sets land in their own slot and repaint the Spec drawings tab (`host`); an
   // empty list is kept as empty, not as unknown, since it holds Draw specs off; the same list again moves nothing.
-  const btn = step(init, { kind: 'spec-page', defs: ['button'] });
-  const none = step(btn.next, { kind: 'spec-page', defs: [] });
-  const again = step(btn.next, { kind: 'spec-page', defs: ['button'] });
+  const btn = step(init, { kind: 'spec-page', defs: ['button'], leads: ['button', 'badge'] });
+  const none = step(btn.next, { kind: 'spec-page', defs: [], leads: ['button', 'badge'] });
+  const again = step(btn.next, { kind: 'spec-page', defs: ['button'], leads: ['button', 'badge'] });
   ok(same(btn.next.specPage, ['button']) && same(btn.topics, ['host']),
     `#4881 spec-page: the page's lead sets land in the slot and only host is invalidated (${JSON.stringify(btn.next.specPage)}, ${JSON.stringify(btn.topics)})`);
   ok(same(none.next.specPage, []) && same(none.topics, ['host']), `#4881 spec-page: a page with none reads empty, not unknown (${JSON.stringify(none.next.specPage)})`);

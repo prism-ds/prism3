@@ -45,10 +45,11 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brandTheme, type BrandInput, GROUND_INPUT, resolveAllModes, toDesignMd } from '@prism3/engine';
+import { addBrandAsModes, brandTheme, type BrandInput, GROUND_INPUT, resolveAllModes, toDesignMd } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as F from './src/state/fills-input';
+import { groundStepsOf } from './src/state/floor-refusal';
 import * as BI from './src/state/brand-input';
 import { validateDesignMd, importErrorText } from './src/state/start-input';
 
@@ -438,7 +439,12 @@ const roleIn = (all: ReturnType<typeof resolveAllModes>, role: string, mode: str
 const base = allModes();
 for (const row of s4dRows) {
   const e = fillsRoles.find((x) => x.role === row.role)!;
-  const pals = [aliasPalette(e.light), aliasPalette(e.dark)];
+  // A quiet status background in dark is the solid fill at an opacity (#5792): its palette is that fill's, read through its tint.
+  const quiet = /^foreground\.(\w+)-subtle$/.exec(row.role)?.[1];
+  const tintOf = quiet ? tokens[ROOT].color.foreground[`${quiet}-subtle`].$extensions.prism3.modes.dark.tint : undefined;
+  const darkAlias = tintOf?.color === `{${ROOT}.color.foreground.${quiet}}` && tintOf.opacity === `{${ROOT}.opacity.20}`
+    ? tokens[ROOT].color.foreground[quiet!].$extensions.prism3.modes.dark.$value : e.dark;
+  const pals = [aliasPalette(e.light), aliasPalette(darkAlias)];
   const onColor = /\.on-/.test(row.role);
   const want = onColor ? FIXED_PALETTE : pals[0];
   const consistent = onColor ? pals.every((p) => p === null || p === FIXED_PALETTE) : pals[0] !== null && pals[0] === pals[1];
@@ -1033,6 +1039,15 @@ for (const [brand, input] of FLOOR_BRANDS) {
     const btGround = (rs['border.tertiary'] as F.FillRole).alsoAgainst?.against;
     ok(!!btGround && btAlso.length === 1 && btAlso[0] === (rs[btGround] as F.FillRole | undefined)?.hex,
       `${at}: border.tertiary's picker is also rated on ${btGround} (${(rs[btGround ?? ''] as F.FillRole | undefined)?.hex}) — read ${JSON.stringify(btAlso)}`);
+    // #5792: status text's picker is rated on the quiet background as it SHOWS: laid at 20% over the page, its second tier, a
+    // card and the raised panel in a dark mode, its own solid step elsewhere. The blend is this file's own arithmetic over the
+    // resolved hexes. MUTATION: `alsoGroundsOf` returning the partner's bare hex → every dark mode fails here.
+    const tn = rs['text.danger'] as F.FillRole, wash = rs['foreground.danger-subtle'] as F.FillRole;
+    const at20 = (under: string): string => `#${[1, 3, 5].map((k) => Math.round(parseInt(under.slice(k, k + 2), 16) * 0.8 + parseInt(wash.hex.slice(k, k + 2), 16) * 0.2).toString(16).padStart(2, '0')).join('')}`;
+    const wantGrounds = wash.alpha === undefined ? [wash.hex] : ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => at20((rs[g] as F.FillRole).hex));
+    const gotGrounds = F.alsoGroundsOf(tn, rs as Record<string, F.FillRole | undefined>);
+    ok(JSON.stringify(gotGrounds.map((h) => h.toLowerCase())) === JSON.stringify(wantGrounds.map((h) => h.toLowerCase())),
+      `#5792 ${at}: text.danger's picker is rated on its quiet background as it shows (${wantGrounds.join(', ')}) — read ${JSON.stringify(gotGrounds)}`);
     const ift = rs['inverse.foreground.tertiary'] as F.FillRole | undefined;
     const iftSame = ift?.alsoAgainst?.min === ift?.min;
     ok(!!ift?.alsoAgainst && F.alsoGroundsOf(ift, rs as Record<string, F.FillRole | undefined>).length === (iftSame ? 1 : 0),
@@ -1046,6 +1061,34 @@ for (const [brand, input] of FLOOR_BRANDS) {
 // 24 since #4472 phase 3: Brand B's HC light and HC dark, in prism3 and in the opted-in fixture.
 ok(floorModes === 24, `the floor's groups were checked in 24 brand modes — checked ${floorModes}`);
 ok(subtleModes === 8, `#5185 B: the "not checked" line's subtle class was held, non-empty, in the opted-in fixture's 8 modes — held in ${subtleModes}`);
+
+// ── an added brand's own grays and colors (#4472 phase 3) ───────────────────────────────────────────────
+// With an added brand's mode shown, every picker reads and writes the brand's own ramps. Harbor's pages sit on its own
+// grays, typed here by name; the file's `neutral` ramp is the wrong answer. Mutation: `inMode` returning its argument.
+console.log('\nAn added brand\'s grays (#4472)');
+{
+  const ex = exampleBrands as Record<string, BrandInput>;
+  reset(addBrandAsModes(ex.prism3, ex.harbor).input);
+  const ramp = (p: string): string => JSON.stringify(brandTheme(structuredClone(store.brandState)).palettes.find((x) => x.palette === p)?.steps.map((s) => s.hex));
+  const field = F.FIELD_ROWS.find((r) => r.role === 'field.placeholder')!;
+  store.setCurrentMode('harbor-light');
+  const shown = JSON.stringify(F.pageSteps().slice(1, -1).map((s) => s.hex));
+  ok(shown === ramp('harbor-neutral') && shown !== ramp('neutral'), '#4472 the page picker shows harbor\'s own grays in harbor\'s light');
+  ok(F.floorGroundSteps('harbor-light').length > 0, `#4472 the contrast floor offers the steps harbor's page sits on (${F.floorGroundSteps('harbor-light').map((s) => s.key).join(', ')})`);
+  F.setRowOverride('harbor-light', field, '600');
+  ok(store.brandState.overrides?.['harbor-light']?.['field.placeholder']?.palette === 'harbor-neutral' && takes(),
+    `#4472 an override in harbor's light is written on harbor's grays (${JSON.stringify(store.brandState.overrides?.['harbor-light']?.['field.placeholder'])})`);
+  F.setSurfaceBase('harbor-light', '100'); F.setSurfaceFloor('harbor-light', F.floorGroundSteps('harbor-light')[0]!.key);
+  ok(store.brandState.surfaces?.['harbor-light']?.floorStep !== undefined && takes(), '#4472 a floor set in harbor\'s light holds');
+  // The floor's refusal and reset read the grounds off the brand's own grays. The steps are typed: harbor's light page, card
+  // and band. Mutation: `groundStepsOf` reading the file's `neutral`.
+  reset(addBrandAsModes(ex.prism3, ex.harbor).input);
+  const grounds = groundStepsOf(store.brandState, 'harbor-light');
+  ok(JSON.stringify(grounds) === '{"palette":"harbor-neutral","steps":["050","100","150"]}', `#4472 a floor in harbor's light can be on harbor's own 050, 100 or 150 (${JSON.stringify(grounds)})`);
+  store.setCurrentMode('light');
+  ok(F.paletteOf(field) === 'neutral', '#4472 the file\'s own light still draws from neutral');
+  reset();
+}
 
 console.log(`\n${executed - failed}/${executed} Surfaces & fills write assertions passed.`);
 if (failed) process.exit(1);

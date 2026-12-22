@@ -34,9 +34,10 @@
  *
  * NO DOM AT IMPORT, NO STORE. The context is handed the resolved roles; nothing here reads the session.
  */
-import { contrast, hexToRgb } from '@prism3/engine';
+import { contrast, contrastOnSurface, hexToRgb } from '@prism3/engine';
 import { escapeTip } from '../../shell/dom';
 import { fmtRatio } from '../../ui/step-picker';
+import { glyph } from '../../shell/dom';
 import { copyButton } from './copy';
 
 export { fmtRatio };
@@ -175,7 +176,7 @@ export const viewOnly = <T extends HTMLElement>(c: T): T => { c.setAttribute(VIE
 // ── the section context ──────────────────────────────────────────────────────────────────────────────
 
 /** A resolved role, as `resolveAllModes` gives it: the slice the sections read. */
-export type SgRole = { path: string; hex: string; ratio: number; min: number; alpha?: number; against?: string };
+export type SgRole = { path: string; hex: string; ratio: number; min: number; alpha?: number; against?: string; tint?: { fill: string; opacity: number } };
 export type RolesByMode = ReadonlyMap<string, Record<string, SgRole | undefined>>;
 
 /** Which surface the specimens are previewed ON. Every option is a real background role, and each carries
@@ -233,6 +234,16 @@ export type SgCtx = {
   readonly painted: <E extends HTMLElement>(n: E, k: string, prop: 'background' | 'border' | 'color', m?: string) => E;
 };
 
+/** A ratio badge's mark (#5827): the drawn check or cross the levers' ratios and Contrast draw, named, since the number
+ *  beside it doesn't say which. */
+const ratioMark = (below: boolean): HTMLElement => {
+  const mk = el('span', 'sg-ratio-mk');
+  mk.append(glyph(below ? 'x' : 'check'));
+  mk.setAttribute('role', 'img');
+  mk.setAttribute('aria-label', below ? 'Below floor' : 'Pass');
+  return mk;
+};
+
 /** The ratio badge (owner decision Q5): beside a role's token chip, the ratio the engine measured it at
  *  against what it is measured on, a check when it clears a floor, a cross when it is below its floor.
  *  A role measured against itself (a ground) has no ratio and gets no badge; a role with no floor (a
@@ -245,7 +256,7 @@ export const ratioBadge = (k: string, r: SgRole | undefined, againstHex: string 
   b.dataset.role = k;
   if (below) b.dataset.below = 'true';
   b.append(el('span', 'sg-ratio-n', fmtRatio(r.ratio)));
-  if (floor !== null) b.append(el('span', 'sg-ratio-mk', below ? '✗' : '✓'));
+  if (floor !== null) b.append(ratioMark(below));
   b.title = `${fmtRatio(r.ratio)} against ${r.against}${againstHex ? ` (${againstHex})` : ''}${floor !== null ? `, floor ${floor}:1${below ? ', below floor' : ''}` : ', no floor'}`;
   return b;
 };
@@ -253,9 +264,11 @@ export const ratioBadge = (k: string, r: SgRole | undefined, againstHex: string 
 /** The badge for a pairing a card draws (#1971, Q13(a)): ink on fill, as painted, rather than a role against what
  *  the engine measures it on. It carries the pair (`data-pair="<ink> on <fill>"`) so a test can find the card's two
  *  painted nodes and measure them itself; its role is the chip it sits beside. */
-export const onFillRatioBadge = (chip: string, ink: string, fill: string, inkRole: SgRole | undefined, fillRole: SgRole | undefined): HTMLElement | null => {
+export const onFillRatioBadge = (chip: string, ink: string, fill: string, roles: Readonly<Record<string, SgRole | undefined>>): HTMLElement | null => {
+  const inkRole = roles[ink], fillRole = roles[fill];
   if (!inkRole || !fillRole) return null;
-  const ratio = contrast(hexToRgb(inkRole.hex), hexToRgb(fillRole.hex));
+  // A see-through fill (#5792) is measured as it shows, at its lowest over the grounds it sits on.
+  const ratio = contrastOnSurface(hexToRgb(inkRole.hex), roles, fill);
   const floor = inkRole.min > 0 ? inkRole.min : null;
   const below = floor !== null && ratio + 1e-9 < floor;
   const b = hook(el('span', below ? 'sg-ratio sg-ratio-no' : 'sg-ratio'), 'ratio-badge');
@@ -263,8 +276,8 @@ export const onFillRatioBadge = (chip: string, ink: string, fill: string, inkRol
   b.dataset.pair = `${ink} on ${fill}`;
   if (below) b.dataset.below = 'true';
   b.append(el('span', 'sg-ratio-n', fmtRatio(ratio)));
-  if (floor !== null) b.append(el('span', 'sg-ratio-mk', below ? '✗' : '✓'));
-  b.title = `${fmtRatio(ratio)}, ${ink} on ${fill} (${inkRole.hex} on ${fillRole.hex})${floor !== null ? `, floor ${floor}:1${below ? ', below floor' : ''}` : ''}`;
+  if (floor !== null) b.append(ratioMark(below));
+  b.title = `${fmtRatio(ratio)}, ${ink} on ${fill} (${inkRole.hex} on ${fillRole.hex}${fillRole.tint ? ` at ${fillRole.tint.opacity}%` : ''})${floor !== null ? `, floor ${floor}:1${below ? ', below floor' : ''}` : ''}`;
   return b;
 };
 
@@ -323,7 +336,7 @@ export const sgContext = (o: {
     return small(ratioBadge(k, r, againstHex(m, r)));
   };
   const onFillBadge = (ink: string, fill: string, chipRole: string, m: string = cur): HTMLElement | null =>
-    (o.badges ? small(onFillRatioBadge(chipRole, ink, fill, role(m, ink), role(m, fill))) : null);
+    (o.badges ? small(onFillRatioBadge(chipRole, ink, fill, rolesByMode.get(m) ?? {})) : null);
   /** #5585 (owner, 2026-12-21): under a swatch, ONE line — the primitive and its hex first (the hex is what a designer
    *  tunes, and clicking it copies it), then the contrast ratio and mark on the same line, outside the ratio's own pill.
    *  `r.path` is already the FINAL primitive step, so a role that aliases another role shows what it lands on. An alpha

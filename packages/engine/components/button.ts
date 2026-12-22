@@ -179,9 +179,9 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // #1223 — no `intent` prop. Intent is now the COMPONENT (Button = primary; Destructive Button;
     // Neutral Button), not a prop on one component. EMPHASIS IS STILL THE APPEARANCE AXIS: a form with
     // three actions is typically three of the SAME component at filled / outline / text, not three colors.
-    { name: 'appearance', type: "enum: 'filled' | 'outline' | 'text'", values: ['filled', 'outline', 'text'], default: 'filled', required: false, description: 'Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = interactive fill + on-fill ink; outline = border + text ink; text = ink only.' },
+    { name: 'appearance', type: "enum: 'filled' | 'outline' | 'text'", values: ['filled', 'outline', 'text'], default: 'filled', required: false, description: 'Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = a fill with a label on it; outline = a border with a colored label; text = a colored label only.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Control size — drives height, padding, and label type.' },
-    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives.' },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, label, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives.' },
     // #2350 (owner Q143) — DRAFT name, values and wording, for the owner.
     { name: 'inset', type: "enum: 'default' | 'flush'", values: ['default', 'flush'], default: 'default', required: false, description: 'Text appearance only. flush removes the inline padding on both sides, so the label lines up with the content edge above and below it, whether the button starts, ends or centers a row. A flush button hovers by color only, and its hit target keeps its height.' },
     { name: 'fullWidth', type: 'boolean', default: false, required: false, description: 'Stretch to container. Aliases: block / isFullWidth.' },
@@ -347,8 +347,12 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // comfortable: small 16/12/8, medium 16/12/8, large 24/16/12, with 6/8/8 block padding. The steps live in
     // `button-spacing.ts` (data only, so the studio can read them without importing a def).
     //
-    // `icon` — THE ONE-RUNG OFFSET (#1350, OWNER-DECIDED 2026-09-08). The control rung binds a glyph
-    // artboard ONE RUNG BELOW its own rung: small→xs (16), medium→sm (20), large→md (24). This is
+    // `icon` — 16 / 18 / 20 (#4017, OWNER-DECIDED 2026-12-22), the same icons a field of the same size takes:
+    // small→2xs, medium→xs, large→sm. It replaces #1350's one-rung offset (16 / 20 / 24), whose reasoning below
+    // still says why a button's icon is smaller than an icon button's. The scope is this family alone.
+    // `lint-rung-names.ts` holds all three sizes in typed px (`ICON_PX_LADDERS`) and fails by name on a revert.
+    //
+    // #1350 (2026-09-08), the offset this narrows: the icon sits below the control's own rung, which is
     // deliberately NOT #324's 1:1 identity any more, and the reversal is scoped to the TEXT-BEARING
     // button family (button / -destructive / -neutral) alone. #324/#756 built the identity so that a
     // control's icon matched a standalone `<Icon>` at the same size — a medium button's icon and a
@@ -357,10 +361,6 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // (the old `lg`) was simply too big. `icon-button` is UNCHANGED — an icon-only control has no
     // label to lean on, so its glyph stays on the 1:1 ladder and still matches a standalone icon.
     // So the composition identity now holds for icon-button and is deliberately offset for buttons.
-    // `lint-rung-names.ts` arm 3 and `test.ts`'s icon-button↔button parity assertion both record this
-    // as a one-rung offset rather than an equality, and still FAIL BY NAME if the button icon drifts
-    // to any rung other than exactly one below `md` (docs/34 — the invariant changed shape, it did not
-    // disappear).
     ...(BUTTON_SPACING_AT['small']),
     'size.small.height': 'size.sm.height',
     // THE CODE-SIDE HIT-TARGET FLOOR, as a spacing step (owner Q141 revised, Q-HT1 A on #3408): the least hit area
@@ -369,7 +369,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // it, since Figma has no hit areas: it is here so code reads the floor as a token, not a number.
     // `lint-hit-target.ts` holds each size to its own literal px.
     'size.small.hit-target': 'space.300',
-    'size.small.icon': 'icon.size.xs',
+    'size.small.icon': 'icon.size.2xs',
     'size.small.filled.type': 'type.label.sm.emphasis',
     'size.small.outline.type': 'type.label.sm.emphasis',
     // #2324 (owner Q110): a text button's label is underlined at rest and in every state; the underline is fixed.
@@ -377,7 +377,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     ...(BUTTON_SPACING_AT['medium']),
     'size.medium.height': 'size.md.height',
     'size.medium.hit-target': 'space.550',
-    'size.medium.icon': 'icon.size.sm',
+    'size.medium.icon': 'icon.size.xs',
     'size.medium.filled.type': 'type.label.md.emphasis',
     'size.medium.outline.type': 'type.label.md.emphasis',
     // #2324 (owner Q110): a text button's label is underlined at rest and in every state; the underline is fixed.
@@ -385,7 +385,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     ...(BUTTON_SPACING_AT['large']),
     'size.large.height': 'size.lg.height',
     'size.large.hit-target': 'space.550',
-    'size.large.icon': 'icon.size.md',
+    'size.large.icon': 'icon.size.sm',
     // RESOLVED #1260 (owner target 2026-09-17): a large button's label is 18px at emphasis (600),
     // bound to the `type.label.lg` rung MINTED for it — the body-lg SIZE (18) at the label tier's own
     // WEIGHT (emphasis/600). Before this, there was no `lg` rung so `large` reused `md` and a large
@@ -506,7 +506,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       spinner: {
         kind: 'overlay',
         // THE SPINNER COMPONENT (#1670), swapped in at the member on the slot's own icon rung (a medium
-        // button's `icon.size.sm` → `spinner/small`). Before `spinner` existed the overlay took the caller's
+        // button's `icon.size.xs` → `spinner/x-small`). Before `spinner` existed the overlay took the caller's
         // icon placeholder, so a pending member showed a placeholder glyph where the spinner belongs.
         nests: 'spinner',
         nesting: { kind: 'swap' },
@@ -753,7 +753,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
   },
 
   accessibility: {
-    role: 'button (native `<button>`; never `div[role=button]` — it inherits Space/Enter activation, focus, and high-contrast affordances for free)',
+    role: 'button (native `<button>`; never `div[role=button]` — it inherits Space/Enter activation, focus, and high-contrast support)',
     // #1697 — every entry carries its reason, and 2.5.5 is stated as intent: `lint-hit-target.ts` gates the
     // 44px floor at the default size on comfortable and spacious densities, and names a small button and
     // compact density as the two exceptions, so "meets 44×44" would be a claim the engine does not make.
@@ -794,7 +794,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     do: [
       'Lead with a verb, name the object ("Publish post", not "Submit")',
       'Keep exactly one filled button per view; demote the rest to outline / text, so a view of three actions is three buttons at three appearances rather than three fills competing',
-      'Set `surface=inverse` for a button on a dark or brand-filled band, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground',
+      'Set `surface=inverse` for a button on a dark or brand-filled band, so its fill, label, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground',
       // #2350 (owner Q143) — DRAFT words, for the owner.
       'Set inset=flush on a button at appearance=text that starts, ends or centers a row of content, so its label lines up with the content edge; give it `padding-inline: 0` and no `min-inline-size`, and, at medium and large sizes, extend its hit area to at least 44×44px with a transparent `::before` inset outward and centered on the label, so the target clears 44px while the box stays label-width; extend it the same way to at least 24×24px at small',
       // #4204 (owner decision 2 a) — the one place "inactive" and "disabled" are defined; Counter and Pagination reuse the words. DRAFT.
@@ -810,7 +810,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       'Place the icons the way the brand\'s `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered',
       'Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button',
       'Give every size a minimum width of its height × the brand\'s `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button',
-      'On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size\'s label style and icon size (`type.label.sm.emphasis`, `icon.size.xs`) at the medium height and padding; small and large buttons keep their own',
+      'On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size\'s label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own',
       // #1752 — the fourth setting. Same shape as the line above: the setting, its option label, what it binds.
       'On a brand whose `buttonLabelWeight` is `default` (Default), set every size\'s label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`',
       // #2324 (owner Q110) — the text appearance's underline, fixed, and the fifth setting. DRAFT words, for the owner.
@@ -834,7 +834,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
   ai: {
     // #3555 Q-MD14 A: one line per sibling, in the imperative register every def's primaryPurpose takes.
     primaryPurpose: { primary: 'Trigger an action in place, in the brand\'s primary style.', destructive: 'Trigger an action in place that deletes or removes something.', neutral: 'Trigger an action in place that carries no brand emphasis.' }[family],
-    whenToUse: 'The user needs to act on this surface — submit, confirm, open, apply, or start async work.',
+    whenToUse: { primary: 'The user needs to act on this surface — submit, confirm, open, apply, or start async work.', destructive: 'The action deletes or removes something, such as Delete account or Remove item.', neutral: 'A secondary or toolbar action that shouldn\'t draw the brand color.' }[family],
     avoidWhen: `The target is a different location/URL → use Link (or give the button an \`href\`, which renders an \`<a>\`, if it must look like a button). A persistent on/off state → use Switch.Row. One-of-many selection → use Radio.Group (or SegmentedControl). A toggle with pressed state → use ToggleButton. Icon-only with no visible text → use ${ICON_BUTTON_OF[family]} (the accessible name is required there at the type level). ${sibling.avoidWhen}`,
     // #1697 — `spinner` (the pending state swaps it in, #1670) and `focus-ring` (every focus-visible member
     // nests it) are the two components this one always builds with, beside the icon in its slots.

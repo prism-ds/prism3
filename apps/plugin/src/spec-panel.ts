@@ -28,7 +28,7 @@
  * is read off the specimen in the file, so it is what the file shows in the frame's mode, not the engine's default brand.
  *
  * WHERE (Q2830.1 B): its own column, `SPEC_WIDTH` (880) wide, `SPEC_GAP` right of the family's live usage panel and
- * top-aligned with it. With no live usage panel, where it would go beside the one that will be. Update reserves the
+ * top-aligned with it. With no live usage panel, in that panel's place (#5412). Update reserves the
  * column for every lead set whether or not specs are drawn (`PANEL_REACH`), so every set moved once, on the first Update
  * after this, and drawing specs never needs the row spaced again. Never on top of anything: a node where the panel goes
  * keeps it from being drawn, and the run names the node. The set's own labels never block it.
@@ -38,7 +38,8 @@
  * variable column's 368. A brand's own body/sm can be wider, so the draw measures each string in the template's face as
  * it writes it, and names any wider than its column in the run's result (`test-doc-panel.ts` `specs/no wrap`).
  *
- * WHEN (Q2830.3 A): only on request, `draw-specs`. Build and Update never draw one. Update never writes into one: a
+ * WHEN (#4876, superseding Q2830.3 A): on request, `draw-specs`, and in Update file's Specs step, for the components Docs ›
+ * Specs keeps (`output-choice.ts`). Build and the in-place update never draw one, and never write into one: a
  * live panel is furniture of its set, so it moves with the set when Update spaces the row (`update-plan.ts`
  * `pageViews`, `update-apply.ts` `respaceLive`), and a usage panel redrawn further right pushes it right (`doc-panel.ts`).
  *
@@ -53,12 +54,12 @@
  * HELD FOR THE OWNER: `SPEC_GAP`, the redline geometry, `REDLINE` (the spec magenta, Q from 2026-10-19), the color
  * table (Q2830.8, Q2830.9), and every sentence this file writes (DRAFT wording, Q2830.7).
  */
-import { componentSpec, specMaterialize, type ComponentSpec, type SpecValue, docSections, type ComponentDef, componentDefs, figmaTextStyleName, figmaVarName } from '@prism3/engine/components';
+import { componentSpec, partsBuiltHidden, specMaterialize, type ComponentSpec, type SpecValue, docSections, type ComponentDef, componentDefs, figmaTextStyleName, figmaVarName } from '@prism3/engine/components';
 import { fnv } from './style-guide';
 import { readTag } from './canvas-furniture';
 import { CAPTION, DOC_BLOCK_SET, SPECIMEN, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
 import {
-  PANEL_PAD, PANEL_WIDTH, SECTION_GAP, SECTION_TYPE, SPEC_GAP, SPEC_WIDTH, TITLE_TYPE, anatomyMarks, findDocBlock, overlaps, panelWidthFor,
+  PANEL_PAD, PANEL_WIDTH, SECTION_GAP, SECTION_TYPE, SPEC_GAP, SPEC_WIDTH, TITLE_TYPE, anatomyMarks, findDocBlock, overlaps,
   panelFamily, panelPrint, panelSpot, printMatches, readPanelTag, rerecordPrint, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
 } from './doc-panel';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, type SpecTag } from './spec-tag';
@@ -91,6 +92,9 @@ const BARE_NAMES = 5;
  *  column beside the usage panel, and the color table in fixed columns (Q2830.1 B, Q2830.8 A). 3: every auto-layout frame
  *  and color cell hugs its height, so a value cell no longer clips to 1px and a row no longer keeps 100 (#4883). */
 const SPEC_FORMAT = 3;
+/** The border a box keeps where it draws none (#5637), and the line that says why it is there. */
+const TRANSPARENT_BORDER = 'color/border/transparent';
+const TRANSPARENT_BORDER_TEXT = `${TRANSPARENT_BORDER} wherever the box has no visible border. It holds the border's width, so the box keeps one size across its variants and states.`;
 
 /* ── the pure planner ──────────────────────────────────────────────────────────────────────────────────── */
 
@@ -144,10 +148,12 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
 
   // ANATOMY (Q2830.4 A): the usage panel's numbers, as rows.
   const anat: SpecBlock[] = [{ type: 'Paragraph', text: 'Numbers match the usage panel\'s Anatomy.' }];
+  const hidden = partsBuiltHidden(authored, def);
   for (const p of spec.anatomy) {
     const n = numbers.get(leafOf(p.part));
     const inText = p.members === spec.members ? 'every member' : p.when ? Object.entries(p.when).map(([ax, vs]) => `${ax} ${vs.join(' or ')}`).join(', ') : `${p.members} of ${spec.members} members`;
-    anat.push({ type: 'Field', label: `${n ?? '·'}  ${nameOf(p.part)}`, text: `${below(p.part).join(' / ') || 'root'} · ${p.kind} · ${inText}` });
+    const off = hidden.get(p.part);
+    anat.push({ type: 'Field', label: `${n ?? '·'}  ${nameOf(p.part)}`, text: `${below(p.part).join(' / ') || 'root'} · ${p.kind} · ${inText}${off ? `, hidden at ${off.axis} ${off.values.join(' or ')}` : ''}` });
   }
   if (spec.codeOnlyStates.length) anat.push({ type: 'Paragraph', text: `Code-only states, with no design-file member: ${spec.codeOnlyStates.join(', ')}.` });
   sections.push({ id: 'anatomy', title: 'Anatomy', blocks: anat });
@@ -199,10 +205,13 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
     const k = groupAxes.map((ax) => `${ax} ${r.where[ax] ?? ''}`).join(', ');
     groups.set(k, [...groups.get(k) ?? [], r]);
   }
-  // The transparent border (#5637) is not listed: it draws nothing, and the panel reads as it did when that stroke was an
-  // unbound black at 0%. Whether a designer should see it named here is an open question on #5637.
+  // THE TRANSPARENT BORDER (#5637, owner decision 2026-12-22) is listed because code draws it too: without it a box is a
+  // border's width smaller where it has no visible border. One line per box, under the intro, rather than a row in every
+  // state. The one row it does take is a state that loses a visible border, which would otherwise read "none".
+  const edges = [...new Set(spec.colors.flatMap((r) => r.parts.filter((p) => p.stroke && figmaVarName(p.stroke) === TRANSPARENT_BORDER).map((p) => nameOf(p.part))))];
+  color.push(...edges.map((part): SpecBlock => ({ type: 'Field', label: `${part} stroke`, text: TRANSPARENT_BORDER_TEXT })));
   const bindingsOf = (r: (typeof spec.colors)[number]): SpecBinding[] => r.parts.flatMap((p) => (['fill', 'stroke', 'ink', 'icon'] as const)
-    .filter((role) => p[role] && figmaVarName(p[role]!) !== 'color/border/transparent').map((role): SpecBinding => ({ part: nameOf(p.part), role, variable: figmaVarName(p[role]!) }))
+    .filter((role) => p[role] && figmaVarName(p[role]!) !== TRANSPARENT_BORDER).map((role): SpecBinding => ({ part: nameOf(p.part), role, variable: figmaVarName(p[role]!) }))
     // A gradient names a variable per stop: a row each, so every name stays whole on its own line.
     .concat((p.gradient ?? []).map((t, i): SpecBinding => ({ part: nameOf(p.part), role: `gradient stop ${i + 1}`, variable: figmaVarName(t) }))));
   const bare: string[] = [];
@@ -216,7 +225,9 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
       const changed = r === rest ? all : all.filter((b) => !restKeys.has(JSON.stringify(b)));
       // A (part, role) bound at rest and unbound here is a change too: a row reading "none" (Q2994.1 A).
       const held = new Set(all.map(slot));
-      const dropped = r === rest ? [] : restBindings.filter((b) => !held.has(slot(b))).map((b): SpecBinding => ({ part: b.part, role: b.role, variable: 'none', dropped: true }));
+      const clear = new Set(r.parts.filter((p) => p.stroke && figmaVarName(p.stroke) === TRANSPARENT_BORDER).map((p) => slot({ part: nameOf(p.part), role: 'stroke', variable: '' })));
+      const dropped = r === rest ? [] : restBindings.filter((b) => !held.has(slot(b)))
+        .map((b): SpecBinding => (clear.has(slot(b)) ? { part: b.part, role: b.role, variable: TRANSPARENT_BORDER } : { part: b.part, role: b.role, variable: 'none', dropped: true }));
       const bindings = [...changed, ...dropped];
       return { state: r.where.state ?? 'every state', bindings, ...(bindings.length ? {} : { same: true }) };
     });
@@ -228,15 +239,17 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
   // The nested parts are named only where the set nests a component: a mark drawn in literal art nests none.
   const nests = spec.nesting.some((n) => n.kind !== 'slot');
   const theirs = nests ? '; their nested parts carry theirs, in their own tables' : '';
-  if (bare.length && bare.length === groups.size) color.splice(0, color.length, { type: 'Paragraph', text: `No member binds a color of its own${theirs}.` });
+  // A box with a transparent border does bind one, so there the line speaks of visible color.
+  const no = edges.length ? 'no visible color' : 'no color';
+  if (bare.length && bare.length === groups.size && !edges.length) color.splice(0, color.length, { type: 'Paragraph', text: `No member binds a color of its own${theirs}.` });
   // A long list is counted, not named (owner, 2026-12-03): Provider logo's 75 names were a wall of text.
-  else if (bare.length > BARE_NAMES) color.splice(1, 0, { type: 'Paragraph', text: `${bare.length} members bind no color of their own${theirs}.` });
+  else if (bare.length > BARE_NAMES) color.splice(1, 0, { type: 'Paragraph', text: `${bare.length} members bind ${no} of their own${theirs}.` });
   else if (bare.length) {
     // Member names hold commas ("Path full, separator slash"), so a list of more than two is split by semicolons.
     const list = bare.length === 1 ? bare[0] : `${bare.slice(0, -1).join(bare.length > 2 && bare.some((b) => b.includes(',')) ? '; ' : ', ')} and ${bare[bare.length - 1]}`;
     color.splice(1, 0, { type: 'Paragraph', text: bare.length === 1
-      ? `${list} binds no color of its own${nests ? '; its nested parts carry theirs, in their own tables' : ''}.`
-      : `${list} bind no color of their own${theirs}.` });
+      ? `${list} binds ${no} of its own${nests ? '; its nested parts carry theirs, in their own tables' : ''}.`
+      : `${list} bind ${no} of their own${theirs}.` });
   }
   if (spec.codeOnlyStates.length) color.push({ type: 'Paragraph', text: `No colors for ${spec.codeOnlyStates.join(', ')}: code-only, with no design-file member.` });
   sections.push({ id: 'color', title: 'Color', blocks: color });
@@ -325,13 +338,12 @@ export const rerecordSpecPanels = async (set: PNode): Promise<number> => {
 const liveUsagePanel = (set: PNode): PNode | undefined =>
   ((set.parent as PanelParent | null | undefined)?.children as readonly PNode[] | undefined ?? [])
     .find((c) => !c.removed && readPanelTag(c)?.state === 'live' && readPanelTag(c)?.set === String(set.id ?? ''));
-/** Where the spec panel goes (Q2830.1 B): `SPEC_GAP` right of the set's live usage panel and top-aligned with it, else
- *  beside where that panel would go. */
+/** Where the spec panel goes (Q2830.1 B): `SPEC_GAP` right of the set's live usage panel and top-aligned with it. With no
+ *  usage panel, in that panel's place (#5412, owner decision 2026-12-22, A); one drawn later moves it right (`drawDocPanel`). */
 export const specSpot = (set: PNode): { x: number; y: number } => {
   const u = liveUsagePanel(set);
   if (u) return { x: (u.x ?? 0) + (u.width ?? PANEL_WIDTH) + SPEC_GAP, y: u.y ?? 0 };
-  const at = panelSpot(set);
-  return { x: at.x + panelWidthFor(set) + SPEC_GAP, y: at.y };
+  return panelSpot(set);
 };
 
 const boxOf = (n: PNode): Box => ({ x: n.x ?? 0, y: n.y ?? 0, width: n.width ?? 0, height: n.height ?? 0 });
@@ -618,7 +630,7 @@ export const drawSpecPanel = async (
     panel.remove?.();
     delete out.redlines;
     out.sets = [];
-    out.skipped.push(`No spec panel for ${def.id}: "${hits[0].name ?? 'a layer'}" sits where the panel goes, right of the usage panel. Move it, then draw specs again`);
+    out.skipped.push(`No spec panel for ${def.id}: "${hits[0].name ?? 'a layer'}" sits where the panel goes. Move it, then draw specs again`);
     return out;
   }
 

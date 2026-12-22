@@ -48,8 +48,8 @@
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
 import { failureDetail, missesLine } from './apply-summary';
-import { diffAnatomy, type HostNode, planComponentName, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
-import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
+import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
+import { coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
@@ -66,6 +66,7 @@ import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
+import { keepShown, keptDefaultLine, showing, type KeepNode, type KeptDefault } from './keep-default';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
 import { keepCarry, keptCarry, readCarry, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
 import { saveVersion } from './version-title';
@@ -267,6 +268,8 @@ export type SetOutcome = {
   /** #5094 — the placed instances whose nested text was carried onto the set's own TEXT property. A miss is also in
    *  `content`; what could not carry over is in its `lost`, listed after the update as the dry run listed it before. */
   carriedNest?: NestTextOutcome;
+  /** #5577 — the switches whose default moved and that placed instances kept, with how many. Absent when none. */
+  keptDefaults?: KeptDefault[];
   /** #2831 — what this update broke for library consumers, as its dry run listed it (`breakingOf`). Absent for a set
    *  that is not published, or where nothing broke. */
   breaking?: Breaking[];
@@ -400,7 +403,7 @@ const childIds = (plan: AnatomyPlan['root'], node: unknown, path: string, out: M
   if (plan.type === 'GLYPH' || plan.type === 'INSTANCE_SWAP' || plan.type === 'NESTED_INSTANCE') return;
   const kids = kidsOf(node);
   for (const c of plan.children ?? []) {
-    const k = kids.find((x) => String(x.name ?? '') === c.name);
+    const k = kids.find((x) => layerPart(x) === c.name);
     if (!k) continue;
     const p = path === '.' ? c.name : `${path}/${c.name}`;
     out.set(p, idOf(k));
@@ -789,11 +792,22 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // their new names, and the build's pass finds them by those names, so each keeps its id and every override on it.
   // The member itself and an instance's contents (its main's) are never renamed. Done before the identity is read,
   // so the verify below holds each renamed layer to the id it had.
+  // A slot's property goes first (#5789): Figma names the slot's layer for it in every member, and the slot is found by it.
+  const renameProps = (slots: boolean): void => {
+    const now = live.componentPropertyDefinitions ?? {};
+    const bare = new Map(Object.keys(now).filter((k) => now[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
+    for (const x of p.properties.rename) {
+      const k = bare.get(String(x.from));
+      if (k && (now[k].type === 'SLOT') === slots) live.editComponentProperty?.(k, { name: String(x.to) });
+    }
+  };
+  if (p.properties.rename.some((x) => x.type === 'SLOT')) renameProps(true);
   const layerMap = partRenames(t.def, opts.ledger);
   if (layerMap.size) {
     const rename = (n: LiveNode): void => {
       for (const c of kidsOf(n)) {
-        const to = layerMap.get(String(c.name ?? ''));
+        // A slot whose property took its new name above already reads as the new part: a name written here would rename both.
+        const to = layerMap.get(layerPart(c));
         if (to !== undefined) c.name = to;
         if (c.type !== 'INSTANCE') rename(c);
       }
@@ -812,8 +826,10 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // removed, so the rename block below never sees two members land on one coordinate.
   for (const mg of p.merges ?? []) {
     const kids = kidsOf(live);
-    const gone = kids.find((c) => coordKey(String(c.name ?? '')) === coordKey(mg.member)) as MergeNode | undefined;
-    const into = kids.find((c) => coordKey(String(c.name ?? '')) === coordKey(mg.into)) as MergeNode | undefined;
+    // By coordinate: a single component's own name is `<def>/<value>` (#4017).
+    const at = (c: LiveNode): string | null => coordKey(namesFor(t).coordOf(String(c.name ?? '')));
+    const gone = kids.find((c) => at(c) === coordKey(mg.member)) as MergeNode | undefined;
+    const into = kids.find((c) => at(c) === coordKey(mg.into)) as MergeNode | undefined;
     if (!gone || !into) continue;
     const placed = (await gone.getInstancesAsync?.()) ?? [];
     for (const i of placed) {
@@ -822,6 +838,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       if (Number.isFinite(w) && Math.abs(Number(i.width) - w) > 0.5) i.resize?.(w, Number.isFinite(Number(i.height)) ? Number(i.height) : h);
     }
     gone.remove?.();
+    // A single def's `live` is a list the reader made, which the host doesn't keep (#4017).
+    if (t.single) (live as { children?: LiveNode[] }).children = kids.filter((c) => c !== gone);
     (out.merged ??= []).push({ member: mg.member, into: mg.into, instances: placed.length });
   }
 
@@ -859,23 +877,27 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
 
   // ── PROPERTIES: a rename first, in place (#2759), so the property keeps its id and every instance its value; then a
   // retype or a removal deletes (the build's pass adds the retyped one back), and a default is edited
-  const before0 = live.componentPropertyDefinitions ?? {};
-  const bare0 = new Map(Object.keys(before0).filter((k) => before0[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
-  for (const x of p.properties.rename) {
-    const k = bare0.get(String(x.from));
-    if (k) live.editComponentProperty?.(k, { name: String(x.to) });
-  }
+  renameProps(false);
   const defs = live.componentPropertyDefinitions ?? {};
   const keyByBare = new Map(Object.keys(defs).filter((k) => defs[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
   for (const x of [...p.properties.retype, ...p.properties.remove]) {
     const k = keyByBare.get(x.name);
     if (k) live.deleteComponentProperty?.(k);
   }
+  const keepMisses: string[] = [];
   for (const x of p.properties.edit) {
     const k = keyByBare.get(x.name);
     if (!k) continue;
     const want = x.type === 'BOOLEAN' ? x.to === 'true' : String(x.to);
+    // #5577: read before the default moves, written after, with no `await` between the two (`keep-default.ts`).
+    const keep = x.type === 'BOOLEAN' ? keptSwitch(t.def, x.name, opts.ledger) : undefined;
+    const shown = keep !== undefined && keep !== want ? await showing(kidsOf(live) as KeepNode[], k, keep, opts.yieldTo) : [];
     live.editComponentProperty?.(k, { defaultValue: want });
+    if (shown.length) {
+      const r = keepShown(p.set, x.name, k, keep!, shown);
+      if (r.kept.instances) (out.keptDefaults ??= []).push(r.kept);
+      keepMisses.push(...r.misses);
+    }
   }
   // AN INSTANCE_SWAP DEFAULT is a node id, which the dry run cannot compare (it has no plan-side id). The plan names
   // its target; where the set's default points elsewhere, it is moved to that target's id, so an instance placed
@@ -939,6 +961,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     return out;
   }
   out.updated = r.updatedInPlace ?? [];
+  out.content.push(...keepMisses);
   out.added = r.added;
   // The build's notes on the members it was told to leave alone are this run's skips, already reported above. So is a
   // miss that names one (#2477): the build's footprint check comparing a designer's own member, which the update left
@@ -1049,7 +1072,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       if (!pn.paints?.fills && !pn.gradientFill && !pn.literalPaints?.fills && shown(hn.fills)) out.content.push(`${faultAt(name, at)}.fills: ${shown(hn.fills)} paint(s) (Prism3 expects none)`);
       if (!pn.paints?.strokes && !pn.literalPaints?.strokes && shown(hn.strokes)) out.content.push(`${faultAt(name, at)}.strokes: ${shown(hn.strokes)} paint(s) (Prism3 expects none)`);
       const kids = (hn.children ?? []) as (LiveNode & { fills?: unknown; strokes?: unknown })[];
-      for (const c of pn.children ?? []) unpainted(c, kids.find((k) => String(k.name ?? '') === c.name), at === '.' ? c.name : `${at}/${c.name}`);
+      for (const c of pn.children ?? []) unpainted(c, kids.find((k) => layerPart(k) === c.name), at === '.' ? c.name : `${at}/${c.name}`);
     };
     unpainted(pl.root, a as LiveNode & { fills?: unknown; strokes?: unknown }, '.');
     for (const f of nestedMemberFaults(pl.root, snap, keep)) out.content.push(`${name}/${nestFaultLine(f)}`);
@@ -1753,6 +1776,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       if (o.carriedNest.lost.length) causes.push(cause('warn', o.def, CAUSE_WHAT.updated, o.carriedNest.lost));
     }
     if (o.carried) lines.push(`${o.set}: ${n(o.carried.instances, 'instance')} carried into the slot, ${n(o.carried.items, 'item')} in all.${o.carried.limits.length ? ` Outside the slot's limits: ${o.carried.limits.join('; ')}.` : ''}`);
+    for (const k of o.keptDefaults ?? []) lines.push(keptDefaultLine(o.set, k));
     // #4068 (DRAFT wording for the owner): a declared font fallback, one line per part and face, never ⚠.
     for (const f of o.fallbacks ?? []) lines.push(fallbackLine(o.set, f));
     const at = lines.length;

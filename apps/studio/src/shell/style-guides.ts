@@ -24,7 +24,7 @@ import {
   treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS,
   keepSelection, savedOf, readSaved, selectionOf, drawnOf, withAdded, withChoice, addKindOf, guidesChoiceOf, type GuidesChoice, type SavedStyleGuide, type SgNode, type PageOptions,
 } from '../state/style-guides';
-import { glyph, h, hook, switchEl, type P3Class } from './dom';
+import { glyph, h, hook, marked, switchEl, type P3Class } from './dom';
 
 /** What `main.ts` lends the page: the host's facts, and the writes. */
 export type StyleGuidesLend = {
@@ -482,7 +482,7 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       const pill = hook(h('button', verdict.ok ? 'p3-pill' : 'p3-pill p3-pill-bad'), 'sg-verdict');
       pill.type = 'button';
       pill.dataset.key = 'verdict';
-      pill.textContent = verdict.headline;
+      pill.append(...marked(verdict.headline));
       pill.onclick = lend.showResult;
       const s = h('span', 'p3-sg-sum');
       s.append(pill);

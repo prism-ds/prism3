@@ -11,7 +11,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 ### synonyms
 
 - **title and heading** — title is declared by accordion, banner, dialog, popover, title; heading by menu-group
-- **description and helpText** — description is declared by checkbox-row, dialog, menu-item, radio-row, switch-row; helpText by card-number-field, code-input, counter, password-field, search-field, select, slider, text-field, textarea
+- **description and helpText** — description is declared by checkbox-group, checkbox-row, dialog, menu-item, radio-group, radio-row, switch-row; helpText by card-number-field, code-input, counter, password-field, search-field, select, slider, text-field, textarea
 - **intent and tone** — intent is declared by menu-item, toast; tone by badge, banner, icon, link
 - **intent and kind** — intent is declared by menu-item, toast; kind by breadcrumb-item, tooltip
 - **kind and tone** — kind is declared by breadcrumb-item, tooltip; tone by badge, banner, icon, link
@@ -21,7 +21,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **loading and isPending** — loading is declared by image; isPending by button, button-destructive, button-neutral, card-number-field, code-input, icon-button, icon-button-destructive, icon-button-neutral, password-field, search-field, select, sign-in-button, switch-row, text-field, textarea
 - **disabled and isInactive** — disabled is declared by _slider-thumb, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, menu-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, switch-control, switch-row, tab-item, tag, text-field, textarea, toggle-button, toggle-icon-button, tooltip; isInactive by button, button-destructive, button-neutral, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination-item, toggle-button, toggle-icon-button
 - **icon and leadingIcon** — icon is declared by banner, field-message, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, list-item, toggle-icon-button; leadingIcon by card-number-field, menu-item, nav-item, password-field, search-field, segmented-control-segment, select, tab-item, tag, text-field
-- **hideLabel and labeled** — hideLabel is declared by counter, search-field, slider; labeled by pagination-item
+- **hideLabel and labeled** — hideLabel is declared by code-input, counter, search-field, select, slider; labeled by pagination-item
 
 ### value sets
 
@@ -36,7 +36,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **prop placement** — placement takes 2 value sets — [bottom, end, start, top] in menu, popover, tooltip; [bottom, center, end, full] in dialog
 - **prop provider** — provider takes 2 value sets — [apple, facebook, google] in sign-in-button; [apple-pay, google-pay, paypal, shop-pay] in wallet-button
 - **prop shape** — shape takes 4 value sets — [circular, square] in avatar, icon-button, icon-button-destructive, icon-button-neutral; [flush, round] in flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral; [circle, rect, text] in skeleton; [circular, linear] in progress
-- **prop size** — size takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in icon, link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar
+- **prop size** — size takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [2x-small, large, medium, small, x-small] in icon, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar
 - **prop status** — status takes 3 value sets — [active, complete, error] in progress; [complete, current, error, upcoming] in step-item; [default, error, success, warning] in field-message
 - **prop style** — style takes 5 value sets — [border, underline] in pagination, pagination-item; [any, black, blue, gold, purple, silver, white, white-outline] in wallet-button; [black, blue, dark, light, neutral, outline, white] in sign-in-button; [contained, inline] in badge; [inline, standalone] in link
 - **prop tone** — tone takes 3 value sets — [danger, info, neutral, success, warning] in badge, banner; [brand, danger, info, inherit, primary, secondary, success, tertiary, warning] in icon; [interactive, neutral] in link
@@ -84,7 +84,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `defaultSelected` | toggle-button, toggle-icon-button | boolean | — |
 | `defaultValue` | 13 components | number; number \| [number, number]; string; string[] | — |
 | `delay` | progress, tooltip | number | — |
-| `description` | checkbox-row, dialog, menu-item, radio-row, switch-row | node; string | — |
+| `description` | checkbox-group, checkbox-row, dialog, menu-item, radio-group, radio-row, switch-row | node; string | — |
 | `digit` | code-input-cell | string | — |
 | `direction` | veil | enum: 'full' \| 'from-top' \| 'from-bottom' \| 'from-left' \| 'from-right' | [from-bottom, from-left, from-right, from-top, full] in veil |
 | `disabled` | 37 components | boolean | — |
@@ -109,7 +109,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `headingLevel` | accordion, banner | enum: 2 \| 3 \| 4 \| 5 \| 6 | [2, 3, 4, 5, 6] in accordion, banner |
 | `height` | image, skeleton | number; string | — |
 | `helpText` | 9 components | string \| node | — |
-| `hideLabel` | counter, search-field, slider | boolean | — |
+| `hideLabel` | code-input, counter, search-field, select, slider | boolean | — |
 | `hideTitle` | dialog | boolean | — |
 | `href` | 9 components | string | — |
 | `htmlFor` | field-label | string | — |
@@ -210,7 +210,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `showValue` | progress, slider | boolean | — |
 | `showZero` | badge | boolean | — |
 | `siblingCount` | pagination | number | — |
-| `size` | 59 components | enum: 'small' \| 'medium'; enum: 'small' \| 'medium' \| 'large'; enum: 'small' \| 'medium' \| 'large' \| 'x-large'; enum: 'x-small' \| 'small' \| 'medium' \| 'large'; enum: 'x-small' \| 'small' \| 'medium' \| 'large' \| 'x-large' | [large, medium, small] in 41 components; [medium, small] in 9 components; [large, medium, small, x-small] in icon, link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar |
+| `size` | 59 components | enum: '2x-small' \| 'x-small' \| 'small' \| 'medium' \| 'large'; enum: 'small' \| 'medium'; enum: 'small' \| 'medium' \| 'large'; enum: 'small' \| 'medium' \| 'large' \| 'x-large'; enum: 'x-small' \| 'small' \| 'medium' \| 'large'; enum: 'x-small' \| 'small' \| 'medium' \| 'large' \| 'x-large' | [large, medium, small] in 41 components; [medium, small] in 9 components; [large, medium, small, x-small] in link, list, list-item, title; [2x-small, large, medium, small, x-small] in icon, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar |
 | `sizes` | image | string | — |
 | `spellCheck` | textarea | boolean | — |
 | `src` | avatar, image | string | — |

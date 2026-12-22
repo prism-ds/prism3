@@ -51,6 +51,8 @@ export interface TextStyleNode extends Markable {
    *  the write on a text style was verified in a live file (orchestrator, 2026-10-23, #2942). */
   textDecorationThickness?: Unit | { unit: 'AUTO' };
   textDecorationOffset?: Unit | { unit: 'AUTO' };
+  /** What the style binds now (#5510): read only to let go of a line height or letter spacing before its value is written. */
+  readonly boundVariables?: { readonly lineHeight?: unknown; readonly letterSpacing?: unknown };
   setBoundVariable(field: 'fontFamily' | 'fontSize' | 'fontWeight' | 'fontStyle' | 'lineHeight' | 'letterSpacing', variable: Variable | null): void;
 }
 
@@ -63,7 +65,7 @@ export interface TextStylesApi {
   /** The variable index for binding — reuses the same `getLocalVariablesAsync` the var executor uses. */
   getLocalVariablesAsync(type?: string): Promise<Variable[]>;
   /** The collections, so the binding index reaches only the ones this apply writes (#1904, `binding-targets.ts`). */
-  getLocalVariableCollectionsAsync(): Promise<readonly { id: string; name: string }[]>;
+  getLocalVariableCollectionsAsync(): Promise<readonly { id: string; name: string; defaultModeId?: string }[]>;
   /** The real (family, style) pairs this Figma can load (#499). OPTIONAL: without it the executor uses
    *  the plan's emitted style verbatim, which is exactly the pre-#499 behavior — so the paste path and
    *  any older shim keep working unchanged. */
@@ -185,6 +187,21 @@ export const applyTextStylePlan = async (plan: TextStylePlan, api: TextStylesApi
     /* library unavailable — fall through to the emitted guess, same as before #499 */
   }
 
+  // A bound family or cut is read through its aliases, per mode (#5642, #5510). An alias into another collection is read in
+  // that collection's default mode: the file's own brand, or `core`'s one mode.
+  const varById = new Map([...varByName.values()].map((v) => [v.id, v] as const));
+  const defaultMode = new Map(((await api.getLocalVariableCollectionsAsync?.()) ?? []).map((c) => [c.id, c.defaultModeId] as const));
+  const targetOf = (v: Variable, modeId: string): Variable | undefined => {
+    const x = v.valuesByMode[modeId] as { type?: string; id?: string } | string | undefined;
+    return x && typeof x === 'object' && x.type === 'VARIABLE_ALIAS' ? varById.get(x.id!) : undefined;
+  };
+  const faceIn = (v: Variable, modeId: string, hops = 0): string | undefined => {
+    const to = targetOf(v, modeId);
+    if (to && hops < 8) return faceIn(to, to.variableCollectionId === v.variableCollectionId && modeId in to.valuesByMode ? modeId : defaultMode.get(to.variableCollectionId) ?? Object.keys(to.valuesByMode)[0]!, hops + 1);
+    const x = v.valuesByMode[modeId];
+    return typeof x === 'string' ? x : undefined;
+  };
+
   let created = 0;
   let resolvedStyles = 0;
   let resolvedCuts = 0;
@@ -194,6 +211,23 @@ export const applyTextStylePlan = async (plan: TextStylePlan, api: TextStylesApi
   let bound = 0;
   const skipped: { name: string; reason: string }[] = [];
   const misses: string[] = [];
+  /** #1296: a cut variable's value corrected, in every mode, to the spelling of the family that mode binds. A cut that aliases
+   *  another (`script` → `core`, #5510, or a `brand` twin) is corrected where its value is held, beside the family there. */
+  const reconcile = (cutVar: Variable | undefined, famVar: Variable | undefined): void => {
+    if (!cutVar || !famVar || reconciled.has(cutVar.name)) return;
+    reconciled.add(cutVar.name);
+    for (const [modeId, cut] of Object.entries(cutVar.valuesByMode)) {
+      const held = targetOf(cutVar, modeId);
+      if (held) { reconcile(held, targetOf(famVar, modeId)); continue; }
+      const fam = faceIn(famVar, modeId);
+      if (typeof cut !== 'string' || fam === undefined) continue;
+      const avail = stylesByFamily.get(fam);
+      const real = avail && resolveFontStyle(avail, cut);
+      if (!real || real === cut) continue;
+      try { cutVar.setValueForMode(modeId, real); resolvedCuts++; }
+      catch (e) { cutRefused.push({ name: cutVar.name, mode: modeId, reason: (e as Error)?.message ?? 'setValueForMode refused the write' }); }
+    }
+  };
 
   for (const row of plan) {
     // Resolve the plan's guessed style against what this family actually has (#499). With no library
@@ -225,6 +259,9 @@ export const applyTextStylePlan = async (plan: TextStylePlan, api: TextStylesApi
     // #3557: a size variable the person chose to Skip leaves no binding, so the style takes the literal size that
     // variable resolved to (`fontSizePx`, set by the collision choice) rather than the host's default 12.
     if (!row.fontSizeVar && typeof row.fontSizePx === 'number') s.fontSize = row.fontSizePx;
+    // #5510: a line height or letter spacing still bound (Arabic turned off, or a second apply) is let go before its
+    // percentage is written, so the value is the style's own and not one the old binding holds.
+    for (const f of ['lineHeight', 'letterSpacing'] as const) if (s.boundVariables?.[f]) s.setBoundVariable(f, null);
     s.lineHeight = { unit: 'PERCENT', value: row.lineHeightPct };
     s.letterSpacing = { unit: 'PERCENT', value: row.letterSpacingPct };
     s.textCase = row.textCase;
@@ -248,29 +285,14 @@ export const applyTextStylePlan = async (plan: TextStylePlan, api: TextStylesApi
     // in `applyVarCollectionPlan` because this is where the library is already fetched, and both write
     // paths (plugin and paste) call this executor. Once per variable: after this row's font loaded, so
     // the base mode's re-resolution has its face; a mode whose family is not loaded is a recorded refusal.
-    if (row.fontStyleVar && !reconciled.has(row.fontStyleVar)) {
-      reconciled.add(row.fontStyleVar);
-      const cutVar = varByName.get(row.fontStyleVar);
-      const famVar = varByName.get(row.fontFamilyVar);
-      if (cutVar && famVar) {
-        for (const [modeId, cut] of Object.entries(cutVar.valuesByMode)) {
-          const fam = famVar.valuesByMode[modeId];
-          if (typeof cut !== 'string' || typeof fam !== 'string') continue;
-          const avail = stylesByFamily.get(fam);
-          const real = avail && resolveFontStyle(avail, cut);
-          if (!real || real === cut) continue;
-          try { cutVar.setValueForMode(modeId, real); resolvedCuts++; }
-          catch (e) { cutRefused.push({ name: cutVar.name, mode: modeId, reason: (e as Error)?.message ?? 'setValueForMode refused the write' }); }
-        }
-      }
-    }
+    reconcile(varByName.get(row.fontStyleVar), varByName.get(row.fontFamilyVar));
 
     // Bind the variable-backed props. The binding overrides the literal; a missing target is a miss
     // (shouldn't happen — the var plan ran first — but recorded honestly, never thrown).
     // #1485 — the single weight/style control binds the STRING cut variable (`fontStyle`), NOT the FLOAT
     // weight-role variable: a numeric weight can never reach a WIDTH cut like "Light Condensed", and
     // binding both would double-bind one control. The numeric weight-role variable stays emitted as data.
-    const bind = (field: 'fontFamily' | 'fontSize' | 'fontStyle', name: string): void => {
+    const bind = (field: 'fontFamily' | 'fontSize' | 'fontStyle' | 'lineHeight' | 'letterSpacing', name: string | undefined): void => {
       if (!name) return;
       const v = varByName.get(name);
       if (!v) { misses.push(`${row.name}.${field} -> ${name}`); return; }
@@ -280,6 +302,8 @@ export const applyTextStylePlan = async (plan: TextStylePlan, api: TextStylesApi
     bind('fontFamily', row.fontFamilyVar);
     bind('fontSize', row.fontSizeVar);
     bind('fontStyle', row.fontStyleVar);
+    bind('lineHeight', row.lineHeightVar);
+    bind('letterSpacing', row.letterSpacingVar);
     await tick?.();
   }
 
