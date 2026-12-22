@@ -266,8 +266,6 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
 
   notes: {
     contested: [
-      FOCUS_EDGE_STATUS_NOTE,
-      FOCUS_EDGE_DEFAULT_NOTE,
       'The PaymentField group (#2429 Q1 A) is a separate component and the follow-up (PR 4b): this field ships first, and the expiration date and security code are TextFields until the group composes them.',
       'The tile at the disabled member keeps its own colors (no opacity), because any dimming recolors the provider\'s mark. The box, the value and the label carry the disabled skin. Built A; held for the owner in the PR (Q-C1).',
       'The tile\'s presence is a switch, on by default, backed by showCardMark (#2429 table, card mark on). The alternative is a tile that is always there.',
@@ -278,6 +276,9 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
       'The PCI DSS v4.0.1 SAQ A wording for pages that embed a provider\'s iframe was read only in secondary sources (#2429 §6).',
     ],
     evolution: [
+      // Moved from `contested` (#4390): decided, so it is evolution.
+      FOCUS_EDGE_STATUS_NOTE,
+      FOCUS_EDGE_DEFAULT_NOTE,
       'Proposed on #2429 (2026-10-09, refreshed 2026-10-12) as TextField with a card-shaped trailing slot, then restated on #2343 (2026-10-25) once the provider-logo type existed. The owner took the 16 recommendations as a block (Q-B10 A), committed artwork for internal use (Q-B1 B), made card tiles full-bleed with the component drawing the edge (Q720 A), renamed the card kind to payment (Q780 A), and gave the generic tile the owner\'s own artwork (2026-10-27), which replaced the planned core card glyph.',
     ],
     projection: [

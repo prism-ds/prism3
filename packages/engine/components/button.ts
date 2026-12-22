@@ -913,7 +913,7 @@ export const button: ComponentDef = makeButton(
   'primary',
   {
     triggerKeywords: ['button', 'submit', 'cta', 'confirm', 'action', 'primary action', 'save'],
-    avoidWhen: 'The action deletes or removes something → use Button.Destructive. The action carries no brand emphasis (a toolbar control, a dense row) → use Button.Neutral.',
+    avoidWhen: 'The action deletes or removes something → use Button.Destructive. It sits beside a destructive action (Save beside Delete account) → use Button.Neutral. The action carries no brand emphasis (a toolbar control, a dense row) → use Button.Neutral.',
     generationPriority: 1,
     do: [],
   },
@@ -946,7 +946,7 @@ export const buttonNeutral: ComponentDef = makeButton(
   {
     // #1697 — no "delete" (that is Button.Destructive) and no "primary action" (that is Button).
     triggerKeywords: ['neutral button', 'toolbar button', 'cancel button', 'low-emphasis action', 'action'],
-    avoidWhen: 'The action is the view\'s main one or carries the brand → use Button. It deletes or removes something → use Button.Destructive.',
+    avoidWhen: 'The action is the view\'s main one or carries the brand, and no destructive action sits beside it → use Button. It deletes or removes something → use Button.Destructive.',
     generationPriority: 2,
     do: [],
   },
