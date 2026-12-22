@@ -2762,7 +2762,7 @@ const seedFromFile = async (sink: ActionSink): Promise<void> => {
  */
 const restoreToUi = (): void => {
   try {
-    const input = storedInput(figma.root);   // as stored: the panel migrates it and says what changed (#4206, #5729, #4538)
+    const input = storedInput(figma.root);   // as stored: the panel migrates it and says what changed (#4206, #5729)
     // #1197: absence is now REPORTED rather than left as silence. The UI's start moment has to tell
     // "this file has no brand" from "the restore has not landed yet", and those are indistinguishable
     // when absence posts nothing. The outcomes below are total over this read: a brand, a refusal, and, for a file
