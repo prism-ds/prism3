@@ -114,7 +114,7 @@ npm pack @fontsource-variable/inter @fontsource-variable/jetbrains-mono
 
 Inter has since been re-subset from the full Google Fonts build, so the chrome also carries →, ✓, ✗
 and ⚠ (#1924). The recipe is beside `CHROME_FONTS` in `apps/studio/chrome/tokens.mjs`. JetBrains Mono is
-still the fontsource file. The committed mockups embed the faces they were built with.
+still the fontsource outlines. Both files have since lost weights 100 to 399, which nothing draws (#5787). The committed mockups embed the faces they were built with.
 
 **The trap.** `document.fonts.check('14px Inter')` returns true when Inter is not available at all.
 It reports that nothing is waiting to load, not that Inter drew the text. The first pass's
