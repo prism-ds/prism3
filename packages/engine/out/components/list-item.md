@@ -13,7 +13,7 @@ One item in a List: a marker in a fixed-width column, then short text that wraps
 
 - **Purpose:** Hold one item inside a List: a marker in a fixed column, then text that wraps under itself.
 - **Use when:** Only as a child of a List. Generate a List, which places its items and sets their marker type and size.
-- **Avoid when:** Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (a navigation, not built yet).
+- **Avoid when:** Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (NavItem).
 
 ## Anatomy
 
@@ -75,6 +75,15 @@ Use inside a List only. Each item is one short phrase or sentence after its mark
 One phrase or sentence per item, sentence case, parallel with the items around it.
 
 - **Labels:** Short and parallel: every item the same grammatical shape, sentence case. A phrase needs no closing period; full sentences take one each. Lead with the word that differs from the item before.
+
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `children` | `richText` | 1 sentences | `wrap`: wraps onto more lines |
+| `value` | `number` | — | — |
 
 ## Related components
 

@@ -88,6 +88,9 @@
  *                  Mutations: the in-place swap skipped → `<host> leads/primary` and `<host> leads/verdict` (the
  *                  apply's verify reads each nested instance's member, #3206); the `kept` check dropped from the
  *                  nested path → `<host> leads/hand edit kept`.
+ *   transparent edge/…  a file built when the edge that holds a border's width was an unbound black at 0% binds
+ *                  `color/border/transparent` in place (#5637): ids, positions and sizes kept, an edge drawn by hand read
+ *                  as a hand edit and kept. Mutation: `TRANSPARENT_EDGE` renamed → `transparent edge/<def> bound`.
  *   verb/…         a count's verb and pronoun agree with it in the Update verdict (#3243): "1 field still differs",
  *                  "1 left as it is", and the plural for two. Mutations: each form reverted → the `verb/…` arm it names.
  *   nest dry run/… a member whose stamp and record read current but whose nested FieldLabel is another member than the
@@ -274,7 +277,7 @@
  *   sw5564/…       switch-control built before #5564 (a check and an X behind `state icon`) with Switch.Row nesting it,
  *                  updates in place: the property and the 40 glyph nodes go, every other id, the placed instances'
  *                  overrides and the row's nested switches stay. Mutation: the glyphs put back in the def →
- *                  `sw5564/dry run`, `sw5564/glyphs`, `sw5564/property`.
+ *                  `sw5564/dry run`, `sw5564/glyphs`, `sw5564/property`. An edit left on the removed property is none (#5648).
  *   switch5435/…   Switch.Row built before #5435 (owner decision A), its row centering one `content` box of [label,
  *                  controlCell], takes one Update: the space-between row of [textStack, controlCell], the text column
  *                  with the hidden description and its two properties; every member and every node but the removed
@@ -355,7 +358,7 @@ const planChild = (n: PlanNode, name: string): PlanNode => n.children!.find((c) 
 type World = { host: ApplyHost; api: Record<string, any>; page: Page; set: () => Node; plans: AnatomyPlan[] };
 /** A fresh file holding one set, built by the executor, with identities on. `extraVars` are variables the file
  *  holds beyond the plans', for a later plan to bind. */
-const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; looseHost?: string } = {}): Promise<World> => {
+const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; looseHost?: string; mark?: string } = {}): Promise<World> => {
   const page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0', ...(o.extraVars ?? [])])],
@@ -363,7 +366,7 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
     effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
     // A name in `fileSets` is in the file as a SET, its members under their own coordinates, so a nested instance
     // resolves by member (#2738); every other component the plans name is a plain one.
-    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...plans.flatMap((p) => planComps(p.root)), ...(o.extraComps ?? [])])].filter((c) => !(o.fileSets ?? []).some((x) => x.name === c)),
+    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...plans.flatMap((p) => planComps(p.root)), ...(o.extraComps ?? [])])].filter((c) => c !== o.mark && !(o.fileSets ?? []).some((x) => x.name === c)),
     fileNodes: (o.fileSets ?? []).map((x) => ({ ...x, type: 'COMPONENT_SET' as const })),
     page,
     liveRoot: true,
@@ -375,7 +378,16 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
     varPx: o.varPx,
     componentProps: o.componentProps,
     looseHost: o.looseHost,
+    liveComponents: o.mark !== undefined,
   }) as any;
+  // A provider logo the plans nest is a real 32×20 component: its slot locks to that proportion, which a name alone lacks.
+  if (o.mark !== undefined) {
+    const frame = api.createFrame();
+    frame.resize(32, 20);
+    const mark = api.createComponentFromNode(frame);
+    mark.name = o.mark;
+    if (!page.children.includes(mark)) page.children.push(mark);
+  }
   const built = await applyComponentPlan(plans, api);
   if (o.allowMisses) o.allowMisses.push(...built.misses);
   else if (built.misses.length) throw new Error(`premise: ${id} built with ${built.misses.length} miss(es): ${built.misses[0]}`);
@@ -3003,6 +3015,32 @@ section('single, lone — Scrim, one component with no axes, read and updated in
   ok((after[0]!.fills as { boundVariables?: { color?: { id: string } } }[])[0]?.boundVariables?.color?.id === bg, 'lone/written: the scrim\'s fill is bound to the plan\'s new color');
   const post = (await previewUpdate(w.host, [t])).sets[0];
   ok(post?.counts.current === 1, `lone/settled: a second dry run reads the scrim current (${JSON.stringify(post?.counts)})`);
+  ok(res.outcomes[0]?.content.length === 0, `#5498 lone/verified: a write that landed leaves no difference (${res.outcomes[0]?.content.join('; ') || 'none'})`);
+}
+{
+  // THE CHECK AFTER THE WRITE READS A STANDALONE COMPONENT (#5498). A host that drops the fill write: the scrim, and one
+  // icon of the icons, keep their old color, and the run must name each, never report a plain ✓. The components are
+  // matched by their own names (`scrim`, `icon/check`), typed here. Mutation: `diffAnatomy` handed the coordinate again
+  // → `#5498 lone/dropped` and `#5498 icon/dropped`.
+  const drop = (n: Node): void => { const was = n.fills; Object.defineProperty(n, 'fills', { get: () => was, set: () => {}, configurable: true, enumerable: true }); };
+  const scrim = plansOf('scrim');
+  const w = await singleWorld(scrim, ['color/background/primary']);
+  drop(w.comps()[0]!);
+  const next = scrim.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root as unknown as { paints: Record<string, string> }).paints.fills = 'color/background/primary'; return q; });
+  const t = { def: 'scrim', plans: next, single: true };
+  const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(await previewUpdate(w.host, [t])));
+  ok(res.outcomes[0]!.content.length === 1 && res.outcomes[0]!.content[0]!.includes('color/background/primary') && !applyVerdict(res).headline.startsWith('✓'),
+    `#5498 lone/dropped: a scrim whose fill write was dropped is a named difference, never a ✓ (${applyVerdict(res).headline}; ${res.outcomes[0]!.content.join('; ') || 'no difference named'})`);
+  const icons = plansOf('icon');
+  const wi = await singleWorld(icons, ['color/icon/secondary']);
+  const check = wi.comps().find((c) => c.name === 'icon/check')!;
+  (check.children as Node[]).filter((k) => k.type === 'VECTOR').forEach(drop);
+  const inext = icons.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root as unknown as Record<string, unknown>).descendantFills = 'color/icon/secondary'; return q; });
+  const ti = { def: 'icon', plans: inext, single: true };
+  const ri = await applyUpdate(wi.host, wi.api as any, [ti], previewHashOf(await previewUpdate(wi.host, [ti])));
+  const named = ri.outcomes[0]!.content;
+  ok(named.length > 0 && named.every((c) => c.startsWith('name=check')) && !applyVerdict(ri).headline.startsWith('✓'),
+    `#5498 icon/dropped: of 63 icons, only icon/check, whose ink write was dropped, is named (${applyVerdict(ri).headline}; ${named.slice(0, 2).join('; ') || 'no difference named'})`);
 }
 {
   // A GLYPH THAT KEEPS ITS OWN PAINT, RECOLORED BY THE PLAN (#2343 PR 2): a provider logo whose provider changed a color
@@ -4163,6 +4201,89 @@ section('pagination item height — a set built at a fixed height hugs above a m
   const post = (await previewUpdate(w.host, [{ def: DEF, plans }])).sets[0];
   ok(post?.counts.update === 0 && post.counts.current === 86 && post.handEdits.length === 1,
     `pagination height/current: the next dry run has nothing to update and still reports the hand edit (${JSON.stringify(post?.counts)})`);
+}
+
+section('field and Counter height — a set built at a fixed height hugs above a minimum in place; ids, a hand edit and typed text kept (#1758)');
+{
+  // The file as main built it: the control's height fixed at its size's variable, and Counter's edge one weight, with
+  // ghost's focus member holding its 1px as a literal padding. Typed here; the plan it updates to is the engine's current
+  // one. A designer set one member's side padding to space/0 and typed into a placed instance. Mutation: `height` back in
+  // the def → `premise` and `/written`.
+  const FIELD: Record<string, string> = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
+  const COUNTER: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
+  const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
+  for (const [DEF, count, WANT, prop, typed] of [
+    ['text-field', 84, FIELD, 'entered text', 'Ada'], ['password-field', 84, FIELD, 'entered text', '••••'], ['search-field', 84, FIELD, 'entered text', 'boots'],
+    ['card-number-field', 84, FIELD, 'entered text', '4111'], ['counter', 18, COUNTER, 'value', '7'],
+  ] as const) {
+    const plans = plansOf(DEF);
+    const control = (p: AnatomyPlan): PlanNode => planChild(p.root, 'control');
+    const old = plans.map((p) => {
+      const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+      const c = control(q), b = c.bound as Record<string, string>;
+      delete b.minHeight;
+      b.height = WANT[q.size!];
+      c.counterAxisSizingMode = 'FIXED';
+      if (DEF === 'counter') {
+        const focus = (q.coord as Record<string, string>).state === 'focus-visible';
+        for (const k of SIDES) delete b[k];
+        b.strokeWeight = focus ? 'focus/ring/width' : 'border-width/hairline';
+        if (focus && (q.coord as Record<string, string>).appearance === 'ghost') {
+          for (const k of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft']) delete b[k];
+          (c as { paddingPx?: Record<string, number> }).paddingPx = { paddingTop: 1, paddingRight: 1, paddingBottom: 1, paddingLeft: 1 };
+          delete (c as { strokeInLayout?: true }).strokeInLayout;
+        }
+      }
+      return q;
+    });
+    ok(plans.length === count && plans.every((p) => (control(p).bound as Record<string, string>).height === undefined && control(p).counterAxisSizingMode === 'AUTO'),
+      `premise ${DEF}: the ${count} plans fix no control height, and the file is built from plans that do`);
+    // Password field sets its nested Button's label and Counter its nested buttons' icons, so those carry the properties.
+    const w = await world(DEF, old, { extraVars: [...new Set(plans.flatMap((p) => planBoundVars(p.root)))], componentProps: {
+      button: { 'label#1:0': { type: 'TEXT', defaultValue: 'Button' } }, 'flush-icon-button-neutral': { 'swap icon#1:0': { type: 'INSTANCE_SWAP', defaultValue: SWAP_TARGET } } },
+      mark: DEF === 'card-number-field' ? planChild(control(plans[0]), 'cardMark').swapTarget : undefined });
+    const names = new Map(((await w.api.variables.getLocalVariablesAsync()) as { id: string; name: string }[]).map((v) => [v.id, v.name]));
+    const boundTo = (m: Node, f: string): string | undefined => {
+      const id = (childNamed(m, 'control').boundVariables as Record<string, { id: string } | undefined>)[f]?.id;
+      return id === undefined ? undefined : names.get(id)!.split('/').slice(1).join('/');
+    };
+    const sizeOf = (m: Node): string => /size=(\w+)/.exec(String(m.name))![1];
+    ok(membersOf(w.set()).every((m) => boundTo(m, 'height') === WANT[sizeOf(m)] && boundTo(m, 'minHeight') === undefined), `premise ${DEF}: every member as built fixes its control's height and binds no minimum`);
+    const edited = membersOf(w.set())[0];
+    const zero = (await w.api.variables.getLocalVariablesAsync()).find((v: { name: string }) => v.name.endsWith('/space/0'));
+    const box = childNamed(edited, 'control');
+    for (const f of ['paddingLeft', 'paddingRight']) (box.setBoundVariable as (f: string, v: unknown) => void)(f, zero);
+    const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+    const inst = comps.find((c) => c.name === String(membersOf(w.set())[1].name))!.createInstance();
+    const key = Object.keys(w.set().componentPropertyDefinitions as Record<string, unknown>).find((k) => k.split('#')[0] === prop)!;
+    (inst.setProperties as (p: Record<string, string>) => void)({ [key]: typed });
+    const before = identityOf(w.set());
+    const { pre, res } = await confirm(w, [{ def: DEF, plans }]);
+    const p = pre.sets[0];
+    ok(!!p && !p.blockers.length && p.counts.add === 0 && p.counts.drop === 0 && p.replacements.length === 0 && p.handEdits.length === 1 && p.handEdits[0].member === String(edited.name),
+      `field height/dry run ${DEF}: nothing added, dropped or replaced, and the one hand edit is reported (${JSON.stringify(p?.counts)}, ${p?.handEdits.length} hand edits)`);
+    const after = identityOf(w.set());
+    const moved = [...before.members].filter(([name, b]) => after.members.get(name)?.key !== b.key || after.members.get(name)?.id !== b.id).map(([n]) => n);
+    const kidsMoved = [...before.members].flatMap(([name, b]) => [...b.kids].filter(([path, id]) => after.members.get(name)?.kids.get(path) !== id).map(([path]) => `${name}/${path}`));
+    ok(applyVerdict(res).ok && after.set.join() === before.set.join() && moved.length === 0 && kidsMoved.length === 0 && after.members.size === count,
+      `field height/in place ${DEF}: the set, every member and every layer keeps its key and id (${applyVerdict(res).headline}; ${moved.length} members, ${kidsMoved.length} layers moved)`);
+    // Every binding on each control is the plan's and nothing else, so no old height or edge weight stays behind.
+    const plan = new Map(plans.map((q) => [planComponentName(q), control(q)]));
+    const wrong = membersOf(w.set()).filter((m) => m !== edited).filter((m) => {
+      const c = childNamed(m, 'control'), want: Record<string, string> = { ...(plan.get(String(m.name))!.bound as Record<string, string>) };
+      if (want.strokeWeight) { for (const k of SIDES) want[k] = want.strokeWeight; delete want.strokeWeight; }
+      const have = Object.keys(c.boundVariables as object).filter((f) => f !== 'fills' && f !== 'strokes');
+      return want.minHeight !== WANT[sizeOf(m)] || c.counterAxisSizingMode !== 'AUTO' || have.sort().join() !== Object.keys(want).sort().join() || have.some((f) => boundTo(m, f) !== want[f]);
+    }).map((m) => `${String(m.name)}: height ${boundTo(m, 'height')}, minHeight ${boundTo(m, 'minHeight')}, ${String(childNamed(m, 'control').counterAxisSizingMode)}`);
+    ok(wrong.length === 0, `field height/written ${DEF}: the ${count - 1} members no one edited hug above their size's minimum and bind only what the plan binds (${wrong.length} off: ${wrong.slice(0, 2).join('; ')})`);
+    const kept = res.outcomes[0].kept;
+    ok(['paddingLeft', 'paddingRight'].every((f) => boundTo(edited, f) === 'space/0') && boundTo(edited, 'height') === WANT[sizeOf(edited)] && kept.length === 1,
+      `field height/hand edit kept ${DEF}: the edited member keeps the designer's side padding and the height it had, and is listed as kept (${JSON.stringify(kept)})`);
+    ok((inst.componentProperties as Record<string, { value: unknown }>)[key]?.value === typed, `field height/instance kept ${DEF}: the placed instance still reads what was typed into it`);
+    const post = (await previewUpdate(w.host, [{ def: DEF, plans }])).sets[0];
+    ok(post?.counts.update === 0 && post.counts.current === count - 1 && post.handEdits.length === 1,
+      `field height/current ${DEF}: the next dry run has nothing to update and still reports the hand edit (${JSON.stringify(post?.counts)})`);
+  }
 }
 
 section('#5577 renames — each text the owner renamed is renamed in place, and a placed instance keeps what was typed into it');
@@ -6109,7 +6230,8 @@ section('edge — a file built when the disabled edge bound an icon role is corr
     const vars = new Map<string, string>((await w.api.variables.getLocalVariablesAsync()).map((v: { id: string; name: string }) => [v.id, v.name.slice(v.name.indexOf('/') + 1)] as [string, string]));
     const strokeVar = (m: Node): string | undefined => {
       const vid = ((m.strokes as { boundVariables?: { color?: { id: string } } }[] | undefined) ?? [])[0]?.boundVariables?.color?.id;
-      return vid ? (vars.get(vid) ?? vid) : undefined;
+      const v = vid ? (vars.get(vid) ?? vid) : undefined;
+      return v === 'color/border/transparent' ? undefined : v;   // #5637: no edge to see, on the filled and text members
     };
     const isIcon = (v?: string) => /^color\/(inverse\/)?disabled\/icon$/.test(v ?? '');
     const isBorder = (v?: string) => /^color\/(inverse\/)?disabled\/border$/.test(v ?? '');
@@ -6126,6 +6248,59 @@ section('edge — a file built when the disabled edge bound an icon role is corr
     ok(moved.length === 0 && JSON.stringify(after.set) === JSON.stringify(before.set), `edge/${id} in place: the set and every member keep their key and id (${moved.length} changed)`);
     const post = (await previewUpdate(w.host, [{ def: id, plans: plansOf(id) }])).sets[0];
     ok(post.counts.current === before.members.size, `edge/${id} current: the next dry run reads all ${before.members.size} current (${JSON.stringify(post.counts)})`);
+  }
+}
+
+section('transparent edge — a file built when it was an unbound black at 0% takes the variable in place (#5637)');
+{
+  // The old stroke, by the real executor: a literal black at alpha 0 is the paint the executor wrote before #5637, one solid
+  // at opacity 0, bound to nothing. One set per shape of the change: a member root, a nested frame, a halo two frames down,
+  // per-side weights, and a control on a 2px edge. The counts are typed (`test-roundtrip.ts` holds all twenty).
+  const EDGE = 'color/border/transparent';
+  const eachNode = (n: Node): Node[] => [n, ...(n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(eachNode))];
+  type Paint = { type: string; color: { r: number; g: number; b: number }; opacity?: number; boundVariables?: { color?: { id: string } } };
+  const strokesOf = (n: Node): Paint[] => (n.strokes as Paint[] | undefined) ?? [];
+  const asBuiltBefore = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => {
+    const q = structuredClone(p);
+    const walk = (n: PlanNode): void => {
+      if (n.paints?.strokes === EDGE) { delete n.paints.strokes; if (!Object.keys(n.paints).length) delete n.paints; n.literalPaints = { ...n.literalPaints, strokes: '#00000000' }; }
+      n.children.forEach(walk);
+    };
+    walk(q.root);
+    return q;
+  });
+  for (const [id, count] of [['icon-button', 144], ['step-item', 12], ['_slider-thumb', 12], ['nav-item', 36], ['checkbox-control', 36]] as const) {
+    const now = plansOf(id);
+    const w = await world(id, asBuiltBefore(now), { extraVars: [EDGE] });
+    const edge = await varIdOf(w, EDGE);
+    const clearNodes = (): Node[] => membersOf(w.set()).flatMap(eachNode).filter((n) => strokesOf(n).some((s) => s.opacity === 0));
+    const sizes = (): string => JSON.stringify(membersOf(w.set()).map((m) => [m.name, eachNode(m).map((n) => [n.x, n.y, n.width, n.height])]));
+    const was = clearNodes();
+    ok(was.length === count && was.every((n) => strokesOf(n).length === 1 && !strokesOf(n)[0].boundVariables),
+      `premise: ${id}'s old build draws ${was.length} of ${count} unbound strokes at 0%`);
+    // TWO HAND EDITS: one member's edge drawn in red, and another's corner or clipping, neither the update's to touch.
+    const holder = (m: Node): Node | undefined => eachNode(m).find((n) => was.includes(n));
+    const [red, other] = membersOf(w.set()).filter((m) => holder(m));
+    const redNode = holder(red)!;
+    redNode.strokes = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 1 }];
+    other.opacity = 0.5;
+    const before = identityOf(w.set()), sizesBefore = sizes();
+    const { pre, res } = await confirm(w, [{ def: id, plans: now }]);
+    const v = applyVerdict(res);
+    const hand = [...new Set(pre.sets[0].handEdits.map((h) => h.member))].sort();
+    ok(JSON.stringify(hand) === JSON.stringify([String(red.name), String(other.name)].sort()),
+      `transparent edge/${id} hand edit read: the dry run names the member whose edge was drawn by hand and the one with another edit, and no other (${hand.length}: ${hand.slice(0, 3).join(' | ')})`);
+    const kept = strokesOf(redNode)[0];
+    ok(kept?.color.r === 1 && kept.opacity === 1 && !kept.boundVariables && other.opacity === 0.5,
+      `transparent edge/${id} hand edit kept: the red edge and the other edit are as they were left (${JSON.stringify(strokesOf(redNode))}, ${String(other.opacity)})`);
+    const left = clearNodes().filter((n) => strokesOf(n)[0].boundVariables?.color?.id !== edge);
+    const rebound = clearNodes().length - left.length;
+    const keptWhole = holder(other) === other ? 1 : 0;   // an edit on the very node that holds the edge keeps that node
+    ok(v.ok && rebound === count - 1 - keptWhole && left.length === keptWhole,
+      `transparent edge/${id} bound: every edge no one edited is bound to the variable, still at 0% (${rebound} of ${count - 1 - keptWhole}; ${left.length} kept with a hand edit on its node; ${v.headline})`);
+    const after = identityOf(w.set());
+    const ids = JSON.stringify([after.set, [...after.members].map(([n, x]) => [n, x.key, x.id, [...x.kids]])]) === JSON.stringify([before.set, [...before.members].map(([n, x]) => [n, x.key, x.id, [...x.kids]])]);
+    ok(ids && sizes() === sizesBefore, `transparent edge/${id} in place: the set, every member and every layer keep their id, and every layer its position and size (${ids ? 'ids kept' : 'ids moved'}, ${sizes() === sizesBefore ? 'sizes kept' : 'sizes moved'})`);
   }
 }
 
@@ -6451,6 +6626,11 @@ for (const NAME of ['state icon', 'State icon']) {
   ok(JSON.stringify(pc.properties.remove.map((x) => x.name)) === JSON.stringify([NAME]) && !pc.properties.add.length && !pc.properties.rename.length
     && pc.counts.update === 40 && pc.counts.add === 0 && pc.counts.drop === 0 && !pc.blockers.length && !pc.replacements.length,
     `sw5564/dry run (${NAME}): '${NAME}' listed as removed, 40 members updated in place, none added, dropped, replaced or refused (${JSON.stringify(pc.properties)}, ${JSON.stringify(pc.counts)}, ${pc.replacements.length} replacements, ${pc.blockers.join('; ') || 'no blockers'})`);
+  // While the set still declares the switch, turning it off on the nested one IS a hand edit (#5648, review of #5772).
+  // Mutation: `instTwin` giving its second spelling with a property set (`if (props) return JSON.stringify(rest)`) → here.
+  const rowEdits = pre.sets.find((s) => s.set === ROW)!.handEdits;
+  ok(rowEdits.length === 1 && rowEdits[0].member === String(membersOf(setOf(ROW))[0].name) && rowEdits[0].path === 'controlCell/control',
+    `sw5564/declared edit #5648 (${NAME}): the nested switch flipped by hand, on a property its set still declares, is a hand edit (${JSON.stringify(rowEdits.map((h) => `${h.member} › ${h.path}`))})`);
   const res = await applyUpdate(file, api, targets, previewHashOf(pre));
   ok(applyVerdict(res).ok, `sw5564/verdict (${NAME}): ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
   const ctl1 = identityOf(setOf(CTL)), row1 = identityOf(setOf(ROW));
@@ -6473,18 +6653,24 @@ for (const NAME of ['state icon', 'State icon']) {
     `sw5564/placed switch (${NAME}): still on its member with its own opacity, and '${NAME}' is no longer on it (${mainOf(placed)}, ${JSON.stringify(placed.componentProperties)})`);
   ok((placedRow.componentProperties as Record<string, { value: unknown }>)[labelKey]?.value === TYPED,
     `sw5564/placed row (${NAME}): the row still reads "${TYPED}" (${String((placedRow.componentProperties as Record<string, { value: unknown }>)[labelKey]?.value)})`);
-  // THE ONE LEFTOVER, stated rather than hidden: the row member whose nested switch had the icon off was a hand edit, and it
-  // still reads as one though the property it was made on is gone. Overwrite clears it. The other 43 members read current.
+  // NO LEFTOVER (#5648): the row member whose nested switch had the icon off was a hand edit, made on a property that is
+  // gone, so there is nothing left to keep and it reads current. A real edit on that same instance still reads as one.
+  // Mutation: `instTwin` dropped from `hashDiffers` → `sw5564/current`.
   const read = async (): Promise<string> => {
     const { sets } = await previewUpdate(file, targets);
     return sets.map((s) => `${s.set} ${s.counts.current}/${s.counts.members} [${s.handEdits.map((h) => h.path).join(', ')}]`).join('; ');
   };
   const post = await read();
-  ok(post === 'switch-control 40/40 []; switch-row 3/4 [controlCell/control]',
-    `sw5564/current (${NAME}): the next check reads all 40 switches and 3 rows current, and still lists the one nested icon edit (${post})`);
+  ok(post === 'switch-control 40/40 []; switch-row 4/4 []',
+    `sw5564/current #5648 (${NAME}): the next check reads all 44 members current, the edit on the removed '${NAME}' included (${post})`);
+  const live = childNamed(childNamed(membersOf(setOf(ROW))[0], 'controlCell'), 'control');
+  (live as unknown as { strokes: unknown[] }).strokes = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, visible: true, opacity: 1, blendMode: 'NORMAL' }];
+  const real = await read();
+  ok(real === 'switch-control 40/40 []; switch-row 3/4 [controlCell/control]',
+    `sw5564/real edit #5648 (${NAME}): a border color set by hand on that same nested switch is still a hand edit (${real})`);
   await applyUpdate(file, api, targets, previewHashOf(await previewUpdate(file, targets)), { choices: { handEdits: 'overwrite' } });
   const cleared = await read();
-  ok(cleared === 'switch-control 40/40 []; switch-row 4/4 []', `sw5564/overwrite (${NAME}): Overwrite clears that edit, and all 44 members read current (${cleared})`);
+  ok(cleared === 'switch-control 40/40 []; switch-row 4/4 []', `sw5564/overwrite (${NAME}): Overwrite clears the border edit, and all 44 members read current (${cleared})`);
 }
 
 /* ── sign-in button: a fixed height becomes a minimum (#1758) ────────────────────────────────────────── */
@@ -9543,6 +9729,26 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     const closedL = await closeRun(l, [target, { def: TAG, plans: moveGap(two) }], tagStarted);
     ok(!builtTwo.misses.length && closedL && setL.name === 'nav-item' && membersOf(setL).length === 48 && JSON.stringify(keptIds(setL)) === JSON.stringify([String(itemL.id)]),
       `arrow kept/later set: a run closed in a later set never showed its verdict, so the first set still keeps the arrow-only item (closed ${closedL}; ${String(setL.name)}, ${membersOf(setL).length} members; kept ${JSON.stringify(keptIds(setL))})`);
+
+    // AN ITEM WITH A LABEL AND A LOST ICON (#5718): its label lands in the fill, so only its line is left to give. The same
+    // close, in a later set: the item stays kept without a label to write, under the label as its name. The next run
+    // names it and leaves the label a person typed since. Mutations: `unsaid` back to label-less items → `/closed`;
+    // `reportOnly` returning the capture as it was → `/closed` and `/newer label`.
+    const m = await world('page-nav-item', before, { ...opt, extraVars: [...opt.extraVars, 'space/999', ...two.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)])], extraStyles: [...opt.extraStyles, ...two.flatMap((p) => planTextStyles(p.root))], extraComps: [...opt.extraComps, ...two.flatMap((p) => planComps(p.root))] });
+    const setM = m.set();
+    const itemM = placerOf(setM, '5718')('selection=unselected, size=medium', { ...ARROW_ONLY, label: 'Products' });
+    await applyComponentPlan(two, m.api as any);
+    const tagM = m.page.children.find((n) => n.type === 'COMPONENT_SET' && n.name === TAG) as Node;
+    const gapM = await varIdOf(m, 'space/999');
+    const closedM = await closeRun(m, [target, { def: TAG, plans: moveGap(two) }], () => membersOf(tagM).some((x) => (childNamed(x, 'content').boundVariables as Record<string, { id: string }>).itemSpacing?.id === gapM));
+    const labelOfM = (): [string, { value: unknown }] => Object.entries(itemM.componentProperties as Record<string, { value: unknown }>).find(([k]) => k.split('#')[0] === 'label')!;
+    const rawM = JSON.parse(pdOfMember(setM, 'nestTextCarry') || '{}') as { instances?: { id: string; values: object; named?: string }[] };
+    ok(closedM && labelOfM()?.[1].value === 'Products' && JSON.stringify(rawM.instances?.map((c) => [c.id, c.values, c.named])) === JSON.stringify([[String(itemM.id), {}, 'Products']]),
+      `#5718 label and arrow/closed: closed in a later set, the item whose label landed stays kept for its lost icon, with no label left to write (closed ${closedM}; label ${JSON.stringify(labelOfM()?.[1].value)}; kept ${JSON.stringify(rawM.instances ?? [])})`);
+    (itemM.setProperties as (p: Record<string, string>) => void)({ [labelOfM()[0]]: 'Renamed since' });
+    const nextM = await confirm(m, [target]);
+    ok(applyVerdict(nextM.res).lines.includes(`"Products": ${ARROW_WORDS}`) && labelOfM()[1].value === 'Renamed since' && keptIds(setM).length === 0,
+      `#5718 label and arrow/newer label: the next run names the item's lost icon, keeps the label typed since, and then keeps nothing (${applyVerdict(nextM.res).lines.find((x) => x.startsWith('"')) ?? 'no line'}; label ${JSON.stringify(labelOfM()[1].value)}; kept ${keptIds(setM).length})`);
 
     // A stop: the set's fill runs, and the verdict's one line for a stopped set doesn't name the arrow.
     const s = await fileWith('5106 stop');

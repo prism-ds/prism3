@@ -13,7 +13,7 @@ A vertical run of short items, each after a bullet, a number or an icon, with th
 
 - **Purpose:** Lay out a short run of text items, each after a bullet, a number or an icon, with bound spacing and markers.
 - **Use when:** A short set of points a designer lays out in UI: password rules, feature lists, icon checklists, steps. Ordered when the order means something.
-- **Avoid when:** Running text, such as an article body, terms or long help text. The test: if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component. Also avoid it for a choice the user makes (Select, or a listbox), a command menu, navigation links, or values compared across columns (a table).
+- **Avoid when:** Running text, such as an article body, terms or long help text. The test: if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component. Also avoid it for a choice the user makes (Select), a command (Menu), a navigation link (NavItem), or values compared across columns (a table, not built yet).
 
 ## Anatomy
 
@@ -48,9 +48,9 @@ Use a List for a short set of points that a designer lays out: password rules, f
 ### Don't
 
 - Type numbers or bullet characters into the item text
-- Use a List for choices the user picks from; that is a listbox
+- Use a List for choices the user picks from; use Select
 - Use a List for commands or navigation links
-- Use a List for values compared across columns; that is a table
+- Use a List for values compared across columns; that is a table, not built yet
 
 ## Accessibility
 
@@ -75,7 +75,15 @@ Use a List for a short set of points that a designer lays out: password rules, f
 
 One phrase or sentence per item, sentence case, every item the same grammatical shape.
 
-- **Labels:** Items short and parallel, sentence case. Phrases take no closing period; full sentences take one each. Three to seven items read at a glance; past that, group them or use a table.
+- **Labels:** Items short and parallel, sentence case. Phrases take no closing period; full sentences take one each. Three to seven items read at a glance; past that, group them or use a table, not built yet.
+
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `list-item`, 1 or more | — | — |
 
 ## Related components
 

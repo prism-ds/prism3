@@ -1806,6 +1806,10 @@ export const parseRatio = (value: string): number | undefined => {
   return w / h;
 };
 
+/** Every key `anatomy.derived` may carry (#641). `min-width` SELECTS the button family (`isButtonFamily`), so a
+ *  misspelled one would drop a def out of it in silence; the rest are read by name in tests. A new derivation adds its key. */
+export const DERIVED_KEYS: readonly string[] = ['min-width', 'pill-radius', 'ring-radius', 'ring-bounds'];
+
 export type AnatomyDef = {
   /** The part every other part hangs beneath. */
   root: string;
@@ -1813,7 +1817,8 @@ export type AnatomyDef = {
   /** Values COMPUTED from other values rather than authored — the third category docs/28 §2.2
    *  identifies alongside tokenized and structural (Spectrum derives min-width from height and
    *  pill radius from height). Prose formulas: they are resolved to literals at emit, and the
-   *  `codeOnly` note records that Figma gets a frozen number rather than a live relationship. */
+   *  `codeOnly` note records that Figma gets a frozen number rather than a live relationship.
+   *  Keys come from `DERIVED_KEYS` (#641); `test.ts` holds every setting and token the prose names to a real one. */
   derived?: Record<string, string>;
   /** Structure that provably will NOT survive the Figma leg. The component-tier version of the
    *  ceilings discipline docs/14 §3 set for tokens: a schema claiming Figma carries everything
@@ -5043,6 +5048,12 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     if (!c || typeof c !== 'object' || typeof c.description !== 'string' || !c.description.trim())
       e.push(`anatomy.codeOnly[${i}] must be an entry { class, disposition, description } with non-empty description prose (#3441)`);
   });
+
+  // #641 — a derivation is a known key with a value: an unknown key, or an empty value on `min-width`, reads as absent.
+  for (const [k, v] of Object.entries(a.derived ?? {})) {
+    if (!DERIVED_KEYS.includes(k)) e.push(`anatomy.derived names '${k}', which is not a derivation the engine knows [${DERIVED_KEYS.join(', ')}]`);
+    if (typeof v !== 'string' || !v.trim()) e.push(`anatomy.derived['${k}'] is blank — say what the value is worked out from`);
+  }
 
   // Exactly one interaction target. Zero means nothing owns the hit area; two means the
   // materializer has no single node to attach the a11y role and focus ring to.

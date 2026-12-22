@@ -15,7 +15,7 @@ export const surfaceCard = (c: SgCtx, k: string, label: string, inkRole: string,
   if (fails(cur, k)) card.append(el('span', 'sg-failmk', '!'));
   const lab = c.painted(el('div', 'sg-lab', label), inkRole, 'color'); specimen(lab).style.color = paint(cur, inkRole); card.append(lab);
   if (sub) { const sb = c.painted(el('div', 'sg-sub', sub), inkRole, 'color'); specimen(sb).style.color = paint(cur, inkRole); card.append(sb); }
-  const own = inkBadge ? [c.pill(k), c.onFillBadge(inkRole, k, k)].filter((n): n is HTMLElement => n !== null) : c.chip(k);
+  const own = inkBadge ? [c.pill(k), c.ident(k, c.onFillBadge(inkRole, k, k))].filter((n): n is HTMLElement => n !== null) : c.chip(k);
   cw.append(card, c.pills(...own, ...extra));
   return cw;
 };

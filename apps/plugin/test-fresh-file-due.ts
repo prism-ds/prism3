@@ -158,14 +158,14 @@ ok(notCurrent.length === 0, `due: every set the steps built reads current (${not
 
 // 3. The ledger, read off the root as written.
 let sets: Record<string, unknown> = {};
-try { sets = JSON.parse(pluginData.get('prism3:asBuilt') ?? '').sets ?? {}; } catch { /* none */ }
+try { sets = JSON.parse(sharedData.get('prism3:prism3:asBuilt') ?? '').sets ?? {}; } catch { /* none */ }
 ok('icon' in sets, `ledger/icon: the build recorded Icon (${Object.keys(sets).join(', ')})`);
 
 // 3b. #3937: THE BUILD'S PANEL FIELD, READ OFF THE ROOT AS `main.ts` WROTE IT. With the usage panels added (#4809, as
 // Docs' add saves them), a clean build of a set that leads a panel records today's panel format (#3205), which `dueOf`'s
 // `panel` reason reads. Link leads its panel; Icon, built first as its dependency, does not. Expected is a literal
 // presence and the imported format number; what is read is the root's ledger.
-const ledger3937 = (): Record<string, unknown> => { try { return JSON.parse(pluginData.get('prism3:asBuilt') ?? '').sets ?? {}; } catch { return {}; } };
+const ledger3937 = (): Record<string, unknown> => { try { return JSON.parse(sharedData.get('prism3:prism3:asBuilt') ?? '').sets ?? {}; } catch { return {}; } };
 ok('link' in ledger3937() && (ledger3937().link as { panel?: unknown }).panel === undefined,
   `#3937 build/before: Link's entry from the build without panels carries no panel format (${JSON.stringify(ledger3937().link ?? null).slice(0, 120)})`);
 await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
@@ -189,10 +189,10 @@ ok(!!linkMember && !!iconComp, `#4909 planted/found: the file holds a Link membe
 const STAMP_NS = 'prism3';
 const STAMP_K = 'memberStamp';
 for (const n of [linkMember, iconComp]) n?.setSharedPluginData(STAMP_NS, STAMP_K, '');
-pluginData.delete('prism3:asBuilt');
-ok(linkMember?.getSharedPluginData(STAMP_NS, STAMP_K) === '' && iconComp?.getSharedPluginData(STAMP_NS, STAMP_K) === '' && !pluginData.has('prism3:asBuilt'),
+sharedData.delete('prism3:prism3:asBuilt');
+ok(linkMember?.getSharedPluginData(STAMP_NS, STAMP_K) === '' && iconComp?.getSharedPluginData(STAMP_NS, STAMP_K) === '' && !sharedData.has('prism3:prism3:asBuilt'),
   '#4909 planted/state: each planted member reads unstamped, and the root holds no ledger');
-const ledgerSets = (): Record<string, unknown> => { try { return JSON.parse(pluginData.get('prism3:asBuilt') ?? '').sets ?? {}; } catch { return {}; } };
+const ledgerSets = (): Record<string, unknown> => { try { return JSON.parse(sharedData.get('prism3:prism3:asBuilt') ?? '').sets ?? {}; } catch { return {}; } };
 for (const id of ['link', 'icon']) {
   const again = await send({ type: 'build-components', def: id }, ['component-result']);
   // The guard's precondition, read off the build's own result: the planted member was counted stale. Without it the

@@ -615,10 +615,10 @@ for (const brand of GATED) {
     report(`${brand} effect styles (${effects.length} emitted)`,
       compareStyles('shadow-styles', file.styles.effect.map((s: any) => effectShape(s, (a) => (a?.id ? varName(a.id) ?? null : null))), effects.map((s) => effectShape(s, (a) => a?.name ?? null))), ['ADDED', 'REMOVED', 'VALUE']);
     if (brandFiles.length) {
-      const layers = effects.filter((s) => /^shadow(-dark)?\//.test(s.name)).flatMap((s) => s.effects as any[]);
-      const unbound = layers.filter((e) => !/\/brand\/(light|dark)\/shadow\/.+\/color$/.test(e.boundVariables?.color?.name ?? '') || !/\/brand\/(light|dark)\/shadow\/.+\/blur$/.test(e.boundVariables?.radius?.name ?? ''));
-      ok(layers.length >= 26 && !unbound.length,
-        `${brand} shadows (#5278): every one of the ${layers.length} layers of shadow/* and shadow-dark/* binds its color and blur to brand twins, in the emission and so in the file${unbound.length ? ` — unbound: ${J(unbound[0])}` : ''}`);
+      const layers = effects.filter((s) => /^shadow(-dark|-hc-dark)?\//.test(s.name)).flatMap((s) => s.effects as any[]);
+      const unbound = layers.filter((e) => !/\/brand\/(light|dark|hc-dark)\/shadow\/.+\/color$/.test(e.boundVariables?.color?.name ?? '') || !/\/brand\/(light|dark|hc-dark)\/shadow\/.+\/blur$/.test(e.boundVariables?.radius?.name ?? ''));
+      ok(layers.length >= 39 && !unbound.length,
+        `${brand} shadows (#5278): every one of the ${layers.length} layers of shadow/*, shadow-dark/* and shadow-hc-dark/* binds its color and blur to brand twins, in the emission and so in the file${unbound.length ? ` — unbound: ${J(unbound[0])}` : ''}`);
     }
   } catch (e) {
     ok(false, `${brand}: the comparison threw — ${(e as Error)?.message ?? String(e)}`);

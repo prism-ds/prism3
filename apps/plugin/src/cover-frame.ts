@@ -312,6 +312,9 @@ export const coverDue = async (
   return { state: 'stale', ...out, ...flag, ...(out.name ? named : {}) };
 };
 
+/** #5414: whether the file holds a cover Prism3 drew, edited or not: what a Docs record from before the add is read by. */
+export const holdsCover = (root: CoverRoot): boolean => { const page = root.children ? coverPage(root) : null; return !!page && !!ownCover(page); };
+
 /** Whether the cover is work for an Update on its own: one to draw (with a brand to draw it for) or to bring current. */
 export const coverIsWork = (d: CoverDue | undefined): boolean => (d?.state === 'missing' && !d.noBrand) || d?.state === 'stale';
 

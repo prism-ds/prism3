@@ -431,8 +431,10 @@ export type Theme = {
   // User-added custom modes (C1) — each `{ name, base }` is a snapshot (#1946): its per-mode input lives
   // under its own name, copied from the mode it started from when it was created. `base` is that source,
   // kept for reference, and the appearance (light/dark) it derives with; the source need not be generated.
-  // Their names are already appended to `modes` above.
-  customModes?: { name: string; base: BuiltinModeName; brand?: string }[];
+  // Their names are already appended to `modes` above. The last entries are each added brand's generated high-contrast
+  // modes (`brandHighContrastModes`, #4472): `base` is `hc-light` or `hc-dark`, and `surfaces` the brand's own mode whose
+  // page they measure against. They are never in the input, and nothing may edit them.
+  customModes?: { name: string; base: BuiltinModeName; brand?: string; surfaces?: string }[];
   palettes: PaletteBuild[];
   roleToPalette: Record<Role, string>;
   roleAnchorStep: Record<Role, number>;
@@ -882,6 +884,9 @@ export type BrandInput = {
   dialogTitleSize?: DialogTitleSize; // 'large' (default) | 'medium' | 'small' — the title size of every dialog (#2958)
   bannerStyle?: BannerStyle;         // 'tinted' (default) | 'outlined' — the surface every banner draws (#2924)
   icons?: BrandIcons; // which brand icon stands in for each Prism3 icon, and the brand's art (#3076, `icon-map.ts`)
+  /** The sizes each component keeps (#5556, `component-sizes.ts`; DRAFT name, owner-approved): component id → sizes.
+   *  A component not listed keeps every size. Narrows each def before projection; every size token stays. */
+  componentSizes?: Record<string, string[]>;
   currentIndicator?: CurrentIndicator; // 'partial' (default, Q10 B) | 'full' — the current page's 2px bar: the title's width, or half of it centered (#3345)
   /** RETIRED (#2053, owner 2026-10-04). `radius.hairline` (1px) is always emitted, so this changes nothing.
    *  Still ACCEPTED, so brand files that set it keep loading; a note says it is ignored. It was the opt-in

@@ -55,7 +55,7 @@ import { envelope } from './agent-snippets';
 import { readDocSettings } from './src/doc-settings';
 import { readQueue } from './src/add-queue';
 import { ADD_NOTICE, ADD_NOTICE_AGAIN, ADD_NOTICE_ACTION } from './src/add-notice';
-import { readSaved } from '../studio/src/state/style-guides';
+import { guidesRunOf, readSaved } from '../studio/src/state/style-guides';
 import { FileShim } from './file-shim';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 
@@ -238,6 +238,45 @@ section('style-guide-select — Docs › Style guides\' selection and add');
   refuse = null;
   ok(shut?.ok === false && verdictOf(shut)?.error === DOCS_REFUSED && fileData() === before && notices.length === 0,
     `guides/refused: a write the file refuses fails the command in the panel's words, nothing saved, no notice (${JSON.stringify({ ok: shut?.ok, error: verdictOf(shut)?.error, notices })})`);
+}
+
+/* ── #5410, #5402: the choice, and what update-file lists and draws ── */
+section('style guides\' choice — the panel and the agent give one answer (#5410, #5402)');
+{
+  // The panel's side is the messages Docs sends and its Queue's own rule over the catalog it is sent; the expected keys
+  // are typed. Mutations, each failing by name: `styleGuideSelect` ignoring `choice` → `#5410 choice/agent`; `updateFile`
+  // listing no guides → `#5402 guides/listed`; drawing none on the confirm → `#5402 guides/drawn`.
+  const panelLists = async (): Promise<string[]> => {
+    posted.length = 0;
+    await toMain({ type: 'style-guide-catalog-request' });
+    const cat = posted.find((m) => m.type === 'style-guide-catalog')?.catalog;
+    return [...guidesRunOf(cat, readSaved(readDocSettings(root as never).styleGuide))].map((i) => cat.tables[i].key);
+  };
+  const agentLists = async (): Promise<string[]> => (await agent('update-file', {}))?.result?.data?.updateFile?.groups?.guides;
+  const WANT = { all: KEYS, chosen: [KEYS[1]], none: [] as string[] };
+  const seen: Record<string, unknown> = {};
+  await agent('style-guide-select', { tables: [KEYS[1]], choice: 'chosen', add: true });
+  for (const c of ['all', 'none', 'chosen'] as const) {
+    notices.length = 0;
+    const r = await agent('style-guide-select', { choice: c });
+    const byAgent = rawDocs();
+    const rec = readSaved(readDocSettings(root as never).styleGuide)!;
+    // The panel's own save of the same choice, over the record the agent's started from, stores the same bytes.
+    await toMain({ type: 'doc-settings-save', settings: { ...readDocSettings(root as never), styleGuide: rec } });
+    seen[c] = { panel: await panelLists(), agent: await agentLists(), choice: rec.choice, list: rec.list, same: rawDocs() === byAgent, ok: verdictOf(r)?.type === 'doc-settings' };
+  }
+  ok(same(seen, Object.fromEntries((['all', 'none', 'chosen'] as const).map((c) => [c, { panel: WANT[c], agent: WANT[c], choice: c, list: [KEYS[1]], same: true, ok: true }]))),
+    `#5410 choice/agent, #5402 guides/listed: All lists both tables, None none and Chosen the one kept, on the panel's Queue and in update-file alike, the list kept throughout (${JSON.stringify(seen)})`);
+  const dry = (await agent('update-file', {}))?.result?.data?.updateFile;
+  const run = await agent('update-file', { confirm: true, previewHash: dry?.previewHash });
+  ok(same(run?.result?.data?.styleGuide?.tables?.map((t: any) => t.key), [KEYS[1]]) && verdictOf(run)?.type === 'component-update-result',
+    `#5402 guides/drawn: the confirm runs the style guide over the table the check listed, and its verdict is still the update's (${JSON.stringify({ tables: run?.result?.data?.styleGuide?.tables, verdict: verdictOf(run)?.type, error: run?.error })})`);
+  ok(run?.ok === false && same(await panelLists(), [KEYS[1]]), `#5402 guides/failed: this file has no cells to draw with, so the command fails and the table stays listed (${run?.ok})`);
+  const before = fileData();
+  const none = await agent('style-guide-select', { choice: 'none', add: true });
+  const odd = await agent('style-guide-select', { choice: 'some' });
+  ok(none?.error?.code === 'bad-args' && odd?.error?.code === 'bad-args' && odd?.error?.message === 'style-guide-select takes args.choice: none, all or chosen' && fileData() === before,
+    `#5410 choice/bad: None with an add, and a choice that is not one, are refused, nothing saved (${JSON.stringify([none?.error?.message, odd?.error?.message])})`);
 }
 
 /* ── updates-off and apply-theme: the same entries in the action table ───────────────────────────────────── */

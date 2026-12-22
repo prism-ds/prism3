@@ -151,7 +151,8 @@ export type SnapNode = Record<string, unknown> & { name: string; type: string; c
  *  beside the node hashes rather than in the root's, so a record written before reactions existed hashes every node
  *  as it did and reads unchanged: a record without the field makes no claim about reactions either way, and the
  *  same `v` reads both. Absent too where the host has no reactions to read. */
-export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[] };
+export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[];
+  /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string> };
 
 /** A stamp Prism3 wrote (#2300): the engine version, a 16-hex plan stamp or `adopted`, and the executor revision
  *  (absent on a stamp from before #1098). Anything else is not Prism3's, however it got there. */
@@ -642,6 +643,7 @@ export const baselineOf = (snap: SnapNode): Baseline => {
   const own: Record<string, string> = {};
   const tint: Record<string, string> = {};
   const inst: Record<string, string> = {};
+  const twin: Record<string, string> = {};
   const fields: Record<string, string> = {};
   for (const [path, n] of nodesByPath(snap)) {
     nodes[path] = fnv(nodeSignature(n));
@@ -652,10 +654,15 @@ export const baselineOf = (snap: SnapNode): Baseline => {
     if (o !== null) own[path] = fnv(o);
     const i = instSignature(n);
     if (i !== null) inst[path] = fnv(i);
+    const tw = instTwin(n);
+    if (tw !== null) twin[path] = fnv(tw);
     const sig = artworkSignature(n);
     if (sig !== null) art[path] = fnv(sig);
   }
-  return { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), fields, fv: FIELDS_V };
+  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), fields, fv: FIELDS_V };
+  // Never recorded: non-enumerable, so neither a copy nor the JSON written holds it.
+  Object.defineProperty(b, 'instTwin', { value: twin, enumerable: false });
+  return b;
 };
 
 /** The ARTWORK a node holds (#2343 PR 2): the geometry of its VECTOR children, in order, or `null` for a node that
@@ -664,6 +671,22 @@ export const artworkSignature = (n: SnapNode): string | null => {
   const vecs = (n.children ?? []).filter((c) => c.type === 'VECTOR');
   if (!vecs.length) return null;
   return JSON.stringify(vecs.map((v) => JSON.stringify(v.vectorPaths ?? null, (_k, x) => round(x))));
+};
+
+/**
+ * THE SAME INSTANCE WITH NO PROPERTY OF ITS OWN, SPELLED THE OTHER WAY (#5648). An instance no property is set on reads
+ * with no `props` while the host lists no `componentProperties` override, and with `props: []` while it does but nothing
+ * is left under it: the nested set lost the property a person had set, or the value went back to the default. Both say
+ * the same thing, so this is the signature `instSignature` did not give, or `null` where a property is set on the
+ * instance. Compared as well (`hashDiffers`), never recorded: a record in either spelling holds as it was written.
+ */
+export const instTwin = (n: SnapNode): string | null => {
+  const inst = instSignature(n);
+  if (inst === null) return null;
+  const { props, ...rest } = JSON.parse(inst) as Record<string, unknown> & { props?: unknown[] };
+  if (props) return props.length ? null : JSON.stringify(rest);
+  const listed = instSignature({ ...n, overridden: [...(n.overridden as string[]), 'componentProperties'] })!;
+  return (JSON.parse(listed) as { props?: unknown[] }).props?.length === 0 ? listed : null;
 };
 
 type DataNode = { getSharedPluginData?: (ns: string, k: string) => string; setSharedPluginData?: (ns: string, k: string, v: string) => void };
@@ -699,10 +722,10 @@ export const writeBaseline = async (node: unknown): Promise<Baseline> => {
 };
 
 /** Does path `p`, held by both records, differ? The comparison `baselineDiff` makes there: an instance's own properties
- *  (#4070), else its own part (#3474), else the node without its bound paints' opacity (#3527), each where BOTH records
+ *  (#4070, in either spelling of none set, #5648), else its own part (#3474), else the node without its bound paints' opacity (#3527), each where BOTH records
  *  hold it, else the whole hash. */
 const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
-  if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p];
+  if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] && now.instTwin?.[p] !== stored.inst[p];
   if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p];
   if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) return now.tint[p] !== stored.tint[p];
   return now.nodes[p] !== stored.nodes[p];

@@ -266,7 +266,7 @@ import { brandTheme } from './theme';
 // move: they are not rules, they are this gate's decision about which text in a BUILT BUNDLE counts as
 // shipped prose. The #387/#511 property is unchanged — `scan()` and `SELF_CHECK` both drive the
 // imported `voiceHits`.
-import { voiceHits, enGb } from './prose-rules.ts';
+import { voiceHits, enGb, maskEscapes } from './prose-rules.ts';
 import type { RawHit } from './prose-rules.ts';
 import { printListing } from './files-listing.ts';
 import { CLIENT_DENY_LIST } from './client-ids.ts';
@@ -483,12 +483,12 @@ const scanText = (abs: string, read: string): Hit[] | { error: string } => {
   // #804. Block spans go first: a `//` inside a block comment is part of that comment, not a line
   // comment, and blanking the span makes the line-pass a no-op over it either way.
   // The plugin's `ui.html` is a bundle too (#948): the UI script and stylesheet inlined, so it carries the same comments.
-  const txt = abs.endsWith('.js') || abs === join(repo, 'apps/plugin/dist/ui.html') ? stripLineComments(stripBlockComments(raw)) : raw;
+  const txt = abs.endsWith('.js') || abs === join(repo, 'apps/plugin/dist/ui.html') ? stripLineComments(stripBlockComments(raw)) : abs.endsWith('.json') ? maskEscapes(raw) : raw;   // a JSON `\n` hides the word after it (#1874)
   // The normative rule reads the same text, except that a payload sidecar first loses its valid contract
   // requirements (header: the payload channel). An unparseable sidecar is a surface this gate cannot see.
   let normText = txt;
   if (isPayloadSidecar(abs)) {
-    try { const c = carvePayload(raw, treeFloorsOf(JSON.parse(readFileSync(abs.replace(/\.ai\.json$/, '.tokens.json'), 'utf8')))); normText = c.text; channelExempted += c.exempted; channelFiles++; } catch (e) {
+    try { const c = carvePayload(raw, treeFloorsOf(JSON.parse(readFileSync(abs.replace(/\.ai\.json$/, '.tokens.json'), 'utf8')))); normText = maskEscapes(c.text); channelExempted += c.exempted; channelFiles++; } catch (e) {
       blind.push(`${relative(repo, abs)} — payload sidecar did not parse (${(e as Error).message})`);
       return [];
     }
@@ -549,9 +549,13 @@ const gated: string[] = [
     .filter((f) => f.endsWith('.js') || f.endsWith('.html')),
   join(repo, 'packages/engine/schema/theme-schema.json'),
   join(repo, 'packages/engine/README.md'),
+  // The root README, the repo's front door: `lint-us-english.ts` read it and this gate did not (#1064).
+  join(repo, 'README.md'),
   // The studio README (#4592): the shadcn/ui registry item's `docs` line sends every installer to its
   // `### The shadcn/ui theme` section, so it is consumer-facing shipped prose.
   join(repo, 'apps/studio/README.md'),
+  // The tokens package README (#4024): `npm pack` always includes it, so it ships in the @prism3/tokens tarball.
+  join(repo, 'packages/tokens/README.md'),
   // The token-name baseline — deliberately not a `regen` artifact (see CLAUDE.md principle 5), so
   // named by hand here exactly as lint-us-english.ts names it.
   join(repo, 'packages/engine/schema/token-contract.json'),
@@ -640,6 +644,10 @@ if (process.argv.includes('--files')) {
 const SELF_CHECK: { sample: string; expectRule: string | null }[] = [
   { sample: 'You can simply update the value.', expectRule: 'banned-word' },
   { sample: 'This makes it easy to configure.', expectRule: 'banned-word' },
+  { sample: 'You can easily update the value.', expectRule: 'banned-word' },   // #4536
+  { sample: 'The two are easily confused.', expectRule: null },                 // a risk to the reader
+  { sample: 'Dotted keys are easier to search.', expectRule: null },            // a comparison, not a promise to the reader
+  { sample: 'A simple, obvious uneasy case.', expectRule: null },              // other words, which §2 does not ban
   { sample: 'Obviously this is the right approach.', expectRule: 'banned-word' },
   { sample: 'You just need to click here.', expectRule: 'just' },
   { sample: 'Just click here to continue.', expectRule: 'just' },            // capitalized, sentence-initial
@@ -688,6 +696,8 @@ const RELEASE_SELF_CHECK: { name: string; path: string; text: string; want: 'cle
   { name: "a JSON record's notes[].prose is the dated record", path: `${REL}.json`, text: JSON.stringify({ items: [{ text: 'Plain.' }], notes: [{ slug: 'a', level: 'minor', prose: 'A line.\nIt simply the row.' }] }, null, 2), want: 'clean' },
   { name: "a JSON record's notes[].slug is the dated record, as its .md heading is", path: `${REL}.json`, text: JSON.stringify({ items: [{ text: 'Plain.' }], notes: [{ slug: 'claude-simply', level: 'minor', prose: 'Plain.' }] }, null, 2), want: 'clean' },
   { name: "a JSON record's items[].text is still read", path: `${REL}.json`, text: JSON.stringify({ items: [{ text: 'It simply the row.' }], notes: [{ slug: 'a', level: 'minor', prose: 'Plain.' }] }, null, 2), want: 'flagged' },
+  { name: 'a word after an escaped newline in a JSON string is read (#1874)', path: `${repo}/packages/engine/out/x.json`, text: JSON.stringify({ description: 'One line.\nsimply it.' }), want: 'flagged' },
+  { name: 'a word after an escaped backslash is not split (#1874)', path: `${repo}/packages/engine/out/x.json`, text: JSON.stringify({ path: 'C:\\normal' }), want: 'clean' },
   { name: 'a release page with no In detail heading is blind, not clean', path: `${REL}.md`, text: '- Plain.\n', want: 'blind' },
 ];
 const releaseSelfFails = RELEASE_SELF_CHECK.filter(({ path, text, want }) => {
@@ -797,6 +807,16 @@ const LINE_SAMPLE = [
 // ---- Second self-check, on SCOPE rather than detection — same forward+converse pair as
 // lint-us-english.ts, and for the same reason: the detection self-check above proves the scanner can
 // still see "simply", not that the file containing it was ever opened.
+/** THE GENERATED REPORTS THIS GATE PROMISES TO READ, BY NAME (#1064). Written out, and NOT to be replaced by
+ *  `ENGINE_ARTIFACTS` or `REPORT_ARTIFACTS`: `gated` above is built from those lists, so a promise read from them shrinks
+ *  with the scope and a dropped report leaves both sides at once (docs/34 shape 17). This copy is the gate. A report
+ *  dropped from `regen.ts` fails here by its own name; one added there fails as claimed by no surface until it is added. */
+const PROMISED_REPORTS: readonly string[] = [
+  'packages/engine/modes-report.md', 'packages/engine/ref-legacy-regression-report.md',
+  'packages/engine/icon-glyphs.ts', 'packages/engine/provider-logo-glyphs.ts',
+  ...['index', 'token-usage', 'component-dependencies', 'component-comparison', 'props-vocabulary', 'icon-usage', 'agent-adherence']
+    .flatMap((r) => [`docs/public/reports/${r}.md`, `docs/public/reports/${r}.json`]),
+];
 const REQUIRED_SURFACES: { label: string; test: (f: string) => boolean }[] = [
   { label: 'the built web bundle (apps/studio/dist/*.js)', test: (f) => f.includes('/apps/studio/dist/') && f.endsWith('.js') },
   // #948: per file, not one `/apps/plugin/dist/` predicate, which would stay satisfied by either file alone.
@@ -810,14 +830,16 @@ const REQUIRED_SURFACES: { label: string; test: (f: string) => boolean }[] = [
   { label: 'the schema contract (packages/engine/schema)', test: (f) => f.includes('/packages/engine/schema/') },
   // Anchored at the repo root, not a bare `/skills/` substring — see the note in lint-us-english.ts.
   { label: 'shipped skills (skills/**/SKILL.md)', test: (f) => f.startsWith(`${repo}/skills/`) },
-  { label: 'the emitted reports (ENGINE_ARTIFACTS)', test: (f) => ENGINE_ARTIFACTS.some((a) => f.endsWith(`/${a}`)) },
+  { label: 'the emitted reports (ENGINE_ARTIFACTS)', test: (f) => PROMISED_REPORTS.some((r) => r.startsWith('packages/engine/') && f === join(repo, r)) },
+  { label: 'the root README (the repo front door)', test: (f) => f === join(repo, 'README.md') },
   { label: 'the engine README', test: (f) => f.endsWith('/packages/engine/README.md') },
   // #4592: matched exactly, as the root README is, so another README cannot stand in for it.
   { label: 'the studio README (the shadcn/ui consumer note)', test: (f) => f === join(repo, 'apps/studio/README.md') },
+  { label: 'the tokens package README (ships in the @prism3/tokens tarball, #4024)', test: (f) => f === join(repo, 'packages/tokens/README.md') },
   // The designer guides (#2637), anchored at the repo root like skills.
   { label: 'the designer guides (docs/public/guides/*.md)', test: (f) => f.startsWith(`${repo}/docs/public/guides/`) },
   // The analysis reports (#2651), anchored at the repo root rather than matched by a bare `/reports/` substring.
-  { label: 'the analysis reports (REPORT_ARTIFACTS, docs/public/reports)', test: (f) => f.startsWith(`${join(repo, REPORTS_DIR)}/`) },
+  { label: 'the analysis reports (REPORT_ARTIFACTS, docs/public/reports)', test: (f) => PROMISED_REPORTS.some((r) => r.startsWith('docs/public/reports/') && f === join(repo, r)) },
   // The served docs (#2637), anchored at the repo root. `llms.txt` is required by name, so the surface cannot be
   // represented by some other file under the directory while the agent entry point is gone.
   { label: 'the served docs entry point (docs/public/llms.txt)', test: (f) => f === join(repo, 'docs/public/llms.txt') },
@@ -835,7 +857,10 @@ const REQUIRED_SURFACES: { label: string; test: (f: string) => boolean }[] = [
     process.exit(1);
   }
 }
-const missingSurfaces = REQUIRED_SURFACES.filter((s) => !gated.some(s.test)).map((s) => s.label);
+const missingSurfaces = [
+  ...REQUIRED_SURFACES.filter((s) => !gated.some(s.test)).map((s) => s.label),
+  ...PROMISED_REPORTS.filter((r) => !gated.includes(join(repo, r))).map((r) => `the generated report ${r}`),
+];
 if (missingSurfaces.length) {
   console.error(`\n❌ the gate's SCOPE shrank — ${missingSurfaces.length} promised surface(s) are absent from the compared set:\n`);
   const scoped = scopeLines(missingSurfaces, unbuilt);
@@ -1343,6 +1368,7 @@ if (!sidecarCount || channelFiles !== sidecarCount || channelExempted === 0) {
 const MCP_TOOLS = ['list_levers', 'theme_brand', 'score_consumption', 'theme_from_brief', 'export_theme', 'validate_brand', 'list_components', 'get_component'];
 const served = servedToolsList(repo);
 let mcpToolsScanned = 0;
+let mcpCallsScanned = 0;
 if ('error' in served) blind.push(`the MCP tools/list surface — ${served.error}`);
 else {
   const names = served.tools.map((t) => t.name);
@@ -1361,6 +1387,26 @@ else {
       })));
     }
   }
+  // What each tool RETURNS, results and refusals (#1875): `mcp-served.ts` drives the calls and fails if one is not made.
+  for (const { label, payload } of served.calls) {
+    mcpCallsScanned++;
+    for (const { path, text } of servedStrings({ name: label, payload })) {
+      gatedHits.push(...[...voiceHits(text), ...normativeHits(text)].map(({ rule, match, index }) => ({
+        file: 'MCP tools/call (served)',
+        line: path,
+        rule,
+        match,
+        context: text.slice(Math.max(0, index - 55), index + 45).replace(/\s+/g, ' '),
+      })));
+    }
+  }
+  const answered = MCP_TOOLS.filter((n) => !served.calls.some((c) => c.label.startsWith(`${n}(`)));
+  if (answered.length) blind.push(`the MCP tools/call surface — no reply scanned for ${answered.join(', ')}`);
+  // Four sentences the first cut of #1875 did not read, each by its own words, so losing one is blind and not clean.
+  const read = served.calls.flatMap((c) => servedStrings({ name: c.label, payload: c.payload })).map((s) => s.text);
+  const unread = ['export_theme is unavailable: ', 'could not build the token CSS: ', '. Nothing was written.', 'write failed: ', ' must be an array (got ']
+    .filter((t) => !read.some((r) => r.includes(t)));
+  if (unread.length) blind.push(`the MCP refusals — not scanned: ${unread.map((t) => `"${t}"`).join(', ')}`);
 }
 // ---- The desktop bridge's connect note, AS SERVED (#3300) -----------------------------------------------
 // The `instructions` an agent reads on connecting to `tools/figma-bridge/server.ts` (the same string is its
@@ -1396,6 +1442,7 @@ if (blind.length) {
 console.log(`Voice lint gate — ${gated.length} shipped files scanned:`);
 for (const s of REQUIRED_SURFACES) console.log(`    ${String(gated.filter(s.test).length).padStart(3)}  ${s.label}`);
 console.log(`    ${String(mcpToolsScanned).padStart(3)}  MCP tools/list, as the server returns it (tools, #1806)`);
+console.log(`    ${String(mcpCallsScanned).padStart(3)}  MCP results and refusals: tools/call replies, and the refusals no call reaches (#1875)`);
 console.log(`    ${String(bridgeNotesScanned).padStart(3)}  the figma-bridge connect note, as initialize returns it (#3300)`);
 console.log(`    ${String(releaseCarved).padStart(3)}  release pages whose carried notes ("In detail") are read as the dated record (Q181 A)`);
 if (gatedHits.length) {

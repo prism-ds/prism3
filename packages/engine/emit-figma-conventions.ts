@@ -147,7 +147,10 @@ const component = (d: (typeof componentDefs)[number]) => {
     page: placed ? leafPageName(placed.leaf) : null,
     section: placed ? placed.section.header : null,
     members: plans.length,
-    variantProperties: variantProperties(plans.map(planComponentName)),
+    // A standalone component has no variant property in Figma: the plan's coordinate becomes the last part of its name
+    // (#5674). Its values are listed as `values`, what `<value>` in `figmaName` stands for.
+    variantProperties: fp?.emitAsComponents ? [] : variantProperties(plans.map(planComponentName)),
+    ...(fp?.emitAsComponents && fp.variantAxes.length ? { values: variantProperties(plans.map(planComponentName)).flatMap((p) => p.values) } : {}),
     properties: props.filter((p) => p.type !== 'SLOT').map((p) => ({ name: p.name, type: p.type, ...(p.type === 'INSTANCE_SWAP' ? { swapTarget: p.swapTarget } : {}) })),
     ...(codeOnlyAxes.length || codeOnlyStates.length ? { codeOnly: { ...(codeOnlyAxes.length ? { axes: codeOnlyAxes } : {}), ...(codeOnlyStates.length ? { states: codeOnlyStates } : {}) } } : {}),
     doc: `https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/${d.id}.md`,
@@ -155,7 +158,7 @@ const component = (d: (typeof componentDefs)[number]) => {
 };
 
 const components = () => ({
-  rule: 'A component set is named for its def id, and each member for its variant values in Figma\'s `key=value, key=value` form. A def that builds single components names each `<id>/<value>`, or names its one component `<id>` when it has no variant.',
+  rule: 'A component set is named for its def id, and each member for its variant values in Figma\'s `key=value, key=value` form. A def that builds single components names each `<id>/<value>`, or names its one component `<id>` when it has no variant; it has no variant properties, and `values` lists what `<value>` can be.',
   source: src(ANATOMY_SRC, 'export const planComponentName'),
   privatePrefix: {
     prefix: '_',

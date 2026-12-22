@@ -88,6 +88,14 @@ A short verb or noun naming the action or mode, sentence case, constant across b
 
 - **Labels:** A short verb or noun naming the action or mode ("Pin", "Mute", "Show archived"), sentence case, the same in both states — never "Pin" / "Unpin".
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Built from:** `focus-ring`
@@ -271,6 +279,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 
@@ -278,6 +287,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 
@@ -285,6 +295,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 
@@ -292,6 +303,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 
@@ -299,6 +311,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.disabled.text` | — |
 | `container/leadingVisual` | — | — | — | `color.disabled.icon` |
 

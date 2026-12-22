@@ -84,9 +84,8 @@
  *     brand's component export against their schemas, and almost every object there sets `additionalProperties`. So
  *     a field the export gains fails there until the schema names it, and then fails SHAPE here. A field added under
  *     one of the few open objects passes both.
- *   · IN-TREE ONLY. A hand edit that rewrites a recorded row's `shape` to the new schema passes. That is what a
- *     conflict resolved by hand could do. Holding every row the base holds byte-for-byte needs a merge-base read and
- *     its `lint-push-base.ts` replay: #4512.
+ *   · IN-TREE ONLY. A hand edit that rewrites a recorded row's `shape` to the new schema passes here, as a conflict
+ *     resolved by hand could do. `lint-contract-version.ts` holds every row the base records unchanged (#4512).
  *   · Only formats with a JSON schema are registered. A version constant with no schema (`COMPONENT_SPECS_SCHEMA`,
  *     `PANEL_FORMAT`, the projection map versions, …) has no shape to hash. A row-only record would still turn two
  *     identical raises into a conflict. Whether to extend it is an owner decision on #4458's PR.

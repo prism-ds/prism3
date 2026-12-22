@@ -144,9 +144,10 @@ Items 1 and 3, and the `padding-x` / `padding-y` they extended, were **removed**
 the `size.*` tier holds heights only, and each component states its padding and gaps as `space.*`
 steps in its own def. The two orderings those tokens carried (#325, #326) are now rules over the defs.
 
-A fourth, optional and still not built: a **min-width multiplier** — derived, not a
-token, would need a home if the engine adopts Spectrum's `height × multiplier`
-behaviour.
+A fourth, the **min-width multiplier**, was built in #1667 as a brand setting,
+`buttonMinWidthMultiplier` (2.25 by default), not a token. `applyButtonLayout` works out each
+size's minimum width as height × the setting, rounded up to a multiple of 8px. A token for that
+minimum is #5641, deferred.
 
 ---
 
@@ -172,7 +173,7 @@ anatomy:
     spinner:        { kind: overlay, replaces: leadingVisual, nesting: { kind: swap }, note: "width-preserved" }
     focusRing:      { kind: absolute, nests: focus-ring, nesting: { kind: nest-fixed, variant: { surface: default }, follow: [surface] } }
   derived:
-    min-width: "height × minWidthMultiplier"
+    min-width: "height × buttonMinWidthMultiplier, rounded up to a multiple of 8px"
   code-only:
     - touch-target-expansion          # ::before / absolute overlay — no Figma equivalent
 ```
@@ -709,6 +710,23 @@ density a one-line button keeps its height (`#1758 one-line button height`, `pac
 
 SignInButton hugs the same way (#1758). In a comfortable brand's compact mode all three providers draw 30px at small
 (minimum 28) and 38px at medium (minimum 36), so a stack stays level.
+
+**Accepted for the fields too (owner decision, 2026-12-22, #1758).** Text field, Password field, Search field and Card
+number field hug the same way, and match Select, which already did. The field's minimum, in px, against what one line of
+text draws where the mode is denser than its brand:
+
+| Brand | Mode | Size | Minimum | Drawn |
+|---|---|---|---|---|
+| Comfortable | Compact | large | 44 | 45 |
+| Spacious | Compact | medium | 44 | 50 |
+| Spacious | Compact | large | 44 | 53 |
+| Spacious | Comfortable | medium | 44 | 50 |
+
+Every other size and pairing stays at its minimum. In the underline field style each drawn height is 1px less. The
+decision covers Counter, which hugs too, but it pads nothing above or below, so one line stays at its mode's height in
+every pairing. These are calculated from the plans and the committed brands' type, not measured in Figma. No committed
+brand sets a mode denser than itself. At the brand's own density one line keeps its height (`#1758 one-line field
+height`).
 
 #### 5.4.4 Decided (2026-09-29): a dismissible tag's label row takes a fixed 4px inset, and the gap floor holds the distance the eye reads
 

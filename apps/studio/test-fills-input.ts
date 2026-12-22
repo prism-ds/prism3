@@ -170,7 +170,7 @@ const linkRows = [...F.FOREGROUND_ROWS, ...F.FILL_ROWS, ...F.TEXT_ROWS, ...F.BOR
 ok(linkRows.length === 0, `no Surfaces & fills row edits a link role${linkRows.length ? ` — link rows: ${linkRows.join(', ')}` : ''}`);
 
 // ── 2. which surfaces the previewed mode shows (Q22) ─────────────────────────────────────────────────
-console.log('\n2. Surfaces: the previewed mode\'s key, editable only in Light and Dark (owner decision Q22)');
+console.log('\n2. Surfaces: the previewed mode\'s key, editable in Light, Dark and a custom mode, never in a derived one (owner decisions Q22, O3 C)');
 reset({ ...structuredClone(prism3), customModes: [{ name: 'night', base: 'dark' }, { name: 'paper', base: 'light' }] } as BrandInput);
 // `source` is the `surfaces.<key>` the controls read and the mode whose roles they show; `family` the unset page's
 // fallback. A custom mode reads its own key (#1946: it is a snapshot, rendered from `surfaces.<name>`, never its base's).
@@ -178,11 +178,23 @@ const MODE_RULE: Array<[string, { source: string; family: string; editable: bool
   ['light', { source: 'light', family: 'light', editable: true }], ['dark', { source: 'dark', family: 'dark', editable: true }],
   ['hc-light', { source: 'light', family: 'light', editable: false }], ['hc-dark', { source: 'dark', family: 'dark', editable: false }],
   ['wireframe', { source: 'light', family: 'light', editable: false }],
-  ['night', { source: 'night', family: 'dark', editable: false }], ['paper', { source: 'paper', family: 'light', editable: false }],
+  ['night', { source: 'night', family: 'dark', editable: true }], ['paper', { source: 'paper', family: 'light', editable: true }],   // #4274, O3 C
 ];
 for (const [mode, want] of MODE_RULE) {
   const got = F.surfaceSourceOf(mode);
   ok(JSON.stringify(got) === JSON.stringify(want), `previewing ${mode}, the surface controls show ${want.source}'s surfaces, ${want.editable ? 'editable' : 'read-only'} (got ${JSON.stringify(got)})`);
+}
+// #4472 phase 3: an added brand's high contrast shows the surfaces of that brand's own light or dark, read-only; a brand
+// with no dark has none to show, so its HC dark shows the appearance's defaults. Mutation: the generated branch dropped
+// from `surfaceSourceOf` → `previewing two-hc-dark …` shows light's surfaces.
+{
+  reset({ ...structuredClone(prism3), customModes: [{ name: 'two-light', base: 'light', brand: 'two' }, { name: 'two-dark', base: 'dark', brand: 'two' }, { name: 'one-light', base: 'light', brand: 'one' }] } as BrandInput);
+  store.rebuild();
+  const RULE: Array<[string, { source: string; family: string; editable: boolean }]> = [
+    ['two-hc-light', { source: 'two-light', family: 'light', editable: false }], ['two-hc-dark', { source: 'two-dark', family: 'dark', editable: false }],
+    ['one-hc-light', { source: 'one-light', family: 'light', editable: false }], ['one-hc-dark', { source: 'one-hc-dark', family: 'dark', editable: false }],
+  ];
+  for (const [mode, want] of RULE) ok(JSON.stringify(F.surfaceSourceOf(mode)) === JSON.stringify(want), `#4472 previewing ${mode}, the surface controls show ${want.source}'s surfaces, read-only (got ${JSON.stringify(F.surfaceSourceOf(mode))})`);
 }
 // #1946: a custom mode's controls show what the engine renders for it, its own copied surfaces, not its source's live
 // ones. Oracle: the engine's resolution of the custom mode, and the copied input, both read before light moves.
@@ -201,6 +213,28 @@ for (const [mode, want] of MODE_RULE) {
   ok(lightBg !== engineBg && resolved('background.primary', name)?.hex === engineBg, `#1946: light's new page (${lightBg}) is not the custom mode's (${engineBg}) after the edit (the edit is real)`);
   ok(shownInput === copied && shownBg === engineBg,
     `#1946: after light's page moves, the fills panel for ${name} shows ${name}'s copied page, not light's new one (input ${shownInput}, want ${copied}; swatch ${shownBg}, want ${engineBg})`);
+}
+// #4274 (owner decision O3 C): a custom mode's surfaces are edited where they are shown. Every surface write, made for the
+// mode the controls say they show, lands on that mode's own key and moves only its grounds. Oracle: the values typed
+// here, and the engine's own resolution of each mode before and after.
+{
+  reset({ ...structuredClone(prism3), customModes: [{ name: 'night', base: 'dark' }] } as BrandInput);
+  const others = (): string => JSON.stringify(['light', 'dark'].map((m) => [store.brandState.surfaces?.[m] ?? null, resolved('background.primary', m)?.hex, resolved('inverse.background.primary', m)?.hex]));
+  const before = others();
+  const nightWas = resolved('background.primary', 'night')?.hex;
+  const { source } = F.surfaceSourceOf('night');
+  F.setSurfaceBase(source, '850');
+  F.setSurfaceTier(source, 'secondary', '900');
+  F.setSurfaceFloor(source, '900');
+  F.setBandStep(source, '100');
+  F.setInverseTier(source, 'inverseSecondary', store.theme.roleToPalette.neutral, '200');
+  store.rebuild();
+  ok(store.lastError === null && JSON.stringify(store.brandState.surfaces?.night) === JSON.stringify({ base: 850, secondary: 900, floorStep: 900, inverseBase: 100, inverseSecondary: 200 }),
+    `#4274: a custom mode's page, tier, floor and inverse edits are written to its own surfaces, and the engine takes them (${store.lastError ?? JSON.stringify(store.brandState.surfaces?.night)})`);
+  const stepHexOf = (k: string): string | undefined => store.theme.palettes.find((p) => p.palette === store.theme.roleToPalette.neutral)?.steps.find((s) => s.key === k)?.hex;
+  ok(resolved('background.primary', 'night')?.hex === stepHexOf('850') && resolved('background.primary', 'night')?.hex !== nightWas && resolved('inverse.background.primary', 'night')?.hex === stepHexOf('100'),
+    `#4274: the custom mode draws the page and the inverse that were picked (page ${nightWas} -> ${resolved('background.primary', 'night')?.hex}, inverse ${resolved('inverse.background.primary', 'night')?.hex})`);
+  ok(others() === before, `#4274: and Light and Dark keep their surfaces and their colors (${others()})`);
 }
 // #1946: a refused floor on a custom mode's own surfaces reads in the studio's words, naming the mode.
 {
@@ -339,6 +373,8 @@ const READ_ONLY: Record<string, string> = {
   ...Object.fromEntries(VEILS.map((v) => [v, 'a wash: no ramp step to swap in'])),
   'border.focus': 'the focus ring, customizable in #1966 (a read-only row)',
   'inverse.border.focus': 'the focus ring, customizable in #1966 (a read-only row)',
+  // #5637: always fully transparent, and the engine refuses an override on it, so there is nothing to edit and no row.
+  'border.transparent': 'always fully transparent: it holds a border\'s width (no row, no override)',
   // #3049: the panel over the scrim. Its control is Dialog surface (`raisedSurface`), whose one home is Components ›
   // Dialog, so this page draws no picker for it: since #3093 a read-only row in Scrim whose link opens that lever.
   'foreground.raised': 'set by Dialog surface, in Components › Dialog (a read-only row whose link opens it)',
@@ -963,7 +999,8 @@ for (const [brand, input] of FLOOR_BRANDS) {
     // "Every other border": every role with a `border` segment but those the floor governs, which are typed here, so a
     // border that moves onto the floor fails by name rather than leaving the class quietly (#5185 review B2).
     const FLOOR_BORDERS = ['disabled.border'];
-    const isBorder = (k: string): boolean => /(^|\.)border(\.|$)/.test(k);
+    // The transparent border (#5637) is on no ground and has no contrast, so no line about contrast speaks of it.
+    const isBorder = (k: string): boolean => /(^|\.)border(\.|$)/.test(k) && k !== 'border.transparent';
     const governedBorders = g.groups.flatMap((x) => x.roles).filter(isBorder);
     ok(sortJ(governedBorders) === sortJ(FLOOR_BORDERS), `${at}: the only borders the floor governs are ${JSON.stringify(FLOOR_BORDERS)}, drawn in its Disabled group — read ${JSON.stringify(governedBorders)}`);
     const classes: Array<[string, (k: string) => boolean]> = [
@@ -1006,8 +1043,9 @@ for (const [brand, input] of FLOOR_BRANDS) {
 // Brand B (#1729).
 // Plus the opted-in Prism3 fixture's five (#5185 B), the only modes where the subtle class is non-empty.
 // 20 since #4472: prism3's Brand B is two modes, light and dark.
-ok(floorModes === 20, `the floor's groups were checked in 20 brand modes — checked ${floorModes}`);
-ok(subtleModes === 6, `#5185 B: the "not checked" line's subtle class was held, non-empty, in the opted-in fixture's 6 modes — held in ${subtleModes}`);
+// 24 since #4472 phase 3: Brand B's HC light and HC dark, in prism3 and in the opted-in fixture.
+ok(floorModes === 24, `the floor's groups were checked in 24 brand modes — checked ${floorModes}`);
+ok(subtleModes === 8, `#5185 B: the "not checked" line's subtle class was held, non-empty, in the opted-in fixture's 8 modes — held in ${subtleModes}`);
 
 console.log(`\n${executed - failed}/${executed} Surfaces & fills write assertions passed.`);
 if (failed) process.exit(1);

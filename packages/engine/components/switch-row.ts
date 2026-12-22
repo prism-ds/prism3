@@ -118,7 +118,7 @@ export const switchRow: ComponentDef = {
   inherits: 'checkbox-row',
   summary: 'Labeled switch for a setting that applies immediately. Label leads, switch trails.',
   description:
-    'A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track and thumb) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a Save or Submit button commits these same controls, it is a Checkbox.Row; a Save button that commits other fields does not make these switches staged), not an action or view-mode toggle (a toggle button with aria-pressed, not built yet), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).',
+    'A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track and thumb) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a Save or Submit button commits these same controls, it is a Checkbox.Row; a Save button that commits other fields does not make these switches staged), not an action or view-mode toggle (ToggleButton), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).',
 
   // THE DELTA ONLY. The field substrate reaches this def through `checkbox` and is not restated, except
   // `disabled` (owner decision Q351 A on #2706): a consumer disables a labeled switch, not its track. It
@@ -429,6 +429,13 @@ export const switchRow: ComponentDef = {
     errorPattern: 'An outcome failure, not a validation failure: say what did not happen and that it reverted — "Couldn\'t turn on notifications. Try again." Near the control, as a status message rather than a field error. Never "Invalid input"; there was no input to invalidate.',
   },
 
+  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). Checkbox.Row's model: the label prop is rich content, and both texts wrap in code (#4473
+  // for the design file). No length is stated, so no budget.
+  contentModel: {
+    label: { kind: 'richText', overflow: 'wrap' },
+    description: { kind: 'text', overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use for a binary on/off setting that applies immediately — notifications, dark mode, Wi-Fi, a feature flag in a settings panel. Compose into a list or settings row with the label leading and the switch at the trailing edge, which is the habitat this control comes from. There is no group: a panel of switches is a list of rows, and each switch owns its own independent boolean and fires its own mutation. Default to optimistic updates with revert-and-message on failure, and reach for pending only where an inconsistent intermediate would genuinely harm.',
     do: [
@@ -459,7 +466,7 @@ export const switchRow: ComponentDef = {
   ai: {
     primaryPurpose: 'Set a binary on/off value that takes effect immediately, with no save step, via a labeled row that nests the track-and-thumb control.',
     whenToUse: 'A single independent setting that applies the moment it is flipped — a notification preference, dark mode, a feature flag — usually in a settings row or list with the label leading.',
-    avoidWhen: 'The change is staged and committed by a Save or Submit button (Checkbox.Row — a Save or Submit button that commits these same controls is the tell; a Save button that commits other fields elsewhere on the screen is not), the toggle reveals a sub-form that must be completed for the data to be valid (Checkbox.Row again; the most common misuse), it is a single consent or agreement (Checkbox.Row), it performs an action or sets a view mode rather than holding a setting (a toggle button with `aria-pressed`, not built yet), it is a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl), or a third indeterminate state is needed (Checkbox.Row). Also do not reach for Switch.Row expecting a group: there is no Switch.Group by decision.',
+    avoidWhen: 'The change is staged and committed by a Save or Submit button (Checkbox.Row — a Save or Submit button that commits these same controls is the tell; a Save button that commits other fields elsewhere on the screen is not), the toggle reveals a sub-form that must be completed for the data to be valid (Checkbox.Row again; the most common misuse), it is a single consent or agreement (Checkbox.Row), it performs an action or sets a view mode rather than holding a setting (ToggleButton), it is a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl), or a third indeterminate state is needed (Checkbox.Row). Also do not reach for Switch.Row expecting a group: there is no Switch.Group by decision.',
     commonPartners: ['switch-control', 'focus-ring'],
     triggerKeywords: ['switch', 'toggle', 'toggle switch', 'on off', 'on/off', 'enable', 'setting', 'immediate', 'feature flag', 'dark mode'],
     generationPriority: 2,

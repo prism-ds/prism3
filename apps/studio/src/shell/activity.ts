@@ -50,6 +50,7 @@ import { UPDATE_COPY } from '../state/update-file';
 import { armEnter, enterMark, glyph, h, hook, isGlyph, tileGlyph, type Glyph } from './dom';
 import { dayLabel, runClock, runStamp } from './run-time';
 import { worstEnd } from './run-ended';
+import { copyText } from '../ui/copy-text';
 
 /** The agent link's status (#2213; the owner's N1 A and AS1 A, 2026-10-06), as the plugin words it
  *  (`apps/plugin/src/agent-link-ui.ts`). `full` is the link's whole status line (`agentLinkStatusText`), History's first
@@ -115,23 +116,6 @@ export const ROW_TITLE: Readonly<Record<RowKey, string>> = { ...OP_TITLE, update
  * A Figma plugin's iframe may refuse the async clipboard, so the copy falls back to a selected textarea and
  * `execCommand('copy')`, and when that is refused too it selects the text and says so. DRAFT wording.
  */
-/** Copy text from a Figma plugin's iframe, which may refuse the async clipboard: then a selected textarea and
- *  `execCommand('copy')`. Whether it was copied. */
-export const copyText = async (text: string): Promise<boolean> => {
-  try { await navigator.clipboard.writeText(text); return true; } catch { /* the iframe refused it: try the textarea */ }
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.setAttribute('readonly', '');
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.append(ta);
-  ta.select();
-  let done = false;
-  try { done = document.execCommand('copy'); } catch { done = false; }
-  ta.remove();
-  return done;
-};
-
 export const publishBlock = (text: string): HTMLElement => {
   const box = hook(h('div', 'p3-op-publish'), 'op-publish');
   const head = h('div', 'p3-op-publish-head');
@@ -1165,7 +1149,10 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     // the mark goes as the tab shows (#3150: a redraw does not replay an expand).
     // #5198 slice 5: an open receipt stays open the same way, so History shown again is where it was left.
     shown: (on) => {
-      if (on && !showing) for (const n of body.querySelectorAll<HTMLElement>('[data-enter]')) delete n.dataset.enter;
+      if (on && !showing) {
+        for (const n of body.querySelectorAll<HTMLElement>('[data-enter]')) delete n.dataset.enter;
+        paint();   // #4560: a run's day label is read against now, and the day can have changed since the last paint
+      }
       showing = on; body.hidden = !on; body.dataset.open = String(on);
       if (on && unseenBy.size) { unseenBy.clear(); queueMicrotask(tell); }
     },

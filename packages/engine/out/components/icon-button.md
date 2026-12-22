@@ -192,320 +192,336 @@ Keyed by `appearance`, `shape`, `surface`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.icon.rest` |
 
 **appearance=ghost, shape=square, surface=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.overlay.hover` | — | — | — |
+| `container` | `color.interactive.primary.overlay.hover` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.icon.hover` |
 
 **appearance=ghost, shape=square, surface=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.overlay.pressed` | — | — | — |
+| `container` | `color.interactive.primary.overlay.pressed` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.icon.pressed` |
 
 **appearance=ghost, shape=square, surface=default, state=pending**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/spinner` | — | — | — | `color.interactive.primary.icon.rest` |
 
 **appearance=ghost, shape=square, surface=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.icon.rest` |
 
 **appearance=ghost, shape=square, surface=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.disabled.icon` |
 
 **appearance=ghost, shape=square, surface=inverse, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
 
 **appearance=ghost, shape=square, surface=inverse, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.overlay.hover` | — | — | — |
+| `container` | `color.inverse.interactive.primary.overlay.hover` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.icon.hover` |
 
 **appearance=ghost, shape=square, surface=inverse, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.overlay.pressed` | — | — | — |
+| `container` | `color.inverse.interactive.primary.overlay.pressed` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.icon.pressed` |
 
 **appearance=ghost, shape=square, surface=inverse, state=pending**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/spinner` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
 
 **appearance=ghost, shape=square, surface=inverse, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
 
 **appearance=ghost, shape=square, surface=inverse, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.disabled.icon` |
 
 **appearance=ghost, shape=circular, surface=default, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.icon.rest` |
 
 **appearance=ghost, shape=circular, surface=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.overlay.hover` | — | — | — |
+| `container` | `color.interactive.primary.overlay.hover` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.icon.hover` |
 
 **appearance=ghost, shape=circular, surface=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.overlay.pressed` | — | — | — |
+| `container` | `color.interactive.primary.overlay.pressed` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.icon.pressed` |
 
 **appearance=ghost, shape=circular, surface=default, state=pending**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/spinner` | — | — | — | `color.interactive.primary.icon.rest` |
 
 **appearance=ghost, shape=circular, surface=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.icon.rest` |
 
 **appearance=ghost, shape=circular, surface=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.disabled.icon` |
 
 **appearance=ghost, shape=circular, surface=inverse, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
 
 **appearance=ghost, shape=circular, surface=inverse, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.overlay.hover` | — | — | — |
+| `container` | `color.inverse.interactive.primary.overlay.hover` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.icon.hover` |
 
 **appearance=ghost, shape=circular, surface=inverse, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.overlay.pressed` | — | — | — |
+| `container` | `color.inverse.interactive.primary.overlay.pressed` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.icon.pressed` |
 
 **appearance=ghost, shape=circular, surface=inverse, state=pending**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/spinner` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
 
 **appearance=ghost, shape=circular, surface=inverse, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.icon.rest` |
 
 **appearance=ghost, shape=circular, surface=inverse, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.disabled.icon` |
 
 **appearance=filled, shape=square, surface=default, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.on-fill` |
 
 **appearance=filled, shape=square, surface=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.hover` | — | — | — |
+| `container` | `color.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.on-fill` |
 
 **appearance=filled, shape=square, surface=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.pressed` | — | — | — |
+| `container` | `color.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.on-fill` |
 
 **appearance=filled, shape=square, surface=default, state=pending**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/spinner` | — | — | — | `color.interactive.primary.on-fill` |
 
 **appearance=filled, shape=square, surface=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.on-fill` |
 
 **appearance=filled, shape=square, surface=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.disabled.fill` | — | — | — |
+| `container` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.disabled.on-fill` |
 
 **appearance=filled, shape=square, surface=inverse, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 
 **appearance=filled, shape=square, surface=inverse, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.hover` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 
 **appearance=filled, shape=square, surface=inverse, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.pressed` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 
 **appearance=filled, shape=square, surface=inverse, state=pending**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/spinner` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 
 **appearance=filled, shape=square, surface=inverse, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 
 **appearance=filled, shape=square, surface=inverse, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.disabled.fill` | — | — | — |
+| `container` | `color.inverse.disabled.fill` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.disabled.on-fill` |
 
 **appearance=filled, shape=circular, surface=default, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.on-fill` |
 
 **appearance=filled, shape=circular, surface=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.hover` | — | — | — |
+| `container` | `color.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.on-fill` |
 
 **appearance=filled, shape=circular, surface=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.pressed` | — | — | — |
+| `container` | `color.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.on-fill` |
 
 **appearance=filled, shape=circular, surface=default, state=pending**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/spinner` | — | — | — | `color.interactive.primary.on-fill` |
 
 **appearance=filled, shape=circular, surface=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.primary.on-fill` |
 
 **appearance=filled, shape=circular, surface=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.disabled.fill` | — | — | — |
+| `container` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.disabled.on-fill` |
 
 **appearance=filled, shape=circular, surface=inverse, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 
 **appearance=filled, shape=circular, surface=inverse, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.hover` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 
 **appearance=filled, shape=circular, surface=inverse, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.pressed` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 
 **appearance=filled, shape=circular, surface=inverse, state=pending**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/spinner` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 
 **appearance=filled, shape=circular, surface=inverse, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.interactive.primary.fill.rest` | — | — | — |
+| `container` | `color.inverse.interactive.primary.fill.rest` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.primary.on-fill` |
 
 **appearance=filled, shape=circular, surface=inverse, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container` | `color.inverse.disabled.fill` | — | — | — |
+| `container` | `color.inverse.disabled.fill` | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.disabled.on-fill` |
 
 **appearance=outline, shape=square, surface=default, state=rest**

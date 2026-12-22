@@ -72,7 +72,7 @@ import { SECTION_HEADER_SET, isTemplateSet } from './file-components';
 import { whatChangedLines } from './release-summary';
 import { ABOUT_NAME, aboutDue, aboutDueLine, aboutIsWork, type AboutDue } from './about-frame';
 import { readDocSettings } from './doc-settings';
-import { COVER_NAME, coverDue, coverDueLine, coverIsWork, coverPageOnlyLine, type CoverDue } from './cover-frame';
+import { COVER_NAME, coverDue, holdsCover, coverDueLine, coverIsWork, coverPageOnlyLine, type CoverDue } from './cover-frame';
 import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
 import { isIconName, offerIcons, type IconOffer } from './icon-retire';
@@ -1904,7 +1904,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   if (about) out.about = about;
   // THE LIBRARY COVER (#2859): read once for the file, before the About frame is drawn beside it.
   // #2977: not while Documentation has the cover off for this file: then Update neither draws nor redraws it.
-  const cover = readDocSettings(host.root as Parameters<typeof readDocSettings>[0]).cover ? await coverDue(host.root, { api: host }) : undefined;
+  const cover = readDocSettings(host.root as Parameters<typeof readDocSettings>[0], false, holdsCover(host.root)).cover ? await coverDue(host.root, { api: host }) : undefined;
   if (cover) out.cover = cover;
   // THE VARIABLE ORDER (#2860): read once for the file. Nothing here can move a variable, so this only names them.
   const variables = colorVariablesOutOfOrder((await host.variables.getLocalVariablesAsync()).map((v) => v.name));

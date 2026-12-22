@@ -72,9 +72,9 @@ const built: ComponentDef = makeTextField({
   codeOnly: [
     {
       class: 'responsive-layout',
-      disposition: 'lowered',
+      disposition: 'carried',
       description:
-        'the HEIGHT — in code the input box\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed.',
+        'the HEIGHT — in code the input box\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma binds the same height as the frame\'s minimum.',
     },
     {
       class: 'responsive-layout',
@@ -192,7 +192,7 @@ const built: ComponentDef = makeTextField({
     dont: [
       'Use the placeholder as the label',
       'Show the clear button on an empty field',
-      'Add a suggestions list to this field; use a combobox for that',
+      'Add a suggestions list to this field; that is a combobox, not built yet',
       'Set the search field\'s edge per instance; the brand sets it once',
     ],
     contentGuidelines: 'Label = noun phrase, sentence case, no trailing colon, naming what is searched. Placeholder = an example query. Clear button = "Clear search". After clearing, announce "Search cleared".',
