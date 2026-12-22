@@ -148,10 +148,14 @@ export type StageState = {
   /** #4571 PR 5: the open track (its key), view state; and the writes, or null where tracks are read-only (a mode but
    *  Light, as for the preset rows, §4.1). */
   track: string | null; onTrack: (key: string | null) => void; edits: TrackEdits | null;
+  /** The brand's shadows, for the shapes whose component has one (#5816). */
+  shadow: ShadowOf;
 };
 
 /** One side of the stage: the brand's motion, or Compare's default (Q-ME5 A), and how far its distances reach. */
 export type StageSide = { mo: Motion; distancePx: (token: string) => number };
+/** A shadow step (`shadow.lg`) as CSS in the mode in view. */
+export type ShadowOf = (token: string) => string;
 
 /** The two looks each moving element alternates between, and its transition. */
 type Mover = { el: HTMLElement; from: Record<string, string>; to: Record<string, string>; props: string[]; timings: TrackTiming[] };
@@ -251,7 +255,7 @@ export const motionStageSection = (
       for (let i = 0; i < 4; i++) { const l = el('div', 'mo-scene-line'); l.style.background = c.paint(c.cur, 'border.secondary'); page.append(l); }
       stage.append(page);
     }
-    movers.push(...drawPattern(c, side.mo, mode, pat, stage, side.distancePx, s.slowmo, rv));
+    movers.push(...drawPattern(c, side.mo, mode, pat, stage, side.distancePx, s.shadow, s.slowmo, rv));
     stages.push(stage);
     // A specimen's caption is its preset's name (owner, #4665); a pattern's is its chip label and its placement (#4676).
     const cap = chosen.name.startsWith('specimen:') ? s.preset : `${copy.pattern(chosen.name)}${chosen.label ? ` · ${chosen.label}` : ''}`;
@@ -506,7 +510,7 @@ const setTransition = (m: Mover, slowmo: number): void => {
  *  else at its end. `reduced` (§3.3) plays each track as its reduced kind says (`reducedKindOf`, Q-PT11 A), the way
  *  phase 3's "… / reduced" Figma styles do: `keep` moves as it would, on the preset's `duration-reduced`; `fade` holds the
  *  element where it is seen and fades it instead, on the same; `off` jumps to its end, with no transition. */
-const drawPattern = (c: SgCtx, mo: Motion, mode: string, p: MotionPattern, stage: HTMLElement, distancePx: (t: string) => number, slowmo: number, reduced = false): Mover[] => {
+const drawPattern = (c: SgCtx, mo: Motion, mode: string, p: MotionPattern, stage: HTMLElement, distancePx: (t: string) => number, shadow: ShadowOf, slowmo: number, reduced = false): Mover[] => {
   const paint = (k: string): string => c.paint(c.cur, k);
   const make = (cls: string, name: string, bg?: string): HTMLElement => {
     const e = el('div', `mo-el ${cls}`);
@@ -520,18 +524,23 @@ const drawPattern = (c: SgCtx, mo: Motion, mode: string, p: MotionPattern, stage
   const els = new Map<string, HTMLElement>();
   const add = (name: string, e: HTMLElement, into: HTMLElement = stage): HTMLElement => { els.set(name, e); into.append(e); return e; };
 
-  // The elements each component draws, named as its tracks name them.
+  // The elements each component draws, named as its tracks name them. A surface takes its component's own fill, edge and
+  // shadow (`components/{dialog,toast,tooltip,popover}.ts`): white on a white page, the fill alone draws nothing (#5816).
   if (comp === 'dialog') {
     add('scrim', make('mo-scrim', 'scrim', 'scrim.default'));
     const panel = add('panel', make(placement === 'bottom' ? 'mo-panel mo-panel-bottom' : placement === 'end' ? 'mo-panel mo-panel-end' : 'mo-panel', 'panel', 'foreground.raised'));
+    panel.style.boxShadow = shadow('shadow.xl');
     const content = make('mo-content', 'content');
     for (const w of ['70%', '90%', '55%']) { const l = el('div', 'mo-bar'); l.style.width = w; l.style.background = paint('border.primary'); content.append(l); }
     if (p.tracks.some((t) => t.element === 'content')) add('content', content, panel);
     else { delete content.dataset.motionPattern; delete content.dataset.motionElement; panel.append(content); }
-  } else if (comp === 'toast') add('toast', make('mo-toast', 'toast', 'foreground.raised'));
-  else if (comp === 'tooltip') add('tooltip', make('mo-tooltip', 'tooltip', 'foreground.raised'));
-  else if (comp === 'popover') add('popover', make('mo-popover', 'popover', 'foreground.raised'));
-  else if (comp === 'fade') add('element', make('mo-square', 'element', 'interactive.primary.fill.rest'));
+  } else if (comp === 'toast') add('toast', make('mo-toast', 'toast', 'inverse.background.primary')).style.boxShadow = shadow('shadow.lg');
+  else if (comp === 'tooltip') add('tooltip', make('mo-tooltip', 'tooltip', 'inverse.background.primary'));
+  else if (comp === 'popover') {
+    const pop = add('popover', make('mo-popover', 'popover', 'foreground.raised'));
+    pop.style.borderColor = paint('border.secondary');
+    pop.style.boxShadow = shadow('shadow.lg');
+  } else if (comp === 'fade') add('element', make('mo-square', 'element', 'interactive.primary.fill.rest'));
   else if (comp === 'accordion') {
     const acc = el('div', 'mo-acc');
     acc.style.borderColor = paint('border.primary');
