@@ -33,7 +33,7 @@ The variables the plugin writes match the ones the engine emits for the same bra
 
 1. Set the brand in Studio. See [Theme a brand](theme-a-brand.md).
 2. Choose **Updates** in the top bar. The drawer opens with **Theme** in its Queue, since the file doesn't hold that brand yet. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupTheme: 'Theme'," -->
-3. Remove anything else that should wait with its ✕, then choose **Update file**. The top bar's button reads **Updating** while it runs. <!-- src: apps/studio/src/state/update-file.ts@"busy: 'Updating'," -->
+3. Remove anything else that should wait with its ✕, then choose **Update file**.
 4. When the theme is written, the drawer shows the run's receipt, "Theme applied". The full result is in the drawer's **History** tab. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File" -->
 
 | Result | Meaning |

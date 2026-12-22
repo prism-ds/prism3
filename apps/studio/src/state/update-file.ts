@@ -371,11 +371,9 @@ export type CleanGroup = typeof CLEAN_GROUPS[number];
 
 /** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
 export const UPDATE_COPY = {
-  /** #4992 S1 (approved by the owner as built, 2026-12-06): the top bar's button that opens the Updates drawer, its count, the drawer's title,
+  /** #4992 S1 (approved by the owner as built, 2026-12-06): the top bar's button that opens the Updates drawer, the drawer's title,
    *  its collapse control's name and its two tabs, each tab's count after a middle dot. */
   button: 'Updates',
-  busy: 'Updating',
-  count: (n: number): string => ` · ${n}`,
   title: 'Updates',
   collapse: 'Hide updates',
   tabQueue: 'Queue',
@@ -520,10 +518,9 @@ export const UPDATE_COPY = {
   stop: 'Stop after this step',
   /** #3170 Q3170.2 A: a due set's state while the run updates it. DRAFT. */
   runState: { updating: 'Updating', updated: 'Updated' } as Record<'updating' | 'updated', string>,
-  /** #4992 S2 (approved by the owner as built, 2026-12-06, on #5018): while a run goes, the top bar's button counts the Queue's items done after
-   *  "Updating", and its name says so; the drawer's head counts them, then the run's clock; a row's state, where it is not
+  /** #4992 S2 (approved by the owner as built, 2026-12-06, on #5018; #5866): while a run goes, the top bar's button's name counts
+   *  the Queue's items done; the drawer's head counts them, then the run's clock; a row's state, where it is not
    *  a set the update reaches (Q3170.2 A's words); and the polite line as a row starts. */
-  runCount: (done: number, of: number): string => `· ${done} of ${of}`,
   runName: (done: number, of: number): string => `Updates, updating, ${done} of ${of} done`,
   runDone: (done: number, of: number): string => `${done} of ${of} done`,
   rowState: { done: 'Done', running: 'Running', waiting: 'Waiting' } as Record<RowRunState, string>,
@@ -551,15 +548,14 @@ export const UPDATE_COPY = {
   unseenName: (kind: 'ok' | 'warn' | 'bad'): string => `Updates, the update ${kind === 'ok' ? 'finished' : kind === 'warn' ? 'finished with a warning' : 'failed'}, not seen yet`,
   /** #4992 S5 (boards B8–B10). Approved by the owner, 2026-12-07: the group an agent's run is listed in at the head of the Queue, its
    *  Stop and Stop's name, the row's line once Stop is pressed (an update stops after the set it is on, a style guide
-   *  after the table it is drawing), the line on a run with no safe place to stop, the top bar's button while an agent's
-   *  run goes and its name, and why Update file waits (B10). The row's Agent tag is History's (#1788) and its state word
+   *  after the table it is drawing), the line on a run with no safe place to stop, the top bar's button's name
+   *  while an agent's run goes, and why Update file waits (B10). The row's Agent tag is History's (#1788) and its state word
    *  S2's "Running". */
   agentGroup: 'Running now',
   agentStop: 'Stop',
   agentStopName: (title: string): string => `Stop the agent’s ${title}`,
   agentStopping: (unit: 'set' | 'table'): string => `Stopping after this ${unit}`,
   agentNoStop: 'Runs to its end — it has no safe place to stop.',
-  agentCount: '· Agent',
   agentName: (title: string): string => `Updates, the agent is running ${title}`,
   agentWaits: (title: string): string => `The agent’s ${title} is writing this file. Update file is available when it ends.`,
   /** #5198 slice 1 (the Queue as Figma's Publish dialog; the strings approved as drawn on the Q4 board, owner, 2026-12-09):
