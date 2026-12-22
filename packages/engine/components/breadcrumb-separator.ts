@@ -5,8 +5,11 @@
  *
  * Owner decision Q382 A (2026-10-16, after QA on the first build): a separate part, `_breadcrumb-separator`, with two
  * looks, `type: chevron | slash`. Breadcrumbs gets one `separator` setting that applies to every step, chevron by
- * default, and both looks stay in the secondary icon color. It replaces the fixed `chevron-right` glyph each item drew
- * (call 6 A), keeping that glyph's size (16px, `icon.size.xs`, at both item sizes) and role (`color.icon.secondary`).
+ * default. It replaces the fixed `chevron-right` glyph each item drew
+ * (call 6 A), keeping that glyph's size (16px, `icon.size.xs`, at both item sizes).
+ *
+ * THE COLOR is the primary icon color, `color.icon.primary` (#5519, owner decision A, 2026-12-22, superseding Q382 A's
+ * secondary): the same near-black or near-white as the current page's text, in every mode.
  *
  * A `_` BUILDING BLOCK (Q349): used only inside a BreadcrumbItem, never placed on its own and never a slot's preferred
  * item, so the prefix costs nothing here (#2783 is about slot items).
@@ -31,9 +34,9 @@ export const breadcrumbSeparator: ComponentDef = {
   category: 'navigation',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['breadcrumb-separator'],
-  summary: 'The mark between two breadcrumb steps: a chevron or a slash, in the secondary icon color.',
+  summary: 'The mark between two breadcrumb steps: a chevron or a slash, in the primary icon color.',
   description:
-    'The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the secondary icon color, and decorative: it is never read aloud or focused. It is left out of the published library, so it cannot be placed from the library.',
+    'The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the primary icon color, and decorative: it is never read aloud or focused. It is left out of the published library, so it cannot be placed from the library.',
 
   props: [
     { name: 'type', type: "enum: 'chevron' | 'slash'", values: ['chevron', 'slash'], default: 'chevron', required: false, description: 'chevron: a chevron pointing toward the current page. slash: a forward slash. Set by the Breadcrumbs it sits in, for every step at once.' },
@@ -49,8 +52,8 @@ export const breadcrumbSeparator: ComponentDef = {
   paintKeys: ['{slot}'],
 
   tokens: {
-    // The secondary icon role (Q382 A), a glyph role (#1471), as the item's chevron was (call 6 A).
-    'icon': 'color.icon.secondary',
+    // The primary icon role (#5519, owner decision A), a glyph role (#1471), never the text role of the same color (#3346).
+    'icon': 'color.icon.primary',
     // 16px at both breadcrumb sizes (call 6 A).
     'glyph-size': 'icon.size.xs',
   },
@@ -151,11 +154,12 @@ export const breadcrumbSeparator: ComponentDef = {
       'The aliases are judgment calls.',
     ],
     unverified: [
-      'The separator\'s contrast (lowest 3.51:1 on background.primary, 3.16:1 on background.secondary, measured for the proposal) is decorative and held to no floor.',
+      'The separator\'s contrast (lowest 15.98:1 on background.primary, 14.05:1 on background.secondary, measured on #5519) is decorative and held to no floor.',
     ],
     evolution: [
       '2026-10-16 (Q382 A): split out of BreadcrumbItem as its own part, with a slash beside the chevron.',
       '2026-10-22 (Q531 A): the slash is drawn for this project and the name stays BreadcrumbSeparator, matching BreadcrumbItem. The owner then made the slash a permanent icon in the set, which the part nests.',
+      '2026-12-22 (#5519, owner decision A): both looks take the primary icon color, color.icon.primary, in place of the secondary one. The separator now matches the current page\'s text and is stronger than the links before it. Size and spacing are unchanged.',
     ],
   },
 };
