@@ -32,7 +32,7 @@ With **One per mode** <!-- src: apps/studio/src/export-settings.ts@"{ value: 'si
 - `<brand>.<mode>.overlay.tokens.json`, for example `<brand>.dark.overlay.tokens.json`, holds only the tokens whose value changes in that mode.
 
 A build reads the base and then the overlay for the mode it wants. Style Dictionary does this with its stock setup, and Prism3's automated tests check on every change that it still does. <!-- src: packages/engine/emit-dtcg-overlay.ts@"* A consumer sources".."* we ship is an adapter"#827e558d --> <!-- src: packages/tokens/check-consumability.mjs@"const baseSrc = readSource".."const ov = readSource"#306a7f75 -->
-The modes here are the appearance modes (such as dark and the high-contrast pair). Breakpoint values travel inside the layout tokens themselves; the per-breakpoint detail the engine keeps for its own use is left out of these files. <!-- src: packages/engine/emit-dtcg-overlay.ts@"* SCOPE — read this ".."* implementation covers"#daf3ffcf -->
+The modes here are the appearance modes (such as dark and the high-contrast pair). Breakpoint values travel inside the layout tokens themselves; the per-breakpoint detail the engine keeps for its own use is left out of these files. Type styles are at their desktop size: the smaller heading sizes a phone uses aren't in this download. <!-- src: packages/engine/emit-dtcg-overlay.ts@"* The base and each theme overlay hold"#85846c36 --> <!-- src: packages/engine/emit-dtcg-overlay.ts@"* SCOPE — read this ".."* implementation covers"#daf3ffcf -->
 
 Several files arrive as several downloads, not as one ZIP. <!-- src: apps/studio/src/main.ts@"*  The set, and a split".."download(file.name, "#a2b371c6 -->
 

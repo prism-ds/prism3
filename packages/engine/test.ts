@@ -48,7 +48,7 @@ import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-anim
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
 import { judgeBelowFloor, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
 import { handoffBrands, readHandoff } from './emit-shadcn';
-import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase } from './emit-dtcg-overlay';
+import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia } from './emit-dtcg-overlay';
 import { presetSlotTargets, durationTargetsFor, slotPathsOf, easingSourceOf, presetSlotsSet, presetUsedBy, patternsReachedBy, trackTargets, presetAdvisories } from './motion-editor';
 import { Spring, springPosition, springSettleMs, springLinearEasing, springEasingStops, SPRING_EASING_ERROR_BOUND, SPRING_SETTLE_EPSILON, SPRING_SAMPLE_MS, SPRING_MAX_STIFFNESS } from './spring';
 import { callTool as mcpCallTool, unsafeOutDir, EXPORT_SECTIONS } from './mcp';
@@ -54300,6 +54300,64 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // The projector reads the same registry when it draws: an inherited name is no component-owned glyph.
   ok(componentGlyph('constructor') === undefined && componentGlyph('toString') === undefined && componentGlyph('spinner') !== undefined,
     '#4727 componentGlyph finds spinner and no inherited name, so a brand glyph named constructor is instanced from the icon set');
+}
+
+// #4152 (owner decisions, 2026-11-19 and 2026-12-22): the mobile media overlays hold exactly each fluid type style at its
+// phone size, per mode. The browser gate (`lint-mobile-type.ts`) reads the CSS; these read the DTCG files, whose
+// `letterSpacing` the CSS shorthand has no field for. Expected values come from the canonical tree's `$extensions` and
+// this arm's own alias walk; the planted brand's are typed.
+{
+  type N = Record<string, any>;
+  const OUT = resolve(HERE, 'out');
+  const typeLeaves = (n: N, p: string[] = []): Array<[string, N]> => (!n || typeof n !== 'object' ? [] : '$value' in n ? [[p.join('.'), n]]
+    : Object.entries(n).filter(([k]) => !k.startsWith('$')).flatMap(([k, v]) => typeLeaves(v as N, [...p, k])));
+  const read = (f: string): N => JSON.parse(readFileSync(resolve(OUT, f), 'utf8'));
+  const brands: string[] = JSON.parse(readFileSync(resolve(HERE, 'schema/payload-manifest.json'), 'utf8')).brands;
+  for (const brand of brands) {
+    const tree = read(`${brand}.tokens.json`);
+    const num = (v: unknown, mode: string): number => {
+      for (let i = 0; i < 20 && typeof v === 'string' && v.startsWith('{'); i++) {
+        const leaf = v.slice(1, -1).split('.').reduce<N>((n, k) => n?.[k], tree);
+        v = leaf?.$extensions?.prism3?.modes?.[mode]?.$value ?? leaf?.$value;
+      }
+      return Number(v);
+    };
+    const fluid = typeLeaves(tree).filter(([, l]) => l.$type === 'typography' && l.$extensions.prism3.responsive.fluid);
+    const shared = existsSync(resolve(OUT, `${brand}.mobile.media.tokens.json`)) ? new Map(typeLeaves(read(`${brand}.mobile.media.tokens.json`))) : new Map<string, N>();
+    const wrong: string[] = [];
+    for (const mode of ['', ...overlayModes(tree)]) {
+      const file = `${brand}.mobile.${mode}.media.tokens.json`;
+      const own = mode && existsSync(resolve(OUT, file)) ? new Map(typeLeaves(read(file))) : new Map<string, N>();
+      for (const [path, leaf] of fluid) {
+        const p3 = leaf.$extensions.prism3, value = p3.modes?.[mode]?.$value ?? leaf.$value, min = (p3.modes?.[mode]?.responsive ?? p3.responsive).min;
+        const got = (own.get(path) ?? shared.get(path))?.$value ?? {};
+        const want = { ...value, fontSize: min.ref, letterSpacing: { value: Math.round(num(value.letterSpacing, mode) * min.px * 100) / 100 || 0, unit: 'px' } };
+        const keys = [...new Set([...Object.keys(want), ...Object.keys(got)])];
+        const off = keys.find((k) => JSON.stringify(got[k]) !== JSON.stringify((want as N)[k]));
+        if (off) wrong.push(`${mode || 'light'} ${path}.${off}: ${JSON.stringify(got[off])}, expected ${JSON.stringify((want as N)[off])}`);
+      }
+    }
+    const extra = [...shared].filter(([p, l]) => !fluid.some(([f]) => f === p) || Object.keys(l).some((k) => k !== '$type' && k !== '$value')).map(([p]) => p);
+    ok(fluid.length > 0 && wrong.length === 0 && extra.length === 0,
+      `[#4152] ${brand}'s mobile overlays hold its ${fluid.length} fluid type styles at the phone size and its letter spacing, in every mode, and nothing else${wrong.length ? ` — e.g. ${wrong.slice(0, 3).join('; ')}` : ''}${extra.length ? ` — also ${extra.slice(0, 3).join(', ')}` : ''}`);
+  }
+  const { discoverModes } = await import('../tokens/sd.ship.mjs');
+  const modes: string[] = discoverModes();
+  ok(existsSync(resolve(OUT, 'prism3.mobile.brand-b-light.media.tokens.json')) && modes.includes('brand-b-light') && !modes.some((m) => m.includes('mobile')),
+    `[#4152] the shipped CSS build's mode discovery does not read a mobile overlay as a theme mode (modes: ${modes.join(', ')})`);
+  // Static type has no phone sizes; and a mode's file left by an earlier run is cleared once the mode no longer needs one.
+  const seed = { id: 'm4152', modes: ['light', 'dark'], primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 } };
+  const still = buildMobileMedia(buildTree(brandTheme({ ...seed, typography: { responsive: { fluid: false } } } as any)).tree);
+  ok(JSON.stringify(still) === '{"base":{},"modes":[]}', `[#4152] a brand with fluid type off has no phone sizes to emit (got ${JSON.stringify(still).slice(0, 120)})`);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-4152-'));
+  try {
+    const darkFile = join(dir, 'm4152.mobile.dark.media.tokens.json');
+    emitTheme(brandTheme({ ...seed, modeLevers: { dark: { typeSizes: { title: { '2xl': 36 } } } } } as any), dir);
+    const first = existsSync(darkFile) ? typeLeaves(JSON.parse(readFileSync(darkFile, 'utf8'))).map(([p, l]) => `${p.split('.').slice(2, 4).join('.')} ${l.$value.fontSize.split('.').at(-1)}`) : [];
+    ok(first.length === 1 && first[0] === 'title.2xl 32}', `[#4152] a mode that re-sizes title.2xl to 36px gets its own mobile overlay, holding that style alone at 32px (got ${first.join(', ') || 'no file'})`);
+    emitTheme(brandTheme(seed as any), dir);
+    ok(first.length === 1 && !existsSync(darkFile), '[#4152] the mode\'s mobile overlay is cleared when the brand is emitted again without the re-size');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 // #4146 (owner decisions A, 2026-11-19 and 2026-12-04): every brand emits `out/<brand>.reduced-motion.media.tokens.json`,
