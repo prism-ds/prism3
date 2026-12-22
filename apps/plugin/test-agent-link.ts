@@ -170,7 +170,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 const codeUnitOrder = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
 import { ENGINE_VERSION, serializeBrandInput, deserializeBrandInput, type BrandInput } from '@prism3/engine';
 import { MAILBOX, AGENT_COMMANDS, READ_COMMANDS, NODE_WRITE_COMMANDS, AGENT_PROTOCOL_VERSION, resultKey, utf8Bytes, parseCommand } from './src/agent-protocol';
-import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, AT, contextExpected } from './agent-read-fixture';
+import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, AT, contextExpected, SIZES_ARGS, SIZES_EXPECTED, sizesFixture } from './agent-read-fixture';
 import { ACTIVITY_KEEP } from './src/activity-log';
 import type { AgentResult, AgentLinkState } from './src/agent-protocol';
 import { storeResult, createAgentLink } from './src/agent-link';
@@ -372,7 +372,7 @@ section('status');
   // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
   const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
     'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text'];
+    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage'];
   for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, [...release, 'scan-facts']]] as const) {
     g.PRISM3_DEV = dev;
     const { id: sid } = await send('status', {}, `cmds-${build}`);
@@ -2149,6 +2149,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     ['snapshot', ARGS.snapshot, EXPECTED.snapshot],
     ['activity', { since: probe.latest }, activityExpected(probe.latest, Math.min(probe.total + 2, ACTIVITY_KEEP), g.PRISM3_BUILD as string)],
     ['context', {}, contextExpected('agent-link test file', ENGINE_VERSION)],
+    ['size-usage', ARGS.sizes, EXPECTED.sizes],
   ];
   ok(ARMS.map((a) => a[0]).join() === READ_COMMANDS.join(), `reads: every read command has an arm here (${READ_COMMANDS.join(', ')})`);
   for (const [cmd, args, want] of ARMS) {
@@ -2184,6 +2185,19 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     const asked = fx.exports[fx.exports.length - 1]?.settings as { format?: string; constraint?: { type?: string; value?: number } } | undefined;
     ok(shot.r.ok && asked?.format === 'PNG' && asked?.constraint?.type === 'SCALE' && asked?.constraint?.value === 2, `snapshot/scale: the export is asked for a PNG at the scale sent (${JSON.stringify(asked)})`);
   }
+  // #5556: `size-usage` over a file that holds Prism3's sets, against counts typed by hand (`SIZES_EXPECTED`).
+  // (mutations: `prism3Built` always false → `sizes/fixture`; a failed list read as an empty one → `sizes/uncounted`;
+  // `namedBy` never filled → `sizes/fixture`)
+  {
+    const sx = sizesFixture();
+    root.children = sx.pages;
+    const { r } = await run('size-usage', SIZES_ARGS);
+    ok(r.ok === true && canon(r.result?.data) === canon(SIZES_EXPECTED), `sizes/fixture: each size's variants and instances are counted by where they are — got ${canon(r.result?.data)}`);
+    const large = ((r.result?.data as { components: { sizes: { size: string; uncounted?: number }[] }[] } | undefined)?.components[0]?.sizes ?? []).find((s) => s.size === 'large');
+    ok(large?.uncounted === 1, `sizes/uncounted: a variant whose instances Figma did not list is said, never read as unused (${JSON.stringify(large)})`);
+    ok(sx.writes.length === 0, `sizes/no-write: the file is only read (${sx.writes.join(', ') || 'none'})`);
+    root.children = fx.pages;
+  }
   // Refusals: answered bad-args, never run, never a handler-threw.
   for (const [label, cmd, args, code] of [
     ['inspect/no-ids', 'inspect', {}, 'bad-args'],
@@ -2194,6 +2208,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     ['snapshot/missing', 'snapshot', { id: 'nope' }, 'bad-args'],
     ['activity/limit', 'activity', { limit: 0 }, 'bad-args'],
     ['activity/since', 'activity', { since: -1 }, 'bad-args'],
+    ['sizes/defs', 'size-usage', { defs: [] }, 'bad-args'],
   ] as const) {
     const { r, writes } = await run(cmd, args);
     ok(r.ok === false && r.error?.code === code && writes.length === 0, `refuse/${label}: answered ${code} and wrote nothing (${JSON.stringify(r.error)})`);

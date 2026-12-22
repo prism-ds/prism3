@@ -99,6 +99,7 @@ export const ARGS = {
   audit: { ids: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'], legacy: { components: ['Old Button'] } },
   auditLegacyLists: { ids: ['A6'], legacy: { textStyles: ['Heading/Large'], variablePrefixes: ['color/'] } },
   snapshot: { id: 'F1', scale: 2 },
+  sizes: { defs: ['button'] },
 } as const;
 
 const zero = { legacyInstances: 0, unstyledText: 0, rawFills: 0, standInDividers: 0, badName: 0 };
@@ -156,7 +157,63 @@ export const EXPECTED = {
     truncated: false,
   },
   snapshot: { png: PNG_BASE64, width: 750, height: 1624, local: true },
+  // #5556: this file's `Button` is not one Prism3 names (its set would be `button`), so it is missing, never counted. What a
+  // Prism3 set answers is `SIZES_EXPECTED` below.
+  sizes: { components: [], missing: ['button'], unreadable: [], otherFiles: 'Files that use this library are not counted: Prism3 can only see the open file.' },
 } as const;
+
+/**
+ * #5556 — `size-usage`'s OWN FILE: Prism3's sets by their ids, and every kind of place an instance can be. The expected
+ * counts are typed by hand from the tree.
+ *   button   small: one on a screen, one in a designer's own component, one a layer of a placed Toast. Medium: one on a
+ *            screen. Large: nothing uses its one plain variant; another's instances can't be listed. Small is the start of
+ *            a designer's swap property.
+ *   toast    (no size axis, so not counted itself) holds a small Button: a layer of a component Prism3 built.
+ *   switch-control   not in this file, so it is missing.
+ */
+const STAMP = { 'prism3/memberStamp': '0.1.0|0123456789abcdef|1' };
+const SIZE_PAGES: NodeSpec[] = [
+  { id: 'SP1', type: 'PAGE', name: 'Buttons', children: [
+    { id: 'BS', type: 'COMPONENT_SET', name: 'button', key: 'k-b', publish: 'CURRENT', children: [
+      { id: 'BM', type: 'COMPONENT', name: 'appearance=filled, size=medium', key: 'k-bm', data: STAMP },
+      { id: 'BSm', type: 'COMPONENT', name: 'appearance=filled, size=small', key: 'k-bs', data: STAMP },
+      { id: 'BL', type: 'COMPONENT', name: 'appearance=filled, size=large', key: 'k-bl', data: STAMP },
+      { id: 'BL2', type: 'COMPONENT', name: 'appearance=text, size=large', key: 'k-bl2', data: STAMP, noInstances: true },
+    ] },
+    { id: 'PANEL', type: 'FRAME', name: 'usage', data: { 'prism3/docPanel': '{"v":1,"def":"button","set":"BS","state":"live"}' }, children: [
+      { id: 'PBLK', type: 'INSTANCE', name: 'Specimen block', main: 'CARD', children: [{ id: 'PSP', type: 'INSTANCE', name: 'specimen', main: 'BM' }] },
+    ] },
+    { id: 'TS', type: 'COMPONENT_SET', name: 'toast', key: 'k-t', children: [
+      { id: 'TN', type: 'COMPONENT', name: 'tone=neutral', key: 'k-tn', data: STAMP, children: [{ id: 'TNB', type: 'INSTANCE', name: 'action', main: 'BSm' }] },
+    ] },
+  ] },
+  { id: 'SP2', type: 'PAGE', name: 'Screens', children: [
+    { id: 'SF', type: 'FRAME', name: 'Checkout', children: [
+      { id: 'SF1', type: 'INSTANCE', name: 'Pay', main: 'BSm' },
+      { id: 'SF2', type: 'INSTANCE', name: 'Cancel', main: 'BM' },
+      { id: 'SF3', type: 'INSTANCE', name: 'Saved', main: 'TN', children: [{ id: 'SF3b', type: 'INSTANCE', name: 'action', main: 'BSm' }] },
+    ] },
+    { id: 'CARD', type: 'COMPONENT', name: 'Card', key: 'k-card', componentPropertyDefinitions: { 'Action#1:0': { type: 'INSTANCE_SWAP', defaultValue: 'BSm' } }, children: [
+      { id: 'CARDb', type: 'INSTANCE', name: 'action', main: 'BSm' },
+    ] },
+  ] },
+];
+export const sizesFixture = () => new NodeShim(SIZE_PAGES);
+export const SIZES_ARGS = { defs: ['button', 'switch-control'] };
+export const SIZES_EXPECTED = {
+  components: [{
+    def: 'button', name: 'Button', id: 'BS', page: 'Buttons', published: true, canTurnOff: ['small', 'large'],
+    nestedBy: { small: ['Banner', 'PasswordField', 'Toast'], medium: ['Button.Group'] },
+    sizes: [
+      { size: 'small', variants: 1, placed: 2, inPrism3: 1, inInstances: 1, namedBy: ['Card'], where: [{ place: 'Checkout on Screens', instances: 1 }, { place: 'Card on Screens', instances: 1 }] },
+      { size: 'medium', variants: 1, placed: 1, inPrism3: 1, inInstances: 0, where: [{ place: 'Checkout on Screens', instances: 1 }] },
+      { size: 'large', variants: 2, placed: 0, inPrism3: 0, inInstances: 0, uncounted: 1 },
+    ],
+  }],
+  missing: ['switch-control'],
+  unreadable: [],
+  otherFiles: 'Files that use this library are not counted: Prism3 can only see the open file.',
+};
 
 /** Key-order-free JSON, so a check compares what an envelope says and not how its keys happen to be ordered. */
 export const canon = (x: unknown): string => JSON.stringify(x, (_k, v) => (v && typeof v === 'object' && !Array.isArray(v)
@@ -216,7 +273,7 @@ export const contextExpected = (fileName: string, engineVersion: string) => ({
     note: 'Read-only: leave these, and anything inside them, unchanged.',
   },
   commands: {
-    read: ['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'scan-facts'],
+    read: ['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage', 'scan-facts'],
     write: ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'panels-clean', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'run-code'],
   },
   readFirst: ['prism3://skills/prism3-rebind', 'prism3://skills/prism3-build-ui', 'prism3://commands'],
