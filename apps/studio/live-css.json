@@ -2,7 +2,7 @@
  "file": "apps/studio/src/styles.css",
  "note": "Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.",
  "coverage": {
-  "web|light": 466,
+  "web|light": 470,
   "web|dark": 149,
   "figma|light": 401,
   "figma|dark": 172
@@ -7929,7 +7929,7 @@
     "url": "/index.html"
    }
   },
-  "@media (min-width: 761px) » @container sg-ground (min-width: 500px) and (max-width: 567px) » .sg-g3 .sg-ident #1": {
+  "@media (min-width: 761px) » @container sg-ground (min-width: 486px) and (max-width: 567px) » .sg-g3 .sg-ident #1": {
    "sel": ".sg-g3 .sg-ident",
    "conds": [
     [
@@ -7938,7 +7938,7 @@
     ],
     [
      "container",
-     "sg-ground (min-width: 500px) and (max-width: 567px)"
+     "sg-ground (min-width: 486px) and (max-width: 567px)"
     ]
    ],
    "props": [
@@ -7951,7 +7951,7 @@
     "url": "/index.html"
    }
   },
-  "@media (min-width: 761px) » @container sg-ground (min-width: 500px) and (max-width: 567px) » .sg-g3 .sg-ident :is(.sg-prim, .sg-op, .sg-ratio) #1": {
+  "@media (min-width: 761px) » @container sg-ground (min-width: 486px) and (max-width: 567px) » .sg-g3 .sg-ident :is(.sg-prim, .sg-op, .sg-ratio) #1": {
    "sel": ".sg-g3 .sg-ident :is(.sg-prim, .sg-op, .sg-ratio)",
    "conds": [
     [
@@ -7960,7 +7960,7 @@
     ],
     [
      "container",
-     "sg-ground (min-width: 500px) and (max-width: 567px)"
+     "sg-ground (min-width: 486px) and (max-width: 567px)"
     ]
    ],
    "props": [
@@ -7973,7 +7973,7 @@
     "url": "/index.html"
    }
   },
-  "@media (min-width: 761px) » @container sg-ground (min-width: 500px) and (max-width: 567px) » .sg-g3 .sg-ident .sg-ratio #1": {
+  "@media (min-width: 761px) » @container sg-ground (min-width: 486px) and (max-width: 567px) » .sg-g3 .sg-ident .sg-ratio #1": {
    "sel": ".sg-g3 .sg-ident .sg-ratio",
    "conds": [
     [
@@ -7982,7 +7982,7 @@
     ],
     [
      "container",
-     "sg-ground (min-width: 500px) and (max-width: 567px)"
+     "sg-ground (min-width: 486px) and (max-width: 567px)"
     ]
    ],
    "props": [
@@ -8055,6 +8055,19 @@
    "props": [
     "color",
     "position"
+   ],
+   "seen": {
+    "suite": "test:smoke",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".sg-failpill[data-copied] #1": {
+   "sel": ".sg-failpill[data-copied]",
+   "conds": [],
+   "props": [
+    "color"
    ],
    "seen": {
     "suite": "test:smoke",
