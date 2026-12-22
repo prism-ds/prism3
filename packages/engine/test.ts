@@ -38,7 +38,7 @@ import { leverManifest, leverGroups, buildLeverManifest, identityFields } from '
 import { previewSpec, previewTokenRefs, buildPreviewSpec } from './preview';
 import { resolvePreview, previewSpecFor } from './resolve-preview';
 import { exampleBrands, exampleBrandsJson, EXAMPLE_DESCRIPTIONS, EXAMPLE_IDS } from './emit-brandinput';
-import { exportComponentDefs } from './component-defs-export';
+import { brandMaterializer, exportComponentDefs } from './component-defs-export';
 import { buildIdentity } from './build-identity';
 import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, darkHasOwnType, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
 import type { FigmaCollectionFile } from './emit-figma';
@@ -21201,6 +21201,51 @@ arm: {
       const floors = (m: number) => ['small', 'medium', 'large'].map((sz) => planOf(applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, minWidthMultiplier: m }, heightOf(nb)), sz).root.minWidth).join('/');
       ok(floors(2.25) === '88/104/128', `#1667 min width: ref-legacy at 2.25 is 88/104/128 (got ${floors(2.25)})`);
       ok(floors(2.5) === '96/112/144', `#1667 min width: ref-legacy at 2.5 is 96/112/144 — Ref Legacy's 142 rounded to the grid (got ${floors(2.5)})`);
+    }
+
+    // (1a) #641 — `anatomy.derived` SAYS WHAT THE ENGINE DOES. The prose is read as a claim: the setting and the grid it
+    // names before the dash are worked here, by counting up as `floorOracle` does, and held to the floor each def's
+    // EXPORTED spec carries when a brand's input sets that same setting. A def whose sentence names a setting that does not
+    // exist, the wrong setting or the wrong rounding fails by name; so does an engine that stops doing what it says.
+    {
+      const aurora = brief('aurora.design.md');
+      const MULTIPLIERS = [1, 1.75, 2.25, 2.5, 4];
+      for (const def of componentDefs.filter(isButtonFamily)) {
+        const said = def.anatomy!.derived!['min-width'];
+        const m = /^height × ([A-Za-z.]+), rounded up to a multiple of (\d+)px — /.exec(said);
+        ok(!!m && leverManifest.some((l) => l.key === m[1]), `#641 derived min-width: ${def.id} names a brand setting and a rounding (${said.split(' — ')[0]})`);
+        if (!m) continue;
+        const grid = Number(m[2]);
+        for (const x of MULTIPLIERS) {
+          const input = { ...aurora, [m[1]]: x } as BrandInput;
+          const heights = brandTheme(input).dims.sizes;
+          const built = brandMaterializer(input)(def).anatomy!.parts[def.anatomy!.root].minWidth as Record<string, number>;
+          const bad = def.variants.size.filter((size) => {
+            const h = heights.find((z) => z.name === stepOf(def, size))!.height;
+            let want = 0;
+            while (want + 1e-9 < h * x) want += grid;
+            return built[size] !== want;
+          });
+          ok(!bad.length, `#641 derived min-width: ${def.id} at ${m[1]} ${x} builds the floor its prose states${bad.length ? ` — not at ${bad.map((s) => `${s} (built ${built[s]})`).join(', ')}` : ''}`);
+        }
+      }
+      // EVERY NAME IN `derived` PROSE IS REAL: a camelCase word is a brand setting, a dotted one a token in the emitted tree.
+      const settings = new Set(leverManifest.map((l) => l.key));
+      const guaranteed = tokenPaths(refLegacyTree, refLegacyT.root);
+      const strangers = (prose: string): string[] => {
+        const dotted = prose.match(/\b[a-z][\w-]*(?:\.[\w-]+)+/g) ?? [];
+        const camel = prose.replace(/\b[a-z][\w-]*(?:\.[\w-]+)+/g, ' ').match(/\b[a-z]+[A-Z]\w*/g) ?? [];
+        return [...camel.filter((w) => !settings.has(w)), ...dotted.filter((w) => !guaranteed.has(w))];
+      };
+      ok(strangers('height × minWidthMultiplier').join() === 'minWidthMultiplier' && strangers('repoints to radius.capsul').join() === 'radius.capsul' && !strangers('height × buttonMinWidthMultiplier under radius.capsule').length,
+        '#641 derived names (self-check): an invented setting and an invented token are both caught, and real ones pass');
+      const named = componentDefs.flatMap((d) => Object.entries(d.anatomy?.derived ?? {}).map(([k, v]) => [d.id, k, strangers(v)] as const));
+      ok(named.length >= 10, `#641 derived names: the scan reads the defs' derivations (${named.length})`);
+      for (const [id, k, bad] of named) ok(!bad.length, `#641 derived names: ${id}'s '${k}' names only settings and tokens the engine has${bad.length ? ` — not ${bad.join(', ')}` : ''}`);
+      // THE KEYS ARE A CLOSED SET, refused by the validator: a misspelled `min-width` would leave the button family in silence.
+      const errsFor = (derived: Record<string, string>) => validateComponentDef({ ...button, anatomy: { ...button.anatomy!, derived } }, refLegacyTree, refLegacyT.root).errors;
+      ok(errsFor({ 'min-wdith': 'height × 2' }).some((x) => /anatomy\.derived names 'min-wdith'/.test(x)), '#641 derived keys: a misspelled key is refused by name');
+      ok(errsFor({ 'min-width': ' ' }).some((x) => /anatomy\.derived\['min-width'\] is blank/.test(x)), '#641 derived keys: a blank derivation is refused by name');
     }
 
     // (1b) #1758 — ONE LINE HUGS TO THE OLD HEIGHT. The four text buttons hug above a bound `minHeight` instead of fixing
@@ -52644,18 +52689,24 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const inRange = esbuilds.filter(([, v]) => { const [maj, min] = (v.version ?? '0.0.0').split('.').map(Number); return maj === 0 && min! < 25; });
   ok(!inRange.length, `#4011 no installed esbuild is in GHSA-67mh-4wv8-2f99's range (<= 0.24.2), now that ${file} has no row for it (got ${inRange.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
   ok(!lines.some((l) => l.startsWith('| GHSA-67mh-4wv8-2f99 ')), `#4011 ${file} no longer carries the esbuild row, since no installed esbuild is in its range`);
-  // The five retired glob and minimatch rows. The ranges are the rows' own: every glob 13.x and 14.x before 14.0.6
-  // (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), and every minimatch 10.x and 11.x before 11.0.8
-  // (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). EXPECTED is typed here; ACTUAL is every copy the lockfile installs.
+  // The retired glob and minimatch rows, and semver, which never had one (#5646). EXPECTED is each advisory's range as
+  // typed here: glob 9.0.0 up to 14.0.6 (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), minimatch
+  // 7.0.0 up to 11.0.8 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4), semver 6.0.0 up to 6.3.2 (GHSA-rfgr-cjwv-66j6).
+  // ACTUAL is every copy each tracked lockfile installs: `npm audit` at the root never reads TokenPress's own.
   // BY-NAME MUTATION: set node_modules/glob's version to 13.0.6 in package-lock.json → the glob arm.
-  for (const [pkg, major, patched] of [['glob', 13, [14, 0, 6]], ['minimatch', 10, [11, 0, 8]]] as const) {
-    const copies = Object.entries(lock.packages).filter(([k]) => k.endsWith(`node_modules/${pkg}`) && !k.endsWith(`@bundled-es-modules/${pkg}`));
-    ok(copies.length > 0, `#5209 package-lock.json installs ${pkg} somewhere (the scan found none, so it checked nothing)`);
+  const sdLock = 'apps/tokenpress/tests/sd/package-lock.json';
+  const sd = JSON.parse(readFileSync(resolve(HERE, '..', '..', sdLock), 'utf8')) as typeof lock;
+  for (const [name, { packages }, pkg, major, patched] of [
+    ['package-lock.json', lock, 'glob', 9, [14, 0, 6]], ['package-lock.json', lock, 'minimatch', 7, [11, 0, 8]], ['package-lock.json', lock, 'semver', 6, [6, 3, 2]],
+    [sdLock, sd, 'glob', 9, [14, 0, 6]], [sdLock, sd, 'minimatch', 7, [11, 0, 8]],
+  ] as const) {
+    const copies = Object.entries(packages).filter(([k]) => k.endsWith(`node_modules/${pkg}`) && !k.endsWith(`@bundled-es-modules/${pkg}`));
+    ok(copies.length > 0, `#5209 ${name} installs ${pkg} somewhere (the scan found none, so it checked nothing)`);
     const vulnerable = copies.filter(([, v]) => {
       const [a, b, c] = (v.version ?? '0.0.0').split('.').map(Number) as [number, number, number];
       return a >= major && (a - patched[0] || b - patched[1] || c - patched[2]) < 0;
     });
-    ok(!vulnerable.length, `#5209 no installed ${pkg} is in the range of an advisory whose row ${file} retired: ${major}.0.0 up to ${patched.join('.')} (got ${vulnerable.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
+    ok(!vulnerable.length, `#5209 ${name} installs no ${pkg} in a fixed advisory's range: ${major}.0.0 up to ${patched.join('.')} (got ${vulnerable.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
   }
 }
 
@@ -54112,6 +54163,12 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'button-destructive.label': 'as button.label',
     'button-neutral.label': 'as button.label',
     'breadcrumb-item.label': 'the current page wraps in code (#1758, B1); the item hugs one line in the design file, since a build width on its root would widen the ancestor members too (codeOnly: the current page in code)',
+    'checkbox-row.label': 'the label wraps at its container\'s width in code; the row hugs it on one line in the design file (#4473; codeOnly: text expansion)',
+    'checkbox-row.description': 'as checkbox-row.label: the description sits in the same text column',
+    'radio-row.label': 'as checkbox-row.label',
+    'radio-row.description': 'as checkbox-row.description',
+    'switch-row.label': 'as checkbox-row.label',
+    'switch-row.description': 'as checkbox-row.description',
   };
   const overflowOff: string[] = [];
   const admissionsUsed = new Set<string>();
@@ -54197,14 +54254,13 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
   // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
   const NOT_YET_MODELED = [
-    'toggle-button', 'checkbox-row', 'checkbox-group', 'radio-row', 'radio-group',
-    'switch-row', 'badge', 'tag', 'tag-group', 'divider', 'accordion', 'list-item', 'list', 'segmented-control-segment',
+    'toggle-button', 'badge', 'tag', 'tag-group', 'divider', 'accordion', 'segmented-control-segment',
     'segmented-control', 'link', 'button-group', 'toast', 'counter', 'pagination-item', 'pagination', 'progress',
     'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'popover', 'step-item',
-    'steps', 'menu-item', 'menu-group', 'menu', 'tooltip',
+    'steps', 'menu-item', 'tooltip',
   ];
   /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 34;
+  const NOT_YET_MODELED_CEILING = 25;
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
@@ -54246,6 +54302,26 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
   ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
     `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
+
+  // ---- #5072 batch 2, the stacked rows and the lists that hold them. The words are typed here from the defs' prose, not
+  // read from the models: every text wraps (#1758), a label that can hold a link is richText, only the menu scrolls.
+  // Mutation: any one of these nine entries changed -> its own `def.prop` is named.
+  const BATCH2: Record<string, Record<string, unknown>> = {
+    'checkbox-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'radio-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'switch-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'list-item': { children: { kind: 'richText', budget: { unit: 'sentences', target: 1 }, overflow: 'wrap' }, value: { kind: 'number' } },
+    'menu-group': { heading: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'wrap' }, items: { kind: 'items' } },
+    'checkbox-group': { items: { kind: 'items' } },
+    'radio-group': { items: { kind: 'items' } },
+    list: { items: { kind: 'items' } },
+    menu: { items: { kind: 'items', overflow: 'scroll' } },
+  };
+  const batch2Off = Object.entries(BATCH2).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(batch2Off.length === 0, `#5072 the stacked rows and their lists state what their props hold (${Object.keys(BATCH2).length} defs; off: ${batch2Off.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.
@@ -54472,87 +54548,253 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!/meets WCAG 2\.4\.13/.test(figmaSrc), '#4531 figma-description.ts does not say the focus ring "meets WCAG 2.4.13" (AAA, stated as intent)');
 }
 
-// #1758 No truncation unless the full text is available. "Wrap by default" is a Prism3 rule, stricter than WCAG; WCAG
-// itself accepts cut-off text if the full text is available on focus or activation, or on a linked page, with an
-// indication that more exists (1.4.4 Understanding). Every sentence in a def's strings that says `truncat` or `ellipsis`
-// either carries a clause that states the negation or the reveal, or sits in a `docs.dont` line, or is admitted below
-// BY SENTENCE. The admitted list is typed here, not derived from the defs (docs/34): a derived list would admit whatever
-// it was asked to check. A bare keyword is not a clause: "truncates without a tooltip" has `without` and still fails.
+// #1758 No component cuts off its own text. The content model's `truncate` and `clamp` are forbidden in a shipped def
+// (owner decision D3, 2026-12-21, comment 7919854520), and no def string or emitted page tells code to cut text off.
+// "Wrap by default" is a Prism3 rule, stricter than WCAG. A def that needs one is a question for the owner, not a line
+// added to a list here: the overflow words take no admission, and a claimed reveal ("the full text is reachable on
+// focus") does not clear a sentence. Three routes, one matcher:
+//   1. the content model     `overflow` in every def (route 3 reads the emitted copy)
+//   2. def prose             every string in a def, sentence by sentence
+//   3. the emitted files     the committed pages, `.ai.json` files and maintainer record, read from disk, so wording an
+//                            EMITTER adds (the overflow glosses, a section's lead-in) is held too, not only a def's own
+// A sentence passes when every cut-off word in it is negated right before the word ("rather than truncating"), when it
+// is a `dont` line, or when it is admitted below BY SENTENCE with its reason. An admission excuses only the phrase it
+// matches: the rest of the sentence is judged like any other. The forbidden words, the admissions and
+// the file floors are typed here, not derived from the defs (docs/34): a derived list would admit what it was asked to
+// check. An admission with no hit left fails, so none outlives its reason.
+// LIMIT: it reads words. Wording outside CUT ("fades out at the edge") passes, and so does a component that clips on
+// screen while its prose says it wraps; only a rendered check can see that (#3408).
+// Mutations: any def's `overflow` to 'truncate' or 'clamp' → route 1; "It clamps after two lines." in a def note →
+// route 2; a cut-off gloss in emit-component-docs.ts, then regen → route 3; delete an admitted sentence → stale.
 {
   type Admission = { id: string; sentence: RegExp; reason: string };
+  const admit = (ids: string, reason: string, ...sentences: RegExp[]): Admission[] => ids.split(' ').flatMap((id) => sentences.map((sentence) => ({ id, sentence, reason })));
   const GAP_GLYPH = 'the ellipsis is the gap glyph between page numbers, not cut-off text';
-  const ADMITTED_TRUNCATION: Admission[] = [
-    ...[
-      /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4/, /^ellipsis$/,
+  const NATIVE_INPUT = 'a native single-line input: the value scrolls with the caret, so nothing is lost (`scroll`, owner decision 2026-12-21)';
+  const NUMERIC = 'a number held in a range, not text';
+  const RESERVE = 'a hidden bold copy that reserves width; the visible label is a separate, whole text';
+  const NAMES_THE_FAULT = 'names cut-off text as the fault the component avoids';
+  const HISTORY = 'history: it records the treatment that was replaced';
+  const VISUALLY_HIDDEN = 'the visually-hidden technique: the text is for assistive technology, whole, and not shown on purpose';
+  const ADMITTED: Admission[] = [
+    ...admit('pagination', GAP_GLYPH,
+      /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4, 5 \(current\), 6, an ellipsis, 10\.$/, /^ellipsis$/,
       /^An ellipsis for pages \d+ (?:and|to) \d+\.$/, /^An ellipsis stands for two or more pages/,
-      /returning the item list \(page, ellipsis, previous/, /aria-hidden="true" on each ellipsis/,
-    ].map((sentence) => ({ id: 'pagination', sentence, reason: GAP_GLYPH })),
-    ...[
+      /returning the item list \(page, ellipsis, previous/, /aria-hidden="true" on each ellipsis/),
+    ...admit('pagination-item', GAP_GLYPH,
       /^Absent on an ellipsis\.$/, /^enum: 'page' \| 'ellipsis'/, /^ellipsis$/, /^ellipsis: the three-dot icon/,
       /^The ellipsis in code — an <li/, /the ellipsis is a decorative icon/, /^The ellipsis is skipped\.$/,
       /on the ellipsis icon and on the chevrons/, /the ellipsis shows the three-dot icon/,
       /Show one page number, the ellipsis, or previous/, /an ellipsis read aloud as/,
       /^The ellipsis gets its own text part/, /the ellipsis becomes the decorative more-horizontal icon/,
-    ].map((sentence) => ({ id: 'pagination-item', sentence, reason: GAP_GLYPH })),
-    { id: 'textarea', sentence: /\bnative (hard )?maxlength\b/, reason: 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text' },
-    { id: 'spinner', sentence: /low-frequency text ellipsis/, reason: 'a text ellipsis as a low-frequency loading indicator, not cut-off text' },
-    { id: 'menu-item', sentence: /^Add an ellipsis only when the action opens/, reason: 'a trailing "…" on a label that opens a follow-up step, not cut-off text' },
+      /marks the current one, places the ellipses, and sets previous/, /^Let Pagination set the current page and the ellipses$/),
+    ...admit('tabs', 'the panels of the tabs that are not selected, not text', /^selecting a tab shows its panel in place and hides the rest, without changing the page/),
+    ...admit('nav-item', 'a length limit for whoever writes the label: a longer one is rewritten, not cut off', /^A vertical item wraps to two lines at most, then the label is rewritten\.$/, /^vertical labels wrap to two lines at most\.$/),
+    ...admit('textarea', 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text', /^Never the native hard maxlength, which silently truncates pasted overflow with no signal/, /the native maxlength attribute, which is one line of code and silently truncates pasted overflow/),
+    ...admit('spinner', 'a text ellipsis as a low-frequency loading indicator, not cut-off text', /low-frequency text ellipsis/),
+    ...admit('menu-item', 'a trailing "…" on a label that opens a follow-up step, not cut-off text', /^Add an ellipsis only when the action opens/),
+    ...admit('text-field password-field search-field card-number-field', NATIVE_INPUT, /^a long one clips at the value row's edge\.$/),
+    ...admit('text-field', NATIVE_INPUT, /and a long value clips at `content`'s edge instead of widening the field/, /^A long value or placeholder CLIPS at `content`'s edge in Figma \(`clipsContent`, #1758\)/),
+    ...admit('code-input', 'names the native maxlength that cuts pasted input, as the rejected option; not displayed text', /^The input carries no native `maxlength`: a browser cuts pasted text/),
+    ...admit('tab-item segmented-control-segment nav-item', RESERVE, /^A zero-height frame that clips the bold copy of the label: it takes the bold width/, /^overflow: hidden \}\) in a column with the label/),
+    ...admit('pagination-item', RESERVE, /^A zero-height frame that clips a copy of the number in the emphasis weight/, /^A zero-height frame that clips a copy of the number, so the underline/),
+    ...admit('field-label', VISUALLY_HIDDEN, /label that exists in the DOM and is clipped from view/),
+    ...admit('search-field', VISUALLY_HIDDEN, /`hideLabel` keeps the <label> in the DOM and clips it from view \(the visually-hidden technique: a 1px clipped box/),
+    ...admit('dialog', VISUALLY_HIDDEN, /^With `hideTitle` the `<h2>` stays in the DOM, visually hidden \(a 1px clipped box/),
+    ...admit('dialog', 'the page behind an open dialog stops scrolling; no text is cut', /^scroll lock — the page behind does not scroll while the dialog is open \(`html:has\(dialog\[open\]\) \{ overflow: hidden \}`/),
+    ...admit('badge', 'the host of an overlaid badge, which the wrapper keeps from clipping the badge', /so a host with overflow hidden does not clip it/),
+    ...admit('button button-destructive button-neutral', NAMES_THE_FAULT, /wraps to a second line rather than truncating, since an ellipsis hides the action/),
+    ...admit('tag', NAMES_THE_FAULT, /^Truncation would need the full text reachable by keyboard, touch and screen reader/),
+    ...admit('radio-group', NAMES_THE_FAULT, /horizontal option rows are fragile under expansion \(German up to about 300%\), prone to clipping/),
+    ...admit('textarea', NAMES_THE_FAULT, /must survive 200% zoom and 320px without colliding or clipping/),
+    ...admit('tag', HISTORY, /the earlier guidance, an ellipsis paired with a title or tooltip, left the full text unreachable/),
+    ...admit('breadcrumb-item', HISTORY, /^It was cut off at 240px, with no way to read the rest/),
+    ...admit('wallet-button', NUMERIC, /^height ÷ 2 under Pill, clamped for Google Pay/, /radius option \(clamped for Google Pay, below\)/, /radius\.capsule, clamped to half the height/),
+    ...admit('checkbox-control', NUMERIC, /the per-rung clamped corner/),
+    ...admit('checkbox-row', NUMERIC, /recomputes the clamp from the brand's own `radius\.sm`/),
+    ...admit('field-label', NUMERIC, /the next sibling in the row right after the clamped box/),
+    ...admit('toast', NUMERIC, /never less than 5000ms \(a shorter value is clamped\)/),
+    ...admit('progress', NUMERIC, /^Out-of-range values are clamped/, /\(value − min\) \/ \(max − min\), clamped/),
+    ...admit('banner', NUMERIC, /^Clamped to the host, so in a host narrower than 320/, /^in code clamped to the host\.$/),
   ];
-  const TRUNC = /truncat|ellipsis/i;
-  const WORD = String.raw`(?:truncat\w*|ellips\w*)`;
-  // A clause is a phrase, not a keyword: a negation immediately before the truncation word ("rather than truncating",
-  // "never truncates", "no ellipsis"), with only the listed words between, or the full text named as reachable or
-  // available in the same sentence. A negation elsewhere in the sentence is no clause.
-  const CLAUSE = new RegExp(
-    String.raw`\b(?:never|not|no|nor|rather than|instead of)\s+(?:(?:silently|ever|wraps? or|an?|ending in an?)\s+)?${WORD}` +
-    String.raw`|\bfull text\b[^.;:]*\b(?:reachable|available)\b|\b(?:reachable|available)\b[^.;:]*\bfull text\b`, 'i');
-  const hitsOf = (id: string, v: unknown, inDont: boolean, out: { id: string; sentence: string }[], clear: { n: number }): void => {
-    if (typeof v === 'string') {
-      for (const sentence of v.split(/(?<=[.;!?])\s+/)) {
-        if (!TRUNC.test(sentence)) continue;
-        if (inDont || CLAUSE.test(sentence)) clear.n++;
-        else out.push({ id, sentence });
-      }
-    } else if (Array.isArray(v)) v.forEach((x) => hitsOf(id, x, inDont, out, clear));
-    else if (v && typeof v === 'object') for (const [k, c] of Object.entries(v as Record<string, unknown>)) hitsOf(id, c, inDont || k === 'dont', out, clear);
+  /** Sentences only an emitted file holds: generated tables and token descriptions, keyed by def id or file name. */
+  const ADMITTED_EMITTED: Admission[] = [
+    ...admit('pagination-item', GAP_GLYPH, /^`page`, `ellipsis`, `previous`, `next`$/, /^type=ellipsis(?:, selection=unselected, style=border, labeled=false, state=rest)?$/),
+    ...admit('pagination', GAP_GLYPH, /nests `pagination-item` at `type=ellipsis, /),
+    ...admit('icon-slots.json', 'a search keyword for the more icons, and the gap glyph of a pagination cell', /^ellipsis$/),
+    ...admit('brand.ai.json', NUMERIC, /^Clamped to the box rather than taken from the radius ramp/),
+  ];
+
+  const NOUN = String.raw`(?:text|label|title|value|name|message|number|word|copy|character|placeholder|description|caption)s?`;
+  const COUNT = String.raw`(?:\d+|one|two|three|four|five|a (?:set|fixed) number of)`;
+  // The first three take a leading \w*, so a camelCase name (`textTruncation`, `lineClamp`) counts; "unclamped" does not. The
+  // line limits and "the rest is hidden" are also in the Breadcrumb arm's LIMITS. Its max width and fixed height are not here:
+  // other defs size a box with them without cutting text.
+  const CUT_WORD = '(?:' + [
+    String.raw`\w*truncat\w*`, String.raw`\w*ellips[ie][sz]\w*`, String.raw`(?!unclamp)\w*clamp\w*`,
+    String.raw`cut(?:s|ting)?[- ](?:off|short)`, String.raw`cut(?:s|ting)? (?:\w+ )?${NOUN}`,
+    'text-?overflow', String.raw`(?:white-space: ?)?nowrap`, String.raw`overflow(?:-?[xy])?(?:-|:? ?['"]?)hidden`, 'max-?lines?', 'line limit',
+    String.raw`(?:after|past|beyond|over|at most|no more than|up to|only|limited to|max(?:imum)?(?: of)?) (?:the first )?${COUNT} lines?`, `${COUNT} lines? at most`,
+    'hid(?:e|es|den|ing) the rest', '(?:rest|remainder|overflow) (?:is|are) (?:hidden|cut|clipped)', `(?:extra|excess|overflowing|remaining) ${NOUN} (?:is|are) (?:hidden|cut|clipped)`,
+  ].join('|') + ')';
+  const CUT = new RegExp(String.raw`\b${CUT_WORD}`, 'i');
+  // `clip` is also what a frame does to a picture, so it counts only in a sentence that names a text.
+  const CLIP = /\bclip\w*/i; const NAMES_TEXT = new RegExp(String.raw`\b${NOUN}\b`, 'i');
+  // Removed before the test, so ONE negation clears its own word and no other in the sentence.
+  const NEGATED = new RegExp(
+    String.raw`\b(?:never|not|no|nor|nothing is|rather than|instead of)\s+(?:(?:silently|ever|wraps? or|be|being|an?|ending in an?)\s+)*` +
+    '`?' + String.raw`(?:${CUT_WORD}|clip\w*)(?:-truncat\w*)?(?: (?:with|in) an? ellipsis)?`, 'gi');
+  const EXCEPTED = /\b(?:unless|until|except)\b/i;
+  // "Never truncated when it fits" says it truncates when it does not. Only after `never`, `not`, `no` and `nor`, in the same
+  // clause: "wraps rather than truncating when the trail cannot fit" is true.
+  const CONDITIONAL = new RegExp(
+    String.raw`\b(?:never|not|no|nor)\s+(?:\w+\s+){0,4}?` + '`?' + String.raw`(?:${CUT_WORD}|clip\w*)(?:[^,;:()—]*?\b(?:when|if|while|where|as long as|provided)|[^;:()—]*?\bonly (?:on|at|in|for|when|if|above|below|under|over))\b`, 'i');
+  type Verdict = 'silent' | 'clear' | 'cut';
+  /** `whole` is the sentence a part was taken from: a `clip` left in the part still counts when the whole names a text. */
+  const judge = (sentence: string, whole = sentence): Verdict => {
+    const cuts = (s: string) => CUT.test(s) || (CLIP.test(s) && NAMES_TEXT.test(whole));
+    if (!cuts(sentence)) return 'silent';
+    if (CONDITIONAL.test(sentence)) return 'cut';
+    const rest = sentence.replace(NEGATED, ' ');
+    return cuts(rest) || (rest !== sentence && EXCEPTED.test(rest)) ? 'cut' : 'clear';
   };
-  const used = new Set<Admission>();
-  const scanId = (id: string, def: unknown, admissions: Admission[] = []): { hits: string[]; clear: number } => {
-    const raw: { id: string; sentence: string }[] = []; const clear = { n: 0 };
-    hitsOf(id, def, false, raw, clear);
-    const hits: string[] = [];
-    for (const h of raw) {
-      const adm = admissions.find((a) => a.id === h.id && a.sentence.test(h.sentence));
-      if (adm) used.add(adm); else hits.push(`${h.id}: "${h.sentence.slice(0, 70)}"`);
+
+  type Tally = { hits: string[]; clear: number; read: number; used: Set<Admission> };
+  const tally = (): Tally => ({ hits: [], clear: 0, read: 0, used: new Set() });
+  const readString = (id: string, v: string, inDont: boolean, admissions: readonly Admission[], t: Tally): void => {
+    for (const sentence of v.split(/(?<=[.;!?])\s+/)) {
+      t.read++;
+      const verdict = judge(sentence);
+      if (verdict === 'silent') continue;
+      if (inDont || verdict === 'clear') { t.clear++; continue; }
+      const adm = admissions.filter((a) => a.id === id && a.sentence.test(sentence));
+      adm.forEach((a) => t.used.add(a));
+      // An admission excuses the words it matches, and what is left of the sentence is judged like any other.
+      const left = adm.reduce((s, a) => s.replace(a.sentence, ' '), sentence);
+      if (judge(left, sentence) === 'cut') t.hits.push(`${id}: "${sentence.slice(0, 90)}"`);
     }
-    return { hits, clear: clear.n };
   };
-  const planted = (note: string, admissions: Admission[] = []) => scanId('x', { note }, admissions).hits.length;
-  ok(planted('The label truncates with an ellipsis.') === 1, '#1758 planted: "truncates with an ellipsis" is refused');
-  ok(planted('The label truncates without a tooltip.') === 1, '#1758 planted: "truncates without a tooltip" is refused (a bare `without` is no clause)');
-  ok(planted('The label truncates, and a title attribute shows the rest.') === 1, '#1758 planted: a title is no reveal');
-  ok(planted('The label scrolls and truncates.') === 1 && planted('The label is reachable and truncates.') === 1, '#1758 planted: a bare `scrolls` or `reachable` is no clause');
-  ok(planted('The label truncates and is not reachable.') === 1, '#1758 planted: a negation after the truncation word is no clause');
-  ok(planted('When there is no room it truncates with an ellipsis.') === 1, '#1758 planted: a negation of something else before the truncation word is no clause');
-  ok(['pagination', 'pagination-item'].every((id) => scanId(id, { note: 'The page label is cut off with an ellipsis.' }, ADMITTED_TRUNCATION).hits.length === 1),
-    '#1758 planted: the gap-glyph admissions refuse a cut-off page label');
-  ok(planted('The label wraps rather than truncating.') === 0, '#1758 planted: "wraps rather than truncating" is accepted');
-  ok(planted('The label never truncates.') === 0 && planted('The value scrolls with no ellipsis.') === 0, '#1758 planted: "never truncates" and "no ellipsis" are accepted');
-  ok(planted('The label truncates, and the full text is reachable on focus.') === 0, '#1758 planted: a named reveal of the full text is accepted');
-  ok(scanId('x', { docs: { dont: ['Truncate a label with an ellipsis'] } }).hits.length === 0, '#1758 planted: a docs.dont prohibition is accepted');
-  const planAdm: Admission[] = [{ id: 'x', sentence: /low-frequency/, reason: 'planted' }];
-  ok(planted('A low-frequency ellipsis shows loading.', planAdm) === 0 && planted('A low-frequency ellipsis shows loading. The label truncates with an ellipsis.', planAdm) === 1,
-    '#1758 planted: an admission covers its own sentence, not the rest of the def');
-  const unadmitted: string[] = []; let clearSeen = 0;
-  for (const d of componentDefs) {
-    const { hits, clear } = scanId(d.id, d, ADMITTED_TRUNCATION);
-    clearSeen += clear;
-    unadmitted.push(...hits);
+  const readValue = (id: string, v: unknown, inDont: boolean, admissions: readonly Admission[], t: Tally): void => {
+    if (typeof v === 'string') readString(id, v, inDont, admissions, t);
+    else if (Array.isArray(v)) v.forEach((x) => readValue(id, x, inDont, admissions, t));
+    else if (v && typeof v === 'object') for (const [k, c] of Object.entries(v as Record<string, unknown>)) readValue(id, c, inDont || k === 'dont', admissions, t);
+  };
+  /** A page, line by line: a table row by its cells, a bullet or a numbered part without its marker, its bold lead read on its own. */
+  const readPage = (id: string, page: string, admissions: readonly Admission[], t: Tally): void => {
+    let inDont = false;
+    for (const line of page.split('\n')) {
+      const heading = /^#{1,6} (.*)$/.exec(line);
+      if (heading) inDont = heading[1] === "Don't";
+      const cells = line.startsWith('|') ? line.split(/(?<!\\)\|/) : [line];
+      for (const c of cells) {
+        const unmarked = c.trim().replace(/^(?:- |\d+\. |> )/, '').replace(/\\([<|])/g, '$1');
+        const lead = /^\*\*([^*]+)\*\*(?: \(optional\))?(?: —)?\s*/.exec(unmarked);
+        for (const part of lead ? [lead[1], unmarked.slice(lead[0].length)] : [unmarked]) if (part) readString(id, part, inDont, admissions, t);
+      }
+    }
+  };
+
+  // The matcher, on planted sentences.
+  const planted = (note: string, admissions: Admission[] = []): number => { const t = tally(); readValue('x', { note }, false, admissions, t); return t.hits.length; };
+  const refused: [string, string][] = [
+    ['The label truncates with an ellipsis.', 'truncates with an ellipsis'],
+    ['The label truncates without a tooltip.', 'a bare `without` is no clause'],
+    ['The label truncates, and a title attribute shows the rest.', 'a title is no reveal'],
+    ['The label scrolls and truncates.', 'a bare `scrolls` is no clause'],
+    ['The label truncates and is not reachable.', 'a negation after the word is no clause'],
+    ['When there is no room it truncates with an ellipsis.', 'a negation of something else is no clause'],
+    ['The label truncates, and the full text is reachable on focus.', 'a claimed reveal does not clear it (D3)'],
+    ['The title never truncates, it is clamped to two lines.', 'one negation clears one word, not the sentence'],
+    ['The label is not truncated unless it is long.', 'a negation with an exception is no negation'],
+    ['The title is cut off at 240px.', 'cut off'],
+    ['The description stops after two lines.', 'a line count'],
+    ['Set -webkit-line-clamp: 2 on the title.', 'line-clamp'],
+    ['Set text-overflow on the label.', 'text-overflow'],
+    ['The label takes white-space: nowrap.', 'nowrap'],
+    ['Give the title overflow: hidden.', 'overflow hidden'],
+    ['A long title clips at the edge.', 'a text that clips'],
+    ['Long names are ellipsized.', 'ellipsized'],
+    ['The card hides the rest of the title.', 'hides the rest'],
+    ['Set textTruncation to ENDING.', 'textTruncation'], ['Set isTruncated on the label.', 'isTruncated'], ['Set lineClamp to 2.', 'lineClamp'],
+    ['Set WebkitLineClamp to 2.', 'WebkitLineClamp'], ['Set textOverflow on the label.', 'textOverflow'],
+    ['Show one line and hide the rest.', 'hide the rest'], ['Past two lines the rest is hidden.', 'past two lines'], ['The rest is hidden.', 'the rest is hidden'],
+    ['Hide the rest of a long label.', 'hide the rest of a long label'], ['Extra text is hidden.', 'extra text is hidden'],
+    ['The title is limited to two lines.', 'limited to two lines'], ['Max 2 lines.', 'max 2 lines'], ['The title takes two lines at most.', 'two lines at most'],
+    ['Put overflow-hidden on the label.', 'overflow-hidden'], ['Give the label overflow-x: hidden.', 'overflow-x: hidden'],
+    ['The label is never truncated when it fits.', 'a negation with `when`'], ['The label is not truncated if short.', 'a negation with `if`'],
+    ['The label is not truncated at wide sizes, only on phones.', 'a negation with `only on`'],
+  ];
+  const missed = refused.filter(([s]) => planted(s) !== 1).map(([, why]) => why);
+  ok(missed.length === 0, `#1758 planted: every cut-off wording is refused (${refused.length} planted; not refused: ${missed.join('; ') || 'none'})`);
+  const accepted = ['The label wraps rather than truncating.', 'The label never truncates.', 'The value scrolls with no ellipsis.', 'It wraps instead of being cut off.',
+    'Nothing is clipped, and the label grows.', 'The picture is clipped to a circle.', 'The label takes no line limit.', 'It wraps onto two lines.',
+    'A long value scrolls with the caret.', 'The image crops to fill its frame.', 'The label must not be cut off.', 'The media region clips to its corners. The title wraps.',
+    'The floor is unclamped.', 'The label wraps rather than truncating when the trail cannot fit.', 'The value is not clipped at its top or bottom.'];
+  const overRefused = accepted.filter((s) => planted(s) !== 0);
+  ok(overRefused.length === 0, `#1758 planted: negated and unrelated wording is accepted (${accepted.length} planted; refused: ${overRefused.join('; ') || 'none'})`);
+  {
+    const inDef = tally(); readValue('x', { docs: { dont: ['Truncate a label with an ellipsis'] } }, false, [], inDef);
+    const inPage = tally(); readPage('x', "### Do\n\n- Truncate a label\n\n### Don't\n\n- Truncate a title\n\n### WCAG\n\n- Clamp the label\n", [], inPage);
+    ok(inDef.hits.length === 0 && inPage.hits.length === 2 && inPage.clear === 1, `#1758 planted: a don't line is a prohibition in a def and on a page, and only there (page hits: ${inPage.hits.join('; ')})`);
+    const cell = tally(); readPage('x', '| `label` | `text` | 3 words | `truncate`: stays on one line and ends in an ellipsis |\n', [], cell);
+    ok(cell.hits.length === 1, '#1758 planted: the emitted `truncate` table cell is refused');
+    const adm = admit('x', 'planted', /low-frequency ellipsis/);
+    ok(planted('A low-frequency ellipsis shows loading.', adm) === 0 && planted('A low-frequency ellipsis shows loading. The label truncates with an ellipsis.', adm) === 1,
+      '#1758 planted: an admission covers its own sentence, not the rest of the def');
+    // Under its real id, a sentence the list admits passes, and the same sentence with a cut-off added to it does not.
+    const tails: [string, string, string][] = [
+      ['progress', 'Out-of-range values are clamped', ', and the label is truncated with an ellipsis.'],
+      ['toast', 'It stays for never less than 5000ms (a shorter value is clamped)', ', and the message is cut off after two lines.'],
+      ['pagination', 'An ellipsis stands for two or more pages', ', and a long label is truncated.'],
+      ['textarea', 'Never the native hard maxlength, which silently truncates pasted overflow with no signal', ', and the label is truncated.'],
+      ['banner', 'Clamped to the host, so in a host narrower than 320', ' the title is truncated.'],
+      ['tag', 'Truncation would need the full text reachable by keyboard, touch and screen reader', ', so the label is cut off.'],
+    ];
+    const count = (id: string, s: string): number => { const t = tally(); readString(id, s, false, ADMITTED, t); return t.hits.length; };
+    const tailOff = tails.filter(([id, own, tail]) => count(id, `${own}.`) !== 0 || count(id, own + tail) !== 1).map(([id]) => id);
+    ok(tailOff.length === 0, `#1758 planted: an admission excuses its own phrase, not the rest of its sentence (${tails.length} planted; wrong: ${tailOff.join(', ') || 'none'})`);
+    const leads = ['- **Truncate long labels.** Then stop.', '1. **Label, cut off after one line** \u2014 text'].filter((l) => { const t = tally(); readPage('x', l, [], t); return t.hits.length !== 1; });
+    ok(leads.length === 0, `#1758 planted: the bold lead of a page line is read (not refused: ${leads.join('; ') || 'none'})`);
+    const glyph = ['pagination', 'pagination-item'].filter((id) => { const t = tally(); readString(id, 'The page label is cut off with an ellipsis.', false, ADMITTED, t); return t.hits.length !== 1; });
+    ok(glyph.length === 0, '#1758 planted: the gap-glyph admissions refuse a cut-off page label');
   }
-  ok(unadmitted.length === 0, `#1758 no def says truncat/ellipsis without a clause naming the negation or the reveal (${unadmitted.length}: ${unadmitted.slice(0, 3).join('; ')})`);
-  const staleAdmissions = ADMITTED_TRUNCATION.filter((a) => !used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
-  ok(staleAdmissions.length === 0, `#1758 every admitted sentence still has a hit, so no admission outlives its reason (${staleAdmissions.join(', ')})`);
-  ok(clearSeen >= 50, `#1758 the truncation scan read real sentences (${clearSeen} with a clause)`);
+
+  // Route 1: the content model. No admission list on purpose (D3).
+  const FORBIDDEN_OVERFLOW = ['truncate', 'clamp'];
+  type Model = Record<string, { overflow?: string }> | undefined;
+  const cutsIn = (id: string, m: Model): string[] => Object.entries(m ?? {}).filter(([, f]) => FORBIDDEN_OVERFLOW.includes(f.overflow ?? '')).map(([prop, f]) => `${id}.${prop}: '${f.overflow}'`);
+  const stated = (m: Model): number => Object.values(m ?? {}).filter((f) => f.overflow !== undefined).length;
+  const defModels = componentDefs.map((d) => [d.id, d.contentModel as Model] as const);
+  const modelCuts = defModels.flatMap(([id, m]) => cutsIn(id, m)); const modelStated = defModels.reduce((n, [, m]) => n + stated(m), 0);
+  ok(modelCuts.length === 0 && modelStated >= 20,
+    `#1758 content model: no def's overflow is 'truncate' or 'clamp' (${modelStated} overflows read; forbidden: ${modelCuts.join(', ') || 'none'}). A def that needs one is a question on #1758`);
+
+  // Route 2: def prose.
+  const defs = tally();
+  for (const d of componentDefs) readValue(d.id, d, false, ADMITTED, defs);
+  ok(defs.hits.length === 0, `#1758 def prose: no def tells code to cut its text off (${defs.hits.length}: ${defs.hits.slice(0, 5).join('; ')})`);
+  ok(defs.clear >= 50, `#1758 def prose: the scan read real sentences (${defs.clear} negated or in a don't line)`);
+  const stale = ADMITTED.filter((a) => !defs.used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
+  ok(stale.length === 0, `#1758 def prose: every admitted sentence still has a hit, so no admission outlives its reason (stale: ${stale.join(', ') || 'none'})`);
+
+  // Route 3: the emitted files, from disk.
+  const emitted = tally(); const both = [...ADMITTED, ...ADMITTED_EMITTED];
+  const readJson = (p: string): Record<string, unknown> => JSON.parse(readFileSync(resolve(HERE, p), 'utf8'));
+  const pages = readdirSync(resolve(HERE, 'out/components')).filter((f) => f.endsWith('.md'));
+  for (const f of pages) readPage(f.slice(0, -'.md'.length), readFileSync(resolve(HERE, 'out/components', f), 'utf8'), both, emitted);
+  const catalog = readJson('out/components/components.ai.json');
+  const byDef: [string, Record<string, unknown>][] = [['out/components/components.ai.json', catalog], ['schema/component-maintainer.json', readJson('schema/component-maintainer.json')]];
+  for (const [file, { components, ...head }] of byDef) {
+    readValue(file.split('/').pop()!, head, false, both, emitted);
+    for (const [id, c] of Object.entries(components as Record<string, unknown>)) readValue(id, c, false, both, emitted);
+  }
+  const brandAi = readdirSync(resolve(HERE, 'out')).filter((f) => f.endsWith('.ai.json'));
+  for (const f of brandAi) readValue('brand.ai.json', readJson(`out/${f}`), false, both, emitted);
+  readValue('icon-slots.json', readJson('out/components/icon-slots.json'), false, both, emitted);
+  ok(emitted.hits.length === 0, `#1758 emitted files: no page, .ai.json or maintainer record tells code to cut text off (${emitted.hits.length}: ${emitted.hits.slice(0, 5).join('; ')})`);
+  ok(pages.length >= 70 && brandAi.length >= 5 && emitted.clear >= 80, `#1758 emitted files: the scan read real files (${pages.length} pages, ${brandAi.length} brand .ai.json, ${emitted.clear} negated sentences)`);
+  const staleEmitted = ADMITTED_EMITTED.filter((a) => !emitted.used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
+  ok(staleEmitted.length === 0, `#1758 emitted files: every admitted sentence still has a hit (stale: ${staleEmitted.join(', ') || 'none'})`);
 }
 
 // #4530 / #4533 / #4534 / #4535 (prose accuracy, owner-approved DRAFT wording). Every expectation below is typed here, not read
@@ -54585,6 +54827,22 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
 }
 
+// #4018: a def with a `placeholder` prop and an `empty` state states its empty-state guidance in `content.emptyPattern`.
+// The fields it must reach are typed here, so a renamed prop or state cannot empty the scan (docs/34). Mutation: delete
+// Select's emptyPattern -> the arm names select.
+{
+  const FIELDS4018 = ['text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'select'];
+  const holds = componentDefs.filter((d) => d.props.some((p) => p.name === 'placeholder') && (d.states as readonly string[]).includes('empty'));
+  const unreached = FIELDS4018.filter((id) => !holds.some((d) => d.id === id));
+  const silent = holds.filter((d) => !d.content?.emptyPattern?.trim()).map((d) => d.id);
+  ok(unreached.length === 0 && silent.length === 0,
+    `#4018 every def with a placeholder and an empty state states content.emptyPattern (${holds.length} read; without one: ${silent.join(', ') || 'none'}; not reached: ${unreached.join(', ') || 'none'})`);
+  // Select has no clear action, so its guidance promises none.
+  const sel = componentDefs.find((d) => d.id === 'select')!.content?.emptyPattern ?? '';
+  ok(/optional placeholder/.test(sel) && /never an instruction/.test(sel) && !/clear|back to empty/i.test(sel),
+    `#4018 Select's empty pattern states the placeholder rule and promises no way to clear a choice (got: "${sel}")`);
+}
+
 // #5624 (owner-approved DRAFT wording): a Save or Submit button stages a switch only when it commits THESE SAME controls, not when
 // it sits anywhere on the screen or in the flow. Every expected string is typed here, not read from a def (docs/34). `has` must appear
 // in each place and the old phrases must appear in none. Mutation: put "anywhere in the flow" back in switch-row.ts or the skill → the
@@ -54612,6 +54870,21 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     '#5624 switch-row.ts states the same-controls rule in at least three places');
   const rowDef = JSON.stringify(componentDefs.find((d) => d.id === 'checkbox-row') ?? null) + JSON.stringify(componentDefs.find((d) => d.id === 'switch-control') ?? null);
   ok(!OLD.some((x) => rowDef.includes(x)), '#5624 checkbox-row and switch-control do not restate the "anywhere in the flow" rule');
+}
+
+// ── #4527: every def with interaction states says how it is labeled, CodeInput.Cell included ─────────────
+// Read from `states`, not from a list of ids; the two parts drawn inside a host are typed here so the scan cannot miss
+// them. Mutation: delete the cell's `content` -> the arm names code-input-cell.
+{
+  const stateful = componentDefs.filter((d) => d.states.length > 0);
+  const PARTS4527 = ['code-input-cell', '_slider-thumb'];
+  const missed = PARTS4527.filter((id) => !stateful.some((d) => d.id === id));
+  const unnamed = stateful.filter((d) => !Object.values(d.content ?? {}).some((v) => typeof v === 'string' && v.trim())).map((d) => d.id);
+  ok(stateful.length >= 30 && missed.length === 0 && unnamed.length === 0,
+    `#4527 every def with interaction states has a def-level content entry (${stateful.length} read; without one: ${unnamed.join(', ') || 'none'}; not reached: ${missed.join(', ') || 'none'})`);
+  const cellLabel = componentDefs.find((d) => d.id === 'code-input-cell')?.content?.labelPattern ?? '';
+  ok(/^None of its own\./.test(cellLabel) && /code input's label names the whole code/.test(cellLabel),
+    `#4527 CodeInput.Cell says it has no label of its own and the code input's label names the code (got: "${cellLabel}")`);
 }
 
 // ── #5477: figma-conventions.json lists a standalone def as components, not as a component set ──────────

@@ -51,7 +51,9 @@
  *      note anywhere on the page (`SPECIMEN` / `ANATOMY LINE` / `HELD-BACK NOTE`), and, since every part note
  *      became a caption (#3610, owner Q-UG1 A), no Anatomy line without one (`UNCAPTIONED PART`), with role and
  *      ARIA under one Screen readers row (`SCREEN READERS`); F5 the
- *      maintainer record's `docGaps` names every section not drawn and every part note held back.
+ *      maintainer record's `docGaps` names every section not drawn and every part note held back, and gives each Related
+ *      list off the page its true reason (#3630, `RELATED GAP`): `empty` only when the def names nothing in it,
+ *      `listed earlier` when the def does and an earlier list already draws every id.
  *   G  THE COMPONENT-DEFS EXPORT (#3425). `out/components/component-contracts.json` (#1325) is byte-identical to its
  *      compatibility copy `component-defs.json` (`DEFS TWIN`), which validates against the AUTHORED
  *      `schema/component-defs.schema.json`, its `format` names the schema's `$id`, its two version stamps are
@@ -609,6 +611,8 @@ const leaves = (v: unknown, out = new Set<string>()): Set<string> => {
 let sourceChecked = 0;
 let sectionsChecked = 0;
 let anatomyChecked = 0;
+/** #3630: Related lists the def authors and an earlier list has wholly drawn. */
+let heldLists = 0;
 let stripped = 0;
 const pageHeadings = (md: string) => md.split('\n').filter((l) => /^## /.test(l)).map((l) => l.slice(3).trim());
 for (const def of componentDefs) {
@@ -704,11 +708,21 @@ for (const def of componentDefs) {
   }
 
   // F5 — what is not drawn is recorded: each omitted section, and each part note held back.
-  const gaps: { section?: string; field?: string }[] = Array.isArray(maintEntries[def.id]?.docGaps) ? maintEntries[def.id].docGaps : [];
+  const gaps: { section?: string; field?: string; reason?: string }[] = Array.isArray(maintEntries[def.id]?.docGaps) ? maintEntries[def.id].docGaps : [];
   if (maintEntries[def.id] && !Array.isArray(maintEntries[def.id].docGaps)) note(`MAINTAINER SHAPE: \`${def.id}\` has no docGaps list in schema/component-maintainer.json`);
   for (const r of RULE) if (!r.brand && !expectedSections(def, []).includes(r) && !gaps.some((g) => g.section === r.id)) note(`GAP NOT RECORDED: \`${def.id}\` has no ${r.title} section and schema/component-maintainer.json's docGaps does not say so`);
   for (const [id, p] of notedParts(def)) if (MAINTAINER_MARK.test(p.note!) && !gaps.some((g) => g.field === `anatomy.parts.${id}.note`)) note(`GAP NOT RECORDED: \`${def.id}\` part \`${id}\`'s note is held back as maintainer prose and docGaps does not list anatomy.parts.${id}.note`);
+  // #3630 — a Related list off the page says why, read off the def's own lists and RELATED_ORDER above, never off the model.
+  for (const k of RELATED_ORDER) {
+    const authored = relatedList(def, k);
+    const want = !authored.length ? 'empty' : authored.every((id) => firstListOf(def, id) !== k) ? 'listed earlier' : undefined;
+    if (want === 'listed earlier') heldLists++;
+    const field = k === 'commonPartners' ? 'ai.commonPartners' : `composition.${k}`;
+    const got = gaps.filter((g) => g.field === field).map((g) => g.reason);
+    if (got.join() !== (want ?? '')) note(`RELATED GAP: \`${def.id}\`'s ${field} names ${authored.length} component(s), and docGaps should record ${want ? `'${want}'` : 'no gap'} for it (found ${got.length ? got.map((g) => `'${g}'`).join(', ') : 'no gap'})`);
+  }
 }
+if (!heldLists) note('RELATED GAP floor: no def has a Related list whose every id an earlier list names, so `listed earlier` was checked on nothing');
 
 // F3 — a section emptied of its data is not drawn, and is recorded as a gap. Run on every def: the corpus
 // alone has almost no empty sections, so without this the no-data rule would be checked on nothing.

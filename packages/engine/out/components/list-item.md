@@ -76,6 +76,15 @@ One phrase or sentence per item, sentence case, parallel with the items around i
 
 - **Labels:** Short and parallel: every item the same grammatical shape, sentence case. A phrase needs no closing period; full sentences take one each. Lead with the word that differs from the item before.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `children` | `richText` | 1 sentences | `wrap`: wraps onto more lines |
+| `value` | `number` | — | — |
+
 ## Related components
 
 - **Often used with:** `list`, `icon`

@@ -5,6 +5,7 @@
  *   npm run -w @prism3/studio build && npm run -w @prism3/plugin build
  *   npm run -w @prism3/studio test:chrome [screenshot-dir]
  *   CHROME_SHARD=<n> npm run -w @prism3/studio test:chrome     one CI shard (#2898)
+ *   CHROME_SHARD=<n> CHROME_LANES=both npm run -w @prism3/studio test:chrome  the same shard as two processes, as CI runs it (#4520)
  *   CHROME_SECTIONS=20,35 npm run -w @prism3/studio test:chrome  named sections only, as a shard runs them (#4465)
  *
  * SECTIONS AND SHARDS (#2898). The suite is one top-level script in numbered sections, and each section's statements
@@ -503,7 +504,8 @@ import { firstLineAndWhy, hookGuard, WHY } from './test-hooks.mjs';
 import { BOUND_MS, boundEvaluates, browserSwitches, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
-import { SHARDS } from './chrome-shards.mjs';
+import { runLanes } from './chrome-lanes.mjs';
+import { LANES, SHARDS } from './chrome-shards.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../..');
@@ -535,6 +537,19 @@ if (SHARD && !Object.hasOwn(SHARDS, SHARD)) {
   console.error(`✗ CHROME_SHARD=${SHARD} names no shard in chrome-shards.mjs (it has ${Object.keys(SHARDS).join(', ')}).`);
   process.exit(1);
 }
+// #4520: `CHROME_LANE=a` or `b`, with `CHROME_SHARD`, runs that half of the shard's sections and writes a record of its
+// own (`shard-1a.json`). `CHROME_LANES=both`, which CI sets, runs both lanes side by side, each a process of this file.
+const BOTH = MODE === 'run' ? (process.env.CHROME_LANES ?? '') : '';
+if (BOTH && (BOTH !== 'both' || !SHARD)) {
+  console.error(`✗ CHROME_LANES=${BOTH} with CHROME_SHARD=${SHARD || '(unset)'}: it takes "both", and splits one shard.`);
+  process.exit(1);
+}
+if (BOTH) process.exit(await runLanes(fileURLToPath(import.meta.url), SHARD) ? 0 : 1);
+const LANE = SHARD ? (process.env.CHROME_LANE ?? '') : '';
+if (LANE && !Object.hasOwn(LANES[SHARD], LANE)) {
+  console.error(`✗ CHROME_LANE=${LANE} names no lane of shard ${SHARD} in chrome-shards.mjs (it has ${Object.keys(LANES[SHARD]).join(', ')}).`);
+  process.exit(1);
+}
 // #4465: `CHROME_SECTIONS=<id>,<id>` runs the sections it names and no others, as a shard runs its own: no end-of-run
 // checks, and its record is `sections.json`, which `--merge` never reads. For the stall stress run
 // (`.github/workflows/stall-stress.yml`), which loops the Type-page sections; CI's shards never set it.
@@ -564,7 +579,7 @@ if (STALL_ARM && !PICKED.length) {
   process.exit(1);
 }
 /** The sections this run is limited to: the shard's, the picked ones, or null for the whole suite. */
-const ONLY = SHARD ? SHARDS[SHARD] : PICKED.length ? PICKED : null;
+const ONLY = LANE ? LANES[SHARD][LANE] : SHARD ? SHARDS[SHARD] : PICKED.length ? PICKED : null;
 const RECORD_DIR = join(HERE, 'chrome-record');
 const REACHED = [];
 const SECTION = new Map();
@@ -32058,7 +32073,7 @@ enter(null);
 // #4342: the margin `EVAL_MS` keeps, read each run: the slowest evaluate that settled inside its bound.
 if (evalBounds) console.log(`bounded evaluates (#4342): ${evalBounds.calls} settled; the slowest took ${(evalBounds.slowestMs / 1000).toFixed(1)}s of the ${EVAL_MS / 1000}s bound — ${evalBounds.slowestSite}`);
 if (evalBounds && process.env.P3_BOUND_SITES) for (const [k, v] of [...evalBounds.bySite].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${(v / 1000).toFixed(1)}s ${k}`);
-console.log(`${executed - failed}/${executed} chrome assertions passed${SHARD ? ` in shard ${SHARD} (sections ${SHARDS[SHARD].join(', ')})` : PICKED.length ? ` in sections ${PICKED.join(', ')}` : ''}.`);
+console.log(`${executed - failed}/${executed} chrome assertions passed${SHARD ? ` in shard ${SHARD}${LANE} (sections ${ONLY.join(', ')})` : PICKED.length ? ` in sections ${PICKED.join(', ')}` : ''}.`);
 if (MODE === 'merge') {
   const all = shardRecords.reduce((a, r) => a + r.executed, executed);
   const bad = shardRecords.reduce((a, r) => a + r.failed, failed);
@@ -32066,18 +32081,18 @@ if (MODE === 'merge') {
 }
 // A shard map that names a section the suite does not have would run nothing for it and say nothing.
 const unknown = ONLY ? ONLY.filter((id) => !REACHED.includes(id)) : [];
-for (const id of unknown) console.error(SHARD ? `✗ chrome-shards.mjs gives shard ${SHARD} section "${id}", which this suite does not have.` : `✗ CHROME_SECTIONS names section "${id}", which this suite does not have.`);
+for (const id of unknown) console.error(SHARD ? `✗ chrome-shards.mjs gives shard ${SHARD}${LANE} section "${id}", which this suite does not have.` : `✗ CHROME_SECTIONS names section "${id}", which this suite does not have.`);
 // THE RECORD (#2898): every assertion this run made, under its section, and what the end-of-run checks read.
 const record = {
-  run: MODE === 'merge' ? 'merge' : SHARD ? `shard ${SHARD}` : PICKED.length ? `sections ${PICKED.join(',')}` : 'all', sections: [...SECTION.values()].map((x) => ({ ...x, ms: Math.round(x.ms) })),
+  run: MODE === 'merge' ? 'merge' : SHARD ? `shard ${SHARD}${LANE}` : PICKED.length ? `sections ${PICKED.join(',')}` : 'all', sections: [...SECTION.values()].map((x) => ({ ...x, ms: Math.round(x.ms) })),
   boxes: BOXES_BY, hooksSeen: [...hooks.seen].sort(), exemptions: EXEMPTIONS,
   lows: Object.fromEntries(Object.entries(lows).map(([k, v]) => [k, Number.isFinite(v) ? v : null])), executed, failed,
 };
-const recordFile = MODE === 'merge' ? 'merge.json' : SHARD ? `shard-${SHARD}.json` : PICKED.length ? 'sections.json' : 'all.json';
+const recordFile = MODE === 'merge' ? 'merge.json' : SHARD ? `shard-${SHARD}${LANE}.json` : PICKED.length ? 'sections.json' : 'all.json';
 // A whole run replaces every record; a shard replaces the records of runs it is not part of; picked sections leave the
 // shard records alone.
 if (MODE === 'run' && !ONLY) rmSync(RECORD_DIR, { recursive: true, force: true });
-if (SHARD) for (const f of ['all.json', 'merge.json']) rmSync(join(RECORD_DIR, f), { force: true });
+if (SHARD) for (const f of ['all.json', 'merge.json', ...(LANE ? [`shard-${SHARD}.json`] : Object.keys(LANES[SHARD]).map((l) => `shard-${SHARD}${l}.json`))]) rmSync(join(RECORD_DIR, f), { force: true });
 mkdirSync(RECORD_DIR, { recursive: true });
 writeFileSync(join(RECORD_DIR, recordFile), `${JSON.stringify(record)}\n`);
 console.log(`Record: ${relative(REPO, join(RECORD_DIR, recordFile))}.`);
