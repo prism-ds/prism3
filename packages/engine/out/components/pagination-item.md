@@ -163,9 +163,9 @@ Keyed by `size`.
 | `container/labelBox/balance` | — | — | `border-width.thick` | `space.0` | — | — |
 | `container/labelBox/underline` | — | — | `border-width.thick` | — | — | — |
 | `container/labelBox/underline/underlineReserve` | — | — | `space.0` | — | — | — |
-| `container/gapGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/previousGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/nextGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/gapGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/previousGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/nextGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small**
 
@@ -189,9 +189,9 @@ Keyed by `size`.
 | `container/labelBox/balance` | — | — | `border-width.thick` | `space.0` | — | — |
 | `container/labelBox/underline` | — | — | `border-width.thick` | — | — | — |
 | `container/labelBox/underline/underlineReserve` | — | — | `space.0` | — | — | — |
-| `container/gapGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/previousGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/nextGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/gapGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/previousGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/nextGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 ### Type
 

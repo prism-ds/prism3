@@ -130,7 +130,8 @@ export const accordion: ComponentDef = {
     'size.large.panel-type': 'type.body.lg.default',
     'size.large.panel-pad-top': 'space.0',
     'size.large.panel-pad-end': 'space.300',
-    'size.large.title-offset': 'space.025',
+    // None at large since #4017: the 21px title line is taller than the 20px glyph, so 2px put them 2.5px apart (0.5 now).
+    'size.large.title-offset': 'space.0',
   },
 
   anatomy: {
@@ -162,7 +163,7 @@ export const accordion: ComponentDef = {
         kind: 'box',
         role: 'presentation',
         // The glyph and the title, top-aligned INSIDE the row (owner Q262 A, kept by Q276 A): the glyph sits beside
-        // the title's FIRST line, so a wrapped title keeps it there (#1009), and the title's 2px offset (`titleBox`)
+        // the title's FIRST line, so a wrapped title keeps it there (#1009), and the title's offset (`titleBox`)
         // centers line one on the glyph. Named for the title-row building block (#2456, Q267 A), which can take this
         // part's place as a nested instance.
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
@@ -190,14 +191,15 @@ export const accordion: ComponentDef = {
       titleBox: {
         kind: 'box',
         role: 'presentation',
-        // Prism2's text column, and its 2px icon offset mirrored onto the title (Q262): every brand's title line
-        // (label type at the snug line height) is SHORTER than the glyph, so the title is padded down 2px (space.025)
-        // to center its first line on the glyph, within 1px at every size.
+        // Prism2's text column, and its 2px icon offset mirrored onto the title (Q262): at small and medium
+        // every brand's title line (label type at the snug line height, 14 and 16px) is SHORTER than the glyph (16 and
+        // 18px), so the title is padded down 2px (space.025) to center its first line on the glyph, within 1px. At large
+        // the line (21px) is taller than the 20px glyph (#4017), so it takes no offset and centers within 0.5px.
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         grow: true,
         paddingTop: 'size.{size}.title-offset',
         children: ['label'],
-        note: 'The title\'s column. It fills the row, and sits 2px lower than the glyph so the first line centers on it.',
+        note: 'The title\'s column. It fills the row. At small and medium it sits 2px lower than the glyph, so the first line centers on it; at large it needs no offset.',
       },
       label: {
         kind: 'text',

@@ -108,11 +108,11 @@ const RULES: Record<Provider, {
 // Each pair carries its own style rule, so no reader looks it up again by a key it already walked (#1182).
 const PAIRS = PROVIDERS.flatMap((p) => Object.entries(RULES[p].styles).map(([style, rule]) => ({ provider: p, style, rule })));
 
-/** The size rungs, with the mark one icon rung under Button's (16 / 20 / 24) and the label type per size. */
+/** The size rungs, with the mark at Button's icon sizes (16 / 18 / 20; #4017, owner Q-FG3 A) and the label type per size. */
 const SIZE_KEYS = {
   small: { mark: 'icon.size.2xs', type: 'type.label.sm.emphasis' },
-  medium: { mark: 'icon.size.sm', type: 'type.label.md.emphasis' },
-  large: { mark: 'icon.size.md', type: 'type.label.lg.emphasis' },
+  medium: { mark: 'icon.size.xs', type: 'type.label.md.emphasis' },
+  large: { mark: 'icon.size.sm', type: 'type.label.lg.emphasis' },
 } as const;
 
 /** The padding and gap per provider and size. Apple and Facebook take Button's spacing (the mark side at the icon
@@ -414,6 +414,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         'Q846 A (2026-10-29): #3134 drew provider/apple and provider/facebook black, so each provider has one black glyph, painted white where the button\'s fill is dark (Apple black, Facebook blue). Every other mark is never retinted. The derived provider/apple-black, now a duplicate of provider/apple, was dropped; still 96 members.',
         'The owner decided on #1758 (2026-12-21, A1, and 2026-12-22, Q2 A) that the height is a minimum the button hugs above, and that Google\'s top and bottom padding is smaller at compact so one line fits and the three providers stay level. Google\'s 14/20 label is taller than the other two at small, so its small padding is 4px (2 at compact) where theirs is 6 (4). None of the three publishes a top or bottom padding (Google\'s branding guidelines, Apple\'s HIG and Facebook\'s Login UX page, read 2026-12-22).',
         'Q837 A (2026-10-28): Facebook\'s blue moved from #1877f2 to its current brand blue, #0866ff, in both styles and in the facebook marks. White on it measures 4.82:1, so every style now clears 4.5:1 at rest and focus-visible; the Facebook hover and pressed states stay under it (see contested).',
+        'Owner, 2026-12-22 (#4017, Q-FG3 A): the glyph follows Button to 16, 18 and 20px, superseding Q-S16\'s 16, 20 and 24. Google\'s and Facebook\'s guidelines, read that day, give no glyph size in px; Google\'s says its logo\'s size can\'t be changed, which the per-size glyph already departed from.',
       ],
       projection: [
         'In Figma the button\'s fill, edge and label color are plain colors with no variable, and the label has no text property; Google\'s label carries Google Sans Medium 14/20 directly, not a text style. The glyph is a provider-logo/provider instance, its height bound and its width from its proportion; on Apple black and Facebook blue its vectors are painted white as a plain color.',

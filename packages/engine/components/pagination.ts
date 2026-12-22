@@ -61,7 +61,7 @@
  *            the selection mark, so its value moves from the mid gray to the number's ink and #3346's edge setting
  *            never reaches it. The border style's border stays an edge on `border.secondary`.
  *   Q428 A   The chevrons and the gap marker are one icon-size rung smaller at every size. Cell sizes and the 44px
- *            targets are unchanged.
+ *            targets are unchanged. Since #4017 (Q-FG3 A) they are a button's icon size, 16 / 18 / 20px.
  *
  * Owner decision Q414 A (2026-10-18, answering Q-2796-1 under Q386): Pagination draws its own previous and next, so it
  * requires no Neutral button family. Pagination.Item gains `type: previous | next`: the same square cell with a chevron
@@ -170,12 +170,12 @@ export const paginationItem: ComponentDef = {
     'size.medium.type.selected': 'type.label.md.emphasis',
     'size.large.type.unselected': 'type.label.lg.default',
     'size.large.type.selected': 'type.label.lg.emphasis',
-    // Q404 A: the gap marker's glyph is the size of the chevrons beside it. Q428 A: both sit one icon-size rung under
-    // IconButton's glyph rung at every size (sm under md, xs under sm, md under lg); the cell and its 44px target do not
-    // change.
+    // Q404 A: the gap marker's glyph is the size of the chevrons beside it. Both are 16 / 18 / 20, a button's icon at
+    // the same size (#4017, owner Q-FG3 A), where Q428 A had them one rung under IconButton's glyph (16 / 20 / 24). The cell
+    // and its 44px target do not change.
     'size.small.icon': 'icon.size.2xs',
-    'size.medium.icon': 'icon.size.sm',
-    'size.large.icon': 'icon.size.md',
+    'size.medium.icon': 'icon.size.xs',
+    'size.large.icon': 'icon.size.sm',
 
     // A PAGE — no fill at rest; the neutral wash at hover and pressed, as IconButton.Neutral ghost.
     'unselected.page.label': 'color.interactive.neutral.text.rest',
@@ -248,7 +248,7 @@ export const paginationItem: ComponentDef = {
         size: 'size.{size}.icon',
         presentWhen: { type: ['previous'] },
         // Maintainer detail, out of the reader caption (#3610): The previous cell's left chevron (Q414 A), at the gap
-        // icon's size, one rung under the icon button's glyph (Q428 A).
+        // icon's size, a button's icon at the same size (#4017).
         note: 'The previous cell\'s left chevron, one size under an icon button\'s glyph.',
       },
       previousText: {
@@ -529,6 +529,7 @@ export const paginationItem: ComponentDef = {
       '2026-10-18 (Q414 A): `type` gains previous and next, the square cell with a chevron in the neutral ink and wash, with a disabled state for an end; `labeled` adds the word for simple.',
       '2026-10-19 (owner QA, Q426 A, Q427 A, Q428 A): the underline is as wide as the number (its childless balance frame stretches to the number instead of keeping a new frame\'s default width); the gap icon is in the page numbers\' ink; the labeled previous and next lose the wash and change ink only; the chevrons and the gap icon are one icon-size rung smaller (xs, sm, md), the cells unchanged.',
       '2026-10-19 (Q427 A), WCAG 1.4.11 and the second cue: in the border style the current page\'s border is color.border.secondary, one rung lighter than border.tertiary (lowest 2.00 against color.background.primary in light and dark; 9.8 and up in high contrast). 1.4.11 asks 3:1 of the visual information needed to identify a state. Here the border is not needed: the current page\'s number is in the emphasis weight, and each page keeps the width of that weight, so the weight alone identifies it, with aria-current in code. The border is a second, decorative cue, so it may be subtle. The underline style has no other visual cue in its box, so its underline keeps border.tertiary at 3:1. The exception is this part only: test.ts holds the border to the emphasis weight and the underline to 3:1.',
+      '2026-12-22 (#4017, owner Q-FG3 A): the chevrons and the gap icon follow Button to 16, 18 and 20px, superseding Q428 A\'s 16, 20 and 24.',
       '2026-11-11 (Q-CC12 A, #3554): the underline style\'s underline is a selection mark, so it binds color.interactive.neutral.indicator.rest, the mark that matches the number\'s ink, in place of border.tertiary. Its value moves from the mid gray to the label ink, and a brand that quiets its outline edges (#3346) no longer thins it below the 3:1 Q427 A requires. The border style\'s border stays an edge on border.secondary.',
       '2026-10-17 (Q394 A, Q395 A, Q404 A): the id loses the `_` prefix and the item becomes the items slot\'s preferred item, preferred-only; border.tertiary at 1px kept; the ellipsis becomes the decorative more-horizontal icon, so its text part, its TEXT property and the `mark` prop go.',
     ],

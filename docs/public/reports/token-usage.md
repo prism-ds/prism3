@@ -2816,15 +2816,10 @@ Type: dimension. Bound by 10 component(s).
 
 ### `icon.size.md`
 
-Type: dimension. Bound by 28 component(s).
+Type: dimension. Bound by 21 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| _accordion-indicator | `size.large.icon` | chevronDownGlyph | expansion: collapsed · indicator: chevron · size: large (1 of 12) |
-|  |  | chevronUpGlyph | expansion: expanded · indicator: chevron · size: large (1 of 12) |
-|  |  | frame | size: large (4 of 12) |
-|  |  | minusGlyph | expansion: expanded · indicator: plus-minus · size: large (1 of 12) |
-|  |  | plusGlyph | expansion: collapsed · indicator: plus-minus · size: large (1 of 12) |
 | avatar | `glyph.large`, `size.small.box` | container | size: small (6 of 30) |
 |  |  | mask | size: small (6 of 30) |
 |  |  | organizationGlyph | shape: square · size: large · type: icon (1 of 30) |
@@ -2855,27 +2850,17 @@ Type: dimension. Bound by 28 component(s).
 | icon-button-neutral | `size.medium.icon` | icon | size: medium · state: disabled, focus-visible, hover, pressed, rest (60 of 216) |
 |  |  | spinner | size: medium · state: pending (12 of 216) |
 | list-item | `size.medium.icon` | icon | size: medium · type: icon (1 of 12) |
-| pagination-item | `size.large.icon` | gapGlyph | labeled: false · selection: unselected · size: large · state: rest · style: border · type: ellipsis (1 of 87) |
-|  |  | nextGlyph | selection: unselected · size: large · style: border · type: next (10 of 87) |
-|  |  | previousGlyph | selection: unselected · size: large · style: border · type: previous (10 of 87) |
 | progress | `header-min`, `size.small` | arcGlyph | shape: circular · size: small · status: active, error (3 of 12) |
 |  |  | fullRingGlyph | shape: circular · size: small · status: complete · type: determinate (1 of 12) |
 |  |  | header | shape: linear · size: medium (4 of 12) |
 |  |  | ring | shape: circular · size: small (4 of 12) |
 |  |  | ringGlyph | shape: circular · size: small (4 of 12) |
 | provider-logo | `size.medium` | (not drawn) | — |
-| segmented-control-segment | `size.large.icon` | leadingVisual | size: large (10 of 30) |
-| sign-in-button | `size.large.mark` | mark | size: large (32 of 96) |
 | spinner | `size.medium` | frame | size: medium (1 of 5) |
 |  |  | ringGlyph | size: medium (1 of 5) |
 | step-item | `size.medium.marker` | connectorCell | orientation: horizontal · size: medium (4 of 16) |
 |  |  | errorGlyph | size: medium · status: error (2 of 16) |
 |  |  | marker | size: medium (8 of 16) |
-| tab-item | `size.large.icon` | leadingVisual | size: large (10 of 30) |
-| tag | `size.large.icon` | checkGlyph | selection: selected · size: large · type: select (5 of 45) |
-|  |  | closeGlyph | selection: unselected · size: large · type: dismissible (5 of 45) |
-|  |  | leadingVisual | size: large (15 of 45) |
-| toggle-button | `size.large.icon` | leadingVisual | leading: true · size: large (20 of 120) |
 | toggle-icon-button | `size.medium.icon` | icon | size: medium (20 of 60) |
 | wallet-button | `size.medium.any.mark` | mark | size: medium · style: any (8 of 68) |
 
@@ -2885,11 +2870,11 @@ Type: dimension. Bound by 34 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| _accordion-indicator | `size.medium.icon` | chevronDownGlyph | expansion: collapsed · indicator: chevron · size: medium (1 of 12) |
-|  |  | chevronUpGlyph | expansion: expanded · indicator: chevron · size: medium (1 of 12) |
-|  |  | frame | size: medium (4 of 12) |
-|  |  | minusGlyph | expansion: expanded · indicator: plus-minus · size: medium (1 of 12) |
-|  |  | plusGlyph | expansion: collapsed · indicator: plus-minus · size: medium (1 of 12) |
+| _accordion-indicator | `size.large.icon` | chevronDownGlyph | expansion: collapsed · indicator: chevron · size: large (1 of 12) |
+|  |  | chevronUpGlyph | expansion: expanded · indicator: chevron · size: large (1 of 12) |
+|  |  | frame | size: large (4 of 12) |
+|  |  | minusGlyph | expansion: expanded · indicator: plus-minus · size: large (1 of 12) |
+|  |  | plusGlyph | expansion: collapsed · indicator: plus-minus · size: large (1 of 12) |
 | avatar | `glyph.medium`, `size.x-small.box` | container | size: x-small (6 of 30) |
 |  |  | mask | size: x-small (6 of 30) |
 |  |  | organizationGlyph | shape: square · size: medium · type: icon (1 of 30) |
@@ -2929,30 +2914,30 @@ Type: dimension. Bound by 34 component(s).
 | nav-item | `orientation.vertical.arrow-size`, `orientation.vertical.icon-size` | collapsedGlyph | expansion: collapsed · orientation: vertical (8 of 48) |
 |  |  | expandedGlyph | expansion: expanded · orientation: vertical (8 of 48) |
 |  |  | leadingVisual | orientation: vertical (24 of 48) |
-| pagination-item | `size.medium.icon` | gapGlyph | labeled: false · selection: unselected · size: medium · state: rest · style: border · type: ellipsis (1 of 87) |
-|  |  | nextGlyph | selection: unselected · size: medium · style: border · type: next (10 of 87) |
-|  |  | previousGlyph | selection: unselected · size: medium · style: border · type: previous (10 of 87) |
+| pagination-item | `size.large.icon` | gapGlyph | labeled: false · selection: unselected · size: large · state: rest · style: border · type: ellipsis (1 of 87) |
+|  |  | nextGlyph | selection: unselected · size: large · style: border · type: next (10 of 87) |
+|  |  | previousGlyph | selection: unselected · size: large · style: border · type: previous (10 of 87) |
 | password-field | `icon-size` | leadingVisual | every member (84 of 84) |
 | provider-logo | `size.small` | (not drawn) | — |
 | search-field | `icon-size` | leadingVisual | every member (84 of 84) |
 |  |  | trailingVisual | every member (84 of 84) |
-| segmented-control-segment | `size.medium.icon` | leadingVisual | size: medium (10 of 30) |
+| segmented-control-segment | `size.large.icon` | leadingVisual | size: large (10 of 30) |
 | select | `icon-size` | chevronGlyph | every member (84 of 84) |
 |  |  | leadingVisual | every member (84 of 84) |
-| sign-in-button | `size.medium.mark` | mark | size: medium (32 of 96) |
+| sign-in-button | `size.large.mark` | mark | size: large (32 of 96) |
 | spinner | `size.small` | frame | size: small (1 of 5) |
 |  |  | ringGlyph | size: small (1 of 5) |
 | step-item | `size.small.marker` | connectorCell | orientation: horizontal · size: small (4 of 16) |
 |  |  | errorGlyph | size: small · status: error (2 of 16) |
 |  |  | marker | size: small (8 of 16) |
-| tab-item | `size.medium.icon` | leadingVisual | size: medium (10 of 30) |
-| tag | `size.medium.icon` | checkGlyph | selection: selected · size: medium · type: select (5 of 45) |
-|  |  | closeGlyph | selection: unselected · size: medium · type: dismissible (5 of 45) |
-|  |  | leadingVisual | size: medium (15 of 45) |
+| tab-item | `size.large.icon` | leadingVisual | size: large (10 of 30) |
+| tag | `size.large.icon` | checkGlyph | selection: selected · size: large · type: select (5 of 45) |
+|  |  | closeGlyph | selection: unselected · size: large · type: dismissible (5 of 45) |
+|  |  | leadingVisual | size: large (15 of 45) |
 | text-field | `icon-size` | leadingVisual | every member (84 of 84) |
 |  |  | trailingVisual | every member (84 of 84) |
 | toast | `glyph-size` | successGlyph | intent: success (1 of 2) |
-| toggle-button | `size.medium.icon` | leadingVisual | leading: true · size: medium (20 of 120) |
+| toggle-button | `size.large.icon` | leadingVisual | leading: true · size: large (20 of 120) |
 | toggle-icon-button | `size.small.icon` | icon | size: small (20 of 60) |
 | wallet-button | `size.small.any.mark` | mark | provider: apple-pay, paypal · size: small · style: any (4 of 68) |
 
@@ -2974,13 +2959,28 @@ Type: dimension. Bound by 3 component(s).
 
 ### `icon.size.xs`
 
-Type: dimension. Bound by 2 component(s).
+Type: dimension. Bound by 9 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| _accordion-indicator | `size.medium.icon` | chevronDownGlyph | expansion: collapsed · indicator: chevron · size: medium (1 of 12) |
+|  |  | chevronUpGlyph | expansion: expanded · indicator: chevron · size: medium (1 of 12) |
+|  |  | frame | size: medium (4 of 12) |
+|  |  | minusGlyph | expansion: expanded · indicator: plus-minus · size: medium (1 of 12) |
+|  |  | plusGlyph | expansion: collapsed · indicator: plus-minus · size: medium (1 of 12) |
 | icon | `size.x-small` | (not drawn) | — |
+| pagination-item | `size.medium.icon` | gapGlyph | labeled: false · selection: unselected · size: medium · state: rest · style: border · type: ellipsis (1 of 87) |
+|  |  | nextGlyph | selection: unselected · size: medium · style: border · type: next (10 of 87) |
+|  |  | previousGlyph | selection: unselected · size: medium · style: border · type: previous (10 of 87) |
+| segmented-control-segment | `size.medium.icon` | leadingVisual | size: medium (10 of 30) |
+| sign-in-button | `size.medium.mark` | mark | size: medium (32 of 96) |
 | spinner | `size.x-small` | frame | size: x-small (1 of 5) |
 |  |  | ringGlyph | size: x-small (1 of 5) |
+| tab-item | `size.medium.icon` | leadingVisual | size: medium (10 of 30) |
+| tag | `size.medium.icon` | checkGlyph | selection: selected · size: medium · type: select (5 of 45) |
+|  |  | closeGlyph | selection: unselected · size: medium · type: dismissible (5 of 45) |
+|  |  | leadingVisual | size: medium (15 of 45) |
+| toggle-button | `size.medium.icon` | leadingVisual | leading: true · size: medium (20 of 120) |
 
 ### `motion.duration-reduced.fast`
 
@@ -3410,7 +3410,8 @@ Type: dimension. Bound by 29 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| accordion | `size.large.panel-pad-top`, `size.medium.panel-pad-top`, `size.small.panel-pad-top` | content | every member (48 of 48) |
+| accordion | `size.large.panel-pad-top`, `size.large.title-offset`, `size.medium.panel-pad-top`, `size.small.panel-pad-top` | content | every member (48 of 48) |
+|  |  | titleBox | size: large (16 of 48) |
 | avatar | `presence-inset` | presenceRing | every member (30 of 30) |
 | badge | `size.medium.contained.dot.pad-x`, `size.medium.contained.dot.pad-y`, `size.medium.contained.gap`, `size.medium.inline.count.pad-x` (not drawn), `size.medium.inline.count.pad-y` (not drawn), `size.medium.inline.dot.pad-x` (not drawn), `size.medium.inline.dot.pad-y` (not drawn), `size.medium.inline.status.pad-x`, `size.medium.inline.status.pad-y`, `size.small.contained.dot.pad-x` (not drawn), `size.small.contained.dot.pad-y` (not drawn), `size.small.contained.gap`, `size.small.inline.count.pad-x` (not drawn), `size.small.inline.count.pad-y` (not drawn), `size.small.inline.dot.pad-x` (not drawn), `size.small.inline.dot.pad-y` (not drawn), `size.small.inline.status.pad-x`, `size.small.inline.status.pad-y` | surface | every member (50 of 50) |
 | button | `inset.flush` | container | appearance: text · inset: flush (144 of 576) |
@@ -3463,7 +3464,7 @@ Type: dimension. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| accordion | `size.large.title-offset`, `size.medium.title-offset`, `size.small.title-offset` | titleBox | every member (48 of 48) |
+| accordion | `size.medium.title-offset`, `size.small.title-offset` | titleBox | size: medium, small (32 of 48) |
 | avatar | `presence-ring` | presenceRing | every member (30 of 30) |
 | badge | `size.medium.contained.count.pad-y`, `size.small.contained.count.pad-y` (not drawn), `size.small.contained.status.pad-y` | surface | style: contained · type: count, status (20 of 50) |
 | tag | `size.small.dismissible.gap` | content | selection: unselected · size: small · type: dismissible (5 of 45) |
@@ -4262,7 +4263,7 @@ Every token each component uses. "Declared, not drawn" names tokens the definiti
 
 4 token(s); 12 design-file member(s).
 
-`color.interactive.neutral.icon.rest`, `icon.size.2xs`, `icon.size.md`, `icon.size.sm`
+`color.interactive.neutral.icon.rest`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`
 
 ### _breadcrumb-separator
 
@@ -4568,7 +4569,7 @@ Drawn, not declared: `color.border.transparent`
 
 34 token(s); 87 design-file member(s).
 
-`border-width.hairline`, `border-width.thick`, `color.border.secondary`, `color.border.transparent`, `color.disabled.icon`, `color.disabled.text`, `color.icon.primary`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.indicator.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.md`, `icon.size.sm`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.100`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
+`border-width.hairline`, `border-width.thick`, `color.border.secondary`, `color.border.transparent`, `color.disabled.icon`, `color.disabled.text`, `color.icon.primary`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.indicator.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.100`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
 
 Drawn, not declared: `color.border.transparent`
 
@@ -4640,7 +4641,7 @@ Declared, not drawn: `color.disabled.text`
 
 33 token(s); 30 design-file member(s).
 
-`color.disabled.icon`, `color.disabled.text`, `color.foreground.primary`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.md`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
+`color.disabled.icon`, `color.disabled.text`, `color.foreground.primary`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.sm`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
 
 ### select
 
@@ -4652,7 +4653,7 @@ Declared, not drawn: `color.disabled.text`
 
 20 token(s); 96 design-file member(s).
 
-`border-width.hairline`, `color.border.transparent`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.md`, `icon.size.sm`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.300`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
+`border-width.hairline`, `color.border.transparent`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.300`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
 
 Drawn, not declared: `color.border.transparent`
 
@@ -4712,7 +4713,7 @@ Declared, not drawn: `color.disabled.text`
 
 41 token(s); 30 design-file member(s).
 
-`border-width.none`, `border-width.thick`, `color.border.secondary`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.icon.hover`, `color.interactive.primary.icon.pressed`, `color.interactive.primary.icon.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.text.hover`, `color.interactive.primary.text.pressed`, `color.interactive.primary.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.md`, `icon.size.sm`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
+`border-width.none`, `border-width.thick`, `color.border.secondary`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.icon.hover`, `color.interactive.primary.icon.pressed`, `color.interactive.primary.icon.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.text.hover`, `color.interactive.primary.text.pressed`, `color.interactive.primary.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
 
 ### tabs
 
@@ -4724,7 +4725,7 @@ Declared, not drawn: `color.disabled.text`
 
 39 token(s); 45 design-file member(s).
 
-`border-width.hairline`, `border-width.thick`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.md`, `icon.size.sm`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.025`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
+`border-width.hairline`, `border-width.thick`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.025`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
 
 ### tag-group
 
@@ -4764,7 +4765,7 @@ Declared, not drawn: `space.550`
 
 45 token(s); 120 design-file member(s).
 
-`border-width.hairline`, `border-width.thick`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.md`, `icon.size.sm`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.075`, `space.100`, `space.150`, `space.200`, `space.300`, `space.550`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
+`border-width.hairline`, `border-width.thick`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.075`, `space.100`, `space.150`, `space.200`, `space.300`, `space.550`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
 
 Declared, not drawn: `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `space.550`
 

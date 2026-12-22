@@ -2611,7 +2611,7 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
 // inline import builds a FRAME wrapping a VECTOR where each row wants an INSTANCE, and fails by name.
 //
 // `size` names the variable both axes bind, with `{size}` standing for the member's own size rung token
-// (`sm`/`md`/`lg`) and `{size-1}` for the rung one below it (`xs`/`sm`/`md`, Tag's glyph since #2725, owner Q337 A);
+// (`sm`/`md`/`lg`) and `{icon}` for a button's icon, 16 / 18 / 20px (`2xs`/`xs`/`sm`, Tag's glyph since #4017);
 // `px` is a literal glyph size; `inset` is checkbox's 0.8 of its box (#1346), where the
 // part is a frame bound to the box and the instance its one child, named `glyph`.
 {
@@ -2622,15 +2622,15 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
     { def: 'field-message', part: 'successGlyph', icon: 'icon/status-success', size: 'icon/size/2xs' },
     { def: 'checkbox-control', part: 'checkGlyph', icon: 'icon/check', size: 'control/size/{size}/height', inset: 0.8 },
     { def: 'checkbox-control', part: 'dashGlyph', icon: 'icon/minus', size: 'control/size/{size}/height', inset: 0.8 },
-    { def: 'tag', part: 'checkGlyph', icon: 'icon/check', size: 'icon/size/{size-1}' },
-    { def: 'tag', part: 'closeGlyph', icon: 'icon/close', size: 'icon/size/{size-1}' },
+    { def: 'tag', part: 'checkGlyph', icon: 'icon/check', size: 'icon/size/{icon}' },
+    { def: 'tag', part: 'closeGlyph', icon: 'icon/close', size: 'icon/size/{icon}' },
     { def: 'select', part: 'chevronGlyph', icon: 'icon/chevron-down', size: 'icon/size/sm' },
     { def: 'textarea', part: 'gripGlyph', icon: 'icon/resize-grip', size: 'icon/size/2xs' },
     // Image's empty marker is not here since #5123 (owner decision 6): at 180px it is above the icon cap, so it is a
     // glyph Image owns, drawn inline (`image-empty`), not an instance of `icon/image`.
   ];
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
-  const RUNG_BELOW: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
+  const ICON_STEP: Record<string, string> = { small: '2xs', medium: 'xs', large: 'sm' };
   const mainName = (n: Node | undefined): string => String((n as { mainComponent?: { name?: string } } | undefined)?.mainComponent?.name ?? '(not an instance)');
   const boundId = (n: Node, k: string): string => String(((n.boundVariables ?? {}) as Record<string, { id?: string }>)[k]?.id ?? '(unbound)').replace(/^V:/, '');
   const findPart = (n: Node, name: string): Node | undefined => {
@@ -2657,7 +2657,7 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
       if (!node) return;
       seen++;
       const size = (plans[i]?.size && RUNG[plans[i].size!]) ?? '';
-      const want = row.size?.replace('{size-1}', (plans[i]?.size && RUNG_BELOW[plans[i].size!]) ?? '').replace('{size}', size);
+      const want = row.size?.replace('{icon}', (plans[i]?.size && ICON_STEP[plans[i].size!]) ?? '').replace('{size}', size);
       const inst = row.inset !== undefined ? ((node.children as Node[] | undefined) ?? []).find((c) => c.name === 'glyph') : node;
       if (row.inset !== undefined && node.type !== 'FRAME') bad.push(`${m.name}: the part is a ${node.type}, not the frame that holds the inset icon`);
       if (!inst || inst.type !== 'INSTANCE' || mainName(inst) !== row.icon) {
@@ -6042,7 +6042,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   const id = (v: unknown): string | null => (v as { id?: string } | undefined)?.id?.replace(/^V:/, '') ?? null;
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
   const INSET: Record<string, string> = { small: 'space/050', medium: 'space/075', large: 'space/100' };
-  const GLYPH: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
+  const GLYPH: Record<string, string> = { small: '2xs', medium: 'xs', large: 'sm' };
   // The dismissible visible gap at comfortable (6 / 8 / 8px), the label → × distance (Q592.2 A).
   const X_GAP: Record<string, string> = { small: 'space/075', medium: 'space/100', large: 'space/100' };
   const strokeVar = (n: Node | undefined): string | null => id((n?.strokes as { boundVariables?: { color?: unknown } }[] | undefined)?.[0]?.boundVariables?.color);
