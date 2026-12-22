@@ -146,7 +146,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const generated = brandHighContrastModes(customModes, modes);
   for (const g of generated) {
     if (customNames.includes(g.name))
-      throw new Error(`customModes: duplicate custom mode name '${g.name}' — custom mode names must be unique`);
+      throw new Error(`customModes: the file already has a custom mode named '${g.name}', the name ${g.brand}'s generated ${g.base} mode takes. Rename that custom mode.`);
   }
   const modesAll: ModeName[] = customNames.length ? [...modes, ...customNames] : modes;
   if (customModes.length) notes.push(`custom modes: ${customModes.map((cm) => `${cm.name} (started from ${cm.base})`).join(', ')} — each keeps the copy of that mode's settings taken when it was made, and later changes to that mode do not reach it.`);

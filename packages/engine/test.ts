@@ -7957,9 +7957,16 @@ arm: {
     const let_ = Object.entries(refused).filter(([k, v]) => !threw(() => brandTheme({ ...phIn, [k]: { ...(phIn as any)[k], ...v } } as BrandInput)).includes(G)).map(([k]) => k);
     ok(!let_.length, `#4472 j7 no per-mode setting may name a generated high-contrast mode (accepted: ${JSON.stringify(let_)})`);
     const clash = { ...prism3, customModes: [...prism3.customModes!, { name: G, base: 'light' }] } as BrandInput;
-    ok(threw(() => addBrandAsModes(clash, harbor)).includes(`the file already has a mode named '${G}'`)
-      && threw(() => brandTheme({ ...phIn, customModes: [...phIn.customModes!, { name: G, base: 'light' }] } as BrandInput)).includes(`duplicate custom mode name '${G}'`),
-      `#4472 j7 a mode already holding a generated name is refused by name`);
+    ok(threw(() => addBrandAsModes(clash, harbor)).includes(`the file already has a mode named '${G}'`),
+      `#4472 j7 adding a brand is refused by name when a mode already holds a name it generates`);
+    // A file saved before high contrast was generated can hold the name already: it has one such mode, so the refusal
+    // says what else takes the name and what to do, never "duplicate". Two custom modes of one name still read that way.
+    const heldBy = (name: string): string => threw(() => brandTheme({ ...phIn, customModes: [...phIn.customModes!, { name, base: 'light' }] } as BrandInput));
+    const saved = [heldBy('harbor-hc-light'), heldBy('brand-b-hc-dark')];
+    ok(saved[0] === "customModes: the file already has a custom mode named 'harbor-hc-light', the name harbor's generated hc-light mode takes. Rename that custom mode."
+      && saved[1] === "customModes: the file already has a custom mode named 'brand-b-hc-dark', the name brand-b's generated hc-dark mode takes. Rename that custom mode."
+      && heldBy('harbor-light').includes("duplicate custom mode name 'harbor-light'"),
+      `#4472 j7 a saved file whose custom mode holds a generated high-contrast name is told which brand takes it, and to rename it (${JSON.stringify(saved)})`);
     // j8. High contrast off for the file is off for every brand.
     const off = brandTheme({ ...phIn, modes: ['light', 'dark'] } as BrandInput);
     ok(JSON.stringify(off.modes) === '["light","dark","brand-b-light","brand-b-dark","harbor-light","harbor-dark"]'
