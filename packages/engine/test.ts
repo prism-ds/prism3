@@ -39674,7 +39674,7 @@ arm: {
       const [head, a, b] = ref.split('.');
       if (head === 'space') return (Number(a) * 8) / 100;
       if (head === 'size') return ({ sm: 36, md: 44, lg: 56 } as Record<string, number>)[a];
-      if (head === 'icon') return ({ xs: 16, sm: 20, md: 24 } as Record<string, number>)[b];
+      if (head === 'icon') return ({ '2xs': 16, sm: 20, md: 24 } as Record<string, number>)[b];
       return undefined;
     };
     const edgePlans = figmaAnatomySet(applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, refLegacyHeights), { swapTarget: 'placeholder' });
@@ -45522,7 +45522,7 @@ arm: {
     const [head, a, b] = ref.split('.');
     if (head === 'space') return (Number(a) * 8) / 100;
     if (head === 'size') return ({ sm: 36, md: 44, lg: 56 } as Record<string, number>)[a];
-    if (head === 'icon') return ({ xs: 16, sm: 20, md: 24 } as Record<string, number>)[b];
+    if (head === 'icon') return ({ '2xs': 16, sm: 20, md: 24 } as Record<string, number>)[b];
     return undefined;
   };
   const axis = (name: string, a: string) => new RegExp(`(?:^|, )${a}=([\\w-]+)`).exec(name)?.[1] ?? '';

@@ -2598,7 +2598,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP_TARGET });
   const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const page: Page = { children: [] };
-  const shim = makeShim({ ...fullFor(all), comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [CAPTION]: LINE } });
+  const shim = makeShim({ ...fullFor(all), comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [CAPTION]: LINE }, varPx: { 'icon/size/2xs': 8 } });   // a glyph under the stub's 16px line, so the line sets the row's height; 8 is what this read before #4017 renamed the variable, from a hash of its name
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
   const textarea = componentDefs.find((d) => d.id === 'textarea')!;
