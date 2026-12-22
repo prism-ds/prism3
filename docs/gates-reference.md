@@ -417,7 +417,7 @@ The rationale is in the gate's own header: [`packages/engine/shadcn-vars.ts`](..
 
 ### `npx tsx packages/engine/lint-shadcn-contract.ts`
 
-the shadcn map follows the component contract (#2997): each anchored variable maps to the role Button, Text Field, Select or Focus Ring binds; every row anchored or declared unanchored; every mapped role guaranteed.
+the shadcn map follows the component contract (#2997): each anchored variable maps to the role Button, Text Field, Select, Focus Ring, Popover or Menu binds; every row anchored or declared unanchored; every mapped role guaranteed.
 
 ### `npx tsx packages/engine/lint-shadcn-contrast.ts`
 
