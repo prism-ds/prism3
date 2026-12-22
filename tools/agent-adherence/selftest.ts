@@ -61,6 +61,8 @@
  * `independence/static-skills`, `independence/static-reads`; the same read planted in `entry-point.ts` →
  * `independence/static-skills-entry-point`, `independence/static-reads-entry-point`; another engine module imported by
  * `score-code.ts` → `independence/static-modules`, `independence/static-imports`. 112 assertions run.
+ * #5704: the exemption dropped → the three `R2/visually-hidden` pattern arms; its clip test dropped → `unclipped` and
+ * `clip off`; its out-of-flow test dropped → `in flow`; the rules read as one list → `other rule`. 121 assertions run.
  */
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -311,6 +313,23 @@ if (o) {
   ok(nestedPrelude.counts.R2 === 0, `R2/nested-prelude: a nested @media prelude's px is not counted (${brief(nestedPrelude)})`);
   const media = await run(edit('@media (min-width: 600px)', '@media (min-width: 640px)'));
   ok(media.counts.R2 === 0, `R2/media-prelude: a px in an @media prelude is not counted (${brief(media)})`);
+  // #5704 (owner decision A, 2026-12-22): the 1px box of visually hidden text is not a raw value. The two rules are written
+  // here as run 1's pages wrote them; each near miss is a 1px box somebody can see, or another property.
+  const hiddenRule = (body: string) => edit('.card { max-width', `.visually-hidden { ${body} } .card { max-width`);
+  for (const [name, body] of [
+    ['clip', 'position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;'],
+    ['logical', 'position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%);'],
+    ['important', 'position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important;'],
+  ] as const) {
+    const s = await run(hiddenRule(body));
+    ok(s.counts.R2 === 0, `R2/visually-hidden ${name}: the 1px box of visually hidden text is not counted (${brief(s)})`);
+  }
+  fails('R2/visually-hidden unclipped', await run(hiddenRule('position: absolute; width: 1px; height: 1px;')), 'R2', 2, '1px in width');
+  fails('R2/visually-hidden clip off', await run(hiddenRule('position: absolute; width: 1px; height: 1px; clip: auto; clip-path: none;')), 'R2', 2, '1px in height');
+  fails('R2/visually-hidden in flow', await run(hiddenRule('width: 1px; height: 1px; overflow: hidden;')), 'R2', 2, '1px in width');
+  fails('R2/visually-hidden border', await run(hiddenRule('position: absolute; width: 1px; height: 1px; overflow: hidden; border-width: 1px;')), 'R2', 1, '1px in border-width');
+  fails('R2/visually-hidden other size', await run(hiddenRule('position: absolute; width: 2px; height: 1px; overflow: hidden;')), 'R2', 1, '2px in width');
+  fails('R2/visually-hidden other rule', await run(edit('.card { max-width', '.a { position: absolute; overflow: hidden; } .b { width: 1px; } .card { max-width')), 'R2', 1, '1px in width');
 
   console.log('\nR4 — below the contrast floor, rendered');
   fails('R4/bad-text', await run(edit('h1 { font: var(--pds3-type-title-md-max);', 'h1 { font: var(--pds3-type-body-md-default); color: var(--pds3-color-foreground-primary);')), 'R4', 4, 'text 1.00:1 < 4.5 in light');
