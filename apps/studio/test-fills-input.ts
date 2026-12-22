@@ -170,7 +170,7 @@ const linkRows = [...F.FOREGROUND_ROWS, ...F.FILL_ROWS, ...F.TEXT_ROWS, ...F.BOR
 ok(linkRows.length === 0, `no Surfaces & fills row edits a link role${linkRows.length ? ` — link rows: ${linkRows.join(', ')}` : ''}`);
 
 // ── 2. which surfaces the previewed mode shows (Q22) ─────────────────────────────────────────────────
-console.log('\n2. Surfaces: the previewed mode\'s key, editable only in Light and Dark (owner decision Q22)');
+console.log('\n2. Surfaces: the previewed mode\'s key, editable in Light, Dark and a custom mode, never in a derived one (owner decisions Q22, O3 C)');
 reset({ ...structuredClone(prism3), customModes: [{ name: 'night', base: 'dark' }, { name: 'paper', base: 'light' }] } as BrandInput);
 // `source` is the `surfaces.<key>` the controls read and the mode whose roles they show; `family` the unset page's
 // fallback. A custom mode reads its own key (#1946: it is a snapshot, rendered from `surfaces.<name>`, never its base's).
@@ -178,7 +178,7 @@ const MODE_RULE: Array<[string, { source: string; family: string; editable: bool
   ['light', { source: 'light', family: 'light', editable: true }], ['dark', { source: 'dark', family: 'dark', editable: true }],
   ['hc-light', { source: 'light', family: 'light', editable: false }], ['hc-dark', { source: 'dark', family: 'dark', editable: false }],
   ['wireframe', { source: 'light', family: 'light', editable: false }],
-  ['night', { source: 'night', family: 'dark', editable: false }], ['paper', { source: 'paper', family: 'light', editable: false }],
+  ['night', { source: 'night', family: 'dark', editable: true }], ['paper', { source: 'paper', family: 'light', editable: true }],   // #4274, O3 C
 ];
 for (const [mode, want] of MODE_RULE) {
   const got = F.surfaceSourceOf(mode);
@@ -213,6 +213,28 @@ for (const [mode, want] of MODE_RULE) {
   ok(lightBg !== engineBg && resolved('background.primary', name)?.hex === engineBg, `#1946: light's new page (${lightBg}) is not the custom mode's (${engineBg}) after the edit (the edit is real)`);
   ok(shownInput === copied && shownBg === engineBg,
     `#1946: after light's page moves, the fills panel for ${name} shows ${name}'s copied page, not light's new one (input ${shownInput}, want ${copied}; swatch ${shownBg}, want ${engineBg})`);
+}
+// #4274 (owner decision O3 C): a custom mode's surfaces are edited where they are shown. Every surface write, made for the
+// mode the controls say they show, lands on that mode's own key and moves only its grounds. Oracle: the values typed
+// here, and the engine's own resolution of each mode before and after.
+{
+  reset({ ...structuredClone(prism3), customModes: [{ name: 'night', base: 'dark' }] } as BrandInput);
+  const others = (): string => JSON.stringify(['light', 'dark'].map((m) => [store.brandState.surfaces?.[m] ?? null, resolved('background.primary', m)?.hex, resolved('inverse.background.primary', m)?.hex]));
+  const before = others();
+  const nightWas = resolved('background.primary', 'night')?.hex;
+  const { source } = F.surfaceSourceOf('night');
+  F.setSurfaceBase(source, '850');
+  F.setSurfaceTier(source, 'secondary', '900');
+  F.setSurfaceFloor(source, '900');
+  F.setBandStep(source, '100');
+  F.setInverseTier(source, 'inverseSecondary', store.theme.roleToPalette.neutral, '200');
+  store.rebuild();
+  ok(store.lastError === null && JSON.stringify(store.brandState.surfaces?.night) === JSON.stringify({ base: 850, secondary: 900, floorStep: 900, inverseBase: 100, inverseSecondary: 200 }),
+    `#4274: a custom mode's page, tier, floor and inverse edits are written to its own surfaces, and the engine takes them (${store.lastError ?? JSON.stringify(store.brandState.surfaces?.night)})`);
+  const stepHexOf = (k: string): string | undefined => store.theme.palettes.find((p) => p.palette === store.theme.roleToPalette.neutral)?.steps.find((s) => s.key === k)?.hex;
+  ok(resolved('background.primary', 'night')?.hex === stepHexOf('850') && resolved('background.primary', 'night')?.hex !== nightWas && resolved('inverse.background.primary', 'night')?.hex === stepHexOf('100'),
+    `#4274: the custom mode draws the page and the inverse that were picked (page ${nightWas} -> ${resolved('background.primary', 'night')?.hex}, inverse ${resolved('inverse.background.primary', 'night')?.hex})`);
+  ok(others() === before, `#4274: and Light and Dark keep their surfaces and their colors (${others()})`);
 }
 // #1946: a refused floor on a custom mode's own surfaces reads in the studio's words, naming the mode.
 {

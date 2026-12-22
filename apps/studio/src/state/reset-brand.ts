@@ -14,8 +14,9 @@
  *
  * Pure: `store.resetToSaved` does the reset, `main.ts` asks the host, `shell/bar.ts` draws the tile.
  */
-import { brandTheme, type BrandInput } from '@prism3/engine';
+import { type BrandInput } from '@prism3/engine';
 import { needsOverwriteConfirm, provenanceOf, type Provenance } from '../provenance';
+import { assertEngineTakes } from './engine-takes';
 import { migrateStoredInput } from './legacy-input';
 import { storedInput } from './start-input';
 
@@ -41,7 +42,7 @@ export const savedFrom = (raw: unknown): BrandInput | null => {
   if (raw === null || typeof raw !== 'object') return null;
   try {
     const input = storedInput(migrateStoredInput(raw).input);
-    brandTheme(input);
+    assertEngineTakes(input);   // as the store's rebuild asks it (#5509)
     return input;
   } catch { return null; }
 };

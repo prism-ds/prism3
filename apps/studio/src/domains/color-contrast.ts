@@ -23,7 +23,6 @@
  */
 import { normalizeDisabledStrategy } from '@prism3/engine';
 import { brandState, currentMode, getPath, inMode, searchQuery, setPage, setSearchHits, subscribe } from '../state/store';
-import { isDerived } from '../state/verdict';
 import {
   SURFACE_TOKENS, clearFloorReset, hasSubtleInks, floorAutoFollows, floorAutoLabel, floorAutoShortLabel, floorGroundSteps, floorGroups, floorResetNotice, rolesIn,
   setSurfaceFloor, stepHex, stepOfPath, stepsOf, surfaceSourceOf,
@@ -102,7 +101,6 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
     const nPal = inMode('neutral', m);
     const flr = hook(h('div', 'p3-fillrows'), 'surface-floor-rows');
     flr.dataset.mode = m;
-    if (!isDerived(currentMode) && !editable) flr.append(subLine('Custom modes keep the surfaces they were given when they were made.'));
     const floorSteps = stepsOf(nPal);
     const floorGround = floorGroundSteps(m);
     const floorKey = cur?.floorStep == null ? null : floorSteps.find((s) => Number(s) === Number(cur.floorStep)) ?? String(cur.floorStep);

@@ -711,6 +711,34 @@ const main = async () => {
       `#5642 K: a cut is still written in the font's own spelling, SemiBold, before the variable stage (${J([cuts, early])})`);
   }
 
+  // ── L  A CUSTOM MODE'S EDITED SURFACES REACH THE FILE (#4274) ────────────────────────────────────────────────────────
+  // Studio edits a custom mode's own `surfaces.<name>`; a second Apply writes them. A plain custom mode is a mode of
+  // `color`; an added brand's mode is the brand collection's, through the dark twin. Steps typed here; the file is read back.
+  // Mutation: `modes.ts` reading a custom mode's surfaces from its family's key again → both `#4274 L` write arms, by name.
+  console.log('L — a custom mode\'s edited surfaces reach the file (#4274)');
+  {
+    const own = { ...prism3Alone(), customModes: [{ name: 'night', base: 'dark' }] } as BrandInput & Record<string, any>;
+    own.surfaces = { ...(own.surfaces ?? {}), night: {} };
+    const f = fileFor([own]);
+    await apply(own, f);
+    const read = () => ['light', 'dark', 'night'].map((m) => at(f, ROLE, m));
+    const [l0, d0, n0] = read();
+    own.surfaces.night = { base: 850 };
+    const r = await apply(own, f);
+    const [l1, d1, n1] = read();
+    ok(r.guarded.ok && n0 === d0 && n1 === 'pds3/core/palette/neutral/850', `#4274 L: a custom mode's page moved to neutral 850 is written to its own color mode (${J(n0)} -> ${J(n1)})`);
+    ok(l1 === l0 && d1 === d0, `#4274 L: and Light's and Dark's pages stay as they were (${J([l0, d0])} -> ${J([l1, d1])})`);
+    const two = structuredClone(prism3) as BrandInput & Record<string, any>;
+    const g = fileFor([two]);
+    await apply(two, g);
+    const twin = (m: string) => ['light', 'dark'].map((k) => at(g, `pds3/brand/${k}/color/background/primary`, m));
+    const house = twin('prism3');
+    two.surfaces = { ...(two.surfaces ?? {}), 'brand-b-dark': { ...(two.surfaces?.['brand-b-dark'] ?? {}), base: 800 } };
+    const r2 = await apply(two, g);
+    ok(r2.guarded.ok && twin('brand-b')[1] === 'pds3/core/palette/neutral/800' && JSON.stringify(twin('prism3')) === JSON.stringify(house),
+      `#4274 L: an added brand's dark page moved to neutral 800 is written to its own mode of the dark twin, and the house brand's stays (${J(twin('brand-b'))}, house ${J(twin('prism3'))})`);
+  }
+
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);
   process.exit(failed ? 1 : 0);
 };
