@@ -189,5 +189,5 @@ console.log('placed instances keep their look when a default moves (#5577)');
   }
 }
 
-console.log(`\n${executed} assertions, ${failed} failed`);
+console.log(`${failed ? `\n${failed} failed` : "\nall passed"} — ${executed} assertions executed`);
 if (failed) process.exit(1);

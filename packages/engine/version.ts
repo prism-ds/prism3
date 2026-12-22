@@ -677,9 +677,10 @@ export const ENGINE_VERSION = '0.240.0';
  */
 /**
  * 14.12.0 (#3049, owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.3 A, Q3049.4, 2026-10-27): MINOR. `color.foreground.raised`
- * joins the guaranteed surface: the panel a dialog or sheet draws over the scrim, which Dialog's panel binds. It holds
- * the card surface's palette step unless the brand's `raisedSurface` sets it to the page or white, in light and
- * hc-light only. One added path; an added path cannot break a reference. Nothing is removed or retyped.
+ * joins the guaranteed surface: the panel a dialog or sheet draws over the scrim, which Dialog's panel binds. It held
+ * the card surface's palette step unless the brand's `raisedSurface` set it to the page or white, in light and
+ * hc-light only; since #3103 it is white there by default. One added path; an added path cannot break a reference.
+ * Nothing is removed or retyped.
  */
 /**
  * 14.13.0 (#3153, owner Q852 and Q853 A; Q3153.4 A, 2026-10-29): MINOR. `type.body.{xs,sm,md,lg}.line-box` and
