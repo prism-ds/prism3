@@ -29999,6 +29999,98 @@ arm: {
       }
     }
 
+    // ---- #5007: THE CURRENT-PAGE LINE AND THE SELECTED TAG'S LINE HOLD 3:1 ON EVERY SURFACE THE COPY NAMES ----
+    // Owner decision on #5007 (2026-12-22, A): keep the colors, hold SC 1.4.11's 3:1 for both on all 7 page and foreground
+    // surfaces, and have the accessibility text name them. At the old 30% tint the line fell to 2.59:1 on the deeper
+    // surfaces, and only `background.primary` was measured.
+    //   EXPECTED = literals typed here from the decision: the 7 surfaces, the 3:1 floor, the 22 brand-modes, and which of
+    //     the four lines sits on the tint. None is read off a def or a role's own `against` / `min` (docs/34 shape 1).
+    //   ACTUAL   = the line and tint each projected member paints, in the colors the engine resolves live, so a tint or
+    //     ink change fails before anything is regenerated (`regen --check` holds the committed files to the same engine).
+    // A tinted line is measured on both sides: the tint composited on the surface, and the bare surface outside the box.
+    // Mutation: `TINT_NOMINAL.selected` in `modes.ts` back to 30 → `#5007 line contrast (nav-item vertical)` and `(tag pill)`.
+    // Mutation: drop a surface from either def's 1.4.11 line → `#5007 line contrast copy`.
+    {
+      const SURFACES = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary', 'foreground.raised'];
+      const FLOOR = 3;
+      const TINT = 'color/interactive/primary/subtle-fill/selected';
+      const BUILT_IN = ['light', 'dark', 'hc-light', 'hc-dark'];
+      const BRAND_MODES: Record<string, string[]> = {
+        aurora: BUILT_IN, harbor: BUILT_IN, 'ref-legacy': BUILT_IN, 'ref-standard': BUILT_IN,
+        prism3: [...BUILT_IN, 'brand-b-light', 'brand-b-dark'],
+      };
+      type LN = { name: string; children: LN[]; paints?: Record<string, string> };
+      const navDef = componentDefs.find((d) => d.id === 'nav-item')!, tagLineDef = componentDefs.find((d) => d.id === 'tag')!;
+      const LINES: { id: string; def: ComponentDef; orientation?: string; line: 'bar' | 'edge'; tinted: boolean }[] = [
+        { id: 'nav-item horizontal', def: navDef, orientation: 'horizontal', line: 'bar', tinted: false },
+        { id: 'nav-item vertical', def: navDef, orientation: 'vertical', line: 'edge', tinted: true },
+        { id: 'tag pill', def: tagLineDef, line: 'edge', tinted: true },
+        { id: 'tag underline', def: applyTagStyle(tagLineDef, 'underline'), line: 'edge', tinted: false },
+      ];
+
+      // Every committed brand is measured, in every mode it resolves; the literal table is the least that must be there.
+      const committed = readdirSync(resolve(HERE, './out')).filter((f) => /^[^.]+\.tokens\.json$/.test(f)).map((f) => f.slice(0, -'.tokens.json'.length)).sort();
+      const themeOf = (id: string) => id === 'ref-legacy' ? refLegacyTheme()
+        : id === 'ref-standard' ? brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input)
+        : brandTheme(exampleBrands()[id] as BrandInput);
+      const cells = committed.flatMap((id) => {
+        const theme = exampleTheme(id, () => themeOf(id));
+        return theme ? resolveAllModes(theme).map((m) => ({ id, mode: m.mode as string, roles: m.roles, fmt: theme.colorFormat })) : [];
+      });
+      const absent = Object.entries(BRAND_MODES).flatMap(([id, modes]) => modes.filter((mode) => !cells.some((c) => c.id === id && c.mode === mode)).map((mode) => `${id}/${mode}`));
+      ok(absent.length === 0 && cells.length >= 22, `#5007 line contrast coverage: every committed brand and mode is measured, the added brand's two modes included (${cells.length} brand-modes; missing ${absent.join(', ') || 'none'})`);
+
+      const roleOf = (paint: string): string => paint.replace(/^color\//, '').replace(/\//g, '.');
+      // The alpha that ships: 1/255 steps in the hex dialect, two decimals in rgb. Rounded here, not by `emittedAlpha`.
+      const shippedAlpha = (a: number, fmt: string): number => fmt === 'hex' ? Math.round(a * 255) / 255 : Math.round(a * 100) / 100;
+      for (const L of LINES) {
+        const members = figmaAnatomySet(L.def, { swapTarget: 'placeholder' }).filter((m) => {
+          const c = m.coord as Record<string, string>;
+          return c.selection === 'selected' && c.state !== 'disabled' && (!L.orientation || c.orientation === L.orientation);
+        });
+        // One entry per state × line ink × ground paint, so the count below doesn't move with sizes or a second level.
+        const seen = new Map<string, { state: string; line?: string; ground?: string }>();
+        for (const m of members) {
+          const root = m.root as unknown as LN, state = (m.coord as Record<string, string>).state;
+          const line = L.line === 'bar' ? root.children.find((n) => n.name === 'bar')?.paints?.fills : root.paints?.strokes;
+          seen.set(`${state}|${line}|${root.paints?.fills}`, { state, line, ground: root.paints?.fills });
+        }
+        const drawn = [...seen.values()];
+        const off = drawn.filter((d) => !d.line || d.ground !== (L.tinted ? TINT : undefined)).map((d) => `${d.state}: line ${d.line ?? 'none'} on ${d.ground ?? 'no fill'}`);
+        const states = [...new Set(drawn.map((d) => d.state))].sort().join(',');
+        const low: string[] = [];
+        let measured = 0, lowest = Infinity;
+        for (const c of cells) for (const d of drawn) {
+          const ink = c.roles[roleOf(d.line ?? '')], tint = d.ground ? c.roles[roleOf(d.ground)] : undefined;
+          for (const s of SURFACES) {
+            const at5007 = `${c.id}/${c.mode} ${d.state} on ${s}`;
+            const surface = c.roles[s];
+            if (!ink || !surface || (ink.alpha ?? 1) !== 1 || (surface.alpha ?? 1) !== 1) { low.push(`${at5007}: line or surface missing or see-through`); continue; }
+            if (d.ground && !tint) { low.push(`${at5007}: no tint`); continue; }
+            const bare = hexToRgb(surface.hex);
+            const grounds: [string, RGB][] = [['', bare]];
+            if (tint) grounds.push([' + tint', composite(bare, hexToRgb(tint.hex), shippedAlpha(tint.alpha ?? 1, c.fmt))]);
+            for (const [suffix, g] of grounds) {
+              const r = contrast(hexToRgb(ink.hex), g); measured++;
+              lowest = Math.min(lowest, r);
+              if (r < FLOOR) low.push(`${at5007}${suffix} ${r.toFixed(2)}`);
+            }
+          }
+        }
+        const want = cells.length * 4 * SURFACES.length * (L.tinted ? 2 : 1); // 4 states
+        ok(off.length === 0 && states === 'focus-visible,hover,pressed,rest' && measured === want && low.length === 0,
+          `#5007 line contrast (${L.id}): the selected line clears 3:1 on all 7 surfaces${L.tinted ? ', over the tint and beside it' : ', with no tint'}, in every committed brand and mode at every state (${measured} of ${want} measured, lowest ${lowest.toFixed(2)}; ${low.length} under: ${low.slice(0, 4).join('; ') || 'none'}; paint off: ${off.slice(0, 2).join('; ') || 'none'})`);
+      }
+
+      // THE COPY NAMES WHAT IS MEASURED: each def's 1.4.11 line spells all 7 surfaces, so the promise and the arms above
+      // cover one set.
+      const unnamed = [navDef, tagLineDef].flatMap((d) => {
+        const text = (d.accessibility.wcag ?? []).filter((w) => w.startsWith('1.4.11')).join('\n');
+        return SURFACES.filter((s) => !text.includes(s)).map((s) => `${d.id}: ${s}`);
+      });
+      ok(unnamed.length === 0, `#5007 line contrast copy: the 1.4.11 line of nav-item and tag names all 7 surfaces (unnamed: ${unnamed.join(', ') || 'none'})`);
+    }
+
     // ---- #3345: PAGE NAVIGATION — a <nav> of links, never a tablist; the current page's 2px bar, Full or Partial ----
     // Owner decisions on #3345 (2026-11-03), and #4981 (2026-12-05/06): the items are NavItem, whose box carries the bar,
     // Full by default. Every literal below is typed from the decision comments, never read off a def or off
