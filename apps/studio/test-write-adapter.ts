@@ -188,6 +188,10 @@ accepts('agent-started with an unusable set id, the id dropped (#2087)', { type:
 accepts('agent-finished', { type: 'agent-finished', id: 'a1', cmd: 'apply-theme' }, { kind: 'agent-finished', id: 'a1' });
 accepts('agent-progress', { type: 'agent-progress', id: 'b1', progress: { phase: 'build', done: 24.6, total: 648, chunkMs: 40 } },
   { kind: 'agent-progress', id: 'b1', phase: 'build', done: 24, total: 648 });
+accepts('agent-progress (#5823: an update\'s sets, with the set it is on)', { type: 'agent-progress', id: 'u1', progress: { at: 't', phase: 'update', done: 1, total: 4, chunkMs: 0 }, item: 'button' },
+  { kind: 'agent-progress', id: 'u1', phase: 'update', done: 1, total: 4, item: 'button' });
+accepts('agent-progress (#5823: Apply Theme\'s stages)', { type: 'agent-progress', id: 't1', progress: { at: 't', phase: 'apply-theme', done: 0, total: 7, chunkMs: 0 } },
+  { kind: 'agent-progress', id: 't1', phase: 'apply-theme', done: 0, total: 7 });
 drops('agent-progress with no reading', wire({ type: 'agent-progress', id: 'a', progress: {} }));
 drops('agent-started with no id', wire({ type: 'agent-started', cmd: 'apply-theme' }));
 drops('agent-log', wire({ type: 'agent-log', id: 'a', line: 'x' }));
