@@ -19893,6 +19893,36 @@ arm: {
   ok(mixed.unresolved.length === 1 && /made\.up/.test(mixed.unresolved[0]), 'eval: a pair naming a non-colour role is reported unresolved, not scored');
   ok(scoreContractCompliance([], theme).rate === 1 && scoreContractCompliance([], theme).checked === 0, 'eval: no pairs → vacuously compliant (rate 1, checked 0), no NaN');
 
+  // #5792: a quiet status background is see-through in dark, so a pair on it is scored on the color it shows as. The expected
+  // ratio is worked out here, the blend and the WCAG arithmetic both, from the role hexes alone: never `contrastOnSurface`.
+  // BY-NAME MUTATION: score `hexToRgb(bg)` again → (a) and (b) fail; drop the card from `QUIET_STATUS_GROUNDS` → (b) fails.
+  {
+    const STATUSES = ['brand', 'success', 'warning', 'danger', 'info'];
+    const pairs = STATUSES.flatMap((st) => [`text.${st}`, `icon.${st}`, 'text.primary']
+      .map((fg) => ({ fg: `color.${fg}`, bg: `color.foreground.${st}-subtle`, kind: fg.startsWith('icon.') ? 'ui' as const : 'text' as const })));
+    const wrong: string[] = [];
+    let scored = 0;
+    for (const { id, theme: t } of corpus()) {
+      const r = scoreContractCompliance(pairs, t);
+      scored += r.checked;
+      wrong.push(...r.failures.map((f) => `${id} ${f.mode} ${f.pair} ${f.ratio}`), ...r.unresolved.map((u) => `${id} unresolved ${u}`));
+    }
+    ok(scored >= 400 && wrong.length === 0, `eval #5792 (a): status text, status icons and main text on a quiet status background pass in every mode, across ${scored} (wrong: ${wrong.slice(0, 4).join('; ') || 'none'})`);
+    // (b) A pair that does fail, so its ratio is reported: the solid danger color as text on its own 20% wash.
+    const roles = resolveAllModes(theme).find((m) => m.mode === 'dark')!.roles;
+    const ch = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const lum = (c: number[]): number => { const [x, y, z] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
+    const ink = ch(roles['foreground.danger'].hex);
+    const onGround = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => {
+      const shown = ch(roles[g].hex).map((under, i) => Math.round(0.2 * ink[i] + 0.8 * under));
+      const [hi, lo] = [lum(ink), lum(shown)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    });
+    const want = Math.floor(Math.min(...onGround) * 100) / 100;
+    const got = scoreContractCompliance([{ fg: 'color.foreground.danger', bg: 'color.foreground.danger-subtle' }], theme).failures.find((f) => f.mode === 'dark');
+    ok(want > 1.5 && want < 4.5 && got?.ratio === want, `eval #5792 (b): in dark, solid danger on its 20% background is scored at the lowest ratio it shows, ${want}:1 (got ${got?.ratio}; per ground ${onGround.map((x) => x.toFixed(2)).join(', ')})`);
+  }
+
   // #5163 PR-G: `cli.ts score-consumption <brief> <folder>`, the token check on a consumer's own source. The expectations are
   // typed here from the fixture files written below, not read from the module. BY-NAME MUTATION: have the command ignore
   // `var(…)` (drop that branch of the pattern in `scanSource`) → the "var()" arm and the exit-code arm fail. #5600 MUTATIONS: drop the `endsWith('-')`/`${` skip → the "templated arm" fails; restore the unconditional closing line → the "empty arm" fails.
