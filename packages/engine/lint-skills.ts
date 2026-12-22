@@ -674,10 +674,12 @@ export const entryCapFindings = (entry: string, dir: string, notSplit: readonly 
  *
  *   - **Must:** | **Should:** | **Never:** | **Declined:**   the obligation, or the proposal that was turned down
  *   - **Mistake:**                                          what the rule forbids, spelled out
- *   - **Settled by:**                                       `Q345 on #2706`, `#1326` or `docs/28 §5.4`, `;` between several
+ *   - **Settled by:**                                       `Q345 on #2706`, `#1443` or `docs/28 §5.4`, `;` between several
  *
  * Detail may follow the fields. The forms are strict because a citation that can be written loosely can't be looked up: a
- * question id alone is ambiguous (there are many a `Q1`), so it is always given with its issue.
+ * question id alone is ambiguous (there are many a `Q1`), so it is always given with its issue. A bare issue is refused
+ * where the index holds more than one decision on it: it would count as citing them all, and then one rule covers for
+ * another that was deleted. That rule cites its question, or its decision's section.
  *
  * Independence (docs/34). The rules files are the subject. The oracle is `schema/decisions-index.json`, an authored
  * baseline that `lint-decisions-index.ts` holds to the `Decided` headings in `docs/`, so neither side here is read off the
@@ -686,7 +688,7 @@ export const entryCapFindings = (entry: string, dir: string, notSplit: readonly 
  * are a literal, so a rules file that is renamed or emptied fails by name.
  *
  * MUTATIONS VERIFIED (each fails by name): drop a rule's `Settled by` line · cite a question the index doesn't have ·
- * delete a whole rule.
+ * delete a whole rule, `selection-axis-words` included, whose issue holds a second decision · cite a bare `#2706`.
  *
  * WHAT IT CANNOT SEE: whether the rule says what the decision said, and a ruling written as prose in another pack.
  */
@@ -728,8 +730,9 @@ export const settledRuleFindings = (files: Record<string, string>, index: readon
       }
       for (const cite of (field('Settled by')[0] ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
         const hits = citedDecisions(cite, index);
-        if (!hits) bad(`cites "${cite}", which is not \`Q345 on #2706\`, \`#1326\` or \`docs/28 §5.4\``);
+        if (!hits) bad(`cites "${cite}", which is not \`Q345 on #2706\`, \`#1443\` or \`docs/28 §5.4\``);
         else if (!hits.length) bad(`cites "${cite}", which is not in the decisions index (docs/42-current-decisions.md). Add its \`Decided\` heading and index row, or fix the citation`);
+        else if (/^#\d+$/.test(cite) && hits.length > 1) bad(`cites "${cite}", which holds ${hits.length} decisions (${hits.map((h) => `§${h.section}`).join(', ')}). Cite the one that settled it, as \`Q345 on #2706\` or \`docs/28 §5.4\``);
         else hits.forEach((h) => cited.add(h));
       }
     }
@@ -1049,11 +1052,12 @@ const selfCheck = (): string[] => {
       { issue: 7, title: 'names are lowercase (Q345)', doc: AUTHORING.doc, section: '5.7.1' },
       { issue: 7, title: 'edges take an edge role (Q346)', doc: AUTHORING.doc, section: '5.7.2' },
       { issue: null, title: 'size is for size', doc: AUTHORING.doc, section: '5.4' },
+      { issue: 9, title: 'one decision on its issue', doc: AUTHORING.doc, section: '5.1' },
     ];
     const rule = (id: string, by: string | undefined, first = '- **Must:** do it.') => [`### ${id}`, '', first, '- **Mistake:** not doing it.', ...(by ? [`- **Settled by:** ${by}`] : []), '', 'Detail.', ''].join('\n');
     const good: Record<string, string> = {
-      'rules-anatomy.md': rule('a', '#7'), 'rules-naming.md': rule('n', 'Q345 on #7'), 'rules-nesting.md': rule('ne', 'docs/28 §5.4'),
-      'rules-paint.md': rule('p', 'Q346 on #7; Q345 on #7'), 'rules-props.md': rule('pr', '#7', '- **Declined:** a second way.'), 'rules-slots.md': rule('s', '#7'),
+      'rules-anatomy.md': rule('a', '#9'), 'rules-naming.md': rule('n', 'Q345 on #7'), 'rules-nesting.md': rule('ne', 'docs/28 §5.4'),
+      'rules-paint.md': rule('p', 'Q346 on #7; Q345 on #7'), 'rules-props.md': rule('pr', '#9', '- **Declined:** a second way.'), 'rules-slots.md': rule('s', '#9'),
     };
     const only: Record<string, string> = Object.fromEntries(Object.keys(good).map((k) => [k, rule(k.slice(6, -3), 'Q345 on #7')]));
     const sr = (over: Record<string, string>, base = good) => settledRuleFindings({ ...base, ...over }, ix, 'fx').map((f) => f.detail);
@@ -1062,11 +1066,12 @@ const selfCheck = (): string[] => {
       ['a dropped citation', sr({ 'rules-naming.md': rule('n', undefined) }), 'rule `n` names no decision'],
       ['a question the index lacks', sr({ 'rules-naming.md': rule('n', 'Q999 on #7') }), 'cites "Q999 on #7", which is not in the decisions index'],
       ['an issue the index lacks', sr({ 'rules-naming.md': rule('n', '#8') }), 'cites "#8", which is not in the decisions index'],
+      ['a bare issue that holds two decisions', sr({ 'rules-slots.md': rule('s', '#7') }), 'rule `s` cites "#7", which holds 2 decisions (§5.7.1, §5.7.2)'],
       ['a question with no issue', sr({ 'rules-naming.md': rule('n', 'Q345') }), 'cites "Q345", which is not `Q345 on'],
       ['no obligation', sr({ 'rules-naming.md': rule('n', 'Q345 on #7', '- **Maybe:** do it.') }), 'rule `n` has no obligation'],
       ['an emptied file', sr({ 'rules-slots.md': '## Slot rules\n' }), 'the slots rules are gone'],
-      ['an unknown concern', sr({ 'rules-misc.md': rule('m', '#7') }), '`misc` is not one of the rule concerns'],
-      ['an id used twice', sr({ 'rules-slots.md': rule('n', '#7') }), 'one ruling is one entry'],
+      ['an unknown concern', sr({ 'rules-misc.md': rule('m', '#9') }), '`misc` is not one of the rule concerns'],
+      ['an id used twice', sr({ 'rules-slots.md': rule('n', '#9') }), 'one ruling is one entry'],
       ['a decision no rule cites', sr({}, only), 'no rule cites docs/28 §5.7.2'],
     ];
     for (const [what, got, want] of probes)

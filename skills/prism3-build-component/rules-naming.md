@@ -41,13 +41,13 @@ The prefixed set is `_accordion-indicator`, `_breadcrumb-separator` and `_slider
 
 - **Must:** leave a DOM-backed boolean bare and prefix a synthetic-state boolean with `is`. Switch-row carries `readOnly` and `checked` beside `isPending`; button and icon-button carry `disabled` beside `isPending` and `isInactive`.
 - **Mistake:** `isReadOnly`, `isDisabled` or `pending`. Those older prop names no longer exist; do not reintroduce them.
-- **Settled by:** #1326
+- **Settled by:** docs/28 §5.7.2
 
 ### selection-axis-words
 
 - **Must:** spell a switch's selection axis `[off, on]`, and a checkbox's or radio's `[unchecked, checked]`, checkbox adding `indeterminate`. Match the family your component joins.
 - **Mistake:** a switch whose axis reads `[unchecked, checked]`. It says checkbox, and the switch's own spelling was decided, not inherited.
-- **Settled by:** #1326
+- **Settled by:** docs/28 §5.7.1
 
 ### icon-property-names
 

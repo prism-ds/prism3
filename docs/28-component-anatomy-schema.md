@@ -782,7 +782,8 @@ illustrative; that file is the contract.
 
 The settled rules for authoring a component definition live in `skills/prism3-build-component/`, one `rules-*.md`
 file per concern (#4443). Each rule there cites a decision, and this section is where the decisions sit that no other
-doc owned. The owner made each one on the issue in its heading; the text here records it and does not extend it.
+doc owned. The owner made each one on the issue in its heading, unless its text names another source; the text here
+records it and does not extend it.
 `lint-skills.ts` holds the two together both ways: a rule may cite only an indexed decision, and a decision in this
 section with no rule citing it fails.
 
@@ -830,8 +831,10 @@ Before this, only error moved the border and the other two showed in the message
 
 #### 5.7.10 Decided (2026-09-28, #1743): a control selected in place shows a subtle tint and a 2px outline, and its label keeps its weight
 
-Decided on Tag's rework and recorded as decision E in `packages/engine/components/tag.ts`, with the check
-mark's extra width accepted on 2026-09-29.
+The issue doesn't hold this decision; its owner comment covers the remove button and the check mark. The source is
+decision E of the owner's 2026-09-28 decisions on Tag's rework, recorded in `packages/engine/components/tag.ts` and in
+the 2026-09-29 Tag entry of `docs/00-progress.md`, whose PR closed #1743. The check mark's extra width was accepted on
+2026-09-29.
 
 #### 5.7.11 Decided (2026-10-08, #2350): flush alignment is for text buttons only (Q143)
 
