@@ -247,7 +247,7 @@
       "ai": {
         "primaryPurpose": "Render a set glyph at a grid size, routed correctly into or out of the accessibility tree.",
         "whenToUse": "Beside a label to reinforce meaning, or on its own with a label when the glyph itself carries the meaning.",
-        "avoidWhen": "As an interactive element. An icon-only action is a Button (or IconButton) with an accessible name and a hit target of at least 24×24 (44×44 on touch), containing an unnamed glyph — reaching for Icon there puts the affordance on a node with no focus management, no keyboard listeners and no touch target. Also avoid it as an illustration (larger, narrative, its own component), a logo, or a thumbnail; and avoid naming a glyph that sits beside its own text.",
+        "avoidWhen": "As an interactive element. An icon-only action is a Button (or IconButton) with an accessible name and a hit target of at least 24×24 (44×44 on touch), containing an unnamed glyph — reaching for Icon there puts the affordance on a node with no focus management, no keyboard listeners and no touch target. Also avoid it as an illustration (larger, narrative, its own component, not built yet), a logo, or a thumbnail; and avoid naming a glyph that sits beside its own text.",
         "commonPartners": [
           "button",
           "icon-button",
@@ -5155,7 +5155,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Multi-line text field: label, input area, and helper or validation message.",
-      "description": "A control for free-form text expected to wrap across multiple lines — comments, descriptions, messages, feedback. Shares the form-field substrate with TextField (label, helper/error, the aria-describedby wiring); differs in the sizing model, the prominence of the character counter, and who owns the Enter key. Not single-line (TextField), not formatted or structured (a rich-text editor), not code (a code editor), not a value from a known set (Select, or a combobox, not built yet).",
+      "description": "A control for free-form text expected to wrap across multiple lines — comments, descriptions, messages, feedback. Shares the form-field substrate with TextField (label, helper/error, the aria-describedby wiring); differs in the sizing model, the prominence of the character counter, and who owns the Enter key. Not single-line (TextField), not formatted or structured (a rich-text editor, not built yet), not code (a code editor, not built yet), not a value from a known set (Select, or a combobox, not built yet).",
       "inherits": "text-field",
       "props": [
         {
@@ -5417,7 +5417,7 @@
           "Offer horizontal or both resize — it shatters grid and flex layouts and breaks responsive viewports",
           "Use the native maxlength attribute for substantial text — it silently swallows pasted overflow with no feedback",
           "Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible hint",
-          "Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead",
+          "Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead, not built yet",
           "Drop in a one-row Textarea as a \"bigger input\" — the semantics and the Enter behavior differ from TextField"
         ],
         "implementation": [
@@ -5431,7 +5431,7 @@
       "ai": {
         "primaryPurpose": "Capture multi-line free-form text with an associated label, an optional soft character limit, and a stated sizing model.",
         "whenToUse": "Comments, descriptions, messages, feedback, notes, commit-message bodies, a multi-line address — any input that predictably runs past the ~40–60 characters a single-line field shows comfortably, or that legitimately needs user-authored line breaks.",
-        "avoidWhen": "The value is a single line (TextField — and do not substitute a one-row Textarea, the Enter semantics differ), needs formatting or structure such as bold, links, @-mentions or embedded media (a rich-text editor — a `<textarea>` holds a plain string and nothing else), is source code (a real code editor, for syntax highlighting and bracket matching), or comes from a known set (Select, or a combobox, not built yet). Also avoid reaching for it as a general \"big box of text\" when the content is genuinely structured — that is the rich-text signal.",
+        "avoidWhen": "The value is a single line (TextField — and do not substitute a one-row Textarea, the Enter semantics differ), needs formatting or structure such as bold, links, @-mentions or embedded media (a rich-text editor, not built yet — a `<textarea>` holds a plain string and nothing else), is source code (a real code editor, not built yet, for syntax highlighting and bracket matching), or comes from a known set (Select, or a combobox, not built yet). Also avoid reaching for it as a general \"big box of text\" when the content is genuinely structured — that is the rich-text signal.",
         "commonPartners": [
           "field-label",
           "field-message",
@@ -5910,7 +5910,7 @@
       "ai": {
         "primaryPurpose": "Capture an independent binary choice that is staged into a form and submitted, with an associated label that doubles as the hit target and an optional indeterminate state for select-all hierarchy.",
         "whenToUse": "A single opt-in (consent, \"remember me\", \"include X\"), or any-number-from-a-set selection where the change applies on save rather than instantly. The indeterminate state when a parent row summarizes a partially-selected set of children.",
-        "avoidWhen": "The change takes effect the instant it is toggled (Switch.Row — the boundary is staged versus immediate, and only Checkbox.Row has indeterminate), the options are mutually exclusive (Radio.Group — any-number versus exactly-one; a two-option exclusive choice is Radio.Group, never two checkboxes), the control is really an action with a pressed state in a dense toolbar (a toggle button with `aria-pressed`, not built yet), or the set runs past roughly 7–10 options (a filtering multi-select combobox or listbox, not built yet).",
+        "avoidWhen": "The change takes effect the instant it is toggled (Switch.Row — the boundary is staged versus immediate, and only Checkbox.Row has indeterminate), the options are mutually exclusive (Radio.Group — any-number versus exactly-one; a two-option exclusive choice is Radio.Group, never two checkboxes), the control is really an action with a pressed state in a dense toolbar (ToggleButton), or the set runs past roughly 7–10 options (a filtering multi-select combobox or listbox, not built yet).",
         "commonPartners": [
           "checkbox-control",
           "checkbox-group",
@@ -7117,7 +7117,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Labeled switch for a setting that applies immediately. Label leads, switch trails.",
-      "description": "A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track and thumb) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a Save or Submit button commits these same controls, it is a Checkbox.Row; a Save button that commits other fields does not make these switches staged), not an action or view-mode toggle (a toggle button with aria-pressed, not built yet), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).",
+      "description": "A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track and thumb) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a Save or Submit button commits these same controls, it is a Checkbox.Row; a Save button that commits other fields does not make these switches staged), not an action or view-mode toggle (ToggleButton), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).",
       "inherits": "checkbox-row",
       "props": [
         {
@@ -7278,7 +7278,7 @@
       "ai": {
         "primaryPurpose": "Set a binary on/off value that takes effect immediately, with no save step, via a labeled row that nests the track-and-thumb control.",
         "whenToUse": "A single independent setting that applies the moment it is flipped — a notification preference, dark mode, a feature flag — usually in a settings row or list with the label leading.",
-        "avoidWhen": "The change is staged and committed by a Save or Submit button (Checkbox.Row — a Save or Submit button that commits these same controls is the tell; a Save button that commits other fields elsewhere on the screen is not), the toggle reveals a sub-form that must be completed for the data to be valid (Checkbox.Row again; the most common misuse), it is a single consent or agreement (Checkbox.Row), it performs an action or sets a view mode rather than holding a setting (a toggle button with `aria-pressed`, not built yet), it is a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl), or a third indeterminate state is needed (Checkbox.Row). Also do not reach for Switch.Row expecting a group: there is no Switch.Group by decision.",
+        "avoidWhen": "The change is staged and committed by a Save or Submit button (Checkbox.Row — a Save or Submit button that commits these same controls is the tell; a Save button that commits other fields elsewhere on the screen is not), the toggle reveals a sub-form that must be completed for the data to be valid (Checkbox.Row again; the most common misuse), it is a single consent or agreement (Checkbox.Row), it performs an action or sets a view mode rather than holding a setting (ToggleButton), it is a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl), or a third indeterminate state is needed (Checkbox.Row). Also do not reach for Switch.Row expecting a group: there is no Switch.Group by decision.",
         "commonPartners": [
           "switch-control",
           "focus-ring"
@@ -7594,7 +7594,7 @@
       "ai": {
         "primaryPurpose": "Choose one value from a known, bounded set, with an associated label and helper/validation message, modeling the closed control.",
         "whenToUse": "One-of-a-known-set choices too numerous or space-costly to show all at once — a country, a status, a category.",
-        "avoidWhen": "The value is free-form text (TextField), the user types to filter a suggestion list (a combobox, not built yet — a different ARIA contract), more than one value may be chosen (Checkbox.Group, or a multi-select, not built yet — this select is single-choice), the set is 7 options or fewer and worth showing at once (Radio.Group, or SegmentedControl), the set runs past about 15 options (a combobox), or the choice is a binary that takes effect instantly (Switch.Row).",
+        "avoidWhen": "The value is free-form text (TextField), the user types to filter a suggestion list (a combobox, not built yet — a different ARIA contract), more than one value may be chosen (Checkbox.Group, or a multi-select, not built yet — this select is single-choice), the set is 7 options or fewer and worth showing at once (Radio.Group, or SegmentedControl), the set runs past about 15 options (a combobox, not built yet), or the choice is a binary that takes effect instantly (Switch.Row).",
         "commonPartners": [
           "field-label",
           "field-message",
@@ -10208,7 +10208,7 @@
       "category": "navigation",
       "status": "draft",
       "summary": "One section that opens and closes in place under its header. The whole header row is the button.",
-      "description": "One expand and collapse section: a header that names the content, and a panel that opens below it. The whole header row is the button, and an indicator beside the title shows whether the section is open. Stack several for a set of sections a user scans and opens on demand, such as FAQs, settings groups or product details, or use one on its own for an optional block of detail. Not one-at-a-time peer panels (tabs), not a multi-level hierarchy (a tree), and not navigation.",
+      "description": "One expand and collapse section: a header that names the content, and a panel that opens below it. The whole header row is the button, and an indicator beside the title shows whether the section is open. Stack several for a set of sections a user scans and opens on demand, such as FAQs, settings groups or product details, or use one on its own for an optional block of detail. Not one-at-a-time peer panels (tabs), not a multi-level hierarchy (a tree, not built yet), and not navigation.",
       "props": [
         {
           "name": "title",
@@ -10357,7 +10357,7 @@
         "dont": [
           "Hide content most users need. Show it instead.",
           "Force one section to stay open. If one view must always show, use Tabs.",
-          "Put an accordion inside an accordion. For more than one level, use a tree.",
+          "Put an accordion inside an accordion. For more than one level, use a tree, not built yet.",
           "Truncate a title with an ellipsis"
         ],
         "implementation": [],
@@ -10581,7 +10581,7 @@
       "ai": {
         "primaryPurpose": "Hold one item inside a List: a marker in a fixed column, then text that wraps under itself.",
         "whenToUse": "Only as a child of a List. Generate a List, which places its items and sets their marker type and size.",
-        "avoidWhen": "Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (a navigation, not built yet).",
+        "avoidWhen": "Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (NavItem).",
         "commonPartners": [
           "list",
           "icon"
@@ -10733,7 +10733,7 @@
         "aria": "role=\"list\" on the <ul> or <ol>, always, because the markers are drawn by the component (see the element note). Markers are not text: a bullet or number drawn by CSS is not read twice, and an icon marker is aria-hidden=\"true\". When icons stand for states (met, not met), each item says its state in text or in visually hidden text."
       },
       "content": {
-        "labelPattern": "Items short and parallel, sentence case. Phrases take no closing period; full sentences take one each. Three to seven items read at a glance; past that, group them or use a table."
+        "labelPattern": "Items short and parallel, sentence case. Phrases take no closing period; full sentences take one each. Three to seven items read at a glance; past that, group them or use a table, not built yet."
       },
       "contentModel": {
         "items": {
@@ -10755,9 +10755,9 @@
         ],
         "dont": [
           "Type numbers or bullet characters into the item text",
-          "Use a List for choices the user picks from; that is a listbox",
+          "Use a List for choices the user picks from; use Select",
           "Use a List for commands or navigation links",
-          "Use a List for values compared across columns; that is a table"
+          "Use a List for values compared across columns; that is a table, not built yet"
         ],
         "implementation": [],
         "contentGuidelines": "One phrase or sentence per item, sentence case, every item the same grammatical shape."
@@ -10765,7 +10765,7 @@
       "ai": {
         "primaryPurpose": "Lay out a short run of text items, each after a bullet, a number or an icon, with bound spacing and markers.",
         "whenToUse": "A short set of points a designer lays out in UI: password rules, feature lists, icon checklists, steps. Ordered when the order means something.",
-        "avoidWhen": "Running text, such as an article body, terms or long help text. The test: if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component. Also avoid it for a choice the user makes (Select, or a listbox), a command menu, navigation links, or values compared across columns (a table).",
+        "avoidWhen": "Running text, such as an article body, terms or long help text. The test: if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component. Also avoid it for a choice the user makes (Select), a command (Menu), a navigation link (NavItem), or values compared across columns (a table, not built yet).",
         "commonPartners": [
           "list-item",
           "icon",
@@ -11560,7 +11560,7 @@
       "category": "form",
       "status": "draft",
       "summary": "One to three buttons laid out together: in a row at the end, stacked, or sharing the width.",
-      "description": "A set of one to three buttons for the actions that close a task: Cancel and Save at the foot of a dialog, the buttons under a form. Inline puts them in a row at the end edge with the main action last; stacked puts them in a column of full-width buttons with the main action on top; fill puts them in a row whose buttons share the width. The buttons are Button, Button.Destructive and Button.Neutral, each its own action and spaced apart. Not a SegmentedControl, whose buttons join edge to edge as one choice, and not a toolbar.",
+      "description": "A set of one to three buttons for the actions that close a task: Cancel and Save at the foot of a dialog, the buttons under a form. Inline puts them in a row at the end edge with the main action last; stacked puts them in a column of full-width buttons with the main action on top; fill puts them in a row whose buttons share the width. The buttons are Button, Button.Destructive and Button.Neutral, each its own action and spaced apart. Not a SegmentedControl, whose buttons join edge to edge as one choice, and not a toolbar (not built yet).",
       "props": [
         {
           "name": "items",
@@ -13776,7 +13776,7 @@
       "category": "navigation",
       "status": "draft",
       "summary": "Moves between pages of a long list or set of results, and shows which page is open. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
-      "description": "Moves between the pages of a long, ordered list or set of results, and shows which page is open. numbered shows the first and last page, the current page and one page on each side of it, with an ellipsis for each gap, between a previous and a next cell; the row always holds seven slots, so it keeps its width as the user pages. compact replaces the numbers with \"Page 5 of 10\", for a narrow container. simple is a Previous and a Next cell at opposite ends, for an article or a short sequence where the count adds nothing. At the first and last page, the previous or next cell stays in place and does nothing. Not tabs (a few fixed views), not a carousel indicator, and not a load more button.",
+      "description": "Moves between the pages of a long, ordered list or set of results, and shows which page is open. numbered shows the first and last page, the current page and one page on each side of it, with an ellipsis for each gap, between a previous and a next cell; the row always holds seven slots, so it keeps its width as the user pages. compact replaces the numbers with \"Page 5 of 10\", for a narrow container. simple is a Previous and a Next cell at opposite ends, for an article or a short sequence where the count adds nothing. At the first and last page, the previous or next cell stays in place and does nothing. Not tabs (a few fixed views), not a carousel indicator (not built yet), and not a load more button.",
       "props": [
         {
           "name": "count",
@@ -13952,7 +13952,7 @@
       "ai": {
         "primaryPurpose": "Move between the pages of a long, ordered set of results and show which page is open.",
         "whenToUse": "Search results, a catalog or a table split into pages, where the user benefits from the count and from jumping to a page; or previous and next through an article.",
-        "avoidWhen": "A feed with no useful end (a load more Button), a few fixed views (Tabs or SegmentedControl), the slides of a carousel, or rows per page and a \"Go to page\" field (the table pager, not yet built).",
+        "avoidWhen": "A feed with no useful end (a load more Button), a few fixed views (Tabs or SegmentedControl), the slides of a carousel, or rows per page and a \"Go to page\" field (the table pager, not built yet).",
         "commonPartners": [
           "pagination-item",
           "list"
@@ -14586,7 +14586,7 @@
         "dont": [
           "Use the placeholder as the label",
           "Show the clear button on an empty field",
-          "Add a suggestions list to this field; use a combobox for that",
+          "Add a suggestions list to this field; that is a combobox, not built yet",
           "Set the search field's edge per instance; the brand sets it once"
         ],
         "implementation": [
