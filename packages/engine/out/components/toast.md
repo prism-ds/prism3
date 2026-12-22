@@ -89,6 +89,14 @@ Short and factual: the outcome, not a conversation. The glyph carries the tone, 
 
 - **Labels:** State the outcome in a few words, in sentence case, with no period: "Added to bag", "Address saved". The action is one verb or a short verb phrase: "Undo", "View bag".
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `message` | `text` | — | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Built from:** `button`, `flush-icon-button-neutral`

@@ -322,6 +322,12 @@ export const toast: ComponentDef = {
     labelPattern: 'State the outcome in a few words, in sentence case, with no period: "Added to bag", "Address saved". The action is one verb or a short verb phrase: "Undo", "View bag".',
   },
 
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). The message wraps onto a second line. "A few words" is not a number, so
+  // no budget.
+  contentModel: {
+    message: { kind: 'text', overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use a Toast to confirm something the user did, when the page already shows the change: "Added to bag", "Address saved", "Code copied". If missing the message would cost the user something, use Banner. A decision before going on is a dialog; a message about one field is a field message.',
     do: [
