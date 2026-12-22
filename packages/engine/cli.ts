@@ -272,7 +272,7 @@ const main = () => {
     catch (e) { return fail(`the engine refused '${input.id}': ${(e as Error).message}`); }   // #4200 B: no internal function name (DRAFT)
     const stats = emitAndGate(theme, resolvedOut, designPath!, 'standard');
     if (fidelity) {
-      const { md, anchorDe } = buildFidelityReport(std, classification, input, theme, stats, xApplied);
+      const { md, anchorDe } = buildFidelityReport(std, classification, input, theme, stats, xApplied, xWarnings);
       let reportPath: string;
       try { reportPath = fileInDir(resolvedOut, `${theme.id}-fidelity-report.md`); }   // #4214: the write guard
       catch (e) { return fail(`could not write the fidelity report for '${theme.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }

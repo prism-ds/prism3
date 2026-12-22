@@ -47,7 +47,8 @@ import { recordOf, recordParts } from './src/theme-record';
 import { preflightPlanOf, bindingCollectionsOf, nameHash } from './src/preflight';
 import type { PreflightPlan } from './src/preflight';
 import { pack, packNames } from './src/mcp-steps';
-import { cutPairsOf, brandFacesByBrand, brandFamilyFaces, modeFamilyFaces } from './src/preload-fonts';
+import { cutPairsOf, brandFacesByBrand, brandFamilyFaces, modeFamilyFaces, type WeightFallback } from './src/preload-fonts';
+import { weightFallbackNote } from './src/apply-summary';
 import { reactionMap } from './src/reactions';
 import type { Ledger, StepReport } from './src/mcp-steps';
 import { orphansOf, strandedCollections } from './src/write-figma';
@@ -74,9 +75,13 @@ const NUMBER_SLACK = 16;
  * A `.design.md` brief → `BrandInput`, by the engine CLI's own dialect rule (`cli.ts`): a top-level flat
  * `colors:` map is the STANDARD dialect and goes through the classifier; anything else is engine-native.
  */
-export const brandFromDesignMd = (text: string): BrandInput => {
+export const brandFromDesignMd = (text: string): BrandInput => briefFromDesignMd(text).input;
+/** The same brief, with what the standard dialect skipped (`xWarnings`), in the CLI's own words (#4089). */
+export const briefFromDesignMd = (text: string): { input: BrandInput; warnings: string[] } => {
   const std = parseStandardDesignMd(text);
-  return isStandardDesignMd(std) ? standardToBrandInput(std).input : parseDesignMd(text).input;
+  if (!isStandardDesignMd(std)) return { input: parseDesignMd(text).input, warnings: [] };
+  const { input, xWarnings } = standardToBrandInput(std);
+  return { input, warnings: xWarnings };
 };
 
 /* ── bundling ──────────────────────────────────────────────────────────────────────────────────────── */
@@ -567,8 +572,9 @@ export const componentScripts = (input: BrandInput, requested: 'all' | string[],
     }
     // The chunk budget is the ceiling minus this script's own wrapper, measured with an empty payload, so
     // `planSetChunks` packs to the room that is really left.
-    const wrapper = (chunk: number, chunks: number) => ({ step: 0, of: 0, label: `${def.id} ${chunk + 1}/${chunks}`, def: def.id, page, chunk, chunks });
-    const overhead = assemble('runComponentChunk', wrapper(999, 999), ['']).length + NUMBER_SLACK + 64;
+    // The last chunk also carries the set's name and description (#1657), so the measure does too.
+    const wrapper = (chunk: number, chunks: number) => ({ step: 0, of: 0, label: `${def.id} ${chunk + 1}/${chunks}`, def: def.id, page, chunk, chunks, ...(chunk === chunks - 1 ? { set: names[0], description: componentDescription(def) } : {}) });
+    const overhead = assemble('runComponentChunk', wrapper(998, 999), ['']).length + NUMBER_SLACK + 64;
     const budget = ceiling - overhead;
     const chunks = planSetChunks(plans, budget);
     // ONE MEMBER THAT WILL NOT FIT IS A THROWN ERROR (#3418), this header's rule. `planSetChunks` always puts at least one
@@ -726,7 +732,7 @@ export type Finding = { category: string; name: string; detail: string };
  * names the variable or style and says what differs. Orphans and stranded collections are computed with the
  * plugin's own `orphansOf` / `strandedCollections`, over the owned groups the executors own.
  */
-export const compareReadback = (p: ThemePlans, results: StepReport[]): { findings: Finding[]; coverage: { read: number; total: number } } => {
+export const compareReadback = (p: ThemePlans, results: StepReport[], fallbacks: readonly WeightFallback[] = []): { findings: Finding[]; coverage: { read: number; total: number } } => {
   const findings: Finding[] = [];
   const varPages = results.filter((r) => r.kind === 'readback-vars');
   const rows = varPages.flatMap((r) => (r.variables as ReadRow[]) ?? []);
@@ -750,6 +756,8 @@ export const compareReadback = (p: ThemePlans, results: StepReport[]): { finding
     modeNames.forEach((m, i) => {
       const want = e.values[i];
       const got = values[m];
+      // #4498: a cut the paste filled with the nearest weight, and named, holds what it was meant to.
+      if (fallbacks.some((f) => f.asked === want && f.used === got)) return;
       if (!sameVal(want, got)) {
         const isAlias = (want && typeof want === 'object' && 'alias' in want) || (got && typeof got === 'object' && 'alias' in (got as object));
         findings.push({ category: isAlias ? 'alias' : 'value', name, detail: `@${m}: ${JSON.stringify(got)}, planned ${JSON.stringify(want)}` });
@@ -835,13 +843,20 @@ export const summarize = (m: ManifestLike, results: ReadonlyMap<number, StepRepo
   const shared = new Set(got.map(({ r }) => (r.shared?.mode === 'ledger' ? `ledger (${r.shared.reason})` : r.shared?.mode)).filter(Boolean));
   if ([...shared].some((x) => x!.startsWith('ledger'))) info.push(`shared plugin data: ${[...shared].join(', ')} — the #1581 stamps and the persisted brand are in the ledger, not the file; save \`report.ts --ledger-out\` and pass it to the next plan.ts run for this file`);
   else if (shared.size) info.push('shared plugin data: live — the #1581 stamps and the persisted brand are in the file');
+  const weights = new Map<string, WeightFallback>();
   for (const { s, r } of theme) {
     if (r.threw) fail.push(`${s.label}: threw — ${r.threw}`);
     if (r.misses?.length) fail.push(`${s.label}: ${r.misses.length} miss${r.misses.length === 1 ? '' : 'es'} (${r.misses.slice(0, 3).join('; ')}${r.misses.length > 3 ? '; …' : ''})`);
     if (r.refused?.length) fail.push(`${s.label}: ${r.refused.length} variable write${r.refused.length === 1 ? '' : 's'} refused by Figma (${r.refused[0].name}: ${r.refused[0].reason.slice(0, 80)})`);
     if (r.skipped?.length) warn.push(`${s.label}: ${r.skipped.length} text style${r.skipped.length === 1 ? '' : 's'} skipped (${r.skipped.slice(0, 3).map((x) => x.reason).join('; ')})`);
+    for (const f of (r.weightFallbacks as WeightFallback[] | undefined) ?? []) {
+      const k = `${f.family}|${f.asked}`;
+      weights.set(k, { ...f, styles: (weights.get(k)?.styles ?? 0) + f.styles });
+    }
     for (const u of r.fonts?.unavailable ?? []) warn.push(`${s.label}: typeface unavailable — ${u.face} (${u.reason})`);
   }
+  // #4498: Apply Theme's own line for a weight the family lacks, once for the run.
+  if (weights.size) warn.push(weightFallbackNote([...weights.values()]).replace(/^⚠ /, ''));
   const created = theme.reduce((n, { r }) => n + (r.created ?? 0), 0);
   if (theme.length) info.push(`theme: ${theme.length} write steps, ${created} items created, ${theme.reduce((n, { r }) => n + (r.bound ?? 0), 0)} bindings`);
   // Renames, deduplicated across steps. A `target-not-planned` refusal in one slice is an artifact of the
@@ -860,7 +875,7 @@ export const summarize = (m: ManifestLike, results: ReadonlyMap<number, StepRepo
   // READ-BACK
   const readback = got.filter(({ s }) => s.phase === 'readback').map(({ r }) => r);
   if (m.scripts.some((s) => s.phase === 'readback')) {
-    const { findings, coverage } = compareReadback(plans, readback);
+    const { findings, coverage } = compareReadback(plans, readback, [...weights.values()]);
     const WARN = new Set(['orphan', 'stranded collection', 'provenance']);
     const ledgerMode = [...shared].some((x) => x!.startsWith('ledger'));
     const byCat = new Map<string, Finding[]>();

@@ -21,7 +21,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  themeScripts, themeCleanupScript, componentScripts, componentCleanupScripts, number, brandFromDesignMd,
+  themeScripts, themeCleanupScript, componentScripts, componentCleanupScripts, number, briefFromDesignMd,
   SCRIPT_CEILING, ENGINE_VERSION,
 } from '../../apps/plugin/mcp-paste';
 import type { Script } from '../../apps/plugin/mcp-paste';
@@ -45,17 +45,19 @@ const buildArg = opt('build');
 if (!apply && !buildArg) fail('nothing to do — pass --apply, --build, or both');
 
 /** A brand spec → its input, and where it came from. */
-const loadBrand = (s: string): { input: BrandInput; source: string } => {
+const loadBrand = (s: string): { input: BrandInput; source: string; warnings?: string[] } => {
   const asPath = resolve(process.cwd(), s);
-  if (existsSync(asPath) && s.endsWith('.md')) return { input: brandFromDesignMd(readFileSync(asPath, 'utf8')), source: asPath };
+  if (existsSync(asPath) && s.endsWith('.md')) return { ...briefFromDesignMd(readFileSync(asPath, 'utf8')), source: asPath };
   const example = resolve(EXAMPLES, `${s}.design.md`);
-  if (existsSync(example)) return { input: brandFromDesignMd(readFileSync(example, 'utf8')), source: `packages/engine/examples/${s}.design.md` };
+  if (existsSync(example)) return { ...briefFromDesignMd(readFileSync(example, 'utf8')), source: `packages/engine/examples/${s}.design.md` };
   const json = (exampleBrands as Record<string, BrandInput>)[s];
   if (json) return { input: json, source: `packages/engine/schema/example-brands.json#${s}` };
   const ids = readdirSync(EXAMPLES).filter((f) => f.endsWith('.design.md')).map((f) => f.replace('.design.md', ''));
   return fail(`no brand '${s}' — pass a .design.md path, or one of: ${[...ids, ...Object.keys(exampleBrands)].join(', ')}`);
 };
-const { input, source } = loadBrand(spec);
+const { input, source, warnings = [] } = loadBrand(spec);
+// #4089: what the brief sets and Prism3 skipped, in the CLI's words, before the scripts are written.
+for (const w of warnings) console.log(`  ⚠ ${w}`);
 const ledgerPath = opt('ledger');
 const ledger: Ledger | undefined = ledgerPath ? JSON.parse(readFileSync(resolve(process.cwd(), ledgerPath), 'utf8')) : undefined;
 const requested: 'all' | string[] | null = buildArg === undefined ? null : buildArg === 'all' ? 'all' : buildArg.split(',').map((x) => x.trim()).filter(Boolean);

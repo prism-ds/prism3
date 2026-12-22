@@ -13908,10 +13908,16 @@ arm: {
     try {
       const file = join(dir2678, 'unknown-keys.design.md');
       writeFileSync(file, brief2678);
-      const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), file, '--out', join(dir2678, 'out')], { cwd: HERE, encoding: 'utf8' });
+      const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), file, '--out', join(dir2678, 'out'), '--fidelity'], { cwd: HERE, encoding: 'utf8' });
       const so = r.stdout ?? '';
       ok(r.status === 0 && so.includes("⚠ x-prism3: ignored unknown setting 'controlShape'") && so.includes("⚠ x-prism3: ignored unknown setting 'linkPalette'") && !so.includes("unknown setting 'root'"),
         `#2678 cli: the CLI names each skipped x-prism3 key in its notes and still compiles (exit ${r.status}; stdout ${JSON.stringify(so.slice(0, 400))}; stderr ${JSON.stringify((r.stderr ?? '').slice(0, 300))})`);
+      // #4089: the report a reader opens later says it too, beside the levers applied. Mutation: `xWarnings` not handed
+      // to `buildFidelityReport` → this arm.
+      const reportAt = join(dir2678, 'out', 'unknown-keys-fidelity-report.md');
+      const report = existsSync(reportAt) ? readFileSync(reportAt, 'utf8') : '';
+      ok(report.includes("- ⚠ x-prism3: ignored unknown setting 'controlShape'\n- ⚠ x-prism3: ignored unknown setting 'linkPalette'\n") && !report.includes("unknown setting 'root'"),
+        `#4089 fidelity report: it names each skipped x-prism3 key under the levers applied (${JSON.stringify(report.split('\n').filter((l) => /x-prism3/.test(l)).slice(0, 4))})`);
     } finally {
       rmSync(dir2678, { recursive: true, force: true });
     }
@@ -29666,10 +29672,10 @@ arm: {
         const text = all.find((n) => n.type === 'TEXT');
         const fn = text?.fontName as { family?: string; style?: string } | undefined, lh = text?.lineHeight as { unit?: string; value?: number } | undefined;
         const landed = fn?.family === FALLBACK.family && fn.style === FALLBACK.style && text?.fontSize === FALLBACK.size && lh?.unit === 'PIXELS' && lh.value === FALLBACK.lineHeight;
-        const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium ('));
-        const other = run.misses.filter((m) => /\.(fills|strokes|font|literalFont|characters) ->|THREW/.test(m) && !/^mark/.test(m) && !m.startsWith('label.font -> Google Sans Medium ('));
+        const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium REFUSED (Error: '));
+        const other = run.misses.filter((m) => /\.(fills|strokes|font|literalFont|characters) ->|THREW/.test(m) && !/^mark/.test(m) && !m.startsWith('label.font -> Google Sans Medium REFUSED (Error: '));
         ok(landed && refused.length === 1 && other.length === 0 && text?.characters === 'Continue with Google' && all.length > 1,
-          `#2343 PR 5 paste executor font fallback: with Google Sans refused, the label lands in Roboto Medium 14/20, the refused face is reported as 'label.font -> Google Sans Medium (…)', and the member still builds (${JSON.stringify(fn)} ${String(text?.fontSize)}/${JSON.stringify(lh)}; reported ${refused.length}; other ${other[0] ?? 'none'})`);
+          `#2343 PR 5 paste executor font fallback: with Google Sans refused, the label lands in Roboto Medium 14/20, the refused face is reported as 'label.font -> Google Sans Medium REFUSED (…)', and the member still builds (${JSON.stringify(fn)} ${String(text?.fontSize)}/${JSON.stringify(lh)}; reported ${refused.length}; other ${other[0] ?? 'none'})`);
       }
       // THE REFUSAL'S REASON, WHATEVER THE HOST REJECTS WITH (the owner's Update file run, 2026-11-12, where every refused
       // load read `(undefined)`): a host that rejects with a plain string has that string reported, typed here, byte for
@@ -29678,10 +29684,10 @@ arm: {
       {
         const plan = figmaAnatomyPlan(sb, 'medium', { provider: 'google', style: 'light', state: 'rest' } as never);
         const run = await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: [], page: { children: [] }, unavailableFonts: ['Google Sans Medium'], fontRefusal: 'string' });
-        const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium ('));
-        const want = 'label.font -> Google Sans Medium (Cannot load font "Google Sans Medium": it is not available.)';
+        const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium REFUSED (Error: '));
+        const want = 'label.font -> Google Sans Medium REFUSED (Error: Cannot load font "Google Sans Medium": it is not available.)';
         ok(refused.length === 1 && refused[0] === want,
-          `paste executor font reason: a host that rejects the load with a string has it reported (${JSON.stringify(refused)})`);
+          `#4417 paste executor font reason: a host that rejects the load with a string has it reported (${JSON.stringify(refused)})`);
       }
       // THE STYLE-FONT REFUSAL'S REASON (#3731 review S1): the text-style load is the path every style-bound label takes,
       // so a file missing the brand's typeface hits it. Code input's digit carries a text style, whose font the stub names
@@ -29692,9 +29698,9 @@ arm: {
         const plan = figmaAnatomyPlan(cellDef, 'medium', { state: 'filled' } as never);
         const run = await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: [], page: { children: [] }, unavailableFonts: ['Inter Semi Bold'], fontRefusal: 'string' });
         const refused = run.misses.filter((m) => m.includes('.font -> '));
-        const want = 'digit.font -> Inter Semi Bold (Cannot load font "Inter Semi Bold": it is not available.)';
+        const want = 'digit.font -> Inter Semi Bold REFUSED (Error: Cannot load font "Inter Semi Bold": it is not available.)';
         ok(refused.length === 1 && refused[0] === want,
-          `paste executor style font reason: a host that rejects a text style's font with a string has it reported (${JSON.stringify(refused)})`);
+          `#4417 paste executor style font reason: a host that rejects a text style's font with a string has it reported (${JSON.stringify(refused)})`);
       }
       // THE LITERAL READ-BACK SPEAKS: a host that drops the container's literal fill is reported by value. Mutation: the
       // payload's `__litHeld` read-back guard → `false` fails this arm by name.
@@ -32788,8 +32794,8 @@ arm: {
           { type: 'FRAME', name: 'one-px-in', x: 495, y: 300, width: 105, height: 20 },
         ];
         // THE PARTITION IS PINNED, not the default budget's (#2884): the arithmetic above rests on chunk 1 holding 9 members,
-        // and the #2884 trim packs 16 into a default chunk. 32,750 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
-        const B1856 = 32_750;
+        // and the #2884 trim packs 16 into a default chunk. 32,906 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
+        const B1856 = 32_906; // 32,750 until #4417 added 156 B to every chunk
         const chunks1856 = planSetChunks(btn, B1856);
         ok(chunks1856.map((c) => c.variants.length).join() === '9,9,9,8,1',
           `#1856 fixture: at ${B1856} B the button set is cut 9, 9, 9, 8, 1 (${chunks1856.map((c) => c.variants.length).join(', ')})`);
@@ -37811,7 +37817,9 @@ arm: {
   const worst = { id: '', bytes: 0 };
   const malformed: string[] = [];
   for (const def of componentDefs) {
-    const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
+    // The swap target the plugin and the paste hand every set (`SWAP_TARGET`, `apps/plugin/src/build-deps.ts`), typed: a
+    // bare name measured a last chunk 770 B smaller than the one that ships (#5143).
+    const plans = figmaAnatomySet(def, { swapTarget: 'icon/placeholder' });
     const singles = planSetChunks(plans, 1);
     // One variant per chunk, every variant once. If the probe stops isolating variants, the number below
     // is the size of a bigger chunk and means nothing, so that is its own failure.
@@ -37841,10 +37849,12 @@ arm: {
   // LAST raised to 32,716 by #5388 (owner decision B, 2026-12-15): every chunk now ships `PIN_AT` and the cohort key's
   // `pinned=` segment, 96 B (19 + 77). Main measured slider's last chunk at 32,620 B, inside the old slack; this PR's 96 B
   // took it past.
-  const PIN = { first: 27_838, middle: 29_119, last: 32_716 } as const; // measured 2026-12-07, LAST 2026-12-15, typed by hand
+  // All three re-measured 2026-12-22, with the swap target that ships (#5143): LAST read 33,608 B there against 32,838 B
+  // with the bare name. Every chunk also gained 156 B (#4417): `__cls`, and `REFUSED (<class>: …)` on a refused font.
+  const PIN = { first: 27_985, middle: 29_393, last: 33_764 } as const; // typed by hand
   const worst = { first: { id: '', bytes: 0 }, middle: { id: '', bytes: 0 }, last: { id: '', bytes: 0 } };
   for (const def of componentDefs) {
-    for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'placeholder' }), 1)) {
+    for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'icon/placeholder' }), 1)) {   // what ships (#5143)
       const at = c.index === c.total - 1 ? 'last' : c.index === 0 ? 'first' : 'middle';
       if (c.js.length > worst[at].bytes) worst[at] = { id: def.id, bytes: c.js.length };
     }
