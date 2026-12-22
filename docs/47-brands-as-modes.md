@@ -2,7 +2,7 @@
 
 **Status:** decided by the owner; phase 2 of §3 is built, phase 5's engine side (the brand layer in the Figma
 emission), and phase 6's writer (Apply Theme writes the layer, and the prism3 example is two brands, §4.5); the rest is
-not. Of #5642's four decisions of 2026-12-21, §4.7 and §4.8 are built. On 2026-12-09 the owner set the multi-brand
+not, #5642's four decisions of 2026-12-21 included (§4.6 to §4.9). On 2026-12-09 the owner set the multi-brand
 model in Figma: a `brand` layer under today's collections (§2.16, §2.17), which replaces §2.2's color pairs and the
 per-collection modes phase 2 first built. This is the design record for #4472: it holds the owner's decisions, the model
 they set, the build plan, and the questions still open. The proposal the decisions answer
@@ -133,7 +133,7 @@ Owner, on §4 question D and the clarification that followed (PR #4696, comments
 brand's palettes go into the file's existing primitives, never a collection of their own, named `<brand>-<palette>`
 (`harbor-primary`) by default, which the person can rename at import. A name another color already holds is refused.
 New color palettes and new font family and font weight tokens are allowed ("expected and fine"), not required. In Figma each font
-family a brand uses is a `core` variable, `core/font/typeface/<name>`, and `brand` points at it (§4.7). New
+family a brand uses is to be a `core` variable (§4.7, not built; until then a brand's family name is text in `brand`, §4.2). New
 dimension, radius, spacing and motion tokens are to be avoided: an added brand picks from the scales the file already
 has, so the token set doesn't grow without limit. Status palettes are ideally shared, but more than one is allowed. The palette rule lives in
 `brandPaletteName`. `test.ts` #4472 holds the shared scales over the example brands, motion durations included since
@@ -316,8 +316,8 @@ Q-BL2 A. No new `core` family variable per brand: the existing `core/font/family
 its `brand/*` twin, named by §4.1's path rule, whose value in each brand's mode is that brand's family name.
 
 **Changed in part (2026-12-21, #5642): §4.7 replaces "no new `core` family variable" and the family name held as text in
-`brand`.** `core/font/family/<category>` still aliases its `brand/*` twin. The twin aliases that brand's
-`core/font/typeface/<name>`.
+`brand`.** `core/font/family/<category>` still aliases its `brand/*` twin. Until §4.7 is built, the emission is as this
+section describes.
 
 ### 4.3 Decided (2026-12-11, #4472): an added brand's durations snap to the nearest step the file already has, and the import report names each snap
 
@@ -358,20 +358,20 @@ with a plain mode adds the `brand` collection and leaves the old modes for Clean
 
 ### 4.7 Decided (2026-12-21, #5642): a font family is a token in the one `core` set
 
-#5642 Q2 A. Each font family is one hidden `core/font/typeface/<name>` variable, and the family variables and each
+#5642 Q2 A. Each font family is to be one hidden `core/font/typeface/<name>` variable, and the family variables and each
 brand's values point at it, as the token files already do (`core.font.typeface.instrument-serif`). An added family is one
 more variable in `core`, never a mode on it. This replaces the "no new `core` family variable" part of §4.2.
 
-**Built in #5679.** Existing variables keep their ids. Two different font names that share a `<name>` are refused. That text
-styles follow the longer alias chain still needs a check in Figma; #5679 carries the job.
+**Not built.** Existing variables keep their ids. The longer alias chain needs a check in Figma, text styles included.
 
 ### 4.8 Decided (2026-12-21, #5642): Figma uses Light's type in Dark, and the run log says so
 
-#5642 Q3 A. Dark with its own family, weight or default italic adds no `dark` mode to `core`. Figma shows
+#5642 Q3 A. Dark with its own family, weight or default italic is to stop adding a `dark` mode to `core`. Figma shows
 Light's type in Dark, and Apply Theme's run log says so. Code keeps Dark's own type, so for such a brand Figma and code
 differ, as they already do for density and text spacing (#5279).
 
-**Built in #5677.** The Figma emission writes no `dark` mode on `core`. A plain custom mode still adds its own (§4.6).
+**Not built.** Today the emission still writes the `dark` mode, and a frame switched to Dark on `color` keeps Light's type
+unless `core` is switched too.
 
 ### 4.9 Decided (2026-12-21, #5642): an extra `core` mode in a file is never removed without a confirm, and the run log names every one
 

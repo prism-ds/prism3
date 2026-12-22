@@ -190,12 +190,9 @@ console.log('plugin TYPOGRAPHY write-adapter (#237) — executors against in-mem
 const coreFont = vShim.collections.find((c) => c.name === 'core')!;
 const typeSets = vShim.collections.find((c) => c.name === 'type-sets')!;
 ok(!!coreFont && !!typeSets, 'both font collections created: core + type-sets');
-const typefaceVars = vShim.vars.filter((v) => v.name.startsWith('refds/core/font/typeface/'));
 const familyVars = vShim.vars.filter((v) => v.name.startsWith('refds/core/font/family/'));
-ok(familyVars.length > 0 && familyVars.every((v) => v.resolvedType === 'STRING' && (Object.values(v.valuesByMode)[0] as { id?: string } | undefined)?.id === typefaceVars[0]?.id),
-  'refds/core/font/family/* created as STRING vars, each aliasing refds/core/font/typeface/inter (#5642)');
-ok(typefaceVars.length === 1 && typefaceVars[0].name === 'refds/core/font/typeface/inter' && typefaceVars[0].resolvedType === 'STRING' && Object.values(typefaceVars[0].valuesByMode)[0] === 'Inter',
-  `#5642 ref-legacy's one font is one typeface variable, holding 'Inter' (${typefaceVars.map((v) => v.name).join(', ')})`);
+ok(familyVars.length > 0 && familyVars.every((v) => v.resolvedType === 'STRING' && typeof Object.values(v.valuesByMode)[0] === 'string'),
+  'refds/core/font/family/* created as STRING vars with string values');
 ok(vShim.vars.some((v) => v.name.startsWith('refds/core/font/size/') && v.resolvedType === 'FLOAT'), 'refds/core/font/size/* created as FLOAT vars');
 // The computed tier is the one that must NOT have moved under `core`: it is emitted into `type-sets` and
 // rooted, but untiered. Pinned next to its primitive sibling because "everything font-ish went under
@@ -446,15 +443,15 @@ const auroraFontVarRows = auroraVarPlan.flatMap((c) => c.rows).length;
 ok(wrote.collections.reduce((n, c) => n + c.created, 0) === auroraFontVarRows,
   `#680 every one of aurora's ${auroraFontVarRows} font variables is still CREATED despite the refusals — the write steps over the refused value, it does not stop`);
 // `bound` must not count a binding the host rejected — a summary claiming bindings the file does not
-// carry is worse than one reporting fewer. This needs its OWN fixture, refusing
-// EVERY aliased row: the `core/font/weight-role/*` rows (each aliases `font/weight/<n>`) and, since #5642, the
-// `core/font/family/*` rows (each aliases its typeface), so each refusal reaches pass B — the alias write. (#1485 unbound
+// carry is worse than one reporting fewer. The refusals above land on `font/family/*` rows, which carry no
+// alias, so this needs its OWN fixture: the `core/font/weight-role/*` rows are the aliased ones (each
+// aliases `font/weight/<n>`), so a refusal keyed there reaches pass B — the alias write. (#1485 unbound
 // these from the Text Style, but the VARIABLES still alias, which is all this pass-B fixture needs.)
 const aliasedRows = auroraVarPlan.flatMap((c) => c.rows).filter((r) => r.aliasByMode.some(Boolean));
-ok(aliasedRows.length > 0 && aliasedRows.every((r) => /^ads\/core\/font\/(weight-role|family)\//.test(r.name)) && new Set(aliasedRows.map((r) => r.name.split('/')[3])).size === 2,
-  `#680 reachable: the ${aliasedRows.length} aliased rows are the weight roles (each aliasing a numeric weight) and the families (each aliasing its typeface) — so a refusal CAN land on an alias write, which is what the next assertion needs`);
+ok(aliasedRows.length > 0 && aliasedRows.every((r) => r.name.startsWith('ads/core/font/weight-role/')),
+  `#680 reachable: the ${aliasedRows.length} aliased rows are the weight-role FLOAT variables (each aliasing a numeric weight) — so a refusal CAN land on an alias write, which is what the next assertion needs`);
 const aliasSession = new FontSession();
-// Every weight role and family bound to a face nothing loaded — the pass-B write is refused, not the pass-A one.
+// Every weight-role bound to a face nothing loaded — the pass-B write is refused, not the pass-A one.
 aliasSession.dependents = new Map(aliasedRows.map((r) => [r.name, { family: 'Clash Display', style: 'Bold' }] as const));
 const aliasShim = new VariablesShim(aliasSession);
 // Wrapped for the same reason as the fixtures above, and it is the SUBTLER instance of the shape: this

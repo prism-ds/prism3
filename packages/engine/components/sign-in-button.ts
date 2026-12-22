@@ -117,14 +117,11 @@ const SIZE_KEYS = {
 
 /** The padding and gap per provider and size. Apple and Facebook take Button's spacing (the mark side at the icon
  *  inset, the far side at the label inset), which density moves. Google fixes its own: 12 at both sides at every
- *  size, which density does not move. Its 10px gap is off the space scale, so it binds the 8px step (Q-S14 on the PR).
- *  Google publishes no top or bottom padding (branding guidelines, read 2026-12-22), so that one follows density (#1758,
- *  Q2 A). Its label is 14/20 at every size, taller than the other two at small, so small starts one step under Button's:
- *  4px, and 2px at compact, where 20 + 2 x 2 + the 1px edges is 26 under the 28 floor. */
+ *  size, which density does not move. Its 10px gap is off the space scale, so it binds the 8px step (Q-S14 on the PR). */
 const spacingTokens = (): Record<string, string> => Object.fromEntries(PROVIDERS.flatMap((p) => (['small', 'medium', 'large'] as const).flatMap((size) => {
   const k = (slot: string): string => `size.${size}.${p}.${slot}`;
   return p === 'google'
-    ? [[k('padding-x'), 'space.150'], [k('padding-x-visual'), 'space.150'], [k('padding-y'), size === 'small' ? 'space.050' : BUTTON_SPACING[`size.${size}.padding-y`]], [k('gap'), 'space.100']]
+    ? [[k('padding-x'), 'space.150'], [k('padding-x-visual'), 'space.150'], [k('padding-y'), BUTTON_SPACING[`size.${size}.padding-y`]], [k('gap'), 'space.100']]
     : [[k('padding-x'), BUTTON_SPACING[`size.${size}.padding-x`]], [k('padding-x-visual'), BUTTON_SPACING[`size.${size}.padding-x-visual`]], [k('padding-y'), BUTTON_SPACING[`size.${size}.padding-y`]], [k('gap'), BUTTON_SPACING[`size.${size}.gap`]]];
 })));
 
@@ -188,8 +185,8 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
       size: ['medium', 'small', 'large'],
     },
     axisKinds: { provider: 'authoring', style: 'authoring', size: 'authoring' },
-    // Apple and Facebook take Button's spacing, so density moves it; Google fixes its sides and gap, so only its block padding moves.
-    densitySpacing: [...(['apple', 'facebook'] as const).flatMap((p) => ['padding-x', 'padding-x-visual', 'padding-y', 'gap'].map((slot) => `size.{size}.${p}.${slot}`)), 'size.{size}.google.padding-y'],
+    // Apple and Facebook take Button's spacing, so density moves it; Google's is fixed by Google, so it stays.
+    densitySpacing: (['apple', 'facebook'] as const).flatMap((p) => ['padding-x', 'padding-x-visual', 'padding-y', 'gap'].map((slot) => `size.{size}.${p}.${slot}`)),
 
     tokens: {
       ...heightTokens(),
@@ -211,12 +208,10 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
           kind: 'box', mirror: 'reverses',
           role: 'target',
           children: ['mark', 'label', 'focusRing'],
-          // HUGS ITS HEIGHT ABOVE A FLOOR (#1758, owner decision A1), as Button does: a wrapped or enlarged label grows the
-          // button. One line still measures the floor for every provider, held by name in `test.ts` ("#1758 one-line button height").
-          layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
+          layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'fixed' } },
           padding: { block: 'size.{size}.{provider}.padding-y', inlineLabel: 'size.{size}.{provider}.padding-x-visual', inlineEnd: 'size.{size}.{provider}.padding-x' },
           gap: 'size.{size}.{provider}.gap',
-          minHeight: 'size.{size}.height',
+          height: 'size.{size}.height',
           minWidth: 140,
           radius: 'radius',
           strokeWidth: 'border-width',
@@ -302,9 +297,9 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
       },
       {
         class: 'responsive-layout',
-        disposition: 'carried',
+        disposition: 'lowered',
         description:
-          'the height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame\'s minimum.',
+          'the height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed.',
       },
       {
         class: 'responsive-layout',
@@ -412,7 +407,6 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         'Q831 A (2026-10-28) supersedes Q-S5 A\'s wait for artwork: Apple\'s black glyph and Facebook\'s blue one are derived from social/apple and social/facebook, scaled to the provider inset, so all eight pairs ship, 96 members. The membership stays data, for a future provider whose glyph is not in yet.',
         'The owner decided Q-S13 to Q-S17 as A (2026-10-29): a literal wash of black at 10% and 20% on a light fill and white on a dark one, which does not flip with the mode (Q-S13); Google\'s 8px gap with 12px at both sides, since its 10px gap is off the space scale (Q-S14); Continue with Facebook (Q-S15); glyph heights 16, 20 and 24 (Q-S16); and code offers only the styles whose artwork is in the design file, all eight today (Q-S17).',
         'Q846 A (2026-10-29): #3134 drew provider/apple and provider/facebook black, so each provider has one black glyph, painted white where the button\'s fill is dark (Apple black, Facebook blue). Every other mark is never retinted. The derived provider/apple-black, now a duplicate of provider/apple, was dropped; still 96 members.',
-        'The owner decided on #1758 (2026-12-21, A1, and 2026-12-22, Q2 A) that the height is a minimum the button hugs above, and that Google\'s top and bottom padding is smaller at compact so one line fits and the three providers stay level. Google\'s 14/20 label is taller than the other two at small, so its small padding is 4px (2 at compact) where theirs is 6 (4). None of the three publishes a top or bottom padding (Google\'s branding guidelines, Apple\'s HIG and Facebook\'s Login UX page, read 2026-12-22).',
         'Q837 A (2026-10-28): Facebook\'s blue moved from #1877f2 to its current brand blue, #0866ff, in both styles and in the facebook marks. White on it measures 4.82:1, so every style now clears 4.5:1 at rest and focus-visible; the Facebook hover and pressed states stay under it (see contested).',
       ],
       projection: [

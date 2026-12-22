@@ -32,12 +32,6 @@
  *      with their brand, and still writes; a brand cut the file's own styles also cross is still named by the preload.
  *      Mutations: the check skipped (`brandFonts` always []) → `#5355 F: without Instrument Serif…`; a crossed brand face's
  *      failed load swallowed (the promotion dropped) → `#5355 F: a brand cut the file's own styles also cross…`.
- *   K  A FONT FAMILY IS A TYPEFACE TOKEN (#5642, Q2 A) — a file as the plugin before #5642 left it (no typeface variables,
- *      each family or twin holding its font as text) takes the theme again, by Apply Theme and by the agent paste: the
- *      typefaces are created, every family and twin keeps its id, and the chain ends on the font each brand names. A host
- *      that spells cuts its own way still gets its own spelling, and a custom mode's own family is still loaded first.
- *      Mutations: `isTypefaceVar` always false → `#5642 K: … spelling` and `#5642 K: … custom mode`; the engine's family
- *      alias back to null → `#5642 K: … chain`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -137,9 +131,8 @@ const main = async () => {
       `A: the light twin's prism3 mode lands on the file's own color (${J(at(f, 'pds3/brand/light/color/background/primary', 'prism3'))})`);
     ok(JSON.stringify(['hc-light', 'hc-dark'].map((m) => at(f, ROLE, m))) === JSON.stringify(hcBefore),
       `A: high contrast is untouched (${J(hcBefore)})`);
-    ok(at(f, FAMILY, 'Default') === 'pds3/brand/core/font/family/display' && at(f, 'pds3/brand/core/font/family/display', 'brand-b') === 'pds3/core/font/typeface/instrument-serif'
-      && at(f, 'pds3/core/font/typeface/instrument-serif', 'Default') === 'Instrument Serif',
-      `A: the display family aliases its twin, which aliases the Instrument Serif typeface for brand-b (#5642) (${J([at(f, FAMILY, 'Default'), at(f, 'pds3/brand/core/font/family/display', 'brand-b')])})`);
+    ok(at(f, FAMILY, 'Default') === 'pds3/brand/core/font/family/display' && at(f, 'pds3/brand/core/font/family/display', 'brand-b') === 'Instrument Serif',
+      `A: the display family aliases its twin, which holds Instrument Serif for brand-b (${J([at(f, FAMILY, 'Default'), at(f, 'pds3/brand/core/font/family/display', 'brand-b')])})`);
     ok(col(f, 'color')?.modes.some((m: any) => m.name === 'brand-b') && JSON.stringify(at(f, ROLE, 'brand-b')) === JSON.stringify(oldBrandB),
       'A: the old brand-b color mode stays, holding what it held (§2.12: nothing renamed or removed)');
     // #5356 (owner decision A): the old modes are offered, never removed by Apply. Their names and the line are typed here.
@@ -232,8 +225,7 @@ const main = async () => {
     await apply(prism3, f2);
     const styles = f2.styles.text.filter((s: any) => nameOf(f2, s.boundVariables.fontFamily) === FAMILY);
     const twin = at(f2, FAMILY, 'Default');
-    // Since #5642 the twin aliases a typeface in each brand's mode, and the typeface holds the font.
-    const faceIn = (m: string) => at(f2, String(at(f2, String(twin), m)), 'Default');
+    const faceIn = (m: string) => at(f2, String(twin), m);
     ok(styles.length >= 2 && twin === 'pds3/brand/core/font/family/display' && faceIn('brand-b') === 'Instrument Serif' && faceIn('prism3') === 'DM Sans',
       `D: ${styles.length} text styles bind ${FAMILY}, which aliases its twin: ${J(faceIn('prism3'))} in prism3, ${J(faceIn('brand-b'))} in brand-b`);
   }
@@ -505,79 +497,6 @@ const main = async () => {
     const mine = modeFamilyFaces(p.fontPlan, p.textPlan).filter((x) => x.family === 'Urbanist').map((x) => x.style);
     ok(own.size === 2 && mine.includes('Medium') && own.has(baked),
       `#5385 J: Urbanist is crossed with Brand B's own Medium cut, not the default mode's ${baked} alone (cut variable ${J(styleRow.valuesByMode)}, crossed ${J(mine)})`);
-  }
-
-  // ── K  A FONT FAMILY IS A TYPEFACE TOKEN (#5642) ─────────────────────────────────────────────────────────────────
-  console.log('K — an older file gains the typeface variables, and every family keeps its id');
-  {
-    const { themeScripts, number } = await import('./mcp-paste');
-    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
-    /** The file as the plugin before #5642 left it: each family, or its twin, holds its font as text. */
-    const asBefore = (f: FileShim): Map<string, string> => {
-      const typefaces = new Map(f.vars.filter((x: any) => /\/core\/font\/typeface\//.test(x.name)).map((x: any) => [x.id, x]));
-      const kept = new Map<string, string>();
-      for (const x of f.vars as any[]) {
-        if (!/\/core\/font\/family\//.test(x.name)) continue;
-        kept.set(x.name, x.id);
-        for (const [m, val] of Object.entries(x.valuesByMode as Record<string, any>)) if (typefaces.has(val?.id)) x.valuesByMode[m] = Object.values(typefaces.get(val.id).valuesByMode)[0];
-      }
-      for (const x of typefaces.values()) x.remove();
-      return kept;
-    };
-    /** The font a family ends on in one brand, following every alias: the family's own mode, then the brand's. */
-    const endsOn = (f: FileShim, name: string, brand: string): { font: unknown; via: string[] } => {
-      const via: string[] = [];
-      let here: string = name;
-      for (let i = 0; i < 6; i++) {
-        const c = f.collections.find((k: any) => k.id === v(f, here)?.variableCollectionId) as any;
-        const next = at(f, here, c?.name === 'brand' ? brand : 'Default');
-        if (typeof next !== 'string' || !v(f, next)) return { font: next, via };
-        via.push(next); here = next;
-      }
-      return { font: null, via };
-    };
-    const CASES: [string, BrandInput, string, string, string, string[]][] = [
-      ['harbor, one brand', harbor, 'hds/core/font/family/display', 'harbor', 'Inter', ['hds/core/font/typeface/inter']],
-      ['prism3 in its own brand', prism3, FAMILY, 'prism3', 'DM Sans', ['pds3/brand/core/font/family/display', 'pds3/core/font/typeface/dm-sans']],
-      ['prism3 in brand-b', prism3, FAMILY, 'brand-b', 'Instrument Serif', ['pds3/brand/core/font/family/display', 'pds3/core/font/typeface/instrument-serif']],
-    ];
-    const ROUTES: [string, (b: BrandInput, f: FileShim) => Promise<string>][] = [
-      ['Apply Theme', async (b, f) => { const g = await tryApply(b, f); return g.ok ? '' : J(g); }],
-      ['the agent paste', async (b, f) => {
-        for (const st of number(themeScripts(b))) { const r = await new AsyncFunction('figma', st.js)(f); if (r?.ok === false || r?.threw || r?.misses?.length) return `${st.label}: ${J(r)}`; }
-        return '';
-      }],
-    ];
-    for (const [route, run] of ROUTES) for (const [what, input, family, brand, font, chain] of CASES) {
-      const f = fileFor([input]);
-      await apply(input, f);
-      const kept = asBefore(f);
-      const premise = kept.size > 0 && !f.vars.some((x: any) => /\/font\/typeface\//.test(x.name)) && endsOn(f, family, brand).font === font;
-      const err = await run(input, f);
-      const moved = [...kept].filter(([n, id]) => v(f, n)?.id !== id).map(([n]) => n);
-      const end = endsOn(f, family, brand);
-      ok(premise && !err && !moved.length && end.font === font && JSON.stringify(end.via) === JSON.stringify(chain),
-        `#5642 K: ${route}, ${what}: the chain ends on ${font}, and all ${kept.size} families keep their ids (${J({ premise, err, moved, end })})`);
-      const hidden = f.vars.filter((x: any) => /\/core\/font\/typeface\//.test(x.name)) as any[];
-      ok(hidden.length > 0 && hidden.every((x) => x.hiddenFromPublishing === true && JSON.stringify(x.scopes) === '[]'),
-        `#5642 K: ${route}, ${what}: its typefaces are hidden from publishing with no scopes (${hidden.length})`);
-    }
-    // THE FONT PRELOAD AND THE CUTS read a family's font beside its typeface alias, in a one-brand file too.
-    const old = oldPrism3() as BrandInput & Record<string, any>;
-    old.modeLevers = { ...old.modeLevers, 'brand-b': { ...old.modeLevers?.['brand-b'], families: { display: 'Urbanist', title: 'Urbanist' } } };
-    const p = themePlans(old);
-    ok(modeFamilyFaces(p.fontPlan, p.textPlan).some((x) => x.family === 'Urbanist'),
-      `#5642 K: a custom mode's own family is still loaded before the write (${J(modeFamilyFaces(p.fontPlan, p.textPlan).map((x) => x.family))})`);
-    const tight = { ...harbor, typography: { ...harbor.typography, weights: { ...harbor.typography?.weights, body: ['default', 'emphasis'] }, weightRoles: { ...harbor.typography?.weightRoles, emphasis: 600 } } } as BrandInput;
-    const f6 = new FileShim();
-    f6.faces = facesFor([tight]).map((x) => ({ ...x, style: x.style.replace('Semi Bold', 'SemiBold') }));
-    const g6 = await tryApply(tight, f6);
-    const cuts = f6.vars.filter((x: any) => /^hds\/core\/font\/style\/body\/emphasis$/.test(x.name)).map((x: any) => Object.values(x.valuesByMode)[0]);
-    const { resolveCutPlan } = await import('./src/preload-fonts');
-    const tp = themePlans(tight);
-    const early = resolveCutPlan(tp.fontPlan, tp.textPlan, new Map([['Inter', ['Regular', 'SemiBold', 'Bold', 'Medium', 'Light', 'Black']]])).plans.flatMap((c) => c.rows).find((r) => r.name === 'hds/core/font/style/body/emphasis')?.valuesByMode;
-    ok(g6.ok && J(cuts) === '["SemiBold"]' && J(early) === '["SemiBold"]',
-      `#5642 K: a cut is still written in the font's own spelling, SemiBold, before the variable stage (${J([cuts, early])})`);
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

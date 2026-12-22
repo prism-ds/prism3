@@ -27620,29 +27620,6 @@
             }
           }
         },
-        "sign-in-button": {
-          "keys": [
-            "size.small.google.padding-y"
-          ],
-          "parts": {
-            "container": {
-              "members": 12,
-              "where": {
-                "provider": [
-                  "google"
-                ],
-                "size": [
-                  "small"
-                ],
-                "style": [
-                  "dark",
-                  "light",
-                  "neutral"
-                ]
-              }
-            }
-          }
-        },
         "skeleton": {
           "keys": [
             "bar-inset"
@@ -28006,24 +27983,15 @@
         "sign-in-button": {
           "keys": [
             "size.small.apple.padding-y",
-            "size.small.facebook.padding-y"
+            "size.small.facebook.padding-y",
+            "size.small.google.padding-y"
           ],
           "parts": {
             "container": {
-              "members": 20,
+              "members": 32,
               "where": {
-                "provider": [
-                  "apple",
-                  "facebook"
-                ],
                 "size": [
                   "small"
-                ],
-                "style": [
-                  "black",
-                  "blue",
-                  "outline",
-                  "white"
                 ]
               }
             }
@@ -37348,7 +37316,6 @@
         "size.lg.height",
         "size.md.height",
         "size.sm.height",
-        "space.050",
         "space.075",
         "space.100",
         "space.150",

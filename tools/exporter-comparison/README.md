@@ -55,7 +55,7 @@ And a third, found while graduating the gate — the one that had been hiding be
   (`src/plugin/scanner.ts:17-20`), and it has no gradient converter at all — its own validator files
   `gradient` under "experimental — just warn, don't validate" (`utils/dtcg-validator.ts:288`).
   So this is a **capability gap in TokenPress's own lane**, the same shape as #709, and *not* a
-  property of Figma's model the way motion transitions genuinely are. Those
+  property of Figma's model the way motion, line-height and the typeface tier genuinely are. Those
   have no variable type to hold them; a gradient has a paint style sitting behind an uncalled API.
   The distinction decides whether the unpaired arm carves this out forever or carries a ticket.
   **Fixed:** the scanner reads paint styles and writes each gradient as a DTCG `gradient` token, so

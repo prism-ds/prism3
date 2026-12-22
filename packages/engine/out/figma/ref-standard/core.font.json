@@ -3,30 +3,6 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "rsds/core/font/typeface/wendysfresh",
-      "resolvedType": "STRING",
-      "scopes": [],
-      "description": "Font family — wendysFresh",
-      "value": "wendysFresh",
-      "alias": null,
-      "hiddenFromPublishing": true,
-      "codeSyntax": {
-        "WEB": "var(--rsds-core-font-typeface-wendysfresh)"
-      }
-    },
-    {
-      "name": "rsds/core/font/typeface/roboto",
-      "resolvedType": "STRING",
-      "scopes": [],
-      "description": "Font family — Roboto",
-      "value": "Roboto",
-      "alias": null,
-      "hiddenFromPublishing": true,
-      "codeSyntax": {
-        "WEB": "var(--rsds-core-font-typeface-roboto)"
-      }
-    },
-    {
       "name": "rsds/core/font/family/display",
       "resolvedType": "STRING",
       "scopes": [
@@ -34,10 +10,7 @@
       ],
       "description": "Display font — wendysFresh; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "wendysFresh",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/font/typeface/wendysfresh"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--rsds-core-font-family-display)"
@@ -51,10 +24,7 @@
       ],
       "description": "Title font — wendysFresh; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "wendysFresh",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/font/typeface/wendysfresh"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--rsds-core-font-family-title)"
@@ -68,10 +38,7 @@
       ],
       "description": "Body font — Roboto; falls back to system-ui, -apple-system, Segoe UI, Roboto, Helvetica, …",
       "value": "Roboto",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/font/typeface/roboto"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--rsds-core-font-family-body)"
@@ -85,10 +52,7 @@
       ],
       "description": "Label font — wendysFresh; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "wendysFresh",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/font/typeface/wendysfresh"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--rsds-core-font-family-label)"
@@ -102,10 +66,7 @@
       ],
       "description": "Caption font — Roboto; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "Roboto",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/font/typeface/roboto"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--rsds-core-font-family-caption)"
@@ -119,10 +80,7 @@
       ],
       "description": "Eyebrow font — wendysFresh; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "wendysFresh",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/font/typeface/wendysfresh"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--rsds-core-font-family-eyebrow)"

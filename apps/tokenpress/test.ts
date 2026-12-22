@@ -94,9 +94,9 @@ const ADDED: Record<string, number> = {
   // prism3 #2412 — Figma's TIMING (seconds → a `duration` in ms) and EASING (a curve → `cubicBezier`, a spring →
   // `spring` holding its `bounce`) variables, aliases typed by what they resolve to.
   'tests/unit/motion-timing-easing.test.ts': 8,
-  // prism3 #2616 — an unscoped `font/family/*`, `font/typeface/*` (#5642), `font/weight/*` or `font/weight-role/*` variable is typed
+  // prism3 #2616 — an unscoped `font/family/*`, `font/weight/*` or `font/weight-role/*` variable is typed
   // `fontFamily` / `fontWeight` by its path, as a font-scoped one is by its scope.
-  'tests/unit/font-type-by-name.test.ts': 8,
+  'tests/unit/font-type-by-name.test.ts': 7,
   // prism3 #2423 — an unscoped `font/line-height/*` or `font/letter-spacing/*` variable (and its `-role` alias) is
   // the unitless multiplier it holds, a `number`, not a px dimension by the bare-number or `neg-` rules. Any
   // scope, ALL_SCOPES included, keeps the old px typing, and so does an unscoped value outside a multiplier's range.

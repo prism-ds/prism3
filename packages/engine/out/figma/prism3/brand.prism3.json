@@ -8576,10 +8576,7 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/display",
       "value": "DM Sans",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/font/typeface/dm-sans"
-      },
+      "alias": null,
       "hiddenFromPublishing": true
     },
     {
@@ -8588,10 +8585,7 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/title",
       "value": "DM Sans",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/font/typeface/dm-sans"
-      },
+      "alias": null,
       "hiddenFromPublishing": true
     },
     {
@@ -8600,10 +8594,7 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/body",
       "value": "Inter",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/font/typeface/inter"
-      },
+      "alias": null,
       "hiddenFromPublishing": true
     },
     {
@@ -8612,10 +8603,7 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/label",
       "value": "Inter",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/font/typeface/inter"
-      },
+      "alias": null,
       "hiddenFromPublishing": true
     },
     {
@@ -8624,10 +8612,7 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/caption",
       "value": "Inter",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/font/typeface/inter"
-      },
+      "alias": null,
       "hiddenFromPublishing": true
     },
     {
@@ -8636,10 +8621,7 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/eyebrow",
       "value": "Inter",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/font/typeface/inter"
-      },
+      "alias": null,
       "hiddenFromPublishing": true
     },
     {
@@ -8648,10 +8630,7 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/code",
       "value": "JetBrains Mono",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/font/typeface/jetbrains-mono"
-      },
+      "alias": null,
       "hiddenFromPublishing": true
     },
     {

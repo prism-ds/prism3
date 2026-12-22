@@ -47,9 +47,6 @@ const vars = [
   mkVar('v9', 'ds/type/font/family/display', 'STRING', 'Inter', ['ALL_SCOPES']),
   mkVar('v10', 'ds/odd/font/weight/14', 'FLOAT', 14, ['FONT_SIZE']),
   mkVar('v11', 'ds/odd/font/family/bold', 'STRING', 'Bold', ['FONT_STYLE']),
-  mkVar('v12', 'ds/core/font/typeface/inter', 'STRING', 'Inter'),
-  mkVar('v13', 'ds/core/font/family/title', 'STRING', { type: 'VARIABLE_ALIAS', id: 'v12' }, ['FONT_FAMILY']),
-  mkVar('v14', 'ds/brand/typeface/name', 'STRING', 'Acme'),
 ];
 
 describe('font variables with no font scope are typed by path', () => {
@@ -69,15 +66,6 @@ describe('font variables with no font scope are typed by path', () => {
     const file = build(vars);
     expect(file.ds.core.font.family.body.$type).toBe('fontFamily');
     expect(file.ds.core.font.family.body.$value).toBe('Inter');
-  });
-
-  test('a typeface primitive is a fontFamily, and a family aliasing it points at it (prism3 #5642)', () => {
-    const file = build(vars);
-    expect(file.ds.core.font.typeface.inter.$type).toBe('fontFamily');
-    expect(file.ds.core.font.typeface.inter.$value).toBe('Inter');
-    expect(file.ds.core.font.family.title.$type).toBe('fontFamily');
-    expect(file.ds.core.font.family.title.$value).toBe('{ds.core.font.typeface.inter}');
-    expect(file.ds.brand.typeface.name.$type).toBe('string');
   });
 
   test('a single fontWeight segment is a fontWeight', () => {

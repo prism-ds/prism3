@@ -18,9 +18,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A transition's curve follows an easing alias.** When a transition's
   easing was an alias to an easing variable, its `timingFunction` was
   `[0, 0, 1, 1]` (linear). It is now the curve the alias resolves to.
-- **A typeface variable exports as a font family.** A text variable at a path
-  like `font/typeface/inter`, with no font scope, exported as `string`. It is now
-  a `fontFamily`, as `font/family/body` already was.
 
 ## [3.0.3] - 2026-11-25
 

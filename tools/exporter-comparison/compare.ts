@@ -832,7 +832,7 @@ const NOT_IN_EMISSION: Array<{ prefix: string; match?: RegExp; why: string }> = 
   // `motion.distance.` was here until #4589 emitted it, a FLOAT aliasing its space step: it round-trips by path now.
   // `core.font.line-height` and `core.font.letter-spacing` were here until #2423 emitted them as the `text-spacing`
   // collection: both ladders and their roles now round-trip by path.
-  // `core.font.typeface.` was here until #5642 emitted it: one variable per font family, and each family aliases its own.
+  { prefix: 'core.font.typeface.', why: 'the typeface primitive tier is collapsed: the emission writes the resolved face onto `<root>/core/font/family/*`' },
   // `container.fluid` (`100%`) was here until #2434 dropped it from the token layer.
   {
     prefix: 'focus.ring.style',
@@ -1356,7 +1356,7 @@ const VERDICTS: Verdict[] = [
     category: 1,
     verdict: 'EXPECTED',
     claim:
-      'the Figma round-trip is LOSSY BY CONSTRUCTION, and the loss is a property of Figma\'s variable model, not of either exporter: motion transitions and `focus.ring.style` (a keyword) have no variable representation, so no exporter reading a Figma file can recover them',
+      'the Figma round-trip is LOSSY BY CONSTRUCTION, and the loss is a property of Figma\'s variable model, not of either exporter: motion transitions, the typeface tier and `focus.ring.style` (a keyword) have no variable representation, so no exporter reading a Figma file can recover them',
     source: '#696 scoped the emission to what Figma can hold; #703 §portability restated it',
     when: (r) => r.paths.explained.some((e) => e.reason.startsWith('NOT IN THE FIGMA EMISSION')),
   },
@@ -1461,6 +1461,14 @@ const VERDICTS: Verdict[] = [
       'aurora\'s hex `colorFormat` QUANTIZES shadow alpha on prism3\'s own side: authored `0.1` becomes `1a` becomes `0.10196…`. ref-legacy, which uses `rgb()`, keeps `0.1` exactly. A prism3-side lossiness that depends on a per-brand lever, and visible ONLY because two brands were run',
     source: 'not predicted; belongs against `tree.ts`\'s `colorFormat` lever',
     when: (r) => countKind(r, 'hex-alpha-quantization') > 0,
+  },
+  {
+    category: 3,
+    verdict: 'EXPECTED',
+    claim:
+      'ALIASES FLATTEN TO LITERALS wherever the tier they pointed at was not emitted: prism3 keeps `core.font.family.display = {…core.font.typeface.inter}`, TokenPress has `"Inter"`, because `core.font.typeface.*` never reached Figma (see PATHS). The reference is not dropped — its target ceased to exist, so there was nothing left to reference',
+    source: 'follows from the typeface-tier collapse already recorded under PATHS',
+    when: (r) => countKind(r, 'alias-vs-literal') > 0,
   },
   {
     category: 3,

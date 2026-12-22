@@ -3654,7 +3654,8 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily"
+                  "field": "fontFamily",
+                  "scope": "FONT_FAMILY"
                 }
               }
             }
@@ -3678,7 +3679,8 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily"
+                  "field": "fontFamily",
+                  "scope": "FONT_FAMILY"
                 }
               }
             }
@@ -3701,7 +3703,8 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily"
+                  "field": "fontFamily",
+                  "scope": "FONT_FAMILY"
                 }
               }
             }

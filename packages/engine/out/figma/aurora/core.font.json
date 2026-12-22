@@ -3,42 +3,6 @@
   "$mode": "Default",
   "variables": [
     {
-      "name": "ads/core/font/typeface/clash-display",
-      "resolvedType": "STRING",
-      "scopes": [],
-      "description": "Font family — Clash Display",
-      "value": "Clash Display",
-      "alias": null,
-      "hiddenFromPublishing": true,
-      "codeSyntax": {
-        "WEB": "var(--ads-core-font-typeface-clash-display)"
-      }
-    },
-    {
-      "name": "ads/core/font/typeface/inter",
-      "resolvedType": "STRING",
-      "scopes": [],
-      "description": "Font family — Inter",
-      "value": "Inter",
-      "alias": null,
-      "hiddenFromPublishing": true,
-      "codeSyntax": {
-        "WEB": "var(--ads-core-font-typeface-inter)"
-      }
-    },
-    {
-      "name": "ads/core/font/typeface/jetbrains-mono",
-      "resolvedType": "STRING",
-      "scopes": [],
-      "description": "Font family — JetBrains Mono",
-      "value": "JetBrains Mono",
-      "alias": null,
-      "hiddenFromPublishing": true,
-      "codeSyntax": {
-        "WEB": "var(--ads-core-font-typeface-jetbrains-mono)"
-      }
-    },
-    {
       "name": "ads/core/font/family/display",
       "resolvedType": "STRING",
       "scopes": [
@@ -46,10 +10,7 @@
       ],
       "description": "Display font — Clash Display; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "Clash Display",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "ads/core/font/typeface/clash-display"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--ads-core-font-family-display)"
@@ -63,10 +24,7 @@
       ],
       "description": "Title font — Clash Display; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "Clash Display",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "ads/core/font/typeface/clash-display"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--ads-core-font-family-title)"
@@ -80,10 +38,7 @@
       ],
       "description": "Body font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, Helvetica, …",
       "value": "Inter",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "ads/core/font/typeface/inter"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--ads-core-font-family-body)"
@@ -97,10 +52,7 @@
       ],
       "description": "Label font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, Helvetica, …",
       "value": "Inter",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "ads/core/font/typeface/inter"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--ads-core-font-family-label)"
@@ -114,10 +66,7 @@
       ],
       "description": "Caption font — Inter; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "Inter",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "ads/core/font/typeface/inter"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--ads-core-font-family-caption)"
@@ -131,10 +80,7 @@
       ],
       "description": "Eyebrow font — Clash Display; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
       "value": "Clash Display",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "ads/core/font/typeface/clash-display"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--ads-core-font-family-eyebrow)"
@@ -148,10 +94,7 @@
       ],
       "description": "Code font — JetBrains Mono; falls back to ui-monospace, SFMono-Regular, Menlo, Consolas, …",
       "value": "JetBrains Mono",
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "ads/core/font/typeface/jetbrains-mono"
-      },
+      "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
         "WEB": "var(--ads-core-font-family-code)"

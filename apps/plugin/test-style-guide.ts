@@ -723,8 +723,14 @@ class N {
   findOne(pred: (n: N) => boolean): N | null { return this.findAll(pred)[0] ?? null; }
   findAllWithCriteria(c: { types: string[] }): N[] { return this.findAll((n) => c.types.includes(n.type)); }
   getStyledTextSegments(): { fontName: unknown }[] { return this.segments ?? [{ fontName: this.fontName }]; }
-  setPluginData(k: string, v: string): void { this.pluginData[k] = v; }
-  getPluginData(k: string): string { return this.pluginData[k] ?? ''; }
+  // #4154: Figma keeps private plugin data per plugin id and shared data per namespace. `pluginData` is the shared data
+  // under `prism3`, where the marks live; `own` is the private data, one map per plugin id, and `N.plugin` the one running.
+  static plugin = 'prism3-theming-plugin';
+  own: Record<string, Record<string, string>> = {};
+  setSharedPluginData(ns: string, k: string, v: string): void { if (ns !== 'prism3') throw new Error(`a mark under the namespace ${ns}`); this.pluginData[k] = v; }
+  getSharedPluginData(ns: string, k: string): string { return ns === 'prism3' ? this.pluginData[k] ?? '' : ''; }
+  setPluginData(k: string, v: string): void { (this.own[N.plugin] ??= {})[k] = v; }
+  getPluginData(k: string): string { return this.own[N.plugin]?.[k] ?? ''; }
   setExplicitVariableModeForCollection(collection: unknown, modeId: string): void {
     // Under dynamic-page the collection OBJECT is required — an id string throws in the host.
     if (!collection || typeof collection !== 'object' || typeof (collection as { id?: unknown }).id !== 'string') throw new Error('collection object required');
@@ -1709,6 +1715,33 @@ const main = async (): Promise<void> => {
     const s = styleGuideSummary(again);
     ok(s.summary.includes('Text: 1 added, 1 removed, 1 changed'), '6: the summary names the changes');
     ok(s.summary.includes('1 table Prism3 no longer draws was deleted, unedited: Style guide — Scrim'), '6: the summary names the deleted table');
+  }
+
+  console.log('6c. the offline build knows the tables the online build drew (#4154)');
+  {
+    // Prism3 ships two plugins with different ids, and Figma keeps private plugin data per id. The marks were private, so
+    // the offline build found no table in a file the online build had drawn, and drew every table again beside it.
+    const c = await fullFile();
+    await draw(c.api, contract);
+    const ids = (): string => JSON.stringify([...tablesOn(c.sem), ...tablesOn(c.prim)].map((t) => t.id).sort());
+    const before = ids(), many = tablesOn(c.sem).length + tablesOn(c.prim).length;
+    N.plugin = 'prism3-theming-plugin-offline';
+    try {
+      const r = await draw(c.api, contract);
+      const guides = (p: N): number => p.children.filter((n) => /^Style guide — /.test(n.name) || n.findOne((k) => /^Style guide — /.test(k.name)) !== null).length;
+      ok(many > 10 && ids() === before && r.tables.every((t) => t.status === 'updated'),
+        `6c: #4154 the offline build updates the ${many} tables the online build drew, in place, and draws none again (${JSON.stringify([...new Set(r.tables.map((t) => t.status))])}; ${tablesOn(c.sem).length + tablesOn(c.prim).length} tables)`);
+      ok(guides(c.sem) > 0, '6c: premise: the semantic page holds style guides');
+      // A file drawn before #4154: the online build's marks are its private data. Its own next run finds them.
+      const old = await fullFile();
+      N.plugin = 'prism3-theming-plugin';
+      await draw(old.api, contract);
+      const was = JSON.stringify([...tablesOn(old.sem), ...tablesOn(old.prim)].map((t) => t.id).sort());
+      for (const p of [old.sem, old.prim]) for (const n of p.findAll(() => true)) { if (Object.keys(n.pluginData).length) n.own[N.plugin] = n.pluginData; n.pluginData = {}; }
+      const o = await draw(old.api, contract);
+      ok(o.tables.length === many && o.tables.every((t) => t.status === 'updated') && JSON.stringify([...tablesOn(old.sem), ...tablesOn(old.prim)].map((t) => t.id).sort()) === was,
+        `6c: #4154 a file drawn before keeps its tables: the build that drew it updates them in place and moves their marks to shared data (${JSON.stringify([...new Set(o.tables.map((t) => t.status))])})`);
+    } finally { N.plugin = 'prism3-theming-plugin'; }
   }
 
   console.log('7. skips');

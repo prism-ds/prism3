@@ -87,12 +87,6 @@ export styles). Two fixture classes:
 | `font.json` | `font` | `Default` | 39 | 5 | family STRING + size/weight FLOAT; weight-roles aliased to numeric |
 | `font-fluid.{desktop,mobile}.json` | `font-fluid` | 2 modes | 10 ea | 0 | FLOAT `FONT_SIZE`, per-mode values |
 
-The font file has gained rows since that fixture. **One is a typeface per font family** (#5642, owner decision Q2 A,
-2026-12-21): `<root>/core/font/typeface/<name>`, a STRING holding the font's name, hidden from publishing with no scopes,
-for each `core.font.typeface.*` token. Every `core/font/family/*` aliases its typeface. In a two-brand file it aliases its
-`brand` twin, and the twin aliases each brand's typeface. Names that differ only in letter case or spacing are one
-typeface, under one spelling; two other names that share a token name are refused.
-
 A **plain custom mode** with its own family, weight or italic default adds a second mode to the font file
 (`core.font.<mode>.json`). **Dark never does** (#5642, owner decision Q3 A, 2026-12-21): Figma uses Light's type in
 Dark, and Apply Theme's run log says so. The token files and the CSS keep Dark's own type.

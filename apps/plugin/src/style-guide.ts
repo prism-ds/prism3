@@ -119,7 +119,7 @@ export type SgContract = readonly {
 }[];
 
 export type { SwatchType, ValueFormat, StyleGuideOptions, DimensionDisplay, FontDisplay } from './messages';
-import type { SwatchType, StyleGuideOptions, ValueFormat, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideKind } from './messages'; import { failureDetail } from './host-detail';   // #4253
+import type { SwatchType, StyleGuideOptions, ValueFormat, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideKind } from './messages'; import { failureDetail } from './host-detail'; import { readRecord, shareRecords, writeRecord } from './file-record';   // #4253
 import { formatPx, trimNum } from './format-px';
 
 /** The types phases 1 and 2 document: `color`; `dimension` (spacing, size, radius and icon-size variables); `borderWidth`
@@ -266,12 +266,6 @@ const isRgba = (v: unknown): v is RGBA =>
 const aliasId = (v: unknown): string | null =>
   !!v && typeof v === 'object' && (v as { type?: unknown }).type === 'VARIABLE_ALIAS' && typeof (v as { id?: unknown }).id === 'string'
     ? (v as { id: string }).id : null;
-/**
- * A TYPEFACE IS NOT DRAWN OR LISTED (#5642): a `core/font/typeface/<name>` holds the font its families alias, and a
- * family's row already prints that font. So it has no row, and a family that aliases one stays a primitive with no alias
- * to print, as it was when it held the font itself. Whether typefaces get a table of their own is the owner's call.
- */
-const isTypeface = (v: SgVariable | undefined): boolean => !!v && v.resolvedType === 'STRING' && /(?:^|\/)font\/typeface\/[^/]+$/.test(v.name);
 const to255 = (c: RGBA): RGB => ({ r: c.r * 255, g: c.g * 255, b: c.b * 255 });
 const alphaOf = (c: RGBA): number => (typeof c.a === 'number' ? c.a : 1);
 
@@ -790,18 +784,13 @@ const planVariableTables = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
   // ONE BORDER WIDTH TABLE (#2353, owner direction: the focus ring's width and offset "go in with the border widths, not a
   // table of their own"): every border-width variable in the run's collections, in the file's order, drawn in the table
   // of the first collection that holds one (`border-width`), which keys it.
-  // A family that aliases its typeface reads as it did when it held the font itself (#5642, `isTypeface`).
-  const drawnAlias = (v: SgVariable, modeId: string): string | null => {
-    const a = aliasId(v.valuesByMode[modeId]);
-    return a && isTypeface(ix.byId.get(a)) ? null : a;
-  };
   const border = catalog.variables.filter((v) => varKind(v) === 'borderWidth' && wanted(ix.collections.get(v.variableCollectionId)));
   const borderHome = catalog.collections.find((c) => border.some((v) => v.variableCollectionId === c.id));
   for (const col of catalog.collections) {
     if (!wanted(col)) continue;
     const buckets = new Map<string, { v: SgVariable; kind: VarKind }[]>();
     for (const v of catalog.variables) {
-      if (v.variableCollectionId !== col.id || isTypeface(v)) continue;
+      if (v.variableCollectionId !== col.id) continue;
       const kind = varKind(v);
       if (!kind) continue;
       const type = typeOfKind(kind);
@@ -828,7 +817,7 @@ const planVariableTables = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
       const firsts = [...new Set(members.map((m) => m.v.name.split('/')[0]))];
       const whole = commonPrefix(members.map((m) => m.v.name.split('/').slice(0, -1)));
       const multiRoot = whole.length === 0 && firsts.length > 1 && commonPrefix(members.map((m) => m.v.name.split('/').slice(1, -1))).length > 0;
-      const literal = (m: { v: SgVariable }): boolean => col.modes.every((md) => drawnAlias(m.v, modeIn(m.v, md)) === null);
+      const literal = (m: { v: SgVariable }): boolean => col.modes.every((md) => aliasId(m.v.valuesByMode[modeIn(m.v, md)]) === null);
       for (const root of multiRoot ? firsts : [null]) {
         const inRoot = members.filter((m) => root === null || m.v.name.split('/')[0] === root);
         // FONT WEIGHT SPLITS (owner decision, #2371 Q133 A): the raw weights are primitives, drawn on Primitive tokens
@@ -855,7 +844,7 @@ const planVariableTables = (catalog: SgCatalog, ix: Index, options: StyleGuideOp
             const cells: SgCell[] = col.modes.map((m) => {
               const modeId = modeIn(v, m);
               const lit = resolveLiteral(ix, v, modeId);
-              const first = drawnAlias(v, modeId);
+              const first = aliasId(v.valuesByMode[modeId]);
               const aliasVar = first ? ix.byId.get(first) : undefined;
               const num = typeof lit === 'number' ? lit : null;
               const str = typeof lit === 'string' ? lit : null;
@@ -1527,6 +1516,9 @@ export interface SgNode extends CellNode {
   insertChild?(index: number, child: unknown): void;
   setPluginData?(key: string, value: string): void;
   getPluginData?(key: string): string;
+  /** #4154: the marks are kept in shared data (`file-record.ts`), so both plugin builds know a table as Prism3's. */
+  getSharedPluginData?(namespace: string, key: string): string;
+  setSharedPluginData?(namespace: string, key: string, value: string): void;
   setExplicitVariableModeForCollection?(collection: unknown, modeId: string): void;
   setProperties?(props: Record<string, string | boolean>): void;
   getStyledTextSegments?(fields: ('fontName' | 'fontSize' | 'fontWeight' | 'textStyleId' | 'boundVariables' | 'textStyleOverrides')[]): readonly { fontName: unknown }[];
@@ -1827,6 +1819,9 @@ export const NAME_CELL_KEY = 'prism3-style-guide-name';
 /** On a table: `{ <row ID>: { auto, text } }`, the generated default and the text shown, per row, the last time the
  *  title column was drawn. A cell whose text is not its `auto` is a designer's edit, and survives the rerun. */
 const NAMES_KEY = 'prism3-style-guide-names';
+/** #4154: every mark a table's or a group's frame, header or grid may carry. A cell's (`NAME_CELL_KEY`) is not here: a
+ *  table's cells are drawn again on every run. */
+const MARK_KEYS = [TABLE_KEY, ROWS_KEY, GROUP_KEY, GROUP_TITLE_KEY, GROUP_MARK_KEY, GROUP_AT_KEY, IN_GROUP_KEY, PART_KEY, TITLE_KEY, DESC_KEY, AT_KEY, PRINT_KEY, MARK_KEY, NAMES_KEY] as const;
 /** The `NAME_CELL_KEY` value on the title column's header cell, which holds no row. */
 const NAME_HEADER = '#header';
 /** "Space: 050, 100, 150 and 15 more; Radius: md", from `<table>\u241f<token>` entries, per table in order. */
@@ -2117,11 +2112,11 @@ export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; ov
   // leaves the title column out (its cells and its "Name" header, which fills the column), and with it the widths that follow the title column's width: the table's own, its
   // grid's and its header's (all hug or fill to the grid). A table without a title column reads exactly as before,
   // so a fingerprint recorded before the title cell still matches.
-  const titled = !!wrap.findOne?.((n) => !!(n as SgNode).getPluginData?.(NAME_CELL_KEY));
+  const titled = !!wrap.findOne?.((n) => !!readRecord(n as SgNode, NAME_CELL_KEY));
   const fromFont = opts.measured ? fontMeasure() : null;
   const walk = async (n: SgNode, depth: number, inHeader = false): Promise<void> => {
-    if (titled && n.getPluginData?.(NAME_CELL_KEY)) return;
-    const part = n.getPluginData?.(PART_KEY);
+    if (titled && readRecord(n, NAME_CELL_KEY)) return;
+    const part = readRecord(n, PART_KEY);
     const header = inHeader || part === 'header';
     const axes = { w: !!fromFont?.(n, 'w'), h: !!fromFont?.(n, 'h') };
     const w = axes.w || (titled && (depth === 0 || part === 'table' || header)) ? '' : Math.round(n.width ?? 0);
@@ -2299,7 +2294,7 @@ export type TableMove = { table: string; key: string; from: string; to: string }
  *  is the Container table `planVariableTables` draws. A `border/radius/container` table ends the same way and is not one. */
 const tableKindOf = (key: string, f: SgNode): string | null => {
   if (!key.startsWith('dimension|') || pathSegs(key).pop() !== 'container') return null;
-  const rows = (() => { try { return Object.values(JSON.parse(f.getPluginData?.(ROWS_KEY) || '{}') as RowsSnapshot); } catch { return []; } })();
+  const rows = (() => { try { return Object.values(JSON.parse(readRecord(f, ROWS_KEY) || '{}') as RowsSnapshot); } catch { return []; } })();
   const named = (name: string): VarKind | null => varKind({ id: name, name, variableCollectionId: '', resolvedType: 'FLOAT', valuesByMode: {} });
   return rows.length > 0 && rows.every((r) => named(r.name) === 'container') ? 'container' : null;
 };
@@ -2312,7 +2307,7 @@ const framesIn = (p: SgPage): SgNode[] => {
 };
 const sitsOn = (n: SgNode, p: SgPage): boolean => { const par = n.parent as { id?: unknown } | null | undefined; return !!par && (par === p || (p.id !== undefined && par.id === p.id)); };
 /** Its mark names its own id: the frame the generator wrote, not a designer's copy that carries its plugin data. */
-const markedOwn = (n: SgNode, key: string): boolean => { const mark = n.getPluginData?.(key) || ''; return !!mark && mark.slice(mark.lastIndexOf('|') + 1) === String(n.id); };
+const markedOwn = (n: SgNode, key: string): boolean => { const mark = readRecord(n, key); return !!mark && mark.slice(mark.lastIndexOf('|') + 1) === String(n.id); };
 /** #4762: the rows each table Prism3 drew last wrote (`ROWS_KEY`), by table key, from the pages named in `names`. A frame
  *  counts only where its mark names its own id (`markedOwn`); the first one found for a key wins. A record that does not
  *  parse reads as no rows, so the table reads as one a run would redraw. */
@@ -2321,10 +2316,10 @@ export const drawnRowsIn = (pages: readonly SgPage[], names: ReadonlySet<string>
   for (const p of pages) {
     if (!names.has(p.name)) continue;
     for (const f of framesIn(p)) {
-      const key = f.getPluginData?.(TABLE_KEY) || '';
+      const key = readRecord(f, TABLE_KEY);
       if (!key || out.has(key) || !markedOwn(f, MARK_KEY)) continue;
       let rows: RowsSnapshot = {};
-      try { const v: unknown = JSON.parse(f.getPluginData?.(ROWS_KEY) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) rows = v as RowsSnapshot; } catch { /* unreadable: no rows */ }
+      try { const v: unknown = JSON.parse(readRecord(f, ROWS_KEY) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) rows = v as RowsSnapshot; } catch { /* unreadable: no rows */ }
       out.set(key, rows);
     }
   }
@@ -2335,7 +2330,7 @@ const whereDrawn = (f: SgNode, p: SgPage): boolean => {
   if (sitsOn(f, p)) return true;
   let cur = f.parent as SgNode | null | undefined;
   for (let i = 0; cur && i < 64 && !sitsOn(cur, p); i++) cur = cur.parent as SgNode | null | undefined;
-  return !!cur && cur.type === 'FRAME' && !!cur.getPluginData?.(GROUP_KEY) && markedOwn(cur, GROUP_MARK_KEY);
+  return !!cur && cur.type === 'FRAME' && !!readRecord(cur, GROUP_KEY) && markedOwn(cur, GROUP_MARK_KEY);
 };
 const tablesDue = (pages: readonly SgPage[]): { move: TableMove; frame: SgNode; to: SgPage }[] => {
   const out: { move: TableMove; frame: SgNode; to: SgPage }[] = [];
@@ -2344,9 +2339,9 @@ const tablesDue = (pages: readonly SgPage[]): { move: TableMove; frame: SgNode; 
     const to = pages.find((p) => p.name === TABLE_PAGE[former.table]);
     if (!from || !to || from === to) continue;
     // A table already on its page is the one the run updates: a second is never moved in beside it.
-    const there = new Set(framesIn(to).map((f) => f.getPluginData?.(TABLE_KEY)).filter(Boolean));
+    const there = new Set(framesIn(to).map((f) => readRecord(f, TABLE_KEY)).filter(Boolean));
     for (const f of framesIn(from)) {
-      const key = f.getPluginData?.(TABLE_KEY) || '';
+      const key = readRecord(f, TABLE_KEY);
       if (!key || tableKindOf(key, f) !== former.table || there.has(key) || !markedOwn(f, MARK_KEY) || !whereDrawn(f, from)) continue;
       there.add(key);
       out.push({ move: { table: String(f.name), key, from: from.name, to: to.name }, frame: f, to });
@@ -2374,13 +2369,13 @@ export const relocateTables = async (api: { root: { readonly children: readonly 
   const unplaced: string[] = [];
   for (const d of tablesDue(api.root.children as readonly SgPage[])) {
     const grid = d.frame.parent as SgNode | null | undefined;
-    const closes = !!grid && grid.layoutMode === 'GRID' && grid.getPluginData?.(PART_KEY) === 'guides';
+    const closes = !!grid && grid.layoutMode === 'GRID' && readRecord(grid, PART_KEY) === 'guides';
     // Measured before the move, so the table is not counted below itself.
     const shown = (d.to.children as readonly SgNode[]).filter((n) => n.visible !== false);
     const at = shown.length ? { x: Math.min(...shown.map((n) => num(n.x))), y: Math.max(...shown.map((n) => num(n.y) + num(n.height))) + GROUP_GAP } : { x: 0, y: 0 };
     d.to.appendChild(d.frame);
     placeAt(d.frame, at.x, at.y, unplaced);
-    d.frame.setPluginData?.(IN_GROUP_KEY, '');
+    writeRecord(d.frame, IN_GROUP_KEY, '');
     if (closes) closeGrid(grid!);
     moved.push(d.move);
   }
@@ -2641,6 +2636,10 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const pages = new Map(api.root.children.map((p) => [p.name, p]));
   const framesOn = (p: SgPage): SgNode[] =>
     ((p.findAllWithCriteria ? p.findAllWithCriteria({ types: ['FRAME'] }) : p.children) as readonly SgNode[]).filter((n) => n.type === 'FRAME');
+  // #4154: a table or group drawn before its marks were shared keeps them in this build's private data, and an update in
+  // place writes only the marks that move. So each one is shared here, with the marks on its header and grids.
+  for (const p of api.root.children) for (const f of framesOn(p))
+    if (f.getPluginData?.(TABLE_KEY) || f.getPluginData?.(GROUP_KEY)) for (const n of [f, ...((f.children ?? []) as SgNode[])]) shareRecords(n, MARK_KEYS);
   // WHERE A NEW TABLE GOES (owner decision 16, 2026-09-29: "build these horizontal … a new category of tokens …
   // ideally starts on a new 'row'"). A table goes at the END of its category's row: TABLE_GAP right of the rightmost
   // table of that category, top-aligned with them (the ones still where the generator left them, else all of them).
@@ -2653,7 +2652,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // change twice: a row of tables that narrowed (the #2336 gaps gone, a column toggled off) pulled the new table back
   // over them, and a row above that got shorter pulled a new row up into it. Tables this run created count at their size.
   const sizeBefore = new Map<SgNode, { w: number; h: number }>();
-  for (const p of pages.values()) for (const n of p.children as readonly SgNode[]) if (n.type === 'FRAME' && n.getPluginData?.(TABLE_KEY)) sizeBefore.set(n, { w: num(n.width), h: num(n.height) });
+  for (const p of pages.values()) for (const n of p.children as readonly SgNode[]) if (n.type === 'FRAME' && readRecord(n, TABLE_KEY)) sizeBefore.set(n, { w: num(n.width), h: num(n.height) });
   const wOf = (n: SgNode): number => sizeBefore.get(n)?.w ?? num(n.width);
   const hOf = (n: SgNode): number => sizeBefore.get(n)?.h ?? num(n.height);
   const rowEndOf = new Map<string, { x: number; y: number }>();
@@ -2661,9 +2660,9 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const k = `${p.name}\u241f${cat}`;
     if (!rowEndOf.has(k)) {
       const shown = (p.children as readonly SgNode[]).filter((n) => n.visible !== false);
-      const tables = shown.filter((n) => n.type === 'FRAME' && !!n.getPluginData?.(TABLE_KEY));
-      const placed = (ns: SgNode[]): SgNode[] => { const at = ns.filter((n) => { const a = (n.getPluginData?.(AT_KEY) || '').split(',').map(Number); return a.length === 2 && near(num(n.x), a[0]) && near(num(n.y), a[1]); }); return at.length ? at : ns; };
-      const mine = placed(tables.filter((n) => categoryOfKey(n.getPluginData?.(TABLE_KEY) || '') === cat));
+      const tables = shown.filter((n) => n.type === 'FRAME' && !!readRecord(n, TABLE_KEY));
+      const placed = (ns: SgNode[]): SgNode[] => { const at = ns.filter((n) => { const a = readRecord(n, AT_KEY).split(',').map(Number); return a.length === 2 && near(num(n.x), a[0]) && near(num(n.y), a[1]); }); return at.length ? at : ns; };
+      const mine = placed(tables.filter((n) => categoryOfKey(readRecord(n, TABLE_KEY)) === cat));
       const all = placed(tables);
       rowEndOf.set(k, mine.length
         ? { x: Math.max(...mine.map((n) => num(n.x) + wOf(n))) + TABLE_GAP, y: Math.min(...mine.map((n) => num(n.y))) }
@@ -2701,15 +2700,15 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   };
   /** A group Prism3 drew, and not a designer's copy of it. */
   const isOurGroup = (n: SgNode): boolean => {
-    if (n.type !== 'FRAME' || !n.getPluginData?.(GROUP_KEY)) return false;
-    const mark = n.getPluginData?.(GROUP_MARK_KEY) || '';
+    if (n.type !== 'FRAME' || !readRecord(n, GROUP_KEY)) return false;
+    const mark = readRecord(n, GROUP_MARK_KEY);
     return mark.slice(mark.lastIndexOf('|') + 1) === String(n.id);
   };
   const groupAt = (n: SgNode): boolean => {
-    const [x, y] = (n.getPluginData?.(GROUP_AT_KEY) || '').split(',').map(Number);
-    return Number.isFinite(x) && Number.isFinite(y) && !!n.getPluginData?.(GROUP_AT_KEY) && near(num(n.x), x) && near(num(n.y), y);
+    const [x, y] = readRecord(n, GROUP_AT_KEY).split(',').map(Number);
+    return Number.isFinite(x) && Number.isFinite(y) && !!readRecord(n, GROUP_AT_KEY) && near(num(n.x), x) && near(num(n.y), y);
   };
-  const guidesGridOf = (g: SgNode): SgNode | null => (((g.children ?? []) as SgNode[]).find((c) => c.getPluginData?.(PART_KEY) === 'guides') ?? null);
+  const guidesGridOf = (g: SgNode): SgNode | null => (((g.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'guides') ?? null);
   // Where the page's groups stack from (Q2 A), read BEFORE anything is drawn: the groups Prism3 left in place, else
   // the guides an earlier build drew loose (its category rows), so a file drawn before groups is grouped where its
   // tables were. A page with neither stacks from where its first new group lands.
@@ -2724,7 +2723,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const ours = kids.filter((n) => isOurGroup(n));
     for (const g of ours) groupsBefore.set(g, { y: num(g.y), h: num(g.height) });
     const placed = ours.filter(groupAt);
-    const loose = kids.filter((n) => !!n.getPluginData?.(TABLE_KEY) && !n.getPluginData?.(IN_GROUP_KEY));
+    const loose = kids.filter((n) => !!readRecord(n, TABLE_KEY) && !readRecord(n, IN_GROUP_KEY));
     const from = placed.length ? placed : loose;
     if (from.length) origins.set(p, { x: Math.min(...from.map((n) => num(n.x))), y: Math.min(...from.map((n) => num(n.y))) });
   }
@@ -2749,10 +2748,10 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     f.itemSpacing = GROUP_HEAD_GAP;
     // No paint of the host's default: the group's own paints are put on below, with every group Prism3 drew (#2953).
     f.fills = [];
-    f.setPluginData?.(GROUP_KEY, id);
+    writeRecord(f, GROUP_KEY, id);
     p.appendChild(f);
-    if (placeAt(f, at.x, at.y, unplaced)) f.setPluginData?.(GROUP_AT_KEY, `${at.x},${at.y}`);
-    f.setPluginData?.(GROUP_MARK_KEY, `${String(p.id)}|${String(f.id)}`);
+    if (placeAt(f, at.x, at.y, unplaced)) writeRecord(f, GROUP_AT_KEY, `${at.x},${at.y}`);
+    writeRecord(f, GROUP_MARK_KEY, `${String(p.id)}|${String(f.id)}`);
     let header: SgNode | null = null;
     if (groupHeaderVariant?.createInstance) {
       if (groupHeaderVariant === headerVariant && headerSet) {
@@ -2764,14 +2763,14 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       const descKey = Object.keys(header.componentProperties ?? {}).find((k) => k === 'Description' || k.startsWith('Description#'));
       if (descKey) header.setProperties?.({ [descKey]: false });
       await writeText(byName(header, 'Title'), g.title);
-      if (byName(header, 'Title')?.characters === g.title) f.setPluginData?.(GROUP_TITLE_KEY, g.title);
-      header.setPluginData?.(PART_KEY, 'group-header');
+      if (byName(header, 'Title')?.characters === g.title) writeRecord(f, GROUP_TITLE_KEY, g.title);
+      writeRecord(header, PART_KEY, 'group-header');
       f.appendChild?.(header);
     }
     const grid = api.createFrame();
     grid.name = 'Guides';
     grid.fills = [];
-    grid.setPluginData?.(PART_KEY, 'guides');
+    writeRecord(grid, PART_KEY, 'guides');
     grid.layoutMode = 'GRID';
     setTracks(grid, 1, 1);
     grid.gridRowGap = GUIDE_GAP;
@@ -2793,20 +2792,20 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const had = homes.get(k);
     if (had) { if (draw) adopted(had); return had; }
     let home: Home | null = null;
-    const own = (p.children as readonly SgNode[]).find((n) => isOurGroup(n) && n.getPluginData?.(GROUP_KEY) === id);
+    const own = (p.children as readonly SgNode[]).find((n) => isOurGroup(n) && readRecord(n, GROUP_KEY) === id);
     if (own) home = { id, frame: own, container: guidesGridOf(own) ?? own, ours: true };
     else {
       // ADOPTION: the page-level frame holding the most guides whose group is this one, the first on a tie. Never
       // another group Prism3 drew, and, for a group drawn under another (Inverse colors), never a frame that holds the
       // other's guides too: that is the one frame of both rows an earlier build made, which this run splits (below).
       const under = styleGuideGroup(id)?.under;
-      const holdsUnder = (top: SgNode): boolean => !!under && !!top.findOne?.((n) => groupByKey.get((n as SgNode).getPluginData?.(TABLE_KEY) || '') === under);
+      const holdsUnder = (top: SgNode): boolean => !!under && !!top.findOne?.((n) => groupByKey.get(readRecord(n as SgNode, TABLE_KEY)) === under);
       const tally = new Map<SgNode, { n: number; container: SgNode }>();
       for (const f of framesOn(p)) {
-        const key = f.getPluginData?.(TABLE_KEY);
+        const key = readRecord(f, TABLE_KEY);
         if (!key || groupByKey.get(key) !== id) continue;
         const top = topOf(f, p);
-        if (!top || top === f || (isOurGroup(top) && top.getPluginData?.(GROUP_KEY) !== id) || holdsUnder(top)) continue;
+        if (!top || top === f || (isOurGroup(top) && readRecord(top, GROUP_KEY) !== id) || holdsUnder(top)) continue;
         const was = tally.get(top);
         tally.set(top, { n: (was?.n ?? 0) + 1, container: was?.container ?? (f.parent as SgNode) });
       }
@@ -2836,7 +2835,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       c.appendChildAt?.(wrap, 0, col);
     } else if (AUTO_LAYOUT.has(String(c.layoutMode))) c.appendChild?.(wrap);
     else {
-      const guides = kids.filter((k) => !!k.getPluginData?.(TABLE_KEY));
+      const guides = kids.filter((k) => !!readRecord(k, TABLE_KEY));
       c.appendChild?.(wrap);
       placeAt(wrap, guides.length ? Math.max(...guides.map((k) => num(k.x) + num(k.width))) + GUIDE_GAP : 0,
         guides.length ? Math.min(...guides.map((k) => num(k.y))) : 0, unplaced);
@@ -2844,14 +2843,14 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     // A guide keeps hugging its table wherever it lands.
     sizing(wrap, 'HUG');
     try { wrap.layoutSizingVertical = 'HUG'; } catch { /* outside auto layout it hugs by its own sizing modes */ }
-    wrap.setPluginData?.(IN_GROUP_KEY, String(home.frame.id));
+    writeRecord(wrap, IN_GROUP_KEY, String(home.frame.id));
   };
   /** The column a guide of group `id` takes in the grid of the group it is drawn under: its counterpart's there. */
   const mateColOf = async (p: SgPage, id: string, key: string): Promise<number | undefined> => {
     const under = styleGuideGroup(id)?.under;
     const anchor = under ? await homeOf(p, under, false) : null;
     if (!anchor || anchor.container.layoutMode !== 'GRID') return undefined;
-    const mate = ((anchor.container.children ?? []) as SgNode[]).find((k) => k.getPluginData?.(TABLE_KEY) === counterpartKey(key));
+    const mate = ((anchor.container.children ?? []) as SgNode[]).find((k) => readRecord(k, TABLE_KEY) === counterpartKey(key));
     return mate ? gridColOf(mate) : undefined;
   };
   /** Put a guide into group `id` on `p`, its home found or drawn, in its counterpart's column where it has one. */
@@ -2869,30 +2868,30 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     if (!page) { skip(t, 'no-page'); return; }
     const collection = collectionById.get(t.collectionId);
 
-    let wrap = framesOn(page).find((n) => n.getPluginData?.(TABLE_KEY) === t.key) ?? null;
+    let wrap = framesOn(page).find((n) => readRecord(n, TABLE_KEY) === t.key) ?? null;
     const created = !wrap;
     if (wrap) {
       // A RERUN refreshes the words this build wrote — the frame name and the header's title and description —
       // and only while they still read what it wrote, so a designer's edit survives. A table from before the
       // written text was recorded counts its title as ours when the frame is still named after it.
-      const header = ((wrap.children ?? []) as SgNode[]).find((c) => c.getPluginData?.(PART_KEY) === 'header');
+      const header = ((wrap.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'header');
       const titleNode = header ? byName(header, 'Title') : null;
       const descNode = header ? byName(header, 'Description') : null;
-      const wroteTitle = wrap.getPluginData?.(TITLE_KEY) || (titleNode && wrap.name === `Style guide — ${String(titleNode.characters)}` ? String(titleNode.characters) : '');
-      const wroteDesc = wrap.getPluginData?.(DESC_KEY) || '';
+      const wroteTitle = readRecord(wrap, TITLE_KEY) || (titleNode && wrap.name === `Style guide — ${String(titleNode.characters)}` ? String(titleNode.characters) : '');
+      const wroteDesc = readRecord(wrap, DESC_KEY);
       if (wroteTitle && wrap.name === `Style guide — ${wroteTitle}`) wrap.name = `Style guide — ${t.title}`;
       if (titleNode && wroteTitle && titleNode.characters === wroteTitle) await writeText(titleNode, t.title);
       if (descNode && wroteDesc && descNode.characters === wroteDesc) await writeText(descNode, t.description);
       // Recorded only when the header now reads this run's words; an edited header keeps the old record, so it
       // stays unmatched and is never overwritten.
-      if (titleNode?.characters === t.title) wrap.setPluginData?.(TITLE_KEY, t.title);
-      if (descNode?.characters === t.description) wrap.setPluginData?.(DESC_KEY, t.description);
+      if (titleNode?.characters === t.title) writeRecord(wrap, TITLE_KEY, t.title);
+      if (descNode?.characters === t.description) writeRecord(wrap, DESC_KEY, t.description);
       // WHERE IT IS DECIDES ITS GROUP (#2801, decision 3). In a group: it stays, and the run records which. Loose with
       // that record: a designer dragged it out, and it stays loose (Q5 A). Loose without it: an earlier build drew it
       // before groups, and it joins its group now.
       const top = topOf(wrap, page);
-      if (top && top !== wrap) wrap.setPluginData?.(IN_GROUP_KEY, String(top.id));
-      else if (top && t.group && !wrap.getPluginData?.(IN_GROUP_KEY)) await joinGroup(wrap, t.key, page, t.group);
+      if (top && top !== wrap) writeRecord(wrap, IN_GROUP_KEY, String(top.id));
+      else if (top && t.group && !readRecord(wrap, IN_GROUP_KEY)) await joinGroup(wrap, t.key, page, t.group);
     } else {
       // Measured BEFORE the frame exists (#2269): the host adds a new frame to the CURRENT page at once, 100 × 100 at
       // 0, 0, so on the page being drawn (where a designer usually is) a measurement taken after `createFrame` counted
@@ -2906,11 +2905,11 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       wrap.primaryAxisSizingMode = 'AUTO';
       wrap.counterAxisSizingMode = 'AUTO';
       wrap.itemSpacing = 40;
-      wrap.setPluginData?.(TABLE_KEY, t.key);
+      writeRecord(wrap, TABLE_KEY, t.key);
       if (home) placeGuide(wrap, t.key, home, await mateColOf(page, t.group!, t.key));
       else if (at) {
         page.appendChild(wrap);
-        if (placeAt(wrap, at.x, at.y, unplaced)) wrap.setPluginData?.(AT_KEY, `${at.x},${at.y}`);
+        if (placeAt(wrap, at.x, at.y, unplaced)) writeRecord(wrap, AT_KEY, `${at.x},${at.y}`);
       }
       if (headerVariant?.createInstance) {
         const h = headerVariant.createInstance() as SgNode;
@@ -2918,9 +2917,9 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         if (descKey) h.setProperties?.({ [descKey]: true });
         await writeText(byName(h, 'Title'), t.title);
         await writeText(byName(h, 'Description'), t.description);
-        if (byName(h, 'Title')?.characters === t.title) wrap.setPluginData?.(TITLE_KEY, t.title);
-        if (byName(h, 'Description')?.characters === t.description) wrap.setPluginData?.(DESC_KEY, t.description);
-        h.setPluginData?.(PART_KEY, 'header');
+        if (byName(h, 'Title')?.characters === t.title) writeRecord(wrap, TITLE_KEY, t.title);
+        if (byName(h, 'Description')?.characters === t.description) writeRecord(wrap, DESC_KEY, t.description);
+        writeRecord(h, PART_KEY, 'header');
         wrap.appendChild?.(h);
       }
     }
@@ -2933,12 +2932,12 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     // THE TITLE CELLS' TEXT (owner decision 15), read before the grid goes: a cell a designer edited (its text is not
     // the default the generator wrote) keeps its text. A table drawn last without the column keeps its record.
     type NameRecord = Record<string, { auto: string; text: string }>;
-    const names = (() => { try { return JSON.parse(wrap.getPluginData?.(NAMES_KEY) || '{}') as NameRecord; } catch { return {} as NameRecord; } })();
+    const names = (() => { try { return JSON.parse(readRecord(wrap, NAMES_KEY) || '{}') as NameRecord; } catch { return {} as NameRecord; } })();
     const liveNames = new Map<string, string>();
-    for (const g of (wrap.children ?? []) as SgNode[]) if (g.getPluginData?.(PART_KEY) === 'table') {
-      for (const cell of (g.findAll?.((n) => !!(n as SgNode).getPluginData?.(NAME_CELL_KEY)) ?? []) as SgNode[]) {
+    for (const g of (wrap.children ?? []) as SgNode[]) if (readRecord(g, PART_KEY) === 'table') {
+      for (const cell of (g.findAll?.((n) => !!readRecord(n as SgNode, NAME_CELL_KEY)) ?? []) as SgNode[]) {
         const t = byName(cell, 'Text') ?? textNodes(cell)[0];
-        const id = cell.getPluginData!(NAME_CELL_KEY);
+        const id = readRecord(cell, NAME_CELL_KEY);
         if (id !== NAME_HEADER && t && typeof t.characters === 'string') liveNames.set(id, t.characters);
       }
     }
@@ -2951,7 +2950,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       return rec && text !== undefined && text !== rec.auto ? text : row.label;
     };
     // The grid is rebuilt every run: the values are static text, refreshed here.
-    for (const c of (wrap.children ?? []) as SgNode[]) if (c.getPluginData?.(PART_KEY) === 'table') c.remove?.();
+    for (const c of (wrap.children ?? []) as SgNode[]) if (readRecord(c, PART_KEY) === 'table') c.remove?.();
     const grid = api.createFrame();
     grid.name = 'Table';
     // White (#2336): nothing in a table shows the canvas through it. The WRAP around it, which holds the title,
@@ -2959,7 +2958,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     // so a table drawn before this takes them on its next rerun.
     wrap.fills = [];
     grid.fills = CELL_FILL;
-    grid.setPluginData?.(PART_KEY, 'table');
+    writeRecord(grid, PART_KEY, 'table');
     grid.layoutMode = 'GRID';
     grid.gridRowCount = t.rows.length + 1;
     grid.gridColumnCount = t.columns.length;
@@ -3257,7 +3256,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     for (let c = 0; c < t.columns.length; c++) {
       const h = await textCell('header', headerColor, t.columns[c]);
       // The Name column's header is part of the title column: its width follows the titles, so the fingerprint skips it.
-      if (options.titleCell && c === 0) h?.setPluginData?.(NAME_CELL_KEY, NAME_HEADER);
+      if (h && options.titleCell && c === 0) writeRecord(h, NAME_CELL_KEY, NAME_HEADER);
       place(h, 0, c, true);
     }
     // YIELD WITHIN A BIG TABLE (#1778): whole rows at a time, about `CELLS_PER_YIELD` cells between yields.
@@ -3268,7 +3267,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       if (options.titleCell) {
         const shown = nameFor(row);
         const cell = await textCell('default', 'white', shown);
-        cell?.setPluginData?.(NAME_CELL_KEY, row.variableId);
+        if (cell) writeRecord(cell, NAME_CELL_KEY, row.variableId);
         place(cell, r + 1, c++);
         names[row.variableId] = { auto: row.label, text: shown };
       }
@@ -3307,17 +3306,17 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     // takes that width. FILL, not FIXED + resize: the host has ignored `resize` on an instance's FIXED text
     // (live, 2026-09-28), and FILL follows the grid when a rerun widens it. FIXED at the grid's width only where
     // the host refuses FILL. Set on every run, so a table drawn before this rule takes it on its next rerun.
-    const header = ((wrap.children ?? []) as SgNode[]).find((c) => c.getPluginData?.(PART_KEY) === 'header');
+    const header = ((wrap.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'header');
     if (header && !sizing(header, 'FILL')) setWidth(header, grid.width ?? 0);
     if (header && !near(num(wrap.width), num(grid.width))) misses.push(`${t.title}: the header did not take the table's width, so the table is ${Math.round(num(wrap.width))}px wide around a ${Math.round(num(grid.width))}px grid`);
 
-    if (Object.keys(names).length) wrap.setPluginData?.(NAMES_KEY, JSON.stringify(names));
+    if (Object.keys(names).length) writeRecord(wrap, NAMES_KEY, JSON.stringify(names));
     const after = snapshotOf(t);
-    const was = (() => { try { return JSON.parse(wrap.getPluginData?.(ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
-    wrap.setPluginData?.(ROWS_KEY, JSON.stringify(after));
+    const was = (() => { try { return JSON.parse(readRecord(wrap, ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
+    writeRecord(wrap, ROWS_KEY, JSON.stringify(after));
     // Stamped last, once the table holds everything this run writes: the frame it was written on, and what it holds.
-    wrap.setPluginData?.(MARK_KEY, `${String(page.id)}|${String(wrap.id)}`);
-    wrap.setPluginData?.(PRINT_KEY, await tablePrint(wrap));
+    writeRecord(wrap, MARK_KEY, `${String(page.id)}|${String(wrap.id)}`);
+    writeRecord(wrap, PRINT_KEY, await tablePrint(wrap));
     out.push(created
       ? { key: t.key, title: t.title, page: t.page, status: 'created', rows: t.rows.length }
       : { key: t.key, title: t.title, page: t.page, status: 'updated', rows: t.rows.length, diff: diffRows(was, after) });
@@ -3356,7 +3355,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const partial = !!options.tables || !!stopped;
 
   const recordOf = (n: SgNode): { x: number; y: number } | null => {
-    const s = n.getPluginData?.(AT_KEY) || '';
+    const s = readRecord(n, AT_KEY);
     const [x, y] = s.split(',').map(Number);
     return s && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
   };
@@ -3387,15 +3386,15 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const verdictOf = async (f: SgNode, p: SgPage, colId: string): Promise<KeepReason | 'unedited'> => {
     if (!collectionIds.has(colId)) return 'no-collection';
     if (!plan.tables.length) return 'nothing-drawn';
-    const print = f.getPluginData?.(PRINT_KEY) || '';
+    const print = readRecord(f, PRINT_KEY);
     if (!print) return 'unrecorded';
-    const mark = f.getPluginData?.(MARK_KEY) || '';
+    const mark = readRecord(f, MARK_KEY);
     const bar = mark.lastIndexOf('|');
     if (mark.slice(bar + 1) !== String(f.id)) return 'copied';
     // A GUIDE IN A GROUP (#2801) is where the generator left it while it is still in the group it was last found in,
     // on its page: the group's layout places it, so its x and y are not a record. Moved to another group, or dragged
     // out, it was moved by a designer.
-    const inGroup = f.getPluginData?.(IN_GROUP_KEY) || '';
+    const inGroup = readRecord(f, IN_GROUP_KEY);
     if (inGroup) {
       const top = topOf(f, p);
       if (!top || top === f || String(top.id) !== inGroup || bar < 0 || mark.slice(0, bar) !== String(p.id)) return 'moved';
@@ -3419,7 +3418,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     // The generator's key is what makes a frame a candidate at all: a frame without it is never touched,
     // whatever it is named. (The type check below would also refuse one, since its type reads ''; this line is
     // the stated rule, and removing it alone turns nothing red.)
-    const k = f.getPluginData?.(TABLE_KEY);
+    const k = readRecord(f, TABLE_KEY);
     if (!k || planned.has(k)) continue;
     const [type, colId] = k.split('|');
     if (!types.has(type.toLowerCase()) || (wantIds && !wantIds.has(colId))) continue;
@@ -3458,7 +3457,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const newCols = new Set(out.filter((o) => o.status === 'created').map((o) => plan.tables.find((t) => t.key === o.key)?.collectionId));
     const everyKey = new Set(fullPlan.tables.map((t) => t.key));
     const left = api.root.children.flatMap((p) => framesOn(p)).filter((f) => {
-      const k = f.getPluginData?.(TABLE_KEY) || '';
+      const k = readRecord(f, TABLE_KEY);
       return !!k && !everyKey.has(k) && newCols.has(k.split('|')[1]);
     }).map((f) => String(f.name));
     if (left.length) notes.push(`${left.join(', ')} ${left.length === 1 ? 'stays' : 'stay'} in place: Prism3 no longer draws ${left.length === 1 ? 'it' : 'them'}, and a run filtered to named tables deletes nothing. The next run without a Tables filter decides whether to delete ${left.length === 1 ? 'it' : 'them'}`);
@@ -3480,21 +3479,21 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const groupsRearranged: string[] = [];
   const inverseGroup = STYLE_GUIDE_GROUPS.find((g) => !!g.under);
   if (!stopped && inverseGroup) for (const p of drawnOn) {
-    const keyOf = (k: SgNode): string => k.getPluginData?.(TABLE_KEY) || '';
+    const keyOf = (k: SgNode): string => readRecord(k, TABLE_KEY);
     const containers = new Map<SgNode, SgNode>();
     for (const f of framesOn(p)) {
       if (!keyOf(f) || groupByKey.get(keyOf(f)) !== inverseGroup.id) continue;
       const top = topOf(f, p);
       const c = f.parent as SgNode | null | undefined;
-      if (!top || top === f || top.getPluginData?.(GROUP_KEY) === inverseGroup.id || !c || containers.has(c)) continue;
-      if (c.layoutMode === 'GRID' && (c.getPluginData?.(PART_KEY) !== 'guides' || gridRowOf(f) < 1)) continue;
+      if (!top || top === f || readRecord(top, GROUP_KEY) === inverseGroup.id || !c || containers.has(c)) continue;
+      if (c.layoutMode === 'GRID' && (readRecord(c, PART_KEY) !== 'guides' || gridRowOf(f) < 1)) continue;
       containers.set(c, top);
     }
     // A hand-made Semantic colors that is one row or loose, where the inverse guides are in Inverse colors already (they
     // joined it this run): its defaults go into the one-row grid too, so the inverse guides have columns to sit under.
     const underHome = await homeOf(p, inverseGroup.under!, false);
     if (underHome && !underHome.ours && underHome.container.layoutMode !== 'GRID' && onPage(underHome.frame, p)
-      && framesOn(p).some((f) => groupByKey.get(keyOf(f)) === inverseGroup.id && topOf(f, p)?.getPluginData?.(GROUP_KEY) === inverseGroup.id)) {
+      && framesOn(p).some((f) => groupByKey.get(keyOf(f)) === inverseGroup.id && readRecord(topOf(f, p) ?? {}, GROUP_KEY) === inverseGroup.id)) {
       if (!containers.has(underHome.container)) containers.set(underHome.container, underHome.frame);
     }
     for (const [c, top] of containers) {
@@ -3513,7 +3512,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         grid = api.createFrame();
         grid.name = 'Guides';
         grid.fills = [];
-        grid.setPluginData?.(PART_KEY, 'guides');
+        writeRecord(grid, PART_KEY, 'guides');
         grid.layoutMode = 'GRID';
         setTracks(grid, 1, Math.max(1, defaults.length));
         grid.gridRowGap = gap;
@@ -3524,7 +3523,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
           grid.appendChildAt?.(k, 0, i);
           sizing(k, 'HUG');
           try { k.layoutSizingVertical = 'HUG'; } catch { /* outside auto layout it hugs by its own sizing modes */ }
-          k.setPluginData?.(IN_GROUP_KEY, String(top.id));
+          writeRecord(k, IN_GROUP_KEY, String(top.id));
         }
         sizing(grid, 'HUG');
         try { grid.layoutSizingVertical = 'HUG'; } catch { /* a host that refuses it leaves the grid as created */ }
@@ -3575,15 +3574,15 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // A GROUP'S TITLE IS REFRESHED ONLY WHILE IT READS WHAT PRISM3 WROTE (the rule guides follow, `TITLE_KEY`): a group a
   // designer retitled keeps its title, its frame name likewise. Every run, partial or not.
   for (const p of pagesWithGroups) for (const g of (p.children as readonly SgNode[]).filter((n) => isOurGroup(n))) {
-    const def = styleGuideGroup(g.getPluginData?.(GROUP_KEY) || '');
+    const def = styleGuideGroup(readRecord(g, GROUP_KEY));
     if (!def) continue;
     paintGroup(g);
-    const wrote = g.getPluginData?.(GROUP_TITLE_KEY) || '';
-    const head = ((g.children ?? []) as SgNode[]).find((c) => c.getPluginData?.(PART_KEY) === 'group-header');
+    const wrote = readRecord(g, GROUP_TITLE_KEY);
+    const head = ((g.children ?? []) as SgNode[]).find((c) => readRecord(c, PART_KEY) === 'group-header');
     const title = head ? byName(head, 'Title') : null;
     if (wrote && g.name === `Style guides — ${wrote}`) g.name = `Style guides — ${def.title}`;
     if (title && wrote && title.characters === wrote) await writeText(title, def.title);
-    if (title?.characters === def.title) g.setPluginData?.(GROUP_TITLE_KEY, def.title);
+    if (title?.characters === def.title) writeRecord(g, GROUP_TITLE_KEY, def.title);
   }
   const freedGroupsOn = new Map<SgPage, { x: number; y: number }[]>();
   if (!partial) for (const p of pagesWithGroups) {
@@ -3591,8 +3590,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     freedGroupsOn.set(p, freedGroups);
     for (const g of (p.children as readonly SgNode[]).filter((n) => isOurGroup(n))) {
       const grid = guidesGridOf(g);
-      const hasGuide = !!g.findOne?.((n) => !!(n as SgNode).getPluginData?.(TABLE_KEY));
-      const own = (n: SgNode): boolean => n.getPluginData?.(PART_KEY) === 'group-header' || (n === grid && !(grid.children ?? []).length);
+      const hasGuide = !!g.findOne?.((n) => !!readRecord(n as SgNode, TABLE_KEY));
+      const own = (n: SgNode): boolean => readRecord(n, PART_KEY) === 'group-header' || (n === grid && !(grid.children ?? []).length);
       if (!hasGuide && ((g.children ?? []) as SgNode[]).every(own)) {
         const name = String(g.name);
         if (groupAt(g)) freedGroups.push({ x: num(g.x), y: num(g.y) });
@@ -3625,25 +3624,25 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const g = guidesGridOf(u);
     const top = anchor.frame;
     if (placeAt(u, g && anchor.container !== top ? num(u.x) + pageX(anchor.container) - pageX(g) : num(top.x), num(top.y) + num(top.height) + GROUP_GAP, unplaced))
-      u.setPluginData?.(GROUP_AT_KEY, `${num(u.x)},${num(u.y)}`);
+      writeRecord(u, GROUP_AT_KEY, `${num(u.x)},${num(u.y)}`);
     pushFrom.set(u, num(top.y) + num(top.height));
     placed.add(u);
   };
   for (const p of pagesWithGroups) for (const u of (p.children as readonly SgNode[]).filter((n) => isOurGroup(n))) {
-    const def = styleGuideGroup(u.getPluginData?.(GROUP_KEY) || '');
+    const def = styleGuideGroup(readRecord(u, GROUP_KEY));
     const anchor = def?.under ? await homeOf(p, def.under, false) : null;
     if (!anchor || !onPage(anchor.frame, p)) continue;
     followers.set(u, anchor);
     const a = anchor.container, g = guidesGridOf(u);
     // A filtered run touches no page it did not draw on (#1778).
     if (!laidOut(p) || !g || a.layoutMode !== 'GRID' || g.layoutMode !== 'GRID') continue;
-    const kids = ((g.children ?? []) as SgNode[]).filter((k) => !!k.getPluginData?.(TABLE_KEY)).sort((x, y) => gridColOf(x) - gridColOf(y));
+    const kids = ((g.children ?? []) as SgNode[]).filter((k) => !!readRecord(k, TABLE_KEY)).sort((x, y) => gridColOf(x) - gridColOf(y));
     const above = (a.children ?? []) as SgNode[];
     const n0 = Math.max(1, num(a.gridColumnCount));
     const target = new Map<SgNode, number>();
     const used = new Set<number>();
     for (const k of kids) {
-      const mate = above.find((d) => d.getPluginData?.(TABLE_KEY) === counterpartKey(k.getPluginData?.(TABLE_KEY) || ''));
+      const mate = above.find((d) => readRecord(d, TABLE_KEY) === counterpartKey(readRecord(k, TABLE_KEY)));
       if (mate && !used.has(gridColOf(mate))) { target.set(k, gridColOf(mate)); used.add(gridColOf(mate)); }
     }
     let past = n0;
@@ -3668,7 +3667,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   for (const p of [...new Set([...drawnOn, ...pagesWithGroups])].filter(laidOut)) {
     const chain = new Set<SgNode>();
     for (const f of framesOn(p)) {
-      if (!f.getPluginData?.(TABLE_KEY)) continue;
+      if (!readRecord(f, TABLE_KEY)) continue;
       const top = topOf(f, p);
       if (!top || top === f) continue;
       for (let n = f.parent as SgNode | null | undefined; n && !onPage(n, p); n = n.parent as SgNode | null | undefined) chain.add(n);
@@ -3680,14 +3679,14 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
 
   if (!partial) for (const p of pagesWithGroups) {
     const freedGroups = freedGroupsOn.get(p) ?? [];
-    const rank = (g: SgNode): number => STYLE_GUIDE_GROUPS.findIndex((x) => x.id === g.getPluginData?.(GROUP_KEY));
+    const rank = (g: SgNode): number => STYLE_GUIDE_GROUPS.findIndex((x) => x.id === readRecord(g, GROUP_KEY));
     const stack = (p.children as readonly SgNode[]).filter((n) => isOurGroup(n) && groupAt(n) && !followers.has(n)).sort((a, b) => rank(a) - rank(b));
     if (!stack.length) continue;
     const o = origins.get(p) ?? { x: Math.min(...stack.map((g) => num(g.x))), y: Math.min(...stack.map((g) => num(g.y))) };
     const x = Math.min(o.x, ...freedGroups.map((f) => f.x));
     let y = Math.min(o.y, ...freedGroups.map((f) => f.y));
     for (const g of stack) {
-      if (placeAt(g, x, y, unplaced)) g.setPluginData?.(GROUP_AT_KEY, `${x},${y}`);
+      if (placeAt(g, x, y, unplaced)) writeRecord(g, GROUP_AT_KEY, `${x},${y}`);
       y += num(g.height) + GROUP_GAP;
       // The group drawn under this one takes the next place down the stack.
       for (const [u, anchor] of followers) if (anchor.frame === g && groupAt(u)) {
@@ -3707,11 +3706,11 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     for (const n of p.children as readonly SgNode[]) {
       if (n === g || !(num(n.y) > b.y)) continue;
       const ours = isOurGroup(n) && groupAt(n) && !newGroups.has(n);
-      const table = !!n.getPluginData?.(TABLE_KEY) && !n.getPluginData?.(IN_GROUP_KEY) && !!recordOf(n) && near(num(n.x), recordOf(n)!.x) && near(num(n.y), recordOf(n)!.y);
+      const table = !!readRecord(n, TABLE_KEY) && !readRecord(n, IN_GROUP_KEY) && !!recordOf(n) && near(num(n.x), recordOf(n)!.x) && near(num(n.y), recordOf(n)!.y);
       if (!ours && !table) continue;
       if (!placeAt(n, num(n.x), num(n.y) + dh, unplaced)) continue;
-      if (ours) n.setPluginData?.(GROUP_AT_KEY, `${num(n.x)},${num(n.y)}`);
-      else n.setPluginData?.(AT_KEY, `${num(n.x)},${num(n.y)}`);
+      if (ours) writeRecord(n, GROUP_AT_KEY, `${num(n.x)},${num(n.y)}`);
+      else writeRecord(n, AT_KEY, `${num(n.x)},${num(n.y)}`);
     }
   }
 
@@ -3738,9 +3737,9 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // moves has its record moved with it. (Superseded: the single vertical stack of #1778, down the page by height.)
   const byRow = (a: SgNode, b: SgNode): number => num(a.x) - num(b.x) || num(a.y) - num(b.y);
   const leftAt = (n: SgNode): boolean => { const a = recordOf(n); return !!a && near(num(n.x), a.x) && near(num(n.y), a.y); };
-  const catOf = (n: SgNode): string => categoryOfKey(n.getPluginData?.(TABLE_KEY) || '');
+  const catOf = (n: SgNode): string => categoryOfKey(readRecord(n, TABLE_KEY));
   // A guide a designer dragged out of its group is theirs to place (#2801, Q5 A): never re-flowed.
-  const rowTable = (n: SgNode): boolean => n.type === 'FRAME' && !!n.getPluginData?.(TABLE_KEY) && !n.getPluginData?.(IN_GROUP_KEY);
+  const rowTable = (n: SgNode): boolean => n.type === 'FRAME' && !!readRecord(n, TABLE_KEY) && !readRecord(n, IN_GROUP_KEY);
   if (partial) for (const p of drawnOn) {
     // Every table the run drew here, a NEW one included (review of f3bb76cd): a first-time table lands at the end of
     // its row, and when it is taller than the row it must push the rows below down, or it runs over them.
@@ -3768,7 +3767,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       const dx = mine.filter((d) => d.frame !== n && inRowOf(d.frame, n) && (x0.get(d.frame) ?? 0) < (x0.get(n) ?? 0)).reduce((s, d) => s + d.delta, 0);
       const dy = rowDrops.filter((r) => r.y < (y0.get(n) ?? 0) && !near(r.y, y0.get(n) ?? 0)).reduce((s, r) => s + r.drop, 0);
       if (near(dx, 0) && near(dy, 0)) continue;
-      if (placeAt(n, num(n.x) + dx, num(n.y) + dy, unplaced)) n.setPluginData?.(AT_KEY, `${num(n.x)},${num(n.y)}`);
+      if (placeAt(n, num(n.x) + dx, num(n.y) + dy, unplaced)) writeRecord(n, AT_KEY, `${num(n.x)},${num(n.y)}`);
     }
   }
   else for (const p of drawnOn) {
@@ -3795,7 +3794,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       const row = taken.filter((n) => catOf(n) === cat).sort(byRow);
       let x = x0;
       for (const n of row) {
-        if (placeAt(n, x, y, unplaced)) n.setPluginData?.(AT_KEY, `${x},${y}`);
+        if (placeAt(n, x, y, unplaced)) writeRecord(n, AT_KEY, `${x},${y}`);
         x += num(n.width) + TABLE_GAP;
       }
       y += Math.max(...row.map((n) => num(n.height))) + TABLE_GAP;
@@ -3819,7 +3818,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // nothing. A moved frame Prism3 placed keeps its record, so it is still where Prism3 left it.
   for (const p of [...new Set([...drawnOn, ...pagesWithGroups])].filter(laidOut)) {
     const sibs = (p.children as readonly SgNode[]).filter((n) => n.visible !== false);
-    const holdsGuides = (n: SgNode): boolean => n.type === 'FRAME' && (isOurGroup(n) || (!n.getPluginData?.(TABLE_KEY) && !!n.findOne?.((k) => !!(k as SgNode).getPluginData?.(TABLE_KEY))));
+    const holdsGuides = (n: SgNode): boolean => n.type === 'FRAME' && (isOurGroup(n) || (!readRecord(n, TABLE_KEY) && !!n.findOne?.((k) => !!readRecord(k as SgNode, TABLE_KEY))));
     const changed = (n: SgNode): boolean => {
       const b = boxesBefore.get(n), now = boxOf(n);
       return !b || !near(b.x, now.x) || !near(b.y, now.y) || now.w > b.w + 0.5 || now.h > b.h + 0.5;
@@ -3827,10 +3826,10 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     /** Moves a frame, and moves its record with it while it is where Prism3 left it. */
     const shift = (n: SgNode, dx: number, dy: number): void => {
       const ours = isOurGroup(n) && groupAt(n);
-      const table = !!n.getPluginData?.(TABLE_KEY) && leftAt(n);
+      const table = !!readRecord(n, TABLE_KEY) && leftAt(n);
       if (!placeAt(n, num(n.x) + dx, num(n.y) + dy, unplaced)) return;
-      if (ours) n.setPluginData?.(GROUP_AT_KEY, `${num(n.x)},${num(n.y)}`);
-      if (table) n.setPluginData?.(AT_KEY, `${num(n.x)},${num(n.y)}`);
+      if (ours) writeRecord(n, GROUP_AT_KEY, `${num(n.x)},${num(n.y)}`);
+      if (table) writeRecord(n, AT_KEY, `${num(n.x)},${num(n.y)}`);
     };
     const queue = sibs.filter((n) => holdsGuides(n) && changed(n));
     /** A frame moved: what it pushes is looked at again, and the groups placed under it follow it. */
@@ -3932,7 +3931,7 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
     for (const f of frames) {
       const id = f.id === undefined ? '' : String(f.id);
       if (gone.has(id) || !want.has(id)) continue;
-      const k = f.getPluginData?.(TABLE_KEY) || '';
+      const k = readRecord(f, TABLE_KEY);
       if (!k || planned.has(k) || !plan.tables.length || !collectionIds.has(k.split('|')[1]) || !f.remove) continue;
       const name = String(f.name);
       for (const d of (f.findAll?.(() => true) ?? []) as SgNode[]) if (d.id !== undefined) gone.add(String(d.id));
@@ -4110,7 +4109,7 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
     id: col.id,
     name: col.name,
     modes: col.modes.map((m) => m.name),
-    items: catalog.variables.filter((v) => v.variableCollectionId === col.id && !isTypeface(v)).map((v) => ({ name: v.name, table: tableOf.get(v.id) ?? -1, value: valueOf(v, col) })),
+    items: catalog.variables.filter((v) => v.variableCollectionId === col.id).map((v) => ({ name: v.name, table: tableOf.get(v.id) ?? -1, value: valueOf(v, col) })),
   }));
   const styles = catalog.textStyles ?? [];
   if (styles.length) collections.push({ id: TEXT_STYLES_ID, name: 'Text styles', modes: [], textStyles: true, items: styles.map((st) => ({ name: st.name, table: tableOf.get(st.id) ?? -1, value: '' })) });

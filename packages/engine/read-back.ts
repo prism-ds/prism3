@@ -449,17 +449,13 @@ export const verifyTypographyReadback = (snap: ReadbackSnapshot): TypographyRead
   const present = Object.keys(font);
   const coreFontPresent = present.includes('core/font');
 
-  // Weight-role aliases (font/weight-role/* → font/weight/N) and family aliases (font/family/* → font/typeface/<name>,
-  // #5642) resolve within the font collections.
+  // Weight-role aliases (font/weight-role/* → font/weight/N) resolve within the font collections.
   const allFontNames = new Set<string>();
   for (const vars of Object.values(font)) for (const v of vars) allFontNames.add(v.name);
   // A family aliases its `brand` twin in a two-brand file (#4472, Q-BL2 A).
   for (const v of snap.brand ?? []) allFontNames.add(v.name);
   const danglingAliases: string[] = [];
-  // The twin's own alias must resolve too (#5642): it points at each brand's typeface, so both hops are checked, as
-  // `verifyReadback` checks a color twin's.
-  const brandFont = (snap.brand ?? []).filter((b) => /\/brand\/core\/font\//.test(b.name));
-  for (const vars of [...Object.values(font), brandFont])
+  for (const vars of Object.values(font))
     for (const v of vars)
       for (const [m, val] of Object.entries(v.valuesByMode))
         if (isAlias(val) && val.alias && !allFontNames.has(val.alias)) danglingAliases.push(`${v.name} @${m} -> ${val.alias}`);

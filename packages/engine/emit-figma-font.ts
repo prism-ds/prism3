@@ -7,12 +7,13 @@
  * `emit-figma.ts` re-exports everything here, so every `from './emit-figma'` importer + the
  * `npx tsx packages/engine/emit-figma.ts` CLI are unchanged.
  *
- * Emits: the font third of the `core` collection (per-mode: typeface STRING, family STRING aliased to it, size/weight FLOAT +
+ * Emits: the font third of the `core` collection (per-mode: family STRING + size/weight FLOAT +
  * weight-role FLOAT aliased — `core-font` until #1097 folded the three primitive collections into one),
  * `type-sets` (per-composite fluid FLOAT, mobile/desktop), and Text Styles (one per composite).
  *
- * The family-role → typeface-primitive tier (#269/#276) reaches Figma too since #5642 (owner decision Q2 A): one hidden
- * `core/font/typeface/<name>` STRING per `core.font.typeface.*` token, and every family aliases its own.
+ * The family-role → typeface-primitive retiering (#269/#276) is a DTCG-tree change ONLY: the emitted
+ * Figma variable is unchanged (value = primary face, description = full stack), so this module's output
+ * — and the fixtures — are untouched by it (see `buildFigmaFont`'s inline note).
  *
  * PURE — no `node:*`, no `figma.*`, no I/O. Depends only on the pure `theme`/`tree` core + the shared
  * helpers/types in the (also pure) `emit-figma-color`.
@@ -21,7 +22,7 @@ import { withCodeSyntax } from './code-syntax';
 import { Theme } from './theme';
 import { buildTree, subNode, deref } from './tree';
 import {
-  figmaTypefaceDescription, figmaFontFamilyDescription, figmaFontSizeDescription, figmaFontWeightDescription, figmaWeightRoleDescription,
+  figmaFontFamilyDescription, figmaFontSizeDescription, figmaFontWeightDescription, figmaWeightRoleDescription,
   figmaFontCutDescription, figmaFluidSizeDescription, figmaTextStyleDescription,
 } from './figma-description';
 import { nsName, coreName, CORE_COLLECTION, PRIMITIVE_SCOPES } from './emit-figma-color';
@@ -204,7 +205,7 @@ export const buildFigmaFont = (theme: Theme): FigmaCollectionFile[] => {
   const ns = (name: string): string => coreName(root, name);
 
   // EVERY row in this collection is hidden from publishing (#2602), and every row is unscoped EXCEPT the
-  // family and weight-role rows (a typeface row, #5642, carries none, like a numeric weight). Those two keep FONT_FAMILY / FONT_WEIGHT, so they stay in the font-family
+  // family and weight-role rows. Those two keep FONT_FAMILY / FONT_WEIGHT, so they stay in the font-family
   // and font-weight pickers and nowhere else: they are the layer a designer picks from (owner decision
   // Q334 A, 2026-10-15). The numeric weight, size and cut rows carry none; the Text Styles reach them
   // through the API, which scopes do not limit. TokenPress types an unscoped font row by its path (#2616),
@@ -212,26 +213,14 @@ export const buildFigmaFont = (theme: Theme): FigmaCollectionFile[] => {
   // `emit-figma-color.ts`.
   const varsFor = (mode: string): FigmaVar[] => {
     const variables: FigmaVar[] = [];
-    // font/typeface/<name> — STRING PRIMITIVES (#5642, owner decision Q2 A, 2026-12-21): one per font family the
-    // token files name, the library's and every mode's included, so a family is a token in the one `core` set.
-    // Written before the families, which alias them.
-    for (const slug of Object.keys(font.typeface)) {
-      const face = String(font.typeface[slug].$value);
-      variables.push({
-        name: ns(`font/typeface/${slug}`),
-        resolvedType: 'STRING',
-        scopes: PRIMITIVE_SCOPES,
-        description: figmaTypefaceDescription(face),
-        value: face,
-        alias: null,
-        hiddenFromPublishing: true,
-      });
-    }
-
-    // font/family/* — the ROLE a text style binds, ALIASING its typeface (#269, and in Figma since #5642). The value
-    // beside the alias is the primary face it resolves to, which the text plan and the font preload read; the full
-    // fallback stack lives in the description (fix #4). A per-mode family override re-points the alias and supplies
-    // its own face; else the canonical (light) leaf.
+    // font/family/* — STRING PRIMITIVES (ref tier). Primary face is the bound value; full
+    // fallback stack lives in the description (fix #4). A per-mode family override supplies its
+    // own $value (primary) + fallbackStack; else the canonical (light) leaf. hiddenFromPublishing
+    // hides them from library consumers.
+    // A family semantic is now an ALIAS onto a typeface primitive (#269), so the face comes from
+    // the role's `face` extension and the fallback tail from the typeface it points at. The
+    // EMITTED Figma variable is unchanged — value = primary face, description = full stack —
+    // so the Figma-side contract and the fixtures are untouched by the retiering.
     const typefaceLeaf = (aliasPath: string): any => (font as any).typeface?.[String(aliasPath).split('.').pop() ?? ''];
     const faceStack = (src: any): string[] => {
       const face = src?.face ?? src?.$extensions?.prism3?.face;
@@ -241,7 +230,6 @@ export const buildFigmaFont = (theme: Theme): FigmaCollectionFile[] => {
       if (Array.isArray(src?.$value)) return src.$value.map(String);
       return [String(src?.$value), ...(((src?.$extensions?.prism3?.fallbackStack as string[] | undefined) ?? (src?.fallbackStack as string[] | undefined) ?? []))];
     };
-    const typefaceSlugOf = (src: any): string => String(src?.aliasOf ?? src?.$extensions?.prism3?.aliasOf).split('.').pop() ?? '';
     for (const familyRole of Object.keys(font.family)) {
       const leaf = font.family[familyRole];
       const ov = mode === 'Default' ? undefined : (leaf.$extensions?.prism3?.modes as any)?.[mode];
@@ -252,7 +240,7 @@ export const buildFigmaFont = (theme: Theme): FigmaCollectionFile[] => {
         scopes: ['FONT_FAMILY'],
         description: figmaFontFamilyDescription(familyRole, stack),
         value: stack[0],
-        alias: { type: 'VARIABLE_ALIAS', name: ns(`font/typeface/${typefaceSlugOf(ov ?? leaf)}`) },
+        alias: null,
         hiddenFromPublishing: true,
       });
     }

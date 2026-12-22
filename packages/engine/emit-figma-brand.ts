@@ -14,8 +14,8 @@
  *     brand already.
  *   · Every non-color collection keeps one mode where a brand used to add one. Its `Default` row aliases a twin at
  *     `<root>/brand/<path of the row>` when any brand's value differs from the file's own. `core/font/family/*` always
- *     has a twin (Q-BL2 A, §4.2), and since #5642 (Q2 A) that twin aliases the brand's own `core/font/typeface/<name>`
- *     in each brand's mode, so a font is a token in the one `core` set. So a family that only a component binds, such as a button label's, follows the brand switch too
+ *     has a twin (Q-BL2 A, §4.2: each brand's family name lives in `brand`, and the family aliases it, with no new `core`
+ *     family variable). So a family that only a component binds, such as a button label's, follows the brand switch too
  *     (JOB 137's third lesson).
  *   · Every `brand/*` variable is hidden from publishing and has no scopes (§2.18), and carries no code syntax: it is a
  *     Figma layer, never a token.

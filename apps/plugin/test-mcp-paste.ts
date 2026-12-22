@@ -982,9 +982,7 @@ await section('font cut spelling', async () => {
     const cv = byName.get(cutName), fv = byName.get(famName);
     if (!cv || !fv) continue;
     for (const mode of Object.keys(cv.valuesByMode)) {
-      // Since #5642 a family aliases its typeface, which holds the font in every mode of `core`.
-      const typeface = B.vars.find((v) => v.id === (fv.valuesByMode[mode] as any)?.id);
-      const cut = lit(cv, mode), fam = lit(fv, mode) ?? lit(typeface, mode);
+      const cut = lit(cv, mode), fam = lit(fv, mode);
       if (cut === null || fam === null) continue;
       read.push(`${cutName}=${cut}`);
       if (!has(fam, cut)) wrong.push(`${cutName}: ${fam} ${cut}`);

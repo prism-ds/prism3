@@ -140,15 +140,14 @@ export class TokenTypeDetector {
 
   /**
    * Determines if a variable is a font family, by its path. Matches a `font` segment followed by
-   * `family` (`font/family/body`) or `typeface` (`font/typeface/inter`, prism3 #5642), or a single
-   * `font-family` / `fontFamily` / `font_family` segment.
+   * `family` (`font/family/body`), or a single `font-family` / `fontFamily` / `font_family` segment.
    * Lets an unscoped variable type as `fontFamily` the way a FONT_FAMILY-scoped one does (prism3 #2616).
    *
    * @param variableName Name of the variable to check
    * @returns True if the path names a font family
    */
   isFontFamilyVariable(variableName: string): boolean {
-    return this.hasFontSegment(variableName, 'family') || this.hasFontSegment(variableName, 'typeface');
+    return this.hasFontSegment(variableName, 'family');
   }
 
   /**
