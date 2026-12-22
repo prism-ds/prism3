@@ -164,13 +164,13 @@ export const bandsOf = (pairs: readonly RolePair[], mode: PairMode, hexOf: Groun
 };
 
 // ── why (the detail) ──────────────────────────────────────────────────────────────────────────────────────────────────
-/** The second grounds a role is also checked on in a mode: its `alsoAgainst` (measured here from the two resolved
- *  colors, as the engine's own sweep does) and the engine's `tierChecks`. */
+/** The second grounds a role is also checked on in a mode: its `alsoAgainst` (measured by `ratioOf`, given
+ *  the ink's color and the ground's role) and the engine's `tierChecks`. */
 export type Also = { readonly against: string; readonly min: number; readonly ratio: number | null };
-export const alsoOf = (role: string, m: PairMode, ratioOf: (a: string, b: string) => number | null): Also[] => {
+export const alsoOf = (role: string, m: PairMode, ratioOf: (ink: string, ground: string) => number | null): Also[] => {
   const out: Also[] = [];
   const r = m.roles[role];
-  if (r?.alsoAgainst) out.push({ against: r.alsoAgainst.against, min: r.alsoAgainst.min, ratio: ratioOf(r.hex, m.roles[r.alsoAgainst.against]?.hex ?? '') });
+  if (r?.alsoAgainst) out.push({ against: r.alsoAgainst.against, min: r.alsoAgainst.min, ratio: ratioOf(r.hex, r.alsoAgainst.against) });
   for (const t of m.tierChecks ?? []) if (t.role === role) out.push({ against: t.against, min: t.min, ratio: t.ratio });
   return out;
 };

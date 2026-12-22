@@ -850,13 +850,12 @@
     },
     "progress": {
       "members": 12,
-      "sha256": "bbc483b26caa5169bce943f79dfc42ad5baff5d409a7de996e6364942dc518e2",
+      "sha256": "b45acb2d8fefc855ddd8ca3a23cdf8e31c9f4af89e57c89ad3a3256b978c6f92",
       "properties": [
-        "label:BOOLEAN",
+        "label text:TEXT",
         "message:BOOLEAN",
         "value:BOOLEAN",
         "↳ complete value text:TEXT",
-        "↳ label text:TEXT",
         "↳ value text:TEXT"
       ]
     },
