@@ -320,7 +320,8 @@ import { figmaInstances, fixHostMethods, makeShim, STYLE_FONT, type Node, type P
 import { adoptMembers, causeSink, breakingClause, breakingLine, breakingOf, breaksConsumers, consumerLines, breakingSection, breakingSummary, captureBaselines, checkedSetOf, dryRunSet, hostPorts, previewLine, previewUpdate, previewVerdict, readSetView, readSingleView, type Breaking, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { drawnFaults, faultLine, varsById } from './src/drawn';
 import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember } from './src/member-baseline';
-import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
+import { FIELDS } from '@prism3/engine/anatomy-readback';
+import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, heldOf, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
 import { readFileSync } from 'node:fs';
@@ -1439,6 +1440,69 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
     .filter(([f, c]) => !c.startsWith(line('container ').slice(0, -2)) || c === line('container') || c.includes(f) || /[a-z][A-Z]/.test(c));
   ok(planFields.size >= 18 && planFields.has('paddingLeft') && !leaked.length,
     `kept report/no raw key: every field the plans bind (${planFields.size}) is named in a word, no key in the clause (${JSON.stringify(leaked)})`);
+}
+{
+  // #5685: THE PLAIN FIELDS, the other changes a kept edit can hold back. `heldOf` is given one change on a node a hand
+  // edit conflicts with, its value as the dry run writes it (the readback's own `show`), and the words are read back.
+  // Mutations: `changeWords`' last line back to the field's key → `kept report/plain words`, `/plain fields`, `/sizing kept`;
+  // one field's word dropped → `kept report/plain fields`, naming it.
+  const heldWords = (part: string, field: string, to: string, plan?: AnatomyPlan): string => (heldOf(
+    { moves: [], handEdits: [{ member: 'm', path: part, conflict: true }], changes: [{ part, field, from: '', to, members: 1, sample: ['m'] }] } as unknown as Parameters<typeof heldOf>[0],
+    new Map([['m', {}]]), 'keep', new Map(plan ? [['m', plan]] : []))?.changes ?? []).join(' | ');
+  const planOf = (dir: string): AnatomyPlan => ({ root: { name: 'root', type: 'FRAME', layoutMode: dir, bound: {}, children: [{ name: 'row', type: 'FRAME', layoutMode: 'HORIZONTAL', bound: {}, children: [] }] } } as unknown as AnatomyPlan);
+  // Typed by hand: the part, the field, the dry run's value, the direction of the member, and the words.
+  const TYPED: [string, string, string, string, string][] = [
+    ['.', 'counterAxisSizingMode', 'AUTO', 'HORIZONTAL', 'height → hug contents'],
+    ['.', 'counterAxisSizingMode', 'AUTO', 'VERTICAL', 'width → hug contents'],
+    ['.', 'primaryAxisSizingMode', 'FIXED', 'HORIZONTAL', 'width → fixed'],
+    ['row', 'primaryAxisSizingMode', 'AUTO', 'VERTICAL', 'row: width → hug contents'],
+    ['row', 'layoutGrow', 'layoutGrow 1', 'VERTICAL', 'row: height → fill container'],
+    ['row', 'layoutAlign', 'layoutAlign STRETCH', 'VERTICAL', 'row: width → fill container'],
+    ['row', 'counterAxisAlignItems', 'CENTER', 'VERTICAL', 'row: vertical alignment → center'],
+    ['.', 'minWidth', 'minWidth 120', 'HORIZONTAL', 'min width → 120'],
+    ['row', 'textStyle', 'label/md/emphasis', 'VERTICAL', 'row: text style → label/md/emphasis'],
+    ['.', 'paddingPx', '{"paddingTop":9,"paddingRight":17,"paddingBottom":9,"paddingLeft":13}', 'HORIZONTAL', 'padding → 9, 17, 9, 13'],
+    ['.', 'literalPaints', '{"fills":["#ffffff"],"strokes":"#000000"}', 'HORIZONTAL', 'fill → #ffffff | border → #000000'],
+    ['row', 'aFieldWithNoWord', 'X', 'VERTICAL', 'row'],
+  ];
+  const off = TYPED.map(([part, field, to, dir, want]) => [want, heldWords(part, field, to, planOf(dir))]).filter(([want, got]) => want !== got);
+  ok(!off.length, `kept report/plain words: ${TYPED.length} changes read as typed here, a side named by its layer's own direction, a field with no word by its layer (${JSON.stringify(off)})`);
+  // EVERY FIELD THE PLANS CARRY that the readback compares, read from the plans, with every value they give it, and the
+  // dry run's own fields. The names of layers, properties and components a value holds are a designer's; a host key or a
+  // host constant is not.
+  const seen = new Map<string, Set<string>>();
+  const visit = (n: Record<string, unknown>): void => {
+    for (const [k, v] of Object.entries(n)) {
+      const f = FIELDS[k];
+      if (v === undefined || !f?.check) continue;
+      seen.set(k, (seen.get(k) ?? new Set()).add(f.show ? f.show(v) : typeof v === 'string' ? v : JSON.stringify(v)));
+    }
+    for (const c of (n.children ?? []) as Record<string, unknown>[]) visit(c);
+  };
+  for (const d of componentDefs) for (const p of figmaAnatomySet(d, { swapTarget: SWAP_TARGET })) visit(p.root as unknown as Record<string, unknown>);
+  const own: [string, string][] = [['children', 'present'], ['layoutPositioning', 'AUTO'], ['nestVariant', 'link/size=medium'], ['fill', 'none'], ['fills', 'color/a, which resolves to #fff at 100%'], ['strokes', 'color/a'],
+    ['glyph', 'inside its 20×20 frame'], ['stamp', 're-applied'], ['moves into', '.'], ['prototype reactions', 'While hovering → state=hover'], ['pin', 'ABSOLUTE, constraints MAX, 8px from that edge']];
+  const all = [...own, ...[...seen].flatMap(([k, vs]) => [...vs].filter(Boolean).map((v) => [k, v] as [string, string]))];   // an empty binding list differs from nothing
+  const HOST = /\b(layoutMode|\w+Axis\w*|layoutGrow|layoutAlign|minWidth|maxWidth|minHeight|clipsContent|targetAspectRatio|instanceSizing|glyphPx|padding[A-Z]\w*|[a-z]+Children|AUTO|FIXED|STRETCH|ABSOLUTE|SPACE_BETWEEN|HORIZONTAL|VERTICAL|SCALE|undefined)\b|object Object|[{}[\]"]/;
+  const bad = all.map(([field, to]) => [field, heldWords('.', field, to, planOf('HORIZONTAL'))] as const)
+    .filter(([field, w]) => !w || w === 'the member' || !w.includes(' → ') || / → $/.test(w) || (/[A-Z]/.test(field) && w.includes(field)) || (field !== 'characters' && HOST.test(w)));
+  ok(seen.size >= 50 && seen.has('counterAxisSizingMode') && !bad.length,
+    `kept report/plain fields: every field the plans carry and the dry run names (${seen.size} and ${own.length}, ${all.length} values) reads in words, no host key or constant (${JSON.stringify([...new Map(bad)].slice(0, 6))})`);
+}
+{
+  // #5685, THROUGH THE UPDATE: a member edited by hand on its own frame, and a plan that moves that frame from a fixed to
+  // a hugging height. The verdict's kept-edits line says so in words. The old plan is today's with that one mode fixed.
+  const EDITED = 'status=default';
+  const next = plansOf('field-message');
+  const old = next.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.counterAxisSizingMode = 'FIXED'; return q; });
+  const w = await world('field-message', old);
+  ok(next.every((p) => p.root.layoutMode === 'HORIZONTAL' && p.root.counterAxisSizingMode === 'AUTO'), 'premise: every field-message member is a row that hugs its height today');
+  const m = membersOf(w.set()).find((x) => x.name === EDITED)!;
+  (m as Record<string, unknown>).opacity = 0.5;
+  const { pre, res } = await confirm(w, [{ def: 'field-message', plans: next }]);
+  const line = applyVerdict(res).lines.find((l) => l.startsWith('field-message: hand edits kept on')) ?? '';
+  ok(pre.sets[0].handEdits.some((h) => h.member === EDITED && h.conflict) && line === "field-message: hand edits kept on 1 variant keep out 1 of Prism3's values (height → hug contents). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.",
+    `kept report/sizing kept: the line says "height → hug contents", never the host's key (${line || JSON.stringify(pre.sets[0].handEdits)})`);
 }
 {
   // A BINDING THE HOST DROPPED, NO HAND EDIT. Every member as built, so nothing is kept; the host accepts the dot's
