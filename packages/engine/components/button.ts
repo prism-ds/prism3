@@ -605,6 +605,12 @@ const makeButton = (id: string, name: string, summary: string, description: stri
         description:
           'width — not projected: a designer resizes an auto-layout frame, so a variant axis over auto | full would double the whole set to buy nothing a drag does not already do (#487 §4). In code the axis stays, and a consumer sets auto or full on the element.',
       },
+      {
+        class: 'responsive-layout',
+        disposition: 'carried',
+        description:
+          'Height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame\'s minimum.',
+      },
       // #1697 — brief §9 and §11, carried as code-tier rules. None of the four LEADS with an axis or state
       // name: `admits()` reads the first word as an admission that the name is unprojected (#867), so a
       // rule that opened with `pending` or `size` would license dropping it from the Figma projection.

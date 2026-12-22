@@ -65,6 +65,12 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
   codeOnly: [
     {
       class: 'responsive-layout',
+      disposition: 'lowered',
+      description:
+        'the HEIGHT — in code the input box\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed.',
+    },
+    {
+      class: 'responsive-layout',
       disposition: 'unsupported',
       description:
         'the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field\'s input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input\'s font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4).',
@@ -127,7 +133,7 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
       class: 'hit-target',
       disposition: 'lowered',
       description:
-        'the LABEL ROW\'S HEIGHT and the BUTTON\'S HIT AREA (#2804, owner decision Q380 A) — the button is a small Button at every field size, and the row is one label line tall: 18px for a small field, 21 for a medium one and 24 for a large one. In Figma the button stretches to the row. In code the button inside the row sets `block-size: auto` and `padding-block: 0`, so it is one line of its 14px label and the row takes the label\'s height. Figma draws the flush button at its label\'s width. In code the flush button\'s hit area is at least 44×44 at medium and large sizes, and at least 24×24 at small, through a transparent `::before` inset outward (Button\'s flush rule, #2408), so the label row does not move. At medium and large the row (21 and 24px) is shorter than 44, so the extension is ANCHORED: its bottom edge sits on the label row\'s bottom edge and it reaches up and sideways, never down into the input box (a centered 44 would reach 3.5 and 2px into the box). At small the 24×24 is centered and reaches 3px past the row, inside the 8px gap above the box. Either way it never overlaps the input\'s target.',
+        'the LABEL ROW\'S HEIGHT and the BUTTON\'S HIT AREA (#2804, owner decision Q380 A) — the button is a small Button at every field size, and the row is one label line tall: 18px for a small field, 21 for a medium one and 24 for a large one. In Figma the button stretches to the row. In code the button inside the row sets `min-block-size: 0`, `block-size: auto` and `padding-block: 0`, so it is one line of its 14px label and the row takes the label\'s height. Figma draws the flush button at its label\'s width. In code the flush button\'s hit area is at least 44×44 at medium and large sizes, and at least 24×24 at small, through a transparent `::before` inset outward (Button\'s flush rule, #2408), so the label row does not move. At medium and large the row (21 and 24px) is shorter than 44, so the extension is ANCHORED: its bottom edge sits on the label row\'s bottom edge and it reaches up and sideways, never down into the input box (a centered 44 would reach 3.5 and 2px into the box). At small the 24×24 is centered and reaches 3px past the row, inside the 8px gap above the box. Either way it never overlaps the input\'s target.',
     },
     {
       class: 'right-to-left',

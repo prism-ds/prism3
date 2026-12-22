@@ -1124,6 +1124,10 @@
           "disposition": "REFUSED"
         },
         {
+          "class": "responsive-layout",
+          "disposition": "CARRIED"
+        },
+        {
           "class": "localization",
           "disposition": "LOWERED"
         },
@@ -1470,6 +1474,10 @@
           "disposition": "REFUSED"
         },
         {
+          "class": "responsive-layout",
+          "disposition": "CARRIED"
+        },
+        {
           "class": "localization",
           "disposition": "LOWERED"
         },
@@ -1811,6 +1819,10 @@
         {
           "class": "not-projected",
           "disposition": "REFUSED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED"
         },
         {
           "class": "localization",
@@ -2272,6 +2284,10 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "responsive-layout",
@@ -4018,6 +4034,10 @@
           "disposition": "LOWERED"
         },
         {
+          "class": "responsive-layout",
+          "disposition": "CARRIED"
+        },
+        {
           "class": "localization",
           "disposition": "LOWERED"
         },
@@ -5031,6 +5051,10 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "responsive-layout",
@@ -12174,6 +12198,10 @@
       "syncBoundary": [
         {
           "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "responsive-layout",
           "disposition": "UNSUPPORTED"
         },
         {
@@ -13278,6 +13306,10 @@
           "disposition": "REFUSED"
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED"
         },
@@ -13549,6 +13581,10 @@
         {
           "class": "visual-treatment",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "hit-target",
@@ -14446,6 +14482,10 @@
       "syncBoundary": [
         {
           "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "responsive-layout",
           "disposition": "UNSUPPORTED"
         },
         {
@@ -14801,6 +14841,10 @@
         ]
       },
       "syncBoundary": [
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED"
