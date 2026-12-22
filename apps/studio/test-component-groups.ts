@@ -101,7 +101,8 @@ const WIRE_BANNERS: [string, string[]][] = [['Banner', ['Banner']]];
 const WIRE_LINKS: [string, string[]][] = [['Link', ['Link']]];
 // #3086 (Q816 A): Radio leaves Other components for its own section, as Banner did. Its three sets share the Radio page, so
 // one row holds them, as Code input's row holds its cell.
-const WIRE_RADIOS: [string, string[]][] = [['Radio', ['Radio.Control', 'Radio.Group', 'Radio.Row']]];
+// #3102: a choice tile draws a radio, so Radio dot size reaches it and its page joins the section.
+const WIRE_RADIOS: [string, string[]][] = [['Choice tile', ['ChoiceTile', 'ChoiceTile.Group']], ['Radio', ['Radio.Control', 'Radio.Group', 'Radio.Row']]];
 const WIRE_COMPONENTS: [string, string[]][] = [
   // Avatar (#4110) joins after the wireframe: its own page beside Badge.
   ['Accordion', ['Accordion', 'Accordion.Indicator']], ['Avatar', ['Avatar']], ['Badge', ['Badge']], ['Breadcrumbs', ['BreadcrumbItem', 'Breadcrumbs', 'BreadcrumbSeparator']],
@@ -186,7 +187,7 @@ const radioReach = new Set(dotDefs.filter((d) => d.name.startsWith('Radio')).map
 for (let grew = true; grew;) { grew = false; for (const d of componentDefs) if (!radioReach.has(d.id) && nestsOf(d).some((n) => radioReach.has(n))) { radioReach.add(d.id); grew = true; } }
 const radioIds = (groups.find((g) => g.kind === 'radios')?.rows ?? []).flatMap((r) => r.ids).sort();
 ok(JSON.stringify(drawn('radios')) === JSON.stringify(WIRE_RADIOS) && JSON.stringify(radioIds) === JSON.stringify([...radioReach].sort()),
-  `#3086: Radio holds the sets Radio dot size reaches, the Radio def binding control.size.*.dot and every def nesting it (${[...radioReach].sort().join(', ')}), on the Radio page's row (${JSON.stringify(drawn('radios'))})`);
+  `#3086: Radio holds the sets Radio dot size reaches, the Radio def binding control.size.*.dot and every def nesting it (${[...radioReach].sort().join(', ')}), on the Choice tile and Radio pages' rows (${JSON.stringify(drawn('radios'))})`);
 ok(JSON.stringify(dotDefs.map((d) => d.id).sort()) === JSON.stringify(['radio-control']),
   `#3086, #3155, #3226: the one def that binds control.size.*.dot is Radio.Control, the one Radio dot size moves (${dotDefs.map((d) => d.id).sort().join(', ')})`);
 // #2952 (#2905 Q5 A, Q7 A): a section holds an ordered LIST of settings blocks, not one. Typed from the decisions: Fields
