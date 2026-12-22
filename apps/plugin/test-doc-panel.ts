@@ -3457,14 +3457,14 @@ section('specs/plan — the spec panel\'s content, from the spec model');
 
 section('specs/transparent border — the border a box keeps where it draws none is named once per box, in words (#5637, owner decision 2026-12-22)');
 {
-  // THE ORACLE, typed here: the box that keeps one in each of the 20 sets, the sentence, and the three states that lose a
+  // THE ORACLE, typed here: the box that keeps one in each of the 18 sets (one Flush icon button since #5629), the sentence, and the three states that lose a
   // visible border. Mutations: the lines dropped from `planSpecDef` → `specs/transparent border sets`; the variable no longer
   // filtered from the tables → `specs/transparent border once`; the lost border back to "none" → `specs/transparent border lost`.
   const EDGE = 'color/border/transparent';
   const SAYS = `${EDGE} wherever the box has no visible border. It holds the border's width, so the box keeps one size across its variants and states.`;
   const BOX: Record<string, string> = {
     ...Object.fromEntries(['button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
-      'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button', 'toggle-button', 'toggle-icon-button', 'pagination-item', 'nav-item'].map((id) => [id, 'Container stroke'])),
+      'flush-icon-button', 'toggle-button', 'toggle-icon-button', 'pagination-item', 'nav-item'].map((id) => [id, 'Container stroke'])),
     'checkbox-control': 'Control stroke', counter: 'Control stroke', 'switch-control': 'Track stroke', '_slider-thumb': 'Hover halo stroke', 'step-item': 'Marker stroke',
   };
   const got: Record<string, string[]> = {}, listed: string[] = [], untrue: string[] = [];
@@ -3482,7 +3482,7 @@ section('specs/transparent border — the border a box keeps where it draws none
     for (const [path, n] of nodes) if (held.has(path)) { boxes++; if (!n.paints?.strokes && !n.literalPaints?.strokes) untrue.push(`${d.id} ${path}`); }
   }
   const off = [...new Set([...Object.keys(BOX), ...Object.keys(got)])].filter((id) => JSON.stringify(got[id]) !== JSON.stringify(BOX[id] ? [`${BOX[id]} | ${SAYS}`] : undefined));
-  ok(Object.keys(BOX).length === 20 && !off.length, `specs/transparent border sets: 20 sets name the box that keeps one, once, and say why, and no other set does${off.length ? ` — off: ${off.map((id) => `${id} (${(got[id] ?? ['no line']).join(' / ')})`).slice(0, 3).join('; ')}` : ''}`);
+  ok(Object.keys(BOX).length === 18 && !off.length, `specs/transparent border sets: 18 sets name the box that keeps one, once, and say why, and no other set does${off.length ? ` — off: ${off.map((id) => `${id} (${(got[id] ?? ['no line']).join(' / ')})`).slice(0, 3).join('; ')}` : ''}`);
   ok(boxes > 2171 && !untrue.length, `specs/transparent border true: on all ${boxes} built boxes there is this border or a visible one (${untrue.slice(0, 3).join(', ') || 'none without'})`);
   const LOST = ['checkbox-control, Selection checked, status error, disabled: Control stroke', 'checkbox-control, Selection indeterminate, status error, disabled: Control stroke', 'switch-control, Selection on, status error, disabled: Track stroke'];
   const missing = LOST.filter((l) => !listed.includes(l)), extra = listed.filter((l) => !LOST.includes(l));
