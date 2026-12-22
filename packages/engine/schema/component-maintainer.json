@@ -2574,7 +2574,7 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
+          "reason": "listed earlier"
         }
       ]
     },
@@ -5552,7 +5552,7 @@
         {
           "section": "related",
           "field": "ai.commonPartners",
-          "reason": "empty"
+          "reason": "listed earlier"
         },
         {
           "section": "related",
@@ -7032,7 +7032,7 @@
         {
           "section": "related",
           "field": "ai.commonPartners",
-          "reason": "empty"
+          "reason": "listed earlier"
         },
         {
           "section": "related",
@@ -7497,7 +7497,7 @@
         {
           "section": "related",
           "field": "ai.commonPartners",
-          "reason": "empty"
+          "reason": "listed earlier"
         },
         {
           "section": "related",
