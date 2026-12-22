@@ -57,7 +57,7 @@
         "contested": [
           "Delivery — tree-shaken inline SVG (the default for a locked fixed-stroke language) vs a variable WOFF2 font (for multi-axis / optical-sizing systems) vs an SVG sprite. Legacy ligature/PUA icon fonts are settled as dead; the FONT model is not (§11).",
           "Sizing model — px grid vs `em`. This def binds the grid; an `em` treatment belongs on the container an icon sits inline with.",
-          "Taxonomy — literal glyph names (`chevron-right`) vs semantic ones (`next`). The field's resolution, adopted here: literal names for the immutable primitives, semantic names at an alias layer above them."
+          "Taxonomy — literal glyph names (`chevron-right`) vs semantic ones (`next`). Prism3 names an icon by its role, and uses a literal name where one drawing serves several jobs."
         ],
         "unverified": [
           "The brief flags an externally-supplied figure that font glyphs render materially faster than inline SVG in high-frame-rate tests, pending source backing. Nothing in this def depends on it."
