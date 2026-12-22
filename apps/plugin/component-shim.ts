@@ -528,6 +528,11 @@ export type ShimOpts = {
    * `loose-host-register.json`, a register that can only shrink (`test-loose-host.ts`). An empty reason is refused.
    */
   looseHost?: string;
+  /** #5047 — WHAT A NATIVE SLOT BECOMES when it is moved out of its component into a loose frame, as an in-place update
+   *  does while it fills a frame the plan inserts. NOT MEASURED: live Figma was seen only after a whole update, where the
+   *  slot had a new layer id and the read-back had found no slot. Unset, the slot moves as any layer does and keeps its
+   *  id, which live Figma does not do. `'new id'` turns it into a plain frame under a new id; `'gone'` drops it. */
+  slotLeaves?: 'new id' | 'gone';
   /** #4917 — A SET THAT NEVER RESIZES HUGS ITS MEMBERS, opt-in. The executor's sets are sized by its own `resize` (the box
    *  below does not follow the members, on purpose). The plugin's template sets on the File Components page (`_Section-header`,
    *  `_Headings`, `_Label`, `_Doc-block`, the style-guide cells) are never resized: `stackVariants` gives each a hugging
@@ -1316,7 +1321,14 @@ export const makeShim = (opts: ShimOpts = {}) => {
       },
       // A MOVE, as Figma's `appendChild` is for a node that already has a parent (#2595): it leaves its old parent and
       // keeps its id. A fresh node's only parent is the page, which it leaves as it does in Figma.
-      appendChild(c: Node) { detach(c); c.parent = node; (node.children as Node[]).push(c); },
+      appendChild(c: Node) {
+        const owned = (n: unknown): boolean => { for (let u = n as Node | null; u; u = u.parent as Node | null) if (u.type === 'COMPONENT') return true; return false; };
+        const leaves = opts.slotLeaves && c.type === 'SLOT' && owned(c.parent) && !owned(node);   // see `slotLeaves`
+        detach(c);
+        if (leaves && opts.slotLeaves === 'gone') return;
+        if (leaves) { c.type = 'FRAME'; c.id = `${String(c.id)}:left`; c.componentPropertyReferences = null; }
+        c.parent = node; (node.children as Node[]).push(c);
+      },
       // #2265 PR 2 — REORDER WITHOUT REPLACING: Figma's `insertChild` moves a node that already has a parent, and
       // the node keeps its id. Modelled as a move for that reason, so an update that reorders keeps identity.
       insertChild(i: number, c: Node) {

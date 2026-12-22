@@ -354,7 +354,7 @@ const planChild = (n: PlanNode, name: string): PlanNode => n.children!.find((c) 
 type World = { host: ApplyHost; api: Record<string, any>; page: Page; set: () => Node; plans: AnatomyPlan[] };
 /** A fresh file holding one set, built by the executor, with identities on. `extraVars` are variables the file
  *  holds beyond the plans', for a later plan to bind. */
-const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; looseHost?: string } = {}): Promise<World> => {
+const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; looseHost?: string; slotLeaves?: 'new id' | 'gone' } = {}): Promise<World> => {
   const page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0', ...(o.extraVars ?? [])])],
@@ -374,6 +374,7 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
     varPx: o.varPx,
     componentProps: o.componentProps,
     looseHost: o.looseHost,
+    slotLeaves: o.slotLeaves,
   }) as any;
   const built = await applyComponentPlan(plans, api);
   if (o.allowMisses) o.allowMisses.push(...built.misses);
@@ -6208,14 +6209,21 @@ section('image — a file\'s 7-member Image placeholder set is renamed Image in 
 }
 
 /* ── switch: the thumb glyphs and the state icon switch removed (#5564) ──────────────────────────────── */
-section('banner placement — a Banner built before #5047 moves its action and fills its body text in place, every id, typed text and slot content kept');
+section('banner placement — a Banner built before #5047 moves its action and fills its body text in place, its typed text and its slot property kept');
 // THE FILE: Banner as main built it before #5047, its parts typed here: one column holding the title, a body row that wraps
 // on the baseline around a text hugging up to a frozen max width, the slot, and the action's row with its own space above.
-// EXPECTED, from the owner's decisions: the same 10 members; every layer keeps its id, the title, the body row and the slot
-// now inside a new `textColumn`; the row wraps with a 200px text column; the body text's old max width is gone; a placed
-// banner keeps its typed title and body, its switches and its slot content.
+// EXPECTED, from the owner's decisions: the same 10 members; every layer but the slot keeps its id, the title, the body row
+// and the slot now inside a new `textColumn`; the row wraps with a 200px text column; the body text's old max width is gone;
+// a placed banner keeps its typed title and body and its switches.
+// THE SLOT'S LAYER ID IS NOT ASSERTED. The executor moves the slot, but through a frame not yet in the member, so the slot is
+// outside its component for a moment. The shim keeps its id there; live Figma gave it a new one in all 10 members (the check
+// of 2026-12-22). A placed banner's list survived that, and the SLOT PROPERTY'S ID is what stayed, so that id is what these
+// arms hold. The shim holds no per-instance slot content, so that the content itself survives is a live reading only.
+// The last block runs the same update on two hosts that do not keep the slot (`slotLeaves`), neither one measured.
 // Mutations, each on a `wip:` commit: the executor's clearing of a max width the plan dropped (`MIN_MAX_SIZE`) skipped →
-// `#5047 update/body text`; its move of a kept child into a frame the plan inserts (`adoptions`, #2595) skipped → `#5047 update/ids kept`.
+// `#5047 update/body text`; its move of a kept child into a frame the plan inserts (`adoptions`, #2595) skipped → `#5047 update/ids kept`;
+// the slot's merge keeping the newest property (`keep = keys[0]` → the last) → `#5047 slot leaves/new id`; the read-back's
+// `children` line (`diffNode`) skipped → `#5047 slot leaves/gone`.
 {
   const DEF = 'banner', def = componentDefs.find((x) => x.id === DEF)!, P = def.anatomy!.parts;
   const { textColumn: _column, ...keep } = P;
@@ -6231,8 +6239,9 @@ section('banner placement — a Banner built before #5047 moves its action and f
   // The nested Link, Button and close declare the properties the plans override on them, as a real file's do, so the build
   // and the update must land every one.
   const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
-  const w = await world(DEF, oldPlans, { extraVars: planned.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
-    componentProps: { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
+  const opts = { extraVars: planned.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
+    componentProps: { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } };
+  const w = await world(DEF, oldPlans, opts);
   const under = (n: Node, name: string): Node | undefined => (n.name === name ? n : n.type === 'INSTANCE' ? undefined : ((n.children as Node[] | undefined) ?? []).map((c) => under(c, name)).find(Boolean));
   const nodesOf = (n: Node): Node[] => [n, ...(n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(nodesOf))];
   const idName = (): Map<string, string>[] => membersOf(w.set()).map((m) => new Map(nodesOf(m).map((n) => [String(n.id), String(n.name)])));
@@ -6240,8 +6249,7 @@ section('banner placement — a Banner built before #5047 moves its action and f
   const count0 = layers0.reduce((n, m) => n + m.size, 0);
   ok(membersOf(w.set()).length === 10 && membersOf(w.set()).every((m) => !under(m, 'textColumn') && under(m, 'bodyRow')?.layoutWrap === 'WRAP' && typeof under(m, 'bodyText')?.maxWidth === 'number'),
     `premise: #5047 update: the file holds the 10 members as built before, no text column, the body row wrapping around a text with a max width (${membersOf(w.set()).map((m) => String(under(m, 'bodyText')?.maxWidth)).join(', ')})`);
-  // The designer's placed banner: a typed title and body, the action and the close on, and content in its rich body slot,
-  // modeled as the host keys it (under the slot layer's id and the slot property's id), as the #5577 section does.
+  // The designer's placed banner: a typed title and body, the action, the close and the rich body slot on.
   const defsOf = (): Record<string, { type: string }> => w.set().componentPropertyDefinitions as Record<string, { type: string }>;
   const keyOf = (name: string): string => Object.keys(defsOf()).find((k) => k.split('#')[0] === name) ?? '';
   const inst = (w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as { name: string; createInstance: () => Node }[]).find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
@@ -6249,9 +6257,10 @@ section('banner placement — a Banner built before #5047 moves its action and f
   (inst.setProperties as (p: Record<string, unknown>) => void)(Object.fromEntries(Object.entries(typed).map(([k, v]) => [keyOf(k), v])));
   const values = (): Record<string, unknown> => Object.fromEntries(Object.entries(inst.componentProperties as Record<string, { value: unknown }>).map(([k, v]) => [k.split('#')[0], v.value]));
   const keptValues = (): string[] => Object.entries(typed).filter(([k, v]) => values()[k] !== v).map(([k]) => k);
-  const slotKey = (m: Node): string => { const s = under(m, 'body content')!; return `${String(s.id)}|${String((s.componentPropertyReferences as Record<string, string> | null)?.slotContentId)}`; };
-  const slots0 = membersOf(w.set()).map(slotKey), keys0 = Object.keys(defsOf()).join();
-  ok(keptValues().length === 0 && slots0.every((k) => !k.endsWith('undefined')), `premise: #5047 update: the placed banner holds its typed values, and each member's slot points at its property (${keptValues().join(', ') || 'all held'})`);
+  /** The id of the SLOT property a member's slot points at (`#103:4`), the part a rename leaves alone. */
+  const slotProp = (m: Node): string => String((under(m, 'body content')?.componentPropertyReferences as Record<string, string> | null | undefined)?.slotContentId).split('#')[1] ?? 'none';
+  const slots0 = membersOf(w.set()).map(slotProp), keys0 = Object.keys(defsOf()).join();
+  ok(keptValues().length === 0 && !slots0.includes('none') && new Set(slots0).size === 1, `premise: #5047 update: the placed banner holds its typed values, and all 10 slots point at one property (${keptValues().join(', ') || 'all held'})`);
 
   const { pre, res } = await confirm(w, [{ def: DEF, plans: planned }]);
   const p0 = pre.sets[0];
@@ -6259,20 +6268,36 @@ section('banner placement — a Banner built before #5047 moves its action and f
     `#5047 update/dry run: 10 members updated in place, no layer replaced, no property moved, nothing refused or read as a hand edit (${JSON.stringify(p0.counts)}, ${p0.replacements.length} replacements, ${p0.blockers.join('; ') || 'no blockers'})`);
   ok(applyVerdict(res).ok, `#5047 update/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
   const after = identityOf(w.set()), layers1 = idName();
-  const lost = layers0.flatMap((m, i) => [...m].filter(([id, name]) => layers1[i]?.get(id) !== name).map(([, name]) => `member ${i + 1}: ${name}`));
-  const added = layers1.flatMap((m, i) => [...m].filter(([id]) => !layers0[i]?.has(id)).map(([, name]) => name));
+  const lost = layers0.flatMap((m, i) => [...m].filter(([id, name]) => name !== 'body content' && layers1[i]?.get(id) !== name).map(([, name]) => `member ${i + 1}: ${name}`));
+  const added = layers1.flatMap((m, i) => [...m].filter(([id, name]) => name !== 'body content' && !layers0[i]?.has(id)).map(([, name]) => name));
   ok(count0 === 118 && lost.length === 0 && added.length === 10 && added.every((n) => n === 'textColumn') && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key),
-    `#5047 update/ids kept: the set, its members and all ${count0} of 118 layers keep their ids, and the one new layer per member is the text column (lost: ${lost.slice(0, 3).join('; ') || 'none'}; added: ${[...new Set(added)].join(', ')} ×${added.length})`);
+    `#5047 update/ids kept: the set, its members and 108 of its ${count0} layers keep their ids, the one new layer per member is the text column, and the 10 slot layers are left out, because live Figma gives them new ids (lost: ${lost.slice(0, 3).join('; ') || 'none'}; added: ${[...new Set(added)].join(', ')} ×${added.length})`);
   const kids = (n: Node | undefined): string => ((n?.children as Node[] | undefined) ?? []).map((c) => c.name).join('+');
   const misplaced = membersOf(w.set()).filter((m) => { const c = under(m, 'content'), t = under(m, 'textColumn'); return !(kids(c) === 'textColumn+actions' && c?.layoutMode === 'HORIZONTAL' && c.layoutWrap === 'WRAP' && c.counterAxisAlignItems === 'CENTER' && t?.minWidth === 200 && t.layoutGrow === 1 && kids(t) === 'titleBox+bodyRow+body content' && !(under(m, 'actions')?.boundVariables as Record<string, unknown> | undefined)?.paddingTop && !under(m, 'actions')?.paddingTop); });
   ok(misplaced.length === 0, `#5047 update/placement: on all 10 members the row wraps, the text column keeps 200px and holds the title, the body and the slot, and the action's old space above is gone (${misplaced.map((m) => String(m.name)).slice(0, 2).join('; ') || 'none off'})`);
   const narrow = membersOf(w.set()).filter((m) => { const t = under(m, 'bodyText'), r = under(m, 'bodyRow'); return typeof t?.maxWidth === 'number' || t?.textAutoResize !== 'HEIGHT' || t?.layoutAlign !== 'STRETCH' || r?.layoutMode !== 'VERTICAL' || r?.layoutWrap === 'WRAP'; });
   ok(narrow.length === 0, `#5047 update/body text: on all 10 members the body text lost its old max width and fills the column, in a row that no longer wraps (${narrow.map((m) => `${String(m.name)}: ${String(under(m, 'bodyText')?.maxWidth)}`).slice(0, 2).join('; ') || 'none off'})`);
   ok(keptValues().length === 0 && Object.keys(defsOf()).join() === keys0, `#5047 update/overrides kept: the placed banner keeps its typed title and body, and its action, close and rich body stay on (moved: ${keptValues().join(', ') || 'none'})`);
-  const slots1 = membersOf(w.set()).map(slotKey);
-  ok(slots1.join() === slots0.join(), `#5047 update/slot content kept: every member's slot layer and the property it points at keep their ids, which is what a placed banner's content hangs from (${slots1.filter((s, i) => s !== slots0[i]).length} moved)`);
+  const slots1 = membersOf(w.set()).map(slotProp);
+  ok(slots1.join() === slots0.join(), `#5047 update/slot property kept: every member's slot still points at the SLOT property it had, by id, which is what a placed banner's content hangs from (${slots1.filter((s, i) => s !== slots0[i]).length} moved)`);
   const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0];
   ok(post.counts.current === 10 && post.counts.members === 10, `#5047 update/settled: a second dry run reads all 10 current (${JSON.stringify(post.counts)})`);
+
+  // THE SLOT NOT KEPT, on two stand-in hosts (`slotLeaves`), as the live check saw the result: a new layer id, and a
+  // read-back that found no slot. EXPECTED, typed here: with a new id the slot is made again, still on the property it had,
+  // and nothing is listed to check; with the slot gone, each of the 10 members is named, once, as missing it.
+  const run = async (slotLeaves: 'new id' | 'gone') => {
+    const x = await world(DEF, oldPlans, { ...opts, slotLeaves });
+    const read = () => membersOf(x.set()).map((m) => ({ id: String(under(m, 'body content')?.id), prop: slotProp(m), in: kids(under(m, 'textColumn')) }));
+    const was = read(), { res: r } = await confirm(x, [{ def: DEF, plans: planned }]);
+    return { was, now: read(), out: r.outcomes[0], verdict: applyVerdict(r), slotKeys: Object.entries(x.set().componentPropertyDefinitions as Record<string, { type: string }>).filter(([, d]) => d.type === 'SLOT').map(([key]) => key.split('#')[1]) };
+  };
+  const fresh = await run('new id');
+  ok(fresh.now.every((n, i) => n.id !== fresh.was[i].id && n.prop === fresh.was[i].prop && n.prop !== 'none' && n.in === 'titleBox+bodyRow+body content') && fresh.slotKeys.join() === fresh.was[0].prop && fresh.verdict.ok && !fresh.out.content.length,
+    `#5047 slot leaves/new id: where the host gives the slot a new layer id, all 10 slots still point at the one SLOT property they had, and nothing is listed to check (property ${fresh.was[0].prop} → ${fresh.slotKeys.join(', ')}; ${fresh.out.content.length} listed)`);
+  const gone = await run('gone'), missing = gone.out.content.filter((c) => /\/content\/textColumn\/body content\.children: ABSENT/.test(c));
+  ok(missing.length === 10 && gone.out.content.length === 10 && !gone.verdict.ok,
+    `#5047 slot leaves/gone: a slot really missing after the update is named on each of the 10 members, and the update does not read as clean (${missing.length} named, ${gone.out.content.length} listed)`);
 }
 
 section('switch glyphs — a file built before #5564 drops the check, the X and the `state icon` switch on Update, every other id and override kept');
