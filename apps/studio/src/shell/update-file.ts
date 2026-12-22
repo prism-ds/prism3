@@ -245,8 +245,9 @@ type RunRows = { readonly groups: readonly { readonly title: string; readonly ro
  *  the run's tone, its verdict's words and how long it took. `seen` once the Queue tab showed it in an open drawer. */
 type Receipt = { readonly groups: readonly { readonly title: string; readonly rows: readonly { readonly row: PlanRow; readonly tone: RowTone | 'skip'; readonly word: string }[] }[];
   readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean };
-/** #5867: the groups that say how many rows they hold; Theme, File and Unused icons are always one row. */
-const COUNTED: ReadonlySet<string> = new Set([UPDATE_COPY.components, UPDATE_COPY.groupDocsOnly, UPDATE_COPY.cantUpdate]);
+/** #5867: whether a group says how many rows it holds; Theme, File and Unused icons are always one row. A function, not a
+ *  set: a module-level call would keep this plugin-only view in the web bundle (`test-prod-bundle.ts`). */
+const isCounted = (title: string): boolean => title === UPDATE_COPY.components || title === UPDATE_COPY.groupDocsOnly || title === UPDATE_COPY.cantUpdate;
 const KIND_MARK = { ok: 'check', warn: 'warn', bad: 'error' } as const;
 
 /** #4992 S2: the run's clock ticks once a second, as the status strip's does. */
@@ -697,7 +698,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // its state on the right, a mark and Done, Updating or Waiting, and its ⋯, unavailable. A held row stays in its place,
     // dimmed, as "Held · stays for a later update"; a set that can't update keeps Can't update's group at the top.
     for (const g of rr.groups) {
-      const { grp, list } = group('update-run-group', g.title, COUNTED.has(g.title) ? g.rows.length : null);
+      const { grp, list } = group('update-run-group', g.title, isCounted(g.title) ? g.rows.length : null);
       for (const { row: x, state, tone } of g.rows) {
         const el = hook(h('div', 'p3-upd-qrow p3-upd-pick p3-upd-runpick'), x.out === 'held' ? 'update-run-held' : x.out === 'blocked' ? 'update-run-blocked' : 'update-run-row');
         el.dataset.id = x.ids.length === 1 ? x.ids[0] : x.key;
