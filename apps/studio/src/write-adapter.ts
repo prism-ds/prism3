@@ -115,7 +115,7 @@ export type HostMessage =
   | { kind: 'font-list'; families: string[]; styles: number[]; styleNames?: string[][] }
   // #2909 — the file's Documentation settings (`apps/plugin/src/doc-settings.ts`): the usage-panel and cover switches,
   // and the Style guides tab's choices as the panel last saved them (`null` until it has). `error` when a save was refused.
-  | { kind: 'doc-settings'; panels: boolean; cover: boolean; styleGuide: Record<string, unknown> | null; error: string | null }
+  | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; error: string | null }
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
   | { kind: 'component-manifest'; text: string | null; error: string | null }
@@ -131,10 +131,10 @@ export type HostMessage =
   // #3137 Q3137.3 A: `unpaneled`, while usage panels are added (#4809), the present sets that lead a family and have no
   // live usage panel; absent while they are not, and on the ledger's read at open. #4809: `addablePanels`, while they are
   // not added, how many such sets the file holds (Docs' add names it).
-  | { kind: 'file-sets'; present: readonly string[]; setUp: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; docBlockLacks?: readonly string[]; setupIncomplete?: readonly string[]; retired?: number; partial?: boolean; atOpen?: boolean; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number }
+  | { kind: 'file-sets'; present: readonly string[]; setUp: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; docBlockLacks?: readonly string[]; setupIncomplete?: readonly string[]; retired?: number; partial?: boolean; atOpen?: boolean; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; cover?: 'missing' | 'stale' }
   // #3081 Q810 A — the badge's live recount: what is due against the panel's brand, and whether the file holds it.
   // #5198 slice 2: `themeDetail`, what Theme would change (the value record against the panel's brand), or null.
-  | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number }
+  | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; cover?: 'missing' | 'stale' }
   // #3137 Q3137.7 A — Clean up's usage panels: a count (`applied` false) or a removal's outcome.
   | { kind: 'panels-clean-result'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null;
       /** #5198 slice 4: the removable panels by set (`PanelSet`), absent from an older host. */
@@ -229,7 +229,7 @@ export interface HostCommit {
    *  (`file-taxonomy.ts`), so there is nothing for the UI to send (see `messages.ts` `file-setup`). Its
    *  result is `file-setup-result`, a distinct verdict kind with its own slot, for the same one-kind-per-fact
    *  reason `component-result` is separate from `apply-result` — see `onHostMessage` below. */
-  postFileSetup(): void;
+  postFileSetup(holdCover?: boolean): void;
   /** Ask the host to open the docs in the browser (#2637, owner decision Q384 A; Figma only, no-op on web, where the
    *  bar's Docs is a link). Carries no address: the main thread holds it (`messages.ts` `open-docs`), so the iframe
    *  cannot point `figma.openExternal` anywhere else. */
@@ -315,7 +315,7 @@ export interface HostCommit {
   postPanelsClean(confirm: boolean, hold?: readonly string[]): void;
   /** #2909: update `defs` in place under the check's hash (`update-sets`). Figma only; inert on the web. */
   postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>,
-    /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[]): void;
+    /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean): void;
   /** Register a callback for host→UI notifications: the result of an `apply-theme` write, the #109
    *  read-back seed summary, the #131 knob-rehydration (the persisted `BrandInput`, typed `unknown`
    *  here to keep this DOM layer free of the engine type import) or its #480 loud refusal when the
@@ -581,6 +581,11 @@ const kindsOf = (x: unknown, total: number): { kinds?: ChangeKinds } => {
   return breaks !== null && retired !== null && leaves !== null && breaks + retired + leaves === total ? { kinds: { breaks, retired, leaves } } : {};
 };
 const KINDS: readonly StyleGuideKind[] = ['color', 'dimension', 'font', 'text', 'effect', 'gradient', 'grid', 'animation'];
+/** Tables offered for removal: an entry that is not an id and a name is dropped; a malformed list offers nothing. */
+const offered = (v: unknown): { id: string; name: string }[] => (Array.isArray(v) ? (v as unknown[]).flatMap((x) => {
+  const t = (x ?? {}) as Record<string, unknown>;
+  return str(t.id) && str(t.name) && t.id ? [{ id: t.id, name: t.name }] : [];
+}) : []);
 /** The style guide's catalog (S11.2), checked entry by entry: an entry with a field of the wrong type is dropped, and
  *  an item whose table index points at no table reads as one no phase draws (-1), so the page never offers a table
  *  the host did not name. `null` when the shape is not a catalog at all. */
@@ -646,10 +651,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     // S11.2: a cancelled run says how far it got; a malformed `stopped` is left off rather than guessed.
     const st = m.stopped && typeof m.stopped === 'object' ? tableReading(m.stopped as { done?: unknown; total?: unknown }) : null;
     // Q412 A: an offer entry that is not an id and a name is dropped; a malformed list offers nothing.
-    const retired = Array.isArray(m.retired) ? (m.retired as unknown[]).flatMap((x) => {
-      const t = (x ?? {}) as Record<string, unknown>;
-      return str(t.id) && str(t.name) && t.id ? [{ id: t.id, name: t.name }] : [];
-    }) : [];
+    const retired = offered(m.retired);
     return { ...verdict('style-guide-result', m, '✓ style guide written', '✗ style guide failed'), ...(st ? { stopped: st } : {}), lines: linesOf(m.lines), retired };
   },
   'style-guide-cleanup-result': (m) => ({   // Q412 A
@@ -666,7 +668,9 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
-    const catalog = catalogOf(m.catalog);
+    const base = catalogOf(m.catalog);
+    const free = (m.catalog as { removable?: unknown } | null)?.removable;
+    const catalog = base && Array.isArray(free) ? { ...base, removable: offered(free) } : base;   // #5411
     return catalog ? { kind: 'style-guide-catalog', catalog, error: str(m.error) && m.error ? m.error : null } : null;
   },
   'style-guide-tables': (m) => {
@@ -784,7 +788,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'doc-settings': (m) => {
     const x = (m.settings ?? {}) as Record<string, unknown>;
     const sg = x.styleGuide && typeof x.styleGuide === 'object' && !Array.isArray(x.styleGuide) ? x.styleGuide as Record<string, unknown> : null;
-    return { kind: 'doc-settings', panels: x.panels === true, cover: x.cover !== false, styleGuide: sg, error: str(m.error) && m.error ? m.error : null };
+    return { kind: 'doc-settings', panels: x.panels === true, cover: typeof x.cover === 'boolean' ? x.cover : null, styleGuide: sg, error: str(m.error) && m.error ? m.error : null };
   },
   // #4469. A text that is not a string reads as no manifest.
   'component-manifest': (m) => ({ kind: 'component-manifest', text: str(m.text) && m.text ? m.text : null, error: str(m.error) && m.error ? m.error : null }),
@@ -795,11 +799,11 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // #2909. Ids that are not strings are dropped; a malformed `setUp` reads as not set up, the claim that asks for more.
   'file-sets': (m) => ({ kind: 'file-sets', present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [], setUp: m.setUp === true,
     error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued), ...(Array.isArray(m.docBlockLacks) ? { docBlockLacks: idsOf(m.docBlockLacks) } : {}), ...(Array.isArray(m.setupIncomplete) ? { setupIncomplete: idsOf(m.setupIncomplete) } : {}), ...(typeof m.retired === 'number' && m.retired > 0 ? { retired: Math.floor(m.retired) } : {}), ...(m.partial === true ? { partial: true } : {}), ...(m.atOpen === true ? { atOpen: true } : {}),
-    ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}) }),
+    ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}), ...(m.cover === 'missing' || m.cover === 'stale' ? { cover: m.cover } : {}) }),
   // #3081 Q810 A. An answer with no number to match is dropped; a malformed `theme` reads as nothing to apply.
   'file-due': (m) => (typeof m.seq === 'number' ? { kind: 'file-due', seq: m.seq, present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [],
     theme: m.theme === true, themeDetail: themeDetailOf(m.themeDetail), error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued),
-    ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}) } : null),
+    ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}), ...(m.cover === 'missing' || m.cover === 'stale' ? { cover: m.cover } : {}) } : null),
   'panels-clean-result': (m) => {
     const n = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
     const sets = panelSetsOf(m.sets);
@@ -881,8 +885,8 @@ const figmaCommit = (): HostCommit => ({
     if (docBlock) msg.docBlock = true;
     post(msg);
   },
-  postFileSetup() {
-    post({ type: 'file-setup' });
+  postFileSetup(holdCover) {
+    post({ type: 'file-setup', ...(holdCover ? { holdCover: true } : {}) });
   },
   openDocs() {
     post({ type: 'open-docs' });
@@ -942,8 +946,8 @@ const figmaCommit = (): HostCommit => ({
   requestUpdateCheck(defs, input) {
     post({ type: 'update-check-request', defs: [...defs], input: input as ApplyTheme['input'] });
   },
-  postUpdateSets(defs, previewHash, handEdits, input, sets, retire) {
-    post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}) });
+  postUpdateSets(defs, previewHash, handEdits, input, sets, retire, holdCover) {
+    post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}), ...(holdCover ? { holdCover: true } : {}) });
   },
   postUpdateStop() {
     post({ type: 'update-stop' });

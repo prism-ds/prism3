@@ -22,7 +22,7 @@ import type { ActionState, SgRunTable } from '../state/host-session';
 import type { StyleGuideCatalog, StyleGuideKind, StyleGuideOptions } from '../../../plugin/src/messages';
 import {
   treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS,
-  keepSelection, savedOf, readSaved, selectionOf, drawnOf, addedWith, type SgNode, type PageOptions,
+  keepSelection, savedOf, readSaved, selectionOf, drawnOf, withAdded, withChoice, addKindOf, guidesChoiceOf, type GuidesChoice, type SavedStyleGuide, type SgNode, type PageOptions,
 } from '../state/style-guides';
 import { glyph, h, hook, switchEl, type P3Class } from './dom';
 
@@ -79,6 +79,14 @@ const DOCS_NOT_SET_UP = 'This file isn’t set up yet. The first Update file set
 /** #4762 (owner decision, 2026-12-02): Docs' add action, which queues the tables the page draws for Update file, as
  *  Components' boxes queue sets: Components' "Add {set} to file" pattern, counted as Draw is (approved, comment 7351965380). */
 const addLabel = (n: number): string => (n ? `Add ${n} table${n === 1 ? '' : 's'} to file` : 'Add to file');
+/** #5410, DRAFT for the owner: the file's choice, its three answers (owner decision 2026-12-22: Chosen picks tables, All
+ *  covers tables added later) and the line under each. */
+const CHOICE_LABEL = 'Tables in this file';
+const CHOICES: readonly (readonly [GuidesChoice, string, string])[] = [
+  ['none', 'None', 'Update file draws no tables. Any already drawn stay until you remove them in Updates › Clean up.'],
+  ['all', 'All tables', 'Update file keeps every table in this file, and draws new ones as tokens are added.'],
+  ['chosen', 'Chosen tables', 'Update file keeps the tables you add here. One deleted by hand is drawn again.'],
+];
 /** A catalog the host could not read (owner decision SG4). */
 const READ_ERROR = "Couldn't read this file's variables. Close the page and open it again.";
 const KIND_LABEL: Record<StyleGuideKind, string> = { color: 'Color', dimension: 'Spacing and size', font: 'Font variables', text: 'Text styles', effect: 'Effect styles', gradient: 'Gradient styles', grid: 'Grid styles', animation: 'Animation styles' };
@@ -134,6 +142,19 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     return S.catalog;
   };
 
+  /** #5410: the file's record with the page's own selection and options over it. */
+  const own = (cat: StyleGuideCatalog): SavedStyleGuide => savedOf(cat, S.sel, S.view, S.opt, readSaved(settings!.saved()));
+  /** Keep the record `next` makes of it: the add's or a choice's, with the notice either shows (#4864). */
+  const keep = (cat: StyleGuideCatalog, next: SavedStyleGuide, add: boolean): void => {
+    S.savedJson = JSON.stringify(savedOf(cat, S.sel, S.view, S.opt));
+    settings!.save(next, addKindOf(cat, readSaved(settings!.saved()), next, add));
+  };
+  /** #5410: the file's choice as the page shows it; null outside Docs, and until the host has said what the file holds. */
+  const choiceNow = (cat: StyleGuideCatalog | null): GuidesChoice | null =>
+    settings && cat && settings.saved() !== undefined ? guidesChoiceOf(cat, readSaved(settings.saved())).choice : null;
+  /** The tables the page's add queues: every one under All, else the selected ones in view. */
+  const shown = (cat: StyleGuideCatalog): Set<number> => (choiceNow(cat) === 'all' ? new Set(cat.tables.map((_, i) => i)) : drawnOf(cat, S.sel, S.view));
+
   // Ask again when a write that changes the file lands, and when this page's own run ends.
   let seen = lend.read();
   const refresh = (): void => {
@@ -164,9 +185,8 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     // #2909: Documentation keeps every change in the file, once the file's own record has been read in.
     // #4762: a settings change keeps Update file's queue as the file holds it (`added`): only the add action writes it.
     if (settings && cat && S.restored) {
-      const rec = savedOf(cat, S.sel, S.view, S.opt);
-      const json = JSON.stringify(rec);
-      if (json !== S.savedJson) { S.savedJson = json; settings.save({ ...rec, added: readSaved(settings.saved())?.added ?? [] }); }
+      const json = JSON.stringify(savedOf(cat, S.sel, S.view, S.opt));
+      if (json !== S.savedJson) { S.savedJson = json; settings.save(own(cat)); }
     }
     const line = r.state === 'pending' && (r.run || S.pending) ? runLine(r.progress ? Math.min(r.progress.done + 1, r.progress.total) : 1, r.run?.tables.length || S.pending) : '';
     if (live.textContent !== line) live.textContent = line;
@@ -230,19 +250,23 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     return wrap;
   };
   const seg = (key: keyof PageOptions, opts: readonly (readonly [string, string])[], label: string): HTMLElement => {
-    const g = hook(h('div', 'p3-seg p3-choice'), `sg-opt-${kebab(String(key))}`);
+    return choiceSeg(`sg-opt-${kebab(String(key))}`, label, opts, String(S.opt[key]), (v) => { (S.opt as Record<string, unknown>)[key] = v; paint(); }, String(key));
+  };
+  /** A segmented choice: one of `opts`, each its value and its label. */
+  const choiceSeg = <T extends string>(role: string, label: string, opts: readonly (readonly [T, string, ...string[]])[], cur: string, set: (v: T) => void, key: string = role): HTMLElement => {
+    const g = hook(h('div', 'p3-seg p3-choice'), role);
     g.setAttribute('role', 'radiogroup');
     g.setAttribute('aria-label', label);
     const btns = opts.map(([v, l]) => {
-      const b = hook(h('button', 'p3-seg-tab', l), `sg-opt-${kebab(String(key))}-${v}`);
+      const b = hook(h('button', 'p3-seg-tab', l), `${role}-${v}`);
       b.type = 'button';
       b.setAttribute('role', 'radio');
-      b.dataset.key = `${String(key)}=${v}`;
+      b.dataset.key = `${key}=${v}`;
       b.dataset.label = l;   // the bold width every option reserves (#3115)
-      const on = S.opt[key] === v;
+      const on = cur === v;
       b.setAttribute('aria-checked', String(on));
       b.tabIndex = on ? 0 : -1;
-      b.onclick = () => { (S.opt as Record<string, unknown>)[key] = v; paint(); };
+      b.onclick = () => { if (!on) set(v); };
       return b;
     });
     g.addEventListener('keydown', (e) => {
@@ -321,6 +345,13 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     const body = h('fieldset', 'p3-sg-plain');
     body.disabled = busy;
     if (lend.read().off) body.title = lend.read().off!;
+    // #5410: the file's choice, over the tree. Under All there is nothing to pick, so the tree goes.
+    const choice = choiceNow(cat);
+    if (choice && cat) {
+      body.append(choiceSeg('sg-choice', CHOICE_LABEL, CHOICES, choice, (c) => { keep(cat, withChoice(cat, own(cat), c), false); paint(); }),
+        hook(h('p', 'p3-sub p3-sg-hint', CHOICES.find(([c]) => c === choice)![2]), 'sg-choice-line'));
+      if (choice === 'all') { sec.append(body); return sec; }
+    }
     const trees = cat ? treesOf(cat) : [];
     const inView = (i: number): boolean => S.view === null || cat!.collections[i].id === S.view;
     const viewTables = [...new Set(trees.filter((_, i) => inView(i)).flatMap((t) => t.tables))].sort((a, b) => a - b);
@@ -444,7 +475,7 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     const r = lend.read();
     const bar = hook(h('div', 'p3-sg-runbar'), 'sg-runbar');
     // #4480 (Q1 A): what you see is drawn. The summary counts, and Draw sends, the selected tables in the collection in view.
-    const drawn = cat ? drawnOf(cat, S.sel, S.view) : new Set<number>();
+    const drawn = cat ? shown(cat) : new Set<number>();
     const c = cat ? countsOf(cat, drawn) : { tables: 0, variables: 0, textStyles: 0, effectStyles: 0, gradientStyles: 0, gridStyles: 0, patterns: 0 };
     const verdict = r.state && r.state !== 'pending' && r.run ? r.state : null;
     if (verdict) {
@@ -475,14 +506,9 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       if (r.off) a.title = r.off;
       a.onclick = () => {
         if (!cat || a.disabled) return;
-        // #4762 (finding 2 a): the add replaces the queue with exactly the tables in view.
-        const own = savedOf(cat, S.sel, S.view, S.opt);
-        S.savedJson = JSON.stringify(own);
+        // #4762 (finding 2 a): the add replaces the queue with exactly the tables in view, and (#5410) keeps them.
         // #4864 (the owner's decisions on #4926): a re-add, the queue already holding exactly these tables, says so.
-        const added = addedWith(cat, S.sel, S.view);
-        const queued = readSaved(settings.saved())?.added ?? [];
-        const again = queued.length === added.length && added.every((k) => queued.includes(k));
-        settings.save({ ...own, added }, again ? 'again' : 'new');
+        keep(cat, withAdded(cat, own(cat), S.sel, S.view), true);
       };
       bar.append(a);
       return bar;
@@ -576,7 +602,7 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     const body = h('fieldset', 'p3-sg-plain');
     body.disabled = busy;
     if (lend.read().off) body.title = lend.read().off!;
-    const k = cat ? kindsOf(cat, drawnOf(cat, S.sel, S.view)) : new Set<StyleGuideKind>();
+    const k = cat ? kindsOf(cat, shown(cat)) : new Set<StyleGuideKind>();
     const grp = (role: string, title: string, levers: HTMLElement[]): HTMLElement => {
       const g = hook(h('div', 'p3-sg-ogroup'), role);
       g.append(h('h3', 'p3-sg-ogroup-title', title), ...levers);

@@ -20,7 +20,9 @@ the brand's root with each dot as a hyphen (`color.text.primary` is `--<root>-co
 The light values sit on `:root` and on `[data-theme="light"]`, each other mode on
 `[data-theme="<mode>"]`, and dark also applies under `prefers-color-scheme: dark` when the page sets
 no `data-theme`. Under `prefers-reduced-motion`, each duration except `spin` and `sweep` takes its
-reduced value. It is the stock Style Dictionary build `@prism3/tokens` ships for Prism3's own brand,
+reduced value. Below 768px wide, each heading style that has a phone size (`display`, and the larger
+`title` and `eyebrow` styles) takes it, so set `font: var(--<root>-type-…)` once and add no media query
+for the size. It is the stock Style Dictionary build `@prism3/tokens` ships for Prism3's own brand,
 run for yours, so there is no config to write. It needs the repo's dependencies, installed with
 `npm ci`.
 
@@ -64,6 +66,10 @@ where you set the text's size:
   (SwiftUI).
 - **Android:** `android:letterSpacing` already takes em, so set the number as it is.
 - **Compose:** `letterSpacing = (-0.04).em`.
+
+The base and overlay files hold each type style at its desktop size. The phone sizes are in
+`<brand>.mobile.media.tokens.json`, plus `<brand>.mobile.<mode>.media.tokens.json` for a mode that needs
+its own. The CLI writes them, and `--css` builds them in.
 
 A type style (`type.*`) names its letter spacing by role. Apply it from the same type style as the
 font size, so the two can't drift apart.

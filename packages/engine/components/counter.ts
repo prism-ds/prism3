@@ -149,8 +149,12 @@ export const counter: ComponentDef = {
     'root-gap': 'space.100',
     'radius': 'radius.sm',
     // THE FOCUS EDGE (#3399, Q22 A): outline's edge becomes Text field's 2px focus edge while the value has focus, in
-    // place of the border. Ghost draws no edge (it resolves no box paint), so the width reaches nothing there.
-    ...fieldEdgeWidths(['rest', 'focus-visible', 'disabled']),
+    // place of the border.
+    ...Object.fromEntries(Object.entries(fieldEdgeWidths(['rest', 'focus-visible', 'disabled'])).flatMap(([k, v]) => [[`outline.block.${k}`, v], [`outline.inline.${k}`, v]])),
+    // Ghost draws no edge, but a border's weight takes layout space even where it is transparent (#4599). Its round
+    // buttons are already as tall as the row, so a top and bottom weight would make the hugging row 2px taller than its
+    // size (#1758). It keeps the 1px at the two ends, so the row is as wide as it was.
+    ...Object.fromEntries(['rest', 'focus-visible', 'disabled'].flatMap((st) => [[`ghost.block.border-width.${st}`, 'border-width.none'], [`ghost.inline.border-width.${st}`, 'border-width.hairline']])),
     // THE FOCUS RING, ghost only (Q283.10 A): the control offset, 2px, so the ring clears the round buttons.
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
@@ -207,12 +211,18 @@ export const counter: ComponentDef = {
         kind: 'box', mirror: 'reverses',
         role: 'target',
         paintSlots: ['fill', 'border'],
-        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'fixed' } },
-        height: 'size.{size}.height',
+        // HUGS ITS HEIGHT ABOVE A FLOOR (#1758, owner decision A1), as the fields do. One line, and ghost's round button,
+        // measure the floor; `test.ts` holds it by name ("#1758 one-line field height").
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
+        minHeight: 'size.{size}.height',
         padding: { block: 'pad-y', inlineLabel: '{appearance}.size.{size}.pad-x' },
         radius: 'radius',
-        // Per state (#3399): the hairline, and the 2px focus edge while the value has focus.
-        strokeWidth: 'border-width.{state}',
+        // Per state (#3399): the hairline, and the 2px focus edge while the value has focus. The sides apart, for ghost
+        // (#1758, above); outline's four are always equal.
+        strokeEdges: {
+          top: '{appearance}.block.border-width.{state}', right: '{appearance}.inline.border-width.{state}',
+          bottom: '{appearance}.block.border-width.{state}', left: '{appearance}.inline.border-width.{state}',
+        },
         children: ['decrement', 'entry', 'increment', 'focusRing'],
         note: 'The row: the minus button, the value and the plus button. Outline draws the field\'s fill and edge with the glyphs 12px inside it (16px at large); ghost draws nothing, and the round buttons are its ends.',
       },
@@ -288,9 +298,9 @@ export const counter: ComponentDef = {
       },
       {
         class: 'responsive-layout',
-        disposition: 'lowered',
+        disposition: 'carried',
         description:
-          'the height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the counter taller, and the value is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed.',
+          'the height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the counter taller, and the value is not clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame\'s minimum.',
       },
       {
         class: 'hit-target',

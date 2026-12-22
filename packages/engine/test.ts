@@ -48,7 +48,7 @@ import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-anim
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
 import { judgeBelowFloor, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
 import { handoffBrands, readHandoff } from './emit-shadcn';
-import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase } from './emit-dtcg-overlay';
+import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia } from './emit-dtcg-overlay';
 import { presetSlotTargets, durationTargetsFor, slotPathsOf, easingSourceOf, presetSlotsSet, presetUsedBy, patternsReachedBy, trackTargets, presetAdvisories } from './motion-editor';
 import { Spring, springPosition, springSettleMs, springLinearEasing, springEasingStops, SPRING_EASING_ERROR_BOUND, SPRING_SETTLE_EPSILON, SPRING_SAMPLE_MS, SPRING_MAX_STIFFNESS } from './spring';
 import { callTool as mcpCallTool, unsafeOutDir, EXPORT_SECTIONS } from './mcp';
@@ -13489,6 +13489,7 @@ arm: {
   // the BARE arm like any other.
 
   const pathBad: string[] = [], pairBad: string[] = [], primBad: string[] = [];
+  const floorBad: string[] = [], floorNotes = { today: 0, never: 0 };
   let pairsChecked = 0, cwChecked = 0, clausesChecked = 0, tracking = 0, pathsChecked = 0, entriesChecked = 0, skillNamesChecked = 0, capsChecked = 0, limitsChecked = 0;
   const RELS = ['sits_on', 'carries', 'tracks'];
   // Real acronyms the guidance may use. A new all-caps word fails until it is either lower-cased or added
@@ -13581,7 +13582,7 @@ arm: {
       // AI/A-14: on an inverse role, a named role that HAS an inverse twin must be named as the twin.
       // The decoration's opening sentence names the page twin on purpose, so it is set aside.
       if (tier === 'color' && k.startsWith('inverse.')) {
-        const body = t.replace(/^Do not use on the page ground; that is `[^`]+`\. /, '');
+        const body = t.replace(/^Do not use on the page; that is `[^`]+`\. /, '');
         for (const m of body.matchAll(/`([^`]+)`/g)) if (!m[1].startsWith('inverse.') && !m[1].includes('*') && isRole(m[1]) && isRole(`inverse.${m[1]}`)) pathBad.push(`${b} ${k}.${f}: page role \`${m[1]}\` on an inverse entry (twin exists)`);
       }
     }
@@ -13646,6 +13647,20 @@ arm: {
             if (!failingModes(k, s, +m[1]).length) pairBad.push(`${b} ${k}.${f}: says below ${m[1]}:1 on \`${s}\`, but it clears in every mode`);
             if (m[3]) { const x = failingModes(m[3], s, +m[1]); if (x.length) pairBad.push(`${b} ${k}.${f}: redirects to \`${m[3]}\` on \`${s}\`, which is below ${m[1]}:1 in ${x.join(', ')}`); }
           }
+        }
+        // #4204 A3 / D5: the floor note's two halves, measured on the tree. "Clears today on" is a surface the ink really
+        // clears; "No contrast promise on" is one it misses in some mode, so the two never contradict the list above; and
+        // the role it sends text to clears that same floor there.
+        const own = minOf(e.contrast_with?.[0]?.min ?? '0');
+        for (const m of t.matchAll(/Clears today on ((?:`[^`]+`(?:, | and )?)+)/g)) for (const s of names(m[1])) {
+          floorNotes.today++; const x = failingModes(k, s, own);
+          if (x.length) floorBad.push(`${b} ${k}: says it clears today on \`${s}\`, but it is below ${own}:1 in ${x.join(', ')}`);
+        }
+        for (const m of t.matchAll(/No contrast promise on ((?:`[^`]+`(?:, | and )?)+) — [^.]+\.(?: (?:Text|An icon) there needs `([^`]+)`)?/g)) for (const s of names(m[1])) {
+          floorNotes.never++;
+          if (!failingModes(k, s, own).length) floorBad.push(`${b} ${k}: says no contrast promise on \`${s}\`, but it clears ${own}:1 there in every mode`);
+          const x = m[2] ? failingModes(m[2], s, own) : [];
+          if (x.length) floorBad.push(`${b} ${k}: sends the reader to \`${m[2]}\` on \`${s}\`, which is below ${own}:1 in ${x.join(', ')}`);
         }
       }
     }
@@ -13836,6 +13851,94 @@ arm: {
 }
   ok(pairBad.length === 0, 'sidecar pairings: every sits_on / carries / contrast_with pair and surface claim clears its stated floor in every mode' + (pairBad.length ? ` — ${pairBad.length}: ${pairBad.slice(0, 5).join(' | ')}` : ''));
   ok(primBad.length === 0, 'sidecar fields: every entry carries its required fields, and every sub-body-text ink its usage_limit' + (primBad.length ? ` — ${primBad.length}: ${primBad.slice(0, 5).join(' | ')}` : ''));
+  ok(floorBad.length === 0 && floorNotes.today > 50 && floorNotes.never > 50,
+    `#4204 floor notes: every "Clears today on" and "No contrast promise on" surface measures as stated in the tree, and the role named instead clears it (${floorNotes.today} + ${floorNotes.never} surfaces)${floorBad.length ? ` — ${floorBad.length}: ${floorBad.slice(0, 5).join(' | ')}` : ''}`);
+}
+// #4204 — THE SIDECAR'S GUIDANCE, ROW BY ROW. Read from the COMMITTED `out/<brand>.ai.json`. Each expected value comes
+// from somewhere the generator does not read: a word list written here, the component defs' own bindings, and the
+// presets the motion patterns resolve to.
+//   MUTATIONS: put "status chips" back in `ai-metadata.ts`'s foreground sentence → `#4204 one word per thing`; make the
+//   `dot` sentence say "a checkbox or radio" → `#4204 control parts`; move the dialog hint from `moderate` to `slow` →
+//   `#4204 duration hints`; give `border.success` the example "an invalid field" → `#4204 border examples`.
+//   Put "A third surface step." back on `foreground.tertiary` → `#4204 tier siblings`; give `icon.secondary` "the icon
+//   before a list item" → `#4204 tier examples`.
+{
+  const BRANDS = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
+  // The retired words and the one that replaced each. "ground" is the word for a surface, never part of `background`.
+  const RETIRED: [RegExp, string][] = [
+    [/\bcanvas\b/i, 'page'], [/\bgrounds?\b/i, 'page, surface or inverse band'], [/\bchips?\b/i, 'Tag or Badge (no Chip exists)'],
+    [/placeholder \/ hint/i, 'placeholder text'], [/\bunavailable\b/i, 'disabled or inactive'], [/`surfaces\./, 'a role (a client repo has no brand setting to move)'],
+  ];
+  // The sentences that only repeated a tier's name. Each is unique, so the sibling check below can't see one come back.
+  const RETIRED_TIERS = [/\b(primary|secondary|tertiary) (text|icon)\./i, /\bthe page \/ base\b/i, /\ba third (page-level )?surface step\b/i, /\bfilled \w+ elements\b/i, /\blow-emphasis \w+ surfaces\b/i];
+  // Each tier's example and the binding that makes it true: the def, and the slot that must hold the role.
+  const TIER_EXAMPLES: [string, string, string, string][] = [
+    ['icon.primary', 'such as the icon before a list item', 'list-item', 'icon'],
+    ['icon.secondary', 'such as the icon beside helper text', 'field-message', 'default.icon'],
+    ['icon.tertiary', 'such as the icon in an empty image frame', 'image', 'icon'],
+  ];
+  const CONTROL_NOUNS = ['checkbox', 'radio', 'switch', 'slider'];
+  // Which controls bind each part, read off every string in the defs that IS a `control.size.*` path.
+  const boundBy = new Map<string, Set<string>>();
+  for (const d of componentDefs) {
+    const noun = CONTROL_NOUNS.find((n) => d.id.replace(/^_/, '').split('-')[0] === n);
+    const visit = (v: unknown): void => {
+      if (typeof v === 'string') { const m = /^control\.size\.(?:sm|md|lg)\.([a-z-]+)$/.exec(v); if (m && noun) boundBy.set(m[1], (boundBy.get(m[1]) ?? new Set()).add(noun)); }
+      else if (v && typeof v === 'object') Object.values(v).forEach(visit);
+    };
+    visit(d);
+  }
+  const words: string[] = [], parts: string[] = [], durations: string[] = [], borders: string[] = [], same: string[] = [], examples: string[] = [];
+  let read = 0, partsRead = 0;
+  for (const b of BRANDS) {
+    const ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8'));
+    for (const tier of ['color', 'typography', 'layout', 'motion']) for (const [k, e] of Object.entries<any>(ai[tier])) for (const f of ['meaning', 'when_to_use', 'avoid_when']) {
+      if (typeof e[f] !== 'string') continue;
+      read++;
+      for (const [re, say] of RETIRED) if (re.test(e[f])) words.push(`${b} ${k}.${f}: "${re.exec(e[f])![0]}" — say ${say}`);
+    }
+    for (const [re, say] of RETIRED) if (re.test(ai.note)) words.push(`${b} note: "${re.exec(ai.note)![0]}" — say ${say}`);
+    for (const [k, e] of Object.entries<any>(ai.layout)) {
+      const m = /^control\.size\.[a-z]+\.([a-z-]+)$/.exec(k); if (!m) continue;
+      partsRead++;
+      const said = CONTROL_NOUNS.filter((n) => new RegExp(`\\b${n}\\b`).test(e.when_to_use)), want = CONTROL_NOUNS.filter((n) => boundBy.get(m[1])?.has(n));
+      if (said.join() !== want.join()) parts.push(`${b} ${k}: names ${said.join(', ') || 'no control'}, bound by ${want.join(', ') || 'none'}`);
+    }
+    // The step a dialog's entrance runs on, through the pattern and its preset, is the step whose hint says so.
+    const presetOf = (pattern: string, element: string) => ai.motion_patterns[pattern].tracks.find((t: any) => t.element === element).preset.replace('motion.preset.', '');
+    const stepOf = (pattern: string, element: string) => ai.motion_presets[presetOf(pattern, element)].resolves_to.duration;
+    const hints = Object.entries<any>(ai.motion).filter(([k]) => /^motion\.duration\.[a-z]+$/.test(k)).map(([k, e]) => [k, e.when_to_use.split(' Under reduced motion')[0]] as const);
+    if (new Set(hints.map(([, h]) => h)).size !== hints.length || hints.length < 9) durations.push(`${b}: ${hints.length} steps share ${new Set(hints.map(([, h]) => h)).size} hints`);
+    for (const [word, pattern, element] of [['dialog', 'dialog/enter', 'panel'], ['hover', 'hover', 'control'], ['press', 'pressed', 'control'], ['switch thumb', 'switch/toggle', 'thumb'], ['tooltip', 'tooltip/show', 'tooltip']]) {
+      const at = hints.filter(([, h]) => new RegExp(`\\b${word}\\b`, 'i').test(h)).map(([k]) => k);
+      if (at.join() !== stepOf(pattern, element)) durations.push(`${b}: "${word}" is the hint of ${at.join(', ') || 'no step'}, but ${pattern} runs on ${stepOf(pattern, element)}`);
+    }
+    // An invalid field is the error border's example and no other's.
+    for (const i of ['brand', 'success', 'warning', 'danger', 'info']) for (const p of ['', 'inverse.']) {
+      const e = ai.color[`${p}border.${i}`]; if (!e) { if (!p) borders.push(`${b} border.${i}: missing`); continue; }
+      if (/\b(invalid|error)\b/.test(e.when_to_use) !== (i === 'danger')) borders.push(`${b} ${p}border.${i}: "${e.when_to_use}"`);
+    }
+    for (const [k, e] of Object.entries<any>(ai.color)) for (const re of RETIRED_TIERS) if (re.test(e.when_to_use ?? '')) same.push(`${b} ${k}: "${re.exec(e.when_to_use)![0]}" is a retired tier sentence`);
+    // A tier's example names a part that binds it. `text.tertiary` has no example, because no component binds it.
+    for (const [role, phrase, id, slot] of TIER_EXAMPLES) {
+      const bound = (componentDefs.find((d) => d.id === id)?.tokens as Record<string, unknown> | undefined)?.[slot];
+      if (!ai.color[role]?.when_to_use.includes(phrase)) examples.push(`${b} ${role}: does not say "${phrase}"`);
+      if (bound !== `color.${role}`) examples.push(`${b} ${role}: says "${phrase}", but ${id}'s ${slot} binds ${bound}`);
+    }
+    if (/\bsuch as\b/.test(ai.color['text.tertiary']?.when_to_use ?? 'such as')) examples.push(`${b} text.tertiary: names an example, and no component binds it`);
+    // Siblings that differ only by tier or emphasis never share the sentence before their measured surfaces.
+    for (const fam of [['text.primary', 'text.secondary', 'text.tertiary'], ['icon.primary', 'icon.secondary', 'icon.tertiary'], ['background.primary', 'background.secondary', 'background.tertiary'], ['foreground.primary', 'foreground.secondary', 'foreground.tertiary'], ['foreground.brand', 'foreground.brand-subtle']]) {
+      const lead = fam.map((r) => String(ai.color[r]?.when_to_use ?? '').split(/ Clears | Below /)[0]);
+      if (new Set(lead).size !== fam.length || lead.some((l) => l.split(' ').length < 4)) same.push(`${b} ${fam.join(' / ')}: ${lead.map((l) => `"${l}"`).join(' · ')}`);
+    }
+  }
+  const say = (xs: string[]) => (xs.length ? ` — ${xs.length}: ${xs.slice(0, 5).join(' | ')}` : '');
+  ok(words.length === 0 && read > 4_000, `#4204 one word per thing: no meaning, when_to_use, avoid_when or note in out/<brand>.ai.json uses a retired word (${read} fields)${say(words)}`);
+  ok(parts.length === 0 && partsRead === BRANDS.length * 27 && ['dot', 'track', 'thumb', 'height'].every((p) => boundBy.has(p)), `#4204 control parts: each control.size part names the controls that bind it, and no other (${partsRead} entries)${say(parts)}`);
+  ok(durations.length === 0, `#4204 duration hints: each motion.duration step has its own hint, and names a dialog, hover, press, switch or tooltip only where that motion runs${say(durations)}`);
+  ok(borders.length === 0, `#4204 border examples: only the error border's example is an invalid field${say(borders)}`);
+  ok(same.length === 0, `#4204 tier siblings: each tier of text, icon, background, foreground and brand fill says what it is for${say(same)}`);
+  ok(examples.length === 0, `#4204 tier examples: the example of each text and icon tier is a part that binds it${say(examples)}`);
 }
 // #1623 sign-off — the sidecar is validated against a published JSON Schema (`schema/ai-metadata.schema.json`),
 // the machine-readability practice the owner asked for: every field an agent reads is declared, typed and
@@ -22081,15 +22184,14 @@ arm: {
           const filledCtl = findIn(filled, 'control');
           if (`${String(filledCtl?.bound.paddingTop)} ${String(filledCtl?.bound.paddingLeft)}` !== padOf(def, size)) bad.push(`padding ${String(filledCtl?.bound.paddingTop)} ${String(filledCtl?.bound.paddingLeft)}`);
           if (ctl?.minWidth !== 120) bad.push(`minWidth ${String(ctl?.minWidth)}`);
-          // The height: text-field FIXES it, select floors it (a wrapped value grows), textarea binds none (rows).
-          const h = def === textField ? ctl?.bound.height : def === select ? ctl?.bound.minHeight : undefined;
-          if (def !== textarea && h !== HEIGHT[size]) bad.push(`height ${String(h)}`);
+          // The height: text-field and select floor it (#1758: larger text grows the box), textarea binds none (rows).
+          if (def !== textarea && (ctl?.bound.minHeight !== HEIGHT[size] || ctl?.bound.height !== undefined)) bad.push(`min height ${String(ctl?.bound.minHeight)}, height ${String(ctl?.bound.height)}`);
           if (def === textarea && (ctl?.bound.height !== undefined || ctl?.bound.minHeight !== undefined)) bad.push(`textarea binds a height (${String(ctl?.bound.height ?? ctl?.bound.minHeight)})`);
           if (def !== select && findIn(empty, 'caret')?.bound.height !== CARET[size]) bad.push(`caret ${String(findIn(empty, 'caret')?.bound.height)}`);
           // The message stays one size (Q8): the nest names only its status, never a size.
           if (Object.keys(findIn(empty, 'message')?.nestVariant ?? {}).join() !== 'status') bad.push(`message nests ${JSON.stringify(findIn(empty, 'message')?.nestVariant)}`);
           ok(bad.length === 0,
-            `#2266 ${def.id} size=${size}: label ${LABEL_STYLE[size]} over input ${INPUT_STYLE[size]}, height ${def === textarea ? 'from rows' : HEIGHT[size]}, padding ${padOf(def, size)}, a 120 floor${bad.length ? ` — WRONG: ${bad.join('; ')}` : ''}`);
+            `#2266 ${def.id} size=${size}: label ${LABEL_STYLE[size]} over input ${INPUT_STYLE[size]}, height ${def === textarea ? 'from rows' : `at least ${HEIGHT[size]}`}, padding ${padOf(def, size)}, a 120 floor${bad.length ? ` — WRONG: ${bad.join('; ')}` : ''}`);
         }
         // 84 members, led by medium: the default variant (Figma takes it from the top-left member), and where an
         // in-place update (#2265) lands every member of a set built before #2266 (they were all the medium field).
@@ -25045,17 +25147,21 @@ arm: {
       const entry = control?.children.find((c) => c.name === 'entry');
       // At focus the edge draws inside and each inset is held as a literal, the inset plus the 1px rest border (#4599, Q2 A).
       const spacePxOf = (v: string): number => (Number(/^space\/([0-9]+)$/.exec(v)?.[1] ?? NaN) / 100) * 8;
-      const insetOk = (side: 'paddingLeft' | 'paddingRight'): boolean => st === 'focus-visible'
+      // Ghost draws no edge and its side weights never change (#1758), so its insets stay bound.
+      const insetOk = (side: 'paddingLeft' | 'paddingRight'): boolean => st === 'focus-visible' && ap === 'outline'
         ? control?.bound?.[side] === undefined && control?.paddingPx?.[side] === spacePxOf(INSET[ap][sz]) + 1
         : control?.bound?.[side] === INSET[ap][sz];
-      if (control?.bound?.height !== HEIGHT[sz] || !insetOk('paddingLeft') || !insetOk('paddingRight') || entry?.minWidth !== 32)
-        offRow.push(`${name}: height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft ?? control?.paddingPx?.paddingLeft}/${control?.bound?.paddingRight ?? control?.paddingPx?.paddingRight}, value ${entry?.minWidth} wide`);
+      if (control?.bound?.minHeight !== HEIGHT[sz] || control?.bound?.height !== undefined || !insetOk('paddingLeft') || !insetOk('paddingRight') || entry?.minWidth !== 32)
+        offRow.push(`${name}: min height ${control?.bound?.minHeight}, height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft ?? control?.paddingPx?.paddingLeft}/${control?.bound?.paddingRight ?? control?.paddingPx?.paddingRight}, value ${entry?.minWidth} wide`);
       const own = control ? shownPaints(planPaintVars({ ...control, children: [] })) : [];
       // Q-CC10 A (#3554): a disabled outline keeps a box, Text field's disabled fill and edge, literals.
       const wantPaint = ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest'];
       // The edge weight (#3399): the hairline, and the focus width while the value has focus. Literals.
-      const wantWeight = st === 'focus-visible' ? 'focus/ring/width' : 'border-width/hairline';
-      if (control?.bound?.strokeWeight !== wantWeight) offPaint.push(`${name}: edge weight ${control?.bound?.strokeWeight}, want ${wantWeight}`);
+      // Ghost's transparent edge (#1758): nothing at the top and bottom, the hairline at the ends.
+      const wantWeight = ap === 'ghost' ? 'border-width/none border-width/hairline border-width/none border-width/hairline'
+        : Array(4).fill(st === 'focus-visible' ? 'focus/ring/width' : 'border-width/hairline').join(' ');
+      const gotWeight = (['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'] as const).map((k) => String(control?.bound?.[k])).join(' ');
+      if (gotWeight !== wantWeight) offPaint.push(`${name}: edge weights ${gotWeight}, want ${wantWeight}`);
       if (JSON.stringify([...own].sort()) !== JSON.stringify([...wantPaint].sort())) offPaint.push(`${name}: box paints [${own.join(', ')}], want [${wantPaint.join(', ')}]`);
       const value = entry?.children.find((c) => c.name === 'value');
       // The value on the disabled outline fill takes the on-fill ink (#784); ghost's sits on the page.
@@ -25066,7 +25172,7 @@ arm: {
     }
     ok(offNest.length === 0, `#2427 counter/nests: both buttons nest FlushIconButton.Neutral exposing [state], outline → flush and ghost → round (Q287 A), at rest unless the Counter is disabled (Q283.7)${offNest.length ? ` — ${offNest.slice(0, 3).join('; ')}` : ''}`);
     ok(offLabel.length === 0, `#2427 counter/label-dims: the nested FieldLabel is primary and regular (#3200) at the Counter's size, disabled on the Counter's disabled members and at rest on the rest${offLabel.length ? ` — ${offLabel.slice(0, 3).join('; ')}` : ''}`);
-    ok(offRow.length === 0, `#2427 counter/row: the row is 36 / 44 / 56 tall (Q287 A), inset 12 / 12 / 16 on outline and 0 on ghost, the value at least 32 wide (Q283.13 A)${offRow.length ? ` — ${offRow.slice(0, 3).join('; ')}` : ''}`);
+    ok(offRow.length === 0, `#2427 counter/row: the row is at least 36 / 44 / 56 tall (Q287 A), inset 12 / 12 / 16 on outline and 0 on ghost, the value at least 32 wide (Q283.13 A)${offRow.length ? ` — ${offRow.slice(0, 3).join('; ')}` : ''}`);
     ok(offPaint.length === 0, `#2427 counter/paint: outline draws the field fill and edge (the focus edge at focus-visible, #3399; the disabled fill and edge at disabled, Q-CC10 A), ghost paints no box at any state, the value full contrast until disabled, then on-fill ink on outline and page ink on ghost${offPaint.length ? ` — ${offPaint.slice(0, 3).join('; ')}` : ''}`);
     ok(offRing.length === 0, `#2427 counter/ring: the ring at focus-visible only, on ghost only, at the control offset (Q283.10 A); outline draws none, its edge is the focus edge (#3399)${offRing.length ? ` — ${offRing.slice(0, 3).join('; ')}` : ''}`);
     const b = counter.figmaProperties?.booleans ?? {};
@@ -33225,7 +33331,7 @@ arm: {
           [select, [/\/label undefined p:FIXED .*align:STRETCH /, /\/message undefined p:FIXED .*align:STRETCH /, /\/content HORIZONTAL p:FIXED c:AUTO align:INHERIT grow:1 /,
             /\/control HORIZONTAL p:FIXED c:AUTO align:STRETCH /, /\/(value|placeholder) undefined .*grow:1 text:HEIGHT/, new RegExp(`^/[^/]+/[^/]+ VERTICAL p:AUTO c:FIXED .* w:${BUILD_W}$`)]],
           [textField, [/\/label undefined p:FIXED .*align:STRETCH /, /\/message undefined p:FIXED .*align:STRETCH /, /\/content HORIZONTAL p:FIXED c:AUTO align:INHERIT grow:1 /,
-            /\/control HORIZONTAL p:FIXED c:FIXED align:STRETCH /, new RegExp(`^/[^/]+/[^/]+ VERTICAL p:AUTO c:FIXED .* w:${BUILD_W}$`)]],
+            /\/control HORIZONTAL p:FIXED c:AUTO align:STRETCH /, new RegExp(`^/[^/]+/[^/]+ VERTICAL p:AUTO c:FIXED .* w:${BUILD_W}$`)]],
           // #3360: the caption sits in `captionCell`, which grows across the row; the caption stretches across the cell.
           [fieldMessage, [new RegExp(`^/[^/]+/[^/]+ HORIZONTAL p:FIXED c:AUTO .* w:${BUILD_W}$`), /\/captionCell VERTICAL p:AUTO c:FIXED align:INHERIT grow:1 /, /\/captionCell\/label undefined .*align:STRETCH grow:0 text:HEIGHT/]],
           // #1762: field-label's name HUGS (no grow, auto width) and wraps at its 316 max width, on both hosts —
@@ -47655,6 +47761,99 @@ arm: {
       `#1758 pagination item growth: two lines, or one at 200%, grow a cell once they pass its minimum height (at compact), and two lines at 200% grow every cell with text (${grown} checked)${growOff.length ? ` — WRONG (${growOff.length}): ${growOff.slice(0, 3).join('; ')}` : ''}`);
   }
 
+  // (2d) #1758 — THE FIELDS AND COUNTER: ONE LINE KEEPS THE OLD HEIGHT, LARGER TEXT GROWS THE BOX, AND WHAT IS INSIDE STAYS
+  // CENTERED. (2c)'s method over each def's `control`: every bound space, border and icon at its px, a text at its brand's
+  // emitted line box times `lines` (2 is one line at 200% text), every optional glyph counted as shown, and Counter's two
+  // nested buttons laid out from their own def's member. Every member, in every committed brand, at every density and, for
+  // the fields, in both field styles. EXPECTED is typed here: FLOOR is the height main fixed each control at. MUTATIONS:
+  // Counter's ghost block weight to border-width.hairline fails the one-line arm at 2px over; a field's `pad-y` to space.200
+  // fails it too; `height` fixed again fails the growth arm; `align: 'start'` on the control fails the centered arm.
+  {
+    const FIELDS = ['text-field', 'password-field', 'search-field', 'card-number-field'];
+    type By = Record<string, Record<string, number>>;
+    const FIELD_FLOOR: By = { compact: { small: 44, medium: 44, large: 44 }, comfortable: { small: 44, medium: 44, large: 56 }, spacious: { small: 56, medium: 56, large: 68 } };
+    const COUNTER_FLOOR: By = { compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } };
+    // One line at 200% text: the outline field; the underline field, with one 1px line, is 1px less.
+    const FIELD_200: By = { compact: { small: 52, medium: 62, large: 68 }, comfortable: { small: 56, medium: 66, large: 72 }, spacious: { small: 60, medium: 74, large: 80 } };
+    // Counter pads nothing above or below, so ghost is the text alone and outline adds its two 1px edges.
+    const COUNTER_200: Record<string, By> = {
+      ghost: { compact: { small: 42, medium: 48, large: 54 }, comfortable: { small: 42, medium: 48, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } },
+      outline: { compact: { small: 44, medium: 50, large: 56 }, comfortable: { small: 44, medium: 50, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } },
+    };
+    const FIXED_PX = new Map<string, number>([...spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px] as const),
+      ['border-width/none', 0], ['border-width/hairline', 1], ['border-width/thick', 2], ['focus/ring/width', 2], ['icon/size/xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
+    const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
+    type PN = AnatomyPlan['root'];
+    const inFlow = (n: PN): PN[] => n.children.filter((c) => c.absoluteInset === undefined && !c.absoluteCenter && !c.atNextStart && !c.pin);
+    const FLUSH = componentDefs.find((d) => d.id === 'flush-icon-button-neutral')!;
+    // The plans do not move with the brand, only the type they are laid out in, so each set is projected once.
+    const sets = (['compact', 'comfortable', 'spacious'] as const).flatMap((density) => [...FIELDS, 'counter'].flatMap((id) =>
+      (id === 'counter' ? ['outline'] as const : ['outline', 'underline'] as const).map((style) => ({ density, id, style,
+        plans: figmaAnatomySet(applySpacingDensity(applyFieldStyle(componentDefs.find((d) => d.id === id)!, style), density), { swapTarget: 'placeholder' }) }))));
+    const flushSets = Object.fromEntries((['compact', 'comfortable', 'spacious'] as const).map((d) => [d, figmaAnatomySet(applySpacingDensity(FLUSH, d), { swapTarget: 'placeholder' })]));
+    const oneOff: string[] = [], growOff: string[] = [], centerOff: string[] = [], caretOff: string[] = [];
+    let checked = 0, carets = 0;
+    for (const brand of brands) {
+      const tree = JSON.parse(readFileSync(resolve(HERE, `out/${brand}.tokens.json`), 'utf8'));
+      const top = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!];
+      const at = (path: string): number => parseFloat(String(path.split('/').reduce((n, k) => n?.[k], top)?.$value));
+      const line = (style: string | undefined): number => at(`type/${(style ?? '').split('/').slice(0, 2).join('/')}/line-box`);
+      for (const { density, id, style, plans } of sets) {
+        const ladder = sizeRefPx(componentSizes(density));
+        const px = (v: string): number => v === 'size/md/min-height' ? Math.max(ladder('size.md.height') ?? NaN, 44) : FIXED_PX.get(v) ?? ladder(v.replace(/\//g, '.')) ?? at(v);
+        const heightOf = (n: PN, lines: number): number => {
+          if (n.type === 'TEXT') return lines * line(n.textStyle);
+          if (n.nestTarget === FLUSH.id) {
+            const want = Object.entries(n.nestVariant ?? {});
+            const hit = flushSets[density].filter((p) => want.every(([k, v]) => (k === 'size' ? p.size : (p.coord as Record<string, string>)[k]) === v));
+            return hit.length === 1 ? heightOf(hit[0].root, 1) : NaN;
+          }
+          const b = n.bound as Record<string, string | undefined>, lit = n.paddingPx as Record<string, number | undefined> | undefined;
+          if (b.height !== undefined) return px(b.height);
+          const pad = ['paddingTop', 'paddingBottom'].reduce((x, k) => x + (lit?.[k] ?? (b[k] ? px(b[k]!) : 0)), 0);
+          const edge = n.strokeInLayout ? px((b.strokeTopWeight ?? b.strokeWeight)!) + px((b.strokeBottomWeight ?? b.strokeWeight)!) : 0;
+          return Math.max(b.minHeight ? px(b.minHeight) : 0, pad + edge + Math.max(0, ...inFlow(n).map((c) => heightOf(c, lines))));
+        };
+        for (const m of plans) {
+          const c = m.coord as Record<string, string>, size = m.size!, name = `${brand} ${density} ${id} ${style} ${planComponentName(m)}`;
+          const control = m.root.children.find((k) => k.name === 'control')!;
+          const floor = (id === 'counter' ? COUNTER_FLOOR : FIELD_FLOOR)[density][size];
+          const twice = id === 'counter' ? COUNTER_200[c.appearance][density][size] : FIELD_200[density][size] - (style === 'underline' ? 1 : 0);
+          checked++;
+          const one = heightOf(control, 1), two = heightOf(control, 2);
+          if (one !== floor) oneOff.push(`${name}: ${one}px, not ${floor}px`);
+          if (two !== twice) growOff.push(`${name}: ${two}px at 200%, not ${twice}px`);
+          // CENTERED: every row from the control down centers what it holds, pads evenly, and stretches or pins nothing.
+          const walk = (n: PN): void => {
+            if (!n.layoutMode) return;
+            const b = n.bound as Record<string, string | undefined>;
+            if (n.layoutMode !== 'HORIZONTAL' || n.counterAxisAlignItems !== 'CENTER' || (style === 'outline' && b.paddingTop !== b.paddingBottom)) centerOff.push(`${name} ${n.name}: ${n.layoutMode} ${n.counterAxisAlignItems}, padding ${b.paddingTop}/${b.paddingBottom}`);
+            for (const k of n.children) {
+              if (k.layoutAlign === 'STRETCH' || k.pin) centerOff.push(`${name} ${k.name}: ${k.pin ? 'pinned' : 'stretched'}`);
+              walk(k);
+            }
+          };
+          walk(control);
+          // The caret on an empty focused field is laid over the placeholder's start, so it is centered while it is one line tall.
+          const entry = control.children.find((k) => k.name === 'content')?.children.find((k) => k.name === 'entry');
+          const caret = entry?.children.find((k) => k.name === 'caret' || k.name === 'caretEnd');
+          if (caret) {
+            carets++;
+            const text = entry!.children.find((k) => k.type === 'TEXT');
+            if (px(caret.bound.height!) !== line(text?.textStyle)) caretOff.push(`${name} ${caret.name}: ${px(caret.bound.height!)}px beside a ${line(text?.textStyle)}px line`);
+          }
+        }
+      }
+    }
+    const say = (off: string[]): string => off.length ? ` — WRONG (${off.length}): ${off.slice(0, 3).join('; ')}` : '';
+    // 84 members x 4 fields x 2 field styles, and Counter's 18.
+    ok(brands.length >= 5 && checked === brands.length * 3 * (84 * 4 * 2 + 18) && oneOff.length === 0,
+      `#1758 one-line field height: every member of the four fields and Counter stands at its size's height, in every committed brand, density and field style (${brands.length} brands, ${checked} checked)${say(oneOff)}`);
+    ok(growOff.length === 0, `#1758 field growth: one line at 200% text grows every field, and Counter where two line boxes pass its minimum (${checked} checked)${say(growOff)}`);
+    ok(centerOff.length === 0, `#1758 field centering: the glyphs, the value, the caret after it and Counter's buttons center in the box at any height (${checked} checked)${say(centerOff)}`);
+    ok(carets === brands.length * 3 * 4 * 2 * 24 && caretOff.length === 0, `#1758 field caret: both carets are one line of the field's text tall (${carets} checked)${say(caretOff)}`);
+  }
+
   // Q404 A (superseding Q396): the gap marker is an icon, so the item has no `mark` prop, and the ellipsis no TEXT
   // property: the item's TEXT properties are the page number and, Q414 A, previous's and next's words, one caption each;
   // the code contract hides the icon from assistive technology and makes it no control.
@@ -54284,6 +54483,64 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // The projector reads the same registry when it draws: an inherited name is no component-owned glyph.
   ok(componentGlyph('constructor') === undefined && componentGlyph('toString') === undefined && componentGlyph('spinner') !== undefined,
     '#4727 componentGlyph finds spinner and no inherited name, so a brand glyph named constructor is instanced from the icon set');
+}
+
+// #4152 (owner decisions, 2026-11-19 and 2026-12-22): the mobile media overlays hold exactly each fluid type style at its
+// phone size, per mode. The browser gate (`lint-mobile-type.ts`) reads the CSS; these read the DTCG files, whose
+// `letterSpacing` the CSS shorthand has no field for. Expected values come from the canonical tree's `$extensions` and
+// this arm's own alias walk; the planted brand's are typed.
+{
+  type N = Record<string, any>;
+  const OUT = resolve(HERE, 'out');
+  const typeLeaves = (n: N, p: string[] = []): Array<[string, N]> => (!n || typeof n !== 'object' ? [] : '$value' in n ? [[p.join('.'), n]]
+    : Object.entries(n).filter(([k]) => !k.startsWith('$')).flatMap(([k, v]) => typeLeaves(v as N, [...p, k])));
+  const read = (f: string): N => JSON.parse(readFileSync(resolve(OUT, f), 'utf8'));
+  const brands: string[] = JSON.parse(readFileSync(resolve(HERE, 'schema/payload-manifest.json'), 'utf8')).brands;
+  for (const brand of brands) {
+    const tree = read(`${brand}.tokens.json`);
+    const num = (v: unknown, mode: string): number => {
+      for (let i = 0; i < 20 && typeof v === 'string' && v.startsWith('{'); i++) {
+        const leaf = v.slice(1, -1).split('.').reduce<N>((n, k) => n?.[k], tree);
+        v = leaf?.$extensions?.prism3?.modes?.[mode]?.$value ?? leaf?.$value;
+      }
+      return Number(v);
+    };
+    const fluid = typeLeaves(tree).filter(([, l]) => l.$type === 'typography' && l.$extensions.prism3.responsive.fluid);
+    const shared = existsSync(resolve(OUT, `${brand}.mobile.media.tokens.json`)) ? new Map(typeLeaves(read(`${brand}.mobile.media.tokens.json`))) : new Map<string, N>();
+    const wrong: string[] = [];
+    for (const mode of ['', ...overlayModes(tree)]) {
+      const file = `${brand}.mobile.${mode}.media.tokens.json`;
+      const own = mode && existsSync(resolve(OUT, file)) ? new Map(typeLeaves(read(file))) : new Map<string, N>();
+      for (const [path, leaf] of fluid) {
+        const p3 = leaf.$extensions.prism3, value = p3.modes?.[mode]?.$value ?? leaf.$value, min = (p3.modes?.[mode]?.responsive ?? p3.responsive).min;
+        const got = (own.get(path) ?? shared.get(path))?.$value ?? {};
+        const want = { ...value, fontSize: min.ref, letterSpacing: { value: Math.round(num(value.letterSpacing, mode) * min.px * 100) / 100 || 0, unit: 'px' } };
+        const keys = [...new Set([...Object.keys(want), ...Object.keys(got)])];
+        const off = keys.find((k) => JSON.stringify(got[k]) !== JSON.stringify((want as N)[k]));
+        if (off) wrong.push(`${mode || 'light'} ${path}.${off}: ${JSON.stringify(got[off])}, expected ${JSON.stringify((want as N)[off])}`);
+      }
+    }
+    const extra = [...shared].filter(([p, l]) => !fluid.some(([f]) => f === p) || Object.keys(l).some((k) => k !== '$type' && k !== '$value')).map(([p]) => p);
+    ok(fluid.length > 0 && wrong.length === 0 && extra.length === 0,
+      `[#4152] ${brand}'s mobile overlays hold its ${fluid.length} fluid type styles at the phone size and its letter spacing, in every mode, and nothing else${wrong.length ? ` — e.g. ${wrong.slice(0, 3).join('; ')}` : ''}${extra.length ? ` — also ${extra.slice(0, 3).join(', ')}` : ''}`);
+  }
+  const { discoverModes } = await import('../tokens/sd.ship.mjs');
+  const modes: string[] = discoverModes();
+  ok(existsSync(resolve(OUT, 'prism3.mobile.brand-b-light.media.tokens.json')) && modes.includes('brand-b-light') && !modes.some((m) => m.includes('mobile')),
+    `[#4152] the shipped CSS build's mode discovery does not read a mobile overlay as a theme mode (modes: ${modes.join(', ')})`);
+  // Static type has no phone sizes; and a mode's file left by an earlier run is cleared once the mode no longer needs one.
+  const seed = { id: 'm4152', modes: ['light', 'dark'], primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 } };
+  const still = buildMobileMedia(buildTree(brandTheme({ ...seed, typography: { responsive: { fluid: false } } } as any)).tree);
+  ok(JSON.stringify(still) === '{"base":{},"modes":[]}', `[#4152] a brand with fluid type off has no phone sizes to emit (got ${JSON.stringify(still).slice(0, 120)})`);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-4152-'));
+  try {
+    const darkFile = join(dir, 'm4152.mobile.dark.media.tokens.json');
+    emitTheme(brandTheme({ ...seed, modeLevers: { dark: { typeSizes: { title: { '2xl': 36 } } } } } as any), dir);
+    const first = existsSync(darkFile) ? typeLeaves(JSON.parse(readFileSync(darkFile, 'utf8'))).map(([p, l]) => `${p.split('.').slice(2, 4).join('.')} ${l.$value.fontSize.split('.').at(-1)}`) : [];
+    ok(first.length === 1 && first[0] === 'title.2xl 32}', `[#4152] a mode that re-sizes title.2xl to 36px gets its own mobile overlay, holding that style alone at 32px (got ${first.join(', ') || 'no file'})`);
+    emitTheme(brandTheme(seed as any), dir);
+    ok(first.length === 1 && !existsSync(darkFile), '[#4152] the mode\'s mobile overlay is cleared when the brand is emitted again without the re-size');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 // #4146 (owner decisions A, 2026-11-19 and 2026-12-04): every brand emits `out/<brand>.reduced-motion.media.tokens.json`,

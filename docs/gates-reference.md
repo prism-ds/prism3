@@ -427,6 +427,10 @@ the shadcn theme clears its contrast floors (#2997), measured in Chromium on the
 
 The rationale is in the gate's own header: [`packages/engine/lint-shadcn-roundtrip.ts`](../packages/engine/lint-shadcn-roundtrip.ts).
 
+### `npx tsx packages/engine/lint-mobile-type.ts`
+
+the token CSS gives a phone the phone type sizes (#4152), measured in Chromium: every `type.*` style's computed size, line height, letter spacing, slant and weight, at 767, 767.98, 768 and 1280px and at two widths browser zoom gives, in every theme and import order, for the example brands and two planted ones. EXPECTED is the canonical tree's own phone and desktop sizes. Needs Chromium (CI: the studio job).
+
 ### `npx tsx packages/engine/lint-spec-supplement.ts`
 
 The rationale is in the gate's own header: [`packages/engine/lint-spec-supplement.ts`](../packages/engine/lint-spec-supplement.ts).

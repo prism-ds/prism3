@@ -152,18 +152,18 @@
         },
         "counter": {
           "keys": [
-            "border-width.disabled",
-            "border-width.rest"
+            "ghost.inline.border-width.disabled",
+            "ghost.inline.border-width.focus-visible",
+            "ghost.inline.border-width.rest",
+            "outline.block.border-width.disabled",
+            "outline.block.border-width.rest",
+            "outline.inline.border-width.disabled",
+            "outline.inline.border-width.rest"
           ],
           "parts": {
             "control": {
-              "members": 12,
-              "where": {
-                "state": [
-                  "disabled",
-                  "rest"
-                ]
-              }
+              "members": 15,
+              "where": {}
             }
           }
         },
@@ -779,6 +779,23 @@
               "where": {
                 "edge": [
                   "full-bleed"
+                ]
+              }
+            }
+          }
+        },
+        "counter": {
+          "keys": [
+            "ghost.block.border-width.disabled",
+            "ghost.block.border-width.focus-visible",
+            "ghost.block.border-width.rest"
+          ],
+          "parts": {
+            "control": {
+              "members": 9,
+              "where": {
+                "appearance": [
+                  "ghost"
                 ]
               }
             }
@@ -21000,13 +21017,17 @@
         },
         "counter": {
           "keys": [
-            "border-width.focus-visible",
+            "outline.block.border-width.focus-visible",
+            "outline.inline.border-width.focus-visible",
             "ring-width"
           ],
           "parts": {
             "control": {
-              "members": 6,
+              "members": 3,
               "where": {
+                "appearance": [
+                  "outline"
+                ],
                 "state": [
                   "focus-visible"
                 ]
@@ -27211,13 +27232,8 @@
           ],
           "parts": {
             "control": {
-              "members": 12,
-              "where": {
-                "state": [
-                  "disabled",
-                  "rest"
-                ]
-              }
+              "members": 15,
+              "where": {}
             },
             "entry": {
               "members": 18,
@@ -35834,6 +35850,7 @@
       },
       "tokens": [
         "border-width.hairline",
+        "border-width.none",
         "color.border.focus",
         "color.border.transparent",
         "color.disabled.border",
