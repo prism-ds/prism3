@@ -51846,10 +51846,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const badRequired = names.filter((n) => manifest[n]!.required && manifest[n]!.fallback !== undefined);
   ok(JSON.stringify(gotOptional) === JSON.stringify(OPTIONAL) && !badRequired.length,
     `#5123 step 4: exactly the five optional icons fall back, each to its base (got ${JSON.stringify(gotOptional)}; required with a fallback: ${badRequired.join(', ') || 'none'})`);
-  // The mirror flag: the eleven icons that point left or right (the #4030 list and slice 2's two), typed.
-  const MIRRORED = ['arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up-left', 'arrow-up-right', 'chevron-double-left', 'chevron-double-right', 'chevron-left', 'chevron-right', 'external-link'];
+  // The mirror flag: the eleven icons that point left or right (the #4030 list and slice 2's two) and the resize grip (Q4005.1 A), typed.
+  const MIRRORED = ['arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up-left', 'arrow-up-right', 'chevron-double-left', 'chevron-double-right', 'chevron-left', 'chevron-right', 'external-link', 'resize-grip'];
   const gotMirrored = names.filter((n) => manifest[n]!.mirror).sort();
-  ok(JSON.stringify(gotMirrored) === JSON.stringify(MIRRORED), `#5123 step 4: icon-slots.json marks exactly the eleven left-right icons to mirror (got ${gotMirrored.join(', ')})`);
+  ok(JSON.stringify(gotMirrored) === JSON.stringify(MIRRORED), `#5123 step 4: icon-slots.json marks exactly the eleven left-right icons and the resize grip to mirror (got ${gotMirrored.join(', ')})`);
   // usedBy, for the icons a component draws, holds or sets on a nested button: typed from the defs as read.
   const USED_BY: Record<string, string[]> = {
     'status-danger': ['field-message', 'step-item'],
