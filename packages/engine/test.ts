@@ -54168,7 +54168,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 //   3. the emitted files     the committed pages, `.ai.json` files and maintainer record, read from disk, so wording an
 //                            EMITTER adds (the overflow glosses, a section's lead-in) is held too, not only a def's own
 // A sentence passes when every cut-off word in it is negated right before the word ("rather than truncating"), when it
-// is a `dont` line, or when it is admitted below BY SENTENCE with its reason. The forbidden words, the admissions and
+// is a `dont` line, or when it is admitted below BY SENTENCE with its reason. An admission excuses only the phrase it
+// matches: the rest of the sentence is judged like any other. The forbidden words, the admissions and
 // the file floors are typed here, not derived from the defs (docs/34): a derived list would admit what it was asked to
 // check. An admission with no hit left fails, so none outlives its reason.
 // LIMIT: it reads words. Wording outside CUT ("fades out at the edge") passes, and so does a component that clips on
@@ -54187,7 +54188,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const VISUALLY_HIDDEN = 'the visually-hidden technique: the text is for assistive technology, whole, and not shown on purpose';
   const ADMITTED: Admission[] = [
     ...admit('pagination', GAP_GLYPH,
-      /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4/, /^ellipsis$/,
+      /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4, 5 \(current\), 6, an ellipsis, 10\.$/, /^ellipsis$/,
       /^An ellipsis for pages \d+ (?:and|to) \d+\.$/, /^An ellipsis stands for two or more pages/,
       /returning the item list \(page, ellipsis, previous/, /aria-hidden="true" on each ellipsis/),
     ...admit('pagination-item', GAP_GLYPH,
@@ -54197,22 +54198,24 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       /Show one page number, the ellipsis, or previous/, /an ellipsis read aloud as/,
       /^The ellipsis gets its own text part/, /the ellipsis becomes the decorative more-horizontal icon/,
       /marks the current one, places the ellipses, and sets previous/, /^Let Pagination set the current page and the ellipses$/),
-    ...admit('textarea', 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text', /\bnative (hard )?maxlength\b/),
+    ...admit('tabs', 'the panels of the tabs that are not selected, not text', /^selecting a tab shows its panel in place and hides the rest, without changing the page/),
+    ...admit('nav-item', 'a length limit for whoever writes the label: a longer one is rewritten, not cut off', /^A vertical item wraps to two lines at most, then the label is rewritten\.$/, /^vertical labels wrap to two lines at most\.$/),
+    ...admit('textarea', 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text', /^Never the native hard maxlength, which silently truncates pasted overflow with no signal/, /the native maxlength attribute, which is one line of code and silently truncates pasted overflow/),
     ...admit('spinner', 'a text ellipsis as a low-frequency loading indicator, not cut-off text', /low-frequency text ellipsis/),
     ...admit('menu-item', 'a trailing "…" on a label that opens a follow-up step, not cut-off text', /^Add an ellipsis only when the action opens/),
     ...admit('text-field password-field search-field card-number-field', NATIVE_INPUT, /^a long one clips at the value row's edge\.$/),
-    ...admit('text-field', NATIVE_INPUT, /and a long value clips at `content`'s edge instead of widening the field/, /^A long value or placeholder CLIPS at `content`'s edge in Figma .* scrolls with the caret/),
+    ...admit('text-field', NATIVE_INPUT, /and a long value clips at `content`'s edge instead of widening the field/, /^A long value or placeholder CLIPS at `content`'s edge in Figma \(`clipsContent`, #1758\)/),
     ...admit('code-input', 'names the native maxlength that cuts pasted input, as the rejected option; not displayed text', /^The input carries no native `maxlength`: a browser cuts pasted text/),
     ...admit('tab-item segmented-control-segment nav-item', RESERVE, /^A zero-height frame that clips the bold copy of the label: it takes the bold width/, /^overflow: hidden \}\) in a column with the label/),
     ...admit('pagination-item', RESERVE, /^A zero-height frame that clips a copy of the number in the emphasis weight/, /^A zero-height frame that clips a copy of the number, so the underline/),
     ...admit('field-label', VISUALLY_HIDDEN, /label that exists in the DOM and is clipped from view/),
-    ...admit('search-field', VISUALLY_HIDDEN, /`hideLabel` keeps the <label> in the DOM and clips it from view/),
+    ...admit('search-field', VISUALLY_HIDDEN, /`hideLabel` keeps the <label> in the DOM and clips it from view \(the visually-hidden technique: a 1px clipped box/),
     ...admit('dialog', VISUALLY_HIDDEN, /^With `hideTitle` the `<h2>` stays in the DOM, visually hidden \(a 1px clipped box/),
-    ...admit('dialog', 'the page behind an open dialog stops scrolling; no text is cut', /^scroll lock — the page behind does not scroll/),
+    ...admit('dialog', 'the page behind an open dialog stops scrolling; no text is cut', /^scroll lock — the page behind does not scroll while the dialog is open \(`html:has\(dialog\[open\]\) \{ overflow: hidden \}`/),
     ...admit('badge', 'the host of an overlaid badge, which the wrapper keeps from clipping the badge', /so a host with overflow hidden does not clip it/),
     ...admit('button button-destructive button-neutral', NAMES_THE_FAULT, /wraps to a second line rather than truncating, since an ellipsis hides the action/),
     ...admit('tag', NAMES_THE_FAULT, /^Truncation would need the full text reachable by keyboard, touch and screen reader/),
-    ...admit('radio-group', NAMES_THE_FAULT, /horizontal option rows are fragile under expansion .* prone to clipping/),
+    ...admit('radio-group', NAMES_THE_FAULT, /horizontal option rows are fragile under expansion \(German up to about 300%\), prone to clipping/),
     ...admit('textarea', NAMES_THE_FAULT, /must survive 200% zoom and 320px without colliding or clipping/),
     ...admit('tag', HISTORY, /the earlier guidance, an ellipsis paired with a title or tooltip, left the full text unreachable/),
     ...admit('breadcrumb-item', HISTORY, /^It was cut off at 240px, with no way to read the rest/),
@@ -54226,19 +54229,23 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ];
   /** Sentences only an emitted file holds: generated tables and token descriptions, keyed by def id or file name. */
   const ADMITTED_EMITTED: Admission[] = [
-    ...admit('pagination-item', GAP_GLYPH, /^`page`, `ellipsis`, `previous`, `next`$/, /^type=ellipsis$/),
+    ...admit('pagination-item', GAP_GLYPH, /^`page`, `ellipsis`, `previous`, `next`$/, /^type=ellipsis(?:, selection=unselected, style=border, labeled=false, state=rest)?$/),
     ...admit('pagination', GAP_GLYPH, /nests `pagination-item` at `type=ellipsis, /),
     ...admit('icon-slots.json', 'a search keyword for the more icons, and the gap glyph of a pagination cell', /^ellipsis$/),
     ...admit('brand.ai.json', NUMERIC, /^Clamped to the box rather than taken from the radius ramp/),
   ];
 
   const NOUN = String.raw`(?:text|label|title|value|name|message|number|word|copy|character|placeholder|description|caption)s?`;
+  const COUNT = String.raw`(?:\d+|one|two|three|four|five|a (?:set|fixed) number of)`;
+  // The first three take a leading \w*, so a camelCase name (`textTruncation`, `lineClamp`) counts; "unclamped" does not. The
+  // line limits and "the rest is hidden" are also in the Breadcrumb arm's LIMITS. Its max width and fixed height are not here:
+  // other defs size a box with them without cutting text.
   const CUT_WORD = '(?:' + [
-    String.raw`truncat\w*`, String.raw`ellips[ie][sz]\w*`, String.raw`(?:line-)?clamp\w*`,
+    String.raw`\w*truncat\w*`, String.raw`\w*ellips[ie][sz]\w*`, String.raw`(?!unclamp)\w*clamp\w*`,
     String.raw`cut(?:s|ting)?[- ](?:off|short)`, String.raw`cut(?:s|ting)? (?:\w+ )?${NOUN}`,
-    'text-overflow', String.raw`(?:white-space: ?)?nowrap`, String.raw`overflow:? ?hidden`, 'max-?lines?', 'line limit',
-    String.raw`(?:after|at most|no more than|up to|only|maximum of) (?:the first )?(?:\d+|one|two|three|four|five|a (?:set|fixed) number of) lines?`,
-    String.raw`hid(?:e|es|den|ing) the rest of the ${NOUN}`,
+    'text-?overflow', String.raw`(?:white-space: ?)?nowrap`, String.raw`overflow(?:-?[xy])?(?:-|:? ?['"]?)hidden`, 'max-?lines?', 'line limit',
+    String.raw`(?:after|past|beyond|over|at most|no more than|up to|only|limited to|max(?:imum)?(?: of)?) (?:the first )?${COUNT} lines?`, `${COUNT} lines? at most`,
+    'hid(?:e|es|den|ing) the rest', '(?:rest|remainder|overflow) (?:is|are) (?:hidden|cut|clipped)', `(?:extra|excess|overflowing|remaining) ${NOUN} (?:is|are) (?:hidden|cut|clipped)`,
   ].join('|') + ')';
   const CUT = new RegExp(String.raw`\b${CUT_WORD}`, 'i');
   // `clip` is also what a frame does to a picture, so it counts only in a sentence that names a text.
@@ -54248,10 +54255,16 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     String.raw`\b(?:never|not|no|nor|nothing is|rather than|instead of)\s+(?:(?:silently|ever|wraps? or|be|being|an?|ending in an?)\s+)*` +
     '`?' + String.raw`(?:${CUT_WORD}|clip\w*)(?:-truncat\w*)?(?: (?:with|in) an? ellipsis)?`, 'gi');
   const EXCEPTED = /\b(?:unless|until|except)\b/i;
+  // "Never truncated when it fits" says it truncates when it does not. Only after `never`, `not`, `no` and `nor`, in the same
+  // clause: "wraps rather than truncating when the trail cannot fit" is true.
+  const CONDITIONAL = new RegExp(
+    String.raw`\b(?:never|not|no|nor)\s+(?:\w+\s+){0,4}?` + '`?' + String.raw`(?:${CUT_WORD}|clip\w*)(?:[^,;:()—]*?\b(?:when|if|while|where|as long as|provided)|[^;:()—]*?\bonly (?:on|at|in|for|when|if|above|below|under|over))\b`, 'i');
   type Verdict = 'silent' | 'clear' | 'cut';
-  const judge = (sentence: string): Verdict => {
-    const cuts = (s: string) => CUT.test(s) || (CLIP.test(s) && NAMES_TEXT.test(s));
+  /** `whole` is the sentence a part was taken from: a `clip` left in the part still counts when the whole names a text. */
+  const judge = (sentence: string, whole = sentence): Verdict => {
+    const cuts = (s: string) => CUT.test(s) || (CLIP.test(s) && NAMES_TEXT.test(whole));
     if (!cuts(sentence)) return 'silent';
+    if (CONDITIONAL.test(sentence)) return 'cut';
     const rest = sentence.replace(NEGATED, ' ');
     return cuts(rest) || (rest !== sentence && EXCEPTED.test(rest)) ? 'cut' : 'clear';
   };
@@ -54265,7 +54278,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       if (verdict === 'silent') continue;
       if (inDont || verdict === 'clear') { t.clear++; continue; }
       const adm = admissions.filter((a) => a.id === id && a.sentence.test(sentence));
-      if (adm.length) adm.forEach((a) => t.used.add(a)); else t.hits.push(`${id}: "${sentence.slice(0, 90)}"`);
+      adm.forEach((a) => t.used.add(a));
+      // An admission excuses the words it matches, and what is left of the sentence is judged like any other.
+      const left = adm.reduce((s, a) => s.replace(a.sentence, ' '), sentence);
+      if (judge(left, sentence) === 'cut') t.hits.push(`${id}: "${sentence.slice(0, 90)}"`);
     }
   };
   const readValue = (id: string, v: unknown, inDont: boolean, admissions: readonly Admission[], t: Tally): void => {
@@ -54273,7 +54289,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     else if (Array.isArray(v)) v.forEach((x) => readValue(id, x, inDont, admissions, t));
     else if (v && typeof v === 'object') for (const [k, c] of Object.entries(v as Record<string, unknown>)) readValue(id, c, inDont || k === 'dont', admissions, t);
   };
-  /** A page, line by line: a table row by its cells, a bullet or a numbered part without its marker and bold lead. */
+  /** A page, line by line: a table row by its cells, a bullet or a numbered part without its marker, its bold lead read on its own. */
   const readPage = (id: string, page: string, admissions: readonly Admission[], t: Tally): void => {
     let inDont = false;
     for (const line of page.split('\n')) {
@@ -54281,8 +54297,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       if (heading) inDont = heading[1] === "Don't";
       const cells = line.startsWith('|') ? line.split(/(?<!\\)\|/) : [line];
       for (const c of cells) {
-        const plain = c.trim().replace(/^(?:- |\d+\. |> )/, '').replace(/^\*\*[^*]+\*\*(?: \(optional\))?(?: —)?\s*/, '').replace(/\\([<|])/g, '$1');
-        if (plain) readString(id, plain, inDont, admissions, t);
+        const unmarked = c.trim().replace(/^(?:- |\d+\. |> )/, '').replace(/\\([<|])/g, '$1');
+        const lead = /^\*\*([^*]+)\*\*(?: \(optional\))?(?: —)?\s*/.exec(unmarked);
+        for (const part of lead ? [lead[1], unmarked.slice(lead[0].length)] : [unmarked]) if (part) readString(id, part, inDont, admissions, t);
       }
     }
   };
@@ -54308,11 +54325,21 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ['A long title clips at the edge.', 'a text that clips'],
     ['Long names are ellipsized.', 'ellipsized'],
     ['The card hides the rest of the title.', 'hides the rest'],
+    ['Set textTruncation to ENDING.', 'textTruncation'], ['Set isTruncated on the label.', 'isTruncated'], ['Set lineClamp to 2.', 'lineClamp'],
+    ['Set WebkitLineClamp to 2.', 'WebkitLineClamp'], ['Set textOverflow on the label.', 'textOverflow'],
+    ['Show one line and hide the rest.', 'hide the rest'], ['Past two lines the rest is hidden.', 'past two lines'], ['The rest is hidden.', 'the rest is hidden'],
+    ['Hide the rest of a long label.', 'hide the rest of a long label'], ['Extra text is hidden.', 'extra text is hidden'],
+    ['The title is limited to two lines.', 'limited to two lines'], ['Max 2 lines.', 'max 2 lines'], ['The title takes two lines at most.', 'two lines at most'],
+    ['Put overflow-hidden on the label.', 'overflow-hidden'], ['Give the label overflow-x: hidden.', 'overflow-x: hidden'],
+    ['The label is never truncated when it fits.', 'a negation with `when`'], ['The label is not truncated if short.', 'a negation with `if`'],
+    ['The label is not truncated at wide sizes, only on phones.', 'a negation with `only on`'],
   ];
   const missed = refused.filter(([s]) => planted(s) !== 1).map(([, why]) => why);
   ok(missed.length === 0, `#1758 planted: every cut-off wording is refused (${refused.length} planted; not refused: ${missed.join('; ') || 'none'})`);
   const accepted = ['The label wraps rather than truncating.', 'The label never truncates.', 'The value scrolls with no ellipsis.', 'It wraps instead of being cut off.',
-    'Nothing is clipped, and the label grows.', 'The picture is clipped to a circle.', 'The label takes no line limit.', 'It wraps onto two lines.'];
+    'Nothing is clipped, and the label grows.', 'The picture is clipped to a circle.', 'The label takes no line limit.', 'It wraps onto two lines.',
+    'A long value scrolls with the caret.', 'The image crops to fill its frame.', 'The label must not be cut off.', 'The media region clips to its corners. The title wraps.',
+    'The floor is unclamped.', 'The label wraps rather than truncating when the trail cannot fit.', 'The value is not clipped at its top or bottom.'];
   const overRefused = accepted.filter((s) => planted(s) !== 0);
   ok(overRefused.length === 0, `#1758 planted: negated and unrelated wording is accepted (${accepted.length} planted; refused: ${overRefused.join('; ') || 'none'})`);
   {
@@ -54321,9 +54348,23 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ok(inDef.hits.length === 0 && inPage.hits.length === 2 && inPage.clear === 1, `#1758 planted: a don't line is a prohibition in a def and on a page, and only there (page hits: ${inPage.hits.join('; ')})`);
     const cell = tally(); readPage('x', '| `label` | `text` | 3 words | `truncate`: stays on one line and ends in an ellipsis |\n', [], cell);
     ok(cell.hits.length === 1, '#1758 planted: the emitted `truncate` table cell is refused');
-    const adm = admit('x', 'planted', /low-frequency/);
+    const adm = admit('x', 'planted', /low-frequency ellipsis/);
     ok(planted('A low-frequency ellipsis shows loading.', adm) === 0 && planted('A low-frequency ellipsis shows loading. The label truncates with an ellipsis.', adm) === 1,
       '#1758 planted: an admission covers its own sentence, not the rest of the def');
+    // Under its real id, a sentence the list admits passes, and the same sentence with a cut-off added to it does not.
+    const tails: [string, string, string][] = [
+      ['progress', 'Out-of-range values are clamped', ', and the label is truncated with an ellipsis.'],
+      ['toast', 'It stays for never less than 5000ms (a shorter value is clamped)', ', and the message is cut off after two lines.'],
+      ['pagination', 'An ellipsis stands for two or more pages', ', and a long label is truncated.'],
+      ['textarea', 'Never the native hard maxlength, which silently truncates pasted overflow with no signal', ', and the label is truncated.'],
+      ['banner', 'Clamped to the host, so in a host narrower than 320', ' the title is truncated.'],
+      ['tag', 'Truncation would need the full text reachable by keyboard, touch and screen reader', ', so the label is cut off.'],
+    ];
+    const count = (id: string, s: string): number => { const t = tally(); readString(id, s, false, ADMITTED, t); return t.hits.length; };
+    const tailOff = tails.filter(([id, own, tail]) => count(id, `${own}.`) !== 0 || count(id, own + tail) !== 1).map(([id]) => id);
+    ok(tailOff.length === 0, `#1758 planted: an admission excuses its own phrase, not the rest of its sentence (${tails.length} planted; wrong: ${tailOff.join(', ') || 'none'})`);
+    const leads = ['- **Truncate long labels.** Then stop.', '1. **Label, cut off after one line** \u2014 text'].filter((l) => { const t = tally(); readPage('x', l, [], t); return t.hits.length !== 1; });
+    ok(leads.length === 0, `#1758 planted: the bold lead of a page line is read (not refused: ${leads.join('; ') || 'none'})`);
     const glyph = ['pagination', 'pagination-item'].filter((id) => { const t = tally(); readString(id, 'The page label is cut off with an ellipsis.', false, ADMITTED, t); return t.hits.length !== 1; });
     ok(glyph.length === 0, '#1758 planted: the gap-glyph admissions refuse a cut-off page label');
   }
