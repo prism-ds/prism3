@@ -640,7 +640,7 @@
     },
     "tab-item": {
       "members": 30,
-      "sha256": "218c34e993c4e9226933cadb0760be5fc5dc564d3e6f60aaf4e8434259cab81f",
+      "sha256": "456e44980169d3c3fe9d26fc2d5bbb8f53e89ccc576f990ac288fe66461fbebd",
       "properties": [
         "count:BOOLEAN",
         "label:TEXT",
@@ -693,7 +693,7 @@
     },
     "segmented-control-segment": {
       "members": 30,
-      "sha256": "9405347b121b08b1f804ae2e22963b10e1d65bfb803772d1b4027187b41a9f94",
+      "sha256": "dce05975d2f0ad394376f9c8844431590bcd3b8f41169b99112cefcbc847c98a",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -701,7 +701,7 @@
     },
     "segmented-control-segment@outline-solid-tint": {
       "members": 30,
-      "sha256": "8359950cf83b491237ee433b7e412200de4b1ca29ddf40eae2def749066e9251",
+      "sha256": "d42db4d4e0552bdc7ce8f548e6962f13911d5732a097c7db6002cd8590e1b6ef",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -709,7 +709,7 @@
     },
     "segmented-control-segment@outline-none": {
       "members": 30,
-      "sha256": "0b73c9b075cf4340c72c3609709aebeb502ace398ccb7dae2d756d61642e8396",
+      "sha256": "81c3a3a86228b7791c70cc6ae350d6d7525c253fb23cfebb71530ae329b035ca",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -815,7 +815,7 @@
     },
     "pagination-item": {
       "members": 87,
-      "sha256": "b2d44700dcf7189322a2da98470827491b70d43d7ddb81806030613895023804",
+      "sha256": "713be9e5a2e8f9ab245504c540695942d308eec11a39d81d7cff25abc122b417",
       "properties": [
         "label:TEXT",
         "↳ next label:TEXT",
@@ -824,7 +824,7 @@
     },
     "pagination-item@outline-solid-tint": {
       "members": 87,
-      "sha256": "1021aae279c18d83c20cde41edf03186ddd952e067f6354bc527ab851869615d",
+      "sha256": "a969ac8740636ff082fbcc6b14a8da4306bcb0d38a152c7aac41b13d80cc90d5",
       "properties": [
         "label:TEXT",
         "↳ next label:TEXT",
@@ -833,7 +833,7 @@
     },
     "pagination-item@outline-none": {
       "members": 87,
-      "sha256": "0f72f69c5076823eccd6cfd64642c8f39f68a6fd694252ba048cbffdec5114e8",
+      "sha256": "7f4cc8c689883faef02fa9ab0922d6d2edfc62899a0c89e4f0e352cac534da47",
       "properties": [
         "label:TEXT",
         "↳ next label:TEXT",

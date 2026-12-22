@@ -3984,6 +3984,63 @@ section('def rename, single — provider logos built as `brand-mark/…` are ren
 }
 
 /* ── the #5577 renames ─────────────────────────────────────────────────────────────────────────────────── */
+section('pagination item height — a set built at a fixed height hugs above a minimum in place; ids, a hand edit and typed text kept (#1758)');
+{
+  // The file as main built it before the swap: every cell's height fixed at its size's variable. The literal is the
+  // test's own; the plan it updates to is the engine's current one. A designer set one member's side padding to space/0
+  // and typed a number into a placed instance. Mutation: `height` back in the def → `premise` and `/written`.
+  const DEF = 'pagination-item';
+  const plans = plansOf(DEF);
+  const WANT: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
+  const old = plans.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    const b = q.root.bound as Record<string, string>;
+    delete b.minHeight;
+    b.height = WANT[q.size!];
+    q.root.counterAxisSizingMode = 'FIXED';
+    return q;
+  });
+  ok(plans.length === 87 && plans.every((p) => (p.root.bound as Record<string, string>).height === undefined && p.root.counterAxisSizingMode === 'AUTO'),
+    'premise: the 87 plans fix no height, and the file is built from plans that do');
+  const w = await world(DEF, old);
+  const names = new Map(((await w.api.variables.getLocalVariablesAsync()) as { id: string; name: string }[]).map((v) => [v.id, v.name]));
+  const boundTo = (m: Node, f: string): string | undefined => {
+    const id = (m.boundVariables as Record<string, { id: string } | undefined>)[f]?.id;
+    return id === undefined ? undefined : names.get(id)!.split('/').slice(1).join('/');
+  };
+  const sizeOf = (m: Node): string => /size=(\w+)/.exec(String(m.name))![1];
+  ok(membersOf(w.set()).every((m) => boundTo(m, 'height') === WANT[sizeOf(m)] && boundTo(m, 'minHeight') === undefined), 'premise: every member as built binds a fixed height and no minimum');
+  const edited = membersOf(w.set())[0];
+  const zero = (await w.api.variables.getLocalVariablesAsync()).find((v: { name: string }) => v.name.endsWith('/space/0'));
+  for (const f of ['paddingLeft', 'paddingRight']) (edited.setBoundVariable as (f: string, v: unknown) => void)(f, zero);
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const inst = comps.find((c) => c.name === String(edited.name))!.createInstance();
+  const labelKey = Object.keys(w.set().componentPropertyDefinitions as Record<string, unknown>).find((k) => k.split('#')[0] === 'label')!;
+  (inst.setProperties as (p: Record<string, string>) => void)({ [labelKey]: '42' });
+  const before = identityOf(w.set());
+  const { pre, res } = await confirm(w, [{ def: DEF, plans }]);
+  const p = pre.sets[0];
+  ok(!!p && !p.blockers.length && p.counts.add === 0 && p.counts.drop === 0 && p.replacements.length === 0 && p.handEdits.length === 1 && p.handEdits[0].member === String(edited.name),
+    `pagination height/dry run: nothing added, dropped or replaced, and the one hand edit is reported (${JSON.stringify(p?.counts)}, ${p?.handEdits.length} hand edits)`);
+  const after = identityOf(w.set());
+  const moved = [...before.members].filter(([name, b]) => after.members.get(name)?.key !== b.key || after.members.get(name)?.id !== b.id).map(([n]) => n);
+  const kidsMoved = [...before.members].flatMap(([name, b]) => [...b.kids].filter(([path, id]) => after.members.get(name)?.kids.get(path) !== id).map(([path]) => `${name}/${path}`));
+  ok(applyVerdict(res).ok && after.set.join() === before.set.join() && moved.length === 0 && kidsMoved.length === 0 && after.members.size === 87,
+    `pagination height/in place: the set, every member and every layer keeps its key and id (${applyVerdict(res).headline}; ${moved.length} members, ${kidsMoved.length} layers moved)`);
+  // The edited cell is kept whole, its old fixed height with it, and the run names it: Update never half-writes a hand edit.
+  const wrong = membersOf(w.set()).filter((m) => m !== edited).filter((m) => boundTo(m, 'height') !== undefined || boundTo(m, 'minHeight') !== WANT[sizeOf(m)] || m.counterAxisSizingMode !== 'AUTO')
+    .map((m) => `${String(m.name)}: height ${boundTo(m, 'height')}, minHeight ${boundTo(m, 'minHeight')}, ${String(m.counterAxisSizingMode)}`);
+  ok(wrong.length === 0, `pagination height/written: the 86 members no one edited hug above size/{sm,md,lg}/height and fix no height (${wrong.length} off: ${wrong.slice(0, 2).join('; ')})`);
+  const kept = res.outcomes[0].kept;
+  ok(['paddingLeft', 'paddingRight'].every((f) => boundTo(edited, f) === 'space/0') && boundTo(edited, 'height') === WANT[sizeOf(edited)] && kept.length === 1
+    && membersOf(w.set()).slice(1).every((m) => boundTo(m, 'paddingLeft') === 'space/100'),
+    `pagination height/hand edit kept: the edited member keeps the designer\'s side padding and the height it had, is listed as kept, and no other member took the padding (${JSON.stringify(kept)})`);
+  ok((inst.componentProperties as Record<string, { value: unknown }>)[labelKey]?.value === '42', 'pagination height/instance kept: the placed instance still reads the number typed into it');
+  const post = (await previewUpdate(w.host, [{ def: DEF, plans }])).sets[0];
+  ok(post?.counts.update === 0 && post.counts.current === 86 && post.handEdits.length === 1,
+    `pagination height/current: the next dry run has nothing to update and still reports the hand edit (${JSON.stringify(post?.counts)})`);
+}
+
 section('#5577 renames — each text the owner renamed is renamed in place, and a placed instance keeps what was typed into it');
 // Typed here from the owner's decisions of 2026-12-21, not read off COMPONENT_RENAMES: the ledger is the subject, so
 // deleting any shipped entry fails this section by its def's name (`docs/34` shape 1).
