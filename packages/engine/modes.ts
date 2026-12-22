@@ -695,9 +695,14 @@ export function withIndicatorTwins(
  * its whole answer in HC) is pure white or pure black. In a DARK-family mode (dark, hc-dark) it is WHITE whenever white
  * clears `min` on the fill, else whichever contrasts more. In a light-family mode the higher ratio wins, as before.
  *
- * What it costs is bounded: white and black contrast multiply to 21 on any fill, so where white reaches 4.5:1 black
- * leads by at most 0.17. #1773 took white only on a tie of 0.05:1, and Prism3's #026DFD (white 4.557, black 4.608)
+ * What it costs AT REST is bounded: white and black contrast multiply to 21 on any fill, so where white reaches 4.5:1
+ * black leads by at most 0.17. #1773 took white only on a tie of 0.05:1, and Prism3's #026DFD (white 4.557, black 4.608)
  * missed that by 0.001, so its dark button flipped to a black label.
+ *
+ * ON HOVER AND PRESSED IT COSTS MORE, and nothing bounds it. The label is picked on the rest fill, and in dark those
+ * fills step lighter, so white loses contrast where black gained it. Prism3's dark main button went from 6.77 to 3.10:1
+ * on hover (#5191F9) and from 9.53 to 2.20:1 while pressed (#84B0F7). Both states are exempt from the label floor
+ * (#1456, #1626), and the dark buttons that already had a white label read the same way (#1773).
  *
  * EVERY `onColor` CALLER TAKES IT: the interactive `on-fill` (page and inverse) and the semantic `text.on-<status>` /
  * `icon.on-<status>` inks on the solid status fills. Exported so `test.ts` can hold the rule on synthetic fills with

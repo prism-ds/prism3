@@ -13157,7 +13157,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   // #1773 (owner, 2026-09-29): the page fill now also clears 3:1 against `background.tertiary`, which moves this
   // brand's dark primary fill one step lighter. There neither softened ink (neutral 025 / 950) clears 4.5:1, so
   // `onColor` escalates to a pure extreme — its documented fallback, the one place pure black is allowed (and
-  // on a near-tie in a dark-family mode, white, by the owner's #1773 rule). The pin is therefore "softened
+  // in a dark-family mode, white wherever white clears 4.5:1, by the owner's #5792 rule). The pin is therefore "softened
   // UNLESS neither softened ink clears", recomputed from the emitted hexes here.
   {
     const dInk = p(D, 'interactive.primary.on-fill');
@@ -42114,12 +42114,12 @@ arm: {
     ok(wrong.length === 0, `#5792 white label: the labels black used to win by a hair are white in dark, on fills that did not move (${wrong.join('; ') || 'all four'})`);
   }
 
-  // THE TIE RULE ON THE STATUS ON-COLORS (owner, 2026-09-29, extending #1773). `text.on-<status>` /
-  // `icon.on-<status>` on the solid status fill take white on a dark-family near-tie, like the interactive
-  // on-fill. One representative moved cell per corpus palette plus prism3, as LITERALS: the fill, white ink
-  // on it, and the ratio read off the resolved hexes (every one still clears 4.5:1). The rule off for the
-  // status caller paints each black and fails here by name. The full list of 42 moved cells is in the
-  // `docs/00-progress.md` entry.
+  // THE WHITE LABEL ON THE STATUS ON-COLORS (owner, 2026-09-29, extending #1773; widened by #5792). `text.on-<status>` /
+  // `icon.on-<status>` on the solid status fill take white in a dark-family mode wherever white clears 4.5:1, like the
+  // interactive on-fill. The cells below are near-ties, which #1773 had already moved: one per corpus palette plus
+  // prism3, as LITERALS: the fill, white ink on it, and the ratio read off the resolved hexes (every one still clears
+  // 4.5:1). The rule off for the status caller paints each black and fails here by name. The full list of the 42 cells
+  // #1773 moved is in the `docs/00-progress.md` entry.
   {
     const STATUS_TIE: Array<[string, string, string, number]> = [
       ['ref-legacy', 'info', '#317bb2', 4.56], ['aurora', 'brand', '#7269ca', 4.58], ['harbor', 'danger', '#cd4840', 4.57],
