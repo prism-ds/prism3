@@ -26771,7 +26771,7 @@ arm: {
       });
       ok(sepOff.length === 0, `#2666 breadcrumbs/separator (call 6 A, Q382 A): one BreadcrumbSeparator in the member's own look (chevron or slash) ends every ancestor and overflow member, and no current member${sepOff.length ? ` — OFF: ${sepOff.map((p) => `${p.kind}/${p.sep}/${p.size}`).join(', ')}` : ''}`);
 
-      // THE SEPARATOR'S TWO LOOKS (Q382 A): a 16px (icon.size.xs) chevron-right or slash in color/icon/secondary, the
+      // THE SEPARATOR'S TWO LOOKS (Q382 A; the ink by #5519, owner decision A): a 16px (icon.size.xs) chevron-right or slash in color/icon/primary, the
       // chevron first (the default). The slash is the set's own glyph, typed here (a 2px stroke on the 24px grid).
       const sepDef = componentDefs.find((d) => d.id === '_breadcrumb-separator');
       const sepPlans = sepDef ? figmaAnatomySet(sepDef, { swapTarget: 'placeholder' }) : [];
@@ -26781,9 +26781,9 @@ arm: {
         return [String((p.coord as Record<string, string>).type), g.length, g[0]?.name, g[0]?.nestTarget, g[0]?.descendantFills, g[0]?.bound?.width, g[0]?.bound?.height];
       });
       const slashPath = (ICON_PATHS as Record<string, string | undefined>)['slash'];
-      ok(!!sepDef && sepDef.name === 'BreadcrumbSeparator' && JSON.stringify(looks) === JSON.stringify([['chevron', 1, 'chevronGlyph', 'icon/chevron-right', 'color/icon/secondary', 'icon/size/xs', 'icon/size/xs'], ['slash', 1, 'slashGlyph', 'icon/slash', 'color/icon/secondary', 'icon/size/xs', 'icon/size/xs']])
+      ok(!!sepDef && sepDef.name === 'BreadcrumbSeparator' && JSON.stringify(looks) === JSON.stringify([['chevron', 1, 'chevronGlyph', 'icon/chevron-right', 'color/icon/primary', 'icon/size/xs', 'icon/size/xs'], ['slash', 1, 'slashGlyph', 'icon/slash', 'color/icon/primary', 'icon/size/xs', 'icon/size/xs']])
         && slashPath !== undefined && canonicalShape(slashPath) === canonicalShape(SLASH),
-        `#2666 breadcrumbs/separator-looks (Q382 A): _breadcrumb-separator is a 16px chevron-right or slash in color/icon/secondary, chevron first, and the set's slash is the 2px stroke typed here (got ${JSON.stringify(looks)}, slash ${slashPath ?? 'not in the set'})`);
+        `#2666 breadcrumbs/separator-looks (Q382 A, #5519 A): _breadcrumb-separator is a 16px chevron-right or slash in color/icon/primary, chevron first, and the set's slash is the 2px stroke typed here (got ${JSON.stringify(looks)}, slash ${slashPath ?? 'not in the set'})`);
 
       // THE OVERFLOW STEP (calls 8 A, 14 A): FlushIconButton.Neutral, flush, small at both sizes, three dots, state exposed.
       const ovOff = itemPlans.filter((p) => {
@@ -30444,6 +30444,10 @@ arm: {
         const uneven: string[] = [];
         const rowPx: string[] = [];
         let arrowsMeasured = 0;
+        // Mutation: the horizontal leading icon back to icon.size.sm (20px) → `#5696 nav-item icon height`.
+        const iconUneven: string[] = [];
+        const iconRowPx = new Set<string>();
+        let iconsMeasured = 0;
         for (const brand of NAV_BRANDS) {
           const all = new Map<string, any>();
           for (const f of readdirSync(resolve(HERE, 'out/figma', brand)).filter((f) => f.endsWith('.json'))) {
@@ -30459,12 +30463,13 @@ arm: {
             return lh?.unit === 'PERCENT' ? fs * lh.value / 100 : lh?.unit === 'PIXELS' ? lh.value : fs * 1.2;
           };
           const navPx = (v: string | undefined): number => (v === undefined ? 0 : Number(all.get(v)));
-          const heightOf = (m: (typeof members)[number]): number => {
+          const heightOf = (m: (typeof members)[number], shown?: string): number => {
             const r = m.root as NN;
             const kids: number[] = [];
             const walk = (n: NN): void => {
-              // A hidden part takes no space. Counting the hidden 20px leading icon made every item 52px, so no arrow could look uneven.
-              if (n.name === 'reserve' || n.visible === false) return;
+              // A hidden part takes no space, unless `shown` names it (its switch turned on). Counting the hidden leading icon
+              // everywhere would leave no plain height to compare with.
+              if (n.name === 'reserve' || (n.visible === false && n.name !== shown)) return;
               if (n !== r && n.bound?.height) kids.push(navPx(n.bound.height));
               if (n.textStyle) kids.push(lineOf(n.textStyle));
               n.children.forEach(walk);
@@ -30472,6 +30477,16 @@ arm: {
             walk(r);
             return Math.max(navPx(r.bound?.minHeight), navPx(r.bound?.paddingTop) + navPx(r.bound?.paddingBottom) + Math.max(...kids));
           };
+          // #5696 (owner decision A): the `leading icon` switch turned on, on every member. The sizes are typed here: 16px on a
+          // horizontal item, which stays as tall as with no icon, and 20px on a vertical one, which stays 44px.
+          for (const m of members) {
+            const horizontal = C(m).orientation === 'horizontal';
+            const plain = heightOf(m), h = heightOf(m, 'leadingVisual');
+            const icon = navPx(find(m.root as NN, 'leadingVisual')?.bound?.height);
+            iconsMeasured++;
+            if (!(Math.abs(h - plain) < 0.01) || icon !== (horizontal ? 16 : 20)) iconUneven.push(`${brand} ${planComponentName(m)} ${h.toFixed(1)}px with its icon beside ${plain.toFixed(1)}px without, icon ${icon}px`);
+            if (horizontal) iconRowPx.add(`${brand} ${h.toFixed(1)}px`);
+          }
           for (const m of members.filter((q) => C(q).orientation === 'vertical')) {
             const h = heightOf(m);
             if (!(Math.abs(h - 44) < 0.01)) tall.push(`${brand} ${planComponentName(m)} ${h.toFixed(1)}px`);
@@ -30491,6 +30506,8 @@ arm: {
         }
         ok(uneven.length === 0 && NAV_BRANDS.length > 0 && arrowsMeasured === 16 * NAV_BRANDS.length,
           `#5115 nav-item arrow height: a horizontal item with the 16px menu arrow is as tall as its plain twin in every brand (${arrowsMeasured} measured; ${rowPx.join(', ')}; ${uneven.length} off — ${uneven.slice(0, 2).join('; ') || 'none'})`);
+        ok(iconUneven.length === 0 && NAV_BRANDS.length > 0 && iconsMeasured === 48 * NAV_BRANDS.length,
+          `#5696 nav-item icon height: an item is as tall with its leading icon as without, 16px on a horizontal item and 20px on a vertical one, in every brand (${iconsMeasured} measured; ${[...iconRowPx].join(', ')}; ${iconUneven.length} off — ${iconUneven.slice(0, 2).join('; ') || 'none'})`);
         ok(tall.length === 0,
           `#4981 nav-item rows line up at 44px: every vertical row, plain or expandable, measures 44px in every brand (${tall.length} off — ${tall.slice(0, 3).join('; ') || 'none'})`);
         const geo = (m: (typeof members)[number]) => { const b = (m.root as NN).bound ?? {}; return JSON.stringify([b.minHeight, b.paddingLeft, b.paddingRight, b.paddingTop, b.paddingBottom, find(m.root as NN, 'label')?.textStyle]); };
