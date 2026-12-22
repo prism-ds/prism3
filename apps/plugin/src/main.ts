@@ -39,7 +39,7 @@ import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
 import { computePrunePlan, supersededBrandModesItem, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
-import { darkHasOwnType, isRefusal, rootOf, verifyReadback } from '@prism3/engine/figma';
+import { darkHasOwnType, isRefusal, rootOf } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
 import { brandLayerItem, brandLayerChangeNotes } from './write-brand';
 import { brandFontGapLines } from './preload-fonts';
@@ -86,7 +86,7 @@ import { restoreInput, storedInput, holdsInput, canon, savedInputReply } from '.
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { setNodeOf, showSetNode } from './show-set';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
-import { declaredModesOf, failedChecks, seedSummary } from './seed-modes';
+import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-modes';
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
 import { materializeForBrand, materializerFor } from './brand-def';
@@ -2713,9 +2713,9 @@ const readStyleGuideCatalog = async () => {
 };
 
 /**
- * Boot read-back (#109): read the current file's colour variables + verify the materialisation
- * contract, and hand the UI a summary. Informational — reports that an existing themed file's
- * contract holds; the actual knob-rehydration is `restoreToUi` (#131), which is independent.
+ * Boot read-back (#109): read the current file's variables + verify the materialisation contract
+ * (the colors, and every size and font link, #5713), and hand the UI a summary. Informational — reports that an
+ * existing themed file's contract holds; the actual knob-rehydration is `restoreToUi` (#131), which is independent.
  */
 const seedFromFile = async (sink: ActionSink): Promise<void> => {
   try {
@@ -2729,8 +2729,8 @@ const seedFromFile = async (sink: ActionSink): Promise<void> => {
       return;
     }
     // The saved brand's declared modes against the file's (#1662 follow-up): resolved here from the persisted
-    // `BrandInput`, passed in so `verifyReadback` stays pure. No saved brand → skipped, with the reason stated.
-    const v = verifyReadback(snap, declaredModesOf(figma.root));
+    // `BrandInput`, passed in so `verifySeed` stays pure. No saved brand → skipped, with the reason stated.
+    const v = verifySeed(snap, declaredModesOf(figma.root));
     const failed = failedChecks(v);
     const summary = seedSummary(v);
     // `present: true` regardless of `ok`: the variables ARE here, and whether the contract verified is
