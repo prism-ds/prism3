@@ -936,6 +936,13 @@
       "title": "the text cursor binds its own role, `color.field.caret` (D3)",
       "doc": "docs/28-component-anatomy-schema.md",
       "section": "5.7.37"
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 5577,
+      "title": "a field the user types into always shows its label; the other value controls can hide it",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.38"
     }
   ]
 }

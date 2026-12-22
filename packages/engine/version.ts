@@ -891,9 +891,12 @@ export const CONTRACT_VERSION = '18.3.0';
  *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
  * 7.1.0 (the contract, MINOR): a new component, `title` (#2456, owner decisions Q-TR1 to Q-TR11): one run of text with
  *   `ramp`, `size`, `weight` and `surface`, for other components to nest. No component nests it yet, and no name moves.
+ * 7.2.0 (the contract, MINOR): Select and Code input gain `hideLabel`, off by default (#5577, owner decision of
+ *   2026-12-22). Search field's and Slider's `hideLabel` default moves from false to true (a PATCH on its own), so their
+ *   labels are hidden by default, and Slider's `header` axis leads with `value`. No name moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '7.1.0';
+export const COMPONENT_CONTRACT_VERSION = '7.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

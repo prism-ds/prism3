@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+Search field and Slider hide their label by default, as Counter does (#5577, owner decision of 2026-12-22). In code, `hideLabel` now defaults to true on both, so set it to false where the label should show. In Figma, a new Search field starts with its `label` switch off, and Slider's `header` leads with `value`. Select and Code input gain `hideLabel` in code and a `label` switch in Figma, with the label shown by default. A hidden label stays as the accessible name. Text field, Textarea, Password field and Card number field always show their label. Update file keeps the label on every Search field already placed in the file it runs in. A file that uses the published library takes the new default when it accepts the library update: a Search field there whose `label` switch nobody touched loses its visible label until someone turns it on. Placed sliders don't change. Component contract 7.2.0 (MINOR).

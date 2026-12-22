@@ -471,6 +471,7 @@
     "members": 48,
     "properties": {
       "items": "SLOT",
+      "label": "BOOLEAN",
       "message": "BOOLEAN"
     }
   },
@@ -1486,6 +1487,7 @@
     },
     "members": 84,
     "properties": {
+      "label": "BOOLEAN",
       "leading icon": "BOOLEAN",
       "message": "BOOLEAN",
       "placeholder": "TEXT",

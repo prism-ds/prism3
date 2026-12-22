@@ -197,6 +197,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | text wraps by default, as a Prism3 rule stricter than WCAG, and no shipped component truncates or clamps (E1, D3) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.35 | #1758 |
 | a one-line label's fallback comes first, at 320px and at 200% text, and wrapping is the last resort (C2) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.36 | #1758 |
 | the text cursor binds its own role, `color.field.caret` (D3) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.37 | #5564 |
+| a field the user types into always shows its label; the other value controls can hide it | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.38 | #5577 |
 
 ## Known gaps, named rather than silent
 
