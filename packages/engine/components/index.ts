@@ -97,6 +97,7 @@ import { searchField } from './search-field';
 import { cardNumberField } from './card-number-field';
 import { toast } from './toast';
 import { tooltip } from './tooltip';
+import { title } from './title';
 import { breadcrumbSeparator } from './breadcrumb-separator';
 import { breadcrumbItem } from './breadcrumb-item';
 import { breadcrumbs } from './breadcrumbs';
@@ -312,6 +313,8 @@ export const componentDefs: readonly ComponentDef[] = [
   menuItem,
   menuGroup,
   menu,
+  // `title` (#2456) — one run of text at a type style, for hosts to nest. Nests nothing; no def nests it yet.
+  title,
   // `tooltip` (#4009, owner Q-FL2) — a short label or description on the inverse surface, shown on hover and keyboard
   // focus. It nests nothing; its arrow is a component-owned glyph.
   tooltip,

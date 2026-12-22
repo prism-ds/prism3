@@ -310,6 +310,8 @@ const EXPECT_ANATOMY = [
   'popover', 'menu-item', 'menu-group', 'menu', 'tooltip',
   // #3055: Steps and its step.
   'step-item', 'steps',
+  // #2456: the shared title, a box that paints nothing around one text.
+  'title',
 ];
 const EXPECT_PAINTERS = [
   'focus-ring', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive',

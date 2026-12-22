@@ -215,6 +215,9 @@ export const TAXONOMY: Taxonomy = {
         // #4109 — PROVISIONAL, held for the owner (the proposal left the page open): beside Spinner, the loading part a
         // host nests, and Image placeholder, whose loading state nests it next (#4113).
         { page: 'Skeleton', defs: ['skeleton'] },
+        // #2456 — PROVISIONAL, held for the owner: the text part Banner, Toast and List.Item will nest, so it sits with the
+        // parts several components nest (Q656 A).
+        { page: 'Title', defs: ['title'] },
       ],
     },
     {
