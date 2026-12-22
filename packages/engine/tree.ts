@@ -1148,8 +1148,8 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // ---- border-width — numeric primitives via the dimension grid (0/1/2/4/6) ----
   // 1px hairline floor; no sub-px tokens (unreliable on hi-dpi). Field consensus
   // clusters here (Tailwind 0/1/2/4/8, Atlassian 1/2, Fluent thin/thick).
-  const bwAlias = (px: number, name: string): Token =>
-    gridSet.has(px) ? dimAlias(`${root}.${CORE_TIER}.dimension.${px}`, name, { px }) : dimLeaf(px, name);
+  const bwAlias = (px: number, description: string): Token =>
+    gridSet.has(px) ? dimAlias(`${root}.${CORE_TIER}.dimension.${px}`, description, { px }) : dimLeaf(px, description);
   const borderWidth: Record<string, Token> = {
     none: bwAlias(0, 'border-width none — 0px'),
     hairline: bwAlias(1, 'border-width hairline — 1px (default border floor)'),

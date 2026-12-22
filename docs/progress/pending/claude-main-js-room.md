@@ -1,0 +1,9 @@
+## (2026-12-22) — The plugin's main thread stops bundling token descriptions, theme notes and repeated artwork, 53 KB (#5783)
+
+**What changed.** `release/main.js` goes from 2,499,005 to 2,445,720 B, under a ceiling that doesn't move. Two cuts, both esbuild steps on the main bundle only. `drop-token-prose.mjs` empties the `$description` text in `modes.ts` and `tree.ts` and drops the `notes.push(…)` lines in `theme-brand.ts` (about 34 KB). `share-mark-shapes.mjs` writes a shape that several provider marks draw once and joins the documents from it (about 20 KB); all 86 are the same strings. It was first written into `emit-marks.ts`, but the glyph module counts as an engine artifact, so that owed an engine note for a change no consumer can see.
+
+**Why nobody misses the text.** The main thread builds the whole theme and token tree to write them into Figma, but since the #1623 sign-off Figma's descriptions come from `figma-description.ts`. The `$description`s are the DTCG export's and the notes are the panel's, and both are made elsewhere. Error messages stay, because the step matches where a description goes and not what looks like a sentence.
+
+**What holds it.** `test-token-prose-drop.ts` compares every plan Apply projects, whole engine against slim, and asks the type checker for any new main-thread reader. That arm matters most: a new reader would otherwise get an empty string and no error. `lint-bundle-prose.ts` arm E reads the built file. It takes its text from the running engine, not from the step's list, and on its first run it found six descriptions the step had missed.
+
+**The trap.** Component definitions are a third of the bundle and hold about 110 KB of prop descriptions nothing on the main thread draws. They can't go the same way: the as-built record hashes the whole definition, so Update file would list every set as due (#5710). The next candidates, with sizes, are on #5783.
