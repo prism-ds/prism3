@@ -21794,6 +21794,18 @@ arm: {
         ok(checked > 0 && bad.length === 0,
           `#1758 one-line button height: ${def.id} hugs above a bound minHeight, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
       }
+      // #5730: the sign-in button's target size line states the height a small button really has, at the default density and
+      // at compact, and its width floor. The heights are read from each density's own size tier, never from the line.
+      // Mutation: the line back to "every size is at least 36px high" → `#5730 sign-in target size`.
+      {
+        const si = componentDefs.find((d) => d.id === 'sign-in-button')!;
+        const line = (si.accessibility.wcag ?? []).find((w) => w.startsWith('2.5.8')) ?? '';
+        const small = (density: 'compact' | 'comfortable') => sizeRefPx(componentSizes(density))('size.sm.height');
+        const said = /small is (\d+)px tall, (\d+)px at compact density, and every size is at least (\d+)px wide/.exec(line);
+        const floors = [...new Set(figmaAnatomySet(si, { swapTarget: 'placeholder' }).map((p) => p.root.minWidth))];
+        ok(!!said && Number(said[1]) === small('comfortable') && Number(said[2]) === small('compact') && floors.length === 1 && Number(said[3]) === floors[0],
+          `#5730 sign-in target size: the accessibility line states the small height at both densities and the width floor (the line: '${line}'; the size tier: ${small('comfortable')}px, ${small('compact')}px at compact; the floor: ${floors.join('/')}px)`);
+      }
       // SIGNINBUTTON, the same rule on its own terms (#1758, Q2 A): its edge is the hairline whatever the brand's button border,
       // and Google's label is a literal 20px line where Apple's and Facebook's read the brand's. Over every brand's committed
       // tokens, so the brand's own files are the source. The second arm doubles the label, which is both a second line and
