@@ -141,11 +141,11 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Panel over the scrim — dialogs and sheets. A card uses foreground/primary",
+      "description": "Raised panel — dialogs, sheets, popovers and menus. A card uses foreground/primary",
       "value": {
-        "r": 0.9686274528503418,
-        "g": 0.9686274528503418,
-        "b": 0.9686274528503418,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {

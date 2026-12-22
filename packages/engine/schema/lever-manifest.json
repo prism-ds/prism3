@@ -193,7 +193,7 @@
       "kind": "value",
       "label": "Dialog surface",
       "control": "enum",
-      "default": "card",
+      "default": "white",
       "options": [
         {
           "value": "card",
@@ -208,8 +208,8 @@
           "label": "White"
         }
       ],
-      "tip": "The background of dialogs and sheets in light mode. Dark mode always uses the card color.",
-      "description": "The surface of every dialog and sheet in light mode: the card color, the page color, or white. Dark mode always uses the card color, so the panel stays lifted."
+      "tip": "Background of dialogs, popovers and menus in light mode. Dark mode uses the card color.",
+      "description": "The surface of every dialog, sheet, popover and menu in light mode: white (the default), the card color or the page color. Dark mode always uses the card color, so the panel stays lifted."
     },
     {
       "key": "scrimStrength",

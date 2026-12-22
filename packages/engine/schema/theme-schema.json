@@ -307,8 +307,8 @@
     "raisedSurface": {
       "type": "string",
       "enum": ["card", "page", "white"],
-      "default": "card",
-      "description": "The raised surface: what `color.foreground.raised`, the panel a dialog or sheet draws over the scrim, holds in light and hc-light. 'card' (default): the card surface, `foreground.primary`. 'page': the page, `background.primary`. 'white': pure white. Dark and hc-dark always take the card surface, so a dialog keeps its lift there."
+      "default": "white",
+      "description": "The raised surface: what `color.foreground.raised`, the panel of a dialog, sheet, popover or menu, holds in light and hc-light. 'white' (default): pure white. 'card': the card surface, `foreground.primary`. 'page': the page, `background.primary`. Dark and hc-dark always take the card surface, so a dialog keeps its lift there."
     },
     "scrimStrength": {
       "type": "string",

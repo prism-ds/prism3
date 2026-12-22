@@ -249,9 +249,11 @@ export type LinkStateRungs = { hover?: number; pressed?: number; visited?: numbe
 export const CORE_TIER = 'core';
 
 /** Everything the emitter and the modes engine need to be brand-agnostic. */
-/** The `raisedSurface` lever's values (#3049, owner Q3049.4): the card surface (default), the page, or white. */
+/** The `raisedSurface` lever's values (#3049, owner Q3049.4): the card surface, the page, or white. */
 export const RAISED_SURFACE_VALUES = ['card', 'page', 'white'] as const;
 export type RaisedSurface = typeof RAISED_SURFACE_VALUES[number];
+/** What an unset `raisedSurface` reads as: white (#3103, owner 2026-12-22). It was the card (#3049) until then. */
+export const RAISED_SURFACE_DEFAULT: RaisedSurface = 'white';
 /** The `scrimStrength` lever's values (#3050, owner Q825 B): today's scrim (default), or a heavier one. */
 export const SCRIM_STRENGTH_VALUES = ['standard', 'strong'] as const;
 export type ScrimStrength = typeof SCRIM_STRENGTH_VALUES[number];
@@ -519,7 +521,7 @@ export type Theme = {
   // fill; 'strong': a bold near-black (light) / near-white (dark) neutral fill.
   neutralEmphasis: 'subtle' | 'strong';
   // The raised surface (#3049, owner Q721 A, Q3049.1 C–Q3049.4): what `color.foreground.raised`, Dialog's panel,
-  // holds in the light-family modes. Unset reads as `card`. The dark family always holds the card, whatever this says.
+  // holds in the light-family modes. Unset reads as `white` (#3103). The dark family always holds the card, whatever this says.
   raisedSurface?: RaisedSurface;
   // The scrim's strength (#3050, owner Q825 B): which `black-alpha` step `color.scrim.default` aliases in each mode.
   // Unset reads as `standard`, today's steps; `scrimStep` in `modes.ts` holds the table.
@@ -761,8 +763,8 @@ export type BrandInput = {
    *  neutral fill; 'strong' is a bold near-black/near-white neutral fill. */
   neutralEmphasis?: 'subtle' | 'strong';
   /** The raised surface (#3049): what a dialog's panel, `color.foreground.raised`, sits on in light and hc-light.
-   *  'card' (default) is the card surface, `foreground.primary`; 'page' is the page, `background.primary`; 'white'
-   *  is the palette's white. Dark and hc-dark always take the card surface, so a dialog keeps its lift there. */
+   *  'white' (default, #3103) is the palette's white; 'card' is the card surface, `foreground.primary`; 'page' is the
+   *  page, `background.primary`. Popover and Menu share the role. Dark and hc-dark always take the card surface, so a dialog keeps its lift there. */
   raisedSurface?: RaisedSurface;
   /** The scrim's strength (#3050): how heavily `color.scrim.default`, the backdrop behind a dialog, dims the page.
    *  'standard' (default) is 40% light, 60% dark, 60% hc-light, 70% hc-dark; 'strong' is 80% light and dark and 90%

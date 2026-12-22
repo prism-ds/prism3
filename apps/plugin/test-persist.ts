@@ -14,8 +14,11 @@
  * than quietly returning `null`, so a designer re-opening an old file is told instead of silently
  * landing on defaults. Mirrors test-write.ts's `ok(...)` style; exits non-zero on any failure.
  */
-import { holdsInput, persistInput, restoreInput, savedInputReply, storedInput, NS, KEY, type SharedDataPort } from './src/persist-figma';
-import { serializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
+import { holdsInput, pendingModeRenames, persistInput, restoreInput, savedInputReply, storedInput, NS, KEY, type SharedDataPort } from './src/persist-figma';
+import { contractAsHeld, withOldNames } from './src/rename-modes';
+import { declaredModesOf } from './src/seed-modes';
+import { computePrunePlan, type PruneInput } from './src/prune-figma';
+import { brandTheme, EXAMPLE_BRANDS_JSON, resolveAllModes, serializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
 import { applyIconMap, componentDefs } from '@prism3/engine/components';
 import { exampleBrands } from '@prism3/engine/harness';
 
@@ -144,6 +147,33 @@ ok(JSON.parse(serializeBrandInput(brand)).v === PERSIST_VERSION, `persist: seria
   ok(JSON.stringify(storedInput(file)) === JSON.stringify(old) && JSON.stringify(savedInputReply(file).input) === JSON.stringify(old), '#5729 as stored: the panel is sent the stored names, which it migrates with a note');
   ok(!holdsInput(file, moved) && holdsInput(file, old), '#5729 due: the file does not hold the migrated brand until Theme writes it');
   ok(writes === 0 && file.getSharedPluginData(NS, KEY) === blob, `#5729 no read writes to the file (${writes} writes)`);
+}
+
+// ---- #4472, Q-HC2 A: a custom mode saved on a name generated high contrast takes since #5779 ------------------------------
+// As #5729: built from under the new name, sent and compared as stored, and no read writes. The file's Figma modes keep the
+// old name until Theme writes, so that is the name the read at open declares, and the style guide and Clean up use.
+// Mutations: `restoreInput` without the rename → `#4472 build`; `declaredModesOf` without `held` → `#4472 declared`;
+// `contractAsHeld` returning the contract → `#4472 contract`; `withOldNames` returning the names → `#4472 clean up`.
+{
+  const N = 'brand-b-hc-light', shipped = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
+  const old = { ...shipped, customModes: [...shipped.customModes!, { name: N, base: 'dark' }] } as BrandInput;
+  const file = new SharedDataShim();
+  persistInput(file, old);
+  let writes = 0;
+  file.setSharedPluginData = () => { writes++; };
+  const built = restoreInput(file)!, pending = pendingModeRenames(file);
+  let all: ReturnType<typeof resolveAllModes> = [];
+  try { all = resolveAllModes(brandTheme(built)); } catch { /* the arm below fails */ }
+  ok(built.customModes?.at(-1)?.name === `${N}-2` && all.length > 0 && JSON.stringify(savedInputReply(file).input) === JSON.stringify(old) && !holdsInput(file, built) && writes === 0,
+    `#4472 build: the main thread builds from ${N}-2, the panel is sent the stored name, Theme is due, and nothing is written`);
+  const declared = declaredModesOf(file);
+  ok('modes' in declared && JSON.stringify(declared.modes) === JSON.stringify(['light', 'dark', 'hc-light', 'hc-dark', N]), `#4472 declared: the read at open expects the mode under the name the file holds (${JSON.stringify(declared)})`);
+  const held = contractAsHeld(all, pending).filter((m) => m.mode === N);
+  ok(held.length === 1 && held[0]!.roles === all.find((m) => m.mode === `${N}-2`)?.roles, `#4472 contract: the style guide reads that mode by the custom mode's contrast, not Brand B's high contrast (${held.length})`);
+  ok(JSON.stringify(withOldNames(['light', `${N}-2`, `shadow-${N}-2/lg`, 'shadow/lg'], pending)) === JSON.stringify(['light', `${N}-2`, N, `shadow-${N}-2/lg`, `shadow-${N}/lg`, 'shadow/lg'])
+    && computePrunePlan({ collections: [{ name: 'color', variableNames: ['pds3/a'], modes: [{ modeId: '1', name: 'light' }, { modeId: '2', name: N }], ownedModeIds: ['1', '2'] }], styles: [], plannedVariables: ['pds3/a'], plannedCollections: ['color'], plannedStyles: { text: [], effect: [], paint: [], grid: [] }, plannedModes: [{ collection: 'color', modes: withOldNames(['light', `${N}-2`], pending) }], root: 'pds3' } as unknown as PruneInput).modes.length === 0,
+    '#4472 clean up: the mode and its shadow styles are not stale before Theme renames them');
+  ok(pendingModeRenames(new SharedDataShim()).length === 0, '#4472 a file with no brand has no rename pending');
 }
 
 console.log(`\nPlugin persist test: ${failed === 0 ? 'all passed' : failed + ' FAILED'} — ${executed} assertions executed`);

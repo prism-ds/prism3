@@ -132,10 +132,10 @@ export const leverManifest: Lever[] = [
   // #3049 (owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.4) — label, option labels and description are a DRAFT for the owner
   // (Q3049.6 on the build PR). It moves a token value, not a binding: Dialog binds `color.foreground.raised` once, and
   // this sets what that token holds in light and hc-light. Its home in the Studio is Components › Dialog (Q578).
-  { key: 'raisedSurface', group: 'color', kind: 'value', label: 'Dialog surface', control: 'enum', default: 'card',
+  { key: 'raisedSurface', group: 'color', kind: 'value', label: 'Dialog surface', control: 'enum', default: 'white',
     options: enumOpts(['card', 'Card'], ['page', 'Page'], ['white', 'White']),
-    tip: 'The background of dialogs and sheets in light mode. Dark mode always uses the card color.',
-    description: 'The surface of every dialog and sheet in light mode: the card color, the page color, or white. Dark mode always uses the card color, so the panel stays lifted.' },
+    tip: 'Background of dialogs, popovers and menus in light mode. Dark mode uses the card color.',
+    description: 'The surface of every dialog, sheet, popover and menu in light mode: white (the default), the card color or the page color. Dark mode always uses the card color, so the panel stays lifted.' },
   // #3050 (owner Q825 B) — label, option labels and description are a DRAFT for the owner (on the build PR). It moves
   // a token value, not a binding: the dialog's backdrop binds `color.scrim.default` once, and this picks which existing
   // `black-alpha` step that token aliases in each mode. Its home in the Studio is Surfaces & fills › Scrim.
