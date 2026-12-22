@@ -789,9 +789,6 @@ export type AnatomyPlan = {
    *  coordinates does a live instance switch between" is the question `ComponentDef.axisKinds` answers.
    *  The footprint cohort holds every `authoring` axis fixed and compares across the `runtime` ones. */
   axisKinds: Record<string, AxisKind>;
-  /** The set's property names in the order the panel lists them, where layer order would give another: a right-to-left
-   *  set only (`rtl-plan.ts`). Absent, the layers decide (`planSetProperties`). */
-  propertyOrder?: string[];
 };
 
 /**
@@ -3990,9 +3987,7 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
   for (const r of rest) if (slotSwitches.has(r.name)) emit(r);
   // Slots last: Figma places a slot's property where its node creates it, so the order here is the read-back's.
   for (const p of all) if (p.type === 'SLOT') grouped.push(p);
-  // A right-to-left set lists its properties as the set it mirrors does, whatever order its layers are in (#5510, Q-RC1 A).
-  const order = plans[0]?.propertyOrder;
-  return order ? grouped.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name)) : grouped;
+  return grouped;
 };
 
 /** Every Figma text style a plan applies. */

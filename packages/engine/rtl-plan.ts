@@ -46,7 +46,13 @@ export type RtlFields = {
   textAlignHorizontal?: 'RIGHT';
 };
 export type RtlNodePlan = Omit<FigmaNodePlan, 'children'> & RtlFields & { children: RtlNodePlan[] };
-export type RtlPlan = Omit<AnatomyPlan, 'root'> & { root: RtlNodePlan };
+export type RtlPlan = Omit<AnatomyPlan, 'root'> & {
+  root: RtlNodePlan;
+  /** On a member of an `rtlSets` set: its property names in the order the panel lists them, the left-to-right set's
+   *  (owner, 2026-12-22, Q-RC1 A). `planSetProperties` reads layer order, which a reversed row turns around. That is
+   *  executor code, so the PR that teaches the executors these plans reads this too. */
+  propertyOrder?: string[];
+};
 
 /** The states a right-to-left set is built at (#5510): direction does not change how the others look, and a page with
  *  Arabic values in its fields needs `filled`. A set that has no state axis, or lacks one of these, has what it has. */

@@ -49121,12 +49121,13 @@ arm: {
     const left = texts.filter(([, n]) => n.textAlignHorizontal !== 'RIGHT').map(([name, n]) => `${name}.${n.name}`);
     ok(!left.length && texts.length >= 250, `#5510(k) every text of a right-to-left set aligns right (${texts.length})${few(left)}`);
 
-    // (o) THE PROPERTY PANEL READS AS THE LEFT-TO-RIGHT ONE DOES (owner, 2026-12-22, Q-RC1 A). Text field's list is typed.
-    // Mutation: `propertyOrder` not set in `rtlSets` → `#5510(o)`, with the trailing icon first.
-    const panel = (plans: readonly RtlPlan[]): string => planSetProperties(plans as AnatomyPlan[]).map((x) => x.name).join(' | ');
+    // (o) EACH PLAN SAYS THE LEFT-TO-RIGHT PROPERTY ORDER (owner, 2026-12-22, Q-RC1 A), with the names the set has. The
+    // executors read it in the next step. Mutation: the order taken from the mirrored plans in `rtlSets` → `#5510(o)`.
     const FIELD = 'placeholder | entered text | leading icon | ↳ swap leading icon | trailing icon | ↳ swap trailing icon | message';
-    const reordered = full.filter((x) => x.source !== 'icon' && panel(x.plans) !== panel(figmaAnatomySet(defOf(x.source), SWAP))).map((x) => `${x.name}: ${panel(x.plans)}`);
-    ok(panel(byName.get('rtl/text-field')!.plans) === FIELD && !reordered.length, `#5510(o) each set lists its properties in the left-to-right order, leading icon first (${panel(byName.get('rtl/text-field')!.plans)})${few(reordered)}`);
+    const orderOf = (x: RtlSet): string => [...new Set(x.plans.map((p) => (p.propertyOrder ?? []).join(' | ')))].join(' / ');
+    const namesIn = (plans: readonly RtlPlan[]): string => planSetProperties(plans as AnatomyPlan[]).map((x) => x.name).sort().join();
+    const partial = full.filter((x) => x.source !== 'icon' && [...x.plans[0]!.propertyOrder ?? []].sort().join() !== namesIn(x.plans)).map((x) => x.name);
+    ok(orderOf(byName.get('rtl/text-field')!) === FIELD && !partial.length, `#5510(o) each plan lists its set's properties in the left-to-right order, leading icon first (${orderOf(byName.get('rtl/text-field')!)})${few(partial)}`);
 
     // (m) refused by name
     const defsWithout = (id: string, part: string): ComponentDef[] => componentDefs.map((d) => {
