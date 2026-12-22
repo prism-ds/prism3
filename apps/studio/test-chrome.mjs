@@ -27257,6 +27257,14 @@ if (runs('4810')) {
 //  (r) the `requestAnimationFrame` re-announce dropped → `#4872 … on open the status region's words are put back once`;
 //  (s) the key listener's `!tip.isConnected` guard dropped → `#4872 … once a rebuild takes the open tip out of the page, Escape is not swallowed`.
 // Its shadow ink is the emission's scrim, read by this file's own walk (DRAWER_SHADOW_INK, #3113); its geometry is typed.
+/** Counts Escape presses that reach the document's capture phase, below the window, and swallows them there, so a
+ *  press the tip let through changes nothing else on the page. */
+const ftEscWatch = (page, on) => page.evaluate((on) => {
+  if (on) { window.__ftEsc = 0; window.__ftEscFn = (e) => { if (e.key === 'Escape') { window.__ftEsc++; e.stopImmediatePropagation(); } }; document.addEventListener('keydown', window.__ftEscFn, true); return 0; }
+  document.removeEventListener('keydown', window.__ftEscFn, true);
+  return window.__ftEsc;
+}, on);
+const ftEscSeen = (page) => page.evaluate(() => window.__ftEsc);
 if (runs('4872')) {
 const FT_GAP = 8;   // space-100: the gap to the ⓘ, and the margin the tip keeps inside the window
 const FT_LOOK = { light: { bg: 'rgb(13, 13, 14)', ink: 'rgb(247, 247, 247)' }, dark: { bg: 'rgb(247, 247, 247)', ink: 'rgb(13, 13, 14)' } };
@@ -27267,14 +27275,6 @@ const FT_INFO = '[data-p3="levers-pane"] [data-p3="lever-info"]';
 const FT_SWEEP = { 'color-palettes': 4, 'color-contrast': 3 };   // the ⓘs each page draws today, a floor
 const FT_SHADOW = { x: 0, y: 6, blur: 20, spread: -4 };   // #4880: space-075 down, a space-250 blur, drawn in space-050
 const FT_NO_EDGE = 'rgba(0, 0, 0, 0)';   // the ×'s border at rest and under the pointer
-/** Counts Escape presses that reach the document's capture phase, below the window, and swallows them there, so a
- *  press the tip let through changes nothing else on the page. */
-const ftEscWatch = (page, on) => page.evaluate((on) => {
-  if (on) { window.__ftEsc = 0; window.__ftEscFn = (e) => { if (e.key === 'Escape') { window.__ftEsc++; e.stopImmediatePropagation(); } }; document.addEventListener('keydown', window.__ftEscFn, true); return 0; }
-  document.removeEventListener('keydown', window.__ftEscFn, true);
-  return window.__ftEsc;
-}, on);
-const ftEscSeen = (page) => page.evaluate(() => window.__ftEsc);
 console.log(`\n#4872: the ⓘ's floating tip\n${'='.repeat(78)}`);
 /** The `i`th drawn ⓘ in the levers pane and its tip, read together. */
 const ftRead = (page, i) => page.evaluate(([sel, i]) => {
@@ -27569,6 +27569,96 @@ for (const host of ['web', 'figma']) {
   }
 }
 } // 4872
+
+// ── #4872, the second half: Escape closes the hover and focus tooltips (WCAG 1.4.13 "dismissible") ──
+// The bar's and the rail foot's tiles, and the token pills whose resolved value shows on hover (`data-sgtip`; Brand's
+// preview here), on both hosts. Each closes on Escape with the pointer and focus where they were; the press stops there, so an
+// open menu waits for the next one (#4225, the ⓘ's rule); it comes back when the pointer or keyboard focus returns.
+// INDEPENDENT OF ITS SUBJECT (docs/34): the tiles are typed here by hook, and a tile drawn that is not listed fails.
+// Mutations, each failing here by name: `escapeTip`'s call dropped from `tileParts` → `… Escape closes the hovered tile's
+// tooltip`; from `kit.ts` → `… Escape closes a token pill's hover value`; its `stopPropagation` dropped → `… the menu
+// waits for the next press`; its `focus` listener dropped → `… Escape closes the focused tile's tooltip`.
+if (runs('4872-esc')) {
+console.log(`\n#4872: Escape closes the hover and focus tooltips\n${'='.repeat(78)}`);
+const ET_TILES = { web: ['bar-reset', 'docs-open', 'report-open', 'theme-toggle', 'verdict'], figma: ['agent-minimize', 'bar-reset', 'docs-open', 'report-open', 'theme-toggle', 'verdict'] };
+const etRead = (page, role) => page.evaluate((role) => {
+  const t = document.querySelector(`[data-p3="${role}"]`), tip = t?.querySelector('.p3-tile-tip');
+  return { drawn: !!tip && tip.getClientRects().length > 0, hovered: !!t?.matches(':hover'), focused: document.activeElement === t };
+}, role);
+const etAway = async (page) => { await page.mouse.move(640, 899); await settle(page); };
+for (const host of ['web', 'figma']) {
+  const where = `#4872 tooltips ${host} light 1280`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  let step = 'the tiles';
+  try {
+    const drawn = await page.evaluate(() => [...document.querySelectorAll('.p3-tile:has(> .p3-tile-tip)')].filter((n) => n.getClientRects().length > 0).map((n) => n.dataset.p3).sort());
+    ok(JSON.stringify(drawn) === JSON.stringify(ET_TILES[host]), `${where}: the tiles with a tooltip are the ones listed here (${drawn.join(', ')})`);
+    for (const role of ET_TILES[host]) {
+      step = `${role}, hovered`;
+      const loc = page.locator(`[data-p3="${role}"]`);
+      await etAway(page);
+      await page.evaluate(() => document.activeElement?.blur());
+      await hooks.hover(loc);
+      const h0 = await etRead(page, role);
+      await ftEscWatch(page, true);
+      await page.keyboard.press('Escape');
+      const seen1 = await ftEscSeen(page), h1 = await etRead(page, role);
+      await page.keyboard.press('Escape');
+      const seen2 = await ftEscWatch(page, false);
+      ok(h0.drawn && !h1.drawn && h1.hovered && seen1 === 0 && seen2 === 1,
+        `${where}: Escape closes the hovered tile's tooltip under a still pointer, and only the next press goes on (${role}: ${JSON.stringify({ h0, h1, seen1, seen2 })})`);
+      await etAway(page);
+      await hooks.hover(loc);
+      const h2 = await etRead(page, role);
+      ok(h2.drawn, `${where}: the tooltip is back when the pointer returns (${role})`);
+      step = `${role}, focused`;
+      await etAway(page);
+      await loc.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const f0 = await etRead(page, role);
+      await page.keyboard.press('Escape');
+      const f1 = await etRead(page, role);
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const f2 = await etRead(page, role);
+      ok(f0.drawn && f0.focused && !f1.drawn && f1.focused && f2.drawn,
+        `${where}: Escape closes the focused tile's tooltip and focus stays on the tile; it is back when focus returns (${role}: ${JSON.stringify({ f0, f1, f2 })})`);
+    }
+    step = 'a menu under a tooltip';
+    await hooks.click(page.locator('[data-p3="theme-toggle"]'));
+    await hooks.need(page, '[data-p3="theme-menu"]');
+    await hooks.hover(page.locator('[data-p3="verdict"]'));
+    const menuOpen = () => page.evaluate(() => document.querySelector('[data-p3="theme-toggle"]')?.getAttribute('aria-expanded') === 'true');
+    const m0 = { tip: (await etRead(page, 'verdict')).drawn, menu: await menuOpen() };
+    await page.keyboard.press('Escape');
+    const m1 = { tip: (await etRead(page, 'verdict')).drawn, menu: await menuOpen() };
+    await page.keyboard.press('Escape');
+    const m2 = { menu: await menuOpen() };
+    ok(m0.tip && m0.menu && !m1.tip && m1.menu && !m2.menu,
+      `${where}: with a menu open and a tile hovered, Escape closes the tooltip and the menu waits for the next press (${JSON.stringify({ m0, m1, m2 })})`);
+    step = 'a token pill';
+    await goPlace(page, 'brand');
+    const pill = page.locator('.tpill:not(button)[data-sgtip]').filter({ visible: true }).first();
+    await hooks.scrollIntoView(pill);
+    const id = await pill.evaluateHandle((n) => n);
+    const pRead = () => id.evaluate((n) => { const c = getComputedStyle(n, '::after').content; return { shown: c !== 'none' && c !== 'normal', hovered: n.matches(':hover') }; });
+    await hooks.hover(pill);
+    const p0 = await pRead();
+    await page.keyboard.press('Escape');
+    const p1 = await pRead();
+    await etAway(page);
+    const at = await id.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.move(at.x, at.y);   // its hook attribute is gone while closed, so the pointer returns by position
+    const p2 = await pRead();
+    ok(p0.shown && !p1.shown && p1.hovered && p2.shown,
+      `${where}: Escape closes a token pill's hover value under a still pointer, and it is back when the pointer returns (${JSON.stringify({ p0, p1, p2 })})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4872-esc
 // =============================================================================================
 // §4889 — A CHECK ROW DRAWS NO HOVER; ONLY ITS BOX ANSWERS THE POINTER (#4889, owner decision B, 2026-12-03)
 // =============================================================================================
