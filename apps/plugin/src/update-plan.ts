@@ -2395,7 +2395,7 @@ export const breaksConsumers = (b: Breaking): boolean => b.kind === 'property' |
 /** One change that affects files using the library, as a line. DRAFT wording for the owner (#2831, #3711 Q-UF1 A). */
 export const breakingLine = (set: string, b: Breaking): string =>
   b.kind === 'drop' ? `${set} · ${b.member} · retired — its instances in files that use this library keep working and show as deprecated.`
-    : b.kind === 'size' ? `${set} · ${SIZES_COPY.done(b.members)} — breaks files that use this library: their instances of these keep their look and stop updating.`
+    : b.kind === 'size' ? `${set} · ${SIZES_COPY.done(b.members)} — breaks files that use this library: their instances of them stop updating.`
     : b.kind === 'merge' ? `${set} · ${b.member} · merged into ${b.into} and removed — breaks files that use this library: their instances of it stop updating until swapped to ${b.into}.`
     : b.kind === 'replace' ? `${set} · ${b.member} / ${b.path} · replaced, not updated in place (${b.reason}) — breaks files that use this library: overrides on it are lost.`
       : b.kind === 'private' ? `${set} · renamed ${b.from} → ${b.to} — a name starting with _ or . is not published, so the set leaves the library.`

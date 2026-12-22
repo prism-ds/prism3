@@ -961,8 +961,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   }
 
   // ── A MEMBER THE PLAN HAS AGAIN (#5556): the deprecation mark comes off, so it is adopted, never built beside.
-  if (p.restored) {
-    const back = new Set(p.restored.map((d) => moved.get(d) ?? d));
+  const back = new Set((p.restored ?? []).map((d) => moved.get(d) ?? d));
+  if (back.size) {
     for (const c of kidsOf(live) as (LiveNode & { description?: string })[]) if (back.has(coordOf(String(c.name ?? '')))) c.description = ownDescription(String(c.description ?? ''));
     keepRecord(live, (d) => !back.has(d));
   }

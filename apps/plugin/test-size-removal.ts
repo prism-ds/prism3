@@ -196,7 +196,7 @@ ok(w.every().length === before && w.shim._versions.length === v0 && j(count()) =
 /* ── off unless ticked ─────────────────────────────────────────────────────────────────────────────────────── */
 const u1 = await update(c1, null);
 ok(j(count()) === j(START) && !w.shim._removed.some((x: any) => x.type === 'COMPONENT'), `untouched unless ticked: an update with the removal unticked removes no variant (${j(count())}; ${u1.headline})`);
-ok(u1.ok && u1.lines.some((l: string) => l.startsWith('tag: ') && l.includes('15 turned off by the Sizes setting and still used')) && u1.lines.some((l: string) => l.startsWith('checkbox-control: ') && l.includes('30 turned off by the Sizes setting and left in the file')) && !u1.lines.some((l: string) => l.includes('deprecated')),
+ok(u1.ok && u1.lines.some((l: string) => l.startsWith('tag: ') && l.includes('15 turned off and kept')) && u1.lines.some((l: string) => l.startsWith('checkbox-control: ') && l.includes('30 turned off and left in the file')) && !u1.lines.some((l: string) => l.includes('deprecated')),
   `unticked/said: what stays is said, and nothing reads as deprecated (${u1.lines.find((l: string) => l.startsWith('tag: '))})`);
 ok(String(placedMain.description).startsWith(DEPRECATED_MARK) && retained('tag').length === 15 && ofSize('checkbox-control', 'large').every((c) => !String(c.description ?? '').startsWith(DEPRECATED_MARK)), `in use/marked: the size in use is marked retired and recorded, and one still to go is not (${retained('tag').length})`);
 ok(j(DEFS.map(tidy)) === j(DEFS.map(() => '0 outside, 0 overlapping, 24 below')), `unticked/laid out: what stays is inside its set and clear of the grid (${j(DEFS.map(tidy))})`);
@@ -372,7 +372,7 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   w.shim.publish(set('tag'), 'CURRENT');
   const c = await check(['tag-group', 'tag']);
   const u = await update(c, ['tag-group', 'tag'], ['tag-group', 'tag']);
-  ok(u.lines.some((l: string) => l === 'tag · 15 removed by the Sizes setting — breaks files that use this library: their instances of these keep their look and stop updating.'), `published/said: a published set's removal is named as breaking files that use it (${j(u.lines)})`);
+  ok(u.lines.some((l: string) => l === 'tag · 15 removed by the Sizes setting — breaks files that use this library: their instances of them stop updating.'), `published/said: a published set's removal is named as breaking files that use it (${j(u.lines)})`);
   const raw = { v: 1, id: 'a', cmd: 'update-components', args: { confirm: true, previewHash: 'h', choices: { dropSizes: ['tag'] } }, issuedAt: new Date().toISOString() };
   ok(parseCommand(raw as never).ok === false, 'agent/refused: an agent cannot ask for the removal; the panel asks the person');
 }

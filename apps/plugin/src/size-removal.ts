@@ -101,11 +101,11 @@ const n = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 's'}`
 /** DRAFT wording, pre-approved on #5556. */
 export const SIZES_COPY = {
   due: (k: number): string => `${k} to be removed by the Sizes setting`,
-  kept: (k: number): string => `${k} turned off by the Sizes setting and still used`,
+  kept: (k: number): string => `${k} turned off and kept`,
   done: (k: number): string => `${k} removed by the Sizes setting`,
-  left: (k: number): string => `${k} turned off by the Sizes setting and left in the file`,
+  left: (k: number): string => `${k} turned off and left in the file`,
   otherFiles: 'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.',
-  how: 'To remove them, open Updates in the panel and choose Remove sizes turned off.',
+  how: 'To remove them, choose Remove sizes turned off in Updates.',
   nested: (set: string, size: string, by: readonly string[]): string => `${set} ${size} stays where ${by.join(', ')} ${by.length === 1 ? 'nests' : 'nest'} it.`,
 } as const;
 /** Each size kept, on a line: "tag large kept (15 variants): 5 instances use it (Filters on Cards); edited by hand (1 variant)." */
