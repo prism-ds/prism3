@@ -578,7 +578,7 @@ section('kept/edges — a kept instance gone from the file, and a row component 
 section('stopped/text — a Banner set that stops part-way still fills each body whose properties exist, and names the rest (#3697 H1)');
 {
   // The slot-text half of H1. The new properties (`↳ body text`, `rich body`, `body`) are the SET's, added after the member
-  // pass, and the `body` slot is renamed `richBody` in every member BEFORE that pass. So a stop either comes after the
+  // pass, and the `body` slot is renamed `body content` in every member BEFORE that pass. So a stop either comes after the
   // properties exist, and every captured instance is filled (one skipped is content lost: the capture is in memory
   // only), or comes inside the pass, and none can be: each is then a named miss, never silent. Carrying the second
   // case's text is #3761. Mutations: the stopped set not filled (`!o.stopped` back on the text fill) →
@@ -586,7 +586,7 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   const banner = materializeForBrand(defOf('banner'), null);
   const P = banner.anatomy!.parts;
   // The base's banner (#3225), as `test-roundtrip.ts` types it: the body a native slot holding one text, `placeholder`.
-  const { bodyRow: _r, bodyText: _t, link: _l, richBody: _s, ...keep } = P;
+  const { bodyRow: _r, bodyText: _t, link: _l, 'body content': _s, ...keep } = P;
   const OLD_COPY = 'Body text. Say what happened and what to do next.';
   const old: ComponentDef = {
     ...banner,
@@ -1088,7 +1088,7 @@ section('report — a placed instance\'s name, page and text stay out of Report 
   const blind = { ...(w.host as object), getNodeByIdAsync: async () => null } as unknown as ApplyHost;
   const rows = applyVerdict(await applyUpdate(blind, w.api as any, [target], previewHashOf(await previewUpdate(blind, [target])))).lines;
   const textEntry = slotTextMigrationOf('banner', COMPONENT_RENAMES)!;
-  const bodies = await fillSlotText('banner', textEntry, 'richBody', new Map([['T:1', { id: 'T:1', name: 'Checkout Hero', setProperties: () => {},
+  const bodies = await fillSlotText('banner', textEntry, 'body content', new Map([['T:1', { id: 'T:1', name: 'Checkout Hero', setProperties: () => {},
     componentProperties: { 'body text#9:0': { type: 'TEXT', value: 'Members only' } } }]]), { slot: textEntry.slot, property: textEntry.property, show: textEntry.show, hide: textEntry.hide,
     instances: [{ id: 'T:1', name: 'Checkout Hero', page: 'Unannounced', member: 'm', case: { kind: 'move', characters: 'Spring Sale' } },
       { id: 'T:2', name: 'Unannounced', page: '', member: 'm', case: { kind: 'empty' } }] });

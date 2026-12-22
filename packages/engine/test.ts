@@ -8988,7 +8988,7 @@ arm: {
       const tone = /tone=(\w+)/.exec(name)?.[1] ?? '';
       const width = /edge=([\w-]+)/.exec(name)?.[1] ?? '';
       const MAX: Record<string, number> = tone === 'neutral' ? { contained: 448, 'full-bleed': 928 } : { contained: 412, 'full-bleed': 892 };
-      const row = find(m.root, 'bodyRow'), text = find(m.root, 'bodyText'), link = find(m.root, 'link'), rich = find(m.root, 'richBody');
+      const row = find(m.root, 'bodyRow'), text = find(m.root, 'bodyText'), link = find(m.root, 'link'), rich = find(m.root, 'body content');
       if (row?.layoutWrap !== 'WRAP' || row?.counterAxisAlignItems !== 'BASELINE' || row?.layoutMode !== 'HORIZONTAL' || row?.visible === false || row?.visibleProp !== 'body')
         bodyWrong.push(`${name} body row ${row?.layoutMode}/${row?.layoutWrap}/${row?.counterAxisAlignItems}/${row?.visibleProp}/${row?.visible}`);
       if (JSON.stringify((row?.children ?? []).map((c: any) => c.name)) !== JSON.stringify(['bodyText', 'link'])) bodyWrong.push(`${name} body row holds ${(row?.children ?? []).map((c: any) => c.name).join('+')}`);
@@ -22780,7 +22780,7 @@ arm: {
       // it would map the readout to the starting value. One `notes.projection` entry must say the keying is not a prop mapping. The
       // phrases are literals here, never read off the def.
       const keyNote = (sliderDef.notes?.projection ?? []).filter((e) => /range text/.test(e) && /defaultValue/.test(e) && /not a prop mapping/.test(e) && /Code Connect/.test(e));
-      ok(sliderDef.figmaProperties?.texts?.defaultValue?.figmaName === 'range text' && keyNote.length === 1,
+      ok(sliderDef.figmaProperties?.texts?.defaultValue?.figmaName === '↳ range text' && keyNote.length === 1,
         `#2967 slider: range text is keyed to defaultValue, and one notes.projection entry says the keying is mechanical, not a prop mapping, for a Code Connect projection (${keyNote.length} entries)`);
       const msOff = sMembers.flatMap((m) => {
         const ms = findIn(m.root, 'milestones');
@@ -25630,13 +25630,13 @@ arm: {
       `#1338 field-label projects 24 members — the boolean toggles a part in place and does not multiply the grid (got ${set.length})`);
 
     // (4) planSetProperties declares `required` as a BOOLEAN defaulting FALSE (the built visibility, #1699),
-    //     beside its `required marker` TEXT sibling (one prop, two Figma properties on one node).
+    //     beside its `↳ required text` TEXT sibling (one prop, two Figma properties on one node).
     const props = planSetProperties(set);
     const req = props.find((p) => p.name === 'required');
     ok(!!req && req.type === 'BOOLEAN' && req.default === false,
       `#1338 planSetProperties declares 'required' as a BOOLEAN defaulting false (the built visibility, #1699) — got ${JSON.stringify(req)}`);
-    ok(props.some((p) => p.name === '↳ required marker' && p.type === 'TEXT' && p.default === '*'),
-      '#1338 the marker TEXT projects as `↳ required marker` (#5476) defaulting `*` (Prism 2\'s `_Form label` required content)');
+    ok(props.some((p) => p.name === '↳ required text' && p.type === 'TEXT' && p.default === '*'),
+      '#1338 the marker TEXT projects as `↳ required text` (#5577) defaulting `*` (Prism 2\'s `_Form label` required content)');
 
     // (5) BEHAVIOR MUTATION (docs/34) — the boolean is what keeps the marker present. Drop it and the
     //     (optional) marker is DROPPED at every member (present() returns !optional), flipping (2) BY NAME.
@@ -28867,7 +28867,7 @@ arm: {
           };
           // #2646 — a SLOT property's constraints and preferred values, bounded as `component-shim.ts` bounds them (the
           // typings' rules), and stored as written so the payload's read-back reads what the host kept.
-          set.editComponentProperty = (key: string, edit: { slotSettings?: unknown; preferredValues?: unknown; defaultValue?: unknown }) => {
+          set.editComponentProperty = (key: string, edit: { name?: string; slotSettings?: unknown; preferredValues?: unknown; defaultValue?: unknown }) => {
             const d = defs[key] as Record<string, unknown> | undefined;
             if (!d) throw new Error(`in editComponentProperty: Could not find a component property with name: '${key}'`);
             if (edit.slotSettings !== undefined && d.type !== 'SLOT') throw new Error('in editComponentProperty: slotSettings is only supported for SLOT properties');
@@ -28875,7 +28875,16 @@ arm: {
             if (edit.slotSettings !== undefined) d.slotSettings = { ...(edit.slotSettings as Record<string, unknown>) };
             if (edit.preferredValues !== undefined) d.preferredValues = (edit.preferredValues as Record<string, unknown>[]).map((v) => ({ ...v }));
             if (edit.defaultValue !== undefined) d.defaultValue = edit.defaultValue;
-            return key;
+            if (edit.name === undefined) return key;
+            // A rename keeps the property's id and moves every reference to the new key, as `component-shim.ts` does.
+            const renamed = `${edit.name}#${key.split('#')[1]}`;
+            delete defs[key];
+            defs[renamed] = d as (typeof defs)[string];
+            for (const n of (set.findAll as () => Record<string, unknown>[])()) {
+              const refs = n.componentPropertyReferences as Record<string, string> | null;
+              if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) refs[f] = renamed;
+            }
+            return renamed;
           };
           set.declaredIds = () => Object.keys(defs);
           // Called at RUN time (the payload runs after this whole closure is built), so the reference
@@ -31093,6 +31102,23 @@ arm: {
           && cells.every((n) => (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slotDefs[0][0])
           && cells.every((n) => ((n.children as Record<string, unknown>[]) ?? []).map((c) => String(c.name)).join() === 'closeGlyph'),
           `#2417 paste: the paste executor builds each dismiss cell as a native SLOT holding its glyph, and the set holds one SLOT property they all reference (${cells.length} cells, ${[...new Set(cells.map((n) => n.type))].join('/')}; ${slotDefs.map(([k]) => k).join(', ') || 'no SLOT property'}${run.misses.length ? `; misses ${JSON.stringify(run.misses.slice(0, 2))}` : ''})`);
+        // #5577 — A SLOT A SWITCH SHOWS, through the paste executor: Banner's property takes the arrow and its layers do not.
+        // Mutation: `PAYLOAD_SLOT_NAMES` not shipped → this arm (the property reads `body content`).
+        {
+          const bg = figmaAnatomySet(componentDefs.find((d) => d.id === 'banner')!, { swapTarget: 'placeholder' });
+          const bPage = { children: [] as Record<string, unknown>[] };
+          await runPayload(planSetToPluginJs(bg), {
+            vars: bg.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), styles: bg.flatMap((p) => planTextStyles(p.root)),
+            comps: [...new Set(bg.flatMap((p) => { const walk = (n: { swapTarget?: string; nestTarget?: string; children: unknown[] }): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...(n.children as (typeof n)[]).flatMap(walk)]; return walk(p.root); }))],
+            page: bPage,
+          });
+          const bSet = bPage.children.find((c) => c.type === 'COMPONENT_SET') as Record<string, unknown> | undefined;
+          const bSlots = every(bSet ?? {}).filter((n) => n.type === 'SLOT');
+          const bKeys = Object.entries(((bSet?.componentPropertyDefinitions ?? {}) as Record<string, { type: string }>)).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
+          ok(bKeys.length === 1 && bKeys[0].split('#')[0] === '↳ body content' && bSlots.length === 10
+            && bSlots.every((n) => n.name === 'body content' && (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === bKeys[0]),
+            `#5577 paste: Banner's slot property is '↳ body content', and its ${bSlots.length} slot layers, named 'body content', point at it (${bKeys.join(', ') || 'no SLOT property'})`);
+        }
         // A SLOT'S TEXT IS LITERAL (#2417): Figma refuses a component-property reference on a slot sublayer (measured), so
         // a text part inside a slot carries its own `characters`, and a TEXT property claiming one is refused, as is
         // literal copy anywhere outside a slot. Mutations: the in-slot claim rule dropped → `#2417 validator: a TEXT
@@ -44489,8 +44515,9 @@ arm: {
   // Banner's own entries, typed from the decision.
   const bnText = slotTextMigrationOf('banner');
   ok(!!bnText && bnText.slot === 'body' && bnText.text === 'placeholder' && bnText.property === '↳ body text' && bnText.show === 'rich body' && bnText.hide === 'body' && bnText.issue === 3225
-    && partRenames('banner').get('body') === 'richBody' && renameProperty('banner', 'body') === 'richBody',
-    `#3225 COMPONENT_RENAMES: Banner's slot text moves into ↳ body text (#5476) (rich body shows the slot, body hides the sentence), and the slot layer and its SLOT property are renamed body to richBody in place (${JSON.stringify(bnText)})`);
+    && partRenames('banner').get('body') === 'body content' && partRenames('banner').get('richBody') === 'body content'
+    && renameProperty('banner', 'body') === '↳ body content' && renameProperty('banner', 'richBody') === '↳ body content',
+    `#3225 COMPONENT_RENAMES: Banner's slot text moves into ↳ body text (#5476) (rich body shows the slot, body hides the sentence), and the slot layer is renamed to body content and its SLOT property to ↳ body content in place, from body and from richBody (#5577) (${JSON.stringify(bnText)})`);
 }
 
 // #3225 — THE SCHEMA'S NEW LAYOUT FIELDS, refused where they mean nothing (owner Q-BN4.1 A). A wrapping row, and a text
@@ -46766,7 +46793,7 @@ arm: {
     const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
       fill: wash, stroke: undefined, kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
       chev: ['NESTED_INSTANCE', `icon/chevron-${prev ? 'left' : 'right'}`, `icon/size/${GLYPH[size]}`, `icon/size/${GLYPH[size]}`, icon],
-      word: labeled ? [prev ? 'Previous' : 'Next', prev ? 'previous label' : 'next label', `label/${RUNG[size]}/default`, ink] : undefined };
+      word: labeled ? [prev ? 'Previous' : 'Next', prev ? '↳ previous label' : '↳ next label', `label/${RUNG[size]}/default`, ink] : undefined };
     if (JSON.stringify(got) !== JSON.stringify(exp)) stepOff.push(`${planComponentName(m)}: ${JSON.stringify(got)} (want ${JSON.stringify(exp)})`);
   }
   ok(stepCells.length === 60 && stepOff.length === 0,
@@ -48553,7 +48580,7 @@ arm: {
   // THE PANEL (Q?3 A, Q?4 A): the properties in panel order, each default typed here.
   const props = planSetProperties(sfPlans).map((p: any) => `${p.name}:${p.type}:${p.default ?? p.swapTarget}`);
   // Since #5476 (Q5476.3 A) the label switch, which has no children, follows the two icon groups.
-  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'value:TEXT:Entered text', 'leading icon:BOOLEAN:true',
+  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'entered text:TEXT:Entered text', 'leading icon:BOOLEAN:true',
     '↳ swap leading icon:INSTANCE_SWAP:icon/search', 'trailing icon:BOOLEAN:false', '↳ swap trailing icon:INSTANCE_SWAP:icon/clear', 'label:BOOLEAN:true', 'message:BOOLEAN:false'];
   ok(JSON.stringify(props) === JSON.stringify(WANT_PROPS),
     `#2888 search-field panel: the label switch on, the search glyph shown, the clear glyph clear and hidden, the message off (#2926) (got ${JSON.stringify(props)})`);
@@ -48796,7 +48823,7 @@ arm: {
     `#2343 PR 4 card-number-field members: the generic tile at the box's trailing edge, shown, behind the card mark switch, fixed-paint and aspect-locked, and no trailing glyph, on all 84${memberBad.length ? ` — WRONG on ${memberBad.length}: ${planComponentName(memberBad[0])}` : ''}`);
   // THE PANEL, in order, each default typed here, the tile's swap starting at a generic tile.
   const props = planSetProperties(cfPlans).map((p: any) => `${p.name}:${p.type}:${String(p.default ?? p.swapTarget).replace(/^provider-logo\/[a-z]+\//, 'provider-logo/<tiles>/')}`);
-  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'value:TEXT:1234 5678 9012 3456', 'leading icon:BOOLEAN:false', '↳ swap leading icon:INSTANCE_SWAP:placeholder',
+  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'entered text:TEXT:1234 5678 9012 3456', 'leading icon:BOOLEAN:false', '↳ swap leading icon:INSTANCE_SWAP:placeholder',
     'card mark:BOOLEAN:true', '↳ swap card mark:INSTANCE_SWAP:provider-logo/<tiles>/generic', 'message:BOOLEAN:false'];
   ok(JSON.stringify(props) === JSON.stringify(WANT_PROPS),
     `#2343 PR 4 card-number-field panel: the card mark switch on and its swap at the generic tile, under the value, the leading glyph hidden, the message off (got ${JSON.stringify(props)})`);

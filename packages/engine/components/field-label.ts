@@ -448,18 +448,18 @@ export const fieldLabel: ComponentDef = {
       // The marker's TEXT (`*`, #1338), keyed on the `required` prop like the boolean below — ONE consumer
       // prop backing TWO Figma properties on ONE node (its `characters` and its `visible`), exactly as
       // select's `leadingIcon` backs a swap AND a boolean. The two Figma FIELDS differ (`characters` vs
-      // `visible`), so they coexist on the node; the panel names differ (`required marker` vs `required`),
+      // `visible`), so they coexist on the node; the panel names differ (`↳ required text` vs `required`, #5577),
       // so they do not collide. `characters` is REQUIRED for the marker to render at all (#798) — a text
       // node with no TEXT property projects blank — and `*` is Prism 2's `_Form label` `required` content.
       // The property stays editable in Figma, so a brand can carry `(required)` or another glyph.
-      required: { part: 'indicator', figmaName: '↳ required marker', default: '*' },
+      required: { part: 'indicator', figmaName: '↳ required text', default: '*' },
     },
     // #1338 — THE `required` PRESENCE BOOLEAN (Prism 2's `Required`). The `indicator` node is emitted at
     // every member and HIDDEN by default since #1699 (built `visible: false` — `default: false` is both the
     // built visibility and the boolean's own default, "as built"); turning the switch on shows the marker in
     // place. NOT a variant axis: it toggles `visible`, so the set does not grow (select's leading glyph works
     // the same way and defaults hidden too). Panel name is the prop key `required`; its marker-text sibling
-    // above is `required marker`.
+    // above is `↳ required text`.
     booleans: { required: { part: 'indicator', default: false } },
   },
 
