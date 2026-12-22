@@ -175,7 +175,10 @@ const HIDDEN = ['back-gap', 'check-gap', 'dismissible.visible-gap', 'glyph-gap',
   ...['apple', 'facebook'].flatMap((p) => ['padding-x', 'padding-x-visual', 'padding-y', 'gap'].map((k) => `${p}.${k}`)), 'google.padding-y',
   // #3143: Divider's label-to-line gap, one per orientation (24px across a row, 12px down a column). Not one gap per
   // size, so, as for SignInButton, the set list shows none for it.
-  'horizontal.gap', 'vertical.gap'];
+  'horizontal.gap', 'vertical.gap',
+  // #4015: Button group's gap per layout, Dialog's padding per placement and the two gaps in its header. Not one padding and
+  // gap per size, so the set list shows none of them; Dialog's `gap`, between the header, body and footer, shows.
+  'layout.inline.gap', 'layout.stacked.gap', 'layout.fill.gap', 'placement.center.pad', 'placement.bottom.pad', 'placement.full.pad', 'placement.end.pad', 'header-gap', 'title-gap'];
 const leaf = (k: string): [string, string] => { const m = /^size\.([^.]+)\.(.+)$/.exec(k); return m ? [m[1][0].toUpperCase() + m[1].slice(1), m[2]] : ['', k]; };
 const names = new Set(componentDefs.flatMap((d) => densitySpacingKeys(d).map((k) => leaf(k)[1])));
 ok([...names].every((n) => SHOWN.includes(n) || HIDDEN.includes(n)), `C2: every spacing name is classified shown or hidden (unclassified: ${JSON.stringify([...names].filter((n) => !SHOWN.includes(n) && !HIDDEN.includes(n)))})`);
