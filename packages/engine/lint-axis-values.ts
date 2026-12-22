@@ -1324,7 +1324,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     axis: 'indicator',
     values: ['chevron', 'plus-minus'],
     defs: ['_accordion-indicator', 'accordion'],
-    relation: 'sole',
+    relation: 'canonical',
     reason:
       'Which pair of glyphs the accordion\'s indicator shows (#2417, owner Q183): a chevron, down closed and up open, or a '
       + 'plus that becomes a minus. `chevron` LEADS because it is the field\'s default and the code default. An axis of the '

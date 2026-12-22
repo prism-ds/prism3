@@ -10275,7 +10275,7 @@ arm: {
         || c[0]!.nestVariant?.selection !== at.selection || c[0]!.nestVariant?.size !== at.size || c[0]!.nestVariant?.status !== at.status
         || (at.state !== 'focus-visible' && c[0]!.nestVariant?.state !== at.state);
     });
-    ok(badControl.length === 0, `#3102 choice-tile visible control: one radio or one checkbox, as `indicator` says, at the tile's selection, size, status and state${badControl.length ? ` — ${badControl.length} wrong: ${badControl.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+    ok(badControl.length === 0, `#3102 choice-tile visible control: one radio or one checkbox, as indicator says, at the tile's selection, size, status and state${badControl.length ? ` — ${badControl.length} wrong: ${badControl.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
     const badRing = members.filter(({ nodes, at }) => nodes.filter((n) => n.nestTarget === 'focus-ring').length !== (at.state === 'focus-visible' ? 1 : 0)
       || (at.state === 'focus-visible' && nested(nodes)[0]?.nestVariant?.state !== 'rest'));
     ok(badRing.length === 0, `#3102 choice-tile one focus ring: around the tile at focus, with the control inside at rest${badRing.length ? ` — ${badRing.length} wrong: ${badRing.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
