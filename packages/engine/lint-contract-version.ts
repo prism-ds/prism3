@@ -298,6 +298,17 @@ const inTree = (p: string): string => {
   try { return readFileSync(resolve(REPO, p), 'utf8'); } catch (e) { return die([`cannot read ${p} in the tree — this check CANNOT RUN.`, `    ${(e as Error).message}`]); }
 };
 
+/** The steps that clear a refusal, against the baseline `ref` holds. The baseline goes back first: after a clean merge of
+ *  two PRs that took one number, or a plain revert, the tree's baseline already matches the live surface, so `--accept`
+ *  on its own reads the raised number as AHEAD with nothing to record, or the lowered one as BACKWARDS, and refuses it.
+ *  `lint-push-base.ts` runs these steps as printed. */
+const steps = (s: Surface, ref: string, then: string): string[] => [
+  '  In this order:',
+  `    1. put that baseline back: git show ${ref}:${s.file} > ${s.file}`,
+  `    2. ${then} in ${VERSION}`,
+  `    3. record it: npx tsx packages/engine/${s.gate} --accept`,
+];
+
 const PRINT = 12;
 const listing = (label: string, xs: string[]): string[] =>
   xs.length ? [`    ${label} (${xs.length}): ${xs.slice(0, PRINT).join(', ')}${xs.length > PRINT ? `, … and ${xs.length - PRINT} more` : ''}`] : [];
@@ -328,9 +339,7 @@ for (const s of SURFACES) {
       `    ${where}`, ...moved, '',
       '  The base\'s number is read from git, so writing an old number back into version.ts and the baseline',
       '  together does not satisfy this: both of those are in the tree under check.',
-      m.level === 'none'
-        ? `  Restore ${s.constant} to ${was.version} in ${VERSION} and in the baseline (\`${s.gate} --accept\` writes it).`
-        : `  Raise ${s.constant} by a ${m.level} increment over ${was.version}, then \`npx tsx packages/engine/${s.gate} --accept\`.`,
+      ...steps(s, base.slice(0, 12), m.level === 'none' ? `restore ${s.constant} to ${was.version}` : `raise ${s.constant} by at least a ${m.level} increment over ${was.version}`),
     ]);
 
   const there = !onBase && m.level !== 'none' && tip && tip !== base ? sideAt(s, tip) : null;
@@ -341,8 +350,9 @@ for (const s of SURFACES) {
       die([
         `${s.constant} ${now.version} ${taken} ${there.version}: ${baseRef} moved the number after this branch left it (#2334, #5520).`,
         `    set by: ${git('log', '-1', '--format=%h %s', tip, '--', VERSION).out.trim() || '(no commit found)'}`, ...moved, '',
-        `  Merge ${baseRef} into this branch, raise ${s.constant} by a ${m.level} increment over ${there.version}, and re-run`,
-        `  \`${s.gate} --accept\`. Two changes under one number read as one surface to a consumer pinned to it.`,
+        '  Two changes under one number read as one surface to a consumer pinned to it.',
+        `  Merge ${baseRef} into this branch first.`,
+        ...steps(s, baseRef!, `raise ${s.constant} by at least a ${m.level} increment over ${there.version}`),
       ]);
   }
   console.log(`    ✓ the number ${m.level === 'none' ? 'is the base\'s, and nothing moved' : `rose by at least the ${m.level} increment the change needs`}`);

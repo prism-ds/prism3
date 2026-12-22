@@ -8,3 +8,4 @@
 - The component diff is restated coarsely on purpose. A name gone is MAJOR, a name added MINOR, any attribute PATCH. `component-contract.ts` classes some attributes higher (a prop that becomes required is MAJOR) and its `--accept` enforces that. A level here is never above the one there, so the two gates cannot demand different numbers.
 - The queue cases in `lint-push-base.ts` each have a control read against `origin/main`, which passes. That is the reading that let the collision through.
 - `lint-format-history.ts` still allows a branch to rewrite its own newest row before it merges; the base does not hold that row, so this gate doesn't see it.
+- The refusal's own steps put the base's baseline back before the raise. Without that, `--accept` has nothing to record after a clean merge or a plain revert and refuses the raised number. `lint-push-base.ts` makes both cases, plus a number taken on `main`, and runs the steps as printed.
