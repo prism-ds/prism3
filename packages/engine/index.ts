@@ -81,6 +81,7 @@ export type { MotionPattern, MotionTrack } from './motion-patterns';
 export type { Lever } from './levers';
 // #5729: a stored brand's old icon names, moved to their successors at load. New input never passes through it.
 export { migrateIconNames } from './icon-map';
+export { raiseMinViewport } from './min-viewport';
 export { parseDesignMd, toDesignMd } from './design-md';
 export { idFromName, isStandardDesignMd, parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
 export { resolveHexAnchors } from './hex-anchors';

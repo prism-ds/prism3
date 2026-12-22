@@ -24,8 +24,7 @@
  *
  * Pure, no DOM: `test-legacy-input.ts` runs it in Node against the real engine.
  */
-import { brandTheme, migrateIconNames, TYPE_LINK_REQUIRED, type BrandInput } from '@prism3/engine';
-import { raiseMinViewport } from './min-viewport';
+import { brandTheme, migrateIconNames, raiseMinViewport, TYPE_LINK_REQUIRED, type BrandInput } from '@prism3/engine';
 
 /** `icons`: an icon name moved (#5729). The web leaves such a brand unsaved until the next edit (`entry.ts`). */
 export type Migrated = { readonly input: unknown; readonly notes: readonly string[]; readonly icons?: true };
@@ -88,7 +87,7 @@ export const migrateStoredInput = (raw: unknown): Migrated => {
   }
 
   const vp = raiseMinViewport(b);
-  if (vp) notes.push(vp);
+  if (vp) notes.push(`The minimum viewport moved from ${vp.from}px to ${vp.to}px, because it must be above 0px.`);
 
   if (isObj(b.modeAnchors)) {
     const cols = columnsOf(b);

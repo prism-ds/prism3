@@ -15,8 +15,7 @@
  * slice of the node API the adapter touches, so it's unit-testable against an in-memory shim
  * (`apps/plugin/test-persist.ts`) with no live Figma; `figma.root` structurally satisfies it.
  */
-import { type BrandInput, serializeBrandInput, deserializeBrandInput, migrateIconNames, UnrecognizedPersistedInputError } from '@prism3/engine';
-import { raiseMinViewport } from '../../studio/src/state/min-viewport';
+import { type BrandInput, serializeBrandInput, deserializeBrandInput, migrateIconNames, raiseMinViewport, UnrecognizedPersistedInputError } from '@prism3/engine';
 import { failureDetail } from './host-detail';
 
 /** The minimal shared-plugin-data surface the adapter needs — the slice of Figma's `PluginDataMixin`
