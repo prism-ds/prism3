@@ -392,11 +392,18 @@ export const runGrid = (raw: unknown) => writeStep(raw, 'grid', async (host, d, 
   Object.assign(r, { created: res.created, total: res.total, renamed: res.renamed, skipped: res.skipped });
 });
 
-/** The weights stood in for (#4498), loaded before a write uses them and named in the step's result. */
+/** The weights stood in for (#4498), loaded before a write uses them and named in the step's result. One Figma lists but
+ *  won't load is reported, never thrown: only the styles that need it are skipped, as in Apply Theme. */
 const standIn = async (host: ThemeHost, r: StepReport, fallbacks: WeightFallback[]): Promise<void> => {
   if (!fallbacks.length) return;
   r.weightFallbacks = fallbacks;
-  for (const f of fallbacks) await host.loadFontAsync({ family: f.family, style: f.used });
+  for (const f of fallbacks) {
+    try { await host.loadFontAsync({ family: f.family, style: f.used }); }
+    catch (e) {
+      const face = `${f.family}|${f.used}`, un = r.fonts?.unavailable;
+      if (un && !un.some((u) => u.face === face)) un.push({ face, origin: 'theme', reason: (e as Error)?.message ?? 'load failed' });
+    }
+  }
 };
 
 /** TYPOGRAPHY variables (#237) — `core/font` + `type-sets`. */
@@ -724,8 +731,9 @@ export const runComponentChunk = async (raw: unknown, payloads: Payload[]): Prom
     r.misses = (out.misses as string[] | undefined) ?? [];
     // THE SET'S DESCRIPTION (#1657, #1623), carried by the last chunk alone, once the set is whole. A designer's own stays:
     // it is written only over an empty one, or over the one Prism3's own record (`DESCRIPTION_KEY`, `write-components.ts`)
-    // says it last wrote. The record goes beside it, where the host keeps shared plugin data.
-    if (d.description) {
+    // says it last wrote. The record goes beside it, where the host keeps shared plugin data. A set the payload refused
+    // (`set: null`, its own miss reported) is not touched.
+    if (d.description && out.set) {
       const set = figma.currentPage.findOne((n) => n.type === 'COMPONENT_SET' && n.name === d.set) as ComponentSetNode | null;
       const data = (v?: string): string => { try { if (v !== undefined) set!.setSharedPluginData(NS, 'description', v); return set!.getSharedPluginData(NS, 'description'); } catch { return ''; } };
       if (!set) r.misses = [...r.misses, `${d.set}.description -> NOT WRITTEN (the set is not on ${r.page})`];

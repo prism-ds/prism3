@@ -52,7 +52,8 @@
  *   · font preload/<custom mode's own family|brand twins> (#5378): a paste over bound styles loads the faces Apply Theme
  *     preloads beside the text plan's, so the host refuses no family write
  *   · missing weight (#4498): on a family with no Semi Bold, a paste writes the nearest weight, skips no style, and names it
- *   · set description (#1657): a pasted set carries its def's description, and a designer's own is kept
+ *   · stand-in refused (#4498): a stand-in weight Figma lists but won't load costs only the styles that need it
+ *   · set description (#1657): a pasted set carries its def's description, a designer's own is kept, and a refused set is untouched
  *   · skipped keys (#4089): the paste planner names each x-prism3 key it does not read
  */
 import { spawnSync } from 'node:child_process';
@@ -1081,11 +1082,49 @@ await section('missing weight', async () => {
   ok(sum.verdict === 'PASS', `#4498 missing weight/summary: a named fallback is a warning, not a failure (${sum.verdict}; ${sum.fail[0] ?? 'nothing failed'})`);
 });
 
+/* ── a stand-in weight Figma lists but won't load (#4498): only the styles that need it are skipped ─────────── */
+await section('stand-in refused', async () => {
+  // Two brands, each with an Inter weight missing and its stand-in listed but refused on load; faces typed here. Harbor asks
+  // for Bold itself too, so the preload reports it first; nothing in aurora asks for Semi Bold, so only the stand-in's own load
+  // can. The rest of the file is held to Apply Theme's on the same host. Mutations, in `standIn`: the `catch` dropped →
+  // `/other styles`, `/type variables`, `/level with Apply Theme`; the load or its report dropped → `/named (aurora)`; the
+  // already-named check dropped → `/named (harbor)`.
+  for (const [id, missing, used] of [['harbor', 'Semi Bold', 'Bold'], ['aurora', 'Medium', 'Semi Bold']] as const) {
+    const input = (exampleBrands as Record<string, BrandInput>)[id];
+    const plans = themePlans(input);
+    const lost = (family: string, style: string): boolean => family === 'Inter' && (style === missing || style === used);
+    const host = () => {
+      const f = fresh();
+      f.faces = [...allFaces([input]).filter((x) => !lost(x.family, x.style)), { family: 'Inter', style: used }];
+      const load = f.loadFontAsync.bind(f);
+      f.loadFontAsync = async (x) => { if (x.family === 'Inter' && x.style === used) throw new Error('refused here'); return load(x); };
+      return f;
+    };
+    const A = host(), B = host();
+    await runApplyTheme(input, A as any);
+    const reports = await runAll(writes(input), B);
+    const want = plans.textPlan.filter((r) => !lost(r.fontFamilyPrimary, r.fontStyle)).map((r) => r.name).sort();
+    const got = B.styles.text.map((s: any) => s.name).sort();
+    ok(want.length > 0 && want.length < plans.textPlan.length && J(got) === J(want),
+      `#4498 stand-in refused/other styles (${id}): the ${want.length} of ${plans.textPlan.length} text styles that don't need Inter ${used} are written, and only those (${got.length} written; ${reports.filter((r) => r.threw).map((r) => `${r.label}: ${r.threw}`)[0] ?? 'no step threw'})`);
+    const fontVars = plans.fontPlan.flatMap((c) => c.rows.map((r) => r.name));
+    const have = new Set(B.vars.map((v) => v.name));
+    const gone = fontVars.filter((n) => !have.has(n));
+    ok(fontVars.length > 0 && gone.length === 0, `#4498 stand-in refused/type variables (${id}): all ${fontVars.length} are written (${gone.length} missing)`);
+    const filled = reports.filter((r) => r.weightFallbacks);
+    ok(filled.length > 1 && filled.every((r) => r.fonts?.unavailable.filter((u) => u.face === `Inter|${used}` && u.reason === 'refused here').length === 1),
+      `#4498 stand-in refused/named (${id}): each of the ${filled.length} steps that stands a weight in names the refused face once (${J(filled.map((r) => r.fonts?.unavailable.map((u) => u.face)))})`);
+    const diff = arms(snapshot(A), snapshot(B), plans).filter(([, same]) => !same);
+    ok(diff.length === 0, `#4498 stand-in refused/level with Apply Theme (${id}): the same file on the same host (${diff.map(([n, , why]) => n + why)[0] ?? 'no difference'})`);
+  }
+});
+
 /* ── a pasted set's description (#1657) ──────────────────────────────────────────────────────────────────── */
 await section('set description', async () => {
   // Badge's scripts, run AS EMITTED on the component shim. Expected text typed here, not composed by
   // `componentDescription`: an edit to Badge's guidance updates this literal with it. Mutations: the description dropped
-  // from the last chunk's data in `mcp-paste.ts` → `/written`; `runComponentChunk` writing whatever is there → `/theirs`.
+  // from the last chunk's data in `mcp-paste.ts` → `/written`; `runComponentChunk` writing whatever is there → `/theirs`, `/unrecorded`; writing over one with no record
+  // → `/unrecorded`; the record never written → `/refreshed`; `out.set` unread → `/refused set`.
   const BADGE = [
     'A static status label, count or dot. Nothing to click; color is not meant to be the only signal.',
     "Use when: A short state or attribute shown next to what it describes (status), an actionable number over an icon button or tab (count), or presence or unread state over an avatar or nav item (dot). Inline style: a quieter status in a list or table row or a card's details, where a filled label would draw too much attention.",
@@ -1121,6 +1160,23 @@ await section('set description', async () => {
   set.description = '';
   await run(chunks.slice(-1));
   ok(set.description === BADGE, `#1657 set description/empty: an emptied one is filled (${J(String(set.description).slice(0, 40))})`);
+  // Prism3's own older text, with the record a paste left beside it: the record is what lets a later paste refresh it.
+  const recorded = set.getSharedPluginData(NS, 'description');
+  set.description = 'An older summary.';
+  if (recorded) set.setSharedPluginData(NS, 'description', 'An older summary.');
+  await run(chunks.slice(-1));
+  ok(recorded === BADGE && set.description === BADGE, `#1657 set description/refreshed: the paste records what it wrote, and refreshes its own older text (recorded ${J(recorded.slice(0, 40))}; now ${J(String(set.description).slice(0, 40))})`);
+  set.setSharedPluginData(NS, 'description', '');
+  set.description = 'Our badge, never pasted.';
+  await run(chunks.slice(-1));
+  ok(set.description === 'Our badge, never pasted.', `#1657 set description/unrecorded: a description with no Prism3 record is a designer's, and is kept (${J(set.description)})`);
+  // A set the paste refuses: the same one, its members renamed onto another axis list, with no description or record.
+  set.description = '';
+  for (const c of set.children) c.name = `Look=${c.name.replace(/[=,] ?/g, '-')}`;
+  const names = J(set.children.map((c: any) => c.name));
+  const [refused] = await run(chunks.slice(-1));
+  ok(!!refused.misses?.some((m) => m.includes('AXES CHANGED')) && J(set.children.map((c: any) => c.name)) === names && set.description === '' && set.getSharedPluginData(NS, 'description') === '',
+    `#1657 set description/refused set: a set on other axes is reported and left as it was, with no description or record written (${refused.misses?.length} miss; ${J(set.description)}, ${J(set.getSharedPluginData(NS, 'description'))})`);
 });
 
 /* ── what a brief sets and Prism3 skips (#4089) ──────────────────────────────────────────────────────────── */

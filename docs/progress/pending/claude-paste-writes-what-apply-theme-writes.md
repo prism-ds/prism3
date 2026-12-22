@@ -3,8 +3,10 @@
 **What changed.** Five places where the paste-in path (`tools/figma-mcp`) fell short of the plugin.
 
 - **A family with no Semi Bold (#4498):** the paste writes the nearest weight, in the text styles and the cut variables
-  they bind, and names it in the run's summary. It used to skip every emphasis style.
-- **A pasted set carries its description (#1657),** written by the set's last chunk. A designer's own is kept.
+  they bind, and names it in the run's summary. It used to skip every emphasis style. If Figma
+  refuses to load that nearest weight, the step names it and only the styles that need it are skipped, as in Apply Theme.
+- **A pasted set carries its description (#1657),** written by the set's last chunk. A designer's own is kept, and
+  a set the paste refused is left as it was.
 - **A refused font reads the same on both paths (#4417):** `REFUSED (<class>: <reason>)`.
 - **A brief's skipped `x-prism3` keys (#4089)** are named by the paste planner and in the fidelity report, in the words the
   CLI already prints.
