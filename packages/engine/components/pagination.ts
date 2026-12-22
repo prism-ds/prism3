@@ -173,7 +173,7 @@ export const paginationItem: ComponentDef = {
     // Q404 A: the gap marker's glyph is the size of the chevrons beside it. Q428 A: both sit one icon-size rung under
     // IconButton's glyph rung at every size (sm under md, xs under sm, md under lg); the cell and its 44px target do not
     // change.
-    'size.small.icon': 'icon.size.xs',
+    'size.small.icon': 'icon.size.2xs',
     'size.medium.icon': 'icon.size.sm',
     'size.large.icon': 'icon.size.md',
 

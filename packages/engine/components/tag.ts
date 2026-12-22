@@ -223,7 +223,7 @@ export const tag: ComponentDef = {
     // `space.*` steps (decision K): the inline padding, the icon→label gap, the label→check gap, and the
     // label row's trailing inset per type (decision M: the select tag's padding, 0 against the × slot). Then
     // the glyph and the label type. The glyph rung sits ONE RUNG BELOW the control rung, as Button's does
-    // (#1350): small → icon.size.xs (16), medium → sm (20), large → md (24) (owner Q337 A, #2725). It sizes the
+    // (#1350): small → icon.size.2xs (16), medium → sm (20), large → md (24) (owner Q337 A, #2725). It sizes the
     // leading icon, the check and the ×, so the three stay one size (owner Q356 A). `lint-rung-names.ts` records it in
     // `ICON_OFFSET_DEFS`. The underline inset (#2887, owner Q540: Q9 A, Q10 A) is the block-end gap from the line to
     // the content row under `tagStyle: underline`, 4 / 6 / 8px, the same at every density (so not in `densitySpacing`);
@@ -239,7 +239,7 @@ export const tag: ComponentDef = {
     'size.small.select.label-inset': 'space.0',
     'size.small.dismissible.label-inset': 'space.050',
     'size.small.underline.inset': 'space.050',
-    'size.small.icon': 'icon.size.xs',
+    'size.small.icon': 'icon.size.2xs',
     'size.small.type': 'type.label.sm.emphasis',
     'size.medium.height': 'size.md.height',
     'size.medium.padding-x': 'space.150',

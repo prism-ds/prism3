@@ -174,7 +174,7 @@ Keyed by `size`, `selection`, `type`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | — | `size.sm.height` | — | 56px (derived: height × 1.5, rounded to the nearest 8px) | radius `radius.round`; stroke `border-width.hairline` |
 | `container/content` | `space.0` / `space.100` / `space.0` / `space.100` | `space.075` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/content/labelCheck` | `space.0` | `space.050` | — | — | — | — |
 
 **size=large, selection=unselected, type=select**
@@ -202,9 +202,9 @@ Keyed by `size`, `selection`, `type`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | 1px (derived: padding + border) | — | `size.sm.height` | — | 56px (derived: height × 1.5, rounded to the nearest 8px) | radius `radius.round`; stroke `border-width.thick` |
 | `container/content` | `space.0` / `space.100` / `space.0` / `space.100` | `space.075` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/content/labelCheck` | `space.0` | `space.050` | — | — | — | — |
-| `container/content/labelCheck/checkGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/content/labelCheck/checkGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large, selection=selected, type=select**
 
@@ -233,10 +233,10 @@ Keyed by `size`, `selection`, `type`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | — | `size.sm.height` | — | 56px (derived: height × 1.5, rounded to the nearest 8px) | radius `radius.round`; stroke `border-width.hairline` |
 | `container/content` | `space.0` / `space.0` / `space.0` / `space.100` | `space.025` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/content/labelCheck` | `space.0` / `space.0` / `space.0` / `space.050` | `space.050` | — | — | — | — |
 | `container/dismiss` | — | — | `size.sm.height` | `size.sm.height` | — | — |
-| `container/dismiss/closeGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/dismiss/closeGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large, selection=unselected, type=dismissible**
 

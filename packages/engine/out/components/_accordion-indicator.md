@@ -122,11 +122,11 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `frame` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `frame/chevronDownGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `frame/chevronUpGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `frame/plusGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `frame/minusGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `frame` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `frame/chevronDownGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `frame/chevronUpGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `frame/plusGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `frame/minusGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large**
 

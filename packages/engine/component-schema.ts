@@ -1036,7 +1036,7 @@ export type PartFields = {
   /** For `box` parts: the binding key giving the frame's MINIMUM height — Figma's auto-layout `minHeight`,
    *  bound to a variable. The token-bound twin of `minWidth`'s literal, and a token rather than a
    *  literal because the floor it states IS a token's value: `field-message`'s row reserves its status
-   *  glyph's height (`icon.size.xs`) in every status, so the default status — which draws no glyph — is as
+   *  glyph's height (`icon.size.2xs`) in every status, so the default status — which draws no glyph — is as
    *  tall as the three that do. A hugging row under a floor measures max(floor, tallest child), which is
    *  exactly "max(icon size, caption line height)" without the def having to compute a max: the caption's
    *  line box still wins wherever it is the taller of the two, and the floor wins only where it is not.

@@ -135,12 +135,12 @@ Keyed by nothing: one row covers every member.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `message` | — | `space.075` | — | — | — | min height `icon.size.xs`; build width 320px (literal) |
-| `message/captionCell` | computed: max(0, icon.size.xs − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
-| `message/glyphCell` | computed: max(0, one label line − icon.size.xs) ÷ 2 / — / — / — | — | — | — | — | — |
-| `message/glyphCell/errorGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `message/glyphCell/warningGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `message/glyphCell/successGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `message` | — | `space.075` | — | — | — | min height `icon.size.2xs`; build width 320px (literal) |
+| `message/captionCell` | computed: max(0, icon.size.2xs − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
+| `message/glyphCell` | computed: max(0, one label line − icon.size.2xs) ÷ 2 / — / — / — | — | — | — | — | — |
+| `message/glyphCell/errorGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `message/glyphCell/warningGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `message/glyphCell/successGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 ### Type
 

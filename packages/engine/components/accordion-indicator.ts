@@ -55,7 +55,7 @@ export const accordionIndicator: ComponentDef = {
     // The header's own glyph ink, an icon role (#1471). Approved (Q241).
     'icon': 'color.interactive.neutral.icon.rest',
     // The glyph size per Accordion size (owner QA, 2026-10-12, superseding Q241.3): one rung below the control's, 16/20/24.
-    'size.small.icon': 'icon.size.xs',
+    'size.small.icon': 'icon.size.2xs',
     'size.medium.icon': 'icon.size.sm',
     'size.large.icon': 'icon.size.md',
   },
@@ -161,7 +161,7 @@ export const accordionIndicator: ComponentDef = {
   notes: {
     contested: [
       'THE BUILDING-BLOCK SHAPE (owner Q183): four glyphs in one subcomponent. Its `indicator` was exposed on the Accordion until #2878 (Q-block A) made it an Accordion axis the nested instance follows, doubling the Accordion to 48 members. The name `_accordion-indicator` is the owner\'s; `Accordion.Indicator` as the display name is approved (Q241).',
-      'THE GLYPH SIZES (owner QA, 2026-10-12, superseding Q241.3): one rung below the control\'s, `icon.size.xs`, `sm`, `md` (16/20/24px). The first set, 20/24/32px, as Tab and Tag mapped theirs until #2725, read too large on the live build.',
+      'THE GLYPH SIZES (owner QA, 2026-10-12, superseding Q241.3): one rung below the control\'s, `icon.size.2xs`, `sm`, `md` (16/20/24px). The first set, 20/24/32px, as Tab and Tag mapped theirs until #2725, read too large on the live build.',
     ],
   },
 };

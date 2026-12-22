@@ -14,7 +14,7 @@
       ],
       "category": "foundations",
       "status": "draft",
-      "summary": "Glyph from the icon set at 16/20/24/32px. Decorative unless labeled; never interactive.",
+      "summary": "Glyph from the icon set at 16/18/20/24/32px. Decorative unless labeled; never interactive.",
       "description": "A small vector glyph standing in for a concept, drawn on a square base-4/base-8 artboard at a fixed set of sizes. Decorative by default and hidden from assistive tech; a label is the one prop that makes it meaningful and named. Never the interactive element — an icon-only control is a Button that wraps one.",
       "props": [
         {
@@ -90,16 +90,17 @@
         },
         {
           "name": "size",
-          "type": "enum: 'x-small' | 'small' | 'medium' | 'large'",
+          "type": "enum: '2x-small' | 'x-small' | 'small' | 'medium' | 'large'",
           "default": "medium",
           "required": false,
           "values": [
+            "2x-small",
             "x-small",
             "small",
             "medium",
             "large"
           ],
-          "description": "Snaps to the pixel grid: 16, 20, 24 or 32px. Arbitrary sizes are refused, because off-grid scaling blurs strokes between hardware pixels. The size words match every other component; the pixel values come from the icon size tokens."
+          "description": "Snaps to the pixel grid: 16, 18, 20, 24 or 32px. Arbitrary sizes are refused, because off-grid scaling blurs strokes between hardware pixels. The size words match every other component; the pixel values come from the icon size tokens."
         },
         {
           "name": "tone",
@@ -1052,7 +1053,7 @@
           "Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered",
           "Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button",
           "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button",
-          "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.xs`) at the medium height and padding; small and large buttons keep their own",
+          "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own",
           "On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`",
           "Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting",
           "Never fill a button at appearance=text at rest; under the brand's `buttonTextHover` setting `text` (Text & icon only, the default), change only its label and icon colors on hover and pressed",
@@ -1407,7 +1408,7 @@
           "Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered",
           "Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button",
           "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button",
-          "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.xs`) at the medium height and padding; small and large buttons keep their own",
+          "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own",
           "On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`",
           "Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting",
           "Never fill a button at appearance=text at rest; under the brand's `buttonTextHover` setting `text` (Text & icon only, the default), change only its label and icon colors on hover and pressed",
@@ -1759,7 +1760,7 @@
           "Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered",
           "Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button",
           "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button",
-          "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.xs`) at the medium height and padding; small and large buttons keep their own",
+          "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own",
           "On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`",
           "Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting",
           "Never fill a button at appearance=text at rest; under the brand's `buttonTextHover` setting `text` (Text & icon only, the default), change only its label and icon colors on hover and pressed",
@@ -8243,20 +8244,21 @@
       "category": "foundations",
       "status": "draft",
       "summary": "Indeterminate loading indicator in the icon sizes. Announces \"Loading\" unless its host hides it.",
-      "description": "A rotating arc over a faint full ring, showing that work is in progress with no known end. It comes at the icon sizes 16, 20, 24 and 32px and takes the surrounding text or icon color, so it drops into any icon slot — a button's leading visual, a field's trailing slot. On its own it announces a polite \"Loading\", or a more specific label, through a status region that is already on the page; inside a host that announces its own busy state, the host hides it with aria-hidden. It has no value, so it never stands in for a determinate progress bar.",
+      "description": "A rotating arc over a faint full ring, showing that work is in progress with no known end. It comes at the icon sizes 16, 18, 20, 24 and 32px and takes the surrounding text or icon color, so it drops into any icon slot — a button's leading visual, a field's trailing slot. On its own it announces a polite \"Loading\", or a more specific label, through a status region that is already on the page; inside a host that announces its own busy state, the host hides it with aria-hidden. It has no value, so it never stands in for a determinate progress bar.",
       "props": [
         {
           "name": "size",
-          "type": "enum: 'x-small' | 'small' | 'medium' | 'large'",
+          "type": "enum: '2x-small' | 'x-small' | 'small' | 'medium' | 'large'",
           "default": "medium",
           "required": false,
           "values": [
+            "2x-small",
             "x-small",
             "small",
             "medium",
             "large"
           ],
-          "description": "The icon sizes: 16, 20, 24 or 32px. The band scales with it (2px at 24). Inside a host slot, take the slot's own icon size."
+          "description": "The icon sizes: 16, 18, 20, 24 or 32px. The band scales with it (2px at 24). Inside a host slot, take the slot's own icon size."
         },
         {
           "name": "label",
@@ -8270,6 +8272,7 @@
       "variants": {
         "size": {
           "values": [
+            "2x-small",
             "x-small",
             "small",
             "medium",

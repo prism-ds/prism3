@@ -116,7 +116,7 @@ Write to the length given; past it, the last column says what the component does
 - Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered
 - Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button
 - Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button
-- On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.xs`) at the medium height and padding; small and large buttons keep their own
+- On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own
 - On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`
 - Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting
 - Never fill a button at appearance=text at rest; under the brand's `buttonTextHover` setting `text` (Text & icon only, the default), change only its label and icon colors on hover and pressed
@@ -204,32 +204,32 @@ Keyed by `size`, `leading`, `trailing`, `inset`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 88px (derived: height × multiplier, rounded up to 8px) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, leading=true, trailing=false, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.200` / `space.075` / `space.150` | `space.100` | — | — | 88px (derived: height × multiplier, rounded up to 8px) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, leading=false, trailing=true, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.150` / `space.075` / `space.200` | `space.100` | — | — | 88px (derived: height × multiplier, rounded up to 8px) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, leading=true, trailing=true, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.150` / `space.075` / `space.150` | `space.100` | — | — | 88px (derived: height × multiplier, rounded up to 8px) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large, leading=false, trailing=false, inset=default**
 
@@ -300,32 +300,32 @@ Keyed by `size`, `leading`, `trailing`, `inset`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.0` / `space.075` / `space.0` | `space.100` | — | — | — | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, leading=true, trailing=false, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.0` / `space.075` / `space.0` | `space.100` | — | — | — | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, leading=false, trailing=true, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.0` / `space.075` / `space.0` | `space.100` | — | — | — | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, leading=true, trailing=true, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.0` / `space.075` / `space.0` | `space.100` | — | — | — | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large, leading=false, trailing=false, inset=flush**
 
@@ -815,7 +815,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 - `container/leadingVisual` is a swap slot, property `↳ swap leading icon`
 - `container/trailingVisual` is a swap slot, property `↳ swap trailing icon`
-- `container/spinner` holds `spinner/small`, `spinner/x-small`, `spinner/medium`, by member; it is not a swap
+- `container/spinner` holds `spinner/small`, `spinner/2x-small`, `spinner/medium`, by member; it is not a swap
 - `container/focusRing` nests `focus-ring` at `surface=default`; follows `surface`
 
 | Property | Type | Default |

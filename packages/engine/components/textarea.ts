@@ -286,7 +286,7 @@ export const textarea: ComponentDef = {
     // border, never on it (`lint-absolute-inset.ts` holds the inset to the stroke in every brand).
     'icon': 'color.icon.secondary',
     'disabled.icon.on-fill': 'color.disabled.on-fill',
-    'grip-size': 'icon.size.xs',
+    'grip-size': 'icon.size.2xs',
     'grip-inset': 'border-width.hairline',
     // THE CHARACTER COUNTER (owner decision (d)). The caption scale field-message's text uses, so the two
     // captions share one line box (in code they share a row); the muted text role,

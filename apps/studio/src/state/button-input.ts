@@ -54,13 +54,13 @@ export const buttonLayout = (): ButtonLayoutView => ({
 
 /** What a medium button's label and icon are under one Button label & icon value, in the brand's own sizes (#2918):
  *  the label rung it binds, that rung's px from the brand's type scale, and the icon size and its px. */
-export type ContentSizeView = { rung: 'md' | 'sm'; labelPx: number; icon: 'sm' | 'xs'; iconPx: number };
+export type ContentSizeView = { rung: 'md' | 'sm'; labelPx: number; icon: 'sm' | '2xs'; iconPx: number };
 /** Read from the theme the preview is drawn from, never restated: `match` binds the medium label and icon (`label.md`,
- *  `icon.size.sm`), `smaller` the small button's (`label.sm`, `icon.size.xs`), as `applyButtonLayout` materializes them.
+ *  `icon.size.sm`), `smaller` the small button's (`label.sm`, `icon.size.2xs`), as `applyButtonLayout` materializes them.
  *  A rung the brand does not emit reads `null`, so the readout says nothing rather than a made-up number. */
 export const contentSizeOf = (theme: Theme, v: ButtonContentSize): ContentSizeView | null => {
   const rung = v === 'smaller' ? 'sm' : 'md';
-  const icon = v === 'smaller' ? 'xs' : 'sm';
+  const icon = v === 'smaller' ? '2xs' : 'sm';
   const labelPx = theme.typography.composites.find((c) => c.group === 'label' && c.variant === rung)?.sizePx;
   const iconPx = ICON_SIZES.find((i) => i.name === icon)?.px;
   return labelPx === undefined || iconPx === undefined ? null : { rung, labelPx, icon, iconPx };

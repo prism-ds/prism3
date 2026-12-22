@@ -9,8 +9,8 @@
  * THE OWNER'S SPEC (2026-09-26), picked on a live comparison page, and final:
  *   a rotating arc — constant rotation, fixed arc length — over a faint full ring (the track) at 20% of the
  *   spinner's own color; the arc is 33% of the circle; the band is 2px at 24px and scales with size
- *   (16 → 1.33, 20 → 1.67, 32 → 2.67); round caps; 0.8s per turn, linear; under reduced motion a slow turn
- *   (2.6s), not a pulse or a static ring; sizes on the icon ladder 16 / 20 / 24 / 32, inked from the
+ *   (16 → 1.33, 18 → 1.5, 20 → 1.67, 32 → 2.67); round caps; 0.8s per turn, linear; under reduced motion a slow turn
+ *   (2.6s), not a pulse or a static ring; sizes on the icon ladder 16 / 18 / 20 / 24 / 32, inked from the
  *   surrounding text/icon color (`currentColor`), so it drops into any icon slot.
  *
  * THE OWNER'S DECISIONS OF 2026-09-27, carried with the brief:
@@ -65,10 +65,10 @@ export const spinner: ComponentDef = {
   // The owner approved this wording on 2026-11-18 (#2092 A), replacing "on the icon ladder": visible copy says sizes, not ladder.
   summary: 'Indeterminate loading indicator in the icon sizes. Announces "Loading" unless its host hides it.',
   description:
-    'A rotating arc over a faint full ring, showing that work is in progress with no known end. It comes at the icon sizes 16, 20, 24 and 32px and takes the surrounding text or icon color, so it drops into any icon slot — a button\'s leading visual, a field\'s trailing slot. On its own it announces a polite "Loading", or a more specific label, through a status region that is already on the page; inside a host that announces its own busy state, the host hides it with aria-hidden. It has no value, so it never stands in for a determinate progress bar.',
+    'A rotating arc over a faint full ring, showing that work is in progress with no known end. It comes at the icon sizes 16, 18, 20, 24 and 32px and takes the surrounding text or icon color, so it drops into any icon slot — a button\'s leading visual, a field\'s trailing slot. On its own it announces a polite "Loading", or a more specific label, through a status region that is already on the page; inside a host that announces its own busy state, the host hides it with aria-hidden. It has no value, so it never stands in for a determinate progress bar.',
 
   props: [
-    { name: 'size', type: "enum: 'x-small' | 'small' | 'medium' | 'large'", values: ['x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'The icon sizes: 16, 20, 24 or 32px. The band scales with it (2px at 24). Inside a host slot, take the slot\'s own icon size.' },
+    { name: 'size', type: "enum: '2x-small' | 'x-small' | 'small' | 'medium' | 'large'", values: ['2x-small', 'x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'The icon sizes: 16, 18, 20, 24 or 32px. The band scales with it (2px at 24). Inside a host slot, take the slot\'s own icon size.' },
     { name: 'label', type: 'string', default: 'Loading', required: false, description: 'The text announced when the spinner shows, written into a polite role="status" region that is present and empty before it shows, and visually hidden. "Loading" by default; name the work when it is known ("Loading results"). A host that already announces its own busy state (a Button or IconButton isPending, which set aria-busy and carry their own live region) puts aria-hidden="true" on the spinner instead, so the state is announced once.' },
   ],
 
@@ -76,7 +76,7 @@ export const spinner: ComponentDef = {
   states: [],
 
   variants: {
-    size: ['x-small', 'small', 'medium', 'large'],
+    size: ['2x-small', 'x-small', 'small', 'medium', 'large'],
   },
   axisKinds: { size: 'authoring' },
 
@@ -85,7 +85,8 @@ export const spinner: ComponentDef = {
   paintKeys: ['{slot}'],
 
   tokens: {
-    // The icon ladder, word → rung, the same four lines `icon` carries: x-small 16, small 20, medium 24, large 32.
+    // The icon ladder, word → rung, the same five lines `icon` carries: 2x-small 16, x-small 18, small 20, medium 24, large 32.
+    'size.2x-small': 'icon.size.2xs',
     'size.x-small': 'icon.size.xs',
     'size.small': 'icon.size.sm',
     'size.medium': 'icon.size.md',

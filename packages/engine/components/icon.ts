@@ -20,7 +20,7 @@
  *  1. THE BRIEF'S RUNG NAMES ARE OFFSET ONE RUNG FROM THE ENGINE'S. §15's schema says
  *     `values: [sm, md, lg, xl], default: md` while its `anatomy.grid` fixes the values at
  *     "16/20/24 (+32)" — so the brief implies sm=16, md=20, lg=24, xl=32. The engine emits
- *     xs=16, sm=20, md=24, lg=32, xl=40. The values AGREE exactly on the overlap; only the names
+ *     2xs=16, xs=18, sm=20, md=24, lg=32, xl=40. The values AGREE exactly on the overlap; only the names
  *     differ. The engine's names win, and not as a preference: principle 5 makes token names the
  *     CONTRACT, so a def inventing its own rung names would make `icon.size.md` mean 24 in the
  *     token layer and 20 in the component API — a divergence nothing in the repo can detect,
@@ -36,8 +36,8 @@
  *     brief's VALUE here would render a standalone icon at 20 and the same icon inside a default-size
  *     button at 24, and would break the 1:1 pairing with `componentSizes` that makes control size →
  *     icon size the identity. Gated in `lint-rung-names.ts` arm 3.
- *  3. THE ENUM IS SPELLED IN T-SHIRT WORDS, AND THE TOKEN REFS ARE NOT (#844). `x-small` / `small` /
- *     `medium` / `large` binding `icon.size.{xs,sm,md,lg}`. This def used to spell the enum in the
+ *  3. THE ENUM IS SPELLED IN T-SHIRT WORDS, AND THE TOKEN REFS ARE NOT (#844). `2x-small` / `x-small` /
+ *     `small` / `medium` / `large` binding `icon.size.{2xs,xs,sm,md,lg}`. This def used to spell the enum in the
  *     engine's abbreviations, and it was the ONLY axis in the whole corpus with abbreviated values —
  *     every other one spells whole words (`filled`, `destructive`, `auto`, `required`). So the change
  *     made this def stop being the exception, and it cost 4 projected Figma member names against the 814
@@ -50,7 +50,8 @@
  *     `lint-rung-names.ts` arm 2 exists to compare them; making the two halves identical would have
  *     deleted that gate rather than simplified the def (verified: with the words in place, inverting the
  *     ladder is still caught). `x-small` is CSS's own keyword for the rung below `small`, chosen over
- *     inventing one; the corpus already carries hyphenated values (`focus-visible`, `read-only`).
+ *     inventing one, and `2x-small` counts one further down, as `2xs` does in the tokens. Until #4017 `x-small` was the
+ *     16px size; the corpus already carries hyphenated values (`focus-visible`, `read-only`).
  *
  * This was the first instance of a systemic collision — every def authored from a KB brief meets it,
  * and text-field and card are next. #756 has since generalized it: the rule is stated in `docs/28`
@@ -70,13 +71,13 @@ export const icon: ComponentDef = {
   category: 'foundations',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['icon'],
-  summary: 'Glyph from the icon set at 16/20/24/32px. Decorative unless labeled; never interactive.',
+  summary: 'Glyph from the icon set at 16/18/20/24/32px. Decorative unless labeled; never interactive.',
   description:
     'A small vector glyph standing in for a concept, drawn on a square base-4/base-8 artboard at a fixed set of sizes. Decorative by default and hidden from assistive tech; a label is the one prop that makes it meaningful and named. Never the interactive element — an icon-only control is a Button that wraps one.',
 
   props: [
     { name: 'name', type: 'enum: IconName', values: [...ICON_NAMES], required: true, description: 'Which glyph, from the set\'s own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. Use a glyph\'s own component, such as SearchIcon (once the code library ships), when you know the icon as you write the code. Use this prop when the name arrives as data, such as from a CMS. A name that has been replaced is refused.' },
-    { name: 'size', type: "enum: 'x-small' | 'small' | 'medium' | 'large'", values: ['x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'Snaps to the pixel grid: 16, 20, 24 or 32px. Arbitrary sizes are refused, because off-grid scaling blurs strokes between hardware pixels. The size words match every other component; the pixel values come from the icon size tokens.' },
+    { name: 'size', type: "enum: '2x-small' | 'x-small' | 'small' | 'medium' | 'large'", values: ['2x-small', 'x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'Snaps to the pixel grid: 16, 18, 20, 24 or 32px. Arbitrary sizes are refused, because off-grid scaling blurs strokes between hardware pixels. The size words match every other component; the pixel values come from the icon size tokens.' },
     { name: 'tone', type: "enum: 'inherit' | a semantic ink token", values: ['inherit', 'primary', 'secondary', 'tertiary', 'brand', 'success', 'warning', 'danger', 'info'], default: 'inherit', required: false, description: 'The icon\'s color. Defaults to inherit (currentColor), so the glyph follows its host\'s hover, disabled and error colors with no script. A semantic value pins it instead, so an error glyph keeps its color where the inherited one would make it invisible. Raw hex is not accepted, so contrast is enforced centrally rather than at each call site.' },
     { name: 'label', type: 'string', required: false, description: 'The only route to an accessible name. With a label the glyph is meaningful: role="img" and aria-label. Without one it is decorative: aria-hidden="true". That is the default and usually the correct answer, because a named icon beside its own text announces twice ("Email, Email"). Inside an icon-only control the control carries the name and this stays empty; never name both.' },
   ],
@@ -161,10 +162,11 @@ export const icon: ComponentDef = {
   paintKeys: ['tone.{tone}', '{slot}'],
 
   tokens: {
-    // The two vocabularies meeting on four lines (#844) — the CONSUMER's word on the left, the ENGINE's
+    // The two vocabularies meeting on five lines (#844) — the CONSUMER's word on the left, the ENGINE's
     // rung on the right, which is the shape every other sized def has always had and `icon` now does too.
     // The rungs did not move: `medium` still reaches `icon.size.md` = 24, so #756's default rule holds
     // unchanged. Only the word a consumer types changed.
+    'size.2x-small': 'icon.size.2xs',
     'size.x-small': 'icon.size.xs',
     'size.small': 'icon.size.sm',
     'size.medium': 'icon.size.md',
