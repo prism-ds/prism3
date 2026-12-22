@@ -83,7 +83,7 @@ const SIGNAL: Record<string, string> = {
   danger: 'Destructive / error signaling', info: 'Informational signaling',
 };
 const genMeaning = (group: string, variant: string): string => {
-  if (group === 'disabled') return 'Unavailable / inactive state';
+  if (group === 'disabled') return 'Disabled or inactive state';
   if (group === 'field') return 'Form input / field chrome';
   if (group === 'track') return 'Control rail chrome';
   if (variant === 'link') return 'Interactivity / navigation';
@@ -91,8 +91,8 @@ const genMeaning = (group: string, variant: string): string => {
   if (SIGNAL[variant]) return SIGNAL[variant];                                  // intent fill/text/icon/border (incl. danger)
   if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return `${SIGNAL[i] ?? cap(i)} (low-emphasis)`; }
   if (variant.startsWith('on-')) { const x = variant.slice(3); return `Legible content on ${(INTENT[x] ?? x)} fills`; }
-  if (group === 'background') return 'Page / canvas surface';
-  if (group === 'foreground') return 'Surface / fill on the canvas';
+  if (group === 'background') return 'Page background';
+  if (group === 'foreground') return 'Surface for cards, panels and other containers';
   if (group === 'text' || group === 'icon') return 'Content hierarchy / reading emphasis';
   if (group === 'border') return 'Separation / structure';
   if (group === 'scrim') return 'Background dimming / modal focus';
@@ -185,11 +185,22 @@ const surfaceClause = (ctx: Ctx, ink: string, min: number, alt?: string): { text
 
 /** Q689 A: the contrast floor is the one text promise. A surface deeper than it carries none by design, and a
  *  brand that needs text there moves the floor, which re-derives every floor-gated ink. Measured per role,
- *  so a brand whose floor sits on another tier names its own surfaces. The band's floor is its own second
- *  tier, so `onInverseGround` names that lever instead; test.ts (Q689) gates both. */
-const floorClause = (ctx: Ctx, self: string): { floor_note?: string } => {
+ *  so a brand whose floor sits on another tier names its own surfaces; test.ts (Q689) gates both.
+ *  #4204 A3: `when_to_use` lists what an ink clears as measured, and some inks clear a surface below the floor. That is
+ *  true today and not promised, so the note says exactly that rather than contradicting the measured list. D5: the
+ *  reader is in a client repo, so the note names the role to use and never the brand setting behind it. */
+const floorClause = (ctx: Ctx, self: string, min: number): { floor_note?: string } => {
   const deep = ctx.belowFloor(self);
-  return deep.length ? { floor_note: `No contrast promise on ${list(deep)} — they sit deeper than the contrast floor. For ink there, move the floor (the brand's \`surfaces.<mode>.floorStep\` setting) and every floor-gated ink re-derives to clear it.` } : {};
+  const today = deep.filter((s) => ctx.failing(self, s, min).length === 0), never = deep.filter((s) => !today.includes(s));
+  const those = today.length === 1 ? 'that surface sits' : 'those surfaces sit';
+  const kind = self.split('.')[0], alt = `${kind}.primary`;
+  const altHolds = never.every((s) => ctx.failing(alt, s, min).length === 0);
+  const move = `a brand change that moves the contrast floor to include ${never.length === 1 ? 'it' : 'them'}`;
+  const notes = [
+    ...(today.length ? [`Clears today on ${list(today)}, but ${those} below the contrast floor, so a brand change can drop it there.`] : []),
+    ...(never.length ? [`No contrast promise on ${list(never)} — ${never.length === 1 ? 'it sits' : 'they sit'} below the contrast floor. ${kind === 'icon' ? 'An icon' : 'Text'} there needs ${altHolds ? `${q(alt)}, or ${move}` : move}.`] : []),
+  ];
+  return notes.length ? { floor_note: notes.join(' ') } : {};
 };
 
 // Intent-keyed examples (AI/A-21): the example names the intent's own situation, and an icon role is
@@ -197,6 +208,28 @@ const floorClause = (ctx: Ctx, self: string): { floor_note?: string } => {
 const EXAMPLE: Record<string, string> = {
   brand: 'a brand accent or highlighted label', success: 'a success confirmation', warning: 'a caution note',
   danger: 'an inline validation error', info: 'an informational note',
+};
+/** #4204 A1: a border's example is keyed by intent too. A field carries error, warning and success; brand and info
+ *  are a container's only. */
+const BORDER_WHEN: Record<string, string> = {
+  brand: 'The border of a container in the brand color, such as a highlighted card.',
+  success: 'The border of a field or container in the success state, such as a validated field.',
+  warning: 'The border of a field or container in the warning state, such as a field whose value needs a second look.',
+  danger: 'The border of a field or container in the error state, such as an invalid field.',
+  info: 'The border of a container that holds information, such as an informational banner.',
+};
+/** #4204 D3: what each text and icon tier is for, so three siblings can be told apart. */
+const TIER_WHEN: Record<string, Record<string, string>> = {
+  text: {
+    primary: 'Body copy, headings and any text the reader must read.',
+    secondary: 'Supporting text beside primary text, such as a description or a line of metadata.',
+    tertiary: 'Quiet text the reader can skip, such as a large step number.',
+  },
+  icon: {
+    primary: 'An icon the reader must notice, such as one that stands alone as an action.',
+    secondary: 'An icon that supports the text beside it, such as the icon before a list item.',
+    tertiary: 'A quiet icon the reader can skip, because the text beside it already says the same.',
+  },
 };
 const modeList = (ms: string[]) => (ms.length === 1 ? `${ms[0]} mode` : `${ms.slice(0, -1).join(', ')} and ${ms[ms.length - 1]} modes`);
 const inkNoun = (k: string) => (k === 'icon' ? 'icons' : 'text');
@@ -221,18 +254,18 @@ type Described = { when_to_use: string; avoid_when: string; page_note?: string; 
 const describe = (group: string, variant: string, state: string | undefined, ctx: Ctx): Described => {
   const intent = INTENT[variant];
 
-  // background — the CANVAS (thin, page-level)
+  // background — the PAGE (thin, page-level)
   if (group === 'background') {
-    if (TIER_N[variant]) return { when_to_use: variant === 'primary' ? 'The page / base canvas.' : variant === 'secondary' ? 'A second page tier — one step off the base in light and dark; identical to `background.primary` in high-contrast modes.' : 'A third page-level surface step.', avoid_when: 'Do not use for surfaces placed on the page (use `foreground.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['foreground.primary', 'border.primary'] };
+    if (TIER_N[variant]) return { when_to_use: variant === 'primary' ? 'The page itself, behind everything placed on it.' : variant === 'secondary' ? 'A second page tier — one step off the base in light and dark; identical to `background.primary` in high-contrast modes.' : 'A deeper page band, such as a footer or sidebar; text on it needs `text.primary`.', avoid_when: 'Do not use for surfaces placed on the page (use `foreground.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['foreground.primary', 'border.primary'] };
   }
 
-  // foreground — SURFACES & FILLS placed on the canvas
+  // foreground — SURFACES & FILLS placed on the page
   if (group === 'foreground') {
     // #3049 (owner Q721 A, Q3049.1 C): the panel over the scrim, its own role so a brand can lift it off the card.
     if (variant === 'raised') return { when_to_use: 'The panel over the scrim — a dialog, bottom sheet, full-screen panel or end drawer. It is the card surface unless the brand sets it to the page or to white in light modes; in dark modes it is always the card surface, so the panel keeps its lift.', avoid_when: 'Do not use for a card, sheet or panel that is not over the scrim (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
-    if (TIER_N[variant]) return { when_to_use: variant === 'primary' ? 'Cards — the default surface placed on the page.' : variant === 'secondary' ? 'Panels / nested containers.' : 'A third surface step.', avoid_when: 'Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['border.primary'] };
-    if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return { when_to_use: `Low-emphasis ${i} surfaces — banners, badges, selected rows.`, avoid_when: `Do not use as a solid ${i} fill (use ${q(`foreground.${i}`)}) or for ${i} ink (use ${q(`text.${i}`)}).`, carries: [`text.${i}`, `icon.${i}`] }; }
-    if (intent) return { when_to_use: `Filled ${variant} elements — badges, banners, status chips.`, avoid_when: `Do not use for ${variant} ink (use ${q(`text.${variant}`)}) or as a subtle tint (use ${q(`foreground.${variant}-subtle`)}).`, carries: [`text.on-${variant}`, `icon.on-${variant}`] };
+    if (TIER_N[variant]) return { when_to_use: variant === 'primary' ? 'Cards — the default surface placed on the page.' : variant === 'secondary' ? 'Panels / nested containers.' : 'A deeper surface, such as a skeleton or an avatar with no image; text on it needs `text.primary`.', avoid_when: 'Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['border.primary'] };
+    if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return { when_to_use: i === 'brand' ? 'Tint for a quiet brand banner or a selected row.' : `Tint for a quiet ${i} banner or badge.`, avoid_when: `Do not use as a solid ${i} fill (use ${q(`foreground.${i}`)}) or for ${i} ink (use ${q(`text.${i}`)}).`, carries: [`text.${i}`, `icon.${i}`] }; }
+    if (intent) return { when_to_use: `Solid fill for a high-emphasis ${variant} badge or banner.`, avoid_when: `Do not use for ${variant} ink (use ${q(`text.${variant}`)}) or as a subtle tint (use ${q(`foreground.${variant}-subtle`)}).`, carries: [`text.on-${variant}`, `icon.on-${variant}`] };
   }
 
   // text / icon — INK. Every surface claim is the computed clause (AI/A-5), and `paired_with` is the
@@ -247,7 +280,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
       const lim = variant === 'tertiary' ? limitClause(ctx, self, ctx.floorMin('text.secondary') >= BODY_FLOOR ? 'text.secondary' : 'text.primary') : undefined;
       // The on-* redirect is a `page_note`: the on-* inks are measured on the page fills only, so on an
       // inverse band it would be the wrong-ground pairing AI/A-7 removed from the relations.
-      return { when_to_use: `${cap(variant)} ${k}. ${c.text}`, avoid_when: `${lim ? `${lim.text} ` : ''}Do not use on solid or vivid fills.`, page_note: `Use the ${q(`${k}.on-*`)} ink paired with the fill.`, ...floorClause(ctx, self), ...(lim ? { limit: { alt: lim.alt } } : {}), ...(c.ok.length ? { sits_on: c.ok } : {}) };
+      return { when_to_use: `${TIER_WHEN[k][variant]} ${c.text}`, avoid_when: `${lim ? `${lim.text} ` : ''}Do not use on solid or vivid fills.`, page_note: `Use the ${q(`${k}.on-*`)} ink paired with the fill.`, ...floorClause(ctx, self, floor(4.5)), ...(lim ? { limit: { alt: lim.alt } } : {}), ...(c.ok.length ? { sits_on: c.ok } : {}) };
     }
     // (disabled ink is the cross-cutting disabled.text / disabled.icon, group === 'disabled' below.)
     if (variant === 'link') {
@@ -258,7 +291,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
       const media = k === 'text' && ctx.has('inverse.text.primary') && ctx.has('veil.dark.medium')
         ? ` Over a photograph, set the link in ${q('inverse.text.primary')} instead and keep its underline as the link cue, on a media veil (${q('veil.*')}) when the photo is busy. ${q('inverse.text.primary')} flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo.`
         : '';
-      return { when_to_use: `Hyperlinks and interactive ${k}${sc(state)}. ${c.text}`, avoid_when: `Do not use for non-interactive ${k} (use ${q(`${k}.primary`)}).${media}`, ...floorClause(ctx, self), ...(c.ok.length ? { sits_on: c.ok } : {}) };
+      return { when_to_use: `Hyperlinks and interactive ${k}${sc(state)}. ${c.text}`, avoid_when: `Do not use for non-interactive ${k} (use ${q(`${k}.primary`)}).${media}`, ...floorClause(ctx, self, floor(4.5)), ...(c.ok.length ? { sits_on: c.ok } : {}) };
     }
     if (variant.endsWith('-subtle')) {
       const i = variant.replace('-subtle', '');
@@ -270,7 +303,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
     if (variant.startsWith('on-')) { const x = variant.slice(3); return { when_to_use: `${cap(k)} placed on the ${x} fill it is paired with.`, avoid_when: `Do not use on standard surfaces — use ${q(`${k}.primary`)} or ${q(`${k}.secondary`)}.`, sits_on: [onTarget(x)] }; }
     if (intent) {
       const c = surfaceClause(ctx, self, floor(4.5));
-      return { when_to_use: `${cap(variant)} ${inkNoun(k)} — e.g. ${k === 'icon' ? 'the icon beside ' : ''}${EXAMPLE[variant]}. ${c.text}`, avoid_when: `Do not use on a solid ${variant} fill.`, page_note: `Use ${q(`${k}.on-${variant}`)} there.`, ...floorClause(ctx, self), ...(c.ok.length ? { sits_on: c.ok } : {}) };
+      return { when_to_use: `${cap(variant)} ${inkNoun(k)} — e.g. ${k === 'icon' ? 'the icon beside ' : ''}${EXAMPLE[variant]}. ${c.text}`, avoid_when: `Do not use on a solid ${variant} fill.`, page_note: `Use ${q(`${k}.on-${variant}`)} there.`, ...floorClause(ctx, self, floor(4.5)), ...(c.ok.length ? { sits_on: c.ok } : {}) };
     }
   }
 
@@ -298,12 +331,12 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
       const c = surfaceClause(ctx, 'border.focus', ctx.min('border.focus') || 3);
       return { when_to_use: `The keyboard-focus indicator on interactive elements. ${c.text}`, avoid_when: `Do not use as a decorative divider (use ${q('border.primary')}).`, page_note: `On an inverse band, use ${q('inverse.border.focus')}.`, ...(c.ok.length ? { sits_on: c.ok } : {}) };
     }
-    if (intent) return { when_to_use: `Validation/state borders for ${variant} (e.g. invalid fields).`, avoid_when: `Do not use as ${variant} ink or fill — use ${q(`text.${variant}`)} or ${q(`foreground.${variant}`)}.` };
+    if (intent) return { when_to_use: BORDER_WHEN[variant], avoid_when: `Do not use as ${variant} ink or fill — use ${q(`text.${variant}`)} or ${q(`foreground.${variant}`)}.` };
   }
 
   // disabled — cross-cutting (docs/20 §7): one treatment, any intent.
   if (group === 'disabled') {
-    if (variant === 'fill') return { when_to_use: 'The fill of any disabled control (button, chip, field), regardless of intent — a disabled control looks disabled.', avoid_when: 'Do not use for enabled controls (use `interactive.*` fills or `foreground.*`).', carries: ['disabled.on-fill'] };
+    if (variant === 'fill') return { when_to_use: 'The fill of any disabled control (button, tag, field), regardless of intent — a disabled control looks disabled.', avoid_when: 'Do not use for enabled controls (use `interactive.*` fills or `foreground.*`).', carries: ['disabled.on-fill'] };
     if (variant === 'on-fill') return { when_to_use: "The label, icon or mark on a disabled control's fill — muted but legible on it.", avoid_when: 'Do not use on an enabled fill (use `interactive.*` on-fill inks) or on the page (use `disabled.text`).', sits_on: ['disabled.fill'] };
     // #3555 Q-MD17 A: the disabled inks hold a 3:1 contract, so they state the surfaces it holds on, as every other ink does.
     if (variant === 'text') { const c = surfaceClause(ctx, 'disabled.text', ctx.min('disabled.text') || 3); return { when_to_use: `Text of a disabled or inactive element (a disabled outline/text control, disabled body copy). ${c.text}`, avoid_when: 'Do not use for active content (use `text.primary` or `text.secondary`).', ...(c.ok.length ? { sits_on: c.ok } : {}) }; }
@@ -314,7 +347,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
   // field — form-element chrome (docs/20 §17). Minimal; states compose from other families.
   if (group === 'field') {
     const validation = 'a validation state (use an intent border such as `border.danger`)';
-    if (variant === 'fill') return { when_to_use: 'The fill of a text input / form field — transparent by default, so the border frames the field on whatever ground it sits. Point it at a surface step for a filled field.', avoid_when: 'Do not use for the page (use `background.*`) or a card (use `foreground.*`).', tracks: ['field.border.rest', 'field.placeholder', 'text.primary'] };
+    if (variant === 'fill') return { when_to_use: 'The fill of a text input / form field — transparent by default, so the border frames the field on whatever surface it sits on. Point it at a surface step for a filled field.', avoid_when: 'Do not use for the page (use `background.*`) or a card (use `foreground.*`).', tracks: ['field.border.rest', 'field.placeholder', 'text.primary'] };
     if (variant === 'border') {
       // AI/A-10: "gated on the darkest permissible ground" named nothing an agent could resolve, and was
       // false on the darker steps. The clause names the real surfaces.
@@ -322,9 +355,9 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
       const c = surfaceClause(ctx, 'field.border.rest', ctx.min('field.border.rest') || 3);
       return { when_to_use: `The resting boundary of a transparent-fill field, before focus (SC 1.4.11). ${c.text}`, avoid_when: `Do not use for the focus ring (use \`border.focus\`) or ${validation}.`, ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['field.placeholder'] };
     }
-    if (variant === 'placeholder') { const c = surfaceClause(ctx, 'field.placeholder', ctx.min('field.placeholder') || 4.5); return { when_to_use: `Placeholder / hint text inside a field. The fill is transparent, so the ground behind it decides: ${c.text.replace(/^C/, 'c')}`, avoid_when: 'Do not use as a label (placeholder text disappears on input, so the field loses its name) or for the entered value (use `text.primary`).', ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['field.border.rest'] }; }
+    if (variant === 'placeholder') { const c = surfaceClause(ctx, 'field.placeholder', ctx.min('field.placeholder') || 4.5); return { when_to_use: `Placeholder text inside a field: an example value, never instructions. The fill is transparent, so the surface behind it decides: ${c.text.replace(/^C/, 'c')}`, avoid_when: 'Do not use as a label (placeholder text disappears on input, so the field loses its name) or for the entered value (use `text.primary`).', ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['field.border.rest'] }; }
     // #5564: the insertion point, a filled bar. It holds `text.primary`'s value, override included.
-    if (variant === 'caret') { const c = surfaceClause(ctx, 'field.caret', ctx.min('field.caret') || 7); return { when_to_use: `The text insertion point inside a field: \`caret-color\` in code, a filled bar in a design file. It matches \`text.primary\`. The fill is transparent, so the ground behind it decides: ${c.text.replace(/^C/, 'c')}`, avoid_when: 'Do not use for the entered value (use `text.primary`) or an icon (use `icon.primary`).', ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['text.primary'] }; }
+    if (variant === 'caret') { const c = surfaceClause(ctx, 'field.caret', ctx.min('field.caret') || 7); return { when_to_use: `The text insertion point inside a field: \`caret-color\` in code, a filled bar in a design file. It matches \`text.primary\`. The fill is transparent, so the surface behind it decides: ${c.text.replace(/^C/, 'c')}`, avoid_when: 'Do not use for the entered value (use `text.primary`) or an icon (use `icon.primary`).', ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['text.primary'] }; }
   }
 
   // track — a control's rail (#5196, owner 2026-12-19, family A). One role, built like `field`. It is a FILL with a
@@ -463,7 +496,7 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
   // A NEUTRAL wash (#3555 F3): every overlay is black or white at an alpha, whatever its category, so the sentence names
   // the category as the control's, not the wash's color. The opaque alternative is the fill alone (#3555 F2: the
   // `foreground.<c>-subtle` it also named exists for no interactive category in any brand).
-  if (slot === 'overlay') return { when_to_use: `A translucent neutral ${state ?? 'interaction'} wash for outline/text ${c} controls and hover/pressed/selected rows, menus, cards.`, avoid_when: `Do not use as an opaque fill (use ${q(`interactive.${c}.fill.*`)}), as a modal backdrop (use ${q('scrim.default')}), or on a form field, which hovers by its border alone (${q('field.border.hover')}).`, page_note: `On an inverse band, use ${q(`inverse.interactive.${c}.overlay.*`)} — the page wash takes the page's polarity.`, carries: ['text.primary'] };
+  if (slot === 'overlay') return { when_to_use: `A translucent neutral ${state ?? 'interaction'} wash for outline and text controls in the ${c} color, and for rows, menu items and cards in the same state.`, avoid_when: `Do not use as an opaque fill (use ${q(`interactive.${c}.fill.*`)}), as a modal backdrop (use ${q('scrim.default')}), or on a form field, which hovers by its border alone (${q('field.border.hover')}).`, page_note: `On an inverse band, use ${q(`inverse.interactive.${c}.overlay.*`)} — the page wash takes the page's polarity.`, carries: ['text.primary'] };
   return { when_to_use: `The ${slot} of a ${c} interactive element.`, avoid_when: `Do not use outside the ${c} interactive family.` };
 };
 
@@ -521,8 +554,8 @@ const onInverseGround = (d: Described, pageKey: string, known: (role: string) =>
   const alt = d.limit?.alt ? toInverse(d.limit.alt, known) : undefined;
   return {
     // AI/C-3: the ground is named as the path family it is, not in capitals.
-    when_to_use: `${remap(d.when_to_use)} Only on an \`${INVERSE_GROUP}.*\` ground — a dark band on a light page, or the reverse.${note}`,
-    avoid_when: `Do not use on the page ground; that is \`${pageKey}\`. ${remap(d.avoid_when)}${d.floor_note ? ` ${remap(d.floor_note).replace('`surfaces.<mode>.floorStep` setting', '`surfaces.<mode>.inverseSecondary` setting')}` : ''}`,
+    when_to_use: `${remap(d.when_to_use)} Only on an inverse band (an \`${INVERSE_GROUP}.*\` surface): a dark band on a light page, or the reverse.${note}`,
+    avoid_when: `Do not use on the page; that is \`${pageKey}\`. ${remap(d.avoid_when)}${d.floor_note ? ` ${remap(d.floor_note)}` : ''}`,
     ...(d.limit ? { limit: alt?.startsWith(`${INVERSE_GROUP}.`) ? { alt } : {} } : {}),
     ...rel,
   };
@@ -669,20 +702,57 @@ const contrastRequirement = (role: string, token: string, floors: [string, numbe
  *  lever moves it. `resolves_to` is the token's own `$value` — an alias, a composite, or a literal. */
 type ThinEntry = { $description: string; meaning: string; when_to_use: string; avoid_when?: string; resolves_to: unknown; mode_overrides?: Record<string, unknown> };
 
+/** #4204 A2: the controls that take each `control.size.*` part. Keyed by part, because no part belongs to all three: a
+ *  checkbox has no dot or track. test.ts reads which component defs bind each part and holds the sentence to them. */
+const CONTROL_PART: Record<string, string> = {
+  height: 'The box edge of a checkbox and the circle of a radio',
+  width: 'The track width of a switch',
+  dot: 'The inner dot of a radio',
+  inset: 'The gap between the thumb and the track of a switch',
+  track: 'The track height of a switch',
+  thumb: 'The thumb of a switch or slider',
+  radius: 'The corner of a checkbox',
+  'line-box': 'The height of one line of body text, for a mark or caret that sits on that line,',
+  'label-inset': 'The offset that centers the first line of a checkbox or radio label on its control',
+};
+/** #4204 D4: what each duration step is for. The presets decide it (`preset.press` runs on `instant`, `preset.surface`,
+ *  a dialog's entrance, on `moderate`), and the skill keeps `slow` and above for moments that replace the whole screen. */
+const DURATION_USE: Record<string, string> = {
+  instant: 'A press, or a color or opacity toggle.',
+  fast: 'A hover, a selection, or a tooltip or popover opening.',
+  normal: 'A small move, such as a switch thumb, a tab underline or an accordion panel.',
+  moderate: 'A dialog, sheet or drawer entrance.',
+  slow: 'A larger reveal, or a change that replaces the whole screen.',
+  slower: 'A whole-screen change that needs longer than `motion.duration.slow`.',
+  long: 'A whole-screen change that needs longer than `motion.duration.slower`.',
+  longer: 'A whole-screen change that needs longer than `motion.duration.long`.',
+  longest: 'A whole-screen change that needs longer than `motion.duration.longer`, the longest step.',
+};
+/** #4204 D4: what a space step is for, by the size band it sits in. */
+const spaceUse = (step: string): string => {
+  const n = Number(step);
+  return n === 0 ? 'No padding, gap or margin.'
+    : n < 100 ? 'The tightest gaps inside one control or message, such as an icon beside its text.'
+    : n < 250 ? 'Padding and gaps inside one component, such as a field, a list row or a toast.'
+    : n < 500 ? 'Padding inside a large container, such as a card or dialog, and gaps between components.'
+    : n < 900 ? 'Gaps between groups of components.'
+    : 'Gaps between the sections of a page.';
+};
+
 /** Which thin tier a tree path belongs to, and the prose for it — or nothing when the path is not a
  *  thin role. Keyed by the path's own family, so a new leaf in a known family is covered on arrival. */
 const thinRole = (path: string): { tier: 'layout' | 'motion' | 'typography'; meaning: string; when: string; avoid?: string } | undefined => {
   const s = path.split('.');
   const last = s[s.length - 1];
   const tail = (n: number) => s.slice(n).join('.');
-  if (s[0] === 'space') return { tier: 'layout', meaning: `Spacing step ${last}`, when: 'Padding, gaps and margins. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.' };
+  if (s[0] === 'space') return { tier: 'layout', meaning: `Spacing step ${last}`, when: `${spaceUse(last)} Reference the step, not its pixel value, so a brand re-scale reflows every consumer.` };
   if (s[0] === 'radius') return { tier: 'layout', meaning: `Corner-radius role — ${last}`, when: 'Corner rounding of surfaces and controls.' };
   // #2869: the glass blur is a role with a literal value, the background half of the glass treatment.
   if (s[0] === 'blur') return { tier: 'layout', meaning: `Background-blur radius — ${last}`, when: 'The background blur behind a glass band over a photograph (`backdrop-filter: blur()` in code). Its fill is `color.glass.surface`.' };
   if (s[0] === 'border-width') return { tier: 'layout', meaning: `Border-width role — ${last}`, when: 'Stroke width of borders, dividers and outlines.' };
   if (s[0] === 'focus' && s[1] === 'ring') return { tier: 'layout', meaning: `Focus-ring geometry — ${tail(2)}`, when: 'The keyboard-focus ring drawn around a focused element. Its color is `color.border.focus`.' };
   if (s[0] === 'size' && s.length === 3) return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: `The ${s[2]} of a button, field or other control at the ${s[1]} size step. Take every dimension of one control from the same step.` };
-  if (s[0] === 'control' && s[1] === 'size') return { tier: 'layout', meaning: `Selection-control geometry, ${s[2]} step — ${tail(3)}`, when: `The ${tail(3)} of a checkbox, radio or switch at the ${s[2]} step.` };
+  if (s[0] === 'control' && s[1] === 'size') return { tier: 'layout', meaning: `Selection-control geometry, ${s[2]} step — ${tail(3)}`, when: `${CONTROL_PART[tail(3)] ?? `The ${tail(3)} of a selection control`} at the ${s[2]} step.` };
   // #2586 (Q282 A): the one non-composite leaf under `type.*`, a baked line box beside the composites it measures.
   // Layout tier, beside its body twin `control.size.*.line-box`: it is a box height, a dimension and not a type
   // style, so it carries no composite and no `avoid_when` the typography tier requires.
@@ -696,7 +766,7 @@ const thinRole = (path: string): { tier: 'layout' | 'motion' | 'typography'; mea
     if (s[1] === 'duration-reduced' && last === 'sweep') return { tier: 'motion', meaning: 'Reduced-motion duration role — one slow pass of an indeterminate progress bar', when: 'The period of an indeterminate progress bar\'s sweep when the user prefers reduced motion: slower, never stopped, because the moving segment is the only sign the work is continuing.' };
     if (s[1] === 'duration' && last === 'spin') return { tier: 'motion', meaning: 'Motion duration role — one full turn of a spinner', when: 'The period of a spinner\'s rotation, run linear and infinite. Under reduced motion, use `motion.duration-reduced.spin`, a slower turn.' };
     if (s[1] === 'duration-reduced' && last === 'spin') return { tier: 'motion', meaning: 'Reduced-motion duration role — one slow turn of a spinner', when: 'The period of a spinner\'s rotation when the user prefers reduced motion: slower, never stopped, because the turn is what shows work continuing.' };
-    if (s[1] === 'duration') return { tier: 'motion', meaning: `Motion duration role — ${last}`, when: `How long a transition runs. Under reduced motion, use \`motion.duration-reduced.${last}\`.` };
+    if (s[1] === 'duration') return { tier: 'motion', meaning: `Motion duration role — ${last}`, when: `${DURATION_USE[last] ?? 'How long a transition runs.'} Under reduced motion, use \`motion.duration-reduced.${last}\`.` };
     if (s[1] === 'duration-reduced') return { tier: 'motion', meaning: `Reduced-motion duration role — ${last}`, when: `The duration of \`motion.duration.${last}\` when the user prefers reduced motion.` };
     if (s[1] === 'easing-role') return { tier: 'motion', meaning: `Easing role — ${last}`, when: 'The easing curve of a transition, named by purpose. Reference the role, not the curve it maps to.' };
     // #2857 (Q-MS1 A): the preset tier, the names an agent binds. Each slot aliases a role, curve, spring or step.
@@ -795,7 +865,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
       mode_overrides[mode] = r.tint ? { color: `{${root}.color.${r.tint.fill}}`, opacity: `{${root}.opacity.${r.tint.opacity}}` } : `{${r.path}}`;
     // what it SIGNIFIES / is for. The inverse ground is a suffix on the page role's meaning, for the
     // same reason the prose is decorated rather than rewritten: the role signifies the same thing.
-    const meaning = (group === 'interactive' ? 'Interactivity / actions' : genMeaning(group, variant)) + (inverse ? ' (inverse ground)' : '');
+    const meaning = (group === 'interactive' ? 'Interactivity / actions' : genMeaning(group, variant)) + (inverse ? ' (inverse band)' : '');
     const ai: AiToken = {
       // what it IS — the token's own description, copied, so one token has one answer (AI/A-22). The
       // sidecar used to generate a second, vaguer one that dropped facts such as a veil's opacity.
@@ -951,7 +1021,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     display: { desc: 'hero / marketing display type', when: 'Large expressive headlines and hero moments.', avoid: 'Do not use for product-UI headings (use title) or running text (use body).' },
     title: { desc: 'heading type — visual hierarchy, decoupled from DOM level', when: 'Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.', avoid: 'Do not bind the size to a heading level; do not use for running text (use body).' },
     body: { desc: 'running text / default UI copy', when: 'Paragraphs, descriptions, and default interface text.', avoid: 'Do not use for headings (use title/display) or dense control labels (use label).' },
-    label: { desc: 'UI label type — buttons, form labels, tabs, chips', when: 'Control and form labels, button text, tabs, chips, badges.', avoid: 'Do not use for running text (use body).' },
+    label: { desc: 'UI label type — buttons, form labels, tabs, tags', when: 'Control and form labels, button text, tabs, tags, badges.', avoid: 'Do not use for running text (use body).' },
     caption: { desc: 'caption / secondary small text', when: 'Image captions, helper text, metadata, footnotes.', avoid: 'Do not use for primary reading text (use body).' },
     eyebrow: { desc: 'eyebrow / kicker — small uppercase label above a heading', when: 'A short label sitting above a title or hero (a "kicker").', avoid: 'Do not use as the heading itself (use title) or for body copy.' },
     code: { desc: 'monospace / code type', when: 'Inline code, code blocks, and column-aligned values.', avoid: 'Do not use for prose (use body).' },
@@ -1013,7 +1083,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     const key = `${CORE_TIER}.font.weight-role.${w.role}`;
     const entry: any = {
       $description: nodeAt(key)?.$description ?? `The ${w.role} font-weight role.`,
-      meaning: `Function-named weight → ${w.value} — the name holds across brands (the role is the contract; each brand maps the numeric).`,
+      meaning: `Weight role → ${w.value}. Reference the role; each brand sets the number.`,
       when_to_use: `Reference \`${key}\` (not the numeric) so a brand weight re-map reflows every consumer at once.`,
       avoid_when: `Do not hard-code the numeric (${w.value}); reference the role.`,
       resolves_to: `{${root}.${CORE_TIER}.font.weight.${w.value}}`,
@@ -1102,8 +1172,8 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
       'values the roles resolve to). The primitive families are ' + primitiveFamilies.map((f) => `\`${f}\``).join(', ') +
       '. Not every one sits under `' + CORE_TIER + '`: a family outside it is still a primitive, so read the tier, not the path. ' +
       'A primitive carries `aliased_by`, every token that resolves to it directly or through ' +
-      'another alias, recomputed on every build. On a color role, `sits_on` names the grounds an ink or edge is placed on ' +
-      'and `carries` the inks placed on a ground; both are measured in every mode. `tracks` names companion roles and ' +
+      'another alias, recomputed on every build. On a color role, `sits_on` names the pages and surfaces an ink or edge is placed on ' +
+      'and `carries` the inks placed on a page or surface; both are measured in every mode. `tracks` names companion roles and ' +
       'implies no contrast. `contrast_with` is the role\'s contrast contract: `requirement` states it as a check that ' +
       'resolves both roles in every mode, and `ratio` is the light-mode measurement. `usage_limit` marks an ink that is ' +
       'for large text, icons and non-essential text only. `motion_presets` names, for each motion preset, its ' +

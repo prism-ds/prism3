@@ -13394,6 +13394,7 @@ arm: {
   // the BARE arm like any other.
 
   const pathBad: string[] = [], pairBad: string[] = [], primBad: string[] = [];
+  const floorBad: string[] = [], floorNotes = { today: 0, never: 0 };
   let pairsChecked = 0, cwChecked = 0, clausesChecked = 0, tracking = 0, pathsChecked = 0, entriesChecked = 0, skillNamesChecked = 0, capsChecked = 0, limitsChecked = 0;
   const RELS = ['sits_on', 'carries', 'tracks'];
   // Real acronyms the guidance may use. A new all-caps word fails until it is either lower-cased or added
@@ -13486,7 +13487,7 @@ arm: {
       // AI/A-14: on an inverse role, a named role that HAS an inverse twin must be named as the twin.
       // The decoration's opening sentence names the page twin on purpose, so it is set aside.
       if (tier === 'color' && k.startsWith('inverse.')) {
-        const body = t.replace(/^Do not use on the page ground; that is `[^`]+`\. /, '');
+        const body = t.replace(/^Do not use on the page; that is `[^`]+`\. /, '');
         for (const m of body.matchAll(/`([^`]+)`/g)) if (!m[1].startsWith('inverse.') && !m[1].includes('*') && isRole(m[1]) && isRole(`inverse.${m[1]}`)) pathBad.push(`${b} ${k}.${f}: page role \`${m[1]}\` on an inverse entry (twin exists)`);
       }
     }
@@ -13551,6 +13552,20 @@ arm: {
             if (!failingModes(k, s, +m[1]).length) pairBad.push(`${b} ${k}.${f}: says below ${m[1]}:1 on \`${s}\`, but it clears in every mode`);
             if (m[3]) { const x = failingModes(m[3], s, +m[1]); if (x.length) pairBad.push(`${b} ${k}.${f}: redirects to \`${m[3]}\` on \`${s}\`, which is below ${m[1]}:1 in ${x.join(', ')}`); }
           }
+        }
+        // #4204 A3 / D5: the floor note's two halves, measured on the tree. "Clears today on" is a surface the ink really
+        // clears; "No contrast promise on" is one it misses in some mode, so the two never contradict the list above; and
+        // the role it sends text to clears that same floor there.
+        const own = minOf(e.contrast_with?.[0]?.min ?? '0');
+        for (const m of t.matchAll(/Clears today on ((?:`[^`]+`(?:, | and )?)+)/g)) for (const s of names(m[1])) {
+          floorNotes.today++; const x = failingModes(k, s, own);
+          if (x.length) floorBad.push(`${b} ${k}: says it clears today on \`${s}\`, but it is below ${own}:1 in ${x.join(', ')}`);
+        }
+        for (const m of t.matchAll(/No contrast promise on ((?:`[^`]+`(?:, | and )?)+) — [^.]+\.(?: (?:Text|An icon) there needs `([^`]+)`)?/g)) for (const s of names(m[1])) {
+          floorNotes.never++;
+          if (!failingModes(k, s, own).length) floorBad.push(`${b} ${k}: says no contrast promise on \`${s}\`, but it clears ${own}:1 there in every mode`);
+          const x = m[2] ? failingModes(m[2], s, own) : [];
+          if (x.length) floorBad.push(`${b} ${k}: sends the reader to \`${m[2]}\` on \`${s}\`, which is below ${own}:1 in ${x.join(', ')}`);
         }
       }
     }
@@ -13741,6 +13756,75 @@ arm: {
 }
   ok(pairBad.length === 0, 'sidecar pairings: every sits_on / carries / contrast_with pair and surface claim clears its stated floor in every mode' + (pairBad.length ? ` — ${pairBad.length}: ${pairBad.slice(0, 5).join(' | ')}` : ''));
   ok(primBad.length === 0, 'sidecar fields: every entry carries its required fields, and every sub-body-text ink its usage_limit' + (primBad.length ? ` — ${primBad.length}: ${primBad.slice(0, 5).join(' | ')}` : ''));
+  ok(floorBad.length === 0 && floorNotes.today > 50 && floorNotes.never > 50,
+    `#4204 floor notes: every "Clears today on" and "No contrast promise on" surface measures as stated in the tree, and the role named instead clears it (${floorNotes.today} + ${floorNotes.never} surfaces)${floorBad.length ? ` — ${floorBad.length}: ${floorBad.slice(0, 5).join(' | ')}` : ''}`);
+}
+// #4204 — THE SIDECAR'S GUIDANCE, ROW BY ROW. Read from the COMMITTED `out/<brand>.ai.json`. Each expected value comes
+// from somewhere the generator does not read: a word list written here, the component defs' own bindings, and the
+// presets the motion patterns resolve to.
+//   MUTATIONS: put "status chips" back in `ai-metadata.ts`'s foreground sentence → `#4204 one word per thing`; make the
+//   `dot` sentence say "a checkbox or radio" → `#4204 control parts`; move the dialog hint from `moderate` to `slow` →
+//   `#4204 duration hints`; give `border.success` the example "an invalid field" → `#4204 border examples`.
+{
+  const BRANDS = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
+  // The retired words and the one that replaced each. "ground" is the word for a surface, never part of `background`.
+  const RETIRED: [RegExp, string][] = [
+    [/\bcanvas\b/i, 'page'], [/\bgrounds?\b/i, 'page, surface or inverse band'], [/\bchips?\b/i, 'Tag or Badge (no Chip exists)'],
+    [/placeholder \/ hint/i, 'placeholder text'], [/\bunavailable\b/i, 'disabled or inactive'], [/`surfaces\./, 'a role (a client repo has no brand setting to move)'],
+  ];
+  const CONTROL_NOUNS = ['checkbox', 'radio', 'switch', 'slider'];
+  // Which controls bind each part, read off every string in the defs that IS a `control.size.*` path.
+  const boundBy = new Map<string, Set<string>>();
+  for (const d of componentDefs) {
+    const noun = CONTROL_NOUNS.find((n) => d.id.replace(/^_/, '').split('-')[0] === n);
+    const visit = (v: unknown): void => {
+      if (typeof v === 'string') { const m = /^control\.size\.(?:sm|md|lg)\.([a-z-]+)$/.exec(v); if (m && noun) boundBy.set(m[1], (boundBy.get(m[1]) ?? new Set()).add(noun)); }
+      else if (v && typeof v === 'object') Object.values(v).forEach(visit);
+    };
+    visit(d);
+  }
+  const words: string[] = [], parts: string[] = [], durations: string[] = [], borders: string[] = [], same: string[] = [];
+  let read = 0, partsRead = 0;
+  for (const b of BRANDS) {
+    const ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8'));
+    for (const tier of ['color', 'typography', 'layout', 'motion']) for (const [k, e] of Object.entries<any>(ai[tier])) for (const f of ['meaning', 'when_to_use', 'avoid_when']) {
+      if (typeof e[f] !== 'string') continue;
+      read++;
+      for (const [re, say] of RETIRED) if (re.test(e[f])) words.push(`${b} ${k}.${f}: "${re.exec(e[f])![0]}" — say ${say}`);
+    }
+    for (const [re, say] of RETIRED) if (re.test(ai.note)) words.push(`${b} note: "${re.exec(ai.note)![0]}" — say ${say}`);
+    for (const [k, e] of Object.entries<any>(ai.layout)) {
+      const m = /^control\.size\.[a-z]+\.([a-z-]+)$/.exec(k); if (!m) continue;
+      partsRead++;
+      const said = CONTROL_NOUNS.filter((n) => new RegExp(`\\b${n}\\b`).test(e.when_to_use)), want = CONTROL_NOUNS.filter((n) => boundBy.get(m[1])?.has(n));
+      if (said.join() !== want.join()) parts.push(`${b} ${k}: names ${said.join(', ') || 'no control'}, bound by ${want.join(', ') || 'none'}`);
+    }
+    // The step a dialog's entrance runs on, through the pattern and its preset, is the step whose hint says so.
+    const presetOf = (pattern: string, element: string) => ai.motion_patterns[pattern].tracks.find((t: any) => t.element === element).preset.replace('motion.preset.', '');
+    const stepOf = (pattern: string, element: string) => ai.motion_presets[presetOf(pattern, element)].resolves_to.duration;
+    const hints = Object.entries<any>(ai.motion).filter(([k]) => /^motion\.duration\.[a-z]+$/.test(k)).map(([k, e]) => [k, e.when_to_use.split(' Under reduced motion')[0]] as const);
+    if (new Set(hints.map(([, h]) => h)).size !== hints.length || hints.length < 9) durations.push(`${b}: ${hints.length} steps share ${new Set(hints.map(([, h]) => h)).size} hints`);
+    for (const [word, pattern, element] of [['dialog', 'dialog/enter', 'panel'], ['hover', 'hover', 'control'], ['press', 'pressed', 'control'], ['switch thumb', 'switch/toggle', 'thumb'], ['tooltip', 'tooltip/show', 'tooltip']]) {
+      const at = hints.filter(([, h]) => new RegExp(`\\b${word}\\b`, 'i').test(h)).map(([k]) => k);
+      if (at.join() !== stepOf(pattern, element)) durations.push(`${b}: "${word}" is the hint of ${at.join(', ') || 'no step'}, but ${pattern} runs on ${stepOf(pattern, element)}`);
+    }
+    // An invalid field is the error border's example and no other's.
+    for (const i of ['brand', 'success', 'warning', 'danger', 'info']) for (const p of ['', 'inverse.']) {
+      const e = ai.color[`${p}border.${i}`]; if (!e) { if (!p) borders.push(`${b} border.${i}: missing`); continue; }
+      if (/\b(invalid|error)\b/.test(e.when_to_use) !== (i === 'danger')) borders.push(`${b} ${p}border.${i}: "${e.when_to_use}"`);
+    }
+    // Siblings that differ only by tier or emphasis never share the sentence before their measured surfaces.
+    for (const fam of [['text.primary', 'text.secondary', 'text.tertiary'], ['icon.primary', 'icon.secondary', 'icon.tertiary'], ['background.primary', 'background.secondary', 'background.tertiary'], ['foreground.primary', 'foreground.secondary', 'foreground.tertiary'], ['foreground.brand', 'foreground.brand-subtle']]) {
+      const lead = fam.map((r) => String(ai.color[r]?.when_to_use ?? '').split(/ Clears | Below /)[0]);
+      if (new Set(lead).size !== fam.length || lead.some((l) => l.split(' ').length < 4)) same.push(`${b} ${fam.join(' / ')}: ${lead.map((l) => `"${l}"`).join(' · ')}`);
+    }
+  }
+  const say = (xs: string[]) => (xs.length ? ` — ${xs.length}: ${xs.slice(0, 5).join(' | ')}` : '');
+  ok(words.length === 0 && read > 4_000, `#4204 one word per thing: no meaning, when_to_use, avoid_when or note in out/<brand>.ai.json uses a retired word (${read} fields)${say(words)}`);
+  ok(parts.length === 0 && partsRead === BRANDS.length * 27 && ['dot', 'track', 'thumb', 'height'].every((p) => boundBy.has(p)), `#4204 control parts: each control.size part names the controls that bind it, and no other (${partsRead} entries)${say(parts)}`);
+  ok(durations.length === 0, `#4204 duration hints: each motion.duration step has its own hint, and names a dialog, hover, press, switch or tooltip only where that motion runs${say(durations)}`);
+  ok(borders.length === 0, `#4204 border examples: only the error border's example is an invalid field${say(borders)}`);
+  ok(same.length === 0, `#4204 tier siblings: each tier of text, icon, background, foreground and brand fill says what it is for${say(same)}`);
 }
 // #1623 sign-off — the sidecar is validated against a published JSON Schema (`schema/ai-metadata.schema.json`),
 // the machine-readability practice the owner asked for: every field an agent reads is declared, typed and
