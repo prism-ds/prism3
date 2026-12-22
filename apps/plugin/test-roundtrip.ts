@@ -2480,7 +2480,11 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   }).map((d) => d.id).sort();
   // #5185 (owner, 2026-12-08): the field factory's large padding-x went 24 → 16, so the large caret sits 8px further
   // left than on main at 6ecfd7af (61 → 53). Textarea keeps its own 24 and does not move.
-  const TF_CARET: Record<string, string> = { small: '53,6', medium: '53,8', large: '53,-2' };
+  // #1758: the four fields hug above a bound minimum, so the shim is given the minimum's and the caret's real px: its
+  // hashed stand-ins draw a caret taller than the minimum. Theirs re-measured with those px on main at fbcf9290, where
+  // the height was still fixed.
+  const CARET_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
+  const TF_CARET: Record<string, string> = { small: '53,11.5', medium: '53,10', large: '53,14.5' };
   const CARET_ON_MAIN: Record<string, Record<string, string>> = {
     'card-number-field': TF_CARET, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
     textarea: { small: '25,7', medium: '25,9', large: '33,9' },
@@ -2493,7 +2497,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       if (mutate) plans.forEach(mutate);
       const page: Page = { children: [] };
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
-      await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, {});
+      await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page, varPx: CARET_PX }) as any, {});
       const members = (page.children[0]?.children ?? []) as N[];
       const coordOf = (m: N) => Object.fromEntries(String(m.name).split(', ').map((kv) => kv.split('=') as [string, string]));
       // A node's offset from its member's origin: the sum of the x/y the host reports up the parent chain.

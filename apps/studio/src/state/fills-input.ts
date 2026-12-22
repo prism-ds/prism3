@@ -73,7 +73,7 @@ export const stepOfPath = (path: string | undefined): { palette: string; step: s
 
 // ── page surfaces (legacy `renderSurfacesEditor`) ────────────────────────────────────────────────────
 
-/** The built-in modes whose surfaces are configurable. A custom mode carries its own `surfaces.<name>` (#1946). */
+/** The built-in modes whose surfaces are configurable. A custom mode's are too, under its own `surfaces.<name>` (#1946, #4274). */
 export const SURFACE_MODES = ['light', 'dark'] as const;
 export type SurfaceMode = typeof SURFACE_MODES[number];
 /** Which surfaces the controls show while the preview shows `mode` (owner decision Q22: every semantic page
@@ -81,14 +81,18 @@ export type SurfaceMode = typeof SURFACE_MODES[number];
  *  resolved roles they show; `family` is the appearance an unset page falls back to (white or black), as the
  *  engine's defaults do. Light and Dark are their own, and editable. A derived mode has no surfaces of its own,
  *  so its controls show its family's (the engine's `BUILTIN_MODES`), read-only. A custom mode is a snapshot
- *  (#1946): the engine renders it from its own `surfaces.<name>`, never its base's, so its controls show that,
- *  read-only (whether it becomes editable here is held for the owner). */
+ *  (#1946): the engine renders it from its own `surfaces.<name>`, never its base's, so its controls show that and
+ *  write it (#4274, owner decision O3 C). An added brand's modes are custom modes too. */
 export const surfaceSourceOf = (mode: string): { source: string; family: SurfaceMode; editable: boolean } => {
   if ((SURFACE_MODES as readonly string[]).includes(mode)) return { source: mode, family: mode as SurfaceMode, editable: true };
   const derived = BUILTIN_MODES.find((d) => d.name === mode)?.family;
   if (derived) return { source: derived === 'dark' ? 'dark' : 'light', family: derived === 'dark' ? 'dark' : 'light', editable: false };
+  // An added brand's high contrast (#4472) is in the theme, not the input: its controls show the surfaces of the brand's
+  // own mode it measures against, or its family's defaults where the brand has none.
   const custom = brandState.customModes?.find((c) => c.name === mode);
-  if (custom) return { source: mode, family: custom.base === 'dark' ? 'dark' : 'light', editable: false };
+  const generated = custom ? undefined : theme.customModes?.find((c) => c.name === mode);
+  if (generated) return { source: generated.surfaces ?? mode, family: generated.base === 'hc-dark' ? 'dark' : 'light', editable: false };
+  if (custom) return { source: mode, family: custom.base === 'dark' ? 'dark' : 'light', editable: true };
   return { source: 'light', family: 'light', editable: false };
 };
 

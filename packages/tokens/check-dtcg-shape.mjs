@@ -169,12 +169,13 @@ const HELD = [
 ];
 
 // ---- [SCOPE] -----------------------------------------------------------------------------------
-/** The files this gate promises to read, by brand. Every brand has the seven in EVERY_BRAND. */
-const EVERY_BRAND = ['', '.base', '.web.base', '.reduced-motion.media', '.dark.overlay', '.hc-dark.overlay', '.hc-light.overlay'];
+/** The files this gate promises to read, by brand. Every brand has those in EVERY_BRAND. */
+const EVERY_BRAND = ['', '.base', '.web.base', '.reduced-motion.media', '.mobile.media', '.dark.overlay', '.hc-dark.overlay', '.hc-light.overlay'];
 const PROMISED = {
   aurora: EVERY_BRAND,
   harbor: EVERY_BRAND,
-  prism3: [...EVERY_BRAND, '.brand-b-dark.overlay', '.brand-b-light.overlay'],
+  prism3: [...EVERY_BRAND, '.brand-b-dark.overlay', '.brand-b-hc-dark.overlay', '.brand-b-hc-light.overlay', '.brand-b-light.overlay',
+    '.mobile.brand-b-dark.media', '.mobile.brand-b-hc-dark.media', '.mobile.brand-b-hc-light.media', '.mobile.brand-b-light.media'],
   'ref-legacy': EVERY_BRAND,
   'ref-standard': EVERY_BRAND,
 };

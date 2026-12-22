@@ -356,6 +356,8 @@ const CENSUS_PATH = join(repo, 'packages/engine/schema/paint-census.json');
  * asserting something untrue about the def it names.
  */
 const PROVENANCE_EXCEPTIONS: Record<string, string> = {
+  'title|label':
+    "The key is the PART's name (`label`, the slot the text draws in), not a coordinate: Title's one ink is keyed `{slot}` and paints both ramps alike, `text.primary` on the default surface (#2456). The ramp's value `label` is the same word, and it names a type family (`type.label.*`), never a color family.",
   // Link (#4981 D3): the interactive tone is the link color, which has no `interactive` segment.
   'link|interactive.label': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',
   'link|interactive.label.hover': 'tone `interactive` maps to the link roles (`color.text.link.*`, `color.icon.link.*`), which the brand\'s `linkPalette` setting colors; the token tier has no `interactive` link family (#4981 D3)',

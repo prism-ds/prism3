@@ -287,6 +287,7 @@ npx tsx packages/engine/shadcn-vars.ts --check      # the shadcn map covers the 
 npx tsx packages/engine/lint-shadcn-contract.ts     # the shadcn map follows the component contract (#2997):
 npx tsx packages/engine/lint-shadcn-contrast.ts     # the shadcn theme clears its contrast floors (#2997),
 npx tsx packages/engine/lint-shadcn-roundtrip.ts    # every shadcn oklch() lands on its emitted 8-bit color
+npx tsx packages/engine/lint-mobile-type.ts         # the token CSS gives a phone the phone type sizes (#4152),
 npx tsx packages/engine/lint-spec-supplement.ts     # the spec supplement lines up with Spectacular (#2996):
 ```
 

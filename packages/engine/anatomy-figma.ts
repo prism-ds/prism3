@@ -23,13 +23,14 @@
  * also-pure step (`planBindingErrors`) that takes the emitted Figma variable names as a Set.
  */
 import type { AxisKind, ComponentDef, LiteralEntry, LiteralFont, NestVariantWhen, NestVariantWhere, PartDef } from './component-schema';
-import { axisKindOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, STROKE_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate } from './component-schema';
+import { axisKindOf, weightGroupsOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, STROKE_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate } from './component-schema';
 import type { ControlShape, FieldStyle, SearchFieldStyle, TagStyle, DialogTitleSize, BannerStyle, CurrentIndicator, ButtonIcons, ButtonContentSize, ButtonLabelWeight, ButtonTextHover, ButtonBorderWeight, Density } from './scale';
 import { buttonMinWidth, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, strokeWeightPx, visibleGapStep } from './scale';
 // #1602 — the weight-role ladder and the default per-category weights, for resolving a component's
 // weight INTENT against a brand's available roles. Value + type imports from `theme.ts`, which imports
 // nothing back from here (no cycle); `theme.ts` already bundles into the plugin alongside this file.
 import { TYPE_WEIGHTS_DEFAULT, BUTTON_LABEL_DEFAULT_ROLE } from './theme';
+import { withLabelDefault } from './theme-type';
 import type { TypeGroup, WeightRoleName, Theme } from './theme';
 // `outlineFillRole` (#1608) — the ONE method → family mapping, reused by `applyOutlineInteraction`
 // rather than re-derived. `modes.ts` does not import this file, so there is no cycle.
@@ -3421,8 +3422,9 @@ export type WeightAvailability = Partial<Record<TypeGroup, readonly WeightRoleNa
 /** The availability a caller with no brand in hand resolves against — the pre-override defaults. A def
  *  authored to bind its DEFAULT-brand role (`field-label` binds `strong` for `bold`, `default` for
  *  `regular`) is the identity under this, which is what keeps `figmaAnatomySet(def)` — called by seven
- *  gates and the studio with a def and no theme — byte-identical to before #1602. */
-export const DEFAULT_WEIGHT_AVAILABILITY: WeightAvailability = TYPE_WEIGHTS_DEFAULT;
+ *  gates and the studio with a def and no theme — byte-identical to before #1602. Label carries `default` beside its
+ *  own `emphasis`, because `withLabelDefault` gives every brand both (owner Q225 A, Q226 A); Title binds both (#2456). */
+export const DEFAULT_WEIGHT_AVAILABILITY: WeightAvailability = { ...TYPE_WEIGHTS_DEFAULT, ...withLabelDefault(undefined)?.weights };
 
 // `resolveWeightIntent` lives in `weight-intent.ts` (#5205) so the preview resolver can bind headings by intent without
 // importing this module (the MCP payload's bundler lifts `anatomy-figma` to `figmaVarName` alone).
@@ -3470,31 +3472,35 @@ const applyTypeWeight = (def: ComponentDef, avail: WeightAvailability): Componen
  *
  * The type token keys are identified by their REF starting `type.` and carrying an intent segment —
  * paint keys (`{emphasis}.{slot}`) and geometry keys are untouched. `group` is read from the ref
- * (`type.<group>.…`) and checked against `weightIntent.group`, so a def that mixed categories under one
- * weight axis fails loudly rather than resolving against the wrong availability.
+ * (`type.<group>.…`) and checked against `weightIntent.group` (one category, or a list, #2456), so a
+ * def that binds a category it does not list fails loudly rather than resolving against the wrong availability.
  */
 export const applyWeightIntent = (authored: ComponentDef, avail: WeightAvailability): ComponentDef => {
   const def = applyTypeWeight(authored, avail);
   const wi = def.weightIntent;
   if (!wi) return def;
-  const groupAvail = avail[wi.group];
-  if (!groupAvail || !groupAvail.length)
-    throw new Error(`${def.id}: weightIntent.group '${wi.group}' has no emitted weight roles for this brand — a weight intent cannot resolve against a category the brand does not ship`);
   const axisValues = def.variants?.[wi.axis] ?? [];
   if (!axisValues.length)
     throw new Error(`${def.id}: weightIntent.axis '${wi.axis}' names no values in \`variants\` — the intents to resolve are the axis values`);
+  // Each category resolves against its own weights (#2456: Title's axis spans label and body).
   // `intents` (#2580) names the intent for an axis that keeps its own value names (Link: emphasis → bold).
-  const roleFor = new Map(axisValues.map((v) => [v, resolveWeightIntent(wi.intents ? must(wi.intents[v], `${def.id}: weightIntent.intents.${v}`) : v, groupAvail)] as const));
+  const rolesOf = new Map<string, Map<string, WeightRoleName>>(weightGroupsOf(wi.group).map((group) => {
+    const groupAvail = avail[group];
+    if (!groupAvail || !groupAvail.length)
+      throw new Error(`${def.id}: weightIntent.group '${group}' has no emitted weight roles for this brand — a weight intent cannot resolve against a category the brand does not ship`);
+    return [group, new Map(axisValues.map((v) => [v, resolveWeightIntent(wi.intents ? must(wi.intents[v], `${def.id}: weightIntent.intents.${v}`) : v, groupAvail)] as const))];
+  }));
 
   // A type token entry keyed under this axis: its ref is a `type.<group>.<variant>.<role>` and the key
   // carries one of the axis values. The repoint replaces the ref's role tail with the brand's role.
   const repoint = (key: string, ref: string): string => {
     if (!ref.startsWith('type.')) return ref;
-    const intent = key.split('.').find((s) => roleFor.has(s));
+    const intent = key.split('.').find((s) => axisValues.includes(s));
     if (intent === undefined) return ref;
     const segs = ref.split('.');
-    if (segs[1] !== wi.group)
-      throw new Error(`${def.id}: weight-intent type ref '${ref}' is in category '${segs[1]}' but weightIntent.group is '${wi.group}' — one weight axis cannot span two categories' availabilities`);
+    const roleFor = rolesOf.get(must(segs[1], `${def.id}: ${ref}'s category`));
+    if (!roleFor)
+      throw new Error(`${def.id}: weight-intent type ref '${ref}' is in category '${segs[1]}' but weightIntent.group is '${[...rolesOf.keys()].join(', ')}'`);
     // The underlined twin keeps its `-link` suffix (#2580): `strong-link` → `emphasis-link`, not `emphasis`.
     const link = must(segs[segs.length - 1], `${def.id}: ${ref}'s tail`).endsWith('-link') ? '-link' : '';
     segs[segs.length - 1] = roleFor.get(intent)! + link;
@@ -3504,7 +3510,8 @@ export const applyWeightIntent = (authored: ComponentDef, avail: WeightAvailabil
   const resolved: Record<string, string> = {};
   for (const [k, ref] of Object.entries(def.tokens)) resolved[k] = repoint(k, ref);
 
-  const collapse = new Set(roleFor.values()).size <= 1;
+  // The axis drops only when it says nothing in ANY category it spans; one that still differs keeps it for all.
+  const collapse = [...rolesOf.values()].every((roles) => new Set(roles.values()).size <= 1);
   if (!collapse) return { ...def, tokens: resolved };
 
   // COLLAPSE — drop the weight axis. The `{weight}` placeholder leaves the type binding keys and the
@@ -3512,7 +3519,7 @@ export const applyWeightIntent = (authored: ComponentDef, avail: WeightAvailabil
   const stripSeg = (path: string, seg: string): string => path.split('.').filter((s) => s !== seg).join('.');
   const tokens: Record<string, string> = {};
   for (const [k, ref] of Object.entries(resolved)) {
-    if (ref.startsWith('type.') && k.split('.').some((s) => roleFor.has(s))) {
+    if (ref.startsWith('type.') && k.split('.').some((s) => axisValues.includes(s))) {
       tokens[axisValues.reduce((kk, v) => stripSeg(kk, v), k)] = ref; // regular & bold now equal → dedupe
     } else {
       tokens[k] = ref;
@@ -4696,6 +4703,8 @@ export const CANVAS_FURNITURE: ReadonlySet<string> = new Set([
   'step-item', 'steps',
   // #4109: Skeleton, a set with headers like every other.
   'skeleton',
+  // #2456: Title, the same.
+  'title',
   // #4007: Menu.Item, a set of 15 with state columns. Menu and Menu.Group build one member each, so they have no grid.
   'menu-item',
   // #4009: Tooltip, a set of four placements with headers.

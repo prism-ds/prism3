@@ -506,8 +506,8 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, hookGuard, WHY } from './test-hooks.mjs';
-import { BOUND_MS, boundEvaluates, browserSwitches, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
+import { firstLineAndWhy, GLIDE_DUR, hookGuard, settleMotion, WHY } from './test-hooks.mjs';
+import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { runLanes } from './chrome-lanes.mjs';
@@ -561,26 +561,6 @@ if (LANE && !Object.hasOwn(LANES[SHARD], LANE)) {
 const PICKED = MODE === 'run' ? (process.env.CHROME_SECTIONS ?? '').split(',').map((s) => s.trim()).filter(Boolean) : [];
 if (SHARD && PICKED.length) {
   console.error('✗ CHROME_SHARD and CHROME_SECTIONS both set: name a shard or a list of sections, not both.');
-  process.exit(1);
-}
-// #4465 ARM SPLIT, TEMPORARY: delete with `.github/scripts/stall-stress.mjs` (owner, option A, 2026-12-12). The stall
-// stress lanes run in two arms, to test whether a lost commit-completion signal in Chromium's non-blocking commit is
-// what stalls `easedScrollTo`'s per-frame `Element.scrollTo`: `control`, the browser exactly as every other run starts
-// it, and `no-nbc`, the same browser with NonBlockingCommit added to Playwright's own `--disable-features` list.
-// The one channel is `STALL_STRESS_ARM`, which only the stress workflow sets, and only with `CHROME_SECTIONS`: with a
-// shard or the whole suite it stops the run. After launch, `launchArm`'s check reads the browser's real command line
-// and stops the run by name unless NonBlockingCommit is disabled exactly in the `no-nbc` arm, and Playwright's own
-// list was kept (one `--disable-features` switch: Chromium keeps only the last). Mutations this fails by name:
-// `no-nbc`'s feature dropped below → `#4465 stall arm no-nbc: … NonBlockingCommit is not disabled`; the flag passed
-// on the normal path → `#4465 stall arm none (the normal path): … NonBlockingCommit is disabled`.
-const STALL_ARMS = { control: [], 'no-nbc': ['NonBlockingCommit'] };
-const STALL_ARM = MODE === 'run' ? (process.env.STALL_STRESS_ARM ?? '') : '';
-if (STALL_ARM && !Object.hasOwn(STALL_ARMS, STALL_ARM)) {
-  console.error(`✗ #4465 STALL_STRESS_ARM=${STALL_ARM} names no arm (it has ${Object.keys(STALL_ARMS).join(', ')}).`);
-  process.exit(1);
-}
-if (STALL_ARM && !PICKED.length) {
-  console.error('✗ #4465 STALL_STRESS_ARM is set without CHROME_SECTIONS: the arms are for the stall stress run only, never a shard or the whole suite.');
   process.exit(1);
 }
 /** The sections this run is limited to: the shard's, the picked ones, or null for the whole suite. */
@@ -1256,44 +1236,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 // #3138: Google Fonts answers every request with nothing here (`test-web-fonts-stub.mjs`), so a run never reaches it;
 // §3138 serves its own fixture by `page.route`.
-/** #4465: the browser for this run's arm (none outside the stall stress run), then the check that it is what it says. An
- *  arm that disables features first reads Playwright's own `--disable-features` list from a probe browser's command
- *  line, then replaces it with that list plus the arm's, so nothing else about the browser changes. */
-const launchArm = async () => {
-  const extra = STALL_ARMS[STALL_ARM] ?? [];
-  const label = `#4465 stall arm ${STALL_ARM || 'none (the normal path)'}`;
-  const features = (sw) => sw.slice('--disable-features='.length).split(',').filter(Boolean);
-  let own = null;
-  let opts;
-  if (STALL_ARM) {
-    // Both arms read Playwright's own list from a probe launched the normal way: it is what the arm is compared against.
-    const probe = await chromium.launch();
-    const read = browserSwitches('--disable-features=');
-    await probe.close();
-    if (read?.length !== 1) { console.error(`✗ ${label}: Playwright's own --disable-features list could not be read from the probe browser (${read === null ? 'no /proc here' : `${read.length} switches`})`); process.exit(1); }
-    own = features(read[0]);
-    if (extra.length) opts = { ignoreDefaultArgs: [read[0]], args: [`${read[0]},${extra.join(',')}`] };
-  }
-  const launched = await launchWithoutWebFonts(chromium, opts);
-  const switches = browserSwitches('--disable-features=');
-  if (switches === null) {
-    if (STALL_ARM) { console.error(`✗ ${label}: the arm cannot be read back off Linux, so it does not run here`); process.exit(1); }
-    return launched;
-  }
-  const off = features(switches.at(-1) ?? '');
-  const nbc = off.includes('NonBlockingCommit');
-  // The arms differ only in NonBlockingCommit: the read-back set is the normal path's own set, plus that one feature in
-  // `no-nbc`. Stated here by arm name, not taken from STALL_ARMS, so an edit to the arm table alone cannot pass.
-  const want = STALL_ARM ? [...new Set([...own, ...(STALL_ARM === 'no-nbc' ? ['NonBlockingCommit'] : [])])].sort() : null;
-  const got = [...off].sort();
-  const why = nbc !== (STALL_ARM === 'no-nbc') ? `NonBlockingCommit is ${nbc ? '' : 'not '}disabled`
-    : switches.length !== 1 ? `the browser's command line carries ${switches.length} --disable-features switches, so the last replaced the others`
-    : want && want.join() !== got.join() ? `its disabled features are not the normal path's plus the arm's (unexpected: ${got.filter((f) => !want.includes(f)).join(', ') || 'none'}; missing: ${want.filter((f) => !got.includes(f)).join(', ') || 'none'}; listed twice: ${got.filter((f, i) => got.indexOf(f) !== i).join(', ') || 'none'})` : '';
-  if (why) { console.error(`✗ ${label}: the browser is not the arm's (${why}; read from its command line)`); process.exit(1); }
-  if (STALL_ARM) console.log(`${label}: the browser's command line disables ${off.length} features${nbc ? ', NonBlockingCommit among them' : ', NonBlockingCommit not among them'}, ${own.length} of them Playwright's own${nbc ? ' and nothing else but NonBlockingCommit' : ' and nothing else'}`);
-  return launched;
-};
-const browser = MODE === 'run' ? await launchArm() : null;
+const browser = MODE === 'run' ? await launchWithoutWebFonts(chromium) : null;
 /** #4342: every evaluate, `waitForFunction` and frame wait on every page this run opens is bounded (`boundEvaluates`,
  *  test-bounded.mjs), and since #4649 every `keyboard`, `mouse` and `touchscreen` call too (`INPUT_METHODS`), so a busy
  *  or frameless page fails the call by name, with its call site, the section and the last
@@ -1318,22 +1261,22 @@ const evalBounds = browser ? await boundEvaluates(browser, {
  *  reads that end state, never a frame mid-move: no wait to tune, and no flake. Nothing else is touched: the spinner's
  *  and the switch's timings are their own variables. Section 3150 opens its pages with `liveMotion: true`, where the
  *  real durations run, holds each surface's timing and curve, waits for each to finish, and holds the end state it
- *  settles on; and it holds that this override reaches only those three. */
+ *  settles on; and it holds that this override reaches only those three.
+ *
+ *  #4465 (owner decision 2A, 2026-12-22): THE PREVIEW'S GLIDE IS OFF TOO, by the same override on its own duration
+ *  (`GLIDE_DUR`, test-hooks.mjs). A glide is 12 to 18 script scrolls an edit, each needing a commit, and a commit that
+ *  never completes is #4465's stall; off, an edit makes one. That cuts the exposure and is not a fix. The sections that
+ *  test the glide open their page with `liveGlide: true`: 15 (Q4, the reveal is eased and stepped), 21's first case
+ *  (QA-B9 and B17, its duration, curve and in-between positions) and 4465 (no step scrolls inside a frame callback).
+ *  Section 4465 holds that list, and counts the scrolls an edit makes both ways. No other section clicks or types
+ *  during a glide any more. */
 const SETTLED_MOTION = ['--p3-motion-panel', '--p3-motion-fast', '--p3-motion-reduced'];
 if (browser) {
   const withFonts = browser.newContext.bind(browser);
-  browser.newContext = async ({ liveMotion = false, ...o } = {}) => {
+  browser.newContext = async ({ liveMotion = false, liveGlide = false, ...o } = {}) => {
     const ctx = await withFonts(o);
-    if (!liveMotion) await ctx.addInitScript((names) => {
-      const put = () => {
-        const s = document.createElement('style');
-        s.dataset.testMotion = 'settled';
-        s.textContent = `* { ${names.map((n) => `${n}: 0s !important;`).join(' ')} }`;
-        (document.head ?? document.documentElement).append(s);
-      };
-      if (document.documentElement) put();
-      else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); put(); } }).observe(document, { childList: true });
-    }, SETTLED_MOTION);
+    const settled = [...(liveMotion ? [] : SETTLED_MOTION), ...(liveGlide ? [] : [GLIDE_DUR])];
+    if (settled.length) await settleMotion(ctx, settled);
     return ctx;
   };
 }
@@ -1347,8 +1290,8 @@ if (browser) {
 // on it is located and carries the kernel reading, whichever section opened it. Before, only the sections that called
 // `watchStalls` themselves were, and #4465's stress run found 30b, 3117 and 43 unwatched. `false` only for a section
 // that watches the page itself later, on purpose (section 21: its #4127 self-check holds the page's frames first).
-const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', prep, liveMotion = false, scale = 1, watch = true }) => {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, liveMotion, deviceScaleFactor: scale });
+const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', prep, liveMotion = false, liveGlide = false, scale = 1, watch = true }) => {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, liveMotion, liveGlide, deviceScaleFactor: scale });
   const page = await ctx.newPage();
   // #5082: until it has loaded and been watched, the page is unwatched on purpose (`prep` runs on the blank page before
   // it loads); the mark is dropped once `watchStalls` has run, so a page whose debugger did not turn on still fails.
@@ -3255,7 +3198,7 @@ const stopped = (e) => {
 // =============================================================================================
 if (runs('8')) console.log(`\n#5095 S2 — the verdict opens Color › Contrast; Tokens is a rail area; no Inspect\n${'='.repeat(78)}`);
 /** The verdict, as the owner decided it (v4 review Q2, v5 Q2) and concept v6 words it: literals. */
-const VERDICT_LINE = 'All 1272 pairs at or above floor';   // 1272 since #5564: the caret and its inverse twin, six modes of 212; 1260 since #5196: the control track, six modes of 210; 1254 since #4472: Brand B is a brand, light and dark, six modes of 209;   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
+const VERDICT_LINE = 'All 1696 pairs at or above floor';   // 1696 since #4472 phase 3: Brand B's generated HC light and HC dark, eight modes of 212; 1272 since #5564: the caret and its inverse twin, six modes of 212; 1260 since #5196: the control track, six modes of 210; 1254 since #4472: Brand B is a brand, light and dark, six modes of 209;   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
 /** #5095 S2: the verdict's name, approved by the owner, 2026-12-08 (it read "Verdict: <line>. Open Inspect, Contrast"). */
 const VERDICT_NAME = `Verdict: ${VERDICT_LINE}. Open Contrast`;
 if (runs('8')) {
@@ -3396,8 +3339,8 @@ if (runs('9')) console.log(`\nThe preview header — the mode control and Inspec
 /** The default theme's modes, as the mode control must show them, and which are derived (hatched): the
  *  owner's mode model (Q1, model B) and the engine's mode registry, typed here. Brand B (#1729) is the default
  *  theme's second brand, two custom modes since #4472: `brand-b-light` reads "Brand B Light" and `brand-b-dark` "Brand B Dark",
- *  and a custom mode is editable, so not hatched. */
-const EXPECT_MODES = [['light', 'Light', false], ['dark', 'Dark', false], ['hc-light', 'HC light', true], ['hc-dark', 'HC dark', true], ['brand-b-light', 'Brand B Light', false], ['brand-b-dark', 'Brand B Dark', false]];
+ *  and a custom mode is editable, so not hatched. Its high contrast is generated (#4472 phase 3), so it is. */
+const EXPECT_MODES = [['light', 'Light', false], ['dark', 'Dark', false], ['hc-light', 'HC light', true], ['hc-dark', 'HC dark', true], ['brand-b-light', 'Brand B Light', false], ['brand-b-dark', 'Brand B Dark', false], ['brand-b-hc-light', 'Brand B HC Light', true], ['brand-b-hc-dark', 'Brand B HC Dark', true]];
 /** How many of the mode control's radios and select are held (`disabled` or `aria-disabled`): 0 where it is live. */
 const modeHeld = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-option"], [data-p3="mode-select"]')]
   // #5291: a segment the chosen brand has no mode for (`data-held`) is held by the brand, not by the page; it is not the control's hold.
@@ -3461,16 +3404,17 @@ for (const theme of ['light', 'dark']) {
   const focusMode = await page.evaluate(() => document.activeElement?.dataset.mode);
   ok(c.radios.find((r) => r.mode === 'hc-dark')?.checked === 'true' && focusMode === 'hc-dark', `${where}: ArrowRight on HC light checks and focuses HC dark (checked ${c.radios.filter((r) => r.checked === 'true').map((r) => r.mode)}, focus ${focusMode})`);
   // #5291 (owner decision Q5291.1 B2), #5345 step 4: the preview head keeps appearance only. A file with an added brand draws
-  // the appearance segments of the brand the top bar's menu picked, and no brand select of its own. Brand B has Light and Dark
-  // only, so its two high-contrast segments are held: disabled, out of the tab order, with no verdict dot, described by the line
-  // the owner approved (Q5291.2), typed here.
+  // the appearance segments of the brand the top bar's menu picked, and no brand select of its own. Brand B has all
+  // four since #4472 phase 3: its high contrast is generated, so its HC light and HC dark are live and hatched. In a file with
+  // high contrast off, no brand has one, and the two segments are held: disabled, out of the tab order, with no verdict dot,
+  // described by the line the owner approved (Q5291.2), typed here.
   // MUTATION: the brand select restored in `shell/preview.ts` (a select beside the segments in the head) → the "holds no
   // brand select" arm below, by name; `applyHold` no longer disabling a segment with no mode (`brandHeld`) → the held-segment
   // assertion, by name; `appearanceSegments` returning no `null` mode → the same; the segments no longer following the viewed
   // mode's brand (`here` always the first group) → the "choosing Brand B in the top bar" arm, by name.
   {
     const HELD_LINE = 'This brand has no high-contrast modes yet';
-    const split = () => page.evaluate(() => ({
+    const split = (pg = page) => pg.evaluate(() => ({
       brandSelects: [...document.querySelectorAll('.p3-modes-wrap select')].filter((n) => n.dataset.p3 !== 'mode-select').length,
       segs: [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((n) => ({
         mode: n.dataset.mode ?? null, slot: n.dataset.slot ?? null, label: n.querySelector('.p3-mode-name')?.textContent, disabled: n.disabled, tab: n.tabIndex,
@@ -3487,17 +3431,14 @@ for (const theme of ['light', 'dark']) {
     await pickBarBrand(page, 'Brand B');
     await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]')?.getAttribute('aria-checked') === 'true');
     const bb = await split();
-    ok(JSON.stringify(bb.segs.map((x) => [x.label, x.mode, x.disabled])) === JSON.stringify([['Light', 'brand-b-light', false], ['Dark', 'brand-b-dark', false], ['HC light', null, true], ['HC dark', null, true]]),
-      `${where}: #5345 step 4 choosing Brand B in the top bar draws its segments, Light and Dark live and HC light and HC dark held, Light checked (${JSON.stringify(bb.segs)})`);
-    const held = bb.segs.filter((x) => x.mode === null);
-    ok(held.length === 2 && held.every((x) => x.disabled && x.tab === -1 && !x.dot && x.line === HELD_LINE && x.title === HELD_LINE && x.checked === 'false'),
-      `${where}: #5291 a held segment is disabled, out of the tab order, has no verdict dot, and says "${HELD_LINE}" (${JSON.stringify(held)})`);
+    ok(JSON.stringify(bb.segs.map((x) => [x.label, x.mode, x.disabled])) === JSON.stringify([['Light', 'brand-b-light', false], ['Dark', 'brand-b-dark', false], ['HC light', 'brand-b-hc-light', false], ['HC dark', 'brand-b-hc-dark', false]]),
+      `${where}: #5345 step 4 choosing Brand B in the top bar draws its four segments, all live (#4472), Light checked (${JSON.stringify(bb.segs)})`);
+    // #4472 phase 3: Brand B's high contrast is marked as generated, its light and dark are not. Mutation: `isDerived` reading
+    // the built-in names alone → this arm.
+    const marked = await page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((n) => [n.dataset.mode, n.dataset.derived === 'true', /, derived,/.test(n.getAttribute('aria-label') ?? '')]));
+    ok(JSON.stringify(marked) === '[["brand-b-light",false,false],["brand-b-dark",false,false],["brand-b-hc-light",true,true],["brand-b-hc-dark",true,true]]',
+      `${where}: #4472 Brand B's HC light and HC dark are marked derived, its Light and Dark are not (${JSON.stringify(marked)})`);
     ok(bb.segs.filter((x) => x.mode).every((x) => x.dot && x.tab === (x.checked === 'true' ? 0 : -1)), `${where}: #5291 Brand B's live segments keep their verdict dots and a single tab stop (${JSON.stringify(bb.segs)})`);
-    // Arrow keys step over a held segment: from Dark, ArrowRight wraps to Light, not into HC light.
-    await hooks.click(page.locator('[data-p3="mode-option"][data-mode="brand-b-dark"]'));
-    await page.keyboard.press('ArrowRight');
-    const wrapped = await page.evaluate(() => [document.activeElement?.dataset.mode, document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode]);
-    ok(JSON.stringify(wrapped) === '["brand-b-light","brand-b-light"]', `${where}: #5291 ArrowRight on Brand B's Dark skips the held segments and wraps to Light (${JSON.stringify(wrapped)})`);
     // A brand picked in the bar previews its first appearance (step 2), from whichever appearance the last brand was in.
     await hooks.click(page.locator('[data-p3="mode-option"][data-mode="brand-b-dark"]'));
     await pickBarBrand(page, 'Prism3');
@@ -3505,6 +3446,29 @@ for (const theme of ['light', 'dark']) {
     const back = await split();
     ok(back.segs.length === 4 && back.segs.every((x) => !x.disabled && x.mode) && back.segs.find((x) => x.checked === 'true')?.mode === 'light' && back.brandSelects === 0,
       `${where}: #5345 step 4 choosing Prism3 in the top bar returns the four live segments, Light checked, and still no brand select (${JSON.stringify(back.segs.map((x) => [x.mode, x.checked]))})`);
+    // High contrast off for the file: a second page on the same theme with HC light and HC dark off, Brand B picked.
+    {
+      const noHc = await open({ host: 'web', theme, w: 1600, h: 900 });
+      const blob = JSON.stringify({ v: 2, input: { ...JSON.parse(readFileSync(join(REPO, 'packages/engine/schema/example-brands.json'), 'utf8')).prism3, modes: ['light', 'dark'] } });
+      await noHc.page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), blob);
+      await noHc.page.reload({ waitUntil: 'networkidle' });
+      await hooks.need(noHc.page, '[data-p3="frame"]');
+      try {
+        await goPlace(noHc.page, 'color-fills');
+        await settleModes(noHc.page);
+        await pickBarBrand(noHc.page, 'Brand B');
+        await noHc.page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]')?.getAttribute('aria-checked') === 'true');
+        const bare = await split(noHc.page);
+        const held = bare.segs.filter((x) => x.mode === null);
+        ok(held.length === 2 && held.every((x) => x.disabled && x.tab === -1 && !x.dot && x.line === HELD_LINE && x.title === HELD_LINE && x.checked === 'false'),
+          `${where}: #5291 a held segment is disabled, out of the tab order, has no verdict dot, and says "${HELD_LINE}" (${JSON.stringify(held)})`);
+        // Arrow keys step over a held segment: from Dark, ArrowRight wraps to Light, not into HC light.
+        await hooks.click(noHc.page.locator('[data-p3="mode-option"][data-mode="brand-b-dark"]'));
+        await noHc.page.keyboard.press('ArrowRight');
+        const wrapped = await noHc.page.evaluate(() => [document.activeElement?.dataset.mode, document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode]);
+        ok(JSON.stringify(wrapped) === '["brand-b-light","brand-b-light"]', `${where}: #5291 ArrowRight on Brand B's Dark skips the held segments and wraps to Light (${JSON.stringify(wrapped)})`);
+      } finally { await noHc.ctx.close(); }
+    }
     await hooks.click(page.locator('[data-p3="mode-option"][data-mode="hc-dark"]'));   // as the section left it
   }
   // #5095 S2: the header holds no Inspect, beside the levers or anywhere (section 8 holds its absence in the document).
@@ -4939,7 +4903,7 @@ const EMITTED_AT = (() => {
 /** The default theme's per-mode levers as they ship (#1729, #5204): Brand B's display face and italic headings. Typed here, never read from the
  *  input, so an edit that wrote to a per-mode map it should not touch fails by name. */
 const BRAND_B_LEVERS = JSON.stringify({ 'brand-b-light': { families: { display: 'Instrument Serif', title: 'Instrument Serif' }, italicDefault: ['display', 'title'], weights: { max: 400 } }, 'brand-b-dark': { families: { display: 'Instrument Serif', title: 'Instrument Serif' }, italicDefault: ['display', 'title'], weights: { max: 400 } } });   // and its italic headings (#5204), in Instrument Serif at 400 since #5384
-const EMITTED = Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'].map((m) => [m, EMITTED_AT(m, 'background.primary')]));   // the default theme's Brand B, light and dark (#1729, #4472)
+const EMITTED = Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark', 'brand-b-hc-light', 'brand-b-hc-dark'].map((m) => [m, EMITTED_AT(m, 'background.primary')]));   // the default theme's Brand B, light and dark (#1729, #4472)
 /** PM1 B (#2321): Palettes always shows Light, so its opacity scale's ink is Light's `color.text.primary`. */
 const EMITTED_LIGHT_INK = EMITTED_AT('light', 'text.primary');
 if (runs('11')) {
@@ -5631,7 +5595,7 @@ const atOnce = (g) => g.steps === 1 && !g.inFrames;
 if (runs('15')) {
 console.log(`\nQ4 trial — an edit reveals its palette\n${'='.repeat(78)}`);
 {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, liveGlide: true });
   const state = (palette) => page.evaluate((p) => {
     const body = document.querySelector('[data-p3="preview-body"]');
     const el = [...body.querySelectorAll('[data-p3="palette"]')].find((n) => n.dataset.palette === p);
@@ -5746,7 +5710,8 @@ const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
 // 1254 since #4472: Brand B is two modes, and its dark is a snapshot (#1946), so it stays when Dark goes: four modes' 836.
 // 1260 since #5196: the control track is one more gated role, 210 per mode: two modes' 420 leave, four modes' 840 stay.
 // 1272 since #5564: the caret and its inverse twin, 212 per mode: 424 leave, 848 stay.
-const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 424 pairs leave the contrast check (1272 becomes 848).';
+// 1696 since #4472 phase 3: Brand B's HC dark goes with the file's, so dark, HC dark and it leave, 636, and 1060 stay.
+const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 636 pairs leave the contrast check (1696 becomes 1060).';
 const persisted = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null; } catch { return null; } });
 const modeRadios = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((b) => b.dataset.mode));
 /** The default theme without Brand B (#1729): its two modes (#4472) removed on Brand, each through its confirm, so a case
@@ -5877,7 +5842,7 @@ for (const host of ['web', 'figma']) {
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 2);
   const hcd = await checkState(page, '[data-p3="mode-on-hc-dark"]');
   const verdictNow = await page.evaluate(() => document.querySelector('[data-p3="verdict-tip"]')?.textContent);
-  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light"]' && verdictNow === 'All 848 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark, so the file's own brand has two segments (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light"]' && verdictNow === 'All 1060 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark, so the file's own brand has two segments (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
   ok(hcd?.checked === 'false' && hcd.locked && hcd.note === 'Off while dark is off: it follows dark.', `Q3: high contrast dark stays off and locked while dark is off, and says why (${JSON.stringify(hcd)})`);
   // A locked check keeps its focus stop (aria-disabled), so it is activated the way a keyboard user would:
   // Playwright refuses a click on an aria-disabled element, which is itself the pointer half of the claim.
@@ -6018,8 +5983,8 @@ for (const { w, h } of WIDTHS) {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h });
   try {
     await goPlace(page, 'brand');
-    const want = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'];
-    // The default theme's six modes first (four built-in and Brand B's light and dark, #1729, #4472): none clipped at any width (at 640 they did not fit, and the old
+    const want = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark', 'brand-b-hc-light', 'brand-b-hc-dark'];
+    // The default theme's eight modes first (four built-in and Brand B's four, #1729, #4472): none clipped at any width (at 640 they did not fit, and the old
     // scroll hid one; the select shows them all).
     if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     // The control fits itself one frame after its header resizes (`modeControl`'s observer), and revealing the
@@ -6027,12 +5992,12 @@ for (const { w, h } of WIDTHS) {
     // to the select (web light 380 flaked on main at d61c9e23, #3033); a fixed two frames is not enough under a
     // slow frame. `settled` also stands in for #3028's bounded wait, which checked the same condition here.
     const c4 = await settled(page);
-    ok(c4.clipped.length === 0 && JSON.stringify(c4.modes) === JSON.stringify(want), `web light ${w} / brand, 6 modes: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c4)}`);
+    ok(c4.clipped.length === 0 && JSON.stringify(c4.modes) === JSON.stringify(want), `web light ${w} / brand, 8 modes: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c4)}`);
     if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
     // A new custom mode is numbered after the ones the brand has, so beside Brand B's two modes (#1729, #4472) the first is custom-3.
     for (const n of [3, 4]) {
       await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-      want.push(`custom-${n}`);
+      want.splice(-2, 0, `custom-${n}`);   // a brand's generated high contrast comes after every mode the brand holds (#4472)
       await page.waitForFunction((m) => !!document.querySelector(`[data-p3="mode-control"] [data-p3="mode-option"][data-mode="${m}"]`), `custom-${n}`);
       if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       const c = await settled(page);
@@ -6118,7 +6083,7 @@ const EMITTED_FLOOR = (() => {
     return m ? resolveHex(tree, m[1], seen + 1) : v.toLowerCase();
   };
   // brand-b-*: the default theme's Brand B (#1729, two modes since #4472), read through its own overlays like the built-in modes.
-  return Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'].map((m) => {
+  return Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark', 'brand-b-hc-light', 'brand-b-hc-dark'].map((m) => {
     const t = treeFor(m);
     // #2552: the overlays carry no `$extensions`, so `against` is read from the canonical tree's own record for this
     // mode (its `modes.<mode>` entry, else the leaf's), the same tree the engine writes and the projection reads.
@@ -6751,6 +6716,37 @@ if (runs('18')) {
     ok(false, `#3050 Scrim: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 } // 18-scrim
+// #4274 (owner decision O3 C): previewing a custom mode, its surfaces are edited where they are shown: the page, tier,
+// inverse and floor controls are on, no line says they are kept as they were made, and a pick writes that mode's own
+// `surfaces` key and no other's. The default theme's Brand B Dark is a custom mode (#4472). The step picked is a literal;
+// ACTUAL is the persisted brand and the DOM. MUTATION: `surfaceSourceOf`'s custom mode back to `editable: false` →
+// `#4274 …: every surface control is on …`, by name.
+if (runs('18')) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const PANE = '[data-p3="levers-pane"]';
+  const off = (hks) => page.evaluate((qs) => qs.filter((q) => { const n = document.querySelector(`[data-p3="levers-pane"] [data-p3="${q}"]`); return !n || n.disabled; }), hks);
+  const keptLine = () => page.evaluate(() => /keep the surfaces they were given/.test(document.querySelector('[data-p3="levers-pane"]')?.textContent ?? ''));
+  try {
+    await goPlace(page, 'color-fills');
+    await pickMode(page, 'brand-b-dark');
+    const offFills = await off(['surface-base-pick', 'surface-secondary-pick', 'surface-tertiary-pick', 'surface-band-palette', 'surface-band-step-pick', 'surface-inverse-secondary-pick', 'surface-inverse-tertiary-pick']);
+    ok(offFills.length === 0 && !await keptLine(), `#4274 Surfaces & fills, previewing Brand B Dark: every surface control is on, and no line says they are kept as made (off ${JSON.stringify(offFills)})`);
+    const before = (await persisted(page))?.surfaces ?? {};
+    await hooks.click(page.locator(`${PANE} [data-p3="surface-base-pick"]`));
+    await hooks.click(page.locator(`${PANE} [data-p3="step-picker"] [data-p3="step-picker-step"][data-step="800"]`));
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.surfaces?.['brand-b-dark']?.base === 800, null, { timeout: 5000 }).catch(() => {});
+    const after = (await persisted(page))?.surfaces ?? {};
+    const drop = (x) => JSON.stringify(Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'brand-b-dark')));
+    ok(after['brand-b-dark']?.base === 800 && drop(after) === drop(before), `#4274 a page picked there is written to surfaces.brand-b-dark alone (${JSON.stringify(after)}, before ${JSON.stringify(before)})`);
+    await page.keyboard.press('Escape');
+    await goPlace(page, 'color-contrast');
+    const offFloor = await off(['surface-floor-pick']);
+    ok(offFloor.length === 0 && !await keptLine(), `#4274 Contrast, previewing Brand B Dark: the floor's picker is on, and no line says it is kept as made (off ${JSON.stringify(offFloor)})`);
+    ok(errors.length === 0, `#4274: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#4274: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+} // 18-custom-mode
 // #3339 (owner C; DRAFT copy): Surfaces & fills › Background fills › Controls sit on. Two chips, Every surface checked on
 // a brand without the setting; The page only writes `interactiveGround: 'page'`, Every surface writes 'floor'. The labels
 // are literals from the build PR's draft; ACTUAL is the persisted brand and the DOM.
@@ -7290,7 +7286,7 @@ if (runs('18-s4f')) {
 // picker's contains its visible label as one contiguous piece (WCAG 2.5.3), and the floor's on Auto is exactly the
 // owner's option 1 on #2193, its mode word from the literal map below.
 {
-  const MODE_WORD = { light: 'Light', dark: 'Dark', 'hc-light': 'HC light', 'hc-dark': 'HC dark', wireframe: 'Wireframe', 'brand-b-light': 'Brand B Light', 'brand-b-dark': 'Brand B Dark' };   // the default theme's Brand B, light and dark (#1729, #4472)
+  const MODE_WORD = { light: 'Light', dark: 'Dark', 'hc-light': 'HC light', 'hc-dark': 'HC dark', wireframe: 'Wireframe', 'brand-b-light': 'Brand B Light', 'brand-b-dark': 'Brand B Dark', 'brand-b-hc-light': 'Brand B HC Light', 'brand-b-hc-dark': 'Brand B HC Dark' };   // the default theme's Brand B, light and dark (#1729, #4472)
   /** The computed accessible name of every picker in the rows box `box` (Default background fills', or the floor's), in
    *  row order. */
   const axNames = async (cdp, box) => {
@@ -8052,8 +8048,8 @@ for (const host of ['web', 'plugin']) {
         below: wrap ? wrap.querySelectorAll('[data-p3="link-mode"][data-below="true"]').length : null,
         follow: wrap?.querySelector('[data-p3="link-follow"]')?.textContent ?? null };
     }), ROLES);
-    ok(lines.every((l) => l.modes?.length === 6 && l.below === 0 && /hover \d+.*visited \d+.*pressed \d+/.test(l.follow ?? '')),
-      `${host} #2990: each text-link row shows its contrast in all six modes (four built-in and Brand B's light and dark, #1729, #4472), none below floor, and the steps its states follow (${JSON.stringify(lines)})`);
+    ok(lines.every((l) => l.modes?.length === 8 && l.below === 0 && /hover \d+.*visited \d+.*pressed \d+/.test(l.follow ?? '')),
+      `${host} #2990: each text-link row shows its contrast in all eight modes (four built-in and Brand B's four, #1729, #4472), none below floor, and the steps its states follow (${JSON.stringify(lines)})`);
     if (host === 'web') {
       const role = 'inverse.text.link.default';
       await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="int-pick"][data-role="${role}"]`));
@@ -9643,8 +9639,8 @@ for (const host of ['web', 'figma']) {
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s
   // definition and nowhere else, and that definition racing its evaluate against `bound(`. A file that imports
   // `boundedEvaluate` from `@prism3/engine/shadcn-browser` instead of defining it (the tokens package's render QA,
-  // #4657) is held to the same rules, with no evaluate anywhere: the definition it borrows is held by its own entry.
-  const OWN_BOUND = ['packages/engine/shadcn-browser.ts', 'packages/tokens/qa/render-qa.mjs'];
+  // #4657; the engine's mobile type gate, #4152) is held to the same rules, with no evaluate anywhere: the definition it borrows is held by its own entry.
+  const OWN_BOUND = ['packages/engine/shadcn-browser.ts', 'packages/tokens/qa/render-qa.mjs', 'packages/engine/lint-mobile-type.ts'];
   const BORROW_RE = /^import \{[^}]*\bboundedEvaluate\b[^}]*\} from '@prism3\/engine\/shadcn-browser';$/;
   const EVAL_RE = new RegExp(['\\.(evaluate', 'evaluateAll', 'evaluateHandle', '\\$eval', '\\$\\$eval)\\('].join('|'));
   const lintOwn = (src) => {
@@ -9738,73 +9734,51 @@ for (const host of ['web', 'figma']) {
     ok(planted.includes('apps/studio/test-planted-suite.mjs'),
       `#4647 lint-chrome-bounds: a planted file that launches a browser and is not listed fails the scope rule by name (${planted.join(', ') || 'nothing found'})`);
   }
-  // #4465 arm split, TEMPORARY (goes with `.github/scripts/stall-stress.mjs`): only the stress lanes can start the
-  // `no-nbc` browser. This file's launch reads its own browser back (`launchArm`); every other file's code names no
-  // NonBlockingCommit, and no workflow but stall-stress.yml sets `STALL_STRESS_ARM`. Planted: the flag in test-smoke.mjs.
   {
-    const naming = (files) => Object.keys(files).filter((f) => f !== 'apps/studio/test-chrome.mjs' && codeOf(files[f]).some((l) => /NonBlockingCommit/.test(l))).sort();
-    const named = naming(FILES);
-    ok(named.length === 0, `#4465 stall arm: no browser code but test-chrome.mjs's arm table names NonBlockingCommit${named.length ? ` — named in: ${named.join(', ')}` : ''}`);
     const WORKFLOWS = join(REPO, '.github/workflows');
-    const setters = readdirSync(WORKFLOWS).filter((f) => f !== 'stall-stress.yml' && /STALL_STRESS_ARM/.test(readFileSync(join(WORKFLOWS, f), 'utf8')));
-    ok(setters.length === 0, `#4465 stall arm: no workflow but stall-stress.yml sets STALL_STRESS_ARM${setters.length ? ` — set in: ${setters.join(', ')}` : ''}`);
-    const smoke = FILES['apps/studio/test-smoke.mjs'] ?? '';
-    const plantedFlag = naming({ ...FILES, 'apps/studio/test-smoke.mjs': `${smoke}\nconst b = await chromium.launch({ args: ['--disable-features=${'NonBlocking' + 'Commit'}'] });` });
-    ok(plantedFlag.includes('apps/studio/test-smoke.mjs'),
-      `#4465 stall arm: a planted NonBlockingCommit flag in test-smoke.mjs fails it by name (${plantedFlag.join(', ') || 'nothing found'})`);
     // The tally (stall-stress.mjs) against fixture lane records: the lanes it expects are the workflow's matrix, and a lane it
-    // cannot find, a lane with no repetition or an unconfirmed arm never reads as a clean zero or as a hit.
+    // cannot find, or one with no repetition, never reads as a clean zero.
     const { expectedLanes, outcomeOf, tallyOf, FINGERPRINT } = await import(`file://${join(REPO, '.github/scripts/stall-stress.mjs')}`);
     const yml = readFileSync(join(WORKFLOWS, 'stall-stress.yml'), 'utf8');
     const lanes = expectedLanes(yml);
-    ok(lanes.length === 6 && ['control', 'no-nbc'].every((a) => lanes.filter((l) => l.arm === a).length === 3),
-      `#4465 tally: stall-stress.yml's matrix declares six lanes, three per arm (${lanes.map((l) => `${l.lane}:${l.arm}`).join(' ')})`);
+    ok(lanes.map((l) => l.lane).join() === '1,2,3,4,5,6', `#4465 tally: stall-stress.yml's matrix declares six lanes (${lanes.map((l) => l.lane).join(' ')})`);
     const fx = mkdtempSync(join(realpathSync(tmpdir()), 'p3-tally-'));
     const lay = (names, runsOf) => {
       rmSync(fx, { recursive: true, force: true }); mkdirSync(fx, { recursive: true });
       for (const l of lanes.filter((x) => names.includes(x.name))) {
         mkdirSync(join(fx, l.name));
-        writeFileSync(join(fx, l.name, 'runs.json'), JSON.stringify({ arm: l.arm, sections: '20', minutes: 1, runs: runsOf(l) }));
+        writeFileSync(join(fx, l.name, 'runs.json'), JSON.stringify({ sections: '20', minutes: 1, runs: runsOf(l) }));
       }
     };
-    const pass = { rep: 1, name: 'rep-01', ms: 60000, code: 0, confirmed: true, outcome: 'pass' };
+    const pass = { rep: 1, name: 'rep-01', ms: 60000, code: 0, outcome: 'pass' };
     const all = lanes.map((l) => l.name);
     lay(all, () => [pass]);
     const full = tallyOf(fx, lanes);
-    ok(full.problems.length === 0 && full.per.control.reps === 3 && full.per['no-nbc'].reps === 3, `#4465 tally: six complete lanes tally clean (${full.problems.join('; ') || 'no problems'})`);
-    lay(all.filter((n) => n !== 'runs-4-no-nbc'), () => [pass]);
+    ok(full.problems.length === 0 && full.total.reps === 6, `#4465 tally: six complete lanes tally clean (${full.problems.join('; ') || 'no problems'})`);
+    lay(all.filter((n) => n !== 'runs-4'), () => [pass]);
     const gone = tallyOf(fx, lanes);
-    ok(gone.problems.length === 1 && /lane 4 \(no-nbc\) uploaded no runs-4-no-nbc/.test(gone.problems[0]) && gone.per['no-nbc'].none === 1,
+    ok(gone.problems.length === 1 && /lane 4 uploaded no runs-4\//.test(gone.problems[0]) && gone.total.none === 1,
       `#4465 tally: a lane that uploaded nothing is named and fails the tally, not dropped (${gone.problems.join('; ') || 'no problem raised'})`);
     lay([], () => []);
     ok(tallyOf(fx, lanes).problems.length === 6, '#4465 tally: with no artifact at all, every lane is named missing');
     lay(all, (l) => (l.lane === 2 ? [] : [pass]));
-    ok(tallyOf(fx, lanes).problems.some((p) => /lane 2 \(no-nbc\) ran no repetition/.test(p)), '#4465 tally: a lane whose record holds no repetition is named');
-    const confirmedHit = outcomeOf({ confirmed: true, code: 1, text: `✗ section 20: ${FINGERPRINT}` });
-    ok(confirmedHit === 'hit' && outcomeOf({ confirmed: true, code: 1, text: '✗ section 20: some other failure' }) === 'other-fail' && outcomeOf({ confirmed: false, code: 1, text: `✗ ${FINGERPRINT}` }) === 'arm-unconfirmed',
-      '#4465 tally: a fingerprinted failure is a hit, any other nonzero exit is other-fail, and an unconfirmed arm is neither');
+    ok(tallyOf(fx, lanes).problems.some((p) => /lane 2 ran no repetition/.test(p)), '#4465 tally: a lane whose record holds no repetition is named');
+    const fingerprinted = outcomeOf({ code: 1, text: `✗ section 20: ${FINGERPRINT}` });
+    ok(fingerprinted === 'hit' && outcomeOf({ code: 1, text: '✗ section 20: some other failure' }) === 'other-fail' && outcomeOf({ code: 0, text: `✗ ${FINGERPRINT}` }) === 'pass',
+      '#4465 tally: a fingerprinted failure is a hit, any other nonzero exit is other-fail, and a clean exit is a pass');
     // #5463: the script-scroll commit wait is a hit from either caller, and the compositor's commit wait is not. The lines
     // are typed as CI's stall readings print them (main run 49743098066, the task caller; merge group 49133518061, the
     // frame callback), not built from FINGERPRINT. Mutation this fails by name: FINGERPRINT back to `commit wait: a script
     // scroll from a frame callback` → `#5463 tally: …` (the task caller reads other-fail).
     const reading = (label) => `✗ smoke arm 39 of 42: locator.click: Timeout 30000ms exceeded. · renderer 5218 untimed wait (0x189) [${label}]; 23 more thread(s)`;
     const callers = ['commit wait: a script scroll', 'commit wait: a script scroll from a frame callback', 'compositor commit wait']
-      .map((l) => outcomeOf({ confirmed: true, code: 1, text: reading(l) }));
+      .map((l) => outcomeOf({ code: 1, text: reading(l) }));
     ok(callers.join(' ') === 'hit hit other-fail',
       `#5463 tally: a script-scroll commit wait is a hit whether a task or a frame callback scrolled, and a compositor commit wait is not (${callers.join(' ')})`);
-    lay(all, (l) => (l.lane === 2 ? [{ ...pass, code: 1, confirmed: false, outcome: 'arm-unconfirmed' }, { ...pass, rep: 2, code: 1, outcome: 'other-fail' }] : l.lane === 1 ? [{ ...pass, code: 1, outcome: 'hit' }] : [pass]));
+    lay(all, (l) => (l.lane === 2 ? [pass, { ...pass, rep: 2, code: 1, outcome: 'other-fail' }] : l.lane === 1 ? [{ ...pass, code: 1, outcome: 'hit' }] : [pass]));
     const mixed = tallyOf(fx, lanes);
-    ok(mixed.per['no-nbc'].hits === 0 && mixed.per['no-nbc'].unconfirmed === 1 && mixed.per['no-nbc'].other === 1 && mixed.per.control.hits === 1,
-      `#4465 tally: an unconfirmed repetition is in neither arm's hits, and a non-fingerprinted exit has its own column (${JSON.stringify(mixed.per['no-nbc'])})`);
-    ok(tallyOf(fx, expectedLanes(yml.replace(/^.*lane: 6, arm: no-nbc.*\n/m, ''))).problems.some((p) => /same number of lanes/.test(p)),
-      '#4465 tally: a matrix that gives the arms unequal lanes fails it');
-    // #5308: a lane whose runs.json names the other arm is named, and none of its repetitions counts in either arm.
-    lay(all, () => [pass]);
-    writeFileSync(join(fx, 'runs-3-control', 'runs.json'), JSON.stringify({ arm: 'no-nbc', sections: '20', minutes: 1, runs: [{ ...pass, code: 1, outcome: 'hit' }] }));
-    const swapped = tallyOf(fx, lanes);
-    ok(swapped.problems.length === 1 && /lane 3's runs\.json says arm no-nbc, the matrix says control/.test(swapped.problems[0])
-      && swapped.per.control.reps === 2 && swapped.per.control.hits === 0 && swapped.per['no-nbc'].reps === 3 && swapped.per['no-nbc'].hits === 0,
-      `#5308 tally: a lane whose runs.json names another arm than the matrix is named, and its repetitions count in neither arm (${JSON.stringify({ problems: swapped.problems, control: swapped.per.control, noNbc: swapped.per['no-nbc'] })})`);
+    ok(mixed.total.hits === 1 && mixed.total.other === 1 && mixed.total.reps === 7,
+      `#4465 tally: a non-fingerprinted exit is not a hit and has its own column (${JSON.stringify(mixed.total)})`);
     // #5308: the tally job runs however the lanes ended. Its `if:` is read from the workflow's own text, the job's block
     // alone, so a `success()` there (a failed or cancelled lane would then skip the tally) fails by name. Planted: that swap.
     const tallyIf = (text) => {
@@ -10884,7 +10858,7 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
   /** `motion.transition.default` of the default theme: `motion.duration.normal` and `motion.easing.standard`. */
   const MOTION = { dur: '200ms', ease: 'cubic-bezier(0.2, 0, 0, 1)' };
   const MOTION_MS = 200;
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, watch: false });   // watched below, after #4127's held frames
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, watch: false, liveGlide: true });   // watched below, after #4127's held frames
   try {
     /** The preview section headed `title`: its box against the body's, and where the body is. */
     const sec = (title) => page.evaluate((t) => {
@@ -15044,7 +15018,7 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="verdict"]')?.dataset.state === 'fail', null, { timeout: 5000 }).catch(() => {});
         const c1 = await page.evaluate(CONTRAST_PROBE);
         const lead = /^(\d+) of \d+ below floor, \d+ modes?$/.exec(c1.tip ?? '');
-        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1272 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
+        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1696 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
           `${where}: Contrast: pairs below floor, so its mark is the warning glyph and the count below floor (${JSON.stringify(c1)})`);
         ok(c1.name === `Verdict: ${c1.tip}. Open Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
 
@@ -27257,6 +27231,14 @@ if (runs('4810')) {
 //  (r) the `requestAnimationFrame` re-announce dropped → `#4872 … on open the status region's words are put back once`;
 //  (s) the key listener's `!tip.isConnected` guard dropped → `#4872 … once a rebuild takes the open tip out of the page, Escape is not swallowed`.
 // Its shadow ink is the emission's scrim, read by this file's own walk (DRAWER_SHADOW_INK, #3113); its geometry is typed.
+/** Counts Escape presses that reach the document's capture phase, below the window, and swallows them there, so a
+ *  press the tip let through changes nothing else on the page. */
+const ftEscWatch = (page, on) => page.evaluate((on) => {
+  if (on) { window.__ftEsc = 0; window.__ftEscFn = (e) => { if (e.key === 'Escape') { window.__ftEsc++; e.stopImmediatePropagation(); } }; document.addEventListener('keydown', window.__ftEscFn, true); return 0; }
+  document.removeEventListener('keydown', window.__ftEscFn, true);
+  return window.__ftEsc;
+}, on);
+const ftEscSeen = (page) => page.evaluate(() => window.__ftEsc);
 if (runs('4872')) {
 const FT_GAP = 8;   // space-100: the gap to the ⓘ, and the margin the tip keeps inside the window
 const FT_LOOK = { light: { bg: 'rgb(13, 13, 14)', ink: 'rgb(247, 247, 247)' }, dark: { bg: 'rgb(247, 247, 247)', ink: 'rgb(13, 13, 14)' } };
@@ -27267,14 +27249,6 @@ const FT_INFO = '[data-p3="levers-pane"] [data-p3="lever-info"]';
 const FT_SWEEP = { 'color-palettes': 4, 'color-contrast': 3 };   // the ⓘs each page draws today, a floor
 const FT_SHADOW = { x: 0, y: 6, blur: 20, spread: -4 };   // #4880: space-075 down, a space-250 blur, drawn in space-050
 const FT_NO_EDGE = 'rgba(0, 0, 0, 0)';   // the ×'s border at rest and under the pointer
-/** Counts Escape presses that reach the document's capture phase, below the window, and swallows them there, so a
- *  press the tip let through changes nothing else on the page. */
-const ftEscWatch = (page, on) => page.evaluate((on) => {
-  if (on) { window.__ftEsc = 0; window.__ftEscFn = (e) => { if (e.key === 'Escape') { window.__ftEsc++; e.stopImmediatePropagation(); } }; document.addEventListener('keydown', window.__ftEscFn, true); return 0; }
-  document.removeEventListener('keydown', window.__ftEscFn, true);
-  return window.__ftEsc;
-}, on);
-const ftEscSeen = (page) => page.evaluate(() => window.__ftEsc);
 console.log(`\n#4872: the ⓘ's floating tip\n${'='.repeat(78)}`);
 /** The `i`th drawn ⓘ in the levers pane and its tip, read together. */
 const ftRead = (page, i) => page.evaluate(([sel, i]) => {
@@ -27569,6 +27543,123 @@ for (const host of ['web', 'figma']) {
   }
 }
 } // 4872
+
+// ── #4872, the second half: Escape closes the hover and focus tooltips (WCAG 1.4.13 "dismissible") ──
+// The bar's and the rail foot's tiles, and the token pills whose resolved value shows on hover (`data-sgtip`; Brand's
+// preview here), on both hosts. Each closes on Escape with the pointer and focus where they were; the press goes on, so an
+// open menu, picker or search field closes with it (owner decision B, 2026-12-22); it comes back when the pointer or
+// keyboard focus returns, and a mouse press on the tile is neither.
+// INDEPENDENT OF ITS SUBJECT (docs/34): the tiles are typed here by hook, and a tile drawn that is not listed fails.
+// Mutations, each failing here by name: `escapeTip`'s call dropped from `tileParts` → `… Escape closes the hovered tile's
+// tooltip`; from `kit.ts` → `… Escape closes a token pill's hover value`; the press
+// stopped there → `… one Escape closes the tooltip and the open menu`; stopped with no tip drawn → `… Escape gets through when
+// no tooltip shows`; its `focus` listener dropped → `… Escape closes the focused tile's tooltip`; that listener's
+// `:focus-visible` check dropped → `… a click on a tile whose tooltip was just closed doesn't draw it again`.
+if (runs('4872-esc')) {
+console.log(`\n#4872: Escape closes the hover and focus tooltips\n${'='.repeat(78)}`);
+const ET_TILES = { web: ['bar-reset', 'docs-open', 'report-open', 'theme-toggle', 'verdict'], figma: ['agent-minimize', 'bar-reset', 'docs-open', 'report-open', 'theme-toggle', 'verdict'] };
+const etRead = (page, role) => page.evaluate((role) => {
+  const t = document.querySelector(`[data-p3="${role}"]`), tip = t?.querySelector('.p3-tile-tip');
+  return { drawn: !!tip && tip.getClientRects().length > 0, hovered: !!t?.matches(':hover'), focused: document.activeElement === t };
+}, role);
+const etAway = async (page) => { await page.mouse.move(640, 899); await settle(page); };
+for (const host of ['web', 'figma']) {
+  const where = `#4872 tooltips ${host} light 1280`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  let step = 'the tiles';
+  try {
+    const drawn = await page.evaluate(() => [...document.querySelectorAll('.p3-tile:has(> .p3-tile-tip)')].filter((n) => n.getClientRects().length > 0).map((n) => n.dataset.p3).sort());
+    ok(JSON.stringify(drawn) === JSON.stringify(ET_TILES[host]), `${where}: the tiles with a tooltip are the ones listed here (${drawn.join(', ')})`);
+    for (const role of ET_TILES[host]) {
+      step = `${role}, hovered`;
+      const loc = page.locator(`[data-p3="${role}"]`);
+      await etAway(page);
+      await page.evaluate(() => document.activeElement?.blur());
+      await hooks.hover(loc);
+      const h0 = await etRead(page, role);
+      await ftEscWatch(page, true);
+      await page.keyboard.press('Escape');
+      const h1 = await etRead(page, role), seen = await ftEscWatch(page, false);
+      ok(h0.drawn && !h1.drawn && h1.hovered && seen === 1,
+        `${where}: Escape closes the hovered tile's tooltip under a still pointer, and the press goes on (${role}: ${JSON.stringify({ h0, h1, seen })})`);
+      // The press alone, released off the tile, so no tile's own action runs.
+      await page.mouse.down();
+      const h3 = await etRead(page, role);
+      await etAway(page);
+      await page.mouse.up();
+      ok(!h3.drawn && h3.hovered && h3.focused, `${where}: a click on a tile whose tooltip was just closed doesn't draw it again (${role}: ${JSON.stringify(h3)})`);
+      await etAway(page);
+      await hooks.hover(loc);
+      const h2 = await etRead(page, role);
+      ok(h2.drawn, `${where}: the tooltip is back when the pointer returns (${role})`);
+      step = `${role}, focused`;
+      await etAway(page);
+      await loc.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const f0 = await etRead(page, role);
+      await page.keyboard.press('Escape');
+      const f1 = await etRead(page, role);
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const f2 = await etRead(page, role);
+      ok(f0.drawn && f0.focused && !f1.drawn && f1.focused && f2.drawn,
+        `${where}: Escape closes the focused tile's tooltip and focus stays on the tile; it is back when focus returns (${role}: ${JSON.stringify({ f0, f1, f2 })})`);
+    }
+    // One Escape closes the tooltip and what is open, each opened by keyboard with the pointer left on the Contrast tile.
+    const expanded = (hk) => page.evaluate((hk) => document.querySelector(`[data-p3="${hk}"]`)?.getAttribute('aria-expanded') === 'true', hk);
+    const both = async (what, isOpen) => {
+      await hooks.hover(page.locator('[data-p3="verdict"]'));
+      const b0 = { tip: (await etRead(page, 'verdict')).drawn, open: await isOpen() };
+      await page.keyboard.press('Escape');
+      const b1 = { tip: (await etRead(page, 'verdict')).drawn, open: await isOpen() };
+      ok(b0.tip && b0.open && !b1.tip && !b1.open, `${where}: with a tile hovered, one Escape closes the tooltip and the open ${what} (${JSON.stringify({ b0, b1 })})`);
+      await etAway(page);
+    };
+    const byKey = async (sel) => { await page.locator(sel).first().focus(); await page.keyboard.press('Enter'); };
+    step = 'a menu under a tooltip';
+    await byKey('[data-p3="theme-toggle"]');
+    await hooks.need(page, '[data-p3="theme-menu"]');
+    await both('menu', () => expanded('theme-toggle'));
+    step = 'the search field under a tooltip';
+    await byKey('[data-p3="search-open"]');
+    await page.keyboard.type('color');
+    await both('search field', () => expanded('search-open'));
+    step = 'the step picker under a tooltip';
+    await goPlace(page, 'color-fills');
+    await byKey('[data-p3="levers-pane"] [data-p3="surface-base-pick"]');
+    await hooks.need(page, '[data-p3="levers-pane"] [data-p3="step-picker"]');
+    await both('picker', async () => (await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"]').count()) > 0);
+    step = "a tile's own menu, no tooltip showing";
+    await hooks.click(page.locator('[data-p3="theme-toggle"]'));
+    await hooks.need(page, '[data-p3="theme-menu"]');
+    const n0 = { tip: (await etRead(page, 'theme-toggle')).drawn, open: await expanded('theme-toggle') };
+    await page.keyboard.press('Escape');
+    const n1 = { open: await expanded('theme-toggle'), focused: (await etRead(page, 'theme-toggle')).focused };
+    ok(!n0.tip && n0.open && !n1.open && n1.focused, `${where}: Escape gets through when no tooltip shows, and closes a tile's own menu (${JSON.stringify({ n0, n1 })})`);
+    await etAway(page);
+    step = 'a token pill';
+    await goPlace(page, 'brand');
+    const pill = page.locator('.tpill:not(button)[data-sgtip]').filter({ visible: true }).first();
+    await hooks.scrollIntoView(pill);
+    const id = await pill.evaluateHandle((n) => n);
+    const pRead = () => id.evaluate((n) => { const c = getComputedStyle(n, '::after').content; return { shown: c !== 'none' && c !== 'normal', hovered: n.matches(':hover') }; });
+    await hooks.hover(pill);
+    const p0 = await pRead();
+    await page.keyboard.press('Escape');
+    const p1 = await pRead();
+    await etAway(page);
+    const at = await id.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.move(at.x, at.y);   // its hook attribute is gone while closed, so the pointer returns by position
+    const p2 = await pRead();
+    ok(p0.shown && !p1.shown && p1.hovered && p2.shown,
+      `${where}: Escape closes a token pill's hover value under a still pointer, and it is back when the pointer returns (${JSON.stringify({ p0, p1, p2 })})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4872-esc
 // =============================================================================================
 // §4889 — A CHECK ROW DRAWS NO HOVER; ONLY ITS BOX ANSWERS THE POINTER (#4889, owner decision B, 2026-12-03)
 // =============================================================================================
@@ -28777,6 +28868,33 @@ const s5Words = (page) => page.evaluate((at) => {
   return { older: day(at.older), clock: { today: clock(at.today), yesterday: clock(at.yesterday), older: clock(at.older) },
     when: { today: `${day(at.today)}, ${clock(at.today)}`, yesterday: `${day(at.yesterday)}, ${clock(at.yesterday)}` } };
 }, S5_AT);
+// #4560: History left hidden while the day changes, then shown. The labels are read against the day it is shown on, so
+// today's run sits under "Yesterday". The page's clock is moved a day on (its timers untouched, `pinPageDay`'s way); the
+// words are typed, the older dates the browser's own `Intl`. MUTATION: `shown` in `activity.ts` not painting →
+// `#4560 …`, by name.
+{
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    await postMsg(page, S5_KEPT);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const d0 = await s5Read(page);
+    await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
+    await page.clock.setSystemTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const d1 = await s5Read(page);
+    const day = (iso) => page.evaluate((x) => new Date(x).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), iso);
+    const want = ['Yesterday', await day(S5_AT.yesterday), await day(S5_AT.older)];
+    ok(d0.days[0] === 'Today' && JSON.stringify(d1.days) === JSON.stringify(want) && d1.rows.length === 3,
+      `#4560 figma: History shown again a day later reads its runs against that day, ${JSON.stringify(want)} (before ${JSON.stringify(d0.days)}, after ${JSON.stringify(d1.days)})`);
+    ok(errors.length === 0, `#4560 figma: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#4560 figma: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const where = `5198-S5 figma ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
@@ -30466,6 +30584,16 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
 // requestAnimationFrame → `#4465: a slider drag …`; the target row's scroll (`frame.ts`) on it → `#4465: a token link
 // …`; `bar.ts`'s two focus calls on it → `#4465: an arrow key on Export's artifact tabs …` and `… an Export option
 // segment …`.
+//
+// THE GLIDE IS OFF EVERYWHERE ELSE (owner decision 2A, 2026-12-22). A second case makes the same three moves on two pages:
+// one opened as every other section opens its pages, where each move is ONE scripted scroll, and one with no override at
+// all, the page people use, where each still glides (14 steps: 200 ms on the glide log's 16 ms frames, #2042). And the
+// sections that open a gliding page are read from this file's own code and held to the three typed here.
+//
+// MUTATIONS, each by name: `GLIDE_DUR` dropped from the settled list (`browser.newContext`) → `#4465 glide off: … makes one
+// scripted scroll`, all three; `liveGlide: true` added to an unrelated section, or dropped from 15 or 21 → `#4465 glide:
+// only the sections that test it …` (dropped, that section's own glide checks fail too); the glide taken out of the app
+// (`easedScrollTo` always jumping) → `#4465 glide on: …`.
 if (runs('4465')) {
 console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(78)}`);
 {
@@ -30492,7 +30620,7 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
     const focus = HTMLElement.prototype.focus;
     HTMLElement.prototype.focus = function (...a) { if (!a[0]?.preventScroll) note('focus'); return focus.apply(this, a); };
   });
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, prep, liveMotion: true });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, prep, liveMotion: true, liveGlide: true });
   let step = 'open';
   try {
     const tally = () => page.evaluate(() => { const t = window.__p3FrameScrolls; const r = { all: t.all, inFrame: t.inFrame, said: [...t.said] }; t.all = 0; t.inFrame = 0; t.said = []; return r; });
@@ -30607,6 +30735,59 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+{
+  const KEEPS = ['15', '21', '4465'];
+  const opens = new Set();
+  let at = 'no section';
+  for (const l of readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n')) {
+    at = /^if \(runs\('([^']+)'\)\)/.exec(l)?.[1] ?? at;
+    if (!/^\s*(\/\/|\*|\/\*)/.test(l) && /\bliveGlide\b/.test(l.replace(/\s\/\/\s.*$/, ''))) opens.add(at);
+  }
+  // `open`'s own plumbing passes the option on, above the first section.
+  opens.delete('no section');
+  ok(JSON.stringify([...opens].sort()) === JSON.stringify(KEEPS), `#4465 glide: only the sections that test it open a page that glides (want ${KEEPS.join(', ')}; found ${[...opens].sort().join(', ')})`);
+  for (const glides of [false, true]) {
+    const where = `#4465 glide ${glides ? 'on' : 'off'}`;
+    const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks', liveMotion: glides, liveGlide: glides });
+    let step = 'open';
+    try {
+      const rest = (pane) => page.evaluate((w) => new Promise((res) => {
+        const b = document.querySelector(`[data-p3="${w}"]`);
+        let last = -1, still = 0;
+        const tick = () => { const y = Math.round(b.scrollTop); still = y === last ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      }), pane);
+      /** One move: `go`, then the scripted scrolls it made on either pane. */
+      const move = async (what, pane, go) => {
+        step = what;
+        await rest(pane);
+        const from = await page.evaluate((w) => { const b = document.querySelector(`[data-p3="${w}"]`); b.scrollTop = 0; return b.scrollTop; }, pane);
+        await takeGlideLog(page);
+        await go();
+        const to = await rest(pane);
+        const n = (await takeGlideLog(page)).length;
+        ok(to > from && (glides ? n >= 12 : n === 1), glides ? `${where}: on a normal page ${what} still glides (${n} scripted scrolls, ${from} → ${to})`
+          : `${where}: outside the glide's own sections ${what} makes one scripted scroll (${n}, ${from} → ${to})`);
+      };
+      await installGlideLog(page);
+      // The path #5767's queue stall was on (13b): a status color switched to Custom, its overrides dropped as 13b drops them.
+      await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
+      await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+      const status = page.locator('[data-p3="status-warning-source"]');
+      await hooks.selectOption(status, 'auto');
+      await page.waitForFunction(() => document.querySelector('[data-p3="status-warning-source"]')?.value === 'auto', null, { timeout: 5000 });
+      await move('a status color switched to Custom', 'preview-body', () => hooks.selectOption(status, 'custom'));
+      await goPlace(page, 'color-fills');
+      await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
+      await move('a Border step', 'preview-body', () => hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first()));
+      await page.keyboard.press('Escape');
+      await move('a jump link', 'levers-pane', () => hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(2)));
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+}
 }
 
 // #5345 step 4 (owner plan, 2026-12-17): the preview head keeps appearance only. #5368 (2026-12-14, the multi-brand stop-gap)
@@ -30643,7 +30824,7 @@ for (const w of [1280, 380]) {
     await pickBarBrand(page, 'Brand B');
     await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]')?.getAttribute('aria-checked') === 'true');
     const bb = await headRead(page);
-    ok(bb.brandSelects === 0 && JSON.stringify(bb.segs) === '["brand-b-light","brand-b-dark",null,null]', `${where}: choosing Brand B in the top bar draws its segments in the head (${JSON.stringify(bb)})`);
+    ok(bb.brandSelects === 0 && JSON.stringify(bb.segs) === '["brand-b-light","brand-b-dark","brand-b-hc-light","brand-b-hc-dark"]', `${where}: choosing Brand B in the top bar draws its segments in the head (${JSON.stringify(bb)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

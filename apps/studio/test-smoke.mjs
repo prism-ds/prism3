@@ -48,7 +48,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
+import { firstLineAndWhy, GLIDE_DUR, hookGuard, settleMotion } from './test-hooks.mjs';
 import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, stallWhere, watchStalls, WHY } from './test-bounded.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 
@@ -919,6 +919,14 @@ const evalBounds = await boundEvaluates(browser, {
   where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check'),
   onUnwatched: (at) => ok(false, `#5082: test:smoke opened a page it never gave watchStalls, so a stall on it could not say where it stopped — its first bounded call, at ${at}`),
 });
+/** #4465 (owner decision 2A, 2026-12-22): the preview's glide is off on every page this suite opens (`GLIDE_DUR`,
+ *  test-hooks.mjs), so an edit's reveal is one script scroll, not 12 to 18: nothing here tests the glide, test:chrome's
+ *  sections 15, 21 and 4465 do. Arm 39 counts the scrolls and fails by name if the glide comes back. */
+const glideOff = (b) => {
+  const make = b.newContext.bind(b);
+  b.newContext = async (o) => { const ctx = await make(o); await settleMotion(ctx, [GLIDE_DUR]); return ctx; };
+};
+glideOff(browser);
 process.on('exit', () => console.log(`bounded calls (#4647): ${evalBounds.calls} settled; the slowest took ${(evalBounds.slowestMs / 1000).toFixed(1)}s of the 60s bound — ${evalBounds.slowestSite}`));
 
 /** Console errors, uncaught exceptions, and failed requests, collected per page and drained per
@@ -2448,6 +2456,7 @@ for (const brand of BRANDS) {
   const barred = await launchWithoutWebFonts(chromium, { ignoreDefaultArgs: ['--hide-scrollbars'] });
   try {
     await boundEvaluates(barred, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check') });
+    glideOff(barred);
     for (const brand of BRANDS) {
       const { ctx, page } = await openBrand(brand, undefined, { on: barred });
       await tabClick(page, 'color');
@@ -4667,7 +4676,7 @@ await hooks.arm('smoke arm 15 of 42', async () => {
   // #3687: the 4:1 click timed out because the 3.5:1 click before it started the edit-reveal's glide, and a glide's script
   // scroll can wait forever on a commit that never completes (#4465, #5463): the page renders no frame and takes no input.
   // Contrast opens on By ground, which has no section to reveal, so no chip here starts one. Count the scripted scrolls
-  // over the clicks and hold them at none: under load a glide drops steps (2 were seen), so an allowance could hide one.
+  // over the clicks and hold them at none: with the glide off (`glideOff`) a chip that reveals still makes one.
   // MUTATION: `preview/contrast.ts` opening on `sections` → the #3687 check below, by name.
   await page.evaluate(() => {
     const own = Element.prototype.scrollTo;
@@ -5651,7 +5660,7 @@ for (const width of [1280, 380]) {
     ok(addWords?.trim() === 'Add a brand…', `#5345 step 2: the menu offers "Add a brand…" by its words, ${brand} (${at}) — ${JSON.stringify(addWords)}`);
     if (added.length === 1) {
       sawMulti++;
-      ok(its[1]?.desc === '2 modes', `#5345 step 2: an added brand's line counts its modes, ${brand} (${at}) — ${JSON.stringify(its[1]?.desc)}`);
+      ok(its[1]?.desc === '4 modes', `#5345 step 2: an added brand's line counts its modes, ${brand} (${at}) — ${JSON.stringify(its[1]?.desc)}`);
       // (c) a pick previews that brand's first appearance
       const bLight = (input.customModes ?? []).find((c) => c.brand === added[0] && c.base === 'light')?.name;
       await hooks.click(page.locator(`${menuSel} [data-p3="brand-menu-brand"]`).nth(1));
@@ -6758,12 +6767,9 @@ await hooks.arm('smoke arm 39 of 42', async () => {
   const ORDER = ['both', 'only', 'upright'];
   for (const [k, chip] of ORDER.entries()) {
     const { ctx, page, drain } = await openBrand(brand);
-    // #5463, HELD BY #4465 DECISION 2: each chip's reveal glides the preview in about 25 script scrolls, and a script
-    // scroll can wait forever on a commit that never completes (CI's `[commit wait: a script scroll]`, 12-12 to 12-16).
-    // The glide itself (`preview/follow-edit.ts`) stays as it is until the NonBlockingCommit A/B reads out, so this arm
-    // runs under reduced motion, where the reveal is one jump. That cuts this arm's exposure; it does not fix the wait.
-    // Take this out when the glide changes. What this arm checks is the chips' exports, not the glide (QA-B9 is).
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // #5463, #4465 decision 2A: each chip's reveal is one jump, because `glideOff` settles the glide on every page of this
+    // suite. Gliding, these clicks made about 25 script scrolls, and a script scroll can wait forever on a commit that never
+    // completes. This is the suite's guard on that. Mutation this fails by name: `glideOff(browser)` dropped → `#5463 …`.
     await gotoType(page);
     await page.evaluate(() => {
       const own = Element.prototype.scrollTo;
@@ -6780,11 +6786,11 @@ await hooks.arm('smoke arm 39 of 42', async () => {
       pressed = pressed && await page.waitForFunction((x) => document.querySelector(x)?.getAttribute('aria-pressed') === 'true', sel, { timeout: 5000 }).then(() => true, () => false);
     }
     // A measuring window, not a wait for the app: 500ms is past the 200ms glide, so a reveal that glides has made all its
-    // steps when the count is read. Mutation this fails by name: the `emulateMedia` line above dropped → `#5463 …`.
+    // steps when the count is read.
     await page.waitForTimeout(500);
     const scrolls = await page.evaluate(() => window.__p3Scrolls);
     ok(scrolls <= clicks.length,
-      `#5463 italics chips up to "${WORDS[chip]}" reveal by a jump under reduced motion: at most one script scroll per click (${scrolls} for ${clicks.length})`);
+      `#5463 italics chips up to "${WORDS[chip]}" reveal by a jump, the glide off: at most one script scroll per click (${scrolls} for ${clicks.length})`);
     const ls = await exported(page);
     ok(pressed && !!ls && RULE[chip](ls), `italics chip "${WORDS[chip]}" on ${G} exports ${SAYS[chip]} (${pressed ? '' : 'a chip never read pressed; '}${ls ? ls.map((l) => `${l.key.split('.').slice(2).join('.')}${l.italic ? '*' : ''}`).join(' ') : 'no export: the base file never arrived'})`);
     errs.push(...drain());

@@ -2379,8 +2379,13 @@ export type ComponentDef = {
    *
    *  `intents` (#2580) maps axis values to intents for a def whose axis keeps its own value names: Link's
    *  `weight` is `emphasis | default` (owner Q297.3) and binds the body tier (Q297.1), so `emphasis` reads as
-   *  `bold` and `default` as `regular`. Without it, the axis values must themselves be intents. */
-  weightIntent?: { axis: VariantAxis; group: TypeGroup; intents?: Record<string, WeightIntent> };
+   *  `bold` and `default` as `regular`. Without it, the axis values must themselves be intents.
+   *
+   *  `group` may be a LIST (#2456) for a def whose weight axis runs across more than one category: Title's `ramp` picks
+   *  label or body, and each ref resolves against the weights the brand ships for the ref's OWN category. The axis then
+   *  drops only when the intents coincide in every listed category; where one category ships a single weight and another
+   *  does not, the axis stays and that category's members look the same, so a host's fixed coordinate always resolves. */
+  weightIntent?: { axis: VariantAxis; group: TypeGroup | readonly TypeGroup[]; intents?: Record<string, WeightIntent> };
 
   /** A FIXED WEIGHT INTENT (#2428) — every `type.<group>.*` ref in `tokens` names a weight by INTENT, with no axis to
    *  carry it. Code input's cell binds the title steps for its 20, 24 and 40px characters (owner decision Q330 A), and
@@ -2842,7 +2847,7 @@ export const validateComponentDef = (
       errors.push(`typeWeight.intent '${intent}' is not a weight intent [${WEIGHT_INTENTS.join(', ')}]`);
     if (!Object.values(def.tokens ?? {}).some((ref) => typeof ref === 'string' && ref.startsWith(`type.${group}.`)))
       errors.push(`typeWeight.group '${group}': no \`type.${group}.*\` token is bound — the intent resolves nothing`);
-    if (def.weightIntent?.group === group)
+    if (def.weightIntent && weightGroupsOf(def.weightIntent.group).includes(group))
       errors.push(`typeWeight.group '${group}' is also the weightIntent group — one category's weight resolved two ways`);
     for (const k of def.typeWeight.keys ?? []) {
       const ref = def.tokens?.[k];
@@ -2851,7 +2856,8 @@ export const validateComponentDef = (
     }
   }
   if (def.weightIntent) {
-    const { axis, group } = def.weightIntent;
+    const { axis } = def.weightIntent;
+    const groups = weightGroupsOf(def.weightIntent.group);
     const axisValues = variantsOf(def)[axis];
     if (!axisValues || !axisValues.length) {
       errors.push(`weightIntent.axis '${axis}' is not a declared \`variants\` axis — the intents to resolve are that axis's values`);
@@ -2874,9 +2880,13 @@ export const validateComponentDef = (
         errors.push(`weightIntent.axis '${axis}': no \`type.*\` token is keyed under any of its values [${axisValues.join(', ')}] — the intent resolves nothing`);
       for (const [k, ref] of typeUnderAxis) {
         const g = (ref as string).split('.')[1];
-        if (g !== group)
-          errors.push(`weightIntent: token '${k}' → '${ref}' is category '${g}' but weightIntent.group is '${group}' — one weight axis cannot span two categories' availabilities`);
+        if (!(groups as readonly string[]).includes(g as string))
+          errors.push(`weightIntent: token '${k}' → '${ref}' is category '${g}' but weightIntent.group is '${groups.join(', ')}'`);
       }
+      // A listed category nothing binds would hold the axis open for a weight no member draws.
+      for (const g of groups)
+        if (!typeUnderAxis.some(([, ref]) => (ref as string).split('.')[1] === g))
+          errors.push(`weightIntent.group lists '${g}', and no \`type.${g}.*\` token is keyed under axis '${axis}'`);
     }
     // #1746 — NO EXCLUSION MAY NAME THE WEIGHT AXIS. Refused here rather than rewritten in
     // `applyWeightIntent`, because the axis exists only in some brands: where the brand ships one weight
@@ -2887,7 +2897,7 @@ export const validateComponentDef = (
     // that, so the combination is refused.
     (def.figmaProperties?.excludeCoordinates ?? []).forEach((entry, i) => {
       if (Object.prototype.hasOwnProperty.call(entry, axis))
-        errors.push(`figmaProperties.excludeCoordinates[${i}] names '${axis}', the weightIntent axis — a brand that ships one ${group} weight drops that axis, and the exclusion would then be ignored by the set but still counted by figmaVariantCount`);
+        errors.push(`figmaProperties.excludeCoordinates[${i}] names '${axis}', the weightIntent axis — a brand that ships one ${groups.join(' and one ')} weight drops that axis, and the exclusion would then be ignored by the set but still counted by figmaVariantCount`);
     });
   }
 
@@ -3509,14 +3519,18 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
  * A template naming an axis with NO declared values expands to `[]`, deliberately, and that is the
  * same signal the old `sizes: []` case gave: nothing to expand over, so the caller's "did this
  * resolve" check fails rather than silently filling the placeholder with the string "undefined".
+ *
+ * `excluded` (#2456) is the def's `excludeCoordinates`: a key is left out when one entry removes EVERY member that would
+ * read it, which is when the key names every axis the entry does. Title crosses ramp and size and has no `label` ×
+ * `x-small` member, so no key is owed there. An entry on an axis the key does not name still leaves members that read it.
  */
-export const expandKey = (key: string, axisValues: Record<string, readonly string[]>): string[] => {
-  let out = [key];
+export const expandKey = (key: string, axisValues: Record<string, readonly string[]>, excluded: readonly Record<string, readonly string[]>[] = []): string[] => {
+  let out: { k: string; at: Record<string, string> }[] = [{ k: key, at: {} }];
   for (const [axis, values] of Object.entries(axisValues)) {
-    if (!out.some((k) => k.includes(`{${axis}}`))) continue;
-    out = out.flatMap((k) => values.map((v) => k.replace(`{${axis}}`, v)));
+    if (!out.some(({ k }) => k.includes(`{${axis}}`))) continue;
+    out = out.flatMap(({ k, at }) => values.map((v) => ({ k: k.replace(`{${axis}}`, v), at: { ...at, [axis]: v } })));
   }
-  return out;
+  return out.filter(({ at }) => !excluded.some((entry) => Object.entries(entry).every(([a, vs]) => vs.includes(at[a] ?? '')))).map(({ k }) => k);
 };
 
 /**
@@ -4328,13 +4342,22 @@ export type State = (typeof STATES)[number];
  * that are all present. None names "which of a heading's two lines are drawn". The owner named it. An AUTHORING axis,
  * Figma only: in code `hideTitle` and `description` are the API. `lint-axis-values.ts` carries the four values as a
  * `sole` set.
+ *
+ * ── `ramp`: THE THIRTY-SEVENTH NAME, FOR TITLE (#2456, the title row proposal; Q-TR1 and Q-TR2, 2026-12-21) ──
+ *
+ * `ramp` (`label | body`) is WHICH TYPE FAMILY A TEXT IS SET IN: the label styles, tight and emphatic, or the body styles,
+ * set for reading. The proposal the owner approved names the axis and its values. It clears the bar with the nearest
+ * defeated: `size` is the step within a family, and the two families share step names at different pixels; `weight` is
+ * how heavy; `type` is a content format (a badge's count, a list's markers); `style` is a treatment of one family (a
+ * link's placement); `emphasis` is which ink. None says "set this in the other family". An AUTHORING axis: a host fixes
+ * it. `lint-axis-values.ts` carries the two values as a `sole` set.
  */
 export const VARIANT_AXES = [
   'size', 'intent', 'appearance', 'tone',
   'width', 'style', 'indicator', 'offset', 'selection',
   'name', 'surface', 'weight', 'value', 'intensity', 'ratio',
   'status', 'emphasis', 'shape', 'type', 'direction', 'inset', 'orientation', 'alignment', 'expansion', 'iconPosition',
-  'placement', 'footer', 'layout', 'labeled', 'kind', 'path', 'separator', 'provider', 'edge', 'header', 'title',
+  'placement', 'footer', 'layout', 'labeled', 'kind', 'path', 'separator', 'provider', 'edge', 'header', 'title', 'ramp',
 ] as const;
 
 /** One member of the closed axis-NAME vocabulary. Values are not constrained — see `VARIANT_AXES`. */
@@ -4360,6 +4383,9 @@ export const axisKindOf = (def: ComponentDef, axis: string): AxisKind => {
  *  one source without a cycle. */
 export const WEIGHT_INTENTS = ['regular', 'bold'] as const;
 export type WeightIntent = (typeof WEIGHT_INTENTS)[number];
+
+/** `weightIntent.group` as a list, whichever way the def wrote it (#2456). The validator and the materializer read it here. */
+export const weightGroupsOf = (group: TypeGroup | readonly TypeGroup[]): readonly TypeGroup[] => (typeof group === 'string' ? [group] : group);
 
 /**
  * Bindings that name a component this def WILL nest, before it has the `anatomy` block that would
@@ -5163,7 +5189,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     key === p.type || key === p.strokeWidth || (p.strokeEdges && Object.values(p.strokeEdges).includes(key)) ? { ...(def.variants ?? {}), state: statesOf(def) } : (def.variants ?? {});
   for (const [n, p] of Object.entries(parts))
     for (const key of bindingKeys(p))
-      for (const expanded of expandKey(key, keyAxes(p, key)))
+      for (const expanded of expandKey(key, keyAxes(p, key), def.figmaProperties?.excludeCoordinates))
         if (!(expanded in (def.tokens ?? {})))
           e.push(`anatomy part '${n}': binding key '${expanded}'${expanded === key ? '' : ` (from '${key}')`} is not a slot in tokens`);
   // A placeholder naming no declared axis expands to NOTHING and would otherwise reach the loop above

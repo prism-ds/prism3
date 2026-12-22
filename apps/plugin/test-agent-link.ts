@@ -2479,6 +2479,19 @@ section('set-override — color overrides: a preview that writes nothing, refusa
     `set-override/refuses-set-elsewhere: four refusals, no other, one headline (${JSON.stringify(fsr.map((x) => x.reason))}, "${verdictOf(fs)?.headline}")`);
   putBrand(stored);
 
+  // #4472 phase 3: an added brand's high contrast is generated from its light and dark, so an override there is refused by
+  // name, pointing at that brand's own modes, while its light takes one. Mutation: every custom mode customizable again →
+  // `set-override/refuses-brand-hc`.
+  putBrand((exampleBrands as Record<string, unknown>).prism3 as unknown as BrandInput);
+  const hcb = await run({ changes: ['brand-b-hc-light', 'brand-b-hc-dark', 'hc-dark', 'brand-b-light'].map((mode) => ({ mode, role: 'text.primary', palette: 'neutral', step: '900' })), confirm: false });
+  const hcr = (dataOf(hcb).refusals ?? []) as any[];
+  ok(hcb.ok === false && JSON.stringify(hcr.map((x) => [x.reason, x.line])) === JSON.stringify([
+    ['not-customizable', 'Brand-b-hc-light is generated, not edited — override Brand-b-light or Brand-b-dark instead.'],
+    ['not-customizable', 'Brand-b-hc-dark is generated, not edited — override Brand-b-light or Brand-b-dark instead.'],
+    ['not-customizable', 'High contrast dark is generated, not edited — override Light or Dark instead.'],
+  ]), `#4472 set-override/refuses-brand-hc: a brand's generated high contrast is refused by name, its light is not (${JSON.stringify(hcr.map((x) => x.line))})`);
+  putBrand(stored);
+
   // The refusal headline counts the changes in a mode whose miss no one change owns (a dependent or a twin), all of
   // them, not only the first. No example brand reaches this shape through `planOverride` yet, so the plan is built.
   const light3 = [0, 1, 2].map((index) => ({ index, mode: 'light', role: `text.r${index}`, before: null, after: null }));
@@ -2801,14 +2814,15 @@ section('doc-settings — Documentation\'s settings are kept in the file and rea
   const back = posted.find((m) => m?.type === 'doc-settings');
   ok(back?.settings?.panels === false && back?.settings?.cover === false && back?.settings?.styleGuide?.view === 'Theme',
     `doc-settings/readback: ui-ready sends the file's record back — ${JSON.stringify(back)}`);
-  // A malformed value reads as the default: the cover on, never off; usage panels not added (#4809), never added by a
+  // A malformed value reads as the default: the cover undecided until a read finds one or not (#5414), never turned off
+  // by a save that did not say so. The save above turned it off, and that stands; usage panels not added (#4809), never added by a
   // save that did not say so.
   await toUi({ type: 'doc-settings-save', settings: { panels: 'no', cover: null } });
   posted.length = 0;
   await toUi({ type: 'ui-ready' });
   const def = posted.find((m) => m?.type === 'doc-settings');
-  ok(def?.settings?.panels === false && def?.settings?.cover === true && def?.settings?.styleGuide === null,
-    `doc-settings/defaults: a malformed record reads as the defaults, the cover on and #4809 panels not added — ${JSON.stringify(def)}`);
+  ok(def?.settings?.panels === false && def?.settings?.cover === false && def?.settings?.styleGuide === null,
+    `doc-settings/defaults: a malformed save keeps the defaults, the cover as it was left (#5414) and #4809 panels not added — ${JSON.stringify(def)}`);
 }
 
 /* ── strip-relaunch (#3416; review of #3420, S1) ─────────────────────────────────────────────────────── */

@@ -344,7 +344,7 @@ const cand = (path: string, rgb: RGB): Cand => ({ path, rgb });
 // behaviour (hc / wireframe specialisations) in place of matching the mode name. `wireframe` reuses the
 // LIGHT family's surfaces (its greyscale redirect happens in resolveMode). Extended by custom modes (C).
 export type MinSet = Pick<ModeCfg, 'primaryMin' | 'secondaryMin' | 'tertiaryMin' | 'actionMin' | 'borderTarget' | 'borderSecondaryTarget' | 'borderTertiaryTarget' | 'nonTextMin'>;
-export type ModeDescriptor = { name: ModeName; kind: 'standard' | 'hc' | 'wireframe'; family: 'light' | 'dark'; mins: MinSet };
+export type ModeDescriptor = { name: ModeName; kind: 'standard' | 'hc' | 'wireframe'; family: 'light' | 'dark'; mins: MinSet; surfaces?: string };
 export const BUILTIN_MODES: ModeDescriptor[] = [
   { name: 'light',     kind: 'standard',  family: 'light', mins: { primaryMin: 7,  secondaryMin: 4.5, tertiaryMin: 3,   actionMin: 4.5, borderTarget: 1.4, borderSecondaryTarget: 2, borderTertiaryTarget: 3, nonTextMin: 3 } },
   // Dark's `borderSecondaryTarget` is 2.4, not light's 2 (#2569, owner Q270.2): at 2 it lands one half step
@@ -492,9 +492,10 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   // defaults (#1946), so the surfaces it was given at creation hold whatever later happens to its base's.
   const builtinNames = new Set<string>(BUILTIN_MODES.map((b) => b.name));
   for (const d of descriptors) {
-    const r = builtinNames.has(d.name) ? resolved[d.family] : resolve(d.family, d.family === 'light' ? 'white' : 950, d.name);
+    // An added brand's high contrast names its source in `surfaces` (#4472), so it measures against the brand's own page.
+    const r = builtinNames.has(d.name) ? resolved[d.family] : resolve(d.family, d.family === 'light' ? 'white' : 950, d.surfaces ?? d.name);
     out[d.name] = d.kind === 'hc'
-      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, resolved[d.family].floor, resolved[d.family].floorLabel, d.family, d.mins, resolved[d.family].tintNum)
+      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, r.floor, r.floorLabel, d.family, d.mins, r.tintNum)
       : mk(r, d.kind, d.family, d.mins);
   }
   return out;
@@ -690,25 +691,27 @@ export function withIndicatorTwins(
 }
 
 /**
- * THE PURE-EXTREME INK ON A FILL, WITH THE DARK-FAMILY TIE RULE (#1773, owner, 2026-09-29). `onColor`'s last
- * resort (and its whole answer in HC) is pure white or pure black, whichever contrasts more with the fill. On
- * a mid-tone fill the two can land within a hair of each other — prism3 dark's primary rest fill `#3d68fc`
- * measures black 4.584 against white 4.581 — and the higher ratio then paints a black label on a dark-mode
- * button by 0.003. The owner's rule: in a DARK-family mode (dark, hc-dark), when BOTH extremes clear `min`
- * and sit within `EXTREME_TIE` of each other, take WHITE. Otherwise the higher ratio wins, as before, and
- * light-family modes are untouched. Exported so `test.ts` can hold the rule on synthetic fills with literal
- * expectations; `onColor` is its only production caller.
+ * THE PURE-EXTREME INK ON A FILL (#1773, widened by #5792, owner Q5792.4 B, 2026-12-22). `onColor`'s last resort (and
+ * its whole answer in HC) is pure white or pure black. In a DARK-family mode (dark, hc-dark) it is WHITE whenever white
+ * clears `min` on the fill, else whichever contrasts more. In a light-family mode the higher ratio wins, as before.
  *
- * EVERY `onColor` CALLER TAKES IT: the interactive `on-fill` (page and inverse, owner, 2026-09-29) and, since
- * the owner extended it the same day, the semantic `text.on-<status>` / `icon.on-<status>` inks on the solid
- * status fills (on-brand, on-danger, on-info, on-success, on-warning). Extending it moved 42 dark-mode status
- * cells black → white, every one still at or above 4.5:1; the list is in `docs/00-progress.md`.
+ * What it costs AT REST is bounded: white and black contrast multiply to 21 on any fill, so where white reaches 4.5:1
+ * black leads by at most 0.17. #1773 took white only on a tie of 0.05:1, and Prism3's #026DFD (white 4.557, black 4.608)
+ * missed that by 0.001, so its dark button flipped to a black label.
+ *
+ * ON HOVER AND PRESSED IT COSTS MORE, and nothing bounds it. The label is picked on the rest fill, and in dark those
+ * fills step lighter, so white loses contrast where black gained it. Prism3's dark main button went from 6.77 to 3.10:1
+ * on hover (#5191F9) and from 9.53 to 2.20:1 while pressed (#84B0F7). Both states are exempt from the label floor
+ * (#1456, #1626), and the dark buttons that already had a white label read the same way (#1773).
+ *
+ * EVERY `onColor` CALLER TAKES IT: the interactive `on-fill` (page and inverse) and the semantic `text.on-<status>` /
+ * `icon.on-<status>` inks on the solid status fills. Exported so `test.ts` can hold the rule on synthetic fills with
+ * literal expectations; `onColor` is its only production caller.
  */
-export const EXTREME_TIE = 0.05;
 export const pureExtremeInk = (fill: RGB, family: 'light' | 'dark', min: number): 'white' | 'black' => {
-  const w = contrast(WHITE, fill), b = contrast(BLACK, fill);
-  if (family === 'dark' && w >= min && b >= min && Math.abs(w - b) <= EXTREME_TIE) return 'white';
-  return w >= b ? 'white' : 'black';
+  const w = contrast(WHITE, fill);
+  if (family === 'dark' && w >= min) return 'white';
+  return w >= contrast(BLACK, fill) ? 'white' : 'black';
 };
 
 /**
@@ -1044,7 +1047,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // Pure black is permitted HERE and only here. This is ink on a saturated FILL, where black on a
     // bright amber is the legible, conventional answer; the no-pure-black rule is about ink on the
     // page CANVAS, and is scoped to that in test.ts rather than applied to every role blindly.
-    // A near-tie in a dark-family mode takes white (owner, #1773) — see `pureExtremeInk`.
+    // A dark-family mode takes white wherever white clears (owner, #1773 and #5792) — see `pureExtremeInk`.
     return extreme();
   };
   // Wireframe (docs/11 Pillar 1b): a mechanical greyscale. Every CHROMATIC role resolves on
@@ -3129,7 +3132,7 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // base was rejected in brandTheme — guard defensively (skip if not found).
   const custom: ModeDescriptor[] = (theme.customModes ?? []).flatMap((cm) => {
     const baseDesc = BUILTIN_MODES.find((d) => d.name === cm.base);
-    return baseDesc ? [{ ...baseDesc, name: cm.name }] : [];
+    return baseDesc ? [{ ...baseDesc, name: cm.name, ...(cm.surfaces ? { surfaces: cm.surfaces } : {}) }] : [];
   });
   const descriptors = [...BUILTIN_MODES, ...custom];
   const cfgs = modeConfigs(theme.namespace, theme.roleToPalette.neutral, neutral, theme.surfaces, descriptors, theme.palettes);
