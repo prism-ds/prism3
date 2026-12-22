@@ -152,7 +152,7 @@ const planIconComps = (n: { nestTarget?: string; children?: readonly unknown[] }
 ];
 
 import { Session as InspectorSession } from 'node:inspector/promises';
-import { componentSpec, specMaterialize } from './component-specs';
+import { componentSpec, partsBuiltHidden, specMaterialize } from './component-specs';
 import { renderUncommitted } from './regen'; import * as regenModule from './regen'; // the namespace: #2029 reads restoreTree off it, so main (without it) fails an arm by name, not the import
 import { localeFreeCompare } from './locale-free-order';
 import { buildComponentContract, classifyContract, classifySchema, formatFor, readComponentContract, schemaShape } from './component-contract';
@@ -47559,6 +47559,27 @@ arm: {
   const panels = plans.map((p) => ({ c: coord(p), panel: find(p.root as PN, 'content') }));
   ok(panels.every(({ c, panel }) => panel?.type === 'CONTENT_SLOT' && (c.expansion === 'expanded' ? panel.visible !== false : panel.visible === false)),
     `#3058 accordion panel: a native slot on every member, shown while expanded and built hidden while collapsed, never left out (got ${panels.filter(({ c, panel }) => !(panel?.type === 'CONTENT_SLOT' && (c.expansion === 'expanded' ? panel.visible !== false : panel.visible === false))).slice(0, 3).map(({ c, panel }) => `${c.expansion}/${c.size}: ${panel ? `${panel.type} visible=${String(panel.visible)}` : 'ABSENT'}`).join('; ') || 'all as expected'})`);
+  // #4081 (owner decision A, 2026-12-22): the reports say the collapsed panel is there and hidden, on every line that would
+  // read as shown everywhere. Typed: the panel and its text, at one axis value, in the page's anatomy and in the token usage
+  // report, and on no other def. Mutations: `partsBuiltHidden` returning
+  // nothing; `hiddenAt` dropped from `emit-analysis-reports.ts`.
+  {
+    const hidden = componentDefs.filter((d) => d.figmaProperties).flatMap((d) => [...partsBuiltHidden(d)].map(([p, at]) => `${d.id} ${p} ${at.axis}=${at.values.join()}`));
+    const page = readFileSync(resolve(HERE, './out/components/accordion.md'), 'utf8');
+    const rows = ['| `container/content` | slot | every member, hidden at expansion=collapsed |', '| `container/content/placeholder` | text | every member, hidden at expansion=collapsed |'];
+    ok(JSON.stringify(hidden) === JSON.stringify(['container/content', 'container/content/placeholder'].map((p) => `accordion ${p} expansion=collapsed`)) && rows.every((r) => page.includes(r)),
+      `#4081 accordion anatomy: the panel and its text are listed as "every member, hidden at expansion=collapsed", and no other part of any component is (${hidden.join('; ') || 'none marked'}; missing rows: ${rows.filter((r) => !page.includes(r)).join(' ') || 'none'})`);
+    // A row's component cell is empty where the row above names it, so each row takes the last component named.
+    let comp = '';
+    const usage = readFileSync(resolve(HERE, '../../docs/public/reports/token-usage.md'), 'utf8').split('\n').filter((l) => /^\|.*\(\d+ of \d+\) \|$/.test(l)).map((l) => {
+      const cells = l.split('|').map((c) => c.trim());
+      comp = cells[1] || comp;
+      return { panel: comp === 'accordion' && (cells[3] === 'content' || cells[3] === 'placeholder'), marked: cells[4].includes('hidden at expansion=collapsed'), l };
+    });
+    const wrong = usage.filter((u) => u.panel !== u.marked);
+    ok(usage.filter((u) => u.panel).length === 9 && wrong.length === 0,
+      `#4081 accordion token usage: each of the panel's ${usage.filter((u) => u.panel).length} rows says it is hidden at expansion=collapsed, and no other row does (${wrong.slice(0, 2).map((u) => u.l).join(' ') || 'all as expected'})`);
+  }
   // #3058: the flag softens a VARIANT gate, so on a part with none it is refused by name, and the shipped panel is clean.
   {
     const parts = acc.anatomy!.parts;
