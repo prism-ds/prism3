@@ -56,7 +56,7 @@ import { buildTree, validateBrandInput, validateSchemaNode, readExampleBrand, co
 import { buildAiMetadata } from './ai-metadata';
 import { validate as validateJsonSchema } from './json-schema-lite';
 import { handleRpc, callTool, toolDefs, manifestRootKeys, summarizeDescription, LATEST_PROTOCOL_VERSION, SERVER_INFO } from './mcp';
-import { ENGINE_VERSION, CONTRACT_VERSION, COMPONENT_CONTRACT_VERSION, COMPONENT_SCHEMA_VERSION, classify, contractVersionDrift, satisfiesBump, DEPRECATIONS } from './version';
+import { ENGINE_VERSION, CONTRACT_VERSION, COMPONENT_CONTRACT_VERSION, COMPONENT_SCHEMA_VERSION, classify, contractVersionDrift, satisfiesBump, DEPRECATIONS, REASSIGNED_PATHS } from './version';
 import { renameMap, validateRenameMap, planVariableRenames, planCollectionRenames, composeVariableRenames, projectionsOf, PROJECTED_ROOTS, isRefusal, COLLECTION_RENAMES, type RenameMap } from './rename-map';
 import {
   MATERIALIZATION_RENAMES, MATERIALIZATION_DELETIONS, accountFor, accountForDiffDriven, isTotal, keysFromEmittedFile, parseVarKey, varKey,
@@ -3943,12 +3943,39 @@ it03: {
   // The ladder pairs 1:1 with the component-size names, which is what lets the anatomy layer (#327)
   // map control size -> icon size by identity instead of reconciling two differently-shaped scales.
   const sizeNames = refLegacyTheme().dims.sizes.map((s: any) => s.name).join(',');
-  ok(ICON_PAIRED.join(',') === sizeNames && ICON_PAIRED.every((n) => ICON_SIZES.some((s) => s.name === n)),
-    `#324 icon steps pair 1:1 with size.* names (paired ${ICON_PAIRED.join('/')} vs size ${sizeNames})`);
-  // #4110 (owner OD-A3 A): exactly one step runs past the pairing, the 64px x-large avatar.
+  // Since #4017 the small control's glyph is `2xs`, so `size.xs` pairs with no icon step and the pairing starts at `sm`.
+  ok(`xs,${ICON_PAIRED.join(',')}` === sizeNames && ICON_PAIRED.every((n) => ICON_SIZES.some((s) => s.name === n)),
+    `#324 icon steps pair 1:1 with size.* names from sm up (paired ${ICON_PAIRED.join('/')} vs size ${sizeNames})`);
+  // #4110 (owner OD-A3 A): one step runs past the pairing, the 64px x-large avatar. #4017 (owner decision 2026-12-22): two
+  // run before it, 16px and 18px. Typed, so a step that moves or is renamed fails here.
   const unpaired = ICON_SIZES.filter((s) => !ICON_PAIRED.includes(s.name));
-  ok(unpaired.length === 1 && unpaired[0].name === '2xl' && unpaired[0].px === 64,
-    `#4110 the icon ladder's one unpaired step is 2xl at 64px (got ${unpaired.map((s) => `${s.name}=${s.px}`).join(', ') || 'none'})`);
+  ok(unpaired.map((s) => `${s.name}=${s.px}`).join() === '2xs=16,xs=18,2xl=64',
+    `#4110 #4017 the icon ladder's unpaired steps are 2xs at 16px, xs at 18px and 2xl at 64px (got ${unpaired.map((s) => `${s.name}=${s.px}`).join(', ') || 'none'})`);
+  // #4017: EVERY BINDING THAT WAS THE 16px STEP STILL IS. Typed from main at the rename, where each read `icon.size.xs`:
+  // `xs` is 18px now, so one left behind resolves and draws 2px larger, and nothing else would say so. EXPECTED is this
+  // list and the literal 16; ACTUAL is the def's binding read through the built tree. Icon's and Spinner's 16px size is
+  // `2x-small`, and their `x-small` is the 18px step. Mutation: any one put back on `icon.size.xs` → named here.
+  {
+    const S16 = ['size.small.icon'];
+    const WAS_XS: Record<string, string[]> = {
+      icon: ['size.2x-small'], spinner: ['size.2x-small'], button: S16, 'button-destructive': S16, 'button-neutral': S16,
+      'sign-in-button': ['size.small.mark'], 'toggle-button': S16, 'field-message': ['glyph-size'], textarea: ['grip-size'],
+      avatar: ['glyph.x-small', 'glyph.small'], tag: S16, 'tab-item': S16, '_accordion-indicator': S16,
+      'list-item': ['size.x-small.icon'], 'segmented-control-segment': S16,
+      link: ['size.x-small.icon', 'size.small.icon', 'size.medium.icon'], '_breadcrumb-separator': ['glyph-size'],
+      breadcrumbs: ['back-icon'], 'pagination-item': S16, 'code-input-cell': ['size.small.caret-height'],
+      'nav-item': ['orientation.horizontal.arrow-size'], 'step-item': ['check-size'],
+    };
+    const tiers = (buildTree(refLegacyTheme()).tree as any);
+    const iconTier = tiers[Object.keys(tiers).find((k) => !k.startsWith('$'))!].icon.size;
+    const pxAt = (id: string, key: string): number | undefined => {
+      const step = /^icon\.size\.(.+)$/.exec(componentDefs.find((d) => d.id === id)?.tokens[key] ?? '')?.[1];
+      return step ? iconTier[step]?.$extensions?.prism3?.px : undefined;
+    };
+    const off = Object.entries(WAS_XS).flatMap(([id, keys]) => keys.filter((k) => pxAt(id, k) !== 16).map((k) => `${id} ${k}: ${pxAt(id, k)}px`));
+    ok(off.length === 0 && Object.values(WAS_XS).flat().length === 25 && pxAt('icon', 'size.x-small') === 18 && pxAt('spinner', 'size.x-small') === 18,
+      `#4017 the 25 bindings in 22 defs that were icon.size.xs still draw 16px, and Icon's and Spinner's x-small draws 18px (${off.join('; ') || 'all'})`);
+  }
   // #4110 delta review: docs/30's "Additions since 15.0.0" table and version.ts' contract history are two hand-written
   // records of one fact. A merge renumbered Avatar's raise to 15.3.0 in version.ts and left the docs row at 15.2.0,
   // which version.ts gives to #2857. Each table row's version must open a version.ts block that cites the row's PR.
@@ -10193,14 +10220,14 @@ arm: {
 
 // ---- #1670: THE SPINNER — the button's pending state nests it, and its motion is two tokens ----------------
 // Expectations are the OWNER'S (2026-09-26), written here rather than read from the def or the geometry
-// module: the icon ladder 16 / 20 / 24 / 32, a button slot one rung below its size (#1350), 0.8s per turn
+// module: the icon ladder 16 / 18 / 20 / 24 / 32 (18 since #4017), a button slot one rung below its size (#1350), 0.8s per turn
 // and a 2.6s slow turn under reduced motion. The drawing itself is measured by `lint-glyph-geometry.ts`.
 {
   const LADDER: Record<string, number> = { '2x-small': 16, 'x-small': 18, small: 20, medium: 24, large: 32 };
   const SLOT_PX: Record<string, number> = { small: 16, medium: 20, large: 24 };
   const walkNodes = (n: any, out: any[] = []): any[] => { out.push(n); for (const c of n.children ?? []) walkNodes(c, out); return out; };
   ok(spinner.figmaProperties?.emitAsComponents === true && JSON.stringify(spinner.variants.size) === JSON.stringify(Object.keys(LADDER)),
-    `#1670 spinner: four standalone members on the icon ladder (${JSON.stringify(spinner.variants.size)})`);
+    `#1670 spinner: five standalone members on the icon ladder (${JSON.stringify(spinner.variants.size)})`);
   const members = figmaAnatomySet(spinner, { swapTarget: 'placeholder' });
   ok(members.length === 5 && members.every((m) => m.root.bound.width === `icon/size/${({ '2x-small': '2xs', 'x-small': 'xs', small: 'sm', medium: 'md', large: 'lg' } as Record<string, string>)[m.size!]}`),
     `#1670 spinner: each member's square binds its own icon rung (${members.map((m) => `${m.size}:${m.root.bound.width}`).join(', ')})`);
@@ -21086,7 +21113,9 @@ arm: {
       // Re-pinned by #5123: the swap target's name is `placeholder`, the role name of what was `FPO-default-icon`.
       // Measured when re-pinned: the same plans projected with `swapTarget: 'FPO-default-icon'` hash to the #4599
       // literal (cc86c0325476…), so only the placeholder's name moved.
-      ok(pillHash === '83ee93b78ce55eb45c593d13c747ff824ad850e2deb722f105f76089947fb54c',
+      // Re-pinned by #4017: the 16px icon step's name is `2xs`, what was `xs`. Measured when re-pinned: the new plans with
+      // `icon/size/2xs` swapped back hash to the #5123 literal (83ee93b78ce5…), so only the name moved.
+      ok(pillHash === '944b847cef26319bae9ba7f2a6a18551118679a1d999c167446ff438a929f656',
         `tag pill unchanged (#2945): the 45 pill members, materialized at the null brand, are byte-identical to main before the underline hug, its code-tier prose and #3346's selection mark aside (sha256 ${pillHash.slice(0, 12)}…)`);
       // #2946 review: after the hug the rung heights (28 / 36 / 44 / 56px) and "1.5 times its height" hold under Pill only, so
       // every shipped Tag string (everything but the maintainer-only `notes`) that states one names the style it is true of.
@@ -21117,7 +21146,7 @@ arm: {
 
       // THE PROJECTION. Every member of the 45, read off the plan.
       const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
-      const GLYPH: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
+      const GLYPH: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
       const INSET: Record<string, string> = { small: 'space/050', medium: 'space/075', large: 'space/100' };
       const LINE_COLOR: Record<string, Record<string, string>> = {
         // #2945 (owner Q589, Q589.1 A): the unselected line is the primary border too, stepping on hover and pressed.
@@ -26466,7 +26495,7 @@ arm: {
       type IN = { name: string; bound?: Record<string, string>; children?: IN[] };
       const nodes = (n: IN): IN[] => [n, ...(n.children ?? []).flatMap(nodes)];
       const ICON: Record<string, string> = { 'x-small': 'icon/size/2xs', small: 'icon/size/2xs', medium: 'icon/size/2xs', large: 'icon/size/sm' };
-      const emittedIconPx = ['xs', 'sm'].map((k) => eRoot.icon.size[k].$value).map((v: string) => v.slice(1, -1).split('.').reduce((n: any, k) => n?.[k], emitted)?.$value);
+      const emittedIconPx = ['2xs', 'sm'].map((k) => eRoot.icon.size[k].$value).map((v: string) => v.slice(1, -1).split('.').reduce((n: any, k) => n?.[k], emitted)?.$value);
       const iconOff = plans.flatMap((p) => {
         const c = p.coord as Record<string, string>;
         const all = nodes(p.root as unknown as IN);
@@ -26481,7 +26510,7 @@ arm: {
       const figBools = Object.keys(linkDef.figmaProperties?.booleans ?? {});
       ok(iconOff.length === 0 && JSON.stringify(figBools) === JSON.stringify(['trailingIcon']) && !linkDef.props.some((p) => p.name === 'leadingIcon')
         && JSON.stringify(emittedIconPx) === JSON.stringify(['16px', '20px']),
-        `#2580 link/icons (Q297.2): trailing only, standalone only, 16px at x-small, small and medium and 20px at large (booleans ${JSON.stringify(figBools)}, icon xs/sm ${JSON.stringify(emittedIconPx)}${iconOff.length ? `; OFF: ${iconOff.slice(0, 4).join('; ')}` : ''})`);
+        `#2580 link/icons (Q297.2): trailing only, standalone only, 16px at x-small, small and medium and 20px at large (booleans ${JSON.stringify(figBools)}, icon 2xs/sm ${JSON.stringify(emittedIconPx)}${iconOff.length ? `; OFF: ${iconOff.slice(0, 4).join('; ')}` : ''})`);
 
       // Q297.1 through `weightIntent` — a brand whose body weights are [default, emphasis] (ref-legacy-redesign's shape) binds
       // its own emphasis role and keeps the underlined twin, rather than the `strong` it does not emit.
@@ -36652,6 +36681,20 @@ arm: {
   ok(classify(base, { ...base.guaranteed }, [{ path: 'a', replacedBy: 'nope.nowhere', since: '2.0.0' }]).danglingDeprecations.length === 1,
     'contract: a deprecation pointing at a path the engine does not emit is caught');
 
+  // A NAME GIVEN TO ANOTHER STEP (#4017): both paths live, so only a new `REASSIGNED_PATHS` entry can say it is a break.
+  {
+    const moved = [{ path: 'a', replacedBy: 'space.100', since: '2.0.0', was: 16, now: 18 }];
+    const live = { ...base.guaranteed, a: 'dimension' };
+    const recorded = { ...base, guaranteed: live, reassigned: moved };
+    const first = classify({ ...base, guaranteed: live }, live, [], [], moved);
+    ok(first.level === 'major' && first.reassigned.length === 1 && classify(recorded, live, [], [], moved).level === 'none',
+      `#4017 contract: a path given another meaning is MAJOR with no path removed, and is not reported again once the baseline records it (${first.level})`);
+    ok(classify(recorded, live, [], [], [{ ...moved[0], replacedBy: 'nope.nowhere' }]).danglingReassignments.length === 1,
+      '#4017 contract: a reassignment naming a path the engine does not guarantee is caught');
+    ok(REASSIGNED_PATHS.map((r) => `${r.path}>${r.replacedBy}@${r.since} ${r.was}>${r.now}`).join() === 'icon.size.xs>icon.size.2xs@19.0.0 16>18',
+      '#4017 contract: the register holds the icon step rename, 16px to 2xs and xs to 18px');
+  }
+
   // AND THE MIRROR (#1137). Written here rather than left to the corpus for a reason this PR is itself
   // about: there is no live instance, so over the shipped 676 entries the arm scans everything, finds
   // nothing, and its TRUE branch never runs in CI. A later refactor could neuter it with every gate
@@ -36727,9 +36770,9 @@ arm: {
   // #1807: no engine version in the baseline, so no ENGINE bump can move it. Both key lists are literals:
   // the committed file's, and what `buildContract` would write. The last check is the property itself:
   // the serialized contract nowhere contains the engine version string, under any key.
-  ok(Object.keys(committed).join(',') === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations',
+  ok(Object.keys(committed).join(',') === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations,reassigned',
     `#1807 contract: the COMMITTED baseline carries no engineVersion (keys ${Object.keys(committed).join(',')})`);
-  ok(Object.keys(live).join(',') === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations',
+  ok(Object.keys(live).join(',') === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations,reassigned',
     `#1807 contract: buildContract writes no engineVersion (keys ${Object.keys(live).join(',')})`);
   ok(!JSON.stringify(live).includes(`"${ENGINE_VERSION}"`),
     `#1807 contract: the contract carries no copy of ENGINE_VERSION (${ENGINE_VERSION}), so an engine bump cannot move it`);
@@ -36811,7 +36854,7 @@ arm: {
       // CLI wrote, so a `buildContract` or `serialize` that brought the field back fails here.
       const healed = injectionHeld ? runCli('--accept', CONTRACT_VERSION, { engineVersion: '0.213.0' }) : undefined;
       const written = healed ? Object.keys(JSON.parse(readFileSync(fixture, 'utf8'))).join(',') : '';
-      ok(!!healed && healed.status === 0 && written === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations',
+      ok(!!healed && healed.status === 0 && written === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations,reassigned',
         `#1807 contract CLI: --accept writes the baseline WITHOUT engineVersion (${healed ? `exit ${healed.status}, keys ${written}` : 'not run: the injection did not hold'})`);
       // The repair must not become a bypass (review of #1817): a baseline carrying the retired field AND
       // a guaranteed path the engine no longer emits is a MAJOR change at an unraised CONTRACT_VERSION.
@@ -47513,7 +47556,7 @@ arm: {
   const pags = figmaAnatomySet(pagDef, { swapTarget: 'placeholder' });
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
   // Q428 A: the chevrons and the gap icon one icon-size rung under IconButton's glyph rung (RUNG), at every size. Typed.
-  const GLYPH: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
+  const GLYPH: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
   const SIZES = ['medium', 'small', 'large'];
 
   // (1) THE ITEM'S 87 MEMBERS (calls 7 A and 3 A, Q381 2 A, Q414 A): every page state unselected, rest and focus-visible

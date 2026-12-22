@@ -6,4 +6,6 @@
 
 **The case that isn't obvious.** A file can hold the new name beside the OLD variable or component: a hand-made `2xs`, or a build that added `spinner/2x-small` as a missing dependency before any Update ran. Refusing there would still let the write set the old `xs` to 18px. So the old variable steps aside as `xs-16`, and the old Spinner component is kept and absorbs the added one. The merge step had never run on single components: it looked members up by coordinate, and theirs are named `<def>/<value>`.
 
-**Proof.** Every icon size every projected member binds, resolved in four example brands (20,876 members, 36,740 bindings), is byte-identical to `main`'s. `apps/plugin/test-icon-size-rename.ts` runs each file state through the panel's executor and the paste payloads and reads ids.
+**Proof.** Every icon size every projected member binds, resolved in the five example briefs and four lever variants (46,971 members, 82,725 bindings), is byte-identical to `main`'s. `apps/plugin/test-icon-size-rename.ts` runs each file state through the panel's executor and the paste payloads and reads ids, and `test-update-apply.ts`'s `spinner sizes` section does the same for the components.
+
+**The paste scripts.** The rename pass ships inside every script, and the new code put a slicing test 12 characters over. Spelling the 15 interactive slots once in the `DEPRECATIONS` table (the entries are unchanged, by the baseline) made each script about 560 characters smaller than before.

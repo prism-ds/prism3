@@ -2630,7 +2630,7 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
     // glyph Image owns, drawn inline (`image-empty`), not an instance of `icon/image`.
   ];
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
-  const RUNG_BELOW: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
+  const RUNG_BELOW: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
   const mainName = (n: Node | undefined): string => String((n as { mainComponent?: { name?: string } } | undefined)?.mainComponent?.name ?? '(not an instance)');
   const boundId = (n: Node, k: string): string => String(((n.boundVariables ?? {}) as Record<string, { id?: string }>)[k]?.id ?? '(unbound)').replace(/^V:/, '');
   const findPart = (n: Node, name: string): Node | undefined => {
@@ -6042,7 +6042,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   const id = (v: unknown): string | null => (v as { id?: string } | undefined)?.id?.replace(/^V:/, '') ?? null;
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
   const INSET: Record<string, string> = { small: 'space/050', medium: 'space/075', large: 'space/100' };
-  const GLYPH: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
+  const GLYPH: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
   // The dismissible visible gap at comfortable (6 / 8 / 8px), the label → × distance (Q592.2 A).
   const X_GAP: Record<string, string> = { small: 'space/075', medium: 'space/100', large: 'space/100' };
   const strokeVar = (n: Node | undefined): string | null => id((n?.strokes as { boundVariables?: { color?: unknown } }[] | undefined)?.[0]?.boundVariables?.color);
