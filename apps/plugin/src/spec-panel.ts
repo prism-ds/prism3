@@ -28,7 +28,7 @@
  * is read off the specimen in the file, so it is what the file shows in the frame's mode, not the engine's default brand.
  *
  * WHERE (Q2830.1 B): its own column, `SPEC_WIDTH` (880) wide, `SPEC_GAP` right of the family's live usage panel and
- * top-aligned with it. With no live usage panel, where it would go beside the one that will be. Update reserves the
+ * top-aligned with it. With no live usage panel, in that panel's place (#5412). Update reserves the
  * column for every lead set whether or not specs are drawn (`PANEL_REACH`), so every set moved once, on the first Update
  * after this, and drawing specs never needs the row spaced again. Never on top of anything: a node where the panel goes
  * keeps it from being drawn, and the run names the node. The set's own labels never block it.
@@ -38,7 +38,8 @@
  * variable column's 368. A brand's own body/sm can be wider, so the draw measures each string in the template's face as
  * it writes it, and names any wider than its column in the run's result (`test-doc-panel.ts` `specs/no wrap`).
  *
- * WHEN (Q2830.3 A): only on request, `draw-specs`. Build and Update never draw one. Update never writes into one: a
+ * WHEN (#4876, superseding Q2830.3 A): on request, `draw-specs`, and in Update file's Specs step, for the components Docs ›
+ * Specs keeps (`output-choice.ts`). Build and the in-place update never draw one, and never write into one: a
  * live panel is furniture of its set, so it moves with the set when Update spaces the row (`update-plan.ts`
  * `pageViews`, `update-apply.ts` `respaceLive`), and a usage panel redrawn further right pushes it right (`doc-panel.ts`).
  *
@@ -58,7 +59,7 @@ import { fnv } from './style-guide';
 import { readTag } from './canvas-furniture';
 import { CAPTION, DOC_BLOCK_SET, SPECIMEN, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
 import {
-  PANEL_PAD, PANEL_WIDTH, SECTION_GAP, SECTION_TYPE, SPEC_GAP, SPEC_WIDTH, TITLE_TYPE, anatomyMarks, findDocBlock, overlaps, panelWidthFor,
+  PANEL_PAD, PANEL_WIDTH, SECTION_GAP, SECTION_TYPE, SPEC_GAP, SPEC_WIDTH, TITLE_TYPE, anatomyMarks, findDocBlock, overlaps,
   panelFamily, panelPrint, panelSpot, printMatches, readPanelTag, rerecordPrint, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
 } from './doc-panel';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, type SpecTag } from './spec-tag';
@@ -337,13 +338,12 @@ export const rerecordSpecPanels = async (set: PNode): Promise<number> => {
 const liveUsagePanel = (set: PNode): PNode | undefined =>
   ((set.parent as PanelParent | null | undefined)?.children as readonly PNode[] | undefined ?? [])
     .find((c) => !c.removed && readPanelTag(c)?.state === 'live' && readPanelTag(c)?.set === String(set.id ?? ''));
-/** Where the spec panel goes (Q2830.1 B): `SPEC_GAP` right of the set's live usage panel and top-aligned with it, else
- *  beside where that panel would go. */
+/** Where the spec panel goes (Q2830.1 B): `SPEC_GAP` right of the set's live usage panel and top-aligned with it. With no
+ *  usage panel, in that panel's place (#5412, owner decision 2026-12-22, A); one drawn later moves it right (`drawDocPanel`). */
 export const specSpot = (set: PNode): { x: number; y: number } => {
   const u = liveUsagePanel(set);
   if (u) return { x: (u.x ?? 0) + (u.width ?? PANEL_WIDTH) + SPEC_GAP, y: u.y ?? 0 };
-  const at = panelSpot(set);
-  return { x: at.x + panelWidthFor(set) + SPEC_GAP, y: at.y };
+  return panelSpot(set);
 };
 
 const boxOf = (n: PNode): Box => ({ x: n.x ?? 0, y: n.y ?? 0, width: n.width ?? 0, height: n.height ?? 0 });
@@ -630,7 +630,7 @@ export const drawSpecPanel = async (
     panel.remove?.();
     delete out.redlines;
     out.sets = [];
-    out.skipped.push(`No spec panel for ${def.id}: "${hits[0].name ?? 'a layer'}" sits where the panel goes, right of the usage panel. Move it, then draw specs again`);
+    out.skipped.push(`No spec panel for ${def.id}: "${hits[0].name ?? 'a layer'}" sits where the panel goes. Move it, then draw specs again`);
     return out;
   }
 

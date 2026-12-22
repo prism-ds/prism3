@@ -258,8 +258,8 @@ console.log('component-result.completed, through main.ts (C1)');
 // #4809: a new file has no usage panels added; this suite's file has them added in Docs, as the add saves the record
 // (shared data, #4154). `panelsOff` is the not-added record, which a file whose panels were turned off before #4809 holds.
 const DOCS_KEY = 'prism3:prism3:docSettings';
-const panelsOn = (): void => { sharedData.set(DOCS_KEY, JSON.stringify({ panels: true, cover: true, styleGuide: null, panelsAdded: true })); };
-const panelsOff = (): void => { sharedData.set(DOCS_KEY, JSON.stringify({ panels: false, cover: true, styleGuide: null, panelsAdded: false })); };
+const panelsOn = (): void => { sharedData.set(DOCS_KEY, JSON.stringify({ panels: true, cover: true, styleGuide: null, panelsAdded: true, specs: { choice: 'all', list: [] } })); };
+const panelsOff = (): void => { sharedData.set(DOCS_KEY, JSON.stringify({ panels: false, cover: true, styleGuide: null, panelsAdded: false, specs: { choice: 'all', list: [] } })); };
 panelsOn();
 
 // 1. A fresh build: the set is made.
@@ -1185,6 +1185,8 @@ const pageOfSet = (id: string): ShimPage | undefined => pages.find((p) => p.chil
 const rowPage = pageOfSet(LEVER_DEF);
 ok(!!rowPage && !!pageOfSet('badge') && rowPage !== pageOfSet('badge') && !specPanels().length,
   `fixture: Badge and ${LEVER_DEF} sit on pages of their own, and no spec panel is in the file yet (${pageOfSet('badge')?.id}, ${rowPage?.id}, ${specPanels().length})`);
+// #5416: the file keeps a spec for every component, or the draw is refused (held in `test-docs-choices.ts`).
+panelsOn();
 const shownPage = shim.currentPage;
 shim.currentPage = rowPage;
 const drew = await askRun({ type: 'draw-specs' }, 'component-update-result');

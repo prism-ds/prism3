@@ -29157,6 +29157,41 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #5872: at 380 an agent's run that ended "With problems" printed its Agent tag and time over its own name, the text
+// column squeezed to 9px. The boxes are the drawn text's, by a Range: the name's element box stayed clear of the tag while
+// its words ran under it. EXPECTED, typed here: no shared pixel, a text column of 120px or more, the word and chevron
+// level with the name, the tag and time under it. MUTATION: the narrow rules for `.p3-hist-row` dropped from `chrome.css`
+// → the arm below, by name, in both themes.
+for (const theme of ['light', 'dark']) {
+  const where = `#5872 figma ${theme} 380`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
+  try {
+    await postMsg(page, { ...S5_KEPT, runs: S5_KEPT.runs.map((r) => (r.op === 'update' ? { ...r, agent: true } : r)) });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const g = await page.evaluate(() => {
+      const row = document.querySelector('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]');
+      const text = (sel) => { const n = row.querySelector(sel); if (!n?.checkVisibility()) return null; const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+      const name = text('[data-p3="history-run-name"]'), tag = text('.p3-op-agent'), when = text('[data-p3="history-run-when"]'), word = text('[data-p3="history-run-word"]');
+      const chev = row.querySelector('.p3-hist-chev').getBoundingClientRect(), col = row.querySelector('.p3-hist-text').getBoundingClientRect(), box = row.getBoundingClientRect();
+      const meet = (a, c) => (!a || !c ? null : Math.max(0, Math.min(a.r, c.r) - Math.max(a.l, c.l)) * Math.max(0, Math.min(a.b, c.b) - Math.max(a.t, c.t)));
+      const mid = (a) => (a.t + a.b) / 2;
+      return { overlap: [meet(name, tag), meet(name, when)], column: Math.round(col.width),
+        first: [word && Math.round(mid(word) - mid(name)), Math.round((chev.top + chev.bottom) / 2 - mid(name))],
+        below: !!tag && !!when && tag.t >= name.b && when.t >= name.b, inside: chev.right <= box.right + 0.5 };
+    });
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5872-history-${theme}-380.png`) });
+    ok(JSON.stringify(g.overlap) === '[0,0]' && g.column >= 120,
+      `${where}: an agent's "With problems" run prints neither its Agent tag nor its time over its name, and its text column is at least 120px (${JSON.stringify(g)})`);
+    ok(g.below && g.inside && Math.abs(g.first[0]) <= 4 && Math.abs(g.first[1]) <= 4,
+      `${where}: the word and chevron stay on the name's line, the Agent tag and time below the name (${JSON.stringify(g)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // A run this session: the drawer hands its rows to History as it ends, the row it held and the set it can't update among
 // them, and the file keeps them with the run (`history-keep`).
 const S5_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'popover'], setUp: true, queued: [],
@@ -29557,6 +29592,61 @@ for (const theme of ['light', 'dark']) {
 // `4992-S2 … Button runs …`; the button's run count dropped (`runBadge` never written) → `4992-S2 … the top bar's
 // button is the run's status …`; Stop's focus lost (`disabled` for `aria-disabled` while stopping) → `4992-S2 … Stop by
 // keyboard …`; the build's count given the head's rows → `4992-S2 … Badge runs in the sets step …`.
+if (runs('5866')) {
+console.log(`\n#5866 — the busy spinner draws a ring behind its arc\n${'='.repeat(78)}`);
+// The owner saw each spinner as a small curved stroke: only the arc's side of the circle was drawn. EXPECTED, typed
+// here: on the arc's side the ink of the words beside it, opaque; on the other three sides that same ink at 22%. The
+// ink is read off the words, never off the spinner's own rule or a token. ACTUAL: the ring's four computed border
+// colors. The controls are the two an agent's run turns busy (the bar's Updates button and the mark beside the switch).
+// No shipped primary button holds a spinner at rest, so the primary case puts the primary class on the busy button.
+// MUTATION: the three sides back to `transparent` in `.p3-spin::before` (`chrome.css`) → the two plain arms, by name,
+// on both themes; `border-color` dropped from `.p3-btn-primary .p3-spin::before` → the primary arm, by name.
+const RING_ALPHA = 0.22;
+const rgbaOf = (c) => {
+  const m = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/.exec(c ?? '');
+  if (m) return [...m.slice(1, 4).map((v) => Math.round(v * 255)), m[4] === undefined ? 1 : Number(m[4])];
+  const r = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(c ?? '');
+  return r ? [...r.slice(1, 4).map(Number), r[4] === undefined ? 1 : Number(r[4])] : null;
+};
+/** The ring of the spinner in `box`, and the ink of the words in `box`. */
+const ringRead = (page, box) => page.evaluate((sel) => {
+  const el = document.querySelector(sel);
+  const spin = el?.querySelector('.p3-spin');
+  if (!spin || !spin.checkVisibility()) return null;
+  const a = getComputedStyle(spin, '::before');
+  return { sides: [a.borderTopColor, a.borderRightColor, a.borderBottomColor, a.borderLeftColor], width: parseFloat(a.borderTopWidth),
+    ink: getComputedStyle(spin.parentElement).color };
+}, box);
+const BUTTON_WORDS = '[data-p3="update-file"] [data-p3="label-busy"]';
+const MARK = '[data-p3="agent-busy"]';
+for (const theme of ['light', 'dark']) {
+  const where = `#5866 figma ${theme}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+  try {
+    await postMsg(page, { type: 'agent-link-state', state: { v: 1, on: true, since: '2026-10-01T09:00:00.000Z', engineVersion: 'x', build: 'x', pollMs: 1000, transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: null } });
+    await postMsg(page, { type: 'agent-started', id: 'r1', cmd: 'update-components', busy: true });
+    await settle(page);
+    const arm = (name, r) => {
+      const ink = rgbaOf(r?.ink);
+      const sides = (r?.sides ?? []).map(rgbaOf);
+      const same = (c) => !!c && !!ink && [0, 1, 2].every((i) => Math.abs(c[i] - ink[i]) <= 1);
+      ok(!!r && r.width > 0 && sides.length === 4 && same(sides[0]) && sides[0][3] === 1
+        && sides.slice(1).every((c) => same(c) && Math.abs(c[3] - RING_ALPHA) < 0.01),
+        `${where}: ${name}: the spinner draws all four sides, the arc in the words' ink and the other three at 22% of it (${JSON.stringify(r)})`);
+      return ink;
+    };
+    const plain = arm('a plain button', await ringRead(page, BUTTON_WORDS));
+    arm("the agent's mark beside the switch", await ringRead(page, MARK));
+    await page.evaluate(() => document.querySelector('[data-p3="update-file"]').classList.add('p3-btn-primary'));
+    await settle(page);
+    const primary = arm('a primary button', await ringRead(page, BUTTON_WORDS));
+    ok(!!plain && !!primary && plain.join() !== primary.join(), `${where}: premise: the primary button's ink is not the plain one's (${JSON.stringify([plain, primary])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5866
 if (runs('4992-S2')) {
 console.log(`\n#4992 S2 — the run, inline on each row of the Updates drawer\n${'='.repeat(78)}`);
 const S2_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['badge'],
