@@ -63,6 +63,8 @@ import { checkboxGroup } from './checkbox-group';
 import { radioControl } from './radio-control';
 import { radioRow } from './radio-row';
 import { radioGroup } from './radio-group';
+import { choiceTile } from './choice-tile';
+import { choiceTileGroup } from './choice-tile-group';
 import { switchControl } from './switch-control';
 import { switchRow } from './switch-row';
 import { select } from './select';
@@ -114,7 +116,7 @@ import { menuItem, menuGroup, menu } from './menu';
  *  be a worse call site, not a better one — a lookup that can return `undefined` standing in for a
  *  binding that cannot. The set is for iteration; these are for the assertions that are ABOUT one
  *  component. */
-export { button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral, toggleButton, toggleIconButton, icon, providerLogo, focusRing, fieldLabel, fieldMessage, textField, textarea, checkboxControl, checkboxRow, checkboxGroup, radioControl, radioRow, radioGroup, switchControl, switchRow, select, veil, scrim, image, spinner, badge, tag, tagGroup, tab, tabs, divider, accordionIndicator, accordion, listItem, list, segmentedControlSegment, segmentedControl, link, buttonGroup, dialog, passwordField, counter, searchField, cardNumberField, breadcrumbSeparator, breadcrumbItem, breadcrumbs, progress, banner, paginationItem, pagination, codeInputCell, codeInput, sliderThumb, slider, walletButton, signInButton, navItem, pageNav, avatar, skeleton, popover, stepItem, steps, menuItem, menuGroup, menu, tooltip, title };
+export { button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral, toggleButton, toggleIconButton, icon, providerLogo, focusRing, fieldLabel, fieldMessage, textField, textarea, checkboxControl, checkboxRow, checkboxGroup, radioControl, radioRow, radioGroup, choiceTile, choiceTileGroup, switchControl, switchRow, select, veil, scrim, image, spinner, badge, tag, tagGroup, tab, tabs, divider, accordionIndicator, accordion, listItem, list, segmentedControlSegment, segmentedControl, link, buttonGroup, dialog, passwordField, counter, searchField, cardNumberField, breadcrumbSeparator, breadcrumbItem, breadcrumbs, progress, banner, paginationItem, pagination, codeInputCell, codeInput, sliderThumb, slider, walletButton, signInButton, navItem, pageNav, avatar, skeleton, popover, stepItem, steps, menuItem, menuGroup, menu, tooltip, title };
 
 /** Every component def the engine defines. The one thing a projection should iterate. */
 export const componentDefs: readonly ComponentDef[] = [
@@ -189,6 +191,10 @@ export const componentDefs: readonly ComponentDef[] = [
   // nothing reads this array's order (see the header). It owns the shared name, the single scalar value and
   // group validation the Row cannot express, and without which a lone radio is meaningless.
   radioGroup,
+  // `choice-tile` and its group (#3102): the same choice drawn as boxes. The group nests the tile, which nests a radio
+  // or a checkbox control.
+  choiceTile,
+  choiceTileGroup,
   // `switch-control` is the ATOMIC track-and-thumb (#1354), extracted from `switch-row` so the labeled Row
   // can nest it rather than redraw it — the #1226/#1330 mechanism a third time, built after confirming
   // the switch Row nests it (the composition check). It leads `switch-row` on composition order — `switch-row`
