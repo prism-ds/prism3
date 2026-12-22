@@ -95,7 +95,6 @@ export const segmentedControlSegment: ComponentDef = {
     // THE BOLD RESERVE (Q269.3, Tab's Q226 A construction): a zero-height, clipping frame holding the label in the
     // selected weight, so the label box is always as wide as the bold label.
     'reserve-height': 'space.0',
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 
@@ -254,6 +253,13 @@ export const segmentedControlSegment: ComponentDef = {
         disposition: 'unsupported',
         description:
           'forced-colors — the pill fill drops out, so give the selected option a system-color border or outline (for example 1px solid Highlight) and keep the bold label; the selection still shows.',
+      },
+      {
+        class: 'responsive-layout',
+        disposition: 'carried',
+        // DRAFT (#1758): the floor line #5692 wrote for the other fixed-height controls.
+        description:
+          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the option taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame\'s minimum.',
       },
       {
         class: 'hit-target',

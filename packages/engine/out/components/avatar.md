@@ -33,7 +33,7 @@ Shown on the default member: size `medium`, shape `circular`, type `initials`.
 | --- | --- | --- | --- |
 | `size` | `medium`, `x-small`, `small`, `large`, `x-large` | once, when authored | x-small = 20px, for dense lists and inline mentions. small = 24px, the size of a medium icon. medium = 32px, the default. large = 40px. x-large = 64px, for a profile header. Below medium the initials are one letter. |
 | `shape` | `circular`, `square` | once, when authored | circular = a person. square = a team, an organization or an app. The shape also picks the glyph shown when there is no photo and no name. |
-| `type` | `initials`, `icon`, `image` | at runtime | — |
+| `type` | `initials`, `icon`, `image` | at runtime | Set by `src`. The photo. When it is missing or fails to load, the avatar shows the initials, or the glyph when there is no name to take them from. |
 
 ## Usage guidelines
 

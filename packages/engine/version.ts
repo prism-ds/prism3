@@ -792,7 +792,12 @@ export const ENGINE_VERSION = '0.240.0';
  * `track` group built like `field`: the slider rail's fill, gated at 3:1 on every `background.*` step and under the
  * neutral selection ink at rest. One added path; nothing removed or retyped (710 guaranteed).
  */
-export const CONTRACT_VERSION = '18.1.0';
+/**
+ * 18.2.0 (#5564, owner decisions D3 and the name, 2026-12-21): MINOR. The text caret gets its own role in the field
+ * group, `color.field.caret`, and its inverse twin `color.inverse.field.caret`: `text.primary`'s value, scoped as a
+ * fill, contracted on the field's own ground. Two added paths; nothing removed or retyped (712 guaranteed).
+ */
+export const CONTRACT_VERSION = '18.2.0';
 
 /**
  * THE COMPONENT VERSIONS (#1325 Option 3, #1326 decision 3, owner decision Q-CC1 A, 2026-11-18). Two more numbers,
@@ -808,7 +813,7 @@ export const CONTRACT_VERSION = '18.1.0';
  *  - `COMPONENT_CONTRACT_VERSION` — "can my file and my code still resolve the component API they reference?" The
  *                                   guaranteed component-API surface: each def's id and name, its props (name, type,
  *                                   required, default, values), its states, its variant axes and values, its
- *                                   slots, each standalone component's name and the icon set's deprecated aliases
+ *                                   slots, each standalone component's name and any deprecated alias
  *                                   (#5123).
  *
  * Neither is `CONTRACT_VERSION`: a component consumer and a token consumer hold different names, and one number for
@@ -876,9 +881,12 @@ export const CONTRACT_VERSION = '18.1.0';
  * 6.0.0 (the contract, MAJOR): `showStateLabel` removed from Switch.Control and Switch.Row (#5564, owner decision of
  *   2026-12-21), with the check and X it showed in the thumb. No successor: thumb position, track color and the stroke
  *   show the state, and the native `checked` carries it to assistive technology. No token name moves.
+ * 7.0.0 (the contract, MAJOR): the icon set's 23 deprecated names removed (#5131, owner decision of 2026-12-21). They
+ *   were `aliases` on `icon` since 5.0.0; a brand input or a def that uses one now fails, naming its successor
+ *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '6.0.0';
+export const COMPONENT_CONTRACT_VERSION = '7.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

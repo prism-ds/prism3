@@ -31,7 +31,7 @@ Shown on the default member: size `medium`, status `default`.
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `size` | `medium`, `small`, `large` | once, when authored | Scales the control square, the label's type ramp, the box↔label gap and the row's minimum height. The square reads control.size.\<rung>.height on both axes — square by construction rather than by two tokens agreeing — and not icon.size.*, which is 16/20/24 in every brand the engine ships and so would hold a control rigid that should move with brand density. |
-| `status` | `default`, `error` | at runtime | — |
+| `status` | `default`, `error` | at runtime | Set by `validation`. The validation status of a standalone checkbox. error draws the danger border on the box and sets aria-invalid; pair it with an error message the host shows. Inside a Checkbox.Group the group sets this on every row; never set it on one row of a group. |
 
 ### States
 

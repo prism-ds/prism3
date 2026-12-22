@@ -27,9 +27,9 @@ Shown on the default member: selection `off`, size `medium`, status `default`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `selection` | `off`, `on` | at runtime | — |
+| `selection` | `off`, `on` | at runtime | Set by `checked`. The on/off appearance. Driven by the host row — a bare Switch.Control is styled by the coordinate, not wired to state here. The flip is immediate by the Row's contract; this atom only renders the two positions. |
 | `size` | `medium`, `small` | once, when authored | Two rungs, not three: switches rarely warrant a large. Scales the track's height and length and the thumb's diameter. All read control.size.*, which moves a rung with brand density; icon.size.* would measure the wrong thing. The host row passes its own size through by follow. |
-| `status` | `default`, `error` | at runtime | — |
+| `status` | `default`, `error` | at runtime | Set by `validation`. The validation status. error draws the danger border on the track at every interaction state; default is neutral. Set by the host row and followed here. |
 
 ### States
 

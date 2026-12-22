@@ -10,9 +10,11 @@
  * Asserts the snapshot round-trips (colour var count + alias targets match the plan) and every
  * contract check passes. Mirrors `test-write.ts`'s shim + dependency-free `ok(...)` style.
  */
-import { buildFigmaColor, buildWritePlan, verifyReadback, verifyFloatReadback, verifyStylesReadback, buildFloatWritePlan, buildStylesPlan, buildFontVarPlan, buildBrandVarPlan, figmaLayered } from '@prism3/engine/figma';
+import { buildFigmaColor, buildWritePlan, verifyReadback, verifyFloatReadback, verifyStylesReadback, verifyTypographyReadback, buildFloatWritePlan, buildStylesPlan, buildFontVarPlan, buildBrandVarPlan, figmaLayered } from '@prism3/engine/figma';
 import { brandTheme, refLegacyThemeFrom, type BrandInput } from '@prism3/engine';
 import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan } from './src/write-figma';
+import { FileShim } from './file-shim';
+import { runApplyTheme } from './src/apply-theme';
 import { applyStylesPlan } from './src/write-styles';
 import { readFigmaVariables } from './src/read-figma';
 import { persistInput } from './src/persist-figma';
@@ -561,6 +563,79 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
     const differ = prim.filter((v) => rest.some((m) => JSON.stringify(v.valuesByMode[m0.modeId]) !== JSON.stringify(v.valuesByMode[m.modeId])));
     ok(JSON.stringify(core.modes.map((m) => m.name)) === '["Default","brand-b-light","brand-b-dark"]' && prim.length > 200 && differ.length === 0,
       `custom modes (#1729): every core palette and dimension primitive holds one value in every core mode (${prim.length} read, ${differ.length} differ${differ.length ? `, e.g. ${differ[0].name}` : ''})`);
+  }
+}
+
+// ---- an alias whose target was deleted (#5686) ----
+// Apply Theme writes the brand into `FileShim`, one variable is deleted as a designer would, and the REAL reader reads the
+// file back: a hand-built snapshot gives the missing target a name, which the reader never can. Each case names the axis
+// that must report it, one row and mode that held it, and how many aliases pointed at it, counted in the file by id
+// rather than read from the verdict. The other two axes must report nothing of it unless `also` says they hold one too.
+{
+  type Axis = 'color' | 'float' | 'type';
+  const DELETED = ' -> a variable not in this file';
+  const applied = async (id: string): Promise<FileShim> => {
+    const f = new FileShim();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await runApplyTheme(structuredClone(exampleBrands[id] as unknown as BrandInput), f as any);
+    return f;
+  };
+  const danglingOf = async (f: FileShim): Promise<Record<Axis, string[]>> => {
+    const s = await readFigmaVariables(f.variables);
+    const wire = s.collections.find((c) => c.name === 'radius')?.modes.includes('wireframe') ?? false;
+    const c = verifyReadback(s, { skipped: 'not under test in this arm' }), fl = verifyFloatReadback(s, wire), t = verifyTypographyReadback(s);
+    const said = { color: c.details.danglingAliases, float: fl.details.danglingAliases, type: t.details.danglingAliases };
+    const agrees = c.checks.aliasesResolve === !said.color.length && fl.checks.aliasesResolve === !said.float.length && t.checks.weightAliasesResolve === !said.type.length;
+    if (!agrees) throw new Error('a check and its list of dangling aliases disagree');
+    return said;
+  };
+  // [brand, deleted variable, axis that reports it, a row and mode that held it]
+  const CASES: [string, string, Axis, string][] = [
+    ['harbor', 'hds/core/palette/neutral/050', 'color', 'hds/color/background/primary @light'],
+    ['harbor', 'hds/core/dimension/28', 'float', 'hds/size/xs/height @Default'],
+    ['harbor', 'hds/core/font/weight/700', 'type', 'hds/core/font/weight-role/strong @Default'],
+    ['prism3', 'pds3/brand/light/color/background/primary', 'color', 'pds3/color/background/primary @light'],
+    ['prism3', 'pds3/core/palette/white', 'color', 'pds3/brand/light/color/background/primary @prism3'],
+    ['prism3', 'pds3/core/dimension/28', 'float', 'pds3/size/xs/height @Default'],
+    ['prism3', 'pds3/brand/core/font/family/display', 'type', 'pds3/core/font/family/display @Default'],
+    ['prism3', 'pds3/core/font/weight/700', 'type', 'pds3/brand/core/font/weight-role/max @prism3'],
+  ];
+  for (const id of ['harbor', 'prism3']) {
+    const none = await danglingOf(await applied(id));
+    ok(Object.values(none).every((l) => l.length === 0), `deleted target (#5686), ${id}: the file as applied reports no dangling alias on any axis (${JSON.stringify(none)})`);
+  }
+  for (const [id, target, axis, row] of CASES) {
+    const f = await applied(id);
+    const gone = f.vars.find((v) => v.name === target);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const held = f.vars.flatMap((v) => Object.values(v.valuesByMode) as any[]).filter((x) => !!gone && x?.id === gone.id).length;
+    f.vars = f.vars.filter((v) => v !== gone);
+    const said = await danglingOf(f);
+    const others = (Object.keys(said) as Axis[]).filter((a) => a !== axis && said[a].length);
+    ok(held > 0 && said[axis].length === held && said[axis].includes(row + DELETED) && !others.length,
+      `deleted target (#5686), ${id}: with ${target} deleted, the ${axis} check names all ${held} aliases to it, ${row} among them (${said[axis].length} named${others.length ? `; also ${others.join(', ')}` : ''})`);
+  }
+  // A brand's own row off the color and font axes: no example brand moves one, so aurora's twin is made by hand here.
+  {
+    const f = await applied('prism3');
+    const brand = f.collections.find((c) => c.name === 'brand')!;
+    const twin = f.createVariable('pds3/brand/radius/md', brand, 'FLOAT');
+    const step = f.vars.find((v) => v.name === 'pds3/core/dimension/28')!;
+    for (const m of brand.modes) twin.setValueForMode(m.modeId, f.createVariableAlias(step));
+    f.vars = f.vars.filter((v) => v !== step);
+    const said = await danglingOf(f);
+    ok(['prism3', 'brand-b'].every((m) => said.float.includes(`pds3/brand/radius/md @${m}${DELETED}`)) && !said.color.length && !said.type.length,
+      `deleted target (#5686), prism3: a brand row on a float axis is named in each brand's mode (${said.float.filter((x) => x.includes('/brand/')).join('; ') || 'not named'})`);
+  }
+  // A tinted wash holds two aliases, its color and its opacity; either can lose its target.
+  {
+    const f = await applied('prism3');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const wash = f.vars.flatMap((v) => Object.values(v.valuesByMode).map((x: any) => ({ v, x }))).find(({ x }) => x?.opacity?.type === 'VARIABLE_ALIAS');
+    f.vars = f.vars.filter((v) => v.id !== wash?.x.opacity.id);
+    const said = await danglingOf(f);
+    ok(!!wash && said.color.some((x) => x.startsWith(`${wash.v.name} @`) && x.endsWith(`opacity${DELETED}`)),
+      `deleted target (#5686), prism3: a wash whose opacity step was deleted is named (${wash?.v.name ?? 'no wash in the file'}; ${said.color.length} named)`);
   }
 }
 

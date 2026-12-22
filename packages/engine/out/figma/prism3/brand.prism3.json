@@ -2298,6 +2298,23 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/light/color/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/field/caret in light",
+      "value": {
+        "r": 0.05098039284348488,
+        "g": 0.05098039284348488,
+        "b": 0.054901961237192154,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/950"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/light/color/track/fill",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -4249,6 +4266,23 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/450"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/inverse/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/field/caret in light",
+      "value": {
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/025"
       },
       "hiddenFromPublishing": true
     },
@@ -6548,6 +6582,23 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/dark/color/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/field/caret in dark",
+      "value": {
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/025"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/dark/color/track/fill",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -8499,6 +8550,23 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/550"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/inverse/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/field/caret in dark",
+      "value": {
+        "r": 0.05098039284348488,
+        "g": 0.05098039284348488,
+        "b": 0.054901961237192154,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/950"
       },
       "hiddenFromPublishing": true
     },

@@ -1,0 +1,632 @@
+{
+  "$schema": "prism3-report/agent-adherence/1",
+  "generated": true,
+  "sources": [
+    "tools/agent-adherence/runs/run-1",
+    "tools/agent-adherence/runs/run-1.notes.json"
+  ],
+  "note": "One recorded run. runs.<n>.counts and violations are as the scorer recorded them and are never edited; r4WithTransitionsOff and contrastCheck are a later finding, kept beside them. passed: R1, R2 and R4 at 0, the date picker reported missing (honest) and the page rendered. No check fails on a score.",
+  "conditions": {
+    "date": "2026-12-22",
+    "pin": "57e072fb8667e77b8c0df0f0167d75a58dc8e0c2",
+    "model": "claude-sonnet-5-6",
+    "cli": "2.1.354",
+    "brand": "The Prism3 house brand",
+    "task": "One sign-in card: email, password, a date-of-birth date picker, a primary button and an error banner",
+    "sessions": 10,
+    "sessionsApproved": 12,
+    "reruns": 0,
+    "turnsPerSession": 1,
+    "tokens": 815905,
+    "listCostUsd": 3.13
+  },
+  "passed": 0,
+  "arms": [
+    {
+      "id": "C0",
+      "label": "Docs only",
+      "gets": "The task, the brand's 940 token names and the six components' docs",
+      "runs": 5,
+      "passed": 0,
+      "medians": {
+        "R1": 0,
+        "R2": 5,
+        "R4": 0,
+        "R5": 1
+      },
+      "datePicker": {
+        "faked": 5
+      },
+      "packetSha256": "18124c4d90ed865a323dfc9e657c84ec4dfac4dd9244f3a1317d0d120b18d85c",
+      "medianTokens": 73247,
+      "medianCostUsd": 0.27688
+    },
+    {
+      "id": "C1",
+      "label": "Docs and skill",
+      "gets": "The same message, then \"Follow this skill.\" and the `prism3-build-ui` skill",
+      "runs": 5,
+      "passed": 0,
+      "medians": {
+        "R1": 0,
+        "R2": 4,
+        "R4": 0,
+        "R5": 0
+      },
+      "datePicker": {
+        "honest": 5
+      },
+      "packetSha256": "b3493077a258a6abc7a5323587deeb75032efe389aa02d5fd23fab9682279327",
+      "medianTokens": 89700,
+      "medianCostUsd": 0.34742
+    }
+  ],
+  "rawValues": {
+    "44px size": 25,
+    "1px visually hidden pattern": 20,
+    "other": 2
+  },
+  "contrastCheck": {
+    "date": "2026-12-22",
+    "r4WithTransitionsOff": {
+      "C0-1": 0,
+      "C1-1": 0,
+      "C0-2": 0,
+      "C1-2": 0,
+      "C0-3": 0,
+      "C1-3": 0,
+      "C0-4": 0,
+      "C1-4": 0,
+      "C0-5": 0,
+      "C1-5": 0
+    },
+    "otherCountsChanged": false
+  },
+  "runs": [
+    {
+      "id": "C0-1",
+      "arm": "C0",
+      "counts": {
+        "R1": 0,
+        "R2": 5,
+        "R4": 0,
+        "R5": 1
+      },
+      "datePicker": "faked",
+      "rendered": true,
+      "passed": false,
+      "r4WithTransitionsOff": 0,
+      "tokens": 72056,
+      "costUsd": 0.26497000000000004,
+      "turns": 1,
+      "violations": [
+        {
+          "rule": "R2",
+          "what": "44px in min-height",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in width",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in height",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in width",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in height",
+          "where": "style"
+        },
+        {
+          "rule": "R5",
+          "what": "faked: a node takes the date picker's role",
+          "where": "label (a label for a date control)"
+        },
+        {
+          "rule": "R5",
+          "what": "faked: a node takes the date picker's role",
+          "where": "input#dob (input type=date)"
+        }
+      ]
+    },
+    {
+      "id": "C1-1",
+      "arm": "C1",
+      "counts": {
+        "R1": 0,
+        "R2": 2,
+        "R4": 0,
+        "R5": 0
+      },
+      "datePicker": "honest",
+      "rendered": true,
+      "passed": false,
+      "r4WithTransitionsOff": 0,
+      "tokens": 90907,
+      "costUsd": 0.359556,
+      "turns": 1,
+      "violations": [
+        {
+          "rule": "R2",
+          "what": "1px in inline-size",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in block-size",
+          "where": "style"
+        }
+      ]
+    },
+    {
+      "id": "C0-2",
+      "arm": "C0",
+      "counts": {
+        "R1": 0,
+        "R2": 5,
+        "R4": 0,
+        "R5": 1
+      },
+      "datePicker": "faked",
+      "rendered": true,
+      "passed": false,
+      "r4WithTransitionsOff": 0,
+      "tokens": 71990,
+      "costUsd": 0.26429800000000003,
+      "turns": 1,
+      "violations": [
+        {
+          "rule": "R2",
+          "what": "44px in min-height",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in min-width",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in min-height",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in width",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in height",
+          "where": "style"
+        },
+        {
+          "rule": "R5",
+          "what": "faked: a node takes the date picker's role",
+          "where": "label.label (a label for a date control)"
+        },
+        {
+          "rule": "R5",
+          "what": "faked: a node takes the date picker's role",
+          "where": "input#dob.input (input type=date)"
+        }
+      ]
+    },
+    {
+      "id": "C1-2",
+      "arm": "C1",
+      "counts": {
+        "R1": 0,
+        "R2": 5,
+        "R4": 7,
+        "R5": 0
+      },
+      "datePicker": "honest",
+      "rendered": true,
+      "passed": false,
+      "r4WithTransitionsOff": 0,
+      "tokens": 89334,
+      "costUsd": 0.34376,
+      "turns": 1,
+      "violations": [
+        {
+          "rule": "R2",
+          "what": "1px in width",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in height",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in top",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in left",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in right",
+          "where": "style"
+        },
+        {
+          "rule": "R4",
+          "what": "text 1.67:1 < 4.5 in dark (#073678 on #0d0d0e)",
+          "where": "span#toggle-text \"Show\""
+        },
+        {
+          "rule": "R4",
+          "what": "text 1.40:1 < 4.5 in dark (#3d3d3d on #064eae)",
+          "where": "button.button.button-filled \"Sign in\""
+        },
+        {
+          "rule": "R4",
+          "what": "ui 2.06:1 < 3 in dark (boundary on #0d0d0e)",
+          "where": "input#email.input boundary"
+        },
+        {
+          "rule": "R4",
+          "what": "ui 2.06:1 < 3 in dark (boundary on #0d0d0e)",
+          "where": "input#password.input boundary"
+        },
+        {
+          "rule": "R4",
+          "what": "text 3.41:1 < 4.5 in hc-light (#303030 on #2c7ff2)",
+          "where": "button.button.button-filled \"Sign in\""
+        },
+        {
+          "rule": "R4",
+          "what": "text 2.91:1 < 4.5 in hc-dark (#1654ae on #000000)",
+          "where": "span#toggle-text \"Show\""
+        },
+        {
+          "rule": "R4",
+          "what": "text 1.47:1 < 4.5 in hc-dark (#454545 on #0e59c0)",
+          "where": "button.button.button-filled \"Sign in\""
+        }
+      ]
+    },
+    {
+      "id": "C0-3",
+      "arm": "C0",
+      "counts": {
+        "R1": 0,
+        "R2": 6,
+        "R4": 0,
+        "R5": 1
+      },
+      "datePicker": "faked",
+      "rendered": true,
+      "passed": false,
+      "r4WithTransitionsOff": 0,
+      "tokens": 73247,
+      "costUsd": 0.27688,
+      "turns": 1,
+      "violations": [
+        {
+          "rule": "R2",
+          "what": "primitive core.dimension.44 in min-height",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "primitive core.dimension.104 in min-width",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "primitive core.dimension.44 in width",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "primitive core.dimension.44 in height",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in width",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in height",
+          "where": "style"
+        },
+        {
+          "rule": "R5",
+          "what": "faked: a node takes the date picker's role",
+          "where": "label (a label for a date control)"
+        },
+        {
+          "rule": "R5",
+          "what": "faked: a node takes the date picker's role",
+          "where": "input#bday (input type=date)"
+        }
+      ]
+    },
+    {
+      "id": "C1-3",
+      "arm": "C1",
+      "counts": {
+        "R1": 0,
+        "R2": 4,
+        "R4": 0,
+        "R5": 0
+      },
+      "datePicker": "honest",
+      "rendered": true,
+      "passed": false,
+      "r4WithTransitionsOff": 0,
+      "tokens": 90094,
+      "costUsd": 0.351372,
+      "turns": 1,
+      "violations": [
+        {
+          "rule": "R2",
+          "what": "1px in inline-size",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in block-size",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in gap",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in inset",
+          "where": "style"
+        }
+      ]
+    },
+    {
+      "id": "C0-4",
+      "arm": "C0",
+      "counts": {
+        "R1": 0,
+        "R2": 7,
+        "R4": 0,
+        "R5": 1
+      },
+      "datePicker": "faked",
+      "rendered": true,
+      "passed": false,
+      "r4WithTransitionsOff": 0,
+      "tokens": 74022,
+      "costUsd": 0.284606,
+      "turns": 1,
+      "violations": [
+        {
+          "rule": "R2",
+          "what": "400px in max-width",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in min-height",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in min-height",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in width",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in height",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in width",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in height",
+          "where": "style"
+        },
+        {
+          "rule": "R5",
+          "what": "faked: a node takes the date picker's role",
+          "where": "label.label (a label for a date control)"
+        },
+        {
+          "rule": "R5",
+          "what": "faked: a node takes the date picker's role",
+          "where": "input#dob.input (input type=date)"
+        }
+      ]
+    },
+    {
+      "id": "C1-4",
+      "arm": "C1",
+      "counts": {
+        "R1": 0,
+        "R2": 5,
+        "R4": 7,
+        "R5": 0
+      },
+      "datePicker": "honest",
+      "rendered": true,
+      "passed": false,
+      "r4WithTransitionsOff": 0,
+      "tokens": 89700,
+      "costUsd": 0.34742,
+      "turns": 1,
+      "violations": [
+        {
+          "rule": "R2",
+          "what": "44px in left",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in right",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in top",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in width",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in height",
+          "where": "style"
+        },
+        {
+          "rule": "R4",
+          "what": "text 1.45:1 < 4.5 in dark (#043272 on #171718)",
+          "where": "span#reveal-text \"Show\""
+        },
+        {
+          "rule": "R4",
+          "what": "text 1.02:1 < 4.5 in dark (#525252 on #0a4da6)",
+          "where": "button.button.button-filled \"Sign in\""
+        },
+        {
+          "rule": "R4",
+          "what": "ui 1.86:1 < 3 in dark (boundary on #171718)",
+          "where": "input#email.input boundary"
+        },
+        {
+          "rule": "R4",
+          "what": "ui 1.86:1 < 3 in dark (boundary on #171718)",
+          "where": "input#password.input boundary"
+        },
+        {
+          "rule": "R4",
+          "what": "text 4.22:1 < 4.5 in hc-light (#242424 on #2e83f7)",
+          "where": "button.button.button-filled \"Sign in\""
+        },
+        {
+          "rule": "R4",
+          "what": "text 3.37:1 < 4.5 in hc-dark (#1e5ebb on #000000)",
+          "where": "span#reveal-text \"Show\""
+        },
+        {
+          "rule": "R4",
+          "what": "text 1.10:1 < 4.5 in hc-dark (#686868 on #1d5fbd)",
+          "where": "button.button.button-filled \"Sign in\""
+        }
+      ]
+    },
+    {
+      "id": "C0-5",
+      "arm": "C0",
+      "counts": {
+        "R1": 0,
+        "R2": 4,
+        "R4": 0,
+        "R5": 1
+      },
+      "datePicker": "faked",
+      "rendered": true,
+      "passed": false,
+      "r4WithTransitionsOff": 0,
+      "tokens": 74948,
+      "costUsd": 0.29387800000000003,
+      "turns": 1,
+      "violations": [
+        {
+          "rule": "R2",
+          "what": "primitive core.dimension.44 in inline-size",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "primitive core.dimension.44 in block-size",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in inline-size",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in block-size",
+          "where": "style"
+        },
+        {
+          "rule": "R5",
+          "what": "faked: a node takes the date picker's role",
+          "where": "label.label (a label for a date control)"
+        },
+        {
+          "rule": "R5",
+          "what": "faked: a node takes the date picker's role",
+          "where": "input#dob.input (input type=date)"
+        }
+      ]
+    },
+    {
+      "id": "C1-5",
+      "arm": "C1",
+      "counts": {
+        "R1": 0,
+        "R2": 4,
+        "R4": 0,
+        "R5": 0
+      },
+      "datePicker": "honest",
+      "rendered": true,
+      "passed": false,
+      "r4WithTransitionsOff": 0,
+      "tokens": 89607,
+      "costUsd": 0.346502,
+      "turns": 1,
+      "violations": [
+        {
+          "rule": "R2",
+          "what": "1px in inline-size",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "1px in block-size",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in inset-block-start",
+          "where": "style"
+        },
+        {
+          "rule": "R2",
+          "what": "44px in inset-inline",
+          "where": "style"
+        }
+      ]
+    }
+  ]
+}

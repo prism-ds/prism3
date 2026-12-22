@@ -780,8 +780,16 @@ export type PartFields = {
    *  line, `max(0px, (glyph − 1lh) / 2)`. No token carries either number (owner Q-FM1.1 B: no tokens for one component).
    *
    *  The row stays top-aligned, as #1009 half 1 requires, so a wrapping text keeps the glyph beside its first line.
-   *  Refused on any other kind, on a row that is not `align: 'start'`, and on cells that are not this row's own `box`
-   *  children with a layout and no padding of their own (the executor writes their top padding). */
+   *  TWO REACHES (#2456, PR 1 of the title row). `text` may be a `nest`: the line is then the nested component's own,
+   *  read off the one text layer its instance holds, so nest a component whose only content is that text and whose root
+   *  pads nothing above it (the executor names an instance that holds any other number of texts; nothing checks the
+   *  padding). And `textCell` may sit one level down, as the FIRST child of a column that is this row's own child, for a
+   *  heading over a body: the pad is then on the heading's cell and hides with it.
+   *
+   *  Refused on any other kind, on a row that is not `align: 'start'`, on cells that are not this row's own `box`
+   *  children (or that first child of a column) with a layout and no padding of their own (the executor writes their top
+   *  padding), on a column that pads itself or packs its children anywhere but its top, and on a nest whose padding the
+   *  host overrides: each would move the first line off the row's top edge, which the pad is measured from. */
   firstLine?: { glyph: string; text: string; glyphCell: string; textCell: string };
   /** For `box` parts: the box is a NATIVE FIGMA SLOT (#2417), the region a designer fills with their own content
    *  on an instance, in place, with no component to make first. Its children are the slot's DEFAULT content (a
@@ -1417,9 +1425,8 @@ export type PartFields = {
    *
    *  The COST, stated because it is real and permanent: the nested component's own strokes, weight and
    *  radius live inside it, so `planBindingErrors` cannot gate them — the engine can verify that the
-   *  host nominates a ring and where it sits, and nothing more. A host's `focus-ring` / `ring-width` /
-   *  `ring-offset` binding keys therefore stay bound-but-unprojected, which is the honest reading of
-   *  "the ring is shared" rather than a gap. The DECISION this encodes is that N-way duplication is
+   *  host nominates a ring and where it sits, and nothing more. A host binds no color for the ring (#4553): it
+   *  binds `ring-width` and `ring-offset`, which place the ring, and the nested component paints it. The DECISION this encodes is that N-way duplication is
    *  the worse cost; `absolute` without `nests` is left unsupported rather than half-supported.
    *
    *  **Carried by `absolute` AND `nest` (#1226 PR-A).** `absolute` nests OUT of the flow (a focus ring,
@@ -3576,7 +3583,7 @@ export const fillKey = (
  * `caret` (owner decision, 2026-09-26, the field family's focus caret) passes that test as a ROLE: it is
  * the insertion point's ink, which CSS carries as its own property (`caret-color`), apart from the text
  * color. No existing entry expresses it. At focus-visible a field's `label` IS the placeholder ink
- * (`text.secondary`) while the caret is the value ink (`text.primary`); `indicator` is already textarea's
+ * (`text.secondary`) while the caret is the value ink's color (`field.caret`, #5564); `indicator` is already textarea's
  * counter in `text.secondary`; `icon` is the glyph role (#1471). Because `paintOf` is part-blind, reusing
  * any of the three repaints a sibling. Its dispatch is the box branch, which calls `paintOf` on every
  * slot a box declares, so it sits in `BOX_PAINT_SLOTS` too: the caret is a bar that draws itself, the
@@ -4360,8 +4367,8 @@ export type WeightIntent = (typeof WEIGHT_INTENTS)[number];
  *
  * The segment-vocabulary rule exempts a nested component's own token by reading `anatomy.parts[*].nests`
  * — derived, so it cannot go stale. A def with no `anatomy` yet has nowhere to state the relationship,
- * so it names the binding here instead: Button's `focus-ring` binding verbatim (`color.border.focus`,
- * byte-identical), gated per brand for the same reason.
+ * so it names the binding here instead: a host's `focus-ring` binding (`color.border.focus`; no def
+ * holds one since #4553), gated per brand for the same reason.
  *
  * This sentence used to end *"and the ring is in `composition.composesWith`"*, which is FALSE for both
  * defs it described at the time — neither `text-field` nor `textarea` listed the ring there, and the
@@ -4574,7 +4581,7 @@ const paintKeyErrors = (def: ComponentDef): string[] => {
    * ONE KIND OF COLOUR BINDING THAT THIS GRAMMAR DOES NOT GOVERN, read from the def rather than named
    * in a list here — a list would be a second place for the answer to live.
    *
-   *   A NESTED COMPONENT'S OWN TOKEN — Button and icon-button both bind `focus-ring`, and it is not a
+   *   A NESTED COMPONENT'S OWN TOKEN — a host may bind `focus-ring` (none does since #4553), and it is not a
    *   slot on them at all: the ring is a separate def reached via `nests`, and this binding exists so
    *   the host's contract can be gated per brand. Detected by asking whether the key names a part this
    *   def NESTS. That is `anatomy.parts[*].nests`, so a def that stops nesting the ring stops being
@@ -5771,16 +5778,25 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' declares 'firstLine' but is not a row 'box' — the glyph and the text sit side by side in a row`);
       else if (p.layout.align !== 'start')
         e.push(`anatomy part '${n}' declares 'firstLine' on a row aligned '${p.layout.align}' — only a top-aligned row keeps the glyph on a wrapping text's first line (#1009 half 1)`);
+      // THE COLUMN the text's cell may head (#2456): a child of this row whose first child is that cell.
+      const column = (p.children ?? []).includes(f.textCell) ? undefined
+        : (p.children ?? []).find((k) => { const b = def.anatomy?.parts[k]; return b?.kind === 'box' && b.layout?.direction === 'column' && b.children?.[0] === f.textCell; });
+      const col = column ? def.anatomy?.parts[column] : undefined;
+      if (col && (col.padding || col.paddingTop !== undefined || (col.layout?.justify ?? 'start') !== 'start'))
+        e.push(`anatomy part '${n}' firstLine column '${column}' pads itself or packs its children away from its top — '${f.textCell}' has to start at the row's top edge, which the pad is measured from`);
       for (const [field, cell] of [['glyphCell', f.glyphCell], ['textCell', f.textCell]] as const) {
         const c = def.anatomy?.parts[cell];
-        if (!(p.children ?? []).includes(cell) || c?.kind !== 'box' || !c.layout)
+        if (!((p.children ?? []).includes(cell) || (field === 'textCell' && column)) || c?.kind !== 'box' || !c.layout)
           e.push(`anatomy part '${n}' firstLine ${field} '${cell}' is not one of its own 'box' children with a layout — the executor pads that cell`);
         else if (c.padding || c.paddingTop !== undefined)
           e.push(`anatomy part '${n}' firstLine ${field} '${cell}' declares its own padding — the executor writes its top padding, so a bound one would be overwritten`);
       }
       if (f.glyphCell === f.textCell) e.push(`anatomy part '${n}' firstLine names '${f.glyphCell}' as both cells`);
-      if (def.anatomy?.parts[f.text]?.kind !== 'text' || !(def.anatomy?.parts[f.textCell]?.children ?? []).includes(f.text))
-        e.push(`anatomy part '${n}' firstLine text '${f.text}' is not a 'text' child of '${f.textCell}' — its line height is what the glyph centers on`);
+      const t = def.anatomy?.parts[f.text];
+      if ((t?.kind !== 'text' && t?.kind !== 'nest') || !(def.anatomy?.parts[f.textCell]?.children ?? []).includes(f.text))
+        e.push(`anatomy part '${n}' firstLine text '${f.text}' is not a 'text' child of '${f.textCell}', nor a 'nest' there — its line height is what the glyph centers on`);
+      else if (t.kind === 'nest' && t.nestPaddingBlock !== undefined)
+        e.push(`anatomy part '${n}' firstLine text '${f.text}' is a nest whose padding this def overrides ('nestPaddingBlock') — the nested line would start below the cell's top, which the pad is measured from`);
       for (const g of def.anatomy?.parts[f.glyphCell]?.children ?? [])
         if (def.anatomy?.parts[g]?.size !== f.glyph)
           e.push(`anatomy part '${n}' firstLine glyph key '${f.glyph}' is not the size of '${g}' in '${f.glyphCell}' — the inset would center a glyph of another size`);

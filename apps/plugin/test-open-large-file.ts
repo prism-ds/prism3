@@ -104,7 +104,7 @@
 import { fixHostMethods, makeShim } from './component-shim';
 import type { Node } from './component-shim';
 import { componentDefs, figmaAnatomySet, planComponentName, standaloneComponentName } from '@prism3/engine/components';
-import { materializerFor } from './src/brand-def';
+import { brandLeverBuilds, materializerFor } from './src/brand-def';
 import { SWAP_TARGET } from './src/build-deps';
 import { entryFor, LEDGER_KEY, LEDGER_V } from './src/as-built-ledger';
 import { lastChangedKey, leadsPanel, PANEL_FORMAT } from './src/doc-panel';
@@ -255,12 +255,12 @@ Object.assign(root, {
 
 /** The stand-in's local variables (#3364): none until `check/values`. */
 const standVars: { id: string; name: string; resolvedType: string; valuesByMode: Record<string, unknown> }[] = [];
-const posted: { at: number; loads: number; msg: any; turn?: number }[] = [];
+const posted: { at: number; loads: number; msg: any; turn?: number; levers?: number }[] = [];
 const listeners: Record<string, ((e: unknown) => void)[]> = {};
 const t0 = { at: 0 };
 Object.assign(shim, {
   showUI: () => undefined,
-  ui: { postMessage: (m: unknown) => { posted.push({ at: Date.now() - t0.at, loads, msg: m, turn: turnNo }); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
+  ui: { postMessage: (m: unknown) => { posted.push({ at: Date.now() - t0.at, loads, msg: m, turn: turnNo, levers: brandLeverBuilds() }); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
   clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
   // #3313: the listeners `main.ts` registers, kept so the template's check arms can fire a hand edit's `documentchange`.
   on: (ev: string, fn: (e: unknown) => void) => { (listeners[ev] ??= []).push(fn); },
@@ -690,7 +690,6 @@ const update = async (label: string, msg: unknown, answer: string): Promise<{ ms
   return out;
 };
 {
-  const { brandLeverBuilds } = await import('./src/brand-def');
   const b0 = brandLeverBuilds();
   const check = await update('check', { type: 'update-check-request', defs: setIds, input: stored }, 'update-check');
   const b1 = brandLeverBuilds();
@@ -845,6 +844,9 @@ console.log('\n  Capture baseline and Adopt (#3189)');
 //     the set's members against their records and projects no plan. Mutation: the pass's target from `updateTargets` again
 //     → `open/pass-light`.
 //   · `open/hand-edits`: the pass reports every set, its member count and its one hand edit, as literals typed here.
+//   · `open/pass-levers-once` (#4280): the pass builds the brand's theme once, though it projects several single-component
+//     sets, counted by `brandLeverBuilds` from the file read's answer to the pass's end. Mutation: `passTarget` calling
+//     `materializeForBrand(d, brandOf(undefined))` per set again → `open/pass-levers-once`.
 // Measured, not asserted: the most host calls in one turn, the longest stall of the event loop, and the time to each stage.
 {
   console.log('\n  the template stand-in (#3301)');
@@ -1033,7 +1035,13 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   const wrong = tdefs.filter((d) => { const h = hand.find((p) => p.msg.def === d.id)?.msg; return !h || h.members !== membersOf.get(d.id) || h.edited !== (edited.get(d.id) ?? 0); }).map((d) => d.id);
   ok(hand.length === tdefs.length && wrong.length === 0,
     `open/hand-edits: the pass reports all ${tdefs.length} sets, each with its members and its ${edited.size} hand edits where they were made (${hand.length} reported${wrong.length ? `; wrong: ${wrong.slice(0, 5).join(', ')}` : ''})`);
+  const readDone = after.find((p) => p.msg?.type === 'file-sets' && p.msg.atOpen && !p.msg.partial);
+  const passBuilds = (tdone()?.levers ?? NaN) - (readDone?.levers ?? NaN);
+  const singleIds = tdefs.filter((d) => d.figmaProperties!.emitAsComponents && hand.some((p) => p.msg.def === d.id)).map((d) => d.id);
+  ok(singleIds.length >= 2 && passBuilds === 1,
+    `open/pass-levers-once (#4280): the hand-edit pass builds the brand's theme once, over the ${singleIds.length} sets it projects (${singleIds.join(', ')}; ${passBuilds} built)`);
   console.log('\n  measured (not asserted):');
+  console.log(`    the pass's readings         ${hand.length}, digest ${[...JSON.stringify(hand.map((p) => p.msg))].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(16)}`);
   console.log(`    most host calls in one turn ${worst} (about ${(worst * CALL_MS).toFixed(0)} ms at ${CALL_MS * 1000} µs a call)`);
   console.log(`    longest stall of the loop   ${tlag} ms`);
   console.log(`    pass done                   ${wall() - start} ms of wall clock`);

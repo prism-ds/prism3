@@ -110,6 +110,7 @@ import type { ActionSink, AgentActions } from './agent-dispatch';
 import { AGENT_COMMANDS, failedResult } from './agent-protocol';
 import { dropFor as dropViewsFor, dropViews, keepView, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } from './member-views';
 import { breakingOf, type CheckProgress } from './update-plan';
+import { isRetired, retireNames } from './icon-retire';
 import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
@@ -1963,7 +1964,10 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     try { setupIncomplete = await setupIncompleteOf({ root: rootOver(read), variables: figma.variables } as unknown as IncompleteApi); } catch { /* none listed */ }
     // #4809: a legacy Docs record is decided by the census this read ran, so Docs learns whether panels count as added.
     if (readStoredPanels(figma.root) === 'legacy') postToUi({ type: 'doc-settings', settings: docSettingsNow() });
-    return { type: 'file-sets', present, setUp: isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]), due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...(atOpen ? { atOpen: true as const } : {}) };
+    // #4100: how many of the read's icons nothing builds any more, so the Queue asks the check about them even with no set due.
+    const names = retireNames(brandOf(input)?.icons);
+    const retired = read.nodes.filter((n, i) => read.kinds[i] === 'COMPONENT' && isRetired(n, read.names[i], names)).length;
+    return { type: 'file-sets', ...(retired ? { retired } : {}), present, setUp: isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]), due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...(atOpen ? { atOpen: true as const } : {}) };
   }
 };
 /**
@@ -2065,13 +2069,14 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
  * set's plans only to read that name cost one full projection per set at open (Button's alone about 0.1 s in Node). A
  * single-component def (#2296) is read by its plans' coordinates, so its plans are projected, a member at a time, with
  * the thread handed back once about `PACE_MS` of it has run. `null` for a def this build does not know.
+ * #4280: `materialize` is the pass's own, so the brand's theme is built once a pass, at the first set that needs it.
  */
-const passTarget = async (id: string, tick: () => Promise<void>): Promise<UpdateTarget | null> => {
+const passTarget = async (id: string, materialize: () => ReturnType<typeof materializerFor>, tick: () => Promise<void>): Promise<UpdateTarget | null> => {
   const d = componentDefs.find((x) => x.id === id);
   if (!d?.figmaProperties) return null;
   if (!d.figmaProperties.emitAsComponents) return { def: d.id, plans: [] };
   try {
-    const m = materializeForBrand(d, brandOf(undefined));
+    const m = materialize()(d);
     const plans: AnatomyPlan[] = [];
     for (const p of figmaAnatomyMembers(m, { swapTarget: SWAP_TARGET })) { plans.push(p); await tick(); }
     return { def: d.id, plans: checkAnatomySet(m, plans), single: true };
@@ -2088,11 +2093,13 @@ const handEditsPass = async (): Promise<void> => {
     // #3170: each set is found in the read just made, never by a search of the whole file per set, each in its own turn.
     const host = { ...hostApi(), root: rootOver(read) } as unknown as UpdateHost;
     const tick = pacer(breathe);
+    let mat: ReturnType<typeof materializerFor> | undefined;
+    const materialize = () => mat ??= materializerFor(brandOf(undefined));
     // #3364: the file's variables as the pass reads under them, so a check after a value edit reads every set again.
     noteVariables(await variablesPrint(figma));
     for (const id of present) {
       if (stale()) return;
-      const t = await timed('plan', () => passTarget(id, tick));
+      const t = await timed('plan', () => passTarget(id, materialize, tick));
       if (!t) { await breathe(); continue; }
       await breathe();
       if (stale()) return;
@@ -2137,12 +2144,12 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
   // #3364: a variable's value edited since the pass read (no document change is heard for it) drops every kept read.
   const total = targets.length + refused.length;
   const r = await previewUpdate(figma as unknown as UpdateHost, targets, breathe, undefined, { view: keptView, under: async (h) => noteVariables(await variablesPrint(h)) },
-    onProgress ? (p) => onProgress(p, total, refused.length) : undefined);
+    onProgress ? (p) => onProgress(p, total, refused.length) : undefined, retireNames(brandOf(input)?.icons));
   r.refused.push(...refused);
   // `previewUpdate` adds a preview for each target it found, in the targets' order, and names the rest as missing or
   // refused, so the found targets pair with the previews one to one.
   const found = targets.filter((t) => !r.missing.includes(t.def) && !r.refused.some((x) => x.def === t.def));
-  return { r, check: { previewHash: previewHashOf(r), missing: r.missing, refused: r.refused, sets: r.sets.map((p, i) => checkedSetOf(p, found[i]?.def ?? p.set)) } };
+  return { r, check: { previewHash: previewHashOf(r), missing: r.missing, refused: r.refused, ...(r.retire ? { retire: r.retire } : {}), sets: r.sets.map((p, i) => checkedSetOf(p, found[i]?.def ?? p.set)) } };
 };
 
 /**
@@ -2188,7 +2195,7 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
         mode: 'check', previewHash: check.previewHash, updates,
         groups: { toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, kept, off: offSetsOf(componentDefs, f), notChecked: unrecordedOf(componentDefs, f), panels },
         due: Object.fromEntries([...due, ...kept, ...offSetsOf(componentDefs, f)].map((id) => [id, f.due[id]])),
-        sets: check.sets, missing: check.missing, refused: check.refused,
+        sets: check.sets, missing: check.missing, refused: check.refused, ...(check.retire ? { retire: check.retire } : {}),
         ...(leftOut ? { panelsLeftOut: leftOut } : {}),
       } });
       postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, noted);
@@ -2275,7 +2282,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
       // #4656: an agent's check reports each set it has read over the agent link, as its apply below reports each set.
       const agent = sink === uiSink ? null : agentReadings(sink, 'update');
       const r = await previewUpdate(figma as unknown as UpdateHost, targets, breathe, undefined, undefined,
-        agent ? (p) => agent({ phase: 'check', item: p.next, done: p.done, total: p.total }) : undefined);
+        agent ? (p) => agent({ phase: 'check', item: p.next, done: p.done, total: p.total }) : undefined, retireNames(brandOf(input)?.icons));
       r.refused.push(...refused);
       // The hash a confirm must echo, over the file as this check read it (#2265 PR 2).
       sink.data({ update: { mode: 'preview', previewHash: previewHashOf(r), ...r } });
@@ -2319,7 +2326,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const progress = (p: ApplyProgress): void => { last = p; say(p, false); };
     again = () => { if (last) say(last, true); };
     const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress, stop: agentStop.asked };
-    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...pacing });
+    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
     r.refused.push(...refused);
     // #4992 S5 (B9): the agent's update stopped at a boundary because a person asked: its result says so.
     if (!panel && r.halted) agentStop.took();
@@ -3338,7 +3345,8 @@ onUiMessage((msg: UiToMain) => {
       // #2909: Update file's in-place update of the sets its checklist ticked, under the check's hash. Guarded, as the
       // agent's confirmed `update-components` is: the same action.
       // #3421 (Q39 A): a Kept edits set's own choice rides `sets` (`UpdateChoices.sets`), over the one for every set.
-      void ACTIONS.updateComponents(msg.defs, msg.previewHash, { handEdits: msg.handEdits, ...(keptChoices(msg.sets) ? { sets: keptChoices(msg.sets) } : {}) }, msg.input, uiSink);
+      void ACTIONS.updateComponents(msg.defs, msg.previewHash, { handEdits: msg.handEdits, ...(keptChoices(msg.sets) ? { sets: keptChoices(msg.sets) } : {}),
+        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}) }, msg.input, uiSink);
       return;
     case 'update-stop':
       // #3170 Q3170.4 A: read by the panel's running update at its next set boundary; nothing running, nothing to stop.

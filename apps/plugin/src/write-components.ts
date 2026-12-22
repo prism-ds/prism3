@@ -2999,16 +2999,27 @@ const writeComponentSet = async (
     // text node its style was applied to (`PIXELS` as is, `PERCENT` of the font size), and the glyph's size is its
     // variable's value; the shorter cell pads down by half the difference. Frozen at paste, like the reserved lines: a
     // padding binds one variable, never a max or a half of two. Lockstep with the paste executor (`PAYLOAD_FIRST_LINE`).
+    // #2456: a text cell that is no child of the row is the first child of one of its columns, and a text that is an
+    // INSTANCE gives the line of the one text layer inside it.
     if (n.firstLine) {
-      const f = n.firstLine, v = byName.get(f.glyph), tc = byPart.get(f.textCell), gc = byPart.get(f.glyphCell);
-      const t = tc ? ((tc.children ?? []) as Wr[]).find((k) => k.name === f.text) : undefined;
+      const f = n.firstLine, v = byName.get(f.glyph), gc = byPart.get(f.glyphCell);
+      const named = (p: Wr | undefined, k: string): Wr | undefined => ((p?.children ?? []) as Wr[]).find((x) => x.name === k);
+      const col = n.children.find((c) => c.children[0]?.name === f.textCell);
+      const tc = byPart.get(f.textCell) ?? (col ? named(byPart.get(col.name), f.textCell) : undefined);
+      let t = named(tc, f.text), why = 'has no px line height';
+      if (t?.type === 'INSTANCE') {
+        const texts = (t.findAll?.((x) => x.type === 'TEXT') ?? []) as Wr[];
+        t = texts.length === 1 ? texts[0] : undefined;
+        if (!t) why = `holds ${texts.length} text layers, not one`;   // DRAFT (#2456)
+      }
       const lh = (t?.lineHeight ?? {}) as { unit?: string; value?: number }, fs = t?.fontSize;
       const L = lh.unit === 'PIXELS' ? lh.value ?? NaN : lh.unit === 'PERCENT' && typeof fs === 'number' && typeof lh.value === 'number' ? (lh.value / 100) * fs : NaN;
       const G = v ? v.resolveForConsumer(node).value : NaN;
       if (!tc || !(L > 0) || typeof G !== 'number' || !(G > 0))
-        misses.push(`${n.name}.firstLine -> ${!tc ? `${f.textCell} not built` : !(L > 0) ? `${f.text} has no px line height` : `${f.glyph} resolved to ${JSON.stringify(G)}, not a size`}`);
+        misses.push(`${n.name}.firstLine -> ${!tc ? `${f.textCell} not built` : !(L > 0) ? `${f.text} ${why}` : `${f.glyph} resolved to ${JSON.stringify(G)}, not a size`}`);
       else for (const [cell, pad] of [[tc, Math.max(0, (G - L) / 2)], [gc, Math.max(0, (L - G) / 2)]] as [Wr | undefined, number][]) {
-        if (!cell || held.has(cell)) continue;
+        // A cell under a column is not this node's own child, so a hand edit on it is read from the run's kept ids.
+        if (!cell || held.has(cell) || (cell.id != null && keptIds.has(String(cell.id)))) continue;
         cell.paddingTop = pad;
         if (!(Math.abs((cell.paddingTop as number) - pad) <= 0.01)) misses.push(`${cell.name}.paddingTop -> DISCARDED (set ${pad} for the first line, reads ${cell.paddingTop})`);
       }

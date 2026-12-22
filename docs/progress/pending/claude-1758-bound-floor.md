@@ -13,3 +13,5 @@
 **Known limit: a hand edit on one of the tab's two boxes.** Update leaves every field of a hand-edited layer alone. A tab variant edited on its root keeps the old fixed, top-aligned root around a `content` that now hugs, so its label moves to the top. One edited on `content` keeps the old growth, so it stays at its minimum when its label gets taller. Overwriting the edit fixes either.
 
 **Trap.** `figmaAnatomySet` does not run the validator. The projection and the plan hashes can look right while a def is invalid; only the engine suite's `Tab.Item def is structurally valid` says so.
+
+**The height line from #5724.** It merged first, so both defs' line changes here: `lowered` to `carried`, and its ending to "Figma binds the same height as the frame's minimum", as Pagination's and the buttons' read.
