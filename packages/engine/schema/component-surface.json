@@ -447,7 +447,7 @@
     },
     "text-field": {
       "members": 84,
-      "sha256": "20f6e846db2449f8a97877d9cd9fae646f13aec47d197b7100696e9e367d5eb8",
+      "sha256": "576f53512918152f42ed1e2e8569503c7a05bdad6b789293c538f41b0299cc80",
       "properties": [
         "entered text:TEXT",
         "leading icon:BOOLEAN",
@@ -768,7 +768,7 @@
     },
     "password-field": {
       "members": 84,
-      "sha256": "aafae84424ed273c0a175bcb97e1d7c2c0f85e6535b7c030497b8538b25e5a7e",
+      "sha256": "2ff5680db008018228234b77527fc367f624c377bc05309947ac11a1e126873a",
       "properties": [
         "entered text:TEXT",
         "leading icon:BOOLEAN",
@@ -806,7 +806,7 @@
     },
     "counter": {
       "members": 18,
-      "sha256": "89f9d633f6731993817867306b8189e94779d5b17372c5b8f20d626bd1e153d0",
+      "sha256": "a4d48c997255ab7364c31c09c35ea98f0626ab28b2c8bcdbf5b85b03e647dfd6",
       "properties": [
         "label:BOOLEAN",
         "message:BOOLEAN",
@@ -862,7 +862,7 @@
     },
     "search-field": {
       "members": 84,
-      "sha256": "dd347983acff8032bd61075f243e4432d9c5a1def287c2526d86d1e0f9b4c6cf",
+      "sha256": "9776a0b570becf17dc766c0ebd8183668f892382c62cb172e020e2d1c10f6efa",
       "properties": [
         "entered text:TEXT",
         "label:BOOLEAN",
@@ -876,7 +876,7 @@
     },
     "card-number-field": {
       "members": 84,
-      "sha256": "27b2d451c5b279ba10310b5d1e884b377afff7b3f418bb1c4e9b9b35a299606b",
+      "sha256": "4465c5aeddd8252402c6358fea272ddd6d3895edf9624649eb9cf1b98590a515",
       "properties": [
         "card mark:BOOLEAN",
         "entered text:TEXT",

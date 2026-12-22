@@ -5110,7 +5110,7 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED"
+          "disposition": "CARRIED"
         },
         {
           "class": "responsive-layout",
@@ -12473,7 +12473,7 @@
       "syncBoundary": [
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED"
+          "disposition": "CARRIED"
         },
         {
           "class": "responsive-layout",
@@ -13602,7 +13602,7 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED"
+          "disposition": "CARRIED"
         },
         {
           "class": "hit-target",
@@ -14777,7 +14777,7 @@
       "syncBoundary": [
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED"
+          "disposition": "CARRIED"
         },
         {
           "class": "responsive-layout",
@@ -15138,7 +15138,7 @@
       "syncBoundary": [
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED"
+          "disposition": "CARRIED"
         },
         {
           "class": "responsive-layout",

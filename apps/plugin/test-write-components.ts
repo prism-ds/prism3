@@ -4249,6 +4249,10 @@ for (const [label, sizes, want] of [['off', ['medium', 'large'], 'button'], ['ke
 }
 
 
+// A field's minimum height and its caret's, at their real px (#1758). The control hugs above the minimum, and the shim's
+// hashed stand-ins (8 to 32px) would draw a caret taller than the minimum it sits under, which no host does.
+const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
+
 // ---- THE MESSAGE ROW RESERVES THE STATUS GLYPH'S HEIGHT (text-field and select keep one footprint) ----
 // Measured live 2026-09-25 on the owner's `ref-legacy-redesign` brand: text-field reported 15 footprint misses and
 // select 12, e.g. "status=error, state=rest measures 320x99 but status=default, state=rest measures 320x98".
@@ -4289,7 +4293,7 @@ for (const [label, sizes, want] of [['off', ['medium', 'large'], 'button'], ['ke
     // metrics are this file's line box (font size and a PIXELS line height both at it), and the glyph variable resolves
     // to the size the shim binds it to, so the two agree with the boxes the layout model draws.
     const styleMetrics = { [CAPTION]: { fontSize: lineBox, lineHeight: { unit: 'PIXELS' as const, value: lineBox } } };
-    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [CAPTION]: lineBox }, styleMetrics, varOverrides: { 'icon/size/xs': GLYPH } });
+    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [CAPTION]: lineBox }, styleMetrics, varOverrides: { 'icon/size/xs': GLYPH }, varPx: FIELD_PX });
     const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
     await prebuildDependencies(host, { defs, project, host: shim as any, build });
     const r = await build(host);
@@ -4919,7 +4923,7 @@ for (const [label, sizes, want] of [['off', ['medium', 'large'], 'button'], ['ke
     // The caption as tall as its style's line, as on the host: the shim's default metrics (16px at 150%, 24px). Textarea
     // draws its message at `footer=message` and `both` (#5424), and its first-line padding reads that line off the style,
     // so a caption drawn at 0 would read as a footprint the host never has.
-    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { 'caption/md/default': 24 } });
+    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { 'caption/md/default': 24 }, varPx: FIELD_PX });
     const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
     await prebuildDependencies(def, { defs: componentDefs, project, host: shim as any, build });
     const r = await build(def);
