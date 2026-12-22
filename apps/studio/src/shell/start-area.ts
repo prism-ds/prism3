@@ -560,7 +560,7 @@ const control = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLEleme
     const more = hook(h('details', 'p3-review-more'), 'review-file-colors');
     more.append(h('summary', 'p3-review-whysum', START_COPY.pickFromFile),
       row('p3-review-swatches', rv.fileColors.map((fc) => swatch('review-file-color', fc.hex, `${fc.hex} · ${layersLabel(fc.layers)}`, cur === fc.hex, () => edit(changePick(rv, k, fc.value))))));
-    const enter = hook(h('input', 'p3-review-field'), 'review-enter-color');
+    const enter = hook(h('input', 'p3-text-input p3-value p3-review-field'), 'review-enter-color');
     enter.type = 'text';
     enter.placeholder = '#rrggbb';
     enter.setAttribute('aria-label', `${START_COPY.enterColor}, ${PICK_LABEL[k]}`);
@@ -594,7 +594,7 @@ const control = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLEleme
     for (const font of fonts) { const o = document.createElement('option'); o.value = font; list.append(o); }
     c.append(list);
     for (const slot of ['display', 'body', 'code'] as const) {
-      const inp = hook(h('input', 'p3-review-field'), `review-font-${slot}`);
+      const inp = hook(h('input', 'p3-text-input p3-value p3-review-field'), `review-font-${slot}`);
       inp.type = 'text';
       inp.value = f[slot] ?? '';
       inp.setAttribute('list', listId);

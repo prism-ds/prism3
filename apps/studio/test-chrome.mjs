@@ -32278,6 +32278,87 @@ for (const w of [1280, 380]) {
 }
 } // 2075
 
+if (runs('5484')) {
+console.log(`\n#5484 — plain defects: Start's file review and Export's Download bar\n${'='.repeat(78)}`);
+// The plugin UI review on #5484, plain defects 1, 7 and 2. EXPECTED is typed here or read off the panel's own surfaces,
+// never from the rules that draw it: a chosen option draws a 2px edge and every other a 1px one, at one height; a review
+// field sits on its card's ground in its card's ink, under its label, with the three font fields one column; and Export's
+// Download bar ends where the page and the window end, however little its tab holds.
+// MUTATIONS, each → its arms, by name: the `[aria-pressed="true"]` rule under `.p3-review-control` dropped (chrome.css)
+// → the chosen-option arms; `p3-text-input` dropped from the review's inputs (start-area.ts) → the field-ground arms;
+// `> label { justify-self: start }` put back under `.p3-review-control` (chrome.css) → the column arm; the review's fields
+// as they were before (start-area.ts) → the field-ground, label and column arms; `.p3-export-page > .p3-bardlg-body`'s flex dropped
+// → the Download bar arms.
+const FIXTURE_5484 = (() => {
+  const r = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 });
+  return r.status === 0 ? r.stdout : null;
+})();
+ok(!!FIXTURE_5484, '#5484 premise: the file-scan fixture report was made');
+for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for (const w of [640, 1280]) {
+  const where = `5484 ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'the scan';
+  try {
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-page"]');
+    if (host === 'web') await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_5484 ?? '{}') });
+    else {
+      await hooks.click(page.locator('[data-p3="review-from-file"]'));
+      await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE_5484 ?? '{}'), fileName: 'Checkout Redesign' });
+    }
+    await hooks.need(page, '[data-p3="review-section-check"]', WAIT);
+    // "No accent" is a pressed option only once it is chosen.
+    step = 'no accent';
+    await page.evaluate(() => document.querySelectorAll('[data-p3="review-page"] details').forEach((d) => { if (d.dataset.p3 === 'review-section-default') d.open = true; }));
+    await hooks.click(page.locator('[data-p3="review-no-accent"]'));
+    step = 'the chosen options';
+    const picks = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"]')].map((n) => ({
+      pick: n.dataset.pick,
+      options: [...n.querySelectorAll('[data-p3="review-control"] button[aria-pressed]')].filter((b) => b.checkVisibility()).map((b) => ({
+        on: b.getAttribute('aria-pressed') === 'true', edge: getComputedStyle(b).borderTopWidth, h: Math.round(b.getBoundingClientRect().height),
+      })),
+    })));
+    for (const k of ['primary', 'accent', 'actionPalette', 'density', 'radiusScale']) {
+      const opts = picks.find((p) => p.pick === k)?.options ?? [];
+      const on = opts.filter((o) => o.on), off = opts.filter((o) => !o.on);
+      ok(on.length === 1 && off.length > 0 && on[0].edge === '2px' && off.every((o) => o.edge === '1px') && off.some((o) => o.h === on[0].h),
+        `${where}: #5484 the chosen ${k} option is marked, a 2px edge at the others' height, and only it (${JSON.stringify(opts)})`);
+    }
+    step = 'the fields';
+    const fields = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"] input[type="text"]')].filter((i) => i.checkVisibility()).map((i) => {
+      const card = i.closest('[data-p3="review-pick"]'), label = i.closest('label'), r = i.getBoundingClientRect();
+      const words = document.createRange(); words.selectNodeContents(label.firstChild);
+      return {
+        role: i.dataset.p3, ground: getComputedStyle(i).backgroundColor, ink: getComputedStyle(i).color,
+        cardGround: getComputedStyle(card).backgroundColor === 'rgba(0, 0, 0, 0)' ? getComputedStyle(document.querySelector('[data-p3="frame"]')).backgroundColor : getComputedStyle(card).backgroundColor,
+        cardInk: getComputedStyle(card).color, gap: Math.round(r.top - words.getBoundingClientRect().bottom), x: Math.round(r.left), w: Math.round(r.width),
+      };
+    }));
+    const fonts = fields.filter((f) => f.role.startsWith('review-font-'));
+    ok(fonts.length === 3 && fields.some((f) => f.role === 'review-enter-color'), `${where}: #5484 the three font fields and a color field are read (${fields.map((f) => f.role).join(', ')})`);
+    ok(fields.every((f) => f.ground === f.cardGround && f.ink === f.cardInk), `${where}: #5484 each review field is Prism3's, on its card's ground in its ink (${JSON.stringify(fields.map((f) => [f.role, f.ground, f.cardGround, f.ink, f.cardInk]))})`);
+    ok(fields.every((f) => f.gap >= 2), `${where}: #5484 each review field sits under its label, not touching it (${JSON.stringify(fields.map((f) => [f.role, f.gap]))})`);
+    ok(new Set(fonts.map((f) => `${f.x} ${f.w}`)).size === 1, `${where}: #5484 the three font fields line up, one left edge and one width (${JSON.stringify(fonts.map((f) => [f.role, f.x, f.w]))})`);
+    step = 'export';
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-page"]');
+    for (const i of [1, 2]) {
+      const tab = page.locator('[data-p3="export-artifact"]').nth(i);
+      await hooks.click(tab);
+      await page.waitForFunction((n) => document.querySelectorAll('[data-p3="export-artifact"]')[n]?.getAttribute('aria-selected') === 'true', i, WAIT);
+      const at = await page.evaluate(() => {
+        const dlg = document.querySelector('[data-p3="export-page"]'), foot = dlg.querySelector('.p3-bardlg-foot');
+        return { tab: dlg.querySelector('[data-p3="export-artifact"][aria-selected="true"]').textContent, foot: Math.round(foot.getBoundingClientRect().bottom), page: Math.round(dlg.getBoundingClientRect().bottom), win: window.innerHeight };
+      });
+      ok(Math.abs(at.foot - at.page) <= 1 && at.win - at.foot <= 1, `${where}: #5484 on ${at.tab}, Export's Download bar is at the foot of the window (${JSON.stringify(at)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484
+
 if (runs('4186')) {
 console.log(`\n#4186 — the Preview at 380 and 1280: no specimen past its ground, no word broken mid-letter, the tables in their boxes\n${'='.repeat(78)}`);
 // The owner's 2026-11-20 decisions on #4186, each option A:
