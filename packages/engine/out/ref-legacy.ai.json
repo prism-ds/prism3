@@ -5133,7 +5133,7 @@
       "avoid_when": "Do not use on standard surfaces — use `text.primary` or `text.secondary`.",
       "mode_overrides": {
         "light": "{refds.core.palette.white}",
-        "dark": "{refds.core.palette.black}",
+        "dark": "{refds.core.palette.white}",
         "hc-light": "{refds.core.palette.white}",
         "hc-dark": "{refds.core.palette.black}"
       },
@@ -5828,7 +5828,7 @@
       "avoid_when": "Do not use on standard surfaces — use `icon.primary` or `icon.secondary`.",
       "mode_overrides": {
         "light": "{refds.core.palette.white}",
-        "dark": "{refds.core.palette.black}",
+        "dark": "{refds.core.palette.white}",
         "hc-light": "{refds.core.palette.white}",
         "hc-dark": "{refds.core.palette.black}"
       },

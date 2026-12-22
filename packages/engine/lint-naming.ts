@@ -6,7 +6,7 @@
  *
  * The audit on #2706 found the same job named several ways across the defs (a main text called `label`,
  * `text` or `title`; a glyph layer called `mark`, `check` or `dismissGlyph`; one root named for its
- * component). The owner decided the names, wrote them into `skills/prism3-build-component` §6 (its `api-and-anatomy.md` pack),
+ * component). The owner decided the names, wrote them into `skills/prism3-build-component` §6 (its `rules-naming.md`),
  * and asked for a gate on whatever a script can check. These are the arms, each a rule stated HERE as a
  * literal, never read off a def:
  *

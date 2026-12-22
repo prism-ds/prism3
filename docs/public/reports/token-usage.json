@@ -12,7 +12,7 @@
     "used": 312,
     "unusedSemantic": 310,
     "unusedPrimitive": 322,
-    "components": 75
+    "components": 76
   },
   "tokens": {
     "border-width.hairline": {
@@ -17547,6 +17547,19 @@
             }
           }
         },
+        "title": {
+          "keys": [],
+          "parts": {
+            "label": {
+              "members": 14,
+              "where": {
+                "surface": [
+                  "inverse"
+                ]
+              }
+            }
+          }
+        },
         "toast": {
           "keys": [
             "label"
@@ -18421,6 +18434,21 @@
                   "filled",
                   "focus-visible-filled",
                   "read-only"
+                ]
+              }
+            }
+          }
+        },
+        "title": {
+          "keys": [
+            "label"
+          ],
+          "parts": {
+            "label": {
+              "members": 14,
+              "where": {
+                "surface": [
+                  "default"
                 ]
               }
             }
@@ -31052,6 +31080,27 @@
               }
             }
           }
+        },
+        "title": {
+          "keys": [
+            "size.large.body.regular.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "body"
+                ],
+                "size": [
+                  "large"
+                ],
+                "weight": [
+                  "regular"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -31106,6 +31155,27 @@
                 ],
                 "weight": [
                   "emphasis"
+                ]
+              }
+            }
+          }
+        },
+        "title": {
+          "keys": [
+            "size.large.body.bold.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "body"
+                ],
+                "size": [
+                  "large"
+                ],
+                "weight": [
+                  "bold"
                 ]
               }
             }
@@ -31579,6 +31649,27 @@
               }
             }
           }
+        },
+        "title": {
+          "keys": [
+            "size.medium.body.regular.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "body"
+                ],
+                "size": [
+                  "medium"
+                ],
+                "weight": [
+                  "regular"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -31737,6 +31828,27 @@
                 ],
                 "weight": [
                   "emphasis"
+                ]
+              }
+            }
+          }
+        },
+        "title": {
+          "keys": [
+            "size.medium.body.bold.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "body"
+                ],
+                "size": [
+                  "medium"
+                ],
+                "weight": [
+                  "bold"
                 ]
               }
             }
@@ -32321,6 +32433,27 @@
             }
           }
         },
+        "title": {
+          "keys": [
+            "size.small.body.regular.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "body"
+                ],
+                "size": [
+                  "small"
+                ],
+                "weight": [
+                  "regular"
+                ]
+              }
+            }
+          }
+        },
         "toast": {
           "keys": [
             "type"
@@ -32534,6 +32667,27 @@
               }
             }
           }
+        },
+        "title": {
+          "keys": [
+            "size.small.body.bold.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "body"
+                ],
+                "size": [
+                  "small"
+                ],
+                "weight": [
+                  "bold"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -32739,6 +32893,27 @@
               }
             }
           }
+        },
+        "title": {
+          "keys": [
+            "size.x-small.body.regular.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "body"
+                ],
+                "size": [
+                  "x-small"
+                ],
+                "weight": [
+                  "regular"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -32887,6 +33062,27 @@
                 ],
                 "weight": [
                   "emphasis"
+                ]
+              }
+            }
+          }
+        },
+        "title": {
+          "keys": [
+            "size.x-small.body.bold.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "body"
+                ],
+                "size": [
+                  "x-small"
+                ],
+                "weight": [
+                  "bold"
                 ]
               }
             }
@@ -33181,6 +33377,27 @@
               }
             }
           }
+        },
+        "title": {
+          "keys": [
+            "size.large.label.regular.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "label"
+                ],
+                "size": [
+                  "large"
+                ],
+                "weight": [
+                  "regular"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -33454,6 +33671,27 @@
             }
           }
         },
+        "title": {
+          "keys": [
+            "size.large.label.bold.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "label"
+                ],
+                "size": [
+                  "large"
+                ],
+                "weight": [
+                  "bold"
+                ]
+              }
+            }
+          }
+        },
         "toggle-button": {
           "keys": [
             "size.large.outline.type",
@@ -33718,6 +33956,27 @@
                 ],
                 "size": [
                   "medium"
+                ]
+              }
+            }
+          }
+        },
+        "title": {
+          "keys": [
+            "size.medium.label.regular.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "label"
+                ],
+                "size": [
+                  "medium"
+                ],
+                "weight": [
+                  "regular"
                 ]
               }
             }
@@ -34038,6 +34297,27 @@
             }
           }
         },
+        "title": {
+          "keys": [
+            "size.medium.label.bold.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "label"
+                ],
+                "size": [
+                  "medium"
+                ],
+                "weight": [
+                  "bold"
+                ]
+              }
+            }
+          }
+        },
         "toggle-button": {
           "keys": [
             "size.medium.outline.type",
@@ -34312,6 +34592,27 @@
                 ],
                 "size": [
                   "small"
+                ]
+              }
+            }
+          }
+        },
+        "title": {
+          "keys": [
+            "size.small.label.regular.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "label"
+                ],
+                "size": [
+                  "small"
+                ],
+                "weight": [
+                  "regular"
                 ]
               }
             }
@@ -34637,6 +34938,27 @@
               "where": {
                 "size": [
                   "small"
+                ]
+              }
+            }
+          }
+        },
+        "title": {
+          "keys": [
+            "size.small.label.bold.text"
+          ],
+          "parts": {
+            "label": {
+              "members": 2,
+              "where": {
+                "ramp": [
+                  "label"
+                ],
+                "size": [
+                  "small"
+                ],
+                "weight": [
+                  "bold"
                 ]
               }
             }
@@ -38304,6 +38626,51 @@
       ],
       "declaredNotDrawn": [],
       "drawnNotDeclared": []
+    },
+    "title": {
+      "members": 28,
+      "axes": {
+        "ramp": [
+          "body",
+          "label"
+        ],
+        "size": [
+          "large",
+          "medium",
+          "small",
+          "x-small"
+        ],
+        "surface": [
+          "default",
+          "inverse"
+        ],
+        "weight": [
+          "bold",
+          "regular"
+        ]
+      },
+      "tokens": [
+        "color.inverse.text.primary",
+        "color.text.primary",
+        "type.body.lg.default",
+        "type.body.lg.strong",
+        "type.body.md.default",
+        "type.body.md.strong",
+        "type.body.sm.default",
+        "type.body.sm.strong",
+        "type.body.xs.default",
+        "type.body.xs.strong",
+        "type.label.lg.default",
+        "type.label.lg.emphasis",
+        "type.label.md.default",
+        "type.label.md.emphasis",
+        "type.label.sm.default",
+        "type.label.sm.emphasis"
+      ],
+      "declaredNotDrawn": [],
+      "drawnNotDeclared": [
+        "color.inverse.text.primary"
+      ]
     },
     "toast": {
       "members": 2,

@@ -53,17 +53,26 @@ decided keeps its approval unless a later decision changed its structure.
 
 ## Order of operations — what to read at each step
 
-This entry holds the rules every step shares. The rest of the skill is in three packs, each read
-once, at the step that needs it:
+This entry holds the rules every step shares. The rest is in packs, each read once, at the step that needs it:
 
-1. **Before the def's parts, props and nesting:** [`api-and-anatomy.md`](api-and-anatomy.md) —
-   the KB brief and the brief → def field mapping (§0), the part tree (§2), nesting (§3),
-   aspect-lock (§4), the naming canon (§6) and the no-truncation rule for text.
-2. **Before the paint and spacing bindings:** [`styling.md`](styling.md) — the structure / paint
-   split (§1), control heights as floors, the idioms the corpus reaches for (§5) and brand settings.
-3. **Before the gate run:** [`verification.md`](verification.md) — the gate lists, the whole run
+1. **Split the requirements, before any def is written** (§0 of [`api-and-anatomy.md`](api-and-anatomy.md)). Sort
+   each one into what the def carries, what goes in docs or notes, and what is out of scope, and name the def
+   field it lands in. Number the decisions to confirm, so the owner answers by number. Build nothing from a
+   suggestion unless the owner asked for it.
+2. **Before the def's parts, props and nesting:** the rest of [`api-and-anatomy.md`](api-and-anatomy.md) — the
+   brief → def field mapping (§0), the part tree (§2), nesting (§3) and aspect-lock (§4) — and its settled rules:
+   [`rules-props.md`](rules-props.md), [`rules-anatomy.md`](rules-anatomy.md), [`rules-slots.md`](rules-slots.md),
+   [`rules-nesting.md`](rules-nesting.md) and [`rules-naming.md`](rules-naming.md) (§6).
+3. **Before the paint and spacing bindings:** [`styling.md`](styling.md) — the structure / paint split (§1), two
+   idioms (§5) and brand settings — and [`rules-paint.md`](rules-paint.md).
+4. **Before the gate run:** [`verification.md`](verification.md) — the gate lists, the whole run
    and the mutation that names your gate (§7), and which version number moves (§8).
-4. **Before you open the PR:** the checklist below.
+5. **Before you open the PR:** the checklist below.
+
+**A rule is an entry, never prose.** Each entry in a `rules-*.md` file says what a def must do, the mistake it
+forbids, and the decision that settled it. A new ruling lands as an entry citing an indexed decision (add its
+`Decided` heading to `docs/28-component-anatomy-schema.md` §5.7), and a declined one is recorded as **Declined**.
+`lint-skills` fails a rule that cites no decision, or one the index doesn't have.
 
 A section number (§0 to §8) names that section in whichever pack holds it.
 
@@ -75,7 +84,8 @@ or `lint-paint`, by name.
 
 1. The owner has seen a wireframe of the component as it will be built, before the build started. A new
    brand setting declares its `kind`, and a structural one has the owner's explicit OK in that wireframe.
-2. The def is authored from its KB brief: the header cites it exactly once, `category` is the brief's,
+2. The requirements were split before the def was written, every decision to confirm is answered or held in the
+   PR, and nothing was built from a suggestion. The def is authored from its KB brief: the header cites it exactly once, `category` is the brief's,
    and every brief section has landed in its field (§0) or is recorded as an omission in `notes`.
 3. Shipped fields are written for people — no brief sections, issue numbers, "def", all-caps, a code span around anything but code, or Prism 2 —
    and `summary` is one line under 100 characters. Provenance lives in `notes`, `codeOnly` and comments.
@@ -86,7 +96,7 @@ or `lint-paint`, by name.
    state the def projects.
 6. Every naming choice matches the settled canon in §6: the naming table, the `_` prefix, lowercase Figma
    property names, and a first member that carries the code default on every axis. Every variant axis
-   passes the variant rule in §6; a show/hide, a text, a nested choice or a width is not an axis.
+   passes `variant-only-for-structure` in `rules-props.md`; a show/hide, a text, a nested choice or a width is not an axis.
 7. No border binds an icon or text role; an invalid state is the `status` axis, not an `error` state; a
    state a consumer sets has its own prop; repeated children sit in an `items` slot.
 8. The def is in every gate list in §7, its docs page and JSON entry are regenerated, all three baselines

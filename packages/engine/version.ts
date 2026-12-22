@@ -895,6 +895,8 @@ export const CONTRACT_VERSION = '19.0.0';
  * 7.0.0 (the contract, MAJOR): the icon set's 23 deprecated names removed (#5131, owner decision of 2026-12-21). They
  *   were `aliases` on `icon` since 5.0.0; a brand input or a def that uses one now fails, naming its successor
  *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
+ * 7.1.0 (the contract, MINOR): a new component, `title` (#2456, owner decisions Q-TR1 to Q-TR11): one run of text with
+ *   `ramp`, `size`, `weight` and `surface`, for other components to nest. No component nests it yet, and no name moves.
  * 8.0.0 (the contract, MAJOR): Icon's and Spinner's sizes follow the icon size tokens (#4017, owner decision of
  *   2026-12-22). `2x-small` is added at 16px, and `x-small`, which was 16px, is 18px. The gate reads an added value, a
  *   MINOR; it is raised as a MAJOR because `x-small` still resolves and draws larger. The migration is `x-small` →

@@ -6,7 +6,8 @@ so a new def fails by name until you add it — or, for a floor list, stays unco
 | Gate | What to add |
 |---|---|
 | `lint-hit-target` | an interactive control in `INTERACTIVE` with the key of its hit-target binding; anything else in `EXCLUDED` with its reason. A def in neither fails. A part inside the control that is, or may be, a target of its own (Tag's × slot) carries `innerTarget: true` in the def and goes in `INNER_TARGETS`; a marked part not listed there, an entry naming an unmarked part, and a nested interactive control not listed there each fail. |
-| `lint-rung-names` | a def with a size axis in `MUST_COVER`. No size axis → `NO_SIZE_AXIS` with the reason (it fails until admitted); a ladder in `props` only → `LADDER_STATED_ONCE`; size reaching only nested parts → `SIZE_BY_FOLLOW_ONLY`. A default that is not the `md` rung is an owner exception (`HOST_DEFAULT_DEFS`, `ICON_OFFSET_DEFS`), not yours to add. |
+| `lint-hit-target`, a host nesting a flush icon button or a slider thumb | the nest parts in `FLUSH_NESTS`, with the pair whose centers must sit 44px apart where there are two. |
+| `lint-rung-names` | a def with a size axis in `MUST_COVER`. No size axis → `NO_SIZE_AXIS` with the reason (it fails until admitted); a ladder in `props` only → `LADDER_STATED_ONCE`; size reaching only nested parts → `SIZE_BY_FOLLOW_ONLY`; a size prop that only recommends widths → `SIZE_IN_PROSE`. A default that is not the `md` rung is an owner exception (`HOST_DEFAULT_DEFS`, `ICON_OFFSET_DEFS`), not yours to add. |
 | `lint-axis-values` | each (def, axis) pair in `AXIS_VALUE_SETS`: join a set's `defs`, or declare a new set with its `relation` to the canonical one and a reason. Order counts. |
 | `lint-standalone-floor` | a def that projects a Figma set in `MUST_PROJECT`. A projecting def not listed fails. |
 | `lint-paint-placement` | a def with an anatomy in `EXPECT_ANATOMY`; one whose box declares `paintSlots` in `EXPECT_PAINTERS`. Both are closed sets. |
@@ -18,10 +19,14 @@ so a new def fails by name until you add it — or, for a floor list, stays unco
 | `packages/engine/test.ts` | nothing for the brief: `KB_BRIEF_CATEGORY` is derived from `schema/kb-briefs.json` (refresh it if the brief is new). A def with a `presentWhen` part in `GATED_EXPECTED`, and a def binding a `size.<size>.control`, `dot` or `track` key in `CONTROL_DEFS`: both are exact-equality lists. |
 | `lint-control-shape-reach` | a def that binds a corner: a button, field or checkbox in `FAMILIES` (it then follows Control shape, so give it `levers.controlShape`), a def a claimed noun could be read to cover but the owner ruled out in `NOT_CLAIMED` with the decision (Counter, Q-CS4 B), anything else in `OUTSIDE_REASON` with the reason. Google Pay's wallet corner is held to half the height under every shape (a CLAMP failure names it). A def in none fails by name. |
 | `apps/plugin/src/file-taxonomy.ts` | the def on a page in `TAXONOMY` (§3). |
+| `packages/engine/anatomy-figma.ts` | a def that builds a set in `CANVAS_FURNITURE`, which gives its page the variant labels and the inverse backdrop. The plugin's canvas-furniture test fails by name without it. |
 | `lint-part-union` | a new part kind (§2) in `KINDS`, and in `ADMITS` under every field that kind may carry. A kind missing from either fails by name. |
 | `lint-tile-glyphs` | the def's Queue tile: `tileGlyph`, one of the drawings in `packages/engine/tile-glyphs.ts`, the glyph the plugin's Updates drawer draws beside its name. A new drawing goes to the owner for approval first; its digest goes in `APPROVED`, and the def in `DRAWS` (in `READINGS` with the reason when it draws a drawing named for another def). A def in neither fails UNREGISTERED, one with no glyph MISSING GLYPH. |
 | `lint-motion-literals` | a def a `prism3-motion` recipe governs in `RECIPE_DEFS`, under that recipe, so its `motion.reduceMotion` is checked against the recipe's reduced form. |
 | `lint-executor-revision`, `lint-executor-reach` (plugin) | when a new part kind or projection changes the component executor's code, raise `EXECUTOR_REVISION` in `apps/plugin/src/executor-revision.ts` and name every set it redraws in `apps/plugin/src/executor-reach.json`. |
+
+Studio reads two generated copies of the defs, and its tests fail while either is stale. Rewrite them with
+`npx tsx apps/studio/gen-component-catalog.ts --write` and `npx tsx apps/studio/gen-used-by.ts --write`.
 
 `lint-naming` needs no entry either: its rules (§6) apply to every registered def, so a new def that
 breaks one fails by name.

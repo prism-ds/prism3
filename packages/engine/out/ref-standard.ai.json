@@ -4769,7 +4769,7 @@
       "avoid_when": "Do not use on standard surfaces — use `text.primary` or `text.secondary`.",
       "mode_overrides": {
         "light": "{rsds.core.palette.white}",
-        "dark": "{rsds.core.palette.black}",
+        "dark": "{rsds.core.palette.white}",
         "hc-light": "{rsds.core.palette.white}",
         "hc-dark": "{rsds.core.palette.black}"
       },
@@ -5265,7 +5265,7 @@
       "avoid_when": "Do not use on standard surfaces — use `icon.primary` or `icon.secondary`.",
       "mode_overrides": {
         "light": "{rsds.core.palette.white}",
-        "dark": "{rsds.core.palette.black}",
+        "dark": "{rsds.core.palette.white}",
         "hc-light": "{rsds.core.palette.white}",
         "hc-dark": "{rsds.core.palette.black}"
       },

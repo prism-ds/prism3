@@ -1831,6 +1831,32 @@
       "↳ count": "TEXT"
     }
   },
+  "title": {
+    "axes": {
+      "ramp": [
+        "body",
+        "label"
+      ],
+      "size": [
+        "large",
+        "medium",
+        "small",
+        "x-small"
+      ],
+      "surface": [
+        "default",
+        "inverse"
+      ],
+      "weight": [
+        "bold",
+        "regular"
+      ]
+    },
+    "members": 28,
+    "properties": {
+      "title text": "TEXT"
+    }
+  },
   "toast": {
     "axes": {
       "intent": [

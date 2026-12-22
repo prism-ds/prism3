@@ -796,6 +796,180 @@ It is the part a *materializer* reads, and the code outputs read it too, so it t
 field is `ComponentDef.anatomy` in `packages/engine/component-schema.ts`. The schema shape in §4 is
 illustrative; that file is the contract.
 
+### 5.7 Component authoring decisions
+
+The settled rules for authoring a component definition live in `skills/prism3-build-component/`, one `rules-*.md`
+file per concern (#4443). Each rule there cites a decision, and this section is where the decisions sit that no other
+doc owned. The owner made each one on the issue in its heading, unless its text names another source; the text here
+records it and does not extend it.
+`lint-skills.ts` holds the two together both ways: a rule may cite only an indexed decision, and a decision in this
+section with no rule citing it fails.
+
+#### 5.7.1 Decided (2026-09-07, #1326): a switch spells its selection axis `[off, on]`; checkbox and radio keep `[unchecked, checked]`
+
+Checkbox adds `indeterminate`. The proposal to move the switch onto the checkbox spelling was declined.
+
+#### 5.7.2 Decided (2026-09-07, #1326): a DOM-backed boolean prop is bare, and a synthetic-state boolean takes `is`
+
+`disabled`, `readOnly`, `checked` and `required` are bare; `isPending` and `isInactive` are not. The older
+`isReadOnly`, `isDisabled` and `pending` were renamed.
+
+#### 5.7.3 Decided (2026-09-08, #1330): a composed component exposes its nested component's properties instead of multiplying them into its own set
+
+This reverses #761, which refused `nest-exposed` on a `nest` part. The checkbox row had 54 variants that
+mirrored its control's.
+
+#### 5.7.4 Decided (2026-09-09, #1380): an icon in the Figma panel is a presence property and, under it, a `↳ swap` property, both lowercase, with the text property first
+
+The Figma name is separate from the code prop, so `↳ swap leading icon` never has to be a prop. Button keeps
+its presence as a true/false variant axis, because presence moves its padding.
+
+#### 5.7.5 Decided (2026-09-13, #1339): a disabled field's label dims with it, through one mechanism
+
+The label carries no second prop for a state its host sets.
+
+#### 5.7.6 Decided (2026-09-14, #1331): a part's presence is a Figma boolean that shows or hides the node
+
+Built first for Select's leading icon. Button's leading and trailing icons stay variant axes (deferred to
+#1379).
+
+#### 5.7.7 Decided (2026-09-16, #1443): an interactive control's hit target clears 44px at comfortable and spacious, with the small button and compact density as named exceptions
+
+The small button was decided on 2026-09-15 and compact density on 2026-09-16. The full statement is "The 44px
+interactive hit-target floor", in §4 above.
+
+#### 5.7.8 Decided (2026-09-17, #1471): glyph ink binds an icon role, never the `text` role
+
+The interactive families gained an `icon` twin of their `text` ink with the same values, so the rebinding
+changed no color.
+
+#### 5.7.9 Decided (2026-09-18, #1517): warning and success swap a field's border, as error does
+
+Before this, only error moved the border and the other two showed in the message alone.
+
+#### 5.7.10 Decided (2026-09-28, #1743): a control selected in place shows a subtle tint and a 2px outline, and its label keeps its weight
+
+The issue doesn't hold this decision; its owner comment covers the remove button and the check mark. The source is
+decision E of the owner's 2026-09-28 decisions on Tag's rework, recorded in `packages/engine/components/tag.ts` and in
+the 2026-09-29 Tag entry of `docs/00-progress.md`, whose PR closed #1743. The check mark's extra width was accepted on
+2026-09-29.
+
+#### 5.7.11 Decided (2026-10-08, #2350): flush alignment is for text buttons only (Q143)
+
+Icon buttons were proposed for it too and declined; the first record of Q143 said the opposite and was
+corrected the same day. A component that needs a flush icon owns its edge, through the flush icon buttons.
+
+#### 5.7.12 Decided (2026-10-10, #2501): axis values take one order in every component (Q213)
+
+States run rest, hover and pressed together, then focus, then disabled. The size half (small to large) was
+changed on 2026-10-16, below.
+
+#### 5.7.13 Decided (2026-10-14, #2649): repeating children sit in a native slot named `items`, never behind a boolean per child (Q307)
+
+`children` stays the name for open content.
+
+#### 5.7.14 Decided (2026-10-15, #2706): Figma property names are lowercase everywhere (Q345)
+
+Renames ride `COMPONENT_RENAMES`.
+
+#### 5.7.15 Decided (2026-10-15, #2706): a border never binds an icon or text color role, and every disabled border binds `color.disabled.border` (Q346)
+
+A field-specific disabled border is fine where one exists. This replaced #1349 and #1697.
+
+#### 5.7.16 Decided (2026-10-15, #2706): a group exposes its label's emphasis and weight, as a field does, with bold as the default (Q348)
+
+Built in #2748.
+
+#### 5.7.17 Decided (2026-10-15, #2706): a part that shouldn't be used outside its parent takes the `_` prefix (Q349)
+
+The checkbox and radio controls don't, because they may be used on their own. Q355 applied it to `list-item`
+the same day; Q394, below, took it off every slot item.
+
+#### 5.7.18 Decided (2026-10-15, #2706): part names follow one naming table, kept in the build-component skill (Q350)
+
+Every rename ran as one sweep (#2759).
+
+#### 5.7.19 Decided (2026-10-15, #2706): a state a consumer sets has a prop on the component the consumer places (Q351)
+
+The rows gained `disabled` and `readOnly`, and Textarea its missing props (#2708).
+
+#### 5.7.20 Decided (2026-10-15, #2706): every control that can be invalid uses the fields' `status` axis, never an `error` state (Q354)
+
+A radio's validation sits on its group, which marks the rows. Built in #2751.
+
+#### 5.7.21 Decided (2026-10-15, #2752): the member Figma inserts carries the code default on every axis (Q347)
+
+Icon button leads with ghost, Veil with medium, and the image frame with 4:3.
+
+#### 5.7.22 Decided (2026-10-16, #2752): every size axis leads with medium, and Button's icon axes lead with `false` (Q1 B, Q2 A)
+
+This changes the size half of Q213: the canvas reads medium, small, large.
+
+#### 5.7.23 Decided (2026-10-16, #2759): the main text is `label`, a glyph layer ends in `Glyph`, and root names come from a closed list (Q365)
+
+Dialog's `title` and `description` are the stated exception to `label`. A new root role needs an owner
+decision.
+
+#### 5.7.24 Decided (2026-10-16, #2665): Pagination's current page is marked, not filled (Q381)
+
+A "you are here" mark must not compete with a primary button. It is a border or an underline, chosen per
+instance.
+
+#### 5.7.25 Decided (2026-10-17, #2783): a slot's preferred item never takes the `_` prefix (Q394)
+
+Figma publishes no `_` set, so a prefixed item would leave the slot with nothing to insert in a file that uses
+the library.
+
+#### 5.7.26 Decided (2026-11-03, #3346): a selection mark binds its own shape role, `interactive.<c>.indicator.*`, and no shape binds a text role (Q1 A)
+
+The role is derived, not a setting, and the outline-edge setting never reaches it.
+
+#### 5.7.27 Decided (2026-11-03, #3383): a component gets a variant only when its layout or structure changes (Q3 A)
+
+A shown or hidden part, a text, a nested choice and a width are not variants. A color for a state or a status
+is.
+
+#### 5.7.28 Decided (2026-11-11, #3554): Pagination's current-page underline is a selection mark and binds the indicator role (Q-CC12 A)
+
+The border style's outline stays an edge.
+
+#### 5.7.29 Decided (2026-11-11, #3554): the indicator role is for a mark on the page; a mark on a fill takes the fill's side (Q-CC13 A)
+
+A switch's on thumb binds `on-fill`, and a checked radio's dot is fill-colored.
+
+#### 5.7.30 Decided (2026-11-11, #3554): a current page in a row may take the bold label, with its width reserved (Q-CC14 A)
+
+Pagination's current page joins Tab and the segment as the exceptions to a constant label weight.
+
+#### 5.7.31 Decided (2026-11-11, #3554): a glyph an axis picks is named for the axis value, and a fixed glyph for its shape (Q-CC27 A)
+
+`successGlyph`, but `closeGlyph`.
+
+#### 5.7.32 Decided (2026-11-15, #3765): Counter doesn't follow Control shape (Q-CS4 B)
+
+The outline Counter was proposed as a field for the setting and declined: it keeps `radius.sm` under every
+shape.
+
+#### 5.7.33 Decided (2026-12-06, #4981): a navigation item's current page takes the indicator role Tabs uses, with a bold label whose width is reserved (Q1, Q4)
+
+Decided from the indicator boards.
+
+#### 5.7.34 Decided (2026-12-21, #1758): in code, a control's height is a minimum that grows with its text (A1)
+
+Figma may draw a fixed height.
+
+#### 5.7.35 Decided (2026-12-21, #1758): text wraps by default, as a Prism3 rule stricter than WCAG, and no shipped component truncates or clamps (E1, D3)
+
+The first component that needs a cut-off text is designed with its reveal.
+
+#### 5.7.36 Decided (2026-12-21, #1758): a one-line label's fallback comes first, at 320px and at 200% text, and wrapping is the last resort (C2)
+
+This replaced C1, which had been recorded by mistake.
+
+#### 5.7.37 Decided (2026-12-21, #5564): the text cursor binds its own role, `color.field.caret` (D3)
+
+It holds the value of `color.text.primary`.
+
 ---
 
 ## 6. Next step
