@@ -48,7 +48,7 @@
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
 import { failureDetail, missesLine } from './apply-summary';
-import { diffAnatomy, type HostNode, planComponentName, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
+import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
 import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
@@ -400,7 +400,7 @@ const childIds = (plan: AnatomyPlan['root'], node: unknown, path: string, out: M
   if (plan.type === 'GLYPH' || plan.type === 'INSTANCE_SWAP' || plan.type === 'NESTED_INSTANCE') return;
   const kids = kidsOf(node);
   for (const c of plan.children ?? []) {
-    const k = kids.find((x) => String(x.name ?? '') === c.name);
+    const k = kids.find((x) => layerPart(x) === c.name);
     if (!k) continue;
     const p = path === '.' ? c.name : `${path}/${c.name}`;
     out.set(p, idOf(k));
@@ -789,11 +789,22 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // their new names, and the build's pass finds them by those names, so each keeps its id and every override on it.
   // The member itself and an instance's contents (its main's) are never renamed. Done before the identity is read,
   // so the verify below holds each renamed layer to the id it had.
+  // A slot's property goes first (#5789): Figma names the slot's layer for it in every member, and the slot is found by it.
+  const renameProps = (slots: boolean): void => {
+    const now = live.componentPropertyDefinitions ?? {};
+    const bare = new Map(Object.keys(now).filter((k) => now[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
+    for (const x of p.properties.rename) {
+      const k = bare.get(String(x.from));
+      if (k && (now[k].type === 'SLOT') === slots) live.editComponentProperty?.(k, { name: String(x.to) });
+    }
+  };
+  if (p.properties.rename.some((x) => x.type === 'SLOT')) renameProps(true);
   const layerMap = partRenames(t.def, opts.ledger);
   if (layerMap.size) {
     const rename = (n: LiveNode): void => {
       for (const c of kidsOf(n)) {
-        const to = layerMap.get(String(c.name ?? ''));
+        // A slot whose property took its new name above already reads as the new part: a name written here would rename both.
+        const to = layerMap.get(layerPart(c));
         if (to !== undefined) c.name = to;
         if (c.type !== 'INSTANCE') rename(c);
       }
@@ -859,12 +870,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
 
   // ── PROPERTIES: a rename first, in place (#2759), so the property keeps its id and every instance its value; then a
   // retype or a removal deletes (the build's pass adds the retyped one back), and a default is edited
-  const before0 = live.componentPropertyDefinitions ?? {};
-  const bare0 = new Map(Object.keys(before0).filter((k) => before0[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
-  for (const x of p.properties.rename) {
-    const k = bare0.get(String(x.from));
-    if (k) live.editComponentProperty?.(k, { name: String(x.to) });
-  }
+  renameProps(false);
   const defs = live.componentPropertyDefinitions ?? {};
   const keyByBare = new Map(Object.keys(defs).filter((k) => defs[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
   for (const x of [...p.properties.retype, ...p.properties.remove]) {
@@ -1049,7 +1055,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       if (!pn.paints?.fills && !pn.gradientFill && !pn.literalPaints?.fills && shown(hn.fills)) out.content.push(`${faultAt(name, at)}.fills: ${shown(hn.fills)} paint(s) (Prism3 expects none)`);
       if (!pn.paints?.strokes && !pn.literalPaints?.strokes && shown(hn.strokes)) out.content.push(`${faultAt(name, at)}.strokes: ${shown(hn.strokes)} paint(s) (Prism3 expects none)`);
       const kids = (hn.children ?? []) as (LiveNode & { fills?: unknown; strokes?: unknown })[];
-      for (const c of pn.children ?? []) unpainted(c, kids.find((k) => String(k.name ?? '') === c.name), at === '.' ? c.name : `${at}/${c.name}`);
+      for (const c of pn.children ?? []) unpainted(c, kids.find((k) => layerPart(k) === c.name), at === '.' ? c.name : `${at}/${c.name}`);
     };
     unpainted(pl.root, a as LiveNode & { fills?: unknown; strokes?: unknown }, '.');
     for (const f of nestedMemberFaults(pl.root, snap, keep)) out.content.push(`${name}/${nestFaultLine(f)}`);

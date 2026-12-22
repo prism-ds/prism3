@@ -24,7 +24,7 @@
 import { ACHROMATIC_C } from '@prism3/engine';
 import { brandState, lastError, rebuild, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import {
-  NO_HUE, PIN_CAP, STATUS_ROLES, addBrandColor, addPin, pinRefusal, pinStepFor, pinsOf, removePin, setPin, anchorStepFor, autoStatus, hexOf, hueName, removeBrandColor, renameBrandColor, setBrandColor,
+  NO_HUE, PIN_CAP, STATUS_ROLES, addBrandColor, addPin, pinRefusal, pinStepFor, pinsOf, removePin, setPin, takesPins, anchorStepFor, autoStatus, hexOf, hueName, removeBrandColor, renameBrandColor, setBrandColor,
   neutralHueReadout, setNeutralAnchor, setNeutralChroma, setNeutralFollow, setNeutralHue, setNeutralPinned, setPrimary, setStatusColor,
   removalEffects, setStatusSource, statusSeedHex, statusSource, type StatusRole, type StatusSource,
 } from '../state/palette-input';
@@ -219,10 +219,13 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
         row.append(field, rm);
         list.append(row);
         if (confirmRemove === c.name) list.append(removeConfirm(i, c.name));
-        // #5534: each brand color takes extra pins, drawn under its row.
-        const pl = pinList(c.name, 'brandColors');
-        list.append(pl.el);
-        syncs.push(pl.sync, () => {
+        // #5534: a brand color's extra pins, drawn under its row. An added brand's status color takes none (#4472).
+        if (takesPins(c.ramp)) {
+          const pl = pinList(c.name, 'brandColors');
+          list.append(pl.el);
+          syncs.push(pl.sync);
+        }
+        syncs.push(() => {
           const cur = brandState.brandColors?.[i];
           if (!cur) return;
           if (document.activeElement !== pick && pick.value !== hexOf(cur.oklch)) pick.value = hexOf(cur.oklch);

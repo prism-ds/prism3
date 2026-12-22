@@ -56,13 +56,15 @@ const SHADOW_BASE: { name: string; key: LayerSpec; amb: LayerSpec }[] = [
   { name: '2xl', key: [6, 12, -6, 0.14], amb: [22, 52, -12, 0.12] },
 ];
 
+/** The shadow tint's amount when a brand sets none. */
+export const SHADOW_TINT_DEFAULT = 0.15;
 /** `defaultHue` is the hue that builds the neutral ramp (#2184), the tint's default; an explicit
  *  `shadow.tint.hue` still wins. `null` means the ramp has no hue to follow (any gray ramp: a pure-gray pin, owner Q58 B, or a Custom tint
  *  or Follow primary at chroma 0, owner Q73 A):
  *  the shadow is then UNTINTED, chroma 0, while `amount` still lifts its lightness off pure black. */
 export const buildShadow = (defaultHue: number | null, input: BrandInput['shadow'] = {}): ShadowAxis => {
   const softness = input.softness ?? 1;
-  const tint: ShadowAxis['tint'] = { hue: input.tint?.hue ?? defaultHue, amount: input.tint?.amount ?? 0.15 };
+  const tint: ShadowAxis['tint'] = { hue: input.tint?.hue ?? defaultHue, amount: input.tint?.amount ?? SHADOW_TINT_DEFAULT };
   // Shadow base colour: amount 0 = pure black (the Ref Legacy dialect); any tint lifts it to a hue-tinted
   // dark (Polaris/Comeau: a tinted near-black reads richer than dead grey). Layers reuse this RGB
   // and vary only alpha — one shadow colour per theme.
