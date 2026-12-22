@@ -9064,13 +9064,13 @@ arm: {
     // The code half says the same number and the same alignment, and a builder is told where Figma's link differs: in the
     // link prop, in the implementation list and in the link's code note. Phrases typed here, never read from the def.
     const bannerCode = (bannerDef.anatomy?.codeOnly ?? []).map((c: any) => String(typeof c === 'string' ? c : c.description));
-    const placeRule = bannerCode.filter((c) => /^where the action sits/.test(c) && /centered on the text block, while the text keeps 200px, and under the text otherwise/.test(c) && /flex-wrap: wrap; align-items: center/.test(c) && /flex: 1 1 200px; min-inline-size: 0/.test(c));
+    const placeRule = bannerCode.filter((c) => /^where the action sits/.test(c) && /centered on the text block, while the text keeps 200px, and under the text otherwise/.test(c) && /flex-wrap: wrap; align-items: center/.test(c) && /flex: 1 1 200px; min-inline-size: 0; overflow-wrap: anywhere`/.test(c));
     const LINK_SAYS = { 'the link prop': /The design file shows it on its own line under the body text; in code it follows the last word/.test(bannerDef.props.find((x) => x.name === 'link')?.description ?? ''),
       'the implementation list': (bannerDef.docs?.implementation ?? []).some((d) => /inline link after the last word.*The design file shows it on its own line/.test(d)),
       "the link's code note": bannerCode.some((c) => /^the inline link/.test(c) && /Figma differs.*on its own line under the text/.test(c)) };
     const silent = Object.entries(LINK_SAYS).filter(([, v]) => !v).map(([k]) => k);
     ok(placeRule.length === 1 && silent.length === 0,
-      `banner #5047 code: one code note states the width rule (200px, centered, wrapping) (${placeRule.length}), and the link prop, the implementation list and the link's code note each say Figma draws the link on its own line${silent.length ? ` — silent: ${silent.join(', ')}` : ''}`);
+      `banner #5047 code: one code note states the width rule (200px, centered, wrapping, a long word breaking inside the text column) (${placeRule.length}), and the link prop, the implementation list and the link's code note each say Figma draws the link on its own line${silent.length ? ` — silent: ${silent.join(', ')}` : ''}`);
     // Q-BN4.3 A (#3307 review S1): the owner approved "Link text" as the inline link's default text. The banner states it
     // as an override on the nested Link's `label`, so it holds even if Link's own default moves. EXPECTED is the literal
     // the owner approved, not read from the def or from Link.

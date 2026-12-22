@@ -359,7 +359,7 @@ export const banner: ComponentDef = {
         class: 'responsive-layout',
         disposition: 'lowered',
         description:
-          'where the action sits — one rule on the banner\'s own width, with no breakpoint and no prop: at the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise. The content is `display: flex; flex-wrap: wrap; align-items: center`, the text column `flex: 1 1 200px; min-inline-size: 0`, and the action `flex: none; max-inline-size: 100%`. The column gap is the gap between the glyph and the content; the row gap is the action\'s own. A longer or translated label moves the action under the text instead of squeezing it. The order in the document is the text, the action, the close button in both places, so the tab order never changes.',
+          'where the action sits — one rule on the banner\'s own width, with no breakpoint and no prop: at the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise. The content is `display: flex; flex-wrap: wrap; align-items: center`, the text column `flex: 1 1 200px; min-inline-size: 0; overflow-wrap: anywhere`, so a word longer than the column breaks inside it instead of running over the action, and the action `flex: none; max-inline-size: 100%`. The column gap is the gap between the glyph and the content; the row gap is the action\'s own. A longer or translated label moves the action under the text instead of squeezing it. The order in the document is the text, the action, the close button in both places, so the tab order never changes.',
       },
       {
         class: 'responsive-layout',
@@ -535,7 +535,7 @@ export const banner: ComponentDef = {
       'HELD FOR THE OWNER (#3225, DRAFT): the link gap is space.050, about one word space, and since #5047 the space between the body text and the link\'s own line in Figma; the link text is the nested Link\'s own label, set on the instance as the action\'s "Action" is, because a host property cannot reach a nested instance\'s layer.',
     ],
     unverified: [
-      'That the built set wraps as the stand-in did on a live file (#5047): the action at the end from 375 up with a one-word label, under the text at 343 and 320, centered on the text while beside it, and an action turned off leaving no gap. The shim reads the wrap, the line gap and the 200 back; it does not lay out a second line.',
+      'That the built set wraps as the stand-in did on a live file (#5047): with a one-word label (the small Button is 88px wide, its minimum) and the close on, the action under the text at 375, 343 and 320 and at the end from about 402 up, centered on the text while beside it, and an action turned off leaving no gap. The shim reads the wrap, the line gap and the 200 back; it does not lay out a second line.',
       'That a boolean can toggle a native slot\'s visibility on a live host (`rich body`), and that Update\'s property rename carries the SLOT property from richBody to ↳ body content in place, with the layer keeping the plain name (#3225, #5577).',
       'That the native slot keeps a designer\'s body content across a tone or edge switch, as it does across the accordion\'s expansion switch.',
       'Whether the nested buttons\' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466).',
