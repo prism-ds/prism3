@@ -16174,6 +16174,9 @@ const PROMOTED = {
   motion: { Presets: ((l) => l?.tip ?? l?.description)(manifest.levers.find((l) => l.key === 'motionPersonality.presets')) },
 };
 if (runs('30')) ok(Object.values(PROMOTED).every((p) => Object.values(p).every((t) => typeof t === 'string' && t.length > 20)), `BG1 A: every promoted lever's help text is typed or read from the manifest (${JSON.stringify(PROMOTED)})`);
+/** #2252: the one promoted lever that is neither a group nor a single control: its rows are each a control named by its own
+ *  label ("Primary, Light: …"), so no part of it takes the section's title. */
+const NAMELESS_LEVER = 'Page background fills';
 /** BG1 A's subgroup labels, the owner's approved words, exactly (not by their start). */
 const BG1_SUBS = ['Default', 'Inverse'];   // #3366 added the contrast floor between them (Q3366.1 A); #4804 moved it to Color › Contrast
 /** TY1 A: each Type section and the lever hook it must hold (and the one it must not); HP2: the old title and description,
@@ -16407,7 +16410,7 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
         // #2252: and the lever it was promoted from takes the section's title as its accessible name, the browser's COMPUTED
         // name (CDP), never the attribute: a fieldset's own, or, for a lever that is no group, one of its controls'. The hidden
         // legend names nothing. MUTATION: `promoteLever` setting no `aria-labelledby` (`ui/lever-kit.ts`) → this arm, by name.
-        if (w === 1280 && theme === 'light') for (const title of Object.keys(PROMOTED[place] ?? {})) {
+        if (w === 1280 && theme === 'light') for (const title of Object.keys(PROMOTED[place] ?? {}).filter((t) => t !== NAMELESS_LEVER)) {
           const marked = await page.evaluate((t) => {
             const sec = [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec')].find((x) => x.querySelector('.p3-lsec-title')?.textContent.trim() === t);
             const el = sec?.querySelector('[data-promoted="true"]');
