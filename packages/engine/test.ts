@@ -12480,6 +12480,56 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   // One such font builds, and so does one beside a Latin-named font.
   const oneArabic = clash({ families: { display: 'الجزيرة', body: 'Noto Sans Arabic' } });
   ok(oneArabic === 'accepted', `#5642: one font named only in Arabic script builds beside a Latin-named one (${oneArabic})`);
+
+  // Review S3 on #5679: names that differ only in case or spacing are ONE font, so the brand builds, with one spelling in
+  // every family, mode and typeface. Expected names are literals. `faces` reads the emitted Figma rows, so a value that
+  // parts from its typeface fails too. Mutation: `oneSpellingPerFont` returning its input → every row but the control.
+  const faces = (typography: unknown, more: object = {}): string => {
+    try {
+      const layered = figmaLayered(brandTheme({ id: 'one-font', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography, ...more } as unknown as BrandInput));
+      const rows = [...layered.font, ...layered.brand].flatMap((f) => f.variables).filter((v) => /\/font\/(typeface|family)\//.test(v.name));
+      const held = new Map(rows.filter((v) => v.name.includes('/typeface/')).map((v) => [v.name, v.value]));
+      const apart = rows.filter((v) => v.alias && held.has(v.alias.name) && held.get(v.alias.name) !== v.value).map((v) => v.name);
+      return [...new Set(rows.map((v) => String(v.value)))].sort().join(', ') + (apart.length ? ` APART ${apart.join()}` : '');
+    } catch (e) { return `refused: ${(e as Error).message}`; }
+  };
+  const promo = { customModes: [{ name: 'promo', base: 'light' }] };
+  const every = (name: string) => ({ display: name, title: name, label: name, eyebrow: name, body: name, caption: name });
+  const ONE_FONT: [string, string, unknown, object?][] = [
+    ['display DM Sans, body dm sans', 'DM Sans', { families: { ...every('DM Sans'), body: 'dm sans' } }],
+    ['the known spelling wins wherever it sits', 'DM Sans', { families: { ...every('DM Sans'), display: 'dm sans' } }],
+    ['two spaces', 'DM Sans', { families: { ...every('DM Sans'), display: 'DM  Sans' } }],
+    ['dark', 'DM Sans', { families: every('DM Sans') }, { modeLevers: { dark: { families: { display: 'dm sans' } } } }],
+    ['a custom mode', 'DM Sans', { families: every('DM Sans') }, { ...promo, modeLevers: { promo: { families: { display: 'dm sans' } } } }],
+    ['body inter, the rest left out', 'Inter', { families: { body: 'inter' } }],
+    ['display INTER, the rest left out', 'Inter', { families: { display: 'INTER' } }],
+    ['the library', 'DM Sans', { families: every('DM Sans'), typefaceLibrary: ['dm sans'] }],
+    ['a font stack', 'DM Sans', { families: { ...every('DM Sans'), body: ['dm sans', 'Arial'] } }],
+    ['an unknown font, lower case first', 'Zz Grotesk', { families: { ...every('Zz Grotesk'), display: 'zz grotesk' } }],
+    ['a non-Latin name, by spacing', 'ヒラギノ 角ゴ', { families: { ...every('ヒラギノ 角ゴ'), body: 'ヒラギノ角ゴ' } }],
+    ['a face pin in the other spelling', 'Zz Grotesk', { families: { ...every('Zz Grotesk'), display: 'zz grotesk' }, faces: { display: { strong: { family: 'zz grotesk', style: 'Condensed Bold' } } } }],
+    ['control: one spelling stays as written', 'dm sans', { families: every('dm sans') }],
+    ['control: DMSans and DM Sans stay two typefaces', 'DM Sans, DMSans', { families: { ...every('DM Sans'), body: 'DMSans' } }],
+  ];
+  for (const [label, want, typography, more] of ONE_FONT) {
+    const got = faces(typography, more);
+    ok(got === want, `#5642 one font, one spelling, ${label}: ${want} (${got})`);
+  }
+  // An added brand's record, through the path the plugin adds one by.
+  const added = ((): string => {
+    try {
+      const file = readExampleBrand('./examples/prism3.design.md');
+      const r = addBrandAsModes(file, { ...file, id: 'probe', customModes: undefined, modePalettes: undefined, modeLevers: undefined, surfaces: undefined, overrides: undefined, modeAnchors: undefined, typography: { ...file.typography, families: { ...file.typography?.families, display: 'dm sans', body: 'dm sans' } } } as unknown as BrandInput);
+      return brandTheme(r.input).typography.typefaces.map((t) => t.name).sort().join(', ');
+    } catch (e) { return `refused: ${(e as Error).message}`; }
+  })();
+  ok(added === 'DM Sans, Instrument Serif, Inter, JetBrains Mono', `#5642 one font, one spelling, an added brand: the file's DM Sans (${added})`);
+  // A third name that differs in more than case or spacing is still refused, and the caller's own brand is not respelled.
+  const mixed = clash({ families: { display: 'DM Sans', title: 'dm sans', body: 'dm-sans' } });
+  ok(names(mixed, 'DM Sans', 'dm-sans'), `#5642: beside one font spelled two ways, a different name on its slug is refused (${mixed})`);
+  const own = { families: { body: 'inter' } };
+  faces(own);
+  ok(own.families.body === 'inter', `#5642: the caller's brand keeps its own spelling (${own.families.body})`);
 }
 
 // ---- code is optional (#269, re-keyed by #415), and OFF unless named (#4806) ----
