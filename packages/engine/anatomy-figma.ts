@@ -3148,8 +3148,8 @@ export const applyCurrentIndicator = (def: ComponentDef, style: CurrentIndicator
 // three are materialized into the def BEFORE projection, for `applyControlShape`'s reason: the projector
 // stays a pure function of its def and the brand-specificity lives here.
 
-/** The `derived` key a def carries to opt IN to the button levers. Its VALUE is inert prose ("height ×
- *  minWidthMultiplier — …"); its PRESENCE is the selector, the `pill-radius` shape. `button`,
+/** The `derived` key a def carries to opt IN to the button levers. Its VALUE is prose ("height ×
+ *  buttonMinWidthMultiplier, …") that builds nothing, held to the built floor by `test.ts` (#641); its PRESENCE is the selector, the `pill-radius` shape. `button`,
  *  `button-destructive` and `button-neutral` carry it (one factory); `icon-button` does not — it is square,
  *  its glyph is 1:1 with the control and it has no label — so it is outside the set by construction. */
 export const MIN_WIDTH_DERIVATION = 'min-width';
