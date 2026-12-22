@@ -35813,13 +35813,13 @@ arm: {
   const added = addBrandAsModes(withScripts({ arabic: { font: 'Noto Sans Arabic' } }), { ...harbor, typography: { ...harbor.typography, scripts: { arabic: { font: 'Cairo' } } } } as BrandInput);
   ok(added.dropped.some((d) => d.field === 'typography.scripts') && added.input.typography?.scripts?.arabic?.font === 'Noto Sans Arabic', `#5510(e) an added brand's own Arabic font is named as not kept (${JSON.stringify(added.dropped.filter((d) => /scripts/.test(d.field)))})`);
   // (g) A MEDIUM FIELD STAYS 44px WITH ARABIC ON (owner, 2026-12-22), the height of the medium Button beside it. What each
-  // medium member needs for one line is worked out from its PLAN (padding, border, icons) and the line height its text
+  // medium member needs for one line is worked out from its PLAN (padding, border, icons, the text caret) and the line height its text
   // style reads in `arabic`. The 44, the pixel values and the list of fields are typed here. The second half sets
   // `lineHeights.body` to 1.55, where the same sum must come to 46, so an unread line height can't pass.
   // Mutation: body back to 1.55 in `SCRIPT_LINE_HEIGHT` → `#5510(g) medium field height`, naming each field.
   {
     const FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'counter', 'search-field', 'card-number-field'];
-    const PX: Record<string, number> = { 'space/0': 0, 'space/100': 8, 'border-width/hairline': 1, 'focus/ring/width': 2, 'icon/size/xs': 16, 'icon/size/sm': 20 };
+    const PX: Record<string, number> = { 'space/0': 0, 'space/100': 8, 'border-width/hairline': 1, 'focus/ring/width': 2, 'icon/size/xs': 16, 'icon/size/sm': 20, 'control/size/md/line-box': 24 };
     type Node = AnatomyPlan['root'];
     const inside = (n: Node): Node[] => n.children.flatMap((c) => [c, ...inside(c)]);
     const boxes = componentDefs.filter((d) => d.anatomy).flatMap((d) => figmaAnatomySet(d).filter((p) => p.size === 'medium').flatMap((p) => [p.root, ...inside(p.root)]
