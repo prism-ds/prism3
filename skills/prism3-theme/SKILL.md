@@ -139,6 +139,8 @@ Arabic too.
   stays as it is.
 - `sizes: { body: { md: 18 } }`, `lineHeights: { body: 1.55 }` and `weights: { strong: 700 }` inside `arabic` replace
   those values. A size is a step on the size ladder, and a line height a step on its own.
+- A brand's heaviest weight (`max`) limits its Arabic too, per brand and mode: headings capped at 400 are regular in
+  both scripts. A weight that Latin itself draws heavier than `max` stays level with Latin.
 - Body lines are 1.45 times the size, which keeps a medium field at 44px beside a medium Button. That clears bold
   text by very little, and lines can touch with full vowel marks. For long Arabic text, set `lineHeights: { body: 1.55 }`; medium
   fields then grow to 46px.
