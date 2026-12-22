@@ -1055,6 +1055,27 @@
         "items:SLOT"
       ]
     },
+    "title": {
+      "members": 28,
+      "sha256": "af62d54a5510288db26a6656cdab5772516650fd7ea87049c30015ff47dbaf6e",
+      "properties": [
+        "title text:TEXT"
+      ]
+    },
+    "title@body-emphasis": {
+      "members": 28,
+      "sha256": "98dc2c77352431f7ee5c3939f58fa8c97c6552cd528f10342d29a39db488e2bc",
+      "properties": [
+        "title text:TEXT"
+      ]
+    },
+    "title@body-single": {
+      "members": 28,
+      "sha256": "479cb919599af791c6627375b0dbc6fce7776f85d8280ba55e8ec87a79ac69c3",
+      "properties": [
+        "title text:TEXT"
+      ]
+    },
     "tooltip": {
       "members": 4,
       "sha256": "438ba93882a4542cfe6ee3c8b4dcc98ce75c1442c184f8af4db47340c4144f26",
