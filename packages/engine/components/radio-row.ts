@@ -515,6 +515,13 @@ export const radioRow: ComponentDef = {
     emptyPattern: 'A group starts empty by default, so no option carries a pre-selected state — the practice forces a deliberate choice and pre-selects only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must therefore carry an explicit "None" or "N/A" option, or a stray click permanently pollutes the data with no way back. If a "None" option would corrupt the data model, the choice belongs in a clearable Select instead.',
   },
 
+  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). Checkbox.Row's model: the label prop is rich content, and both texts wrap in code (#4473
+  // for the design file). No length is stated, so no budget.
+  contentModel: {
+    label: { kind: 'richText', overflow: 'wrap' },
+    description: { kind: 'text', overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use a group of these for exactly one of 2 to 7 mutually exclusive, all-visible options where seeing them all aids the decision — a shipping method, a plan tier. Always inside a Radio.Group, never alone: the group owns the shared name, the value and the validation. Prefer vertical orientation, which scans better and lets long labels wrap safely; reserve horizontal for a few short options and space them so no label associates with the wrong control. Compose FieldMessage at the group rather than per option.',
     do: [

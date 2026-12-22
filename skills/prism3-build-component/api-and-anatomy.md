@@ -523,13 +523,14 @@ truncates or clamps (owner decision D3, 2026-12-21). Each rule below carries its
   grows (F104). The brand's own spacing need not reach those values.
 - **Reflow is a separate test.** 1.4.10 Reflow asks for no two-direction scroll at 320 CSS px (the 400% case), and it
   allows two-dimensional parts such as tables and toolbars. 1.4.4 is the 200% test. Do not cite one for the other.
-- **Prose follows the rule.** An `engine-test` arm reads every def's strings and fails on a sentence that says
-  `truncat` or `ellipsis` without a clause that states the negation next to it ("rather than truncating", "never
-  truncates", "no ellipsis") or names the full text as reachable or available, or that sits in a prohibition (a
-  "don't" line). A bare keyword such as `without` or `scrolls` is no clause. A def that really truncates states how the
-  full text is reached, or is admitted by hand in the arm's literal list, one sentence at a time, with its reason.
-  Reason: a derived list would admit whatever it was asked to check, and a per-def admission would pass a new
-  truncating sentence added beside the old one.
+- **A gate holds it.** An `engine-test` arm fails on a `contentModel` whose overflow is `truncate` or `clamp`, and on a
+  sentence, in a def or in a page or `.ai.json` generated from it, that cuts text off: `truncate`, `ellipsis`, `clamp`,
+  "cut off", a line limit, `text-overflow`, `nowrap`, `overflow: hidden`, or a text that clips. A sentence passes when
+  each such word is negated right before it ("rather than truncating", "never truncates", "no ellipsis"), or in a
+  "don't" line. Saying the full text is reachable does not clear it.
+- **Do not add an exception for a component that cuts text off.** Ask on #1758: the first one is designed with its
+  reveal. The arm's literal list is for sentences that use the word for something else, such as Pagination's gap glyph
+  or a clamped number, one sentence at a time with its reason, and an entry whose sentence is gone fails.
 
 ### The `figmaProperties` fields beyond the basics
 

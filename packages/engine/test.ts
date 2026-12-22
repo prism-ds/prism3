@@ -39,7 +39,7 @@ import { leverManifest, leverGroups, buildLeverManifest, identityFields } from '
 import { previewSpec, previewTokenRefs, buildPreviewSpec } from './preview';
 import { resolvePreview, previewSpecFor } from './resolve-preview';
 import { exampleBrands, exampleBrandsJson, EXAMPLE_DESCRIPTIONS, EXAMPLE_IDS } from './emit-brandinput';
-import { exportComponentDefs, toSpecsComponents } from './component-defs-export';
+import { brandMaterializer, exportComponentDefs, toSpecsComponents } from './component-defs-export';
 import { getComponent } from './mcp-components';
 import { buildIdentity } from './build-identity';
 import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, darkHasOwnType, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
@@ -133,6 +133,12 @@ const owedBack = (x: any): any => {
   return missing.length ? { ...x, surfaces: { ...(x.surfaces ?? {}), ...Object.fromEntries(missing.map((n: string) => [n, {}])) } } : x;
 };
 const HERE = dirname(fileURLToPath(import.meta.url));
+/** A shipped skill as an agent can read it: its entry, then every `.md` file beside it (#4442, #5164), so an arm still
+ *  finds a rule that moved between a skill's files. */
+const wholeSkill = (name: string): string => {
+  const dir = resolve(HERE, '../../skills', name);
+  return ['SKILL.md', ...readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').sort()].map((f) => readFileSync(resolve(dir, f), 'utf8')).join('\n');
+};
 
 /** The `icon/<glyph>` components a plan nests (#2380) — FIXTURE SETUP for the stub file, so a paste that is
  *  expected to run clean has the icon components a real file would have had built first. Never an expected
@@ -1339,6 +1345,7 @@ for (const hx of ['#000000', '#333333', '#7f7f7f', '#808080', '#ffffff']) {
     'apps/plugin/src/spec-panel.ts': [/const num = .*Math\.round\(v \* 100\) \/ 100/],         // a measured px dimension
     'apps/studio/src/domains/shape.ts': [/out\.push\(Math\.round\(v \* 100\) \/ 100\)/],      // a lever's step values
     'apps/plugin/src/style-guide.ts': [/const a = Math\.round\(alphaOf\(c\) \* 100\) \/ 100/],   // a swatch's alpha, printed
+    'apps/plugin/src/update-apply.ts': [/aspectRatio: \[.*Math\.round\(Number\(said\(to\)\) \* 100\) \/ 100/],   // an image's aspect ratio, printed (#5685)
     // TokenPress is a guest (CLAUDE.md): its px conversion, two places, not a ratio.
     'apps/tokenpress/src/plugin/exporter.ts': [/const pxValue = Math\.round\(value \* 100\) \/ 100/],
     'apps/tokenpress/src/plugin/converters/dimension-converter.ts': [/const pxValue = Math\.round\(value \* 100\) \/ 100/],
@@ -4773,8 +4780,9 @@ it03: {
       'search-field': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
       // #2343 PR 4: the Card number field too.
       'card-number-field': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
-      // #2343 PR 5: SignInButton's Apple and Facebook spacing is Button's, per provider; Google's is Google's and fixed.
-      'sign-in-button': { keys: ['apple.padding-x', 'apple.padding-x-visual', 'apple.padding-y', 'apple.gap', 'facebook.padding-x', 'facebook.padding-x-visual', 'facebook.padding-y', 'facebook.gap', 'google.padding-x', 'google.padding-x-visual', 'google.gap'], sizes: ['small', 'medium', 'large'] },
+      // #2343 PR 5: SignInButton's Apple and Facebook spacing is Button's, per provider; Google's sides and gap are Google's and
+      // fixed, and its block padding follows density (#1758, Q2 A).
+      'sign-in-button': { keys: ['apple.padding-x', 'apple.padding-x-visual', 'apple.padding-y', 'apple.gap', 'facebook.padding-x', 'facebook.padding-x-visual', 'facebook.padding-y', 'facebook.gap', 'google.padding-x', 'google.padding-x-visual', 'google.padding-y', 'google.gap'], sizes: ['small', 'medium', 'large'] },
       textarea: { keys: ['pad-x', 'pad-y'], sizes: ['small', 'medium', 'large'] },
       select: { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
       // #2894 (owner Q539, Q?4 A): the rows' block padding follows density too.
@@ -4817,11 +4825,12 @@ it03: {
       'text-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       'password-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       'search-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
-      // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 / 8 at every density.
+      // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 and an 8 gap at
+      // every density, and its block padding (third of its four) steps 4 · 8 · 8 from comfortable.
       'sign-in-button': {
-        compact: 'small 12/8/4/6/12/8/4/6/12/12/8 · medium 12/8/6/6/12/8/6/6/12/12/8 · large 20/12/6/8/20/12/6/8/12/12/8',
-        comfortable: 'small 16/12/6/8/16/12/6/8/12/12/8 · medium 16/12/8/8/16/12/8/8/12/12/8 · large 24/16/8/12/24/16/8/12/12/12/8',
-        spacious: 'small 20/16/8/12/20/16/8/12/12/12/8 · medium 20/16/12/12/20/16/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/8',
+        compact: 'small 12/8/4/6/12/8/4/6/12/12/2/8 · medium 12/8/6/6/12/8/6/6/12/12/6/8 · large 20/12/6/8/20/12/6/8/12/12/6/8',
+        comfortable: 'small 16/12/6/8/16/12/6/8/12/12/4/8 · medium 16/12/8/8/16/12/8/8/12/12/8/8 · large 24/16/8/12/24/16/8/12/12/12/8/8',
+        spacious: 'small 20/16/8/12/20/16/8/12/12/12/6/8 · medium 20/16/12/12/20/16/12/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/12/8',
       },
       'card-number-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       textarea: { compact: 'small 12/4 · medium 12/6 · large 20/6', comfortable: 'small 16/6 · medium 16/8 · large 24/8', spacious: 'small 20/8 · medium 20/12 · large 32/12' },
@@ -5906,6 +5915,21 @@ arm: {
     textStyles: ['x'],
   });
   ok(!danglingTypo.ok && !danglingTypo.checks.weightAliasesResolve, 'verifyTypographyReadback: a dangling weight-role alias fails (negative)');
+  // #5642: a family aliases its typeface. Read back whole it passes; with the typeface gone it fails, naming the family.
+  const FAM = { name: 'zzclient/core/font/family/body', scopes: ['FONT_FAMILY'], hidden: true, valuesByMode: { Default: { alias: 'zzclient/core/font/typeface/inter' } } };
+  const TF = { name: 'zzclient/core/font/typeface/inter', scopes: [], hidden: true, valuesByMode: { Default: 'Inter' } };
+  const famTypo = (rows: (typeof FAM | typeof TF)[]) => verifyTypographyReadback({ collections: [], palette: [], color: [], font: { 'core/font': rows as never }, textStyles: ['x'] });
+  ok(famTypo([TF, FAM]).ok && !famTypo([FAM]).ok && JSON.stringify(famTypo([FAM]).details.danglingAliases) === '["zzclient/core/font/family/body @Default -> zzclient/core/font/typeface/inter"]',
+    `#5642 read-back: a family resolves to its typeface, and a missing typeface is named (${JSON.stringify(famTypo([FAM]).details.danglingAliases)})`);
+  // The same in a two-brand file, where the family aliases its twin and the twin aliases each brand's typeface. Only
+  // brand-b's typeface is missing, so the family's own alias still resolves. Mutation: the twins' aliases unread → this.
+  const LORA = { name: 'zzclient/core/font/typeface/lora', scopes: [], hidden: true, valuesByMode: { Default: 'Lora' } };
+  const FAM2 = { ...FAM, valuesByMode: { Default: { alias: 'zzclient/brand/core/font/family/body' } } };
+  const TWIN = { name: 'zzclient/brand/core/font/family/body', scopes: [], hidden: true, valuesByMode: { zzclient: { alias: 'zzclient/core/font/typeface/inter' }, 'brand-b': { alias: 'zzclient/core/font/typeface/lora' } } };
+  const twoBrand = (rows: unknown[]) => verifyTypographyReadback({ collections: [], palette: [], color: [], font: { 'core/font': rows as never }, brand: [TWIN], textStyles: ['x'] });
+  const lost = twoBrand([TF, FAM2]);
+  ok(twoBrand([TF, LORA, FAM2]).ok && !lost.ok && JSON.stringify(lost.details.danglingAliases) === '["zzclient/brand/core/font/family/body @brand-b -> zzclient/core/font/typeface/lora"]',
+    `#5642 read-back: in a two-brand file, one brand's missing typeface is named (${JSON.stringify(lost.details.danglingAliases)})`);
 }
 
 // INVERSE + neutralEmphasis + accentPalette (docs/20 §9/§10/§3, increment 4).
@@ -7546,7 +7570,7 @@ arm: {
   }
 
   // (h) THE SHARED SCALES (owner 2026-11-29, docs/47 §2.14): adding a brand adds no dimension, radius, spacing, motion or
-  // other non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`) or a font weight. Read
+  // other non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`), a font weight or a font family's typeface (#5642). Read
   // from the Figma emission of the file with the brand added, against the file's own, over all six example pairs. Motion
   // durations are held to it too since owner Q-BL3 A (2026-12-11): a brand's durations snap to the file's steps.
   // Since phase 5 a `brand` twin is allowed when it feeds a variable the file already had, and nothing else in `brand` is.
@@ -7572,9 +7596,9 @@ arm: {
         return !!m && bare.has(`${m[1]}/${m[2]}`);
       };
       const outside = added.filter((n) => !new RegExp(`^core:[^/]+/core/palette/${slug}-[a-z0-9-]+/[0-9]+$`).test(n)
-        && !/^core:[^/]+\/core\/font\/weight\/[0-9]+$/.test(n) && !feedsExisting(n));
+        && !/^core:[^/]+\/core\/font\/(weight\/[0-9]+|typeface\/[a-z0-9-]+)$/.test(n) && !feedsExisting(n));
       ok(added.length > 0 && outside.length === 0,
-        `#4472 ${hostId} + ${incId} adds no variable outside the shared scales, motion durations included, but its own palettes and font weights (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
+        `#4472 ${hostId} + ${incId} adds no variable outside the shared scales, motion durations included, but its own palettes, font weights and typefaces (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
     }
   }
 
@@ -7801,8 +7825,8 @@ arm: {
     `#4472 an added brand's durations land on the file's own steps: no new motion variable, one motion mode (${JSON.stringify({ motionTwins, motionOff: motionOff.slice(0, 3) })})`);
 
   // (h) Today's collections keep their names and their variables; no internal brand mode is a Figma mode or in any name.
-  // An added brand's palettes and font weights are the new primitives §2.14 allows; arm (h) of phase 2 holds those.
-  const allowed = /\/core\/palette\/|\/core\/font\/weight\/[0-9]+$/;
+  // An added brand's palettes, font weights and typefaces are the new primitives §2.14 allows; arm (h) of phase 2 holds those.
+  const allowed = /\/core\/palette\/|\/core\/font\/(weight\/[0-9]+|typeface\/[a-z0-9-]+)$/;
   const shape = (m: Map<string, F>): string[] => [...new Set([...m.values()].filter((f) => f.$collection !== 'brand' && Array.isArray(f.variables))
     .map((f) => `${f.$collection}: ${f.variables.map((v) => v.name).filter((n) => !allowed.test(n)).join(',')}`))].sort();
   const oneShape = shape(filesOf(prism3));
@@ -12260,7 +12284,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     // Represented, not counted: each brand's body and caption both carry it.
     for (const g of ['body', 'caption']) if (!groups.has(g)) bad.push(`${b}: no type.${g} entry to carry the guidance`);
   }
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-build-ui');
   for (const want of ['**Strikethrough is a modifier, not a style.**', '<del><span class="visually-hidden">Original price: </span>', '<ins><span class="visually-hidden">Sale price: </span>'])
     if (!skill.includes(want)) bad.push(`prism3-build-ui: no "${want}"`);
   ok(bad.length === 0,
@@ -12512,6 +12536,78 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   let variantThrew = false;
   try { tBrand('lib-ok', { families: { body: 'Inter' }, typefaceLibrary: ['Fraunces', 'Fira Code'] }); } catch { variantThrew = true; }
   ok(!variantThrew, 'two DISTINCT faces in the library are accepted');
+
+  // #5642: two different names on one slug are refused wherever they meet, not only inside the library, and the message
+  // names both. The names are literals. Mutations: the binding check dropped → the first three; the library's → the fourth.
+  const clash = (typography: unknown, more: object = {}): string => {
+    try { brandTheme({ id: 'slug-clash', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography, ...more } as unknown as BrandInput); return 'accepted'; } catch (e) { return (e as Error).message; }
+  };
+  const names = (msg: string, a: string, b: string): boolean => msg.includes(`'${a}'`) && msg.includes(`'${b}'`);
+  const spelled = clash({ families: { display: 'DM Sans', body: 'DM-Sans' } });
+  ok(names(spelled, 'DM Sans', 'DM-Sans'), `#5642: two font names that share a slug are refused, both named (${spelled})`);
+  const kana = clash({ families: { display: 'ヒラギノ角ゴ', body: '游ゴシック' } });
+  ok(names(kana, 'ヒラギノ角ゴ', '游ゴシック'), `#5642: two fonts named only in a non-Latin script are refused, not merged (${kana})`);
+  const byMode = clash({ families: { display: 'Inter', body: 'Inter' } }, { customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { display: 'INTER.' } } } });
+  ok(names(byMode, 'Inter', 'INTER.'), `#5642: a mode's font that shares a slug with the brand's is refused (${byMode})`);
+  const libBound = clash({ families: { body: 'DM Sans' }, typefaceLibrary: ['DM-Sans'] });
+  ok(names(libBound, 'DM Sans', 'DM-Sans'), `#5642: a library font that shares a slug with a bound one is refused (${libBound})`);
+  // One such font builds, and so does one beside a Latin-named font.
+  const oneArabic = clash({ families: { display: 'الجزيرة', body: 'Noto Sans Arabic' } });
+  ok(oneArabic === 'accepted', `#5642: one font named only in Arabic script builds beside a Latin-named one (${oneArabic})`);
+
+  // Review S3 on #5679: names that differ only in case or spacing are ONE font, so the brand builds, with one spelling in
+  // every family, mode and typeface. Expected names are literals. `faces` reads the emitted Figma rows, so a value that
+  // parts from its typeface fails too. Mutation: `oneSpellingPerFont` returning its input → every row but the control.
+  const faces = (typography: unknown, more: object = {}): string => {
+    try {
+      const layered = figmaLayered(brandTheme({ id: 'one-font', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography, ...more } as unknown as BrandInput));
+      const rows = [...layered.font, ...layered.brand].flatMap((f) => f.variables).filter((v) => /\/font\/(typeface|family)\//.test(v.name));
+      const held = new Map(rows.filter((v) => v.name.includes('/typeface/')).map((v) => [v.name, v.value]));
+      const apart = rows.filter((v) => v.alias && held.has(v.alias.name) && held.get(v.alias.name) !== v.value).map((v) => v.name);
+      return [...new Set(rows.map((v) => String(v.value)))].sort().join(', ') + (apart.length ? ` APART ${apart.join()}` : '');
+    } catch (e) { return `refused: ${(e as Error).message}`; }
+  };
+  const promo = { customModes: [{ name: 'promo', base: 'light' }] };
+  const every = (name: string) => ({ display: name, title: name, label: name, eyebrow: name, body: name, caption: name });
+  const ONE_FONT: [string, string, unknown, object?][] = [
+    ['display DM Sans, body dm sans', 'DM Sans', { families: { ...every('DM Sans'), body: 'dm sans' } }],
+    ['the known spelling wins wherever it sits', 'DM Sans', { families: { ...every('DM Sans'), display: 'dm sans' } }],
+    ['two spaces', 'DM Sans', { families: { ...every('DM Sans'), display: 'DM  Sans' } }],
+    ['dark', 'DM Sans', { families: every('DM Sans') }, { modeLevers: { dark: { families: { display: 'dm sans' } } } }],
+    ['a custom mode', 'DM Sans', { families: every('DM Sans') }, { ...promo, modeLevers: { promo: { families: { display: 'dm sans' } } } }],
+    ['body inter, the rest left out', 'Inter', { families: { body: 'inter' } }],
+    ['display INTER, the rest left out', 'Inter', { families: { display: 'INTER' } }],
+    ['the library', 'DM Sans', { families: every('DM Sans'), typefaceLibrary: ['dm sans'] }],
+    ['a font stack', 'DM Sans', { families: { ...every('DM Sans'), body: ['dm sans', 'Arial'] } }],
+    ['an unknown font, lower case first', 'Zz Grotesk', { families: { ...every('Zz Grotesk'), display: 'zz grotesk' } }],
+    // Review S4: a word that starts with a digit has no lower case, so it counts as capitalized. Mutation: the test back to
+    // `w[0] !== w[0].toLowerCase()` → these two.
+    ['a number in the name, Exo 2, lower case first', 'Exo 2', { families: { ...every('Exo 2'), display: 'exo 2' } }],
+    ['a number in the name, Baloo 2, lower case first', 'Baloo 2', { families: { ...every('Baloo 2'), display: 'baloo 2' } }],
+    ['a non-Latin name, by spacing', 'ヒラギノ 角ゴ', { families: { ...every('ヒラギノ 角ゴ'), body: 'ヒラギノ角ゴ' } }],
+    ['a face pin in the other spelling', 'Zz Grotesk', { families: { ...every('Zz Grotesk'), display: 'zz grotesk' }, faces: { display: { strong: { family: 'zz grotesk', style: 'Condensed Bold' } } } }],
+    ['control: one spelling stays as written', 'dm sans', { families: every('dm sans') }],
+    ['control: DMSans and DM Sans stay two typefaces', 'DM Sans, DMSans', { families: { ...every('DM Sans'), body: 'DMSans' } }],
+  ];
+  for (const [label, want, typography, more] of ONE_FONT) {
+    const got = faces(typography, more);
+    ok(got === want, `#5642 one font, one spelling, ${label}: ${want} (${got})`);
+  }
+  // An added brand's record, through the path the plugin adds one by.
+  const added = ((): string => {
+    try {
+      const file = readExampleBrand('./examples/prism3.design.md');
+      const r = addBrandAsModes(file, { ...file, id: 'probe', customModes: undefined, modePalettes: undefined, modeLevers: undefined, surfaces: undefined, overrides: undefined, modeAnchors: undefined, typography: { ...file.typography, families: { ...file.typography?.families, display: 'dm sans', body: 'dm sans' } } } as unknown as BrandInput);
+      return brandTheme(r.input).typography.typefaces.map((t) => t.name).sort().join(', ');
+    } catch (e) { return `refused: ${(e as Error).message}`; }
+  })();
+  ok(added === 'DM Sans, Instrument Serif, Inter, JetBrains Mono', `#5642 one font, one spelling, an added brand: the file's DM Sans (${added})`);
+  // A third name that differs in more than case or spacing is still refused, and the caller's own brand is not respelled.
+  const mixed = clash({ families: { display: 'DM Sans', title: 'dm sans', body: 'dm-sans' } });
+  ok(names(mixed, 'DM Sans', 'dm-sans'), `#5642: beside one font spelled two ways, a different name on its slug is refused (${mixed})`);
+  const own = { families: { body: 'inter' } };
+  faces(own);
+  ok(own.families.body === 'inter', `#5642: the caller's brand keeps its own spelling (${own.families.body})`);
 }
 
 // ---- code is optional (#269, re-keyed by #415), and OFF unless named (#4806) ----
@@ -13296,7 +13392,7 @@ arm: {
   // The exact names the consume skill hands an agent, read from the SHIPPED skill — the oracle for "every
   // name the skill tells you to use has an entry". Backticked, dotted, lower-case, at most one wildcard
   // segment; file names (`.json`) and the private primitives it names only as the wrong choice are out.
-  const consumeSkill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const consumeSkill = wholeSkill('prism3-build-ui');
   // A name the skill cites as the WRONG choice ("not `focus.ring.size`") is a counter-example, not a name to use.
   const consumeNames = [...new Set([...consumeSkill.matchAll(/`([a-z][a-z0-9-]*(?:\.(?:[a-z0-9-]+|\*))+)`/g)]
     .filter((m) => !/\bnot\s*$/.test(consumeSkill.slice(Math.max(0, m.index! - 6), m.index)))
@@ -16808,8 +16904,9 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
   // floor + a per-slot value check). `docs/34`: a fixture predating a feature does not get to silence it.
   const isCutVar = (n: string) => /(?:^|\/)font\/style\/[^/]+\/[^/]+$/.test(n);
   const missingF = [...fontByName.keys()].filter((n) => !emitByName.has(n));
-  const extraF = [...emitByName.keys()].filter((n) => !fontByName.has(n) && !isCutVar(n));
-  ok(missingF.length === 0 && extraF.length === 0, `figma font: variable names match fixture (${fontFix.variables.length}) modulo the #1485 cut vars` + (missingF.length ? ` — MISSING ${missingF.slice(0, 3).join(',')}` : '') + (extraF.length ? ` — EXTRA ${extraF.slice(0, 3).join(',')}` : ''));
+  // #5642: the typeface variable postdates the fixture too. Named here, so any other new row still fails.
+  const extraF = [...emitByName.keys()].filter((n) => !fontByName.has(n) && !isCutVar(n) && n !== 'refds/core/font/typeface/inter');
+  ok(missingF.length === 0 && extraF.length === 0, `figma font: variable names match fixture (${fontFix.variables.length}) modulo the #1485 cut vars and the #5642 typeface` + (missingF.length ? ` — MISSING ${missingF.slice(0, 3).join(',')}` : '') + (extraF.length ? ` — EXTRA ${extraF.slice(0, 3).join(',')}` : ''));
   // The cut variables ARE emitted (representation floor) — STRING, unscoped (#2602: every `core` row is;
   // the Text Style binds the cut through the API, which scopes do not limit), alias-free, one per
   // distinct (category, weight-role, italic) slot. A mutation that stops emitting them fails HERE.
@@ -16839,7 +16936,9 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
     const wantFS = /\/font\/family\//.test(name) ? '["FONT_FAMILY"]' : /\/font\/weight-role\//.test(name) ? '["FONT_WEIGHT"]' : '[]';
     if (JSON.stringify(ov.scopes) !== wantFS) badFS.push(`${name}=${JSON.stringify(ov.scopes)} (want ${wantFS})`);
     if (fv.value !== ov.value) badFV.push(name);
-    if ((fv.alias ? refLegacyFixName(fv.alias.name) : null) !== (ov.alias?.name ?? null)) badFA.push(name);
+    // #5642: a family aliases its typeface, which the fixture predates. Ref Legacy binds one font, Inter: a literal here.
+    const wantFA = name.startsWith(refLegacyVar('core/font/family/')) ? 'refds/core/font/typeface/inter' : fv.alias ? refLegacyFixName(fv.alias.name) : null;
+    if (wantFA !== (ov.alias?.name ?? null)) badFA.push(name);
     // The fixture's line is `stack: A, B, C`; the Figma register names face A, then B, C… in order, as many
     // as fit (#1623 sign-off). So the emitted fallbacks must be a PREFIX of the fixture's, face first.
     if (name.startsWith(refLegacyVar('core/font/family/'))) {
@@ -16852,7 +16951,7 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
   ok(badFT.length === 0, 'figma font: resolvedType matches fixture' + (badFT.length ? ` — ${badFT.slice(0, 3).join(',')}` : ''));
   ok(badFS.length === 0, 'figma font: fixture size and numeric weight rows are emitted unscoped, family rows FONT_FAMILY, weight-role rows FONT_WEIGHT (#2602, Q334 A)' + (badFS.length ? ` — ${badFS.slice(0, 3).join(',')}` : ''));
   ok(badFV.length === 0, 'figma font: values match fixture' + (badFV.length ? ` — ${badFV.slice(0, 3).join(',')}` : ''));
-  ok(badFA.length === 0, 'figma font: weight-role aliases target the same numeric weight as fixture' + (badFA.length ? ` — ${badFA.slice(0, 3).join(',')}` : ''));
+  ok(badFA.length === 0, 'figma font: weight-role aliases target the same numeric weight as fixture, and each family its typeface (#5642)' + (badFA.length ? ` — ${badFA.slice(0, 3).join(',')}` : ''));
   ok(badFD.length === 0, 'figma font: family descriptions name the fixture face, then its fallback stack in order (fix #4 preserved)' + (badFD.length ? ` — ${badFD.slice(0, 3).join(',')}` : ''));
 
   // (b) font-fluid.{mobile,desktop} — byte-reproduce (10 vars per mode).
@@ -19851,7 +19950,7 @@ arm: {
 // every emitted tree, so a stale one tells a consumer a scope no Figma row has: it named FONT_SIZE and
 // FONT_WEIGHT after #2602 and #2616 had unscoped those rows. Two independent writers are compared, the DTCG tree
 // (`tree.ts`) and the Figma emission (`emit-figma-font.ts`, `core` collection, Default mode), by path, in ref-legacy and
-// every committed brief. A leaf with no Figma row (a `typeface` primitive) is not compared. The family, size and
+// every committed brief. A leaf with no Figma row is not compared. The typeface (a row since #5642), family, size and
 // numeric weight groups must each be REPRESENTED per brand, so an empty match passes over nothing by name.
 {
   const briefs = readdirSync(resolve(HERE, './examples')).filter((f) => f.endsWith('.design.md')).sort();
@@ -19860,7 +19959,7 @@ arm: {
     const std = parseStandardDesignMd(text);
     return brandTheme(isStandardDesignMd(std) ? standardToBrandInput(std).input : parseDesignMd(text).input);
   })])];
-  const GROUPS_2736 = ['family', 'size', 'weight']; // literal
+  const GROUPS_2736 = ['typeface', 'family', 'size', 'weight']; // literal
   const bad: string[] = [], unrepresented: string[] = [];
   let brandsSwept = 0, compared = 0;
   for (const [id, th] of loadedRows(brands)) {
@@ -19888,8 +19987,8 @@ arm: {
     if (missing.length) unrepresented.push(`${id} [${missing.join(', ')}]`);
   }
   ok(brandsSwept >= 5 && compared > 0 && unrepresented.length === 0,
-    `#2736 sweep floor: ${brandsSwept} brand(s) (≥5), ${compared} DTCG font leaves compared to their Figma rows, family/size/weight each represented per brand` + (unrepresented.length ? ` — MISSING: ${unrepresented.slice(0, 4).join('; ')}` : ''));
-  ok(bad.length === 0, `#2736 every DTCG \`core.font\` leaf's figma.scope names the scope its emitted Figma row carries, absent where the row carries none (size and numeric weight), in every brand (${compared} leaves)` + (bad.length ? ` — ${bad.length} wrong: ${bad.slice(0, 3).join('; ')}` : ''));
+    `#2736 sweep floor: ${brandsSwept} brand(s) (≥5), ${compared} DTCG font leaves compared to their Figma rows, typeface/family/size/weight each represented per brand` + (unrepresented.length ? ` — MISSING: ${unrepresented.slice(0, 4).join('; ')}` : ''));
+  ok(bad.length === 0, `#2736 every DTCG \`core.font\` leaf's figma.scope names the scope its emitted Figma row carries, absent where the row carries none (typeface, size and numeric weight), in every brand (${compared} leaves)` + (bad.length ? ` — ${bad.length} wrong: ${bad.slice(0, 3).join('; ')}` : ''));
 }
 
 // ----------------------------------------- component-definition schema (docs/14 §2, DRAFT v0)
@@ -21102,6 +21201,51 @@ arm: {
       ok(floors(2.5) === '96/112/144', `#1667 min width: ref-legacy at 2.5 is 96/112/144 — Ref Legacy's 142 rounded to the grid (got ${floors(2.5)})`);
     }
 
+    // (1a) #641 — `anatomy.derived` SAYS WHAT THE ENGINE DOES. The prose is read as a claim: the setting and the grid it
+    // names before the dash are worked here, by counting up as `floorOracle` does, and held to the floor each def's
+    // EXPORTED spec carries when a brand's input sets that same setting. A def whose sentence names a setting that does not
+    // exist, the wrong setting or the wrong rounding fails by name; so does an engine that stops doing what it says.
+    {
+      const aurora = brief('aurora.design.md');
+      const MULTIPLIERS = [1, 1.75, 2.25, 2.5, 4];
+      for (const def of componentDefs.filter(isButtonFamily)) {
+        const said = def.anatomy!.derived!['min-width'];
+        const m = /^height × ([A-Za-z.]+), rounded up to a multiple of (\d+)px — /.exec(said);
+        ok(!!m && leverManifest.some((l) => l.key === m[1]), `#641 derived min-width: ${def.id} names a brand setting and a rounding (${said.split(' — ')[0]})`);
+        if (!m) continue;
+        const grid = Number(m[2]);
+        for (const x of MULTIPLIERS) {
+          const input = { ...aurora, [m[1]]: x } as BrandInput;
+          const heights = brandTheme(input).dims.sizes;
+          const built = brandMaterializer(input)(def).anatomy!.parts[def.anatomy!.root].minWidth as Record<string, number>;
+          const bad = def.variants.size.filter((size) => {
+            const h = heights.find((z) => z.name === stepOf(def, size))!.height;
+            let want = 0;
+            while (want + 1e-9 < h * x) want += grid;
+            return built[size] !== want;
+          });
+          ok(!bad.length, `#641 derived min-width: ${def.id} at ${m[1]} ${x} builds the floor its prose states${bad.length ? ` — not at ${bad.map((s) => `${s} (built ${built[s]})`).join(', ')}` : ''}`);
+        }
+      }
+      // EVERY NAME IN `derived` PROSE IS REAL: a camelCase word is a brand setting, a dotted one a token in the emitted tree.
+      const settings = new Set(leverManifest.map((l) => l.key));
+      const guaranteed = tokenPaths(refLegacyTree, refLegacyT.root);
+      const strangers = (prose: string): string[] => {
+        const dotted = prose.match(/\b[a-z][\w-]*(?:\.[\w-]+)+/g) ?? [];
+        const camel = prose.replace(/\b[a-z][\w-]*(?:\.[\w-]+)+/g, ' ').match(/\b[a-z]+[A-Z]\w*/g) ?? [];
+        return [...camel.filter((w) => !settings.has(w)), ...dotted.filter((w) => !guaranteed.has(w))];
+      };
+      ok(strangers('height × minWidthMultiplier').join() === 'minWidthMultiplier' && strangers('repoints to radius.capsul').join() === 'radius.capsul' && !strangers('height × buttonMinWidthMultiplier under radius.capsule').length,
+        '#641 derived names (self-check): an invented setting and an invented token are both caught, and real ones pass');
+      const named = componentDefs.flatMap((d) => Object.entries(d.anatomy?.derived ?? {}).map(([k, v]) => [d.id, k, strangers(v)] as const));
+      ok(named.length >= 10, `#641 derived names: the scan reads the defs' derivations (${named.length})`);
+      for (const [id, k, bad] of named) ok(!bad.length, `#641 derived names: ${id}'s '${k}' names only settings and tokens the engine has${bad.length ? ` — not ${bad.join(', ')}` : ''}`);
+      // THE KEYS ARE A CLOSED SET, refused by the validator: a misspelled `min-width` would leave the button family in silence.
+      const errsFor = (derived: Record<string, string>) => validateComponentDef({ ...button, anatomy: { ...button.anatomy!, derived } }, refLegacyTree, refLegacyT.root).errors;
+      ok(errsFor({ 'min-wdith': 'height × 2' }).some((x) => /anatomy\.derived names 'min-wdith'/.test(x)), '#641 derived keys: a misspelled key is refused by name');
+      ok(errsFor({ 'min-width': ' ' }).some((x) => /anatomy\.derived\['min-width'\] is blank/.test(x)), '#641 derived keys: a blank derivation is refused by name');
+    }
+
     // (1b) #1758 — ONE LINE HUGS TO THE OLD HEIGHT. The four text buttons hug above a bound `minHeight` instead of fixing
     // their height, so a one-line button keeps its height only while everything it stacks fits under the floor: block padding
     // x 2, the border (in layout since #4599), and the taller of the label's line box and an icon. FLOOR_PX is the height
@@ -21148,6 +21292,45 @@ arm: {
         }
         ok(checked > 0 && bad.length === 0,
           `#1758 one-line button height: ${def.id} hugs above a bound minHeight, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+      }
+      // SIGNINBUTTON, the same rule on its own terms (#1758, Q2 A): its edge is the hairline whatever the brand's button border,
+      // and Google's label is a literal 20px line where Apple's and Facebook's read the brand's. Over every brand's committed
+      // tokens, so the brand's own files are the source. The second arm doubles the label, which is both a second line and
+      // 200% text: the frame hugs it, so nothing overflows, and it stands taller than the floor except where the doubled
+      // label still fits, typed here.
+      // MUTATIONS: Google's `padding-y` off `densitySpacing` → the first arm, at compact small and medium; `sizing.y` back to
+      // fixed with a bound `height` → both.
+      {
+        const sb = componentDefs.find((d) => d.id === 'sign-in-button')!;
+        const LINE = 20, EDGE = 1;
+        const STILL_FITS = ['spacious large apple', 'spacious large facebook', 'spacious large google'];
+        const files = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
+        const bad: string[] = [], still = new Set<string>(), short: string[] = [];
+        let checked = 0;
+        for (const f of files) {
+          const tr = JSON.parse(readFileSync(resolve(HERE, `out/${f}.tokens.json`), 'utf8'));
+          const label = tr[Object.keys(tr).find((k) => !k.startsWith('$'))!].type.label;
+          for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const p of figmaAnatomySet(applySpacingDensity(sb, density), {})) {
+            const r = p.root, size = p.size!, provider = String(p.coord.provider), at = `${f} ${density} ${planComponentName(p)}`, floor = FLOOR_PX[density]![size]!;
+            if (r.bound.height !== undefined || r.bound.minHeight !== `size/${RUNG[size]}/height` || r.counterAxisSizingMode !== 'AUTO') {
+              bad.push(`${at}: height ${r.bound.height}, minHeight ${r.bound.minHeight}, ${r.counterAxisSizingMode}`);
+              short.push(`${at}: does not hug`);
+              continue;
+            }
+            const text = r.children.find((c) => c.type === 'TEXT')!, mark = r.children.find((c) => c.nestTarget?.startsWith('provider-logo/'))!;
+            const line = provider === 'google' ? LINE : parseFloat(String(label[text.textStyle!.split('/')[1]!]['line-box'].$value));
+            const need = (labelPx: number): number => spacePx.get(r.bound.paddingTop!)! + spacePx.get(r.bound.paddingBottom!)! + 2 * EDGE + Math.max(labelPx, ICON_PX[mark.bound.height!] ?? NaN);
+            checked++;
+            if (!(need(line) <= floor)) bad.push(`${at}: one line needs ${need(line)}px, the floor is ${floor}px`);
+            const doubled = need(2 * line);
+            if (Number.isNaN(doubled)) short.push(`${at}: not measurable`);
+            else if (doubled <= floor) still.add(`${density} ${size} ${provider}`);
+          }
+        }
+        ok(checked === 96 * 3 * files.length && bad.length === 0,
+          `#1758 one-line sign-in button height: every provider hugs above the same bound minHeight, and one line fits under it at every size and density in every committed brand (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+        ok(checked > 0 && short.length === 0 && JSON.stringify([...still].sort()) === JSON.stringify(STILL_FITS),
+          `#1758 sign-in button growth: a second line or 200% text makes the button taller at every size and density, except where it still fits under the floor (fits: ${[...still].sort().join(', ') || 'none'}; ${short.slice(0, 3).join('; ') || 'all hug'})`);
       }
     }
 
@@ -24180,7 +24363,7 @@ arm: {
     ok(narrow.length === 0, `#2343 PR 5 provider rules WIDTH: every member's width floor is at least 140 (${narrow.slice(0, 3).join(', ') || 'clean'})`);
     // PARITY: every provider in a stack is the same height at a size (Apple's and Google's parity rules, Q-S3 A).
     const heights = new Map<string, Set<string>>();
-    for (const p of plans) heights.set(String(p.size), (heights.get(String(p.size)) ?? new Set()).add(String(p.root.bound?.height)));
+    for (const p of plans) heights.set(String(p.size), (heights.get(String(p.size)) ?? new Set()).add(String(p.root.bound?.minHeight)));
     ok([...heights.values()].every((h) => h.size === 1) && heights.size === 3, `#2343 PR 5 provider rules PARITY: one height per size across every provider (${[...heights].map(([s, h]) => `${s}: ${[...h].join('|')}`).join('; ')})`);
     // MARK: the provider's own glyph for the style, nested whole, height bound, width from its proportion, its own paint
     // or, on a dark fill, the typed tint in its place (Q846 A).
@@ -35417,6 +35600,64 @@ arm: {
   ok(passOrder().includes('motion-vars'), 'materialise: motion-vars is in the paste order');
 }
 
+// ── #5642 (owner decision Q2 A, 2026-12-21) — A FONT FAMILY IS A TOKEN IN FIGMA'S ONE `core` SET ─────────────────────
+// One hidden, unscoped `core/font/typeface/<name>` per font the brand's token files name, every family aliasing its own,
+// and every brand's twin aliasing that brand's. Names and fonts are typed from the example briefs (docs/34 shape 1); the
+// name set is also compared with the token tree's, the other writer. Then the CLI paste's font passes RUN against the
+// shared file model, over a file as the engine before this wrote it, and the families must keep their ids.
+// Mutations: a family's alias back to null → `#5642(a) … each family aliases`; one typeface skipped → `#5642(a) … one
+// hidden typeface`; a typeface given a FONT_FAMILY scope → the same; the twins' alias dropped → `#5642(b)`.
+{
+  const LITERAL: Array<[string, Theme, string, Record<string, string>, Record<string, string>]> = [
+    ['harbor', brandTheme(readExampleBrand('./examples/harbor.design.md')), 'hds', { inter: 'Inter' }, {}],
+    ['aurora', brandTheme(readExampleBrand('./examples/aurora.design.md')), 'ads', { 'clash-display': 'Clash Display', inter: 'Inter', 'jetbrains-mono': 'JetBrains Mono' }, { display: 'clash-display', title: 'clash-display', eyebrow: 'clash-display', body: 'inter', caption: 'inter', label: 'inter', code: 'jetbrains-mono' }],
+    ['prism3', brandTheme(readExampleBrand('./examples/prism3.design.md')), 'pds3', { 'dm-sans': 'DM Sans', inter: 'Inter', 'jetbrains-mono': 'JetBrains Mono', 'instrument-serif': 'Instrument Serif' }, {}],
+  ];
+  const sorted = (o: Record<string, unknown>): string => JSON.stringify(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
+  for (const [id, theme, root, faces, families] of LITERAL) {
+    const rows = figmaLayered(theme).font[0].variables;
+    const tf = rows.filter((v) => v.name.startsWith(`${root}/core/font/typeface/`));
+    const got = Object.fromEntries(tf.map((v) => [v.name.split('/').pop()!, v.value]));
+    const inTree = Object.keys((buildTree(theme).tree as any)[root].core.font.typeface).sort().join();
+    ok(sorted(got) === sorted(faces) && Object.keys(got).sort().join() === inTree && tf.every((v) => v.resolvedType === 'STRING' && v.hiddenFromPublishing === true && JSON.stringify(v.scopes) === '[]' && !v.alias),
+      `#5642(a) ${id}: one hidden typeface variable per font, unscoped, the names the token files have (${JSON.stringify(got)}, tree ${inTree})`);
+    if (Object.keys(families).length) {
+      const at = Object.fromEntries(rows.filter((v) => v.name.startsWith(`${root}/core/font/family/`)).map((v) => [v.name.split('/').pop()!, v.alias?.name]));
+      ok(sorted(at) === sorted(Object.fromEntries(Object.entries(families).map(([k, slug]) => [k, `${root}/core/font/typeface/${slug}`]))),
+        `#5642(a) ${id}: each family aliases its typeface (${JSON.stringify(at)})`);
+    }
+  }
+  // (b) THE BRAND LAYER: a family aliases its twin, and the twin aliases each brand's typeface.
+  const layered = figmaLayered(LITERAL[2][1]);
+  const twinAlias = (mode: string, role: string): string | undefined => layered.brand.find((f) => f.$mode === mode)?.variables.find((v) => v.name === `pds3/brand/core/font/family/${role}`)?.alias?.name;
+  ok(layered.font[0].variables.find((v) => v.name === 'pds3/core/font/family/display')?.alias?.name === 'pds3/brand/core/font/family/display'
+    && twinAlias('prism3', 'display') === 'pds3/core/font/typeface/dm-sans' && twinAlias('brand-b', 'display') === 'pds3/core/font/typeface/instrument-serif' && twinAlias('brand-b', 'body') === 'pds3/core/font/typeface/inter',
+    `#5642(b) in a two-brand file the twin aliases each brand's typeface (${JSON.stringify([twinAlias('prism3', 'display'), twinAlias('brand-b', 'display'), twinAlias('brand-b', 'body')])})`);
+  // (c) A PLAIN CUSTOM MODE (Q1, unchanged) re-points the alias in its own mode, and its font is a typeface too.
+  const promo = buildFigmaFont(brandTheme({ id: 'tf', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, typography: { families: { display: 'Inter', body: 'Inter' }, typefaceLibrary: ['Roboto Slab'] }, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { display: 'Georgia' } } } } as unknown as BrandInput));
+  const inMode = (mode: string, name: string) => promo.find((f) => f.$mode === mode)?.variables.find((v) => v.name === `prism/core/font/${name}`);
+  ok(inMode('Default', 'family/display')?.alias?.name === 'prism/core/font/typeface/inter' && inMode('promo', 'family/display')?.alias?.name === 'prism/core/font/typeface/georgia'
+    && inMode('promo', 'typeface/georgia')?.value === 'Georgia' && inMode('Default', 'typeface/georgia')?.value === 'Georgia' && inMode('Default', 'typeface/roboto-slab')?.value === 'Roboto Slab',
+    `#5642(c) a custom mode's own family aliases its typeface there, and a library font no family uses is a typeface too (${JSON.stringify([inMode('Default', 'family/display')?.alias?.name, inMode('promo', 'family/display')?.alias?.name, inMode('Default', 'typeface/roboto-slab')?.value])})`);
+  // (d) THE CLI PASTE, run over a file whose families hold their font as text, as the engine before #5642 wrote them.
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<{ misses: string[] }>;
+  const shim = new FileShim();
+  const core = shim.createVariableCollection('core');
+  const roles: Record<string, string> = { display: 'clash-display', title: 'clash-display', eyebrow: 'clash-display', body: 'inter', caption: 'inter', label: 'inter', code: 'jetbrains-mono' };
+  const ids = Object.fromEntries(Object.keys(roles).map((r) => { const v = shim.createVariable(`ads/core/font/family/${r}`, core, 'STRING'); v.setValueForMode(core.modes[0].modeId, 'Old'); return [r, v.id]; }));
+  let misses: string[] = ['did not run'];
+  try { misses = (await new AsyncFunction('figma', passJs('aurora', 'font-vars'))(shim)).misses; } catch (e) { misses = [(e as Error).message]; }
+  const vars = shim.vars as unknown as { id: string; name: string; valuesByMode: Record<string, any> }[];
+  const wrong = Object.entries(roles).filter(([r, slug]) => {
+    const held = vars.filter((v) => v.name === `ads/core/font/family/${r}`);
+    const target = vars.find((v) => v.name === `ads/core/font/typeface/${slug}`);
+    return held.length !== 1 || held[0].id !== ids[r] || !target || Object.values(held[0].valuesByMode)[0]?.id !== target.id;
+  }).map(([r]) => r);
+  const heldFaces = Object.fromEntries(vars.filter((v) => v.name.startsWith('ads/core/font/typeface/')).map((v) => [v.name.split('/').pop()!, Object.values(v.valuesByMode)[0]]));
+  ok(misses.length === 0 && !wrong.length && sorted(heldFaces) === sorted(LITERAL[1][3]),
+    `#5642(d) CLI paste: the families keep their ids and alias the typefaces it creates (wrong ${JSON.stringify(wrong)}, misses ${JSON.stringify(misses.slice(0, 2))}, ${JSON.stringify(heldFaces)})`);
+}
+
 // The motion paste pass EXECUTED against the shared file model (#2412 review finding 1). A 0.235.0 file holds
 // `motion` as FLOAT ms. Before this check existed the pass wrote 0.2 into the FLOAT `duration-ms/200` (read as
 // 0.2ms) and then threw on the first TIMING alias, 37 variables in. Seeded with that one FLOAT, the pass must name
@@ -36036,11 +36277,11 @@ arm: {
   // NOTHING here and `fontTargets.size === 5` would be the only thing that noticed.
   // #4741: the alias list is followed by the row's code syntax field (0, 1 or a string), then the row closes.
   for (const m of fontVars.matchAll(/,\["([a-z0-9/\-.]*core\/font\/weight\/\d+)"\],(?:0|1|"[^"]*")\]/g)) fontTargets.add(m[1]);
-  // 58 = 49 pre-#1485 (6 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 9 STRING
+  // 59 = 1 typeface (#5642) + 58, and 58 = 49 pre-#1485 (6 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 9 STRING
   // cut variables (#1485), one per distinct Ref Legacy (category, weight-role, italic) slot, (label, default) among them,
   // which every brand ships since Q226 A (2026-10-10). 6 families and 9 cuts, not 7 and 10: the reference brand names no
   // code face, so it ships no `font/family/code` and no (code, default) cut (#4806).
-  ok(fontCreated.size === 58, `materialise: font-vars creates all 58 typography variables incl. the 9 #1485 cut vars (${fontCreated.size})`);
+  ok(fontCreated.size === 59 && fontCreated.has('refds/core/font/typeface/inter'), `materialise: font-vars creates all 59 typography variables incl. the 9 #1485 cut vars and the #5642 typeface (${fontCreated.size})`);
   ok(fontTargets.size === 5 && [...fontTargets].every((x) => fontCreated.has(x)),
     `materialise: every weight-role alias target is created by the same pass (${fontTargets.size} roles)`);
 
@@ -40461,10 +40702,10 @@ arm: {
     // vertical labeled divider is a column that hugs the word across, so its two lines center under and over it.
     'divider.container':
       "a labeled divider's label is one short word, drawn on one line; across a row the root is one label line box tall, so the two lines center against the only line, and down a column it hugs the word, so the lines center above and below it; the plain rule stretches across and is not moved by it.",
-    // `sign-in-button` (#2343 PR 5): the button is one fixed height and its wording is one short line that never wraps
+    // `sign-in-button` (#2343 PR 5): the button hugs above a minimum height (#1758) and its wording is one short line
     // (the provider's own words), so the glyph centers against the only line, as Button's icon does.
     'sign-in-button.container':
-      "a sign-in button is one fixed height and its label is the provider's one-line wording, which never wraps, so the glyph centers against the only line, as on Button.",
+      "a sign-in button's label is the provider's one-line wording, drawn on one line, so the glyph centers against the only line, as on Button.",
     // `avatar` (#4110): the mask holds one or two initials, which never wrap, or a glyph, never both, in a fixed square.
     'avatar.mask':
       "an avatar's initials are one or two letters on one line, never wrapped, in a fixed square, so a centered glyph or line is the only case.",
@@ -42395,7 +42636,7 @@ arm: {
       if (typeof e?.usage_limit?.large_text?.bold_min_px === 'number') bold.add(e.usage_limit.large_text.bold_min_px);
   ok(bold.size === 1, `#3595 every sidecar states one bold large-text threshold (${[...bold].join(', ') || 'none found'})`);
   const want = [...bold][0];
-  for (const rel of ['../../skills/prism3-build-ui/SKILL.md', '../../apps/studio/src/styles.css']) {
+  for (const rel of ['../../skills/prism3-build-ui/finish.md', '../../apps/studio/src/styles.css']) {
     const said = [...readFileSync(resolve(HERE, rel), 'utf8').matchAll(/(\d+(?:\.\d+)?)px bold/g)].map((m) => Number(m[1]));
     ok(said.length > 0 && said.every((n) => n === want),
       `#3595 ${rel.replace('../../', '')} states the sidecar's bold large-text threshold, ${want}px (it says ${said.map((n) => `${n}px`).join(', ') || 'nothing'})`);
@@ -45147,7 +45388,7 @@ arm: {
     `#2443 lint-hit-target: FLUSH_SIZES is exactly ['medium', 'large'], the 44×44 flush scope (owner Q170 B) (got: ${constOf('FLUSH_SIZES') ?? 'not found'})`);
   ok(constOf('FLUSH_SMALL_SIZES') === "['small']",
     `#2443 lint-hit-target: FLUSH_SMALL_SIZES is exactly ['small'], the 24×24 flush scope (owner Q174 B) (got: ${constOf('FLUSH_SMALL_SIZES') ?? 'not found'})`);
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-build-ui');
   const para = skill.split(/\n\s*\n/).find((b) => /inset=flush/.test(b) && /44×44/.test(b));
   ok(!!para && missing(para).length === 0,
     `#2408 prism3-build-ui: the skill tells the agent a medium or large flush text button keeps a 44×44 hit area in code and a small one 24×24, with the ::before technique (missing: ${para ? missing(para).join(', ') || 'none' : 'no paragraph names inset=flush and 44×44'})`);
@@ -45265,7 +45506,7 @@ arm: {
 // date control, or the skill teaches to the R5 detector (docs/34). The date words are typed here, not imported from
 // tools/agent-adherence/score-code.ts, so a change to the detector can't quietly widen or narrow this check.
 {
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-build-ui');
   const head = skill.indexOf("## Say what you can't build"), next = skill.indexOf('\n## ', head + 1);
   const firstLayer = skill.indexOf('## The four layers');
   ok(head >= 0 && firstLayer > head,
@@ -49858,12 +50099,10 @@ arm: {
 // #4178, #4179, #4182, #4183: the build skills state what the engine does. Each arm reads its oracle from the engine,
 // the CLI or a gate's source, never from the skill it checks.
 {
-  const ui = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const ui = wholeSkill('prism3-build-ui');
   // The whole build-component skill: its entry and every pack beside it (#4442), so a section that moves between
   // packs is still read. §7 sits in `verification.md`, the "Before you finish" list in the entry.
-  const bcDir = resolve(HERE, '../../skills/prism3-build-component');
-  const bc = ['SKILL.md', ...readdirSync(bcDir).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').sort()]
-    .map((f) => readFileSync(resolve(bcDir, f), 'utf8')).join('\n');
+  const bc = wholeSkill('prism3-build-component');
   // #4178: the on-fill ink is promised on the rest fill only, so the self-check must not call hover and pressed failures.
   // Every `[inverse.]interactive.<intent>.on-fill` in the sidecar, not primary alone (review S1): each sits on its rest
   // fill only. Then the intents whose hover or pressed label actually fails under it, scored by the engine over every
@@ -52446,18 +52685,24 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const inRange = esbuilds.filter(([, v]) => { const [maj, min] = (v.version ?? '0.0.0').split('.').map(Number); return maj === 0 && min! < 25; });
   ok(!inRange.length, `#4011 no installed esbuild is in GHSA-67mh-4wv8-2f99's range (<= 0.24.2), now that ${file} has no row for it (got ${inRange.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
   ok(!lines.some((l) => l.startsWith('| GHSA-67mh-4wv8-2f99 ')), `#4011 ${file} no longer carries the esbuild row, since no installed esbuild is in its range`);
-  // The five retired glob and minimatch rows. The ranges are the rows' own: every glob 13.x and 14.x before 14.0.6
-  // (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), and every minimatch 10.x and 11.x before 11.0.8
-  // (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). EXPECTED is typed here; ACTUAL is every copy the lockfile installs.
+  // The retired glob and minimatch rows, and semver, which never had one (#5646). EXPECTED is each advisory's range as
+  // typed here: glob 9.0.0 up to 14.0.6 (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), minimatch
+  // 7.0.0 up to 11.0.8 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4), semver 6.0.0 up to 6.3.2 (GHSA-rfgr-cjwv-66j6).
+  // ACTUAL is every copy each tracked lockfile installs: `npm audit` at the root never reads TokenPress's own.
   // BY-NAME MUTATION: set node_modules/glob's version to 13.0.6 in package-lock.json → the glob arm.
-  for (const [pkg, major, patched] of [['glob', 13, [14, 0, 6]], ['minimatch', 10, [11, 0, 8]]] as const) {
-    const copies = Object.entries(lock.packages).filter(([k]) => k.endsWith(`node_modules/${pkg}`) && !k.endsWith(`@bundled-es-modules/${pkg}`));
-    ok(copies.length > 0, `#5209 package-lock.json installs ${pkg} somewhere (the scan found none, so it checked nothing)`);
+  const sdLock = 'apps/tokenpress/tests/sd/package-lock.json';
+  const sd = JSON.parse(readFileSync(resolve(HERE, '..', '..', sdLock), 'utf8')) as typeof lock;
+  for (const [name, { packages }, pkg, major, patched] of [
+    ['package-lock.json', lock, 'glob', 9, [14, 0, 6]], ['package-lock.json', lock, 'minimatch', 7, [11, 0, 8]], ['package-lock.json', lock, 'semver', 6, [6, 3, 2]],
+    [sdLock, sd, 'glob', 9, [14, 0, 6]], [sdLock, sd, 'minimatch', 7, [11, 0, 8]],
+  ] as const) {
+    const copies = Object.entries(packages).filter(([k]) => k.endsWith(`node_modules/${pkg}`) && !k.endsWith(`@bundled-es-modules/${pkg}`));
+    ok(copies.length > 0, `#5209 ${name} installs ${pkg} somewhere (the scan found none, so it checked nothing)`);
     const vulnerable = copies.filter(([, v]) => {
       const [a, b, c] = (v.version ?? '0.0.0').split('.').map(Number) as [number, number, number];
       return a >= major && (a - patched[0] || b - patched[1] || c - patched[2]) < 0;
     });
-    ok(!vulnerable.length, `#5209 no installed ${pkg} is in the range of an advisory whose row ${file} retired: ${major}.0.0 up to ${patched.join('.')} (got ${vulnerable.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
+    ok(!vulnerable.length, `#5209 ${name} installs no ${pkg} in a fixed advisory's range: ${major}.0.0 up to ${patched.join('.')} (got ${vulnerable.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
   }
 }
 
@@ -53914,6 +54159,12 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'button-destructive.label': 'as button.label',
     'button-neutral.label': 'as button.label',
     'breadcrumb-item.label': 'the current page wraps in code (#1758, B1); the item hugs one line in the design file, since a build width on its root would widen the ancestor members too (codeOnly: the current page in code)',
+    'checkbox-row.label': 'the label wraps at its container\'s width in code; the row hugs it on one line in the design file (#4473; codeOnly: text expansion)',
+    'checkbox-row.description': 'as checkbox-row.label: the description sits in the same text column',
+    'radio-row.label': 'as checkbox-row.label',
+    'radio-row.description': 'as checkbox-row.description',
+    'switch-row.label': 'as checkbox-row.label',
+    'switch-row.description': 'as checkbox-row.description',
   };
   const overflowOff: string[] = [];
   const admissionsUsed = new Set<string>();
@@ -53999,14 +54250,13 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
   // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
   const NOT_YET_MODELED = [
-    'toggle-button', 'checkbox-row', 'checkbox-group', 'radio-row', 'radio-group',
-    'switch-row', 'badge', 'tag', 'tag-group', 'divider', 'accordion', 'list-item', 'list', 'segmented-control-segment',
+    'toggle-button', 'badge', 'tag', 'tag-group', 'divider', 'accordion', 'segmented-control-segment',
     'segmented-control', 'link', 'button-group', 'toast', 'counter', 'pagination-item', 'pagination', 'progress',
     'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'popover', 'step-item',
-    'steps', 'menu-item', 'menu-group', 'menu', 'tooltip',
+    'steps', 'menu-item', 'tooltip',
   ];
   /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 34;
+  const NOT_YET_MODELED_CEILING = 25;
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
@@ -54048,6 +54298,26 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
   ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
     `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
+
+  // ---- #5072 batch 2, the stacked rows and the lists that hold them. The words are typed here from the defs' prose, not
+  // read from the models: every text wraps (#1758), a label that can hold a link is richText, only the menu scrolls.
+  // Mutation: any one of these nine entries changed -> its own `def.prop` is named.
+  const BATCH2: Record<string, Record<string, unknown>> = {
+    'checkbox-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'radio-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'switch-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'list-item': { children: { kind: 'richText', budget: { unit: 'sentences', target: 1 }, overflow: 'wrap' }, value: { kind: 'number' } },
+    'menu-group': { heading: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'wrap' }, items: { kind: 'items' } },
+    'checkbox-group': { items: { kind: 'items' } },
+    'radio-group': { items: { kind: 'items' } },
+    list: { items: { kind: 'items' } },
+    menu: { items: { kind: 'items', overflow: 'scroll' } },
+  };
+  const batch2Off = Object.entries(BATCH2).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(batch2Off.length === 0, `#5072 the stacked rows and their lists state what their props hold (${Object.keys(BATCH2).length} defs; off: ${batch2Off.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.
@@ -54274,87 +54544,253 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!/meets WCAG 2\.4\.13/.test(figmaSrc), '#4531 figma-description.ts does not say the focus ring "meets WCAG 2.4.13" (AAA, stated as intent)');
 }
 
-// #1758 No truncation unless the full text is available. "Wrap by default" is a Prism3 rule, stricter than WCAG; WCAG
-// itself accepts cut-off text if the full text is available on focus or activation, or on a linked page, with an
-// indication that more exists (1.4.4 Understanding). Every sentence in a def's strings that says `truncat` or `ellipsis`
-// either carries a clause that states the negation or the reveal, or sits in a `docs.dont` line, or is admitted below
-// BY SENTENCE. The admitted list is typed here, not derived from the defs (docs/34): a derived list would admit whatever
-// it was asked to check. A bare keyword is not a clause: "truncates without a tooltip" has `without` and still fails.
+// #1758 No component cuts off its own text. The content model's `truncate` and `clamp` are forbidden in a shipped def
+// (owner decision D3, 2026-12-21, comment 7919854520), and no def string or emitted page tells code to cut text off.
+// "Wrap by default" is a Prism3 rule, stricter than WCAG. A def that needs one is a question for the owner, not a line
+// added to a list here: the overflow words take no admission, and a claimed reveal ("the full text is reachable on
+// focus") does not clear a sentence. Three routes, one matcher:
+//   1. the content model     `overflow` in every def (route 3 reads the emitted copy)
+//   2. def prose             every string in a def, sentence by sentence
+//   3. the emitted files     the committed pages, `.ai.json` files and maintainer record, read from disk, so wording an
+//                            EMITTER adds (the overflow glosses, a section's lead-in) is held too, not only a def's own
+// A sentence passes when every cut-off word in it is negated right before the word ("rather than truncating"), when it
+// is a `dont` line, or when it is admitted below BY SENTENCE with its reason. An admission excuses only the phrase it
+// matches: the rest of the sentence is judged like any other. The forbidden words, the admissions and
+// the file floors are typed here, not derived from the defs (docs/34): a derived list would admit what it was asked to
+// check. An admission with no hit left fails, so none outlives its reason.
+// LIMIT: it reads words. Wording outside CUT ("fades out at the edge") passes, and so does a component that clips on
+// screen while its prose says it wraps; only a rendered check can see that (#3408).
+// Mutations: any def's `overflow` to 'truncate' or 'clamp' → route 1; "It clamps after two lines." in a def note →
+// route 2; a cut-off gloss in emit-component-docs.ts, then regen → route 3; delete an admitted sentence → stale.
 {
   type Admission = { id: string; sentence: RegExp; reason: string };
+  const admit = (ids: string, reason: string, ...sentences: RegExp[]): Admission[] => ids.split(' ').flatMap((id) => sentences.map((sentence) => ({ id, sentence, reason })));
   const GAP_GLYPH = 'the ellipsis is the gap glyph between page numbers, not cut-off text';
-  const ADMITTED_TRUNCATION: Admission[] = [
-    ...[
-      /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4/, /^ellipsis$/,
+  const NATIVE_INPUT = 'a native single-line input: the value scrolls with the caret, so nothing is lost (`scroll`, owner decision 2026-12-21)';
+  const NUMERIC = 'a number held in a range, not text';
+  const RESERVE = 'a hidden bold copy that reserves width; the visible label is a separate, whole text';
+  const NAMES_THE_FAULT = 'names cut-off text as the fault the component avoids';
+  const HISTORY = 'history: it records the treatment that was replaced';
+  const VISUALLY_HIDDEN = 'the visually-hidden technique: the text is for assistive technology, whole, and not shown on purpose';
+  const ADMITTED: Admission[] = [
+    ...admit('pagination', GAP_GLYPH,
+      /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4, 5 \(current\), 6, an ellipsis, 10\.$/, /^ellipsis$/,
       /^An ellipsis for pages \d+ (?:and|to) \d+\.$/, /^An ellipsis stands for two or more pages/,
-      /returning the item list \(page, ellipsis, previous/, /aria-hidden="true" on each ellipsis/,
-    ].map((sentence) => ({ id: 'pagination', sentence, reason: GAP_GLYPH })),
-    ...[
+      /returning the item list \(page, ellipsis, previous/, /aria-hidden="true" on each ellipsis/),
+    ...admit('pagination-item', GAP_GLYPH,
       /^Absent on an ellipsis\.$/, /^enum: 'page' \| 'ellipsis'/, /^ellipsis$/, /^ellipsis: the three-dot icon/,
       /^The ellipsis in code — an <li/, /the ellipsis is a decorative icon/, /^The ellipsis is skipped\.$/,
       /on the ellipsis icon and on the chevrons/, /the ellipsis shows the three-dot icon/,
       /Show one page number, the ellipsis, or previous/, /an ellipsis read aloud as/,
       /^The ellipsis gets its own text part/, /the ellipsis becomes the decorative more-horizontal icon/,
-    ].map((sentence) => ({ id: 'pagination-item', sentence, reason: GAP_GLYPH })),
-    { id: 'textarea', sentence: /\bnative (hard )?maxlength\b/, reason: 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text' },
-    { id: 'spinner', sentence: /low-frequency text ellipsis/, reason: 'a text ellipsis as a low-frequency loading indicator, not cut-off text' },
-    { id: 'menu-item', sentence: /^Add an ellipsis only when the action opens/, reason: 'a trailing "…" on a label that opens a follow-up step, not cut-off text' },
+      /marks the current one, places the ellipses, and sets previous/, /^Let Pagination set the current page and the ellipses$/),
+    ...admit('tabs', 'the panels of the tabs that are not selected, not text', /^selecting a tab shows its panel in place and hides the rest, without changing the page/),
+    ...admit('nav-item', 'a length limit for whoever writes the label: a longer one is rewritten, not cut off', /^A vertical item wraps to two lines at most, then the label is rewritten\.$/, /^vertical labels wrap to two lines at most\.$/),
+    ...admit('textarea', 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text', /^Never the native hard maxlength, which silently truncates pasted overflow with no signal/, /the native maxlength attribute, which is one line of code and silently truncates pasted overflow/),
+    ...admit('spinner', 'a text ellipsis as a low-frequency loading indicator, not cut-off text', /low-frequency text ellipsis/),
+    ...admit('menu-item', 'a trailing "…" on a label that opens a follow-up step, not cut-off text', /^Add an ellipsis only when the action opens/),
+    ...admit('text-field password-field search-field card-number-field', NATIVE_INPUT, /^a long one clips at the value row's edge\.$/),
+    ...admit('text-field', NATIVE_INPUT, /and a long value clips at `content`'s edge instead of widening the field/, /^A long value or placeholder CLIPS at `content`'s edge in Figma \(`clipsContent`, #1758\)/),
+    ...admit('code-input', 'names the native maxlength that cuts pasted input, as the rejected option; not displayed text', /^The input carries no native `maxlength`: a browser cuts pasted text/),
+    ...admit('tab-item segmented-control-segment nav-item', RESERVE, /^A zero-height frame that clips the bold copy of the label: it takes the bold width/, /^overflow: hidden \}\) in a column with the label/),
+    ...admit('pagination-item', RESERVE, /^A zero-height frame that clips a copy of the number in the emphasis weight/, /^A zero-height frame that clips a copy of the number, so the underline/),
+    ...admit('field-label', VISUALLY_HIDDEN, /label that exists in the DOM and is clipped from view/),
+    ...admit('search-field', VISUALLY_HIDDEN, /`hideLabel` keeps the <label> in the DOM and clips it from view \(the visually-hidden technique: a 1px clipped box/),
+    ...admit('dialog', VISUALLY_HIDDEN, /^With `hideTitle` the `<h2>` stays in the DOM, visually hidden \(a 1px clipped box/),
+    ...admit('dialog', 'the page behind an open dialog stops scrolling; no text is cut', /^scroll lock — the page behind does not scroll while the dialog is open \(`html:has\(dialog\[open\]\) \{ overflow: hidden \}`/),
+    ...admit('badge', 'the host of an overlaid badge, which the wrapper keeps from clipping the badge', /so a host with overflow hidden does not clip it/),
+    ...admit('button button-destructive button-neutral', NAMES_THE_FAULT, /wraps to a second line rather than truncating, since an ellipsis hides the action/),
+    ...admit('tag', NAMES_THE_FAULT, /^Truncation would need the full text reachable by keyboard, touch and screen reader/),
+    ...admit('radio-group', NAMES_THE_FAULT, /horizontal option rows are fragile under expansion \(German up to about 300%\), prone to clipping/),
+    ...admit('textarea', NAMES_THE_FAULT, /must survive 200% zoom and 320px without colliding or clipping/),
+    ...admit('tag', HISTORY, /the earlier guidance, an ellipsis paired with a title or tooltip, left the full text unreachable/),
+    ...admit('breadcrumb-item', HISTORY, /^It was cut off at 240px, with no way to read the rest/),
+    ...admit('wallet-button', NUMERIC, /^height ÷ 2 under Pill, clamped for Google Pay/, /radius option \(clamped for Google Pay, below\)/, /radius\.capsule, clamped to half the height/),
+    ...admit('checkbox-control', NUMERIC, /the per-rung clamped corner/),
+    ...admit('checkbox-row', NUMERIC, /recomputes the clamp from the brand's own `radius\.sm`/),
+    ...admit('field-label', NUMERIC, /the next sibling in the row right after the clamped box/),
+    ...admit('toast', NUMERIC, /never less than 5000ms \(a shorter value is clamped\)/),
+    ...admit('progress', NUMERIC, /^Out-of-range values are clamped/, /\(value − min\) \/ \(max − min\), clamped/),
+    ...admit('banner', NUMERIC, /^Clamped to the host, so in a host narrower than 320/, /^in code clamped to the host\.$/),
   ];
-  const TRUNC = /truncat|ellipsis/i;
-  const WORD = String.raw`(?:truncat\w*|ellips\w*)`;
-  // A clause is a phrase, not a keyword: a negation immediately before the truncation word ("rather than truncating",
-  // "never truncates", "no ellipsis"), with only the listed words between, or the full text named as reachable or
-  // available in the same sentence. A negation elsewhere in the sentence is no clause.
-  const CLAUSE = new RegExp(
-    String.raw`\b(?:never|not|no|nor|rather than|instead of)\s+(?:(?:silently|ever|wraps? or|an?|ending in an?)\s+)?${WORD}` +
-    String.raw`|\bfull text\b[^.;:]*\b(?:reachable|available)\b|\b(?:reachable|available)\b[^.;:]*\bfull text\b`, 'i');
-  const hitsOf = (id: string, v: unknown, inDont: boolean, out: { id: string; sentence: string }[], clear: { n: number }): void => {
-    if (typeof v === 'string') {
-      for (const sentence of v.split(/(?<=[.;!?])\s+/)) {
-        if (!TRUNC.test(sentence)) continue;
-        if (inDont || CLAUSE.test(sentence)) clear.n++;
-        else out.push({ id, sentence });
-      }
-    } else if (Array.isArray(v)) v.forEach((x) => hitsOf(id, x, inDont, out, clear));
-    else if (v && typeof v === 'object') for (const [k, c] of Object.entries(v as Record<string, unknown>)) hitsOf(id, c, inDont || k === 'dont', out, clear);
+  /** Sentences only an emitted file holds: generated tables and token descriptions, keyed by def id or file name. */
+  const ADMITTED_EMITTED: Admission[] = [
+    ...admit('pagination-item', GAP_GLYPH, /^`page`, `ellipsis`, `previous`, `next`$/, /^type=ellipsis(?:, selection=unselected, style=border, labeled=false, state=rest)?$/),
+    ...admit('pagination', GAP_GLYPH, /nests `pagination-item` at `type=ellipsis, /),
+    ...admit('icon-slots.json', 'a search keyword for the more icons, and the gap glyph of a pagination cell', /^ellipsis$/),
+    ...admit('brand.ai.json', NUMERIC, /^Clamped to the box rather than taken from the radius ramp/),
+  ];
+
+  const NOUN = String.raw`(?:text|label|title|value|name|message|number|word|copy|character|placeholder|description|caption)s?`;
+  const COUNT = String.raw`(?:\d+|one|two|three|four|five|a (?:set|fixed) number of)`;
+  // The first three take a leading \w*, so a camelCase name (`textTruncation`, `lineClamp`) counts; "unclamped" does not. The
+  // line limits and "the rest is hidden" are also in the Breadcrumb arm's LIMITS. Its max width and fixed height are not here:
+  // other defs size a box with them without cutting text.
+  const CUT_WORD = '(?:' + [
+    String.raw`\w*truncat\w*`, String.raw`\w*ellips[ie][sz]\w*`, String.raw`(?!unclamp)\w*clamp\w*`,
+    String.raw`cut(?:s|ting)?[- ](?:off|short)`, String.raw`cut(?:s|ting)? (?:\w+ )?${NOUN}`,
+    'text-?overflow', String.raw`(?:white-space: ?)?nowrap`, String.raw`overflow(?:-?[xy])?(?:-|:? ?['"]?)hidden`, 'max-?lines?', 'line limit',
+    String.raw`(?:after|past|beyond|over|at most|no more than|up to|only|limited to|max(?:imum)?(?: of)?) (?:the first )?${COUNT} lines?`, `${COUNT} lines? at most`,
+    'hid(?:e|es|den|ing) the rest', '(?:rest|remainder|overflow) (?:is|are) (?:hidden|cut|clipped)', `(?:extra|excess|overflowing|remaining) ${NOUN} (?:is|are) (?:hidden|cut|clipped)`,
+  ].join('|') + ')';
+  const CUT = new RegExp(String.raw`\b${CUT_WORD}`, 'i');
+  // `clip` is also what a frame does to a picture, so it counts only in a sentence that names a text.
+  const CLIP = /\bclip\w*/i; const NAMES_TEXT = new RegExp(String.raw`\b${NOUN}\b`, 'i');
+  // Removed before the test, so ONE negation clears its own word and no other in the sentence.
+  const NEGATED = new RegExp(
+    String.raw`\b(?:never|not|no|nor|nothing is|rather than|instead of)\s+(?:(?:silently|ever|wraps? or|be|being|an?|ending in an?)\s+)*` +
+    '`?' + String.raw`(?:${CUT_WORD}|clip\w*)(?:-truncat\w*)?(?: (?:with|in) an? ellipsis)?`, 'gi');
+  const EXCEPTED = /\b(?:unless|until|except)\b/i;
+  // "Never truncated when it fits" says it truncates when it does not. Only after `never`, `not`, `no` and `nor`, in the same
+  // clause: "wraps rather than truncating when the trail cannot fit" is true.
+  const CONDITIONAL = new RegExp(
+    String.raw`\b(?:never|not|no|nor)\s+(?:\w+\s+){0,4}?` + '`?' + String.raw`(?:${CUT_WORD}|clip\w*)(?:[^,;:()—]*?\b(?:when|if|while|where|as long as|provided)|[^;:()—]*?\bonly (?:on|at|in|for|when|if|above|below|under|over))\b`, 'i');
+  type Verdict = 'silent' | 'clear' | 'cut';
+  /** `whole` is the sentence a part was taken from: a `clip` left in the part still counts when the whole names a text. */
+  const judge = (sentence: string, whole = sentence): Verdict => {
+    const cuts = (s: string) => CUT.test(s) || (CLIP.test(s) && NAMES_TEXT.test(whole));
+    if (!cuts(sentence)) return 'silent';
+    if (CONDITIONAL.test(sentence)) return 'cut';
+    const rest = sentence.replace(NEGATED, ' ');
+    return cuts(rest) || (rest !== sentence && EXCEPTED.test(rest)) ? 'cut' : 'clear';
   };
-  const used = new Set<Admission>();
-  const scanId = (id: string, def: unknown, admissions: Admission[] = []): { hits: string[]; clear: number } => {
-    const raw: { id: string; sentence: string }[] = []; const clear = { n: 0 };
-    hitsOf(id, def, false, raw, clear);
-    const hits: string[] = [];
-    for (const h of raw) {
-      const adm = admissions.find((a) => a.id === h.id && a.sentence.test(h.sentence));
-      if (adm) used.add(adm); else hits.push(`${h.id}: "${h.sentence.slice(0, 70)}"`);
+
+  type Tally = { hits: string[]; clear: number; read: number; used: Set<Admission> };
+  const tally = (): Tally => ({ hits: [], clear: 0, read: 0, used: new Set() });
+  const readString = (id: string, v: string, inDont: boolean, admissions: readonly Admission[], t: Tally): void => {
+    for (const sentence of v.split(/(?<=[.;!?])\s+/)) {
+      t.read++;
+      const verdict = judge(sentence);
+      if (verdict === 'silent') continue;
+      if (inDont || verdict === 'clear') { t.clear++; continue; }
+      const adm = admissions.filter((a) => a.id === id && a.sentence.test(sentence));
+      adm.forEach((a) => t.used.add(a));
+      // An admission excuses the words it matches, and what is left of the sentence is judged like any other.
+      const left = adm.reduce((s, a) => s.replace(a.sentence, ' '), sentence);
+      if (judge(left, sentence) === 'cut') t.hits.push(`${id}: "${sentence.slice(0, 90)}"`);
     }
-    return { hits, clear: clear.n };
   };
-  const planted = (note: string, admissions: Admission[] = []) => scanId('x', { note }, admissions).hits.length;
-  ok(planted('The label truncates with an ellipsis.') === 1, '#1758 planted: "truncates with an ellipsis" is refused');
-  ok(planted('The label truncates without a tooltip.') === 1, '#1758 planted: "truncates without a tooltip" is refused (a bare `without` is no clause)');
-  ok(planted('The label truncates, and a title attribute shows the rest.') === 1, '#1758 planted: a title is no reveal');
-  ok(planted('The label scrolls and truncates.') === 1 && planted('The label is reachable and truncates.') === 1, '#1758 planted: a bare `scrolls` or `reachable` is no clause');
-  ok(planted('The label truncates and is not reachable.') === 1, '#1758 planted: a negation after the truncation word is no clause');
-  ok(planted('When there is no room it truncates with an ellipsis.') === 1, '#1758 planted: a negation of something else before the truncation word is no clause');
-  ok(['pagination', 'pagination-item'].every((id) => scanId(id, { note: 'The page label is cut off with an ellipsis.' }, ADMITTED_TRUNCATION).hits.length === 1),
-    '#1758 planted: the gap-glyph admissions refuse a cut-off page label');
-  ok(planted('The label wraps rather than truncating.') === 0, '#1758 planted: "wraps rather than truncating" is accepted');
-  ok(planted('The label never truncates.') === 0 && planted('The value scrolls with no ellipsis.') === 0, '#1758 planted: "never truncates" and "no ellipsis" are accepted');
-  ok(planted('The label truncates, and the full text is reachable on focus.') === 0, '#1758 planted: a named reveal of the full text is accepted');
-  ok(scanId('x', { docs: { dont: ['Truncate a label with an ellipsis'] } }).hits.length === 0, '#1758 planted: a docs.dont prohibition is accepted');
-  const planAdm: Admission[] = [{ id: 'x', sentence: /low-frequency/, reason: 'planted' }];
-  ok(planted('A low-frequency ellipsis shows loading.', planAdm) === 0 && planted('A low-frequency ellipsis shows loading. The label truncates with an ellipsis.', planAdm) === 1,
-    '#1758 planted: an admission covers its own sentence, not the rest of the def');
-  const unadmitted: string[] = []; let clearSeen = 0;
-  for (const d of componentDefs) {
-    const { hits, clear } = scanId(d.id, d, ADMITTED_TRUNCATION);
-    clearSeen += clear;
-    unadmitted.push(...hits);
+  const readValue = (id: string, v: unknown, inDont: boolean, admissions: readonly Admission[], t: Tally): void => {
+    if (typeof v === 'string') readString(id, v, inDont, admissions, t);
+    else if (Array.isArray(v)) v.forEach((x) => readValue(id, x, inDont, admissions, t));
+    else if (v && typeof v === 'object') for (const [k, c] of Object.entries(v as Record<string, unknown>)) readValue(id, c, inDont || k === 'dont', admissions, t);
+  };
+  /** A page, line by line: a table row by its cells, a bullet or a numbered part without its marker, its bold lead read on its own. */
+  const readPage = (id: string, page: string, admissions: readonly Admission[], t: Tally): void => {
+    let inDont = false;
+    for (const line of page.split('\n')) {
+      const heading = /^#{1,6} (.*)$/.exec(line);
+      if (heading) inDont = heading[1] === "Don't";
+      const cells = line.startsWith('|') ? line.split(/(?<!\\)\|/) : [line];
+      for (const c of cells) {
+        const unmarked = c.trim().replace(/^(?:- |\d+\. |> )/, '').replace(/\\([<|])/g, '$1');
+        const lead = /^\*\*([^*]+)\*\*(?: \(optional\))?(?: —)?\s*/.exec(unmarked);
+        for (const part of lead ? [lead[1], unmarked.slice(lead[0].length)] : [unmarked]) if (part) readString(id, part, inDont, admissions, t);
+      }
+    }
+  };
+
+  // The matcher, on planted sentences.
+  const planted = (note: string, admissions: Admission[] = []): number => { const t = tally(); readValue('x', { note }, false, admissions, t); return t.hits.length; };
+  const refused: [string, string][] = [
+    ['The label truncates with an ellipsis.', 'truncates with an ellipsis'],
+    ['The label truncates without a tooltip.', 'a bare `without` is no clause'],
+    ['The label truncates, and a title attribute shows the rest.', 'a title is no reveal'],
+    ['The label scrolls and truncates.', 'a bare `scrolls` is no clause'],
+    ['The label truncates and is not reachable.', 'a negation after the word is no clause'],
+    ['When there is no room it truncates with an ellipsis.', 'a negation of something else is no clause'],
+    ['The label truncates, and the full text is reachable on focus.', 'a claimed reveal does not clear it (D3)'],
+    ['The title never truncates, it is clamped to two lines.', 'one negation clears one word, not the sentence'],
+    ['The label is not truncated unless it is long.', 'a negation with an exception is no negation'],
+    ['The title is cut off at 240px.', 'cut off'],
+    ['The description stops after two lines.', 'a line count'],
+    ['Set -webkit-line-clamp: 2 on the title.', 'line-clamp'],
+    ['Set text-overflow on the label.', 'text-overflow'],
+    ['The label takes white-space: nowrap.', 'nowrap'],
+    ['Give the title overflow: hidden.', 'overflow hidden'],
+    ['A long title clips at the edge.', 'a text that clips'],
+    ['Long names are ellipsized.', 'ellipsized'],
+    ['The card hides the rest of the title.', 'hides the rest'],
+    ['Set textTruncation to ENDING.', 'textTruncation'], ['Set isTruncated on the label.', 'isTruncated'], ['Set lineClamp to 2.', 'lineClamp'],
+    ['Set WebkitLineClamp to 2.', 'WebkitLineClamp'], ['Set textOverflow on the label.', 'textOverflow'],
+    ['Show one line and hide the rest.', 'hide the rest'], ['Past two lines the rest is hidden.', 'past two lines'], ['The rest is hidden.', 'the rest is hidden'],
+    ['Hide the rest of a long label.', 'hide the rest of a long label'], ['Extra text is hidden.', 'extra text is hidden'],
+    ['The title is limited to two lines.', 'limited to two lines'], ['Max 2 lines.', 'max 2 lines'], ['The title takes two lines at most.', 'two lines at most'],
+    ['Put overflow-hidden on the label.', 'overflow-hidden'], ['Give the label overflow-x: hidden.', 'overflow-x: hidden'],
+    ['The label is never truncated when it fits.', 'a negation with `when`'], ['The label is not truncated if short.', 'a negation with `if`'],
+    ['The label is not truncated at wide sizes, only on phones.', 'a negation with `only on`'],
+  ];
+  const missed = refused.filter(([s]) => planted(s) !== 1).map(([, why]) => why);
+  ok(missed.length === 0, `#1758 planted: every cut-off wording is refused (${refused.length} planted; not refused: ${missed.join('; ') || 'none'})`);
+  const accepted = ['The label wraps rather than truncating.', 'The label never truncates.', 'The value scrolls with no ellipsis.', 'It wraps instead of being cut off.',
+    'Nothing is clipped, and the label grows.', 'The picture is clipped to a circle.', 'The label takes no line limit.', 'It wraps onto two lines.',
+    'A long value scrolls with the caret.', 'The image crops to fill its frame.', 'The label must not be cut off.', 'The media region clips to its corners. The title wraps.',
+    'The floor is unclamped.', 'The label wraps rather than truncating when the trail cannot fit.', 'The value is not clipped at its top or bottom.'];
+  const overRefused = accepted.filter((s) => planted(s) !== 0);
+  ok(overRefused.length === 0, `#1758 planted: negated and unrelated wording is accepted (${accepted.length} planted; refused: ${overRefused.join('; ') || 'none'})`);
+  {
+    const inDef = tally(); readValue('x', { docs: { dont: ['Truncate a label with an ellipsis'] } }, false, [], inDef);
+    const inPage = tally(); readPage('x', "### Do\n\n- Truncate a label\n\n### Don't\n\n- Truncate a title\n\n### WCAG\n\n- Clamp the label\n", [], inPage);
+    ok(inDef.hits.length === 0 && inPage.hits.length === 2 && inPage.clear === 1, `#1758 planted: a don't line is a prohibition in a def and on a page, and only there (page hits: ${inPage.hits.join('; ')})`);
+    const cell = tally(); readPage('x', '| `label` | `text` | 3 words | `truncate`: stays on one line and ends in an ellipsis |\n', [], cell);
+    ok(cell.hits.length === 1, '#1758 planted: the emitted `truncate` table cell is refused');
+    const adm = admit('x', 'planted', /low-frequency ellipsis/);
+    ok(planted('A low-frequency ellipsis shows loading.', adm) === 0 && planted('A low-frequency ellipsis shows loading. The label truncates with an ellipsis.', adm) === 1,
+      '#1758 planted: an admission covers its own sentence, not the rest of the def');
+    // Under its real id, a sentence the list admits passes, and the same sentence with a cut-off added to it does not.
+    const tails: [string, string, string][] = [
+      ['progress', 'Out-of-range values are clamped', ', and the label is truncated with an ellipsis.'],
+      ['toast', 'It stays for never less than 5000ms (a shorter value is clamped)', ', and the message is cut off after two lines.'],
+      ['pagination', 'An ellipsis stands for two or more pages', ', and a long label is truncated.'],
+      ['textarea', 'Never the native hard maxlength, which silently truncates pasted overflow with no signal', ', and the label is truncated.'],
+      ['banner', 'Clamped to the host, so in a host narrower than 320', ' the title is truncated.'],
+      ['tag', 'Truncation would need the full text reachable by keyboard, touch and screen reader', ', so the label is cut off.'],
+    ];
+    const count = (id: string, s: string): number => { const t = tally(); readString(id, s, false, ADMITTED, t); return t.hits.length; };
+    const tailOff = tails.filter(([id, own, tail]) => count(id, `${own}.`) !== 0 || count(id, own + tail) !== 1).map(([id]) => id);
+    ok(tailOff.length === 0, `#1758 planted: an admission excuses its own phrase, not the rest of its sentence (${tails.length} planted; wrong: ${tailOff.join(', ') || 'none'})`);
+    const leads = ['- **Truncate long labels.** Then stop.', '1. **Label, cut off after one line** \u2014 text'].filter((l) => { const t = tally(); readPage('x', l, [], t); return t.hits.length !== 1; });
+    ok(leads.length === 0, `#1758 planted: the bold lead of a page line is read (not refused: ${leads.join('; ') || 'none'})`);
+    const glyph = ['pagination', 'pagination-item'].filter((id) => { const t = tally(); readString(id, 'The page label is cut off with an ellipsis.', false, ADMITTED, t); return t.hits.length !== 1; });
+    ok(glyph.length === 0, '#1758 planted: the gap-glyph admissions refuse a cut-off page label');
   }
-  ok(unadmitted.length === 0, `#1758 no def says truncat/ellipsis without a clause naming the negation or the reveal (${unadmitted.length}: ${unadmitted.slice(0, 3).join('; ')})`);
-  const staleAdmissions = ADMITTED_TRUNCATION.filter((a) => !used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
-  ok(staleAdmissions.length === 0, `#1758 every admitted sentence still has a hit, so no admission outlives its reason (${staleAdmissions.join(', ')})`);
-  ok(clearSeen >= 50, `#1758 the truncation scan read real sentences (${clearSeen} with a clause)`);
+
+  // Route 1: the content model. No admission list on purpose (D3).
+  const FORBIDDEN_OVERFLOW = ['truncate', 'clamp'];
+  type Model = Record<string, { overflow?: string }> | undefined;
+  const cutsIn = (id: string, m: Model): string[] => Object.entries(m ?? {}).filter(([, f]) => FORBIDDEN_OVERFLOW.includes(f.overflow ?? '')).map(([prop, f]) => `${id}.${prop}: '${f.overflow}'`);
+  const stated = (m: Model): number => Object.values(m ?? {}).filter((f) => f.overflow !== undefined).length;
+  const defModels = componentDefs.map((d) => [d.id, d.contentModel as Model] as const);
+  const modelCuts = defModels.flatMap(([id, m]) => cutsIn(id, m)); const modelStated = defModels.reduce((n, [, m]) => n + stated(m), 0);
+  ok(modelCuts.length === 0 && modelStated >= 20,
+    `#1758 content model: no def's overflow is 'truncate' or 'clamp' (${modelStated} overflows read; forbidden: ${modelCuts.join(', ') || 'none'}). A def that needs one is a question on #1758`);
+
+  // Route 2: def prose.
+  const defs = tally();
+  for (const d of componentDefs) readValue(d.id, d, false, ADMITTED, defs);
+  ok(defs.hits.length === 0, `#1758 def prose: no def tells code to cut its text off (${defs.hits.length}: ${defs.hits.slice(0, 5).join('; ')})`);
+  ok(defs.clear >= 50, `#1758 def prose: the scan read real sentences (${defs.clear} negated or in a don't line)`);
+  const stale = ADMITTED.filter((a) => !defs.used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
+  ok(stale.length === 0, `#1758 def prose: every admitted sentence still has a hit, so no admission outlives its reason (stale: ${stale.join(', ') || 'none'})`);
+
+  // Route 3: the emitted files, from disk.
+  const emitted = tally(); const both = [...ADMITTED, ...ADMITTED_EMITTED];
+  const readJson = (p: string): Record<string, unknown> => JSON.parse(readFileSync(resolve(HERE, p), 'utf8'));
+  const pages = readdirSync(resolve(HERE, 'out/components')).filter((f) => f.endsWith('.md'));
+  for (const f of pages) readPage(f.slice(0, -'.md'.length), readFileSync(resolve(HERE, 'out/components', f), 'utf8'), both, emitted);
+  const catalog = readJson('out/components/components.ai.json');
+  const byDef: [string, Record<string, unknown>][] = [['out/components/components.ai.json', catalog], ['schema/component-maintainer.json', readJson('schema/component-maintainer.json')]];
+  for (const [file, { components, ...head }] of byDef) {
+    readValue(file.split('/').pop()!, head, false, both, emitted);
+    for (const [id, c] of Object.entries(components as Record<string, unknown>)) readValue(id, c, false, both, emitted);
+  }
+  const brandAi = readdirSync(resolve(HERE, 'out')).filter((f) => f.endsWith('.ai.json'));
+  for (const f of brandAi) readValue('brand.ai.json', readJson(`out/${f}`), false, both, emitted);
+  readValue('icon-slots.json', readJson('out/components/icon-slots.json'), false, both, emitted);
+  ok(emitted.hits.length === 0, `#1758 emitted files: no page, .ai.json or maintainer record tells code to cut text off (${emitted.hits.length}: ${emitted.hits.slice(0, 5).join('; ')})`);
+  ok(pages.length >= 70 && brandAi.length >= 5 && emitted.clear >= 80, `#1758 emitted files: the scan read real files (${pages.length} pages, ${brandAi.length} brand .ai.json, ${emitted.clear} negated sentences)`);
+  const staleEmitted = ADMITTED_EMITTED.filter((a) => !emitted.used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
+  ok(staleEmitted.length === 0, `#1758 emitted files: every admitted sentence still has a hit (stale: ${staleEmitted.join(', ') || 'none'})`);
 }
 
 // #4530 / #4533 / #4534 / #4535 (prose accuracy, owner-approved DRAFT wording). Every expectation below is typed here, not read
@@ -54387,6 +54823,22 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
 }
 
+// #4018: a def with a `placeholder` prop and an `empty` state states its empty-state guidance in `content.emptyPattern`.
+// The fields it must reach are typed here, so a renamed prop or state cannot empty the scan (docs/34). Mutation: delete
+// Select's emptyPattern -> the arm names select.
+{
+  const FIELDS4018 = ['text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'select'];
+  const holds = componentDefs.filter((d) => d.props.some((p) => p.name === 'placeholder') && (d.states as readonly string[]).includes('empty'));
+  const unreached = FIELDS4018.filter((id) => !holds.some((d) => d.id === id));
+  const silent = holds.filter((d) => !d.content?.emptyPattern?.trim()).map((d) => d.id);
+  ok(unreached.length === 0 && silent.length === 0,
+    `#4018 every def with a placeholder and an empty state states content.emptyPattern (${holds.length} read; without one: ${silent.join(', ') || 'none'}; not reached: ${unreached.join(', ') || 'none'})`);
+  // Select has no clear action, so its guidance promises none.
+  const sel = componentDefs.find((d) => d.id === 'select')!.content?.emptyPattern ?? '';
+  ok(/optional placeholder/.test(sel) && /never an instruction/.test(sel) && !/clear|back to empty/i.test(sel),
+    `#4018 Select's empty pattern states the placeholder rule and promises no way to clear a choice (got: "${sel}")`);
+}
+
 // #5624 (owner-approved DRAFT wording): a Save or Submit button stages a switch only when it commits THESE SAME controls, not when
 // it sits anywhere on the screen or in the flow. Every expected string is typed here, not read from a def (docs/34). `has` must appear
 // in each place and the old phrases must appear in none. Mutation: put "anywhere in the flow" back in switch-row.ts or the skill → the
@@ -54414,6 +54866,21 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     '#5624 switch-row.ts states the same-controls rule in at least three places');
   const rowDef = JSON.stringify(componentDefs.find((d) => d.id === 'checkbox-row') ?? null) + JSON.stringify(componentDefs.find((d) => d.id === 'switch-control') ?? null);
   ok(!OLD.some((x) => rowDef.includes(x)), '#5624 checkbox-row and switch-control do not restate the "anywhere in the flow" rule');
+}
+
+// ── #4527: every def with interaction states says how it is labeled, CodeInput.Cell included ─────────────
+// Read from `states`, not from a list of ids; the two parts drawn inside a host are typed here so the scan cannot miss
+// them. Mutation: delete the cell's `content` -> the arm names code-input-cell.
+{
+  const stateful = componentDefs.filter((d) => d.states.length > 0);
+  const PARTS4527 = ['code-input-cell', '_slider-thumb'];
+  const missed = PARTS4527.filter((id) => !stateful.some((d) => d.id === id));
+  const unnamed = stateful.filter((d) => !Object.values(d.content ?? {}).some((v) => typeof v === 'string' && v.trim())).map((d) => d.id);
+  ok(stateful.length >= 30 && missed.length === 0 && unnamed.length === 0,
+    `#4527 every def with interaction states has a def-level content entry (${stateful.length} read; without one: ${unnamed.join(', ') || 'none'}; not reached: ${missed.join(', ') || 'none'})`);
+  const cellLabel = componentDefs.find((d) => d.id === 'code-input-cell')?.content?.labelPattern ?? '';
+  ok(/^None of its own\./.test(cellLabel) && /code input's label names the whole code/.test(cellLabel),
+    `#4527 CodeInput.Cell says it has no label of its own and the code input's label names the code (got: "${cellLabel}")`);
 }
 
 // ---- #5556 (owner decisions 2026-12-21): THE SIZES SETTING, `componentSizes` (component-sizes.ts) ----
