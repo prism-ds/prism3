@@ -17,6 +17,8 @@
  *   · the ledger's search-field `keep` entry removed → `switch/untouched keeps its label`;
  *   · the ledger's slider `keep` entry removed → `before/lands on both`;
  *   · `keepShown` writing nothing → `switch/untouched keeps its label`;
+ *   · `keepShown` not skipping a removed field, or reading one outside a `try` → `switch/deleted`;
+ *   · nested instances written first, or one that already follows written anyway → `switch/follows`;
  *   · an `await` on the run's yield back between the default's edit and the last write (`keepShown` async) → `switch/stopped`;
  *   · Slider's `header` led by `both` again → `variant/new default`.
  */
@@ -148,6 +150,68 @@ console.log('placed instances keep their look when a default moves (#5577)');
   }
   ok(stops >= 3 && defaults.has('false') && lost.length === 0,
     `#5577 switch/stopped: stopped at each of its ${stops} pauses, then run again, all 60 placed fields keep their label (default read ${[...defaults].join(', ')} at the stops; ${lost[0] ?? 'none lost'})`);
+}
+
+/* ── a placed field deleted while the update reads them (#5846 review) ──────────────────────────────────── */
+{
+  // 60 untouched fields, and one of those already read is deleted during the 1st pause, then the 2nd, and so on. A removed
+  // node throws on every read but `removed`. The second shape leaves `removed` unset, so the read itself has to be caught.
+  const now = defOf('search-field');
+  const fp = now.figmaProperties!;
+  const was: ComponentDef = { ...now, figmaProperties: { ...fp, booleans: { ...fp.booleans, showLabel: { ...(fp.booleans!.showLabel as object), default: true } as NonNullable<typeof fp.booleans>[string] } } };
+  const medium = (d: ComponentDef): AnatomyPlan[] => project(d).filter((p) => (p.size ?? p.coord.size) === 'medium' && p.coord.status === 'default');
+  const kill = (i: Node, reported: boolean): void => {
+    const gone = (): never => { throw new Error('in get: The node does not exist'); };
+    for (const k of ['parent', 'name', 'componentProperties', 'setProperties']) Object.defineProperty(i, k, { configurable: true, get: gone });
+    if (reported) Object.defineProperty(i, 'removed', { configurable: true, value: true });
+  };
+  for (const reported of [true, false]) {
+    const bad: string[] = [];
+    let pauses = 0;
+    for (let at = 1; at <= 60; at++) {
+      const w = await world(medium(was), medium(now));
+      const key = Object.keys(w.set().componentPropertyDefinitions as object).find((k) => k.split('#')[0] === 'label')!;
+      const names = (w.set().children as Node[]).map((m) => String(m.name));
+      const placed = [names[0], names[1]].flatMap((n) => Array.from({ length: 30 }, () => w.place(n)));
+      let n = 0;
+      let threw = '';
+      let lines: string[] = [];
+      try {
+        const { res } = await w.update('search-field', COMPONENT_RENAMES, async () => { if (++n === at) kill(placed[0], reported); });
+        lines = applyVerdict(res).lines;
+      } catch (e) { threw = String(e); }
+      if (n < at) break;
+      pauses++;
+      const kept = placed.slice(1).filter((i) => (i.componentProperties as Record<string, { value: unknown }>)[key]?.value === true).length;
+      // A miss is expected only where the dead field was already listed and the host did not report it removed.
+      const misses = lines.filter((l) => /could not be kept/.test(l)).length;
+      if (threw || kept !== 59 || misses > (reported ? 0 : 1)) bad.push(`pause ${at}: ${kept} of 59 keep it, ${misses} misses ${threw}`);
+    }
+    ok(pauses >= 3 && bad.length === 0,
+      `#5577 switch/deleted${reported ? '' : ' unreported'}: a placed field deleted at each of ${pauses} pauses${reported ? '' : ', `removed` unset'}, and the other 59 keep their label (${bad[0] ?? 'none lost'})`);
+  }
+}
+
+/* ── a nested field that follows its main component's copy ──────────────────────────────────────────────── */
+{
+  // `source` is the field in a main component; `follower` is the same layer seen in a placed instance of it, which reads
+  // the source's value until written itself. It is listed first, so only the order of writing puts the source ahead.
+  const now = defOf('search-field');
+  const fp = now.figmaProperties!;
+  const was: ComponentDef = { ...now, figmaProperties: { ...fp, booleans: { ...fp.booleans, showLabel: { ...(fp.booleans!.showLabel as object), default: true } as NonNullable<typeof fp.booleans>[string] } } };
+  const w = await world(project(was), project(now));
+  const key = Object.keys(w.set().componentPropertyDefinitions as object).find((k) => k.split('#')[0] === 'label')!;
+  const on = String((w.set().children as Node[])[0].name);
+  const [follower, source] = [w.place(on), w.place(on)];
+  const read = (i: Node): unknown => (i.componentProperties as Record<string, { value: unknown }>)[key]?.value;
+  let own: boolean | undefined;
+  let writes = 0;
+  Object.defineProperty(follower, 'parent', { configurable: true, value: { type: 'INSTANCE', name: 'card', parent: null } });
+  Object.defineProperty(follower, 'componentProperties', { configurable: true, get: () => ({ [key]: { type: 'BOOLEAN', value: own ?? read(source) } }) });
+  Object.defineProperty(follower, 'setProperties', { configurable: true, value: (p: Record<string, boolean>) => { writes++; own = p[key]; } });
+  const { res } = await w.update('search-field');
+  ok(read(source) === true && read(follower) === true && writes === 0 && applyVerdict(res).lines.includes('search-field: 2 placed instances keep "label" on. New ones start with it off.'),
+    `#5577 switch/follows: a nested field that follows its main component's copy keeps the label with no override of its own (source ${String(read(source))}, nested ${String(read(follower))}, ${writes} writes to it)`);
 }
 
 /* ── the variant: Slider ────────────────────────────────────────────────────────────────────────────────── */

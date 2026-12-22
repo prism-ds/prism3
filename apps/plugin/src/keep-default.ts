@@ -21,7 +21,7 @@
 import { failureDetail } from './host-detail';
 
 export type KeepNode = {
-  name?: unknown; type?: unknown; parent?: unknown;
+  name?: unknown; type?: unknown; parent?: unknown; removed?: unknown;
   componentProperties?: Record<string, { value?: unknown }>;
   getInstancesAsync?(): Promise<readonly KeepNode[]>;
   setProperties?(p: Record<string, boolean>): void;
@@ -46,17 +46,32 @@ export const showing = async (members: readonly KeepNode[], key: string, value: 
   return [...out];
 };
 
-/** Write `value` back onto each, right after the default moved, in the same turn: never `async`, never a yield. A write the host refuses or drops is a miss, by name. */
+/**
+ * Write `value` back onto each, right after the default moved, in the same turn: never `async`, never a yield. A write the
+ * host refuses or drops is a miss, by name.
+ *
+ * A field can be deleted during one of `showing`'s pauses, and reading a removed node throws. So one the host reports as
+ * `removed` is skipped, and a read that throws anyway is that field's own miss: either way the rest are still written.
+ */
 export const keepShown = (set: string, property: string, key: string, value: boolean, list: readonly KeepNode[]): { kept: KeptDefault; misses: string[] } => {
   const misses: string[] = [];
+  const miss = (who: string, why: string): void => { misses.push(`${set} instance${who}: ${property} could not be kept ${value ? 'on' : 'off'}${why ? ` (${why})` : ''}`); };
+  const live: { i: KeepNode; nested: boolean }[] = [];
+  for (const i of list) {
+    try { if (i.removed !== true) live.push({ i, nested: inInstance(i) }); } catch (e) { miss('', failureDetail(e)); }
+  }
   let instances = 0;
-  for (const nested of [false, true]) {
-    for (const i of list) {
-      if (inInstance(i) !== nested) continue;
+  for (const pass of [false, true]) {
+    for (const { i, nested } of live) {
+      if (nested !== pass) continue;
       let why = '';
       try { if (!nested || valueOf(i, key) !== value) i.setProperties?.({ [key]: value }); } catch (e) { why = failureDetail(e); }
       if (valueOf(i, key) === value) instances++;
-      else misses.push(`${set} instance "${String(i.name ?? '')}": ${property} could not be kept ${value ? 'on' : 'off'}${why ? ` (${why})` : ''}`);
+      else {
+        let who = '';
+        try { who = ` "${String(i.name ?? '')}"`; } catch { /* the miss stands without the name */ }
+        miss(who, why);
+      }
     }
   }
   return { kept: { property, value, instances }, misses };
