@@ -239,6 +239,9 @@ export const badge: ComponentDef = {
     // The surface hugs its content, so the padding pair is the rest of the shape: a small-radius label around
     // the status text, a near-circle around one digit that grows into a pill, and nothing around the dot's
     // fixed square.
+    // FIXED AT EVERY DENSITY (#4015, owner decision A), so no key here is in `densitySpacing`. A badge pins to another
+    // component's corner or sits in a line of text, so its size must not move with density; and it has little padding to
+    // give: one step down would leave the small label nothing above or below its text.
     // Keyed on the size too (#2983). The count and dot exist at medium only.
     'size.medium.contained.status.pad-x': 'space.150',
     'size.medium.contained.status.pad-y': 'space.100',
@@ -584,6 +587,7 @@ export const badge: ComponentDef = {
       'The count member\'s circle at one digit is an approximation: `space.075` inline padding around one digit against `space.025` block padding around the label line. It is about 1px off square in the example brands\' fonts by arithmetic, and has not been measured on a live Figma host.',
     ],
     evolution: [
+      'Owner decision A (2026-12-22, #4015): the padding stays fixed at every density, while Tag\'s follows it. A badge pins to another component\'s corner or sits in a line of text, so its size should not move with density, and at compact a small label would have no space above or below its text.',
       'The `genre` variant axis (owner-approved, 2026-09-27): the count and dot project to Figma beside the status label, fifteen members at the time. Before it, the count and dot existed in code only.',
       'The axis is renamed `genre` → `type` (owner, 2026-09-28), so Badge and Tag use one name for which kind of the component a member is. The values (`status | count | dot`) are unchanged; the prop, the paint keys, the padding and corner keys and the Figma variant property move with it.',
       'Bold tone fills for the count and dot (owner-approved with the genre axis): `foreground.<tone>` under `text.on-<tone>`, with the bold neutral on the inverse surface `inverse.foreground.tertiary` under `inverse.text.primary`.',

@@ -131,7 +131,7 @@ export const progress: ComponentDef = {
     label: 'color.text.primary',
     body: 'color.text.secondary',
   },
-  // The gaps stay fixed at every density, as Dialog's and the groups' do: none sits beside a padding to keep in step.
+  // The gaps stay fixed at every density: none sits beside a padding to keep in step.
 
   anatomy: {
     root: 'container',

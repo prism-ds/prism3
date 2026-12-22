@@ -4861,6 +4861,9 @@ it03: {
       // #4007: the menu item's inline padding and gap, one size.
       'menu-item': { keys: [], sizes: [], bare: ['padding-x', 'gap'] },
       tooltip: { keys: [], sizes: [], bare: ['pad-y', 'pad-x'] },
+      // #4015 (owner decision A): Dialog's padding per placement and its three gaps, and Button group's gap per layout.
+      dialog: { keys: [], sizes: [], bare: ['placement.center.pad', 'placement.bottom.pad', 'placement.full.pad', 'placement.end.pad', 'gap', 'header-gap', 'title-gap'] },
+      'button-group': { keys: [], sizes: [], bare: ['layout.inline.gap', 'layout.stacked.gap', 'layout.fill.gap'] },
       // Divider (#3051, #3143): the labeled divider's label-to-line gap, across a row and down a column.
       divider: { keys: [], sizes: [], bare: ['horizontal.gap', 'vertical.gap'] },
       'breadcrumb-item': { keys: ['gap'], sizes: ['small', 'medium'] },
@@ -4919,6 +4922,9 @@ it03: {
       toast: { compact: 'bare 6/12/6/6/8', comfortable: 'bare 8/16/8/8/12', spacious: 'bare 12/20/12/12/16' },
       'menu-item': { compact: 'bare 8/6', comfortable: 'bare 12/8', spacious: 'bare 16/12' },
       tooltip: { compact: 'bare 2/6', comfortable: 'bare 4/8', spacious: 'bare 6/12' },
+      // #4015: the table the owner decided on. Mutation: drop either def's `densitySpacing` → `spacing model: every def's`.
+      dialog: { compact: 'bare 20/12/12/20/12/12/6', comfortable: 'bare 24/16/16/24/16/16/8', spacious: 'bare 32/20/20/32/20/20/12' },
+      'button-group': { compact: 'bare 8/6/8', comfortable: 'bare 12/8/12', spacious: 'bare 16/12/16' },
       // Divider (#3051, Q3051.4 A; #3143, Q3143.3 A): the label-to-line gap, horizontal / vertical. Comfortable is the
       // owner's space.300, 24px, across a row and space.150, 12px, down a column; the vertical one moves 8/12/16.
       divider: { compact: 'bare 20/8', comfortable: 'bare 24/12', spacious: 'bare 32/16' },
@@ -4952,6 +4958,43 @@ it03: {
     const named = componentDefs.filter((d) => d.densitySpacing?.length).map((d) => d.id).sort().join(',');
     ok(named === Object.keys(SPECS).sort().join(','), `spacing model: the defs whose spacing follows density are exactly the ${Object.keys(SPECS).length} tabled here (${named})`);
 
+    // EVERY DEF THAT SPACES ITS PARTS FOLLOWS DENSITY OR IS LISTED AS FIXED (#4015). Found from the anatomy: a part whose
+    // padding or gap resolves to a nonzero `space.*` step. A def with none of its keys in `densitySpacing` is in FIXED with
+    // its reason, or in FIXED_UNSTATED, the closed list of defs that were fixed with no reason recorded when this arm was
+    // written, each read one by one and tracked on #5870. A new def is in neither, so it fails by name, and an entry that starts to follow density fails as stale.
+    // Mutations: Dialog's `densitySpacing` removed, or 'badge' dropped from FIXED → `#4015 density or a reason`.
+    const FIXED: Record<string, string> = {
+      badge: 'pins to a corner or sits in a line of text, and has little padding to give (#4015, owner decision A)',
+      popover: 'the owner\'s answer on #4015 took Dialog and Button group, not Popover',
+      counter: 'the inset is set by the glyph and its hit area',
+      progress: 'no gap sits beside a padding to keep in step',
+      'tag-group': 'an owner decision on Tag holds the gap between tags at no less than 8px, and a compact step would take it to 6',
+      'pagination-item': 'the padding: a one or two digit label never reaches it, and the cell\'s floor is its height (its chevron gap states no reason, in the issue below)',
+      skeleton: 'the inset keeps the bar at about two thirds of the line',
+      'segmented-control': 'the label-to-track gap is a field\'s stack gap, which docs/28 §5.4 keeps off density',
+    };
+    const FIXED_UNSTATED = ['field-label', 'field-message', 'checkbox-group', 'radio-group', 'avatar', 'pagination', '_slider-thumb', 'slider', 'code-input', 'menu-group', 'menu'];
+    const spaces = (d: ComponentDef): boolean => {
+      const keys = Object.values(d.anatomy?.parts ?? {}).flatMap((p) => [p.gap, ...Object.values(p.padding ?? {})]).filter((k): k is string => typeof k === 'string');
+      const shapes = keys.map((k) => new RegExp(`^${k.replace(/\./g, '\\.').replace(/\{[^}]+\}/g, '[^.]+')}$`));
+      return Object.entries(d.tokens).some(([k, ref]) => String(ref).startsWith('space.') && ref !== 'space.0' && shapes.some((r) => r.test(k)));
+    };
+    const spacing = componentDefs.filter(spaces);
+    const fixedDefs = spacing.filter((d) => !d.densitySpacing?.length).map((d) => d.id);
+    const listed = [...Object.keys(FIXED), ...FIXED_UNSTATED];
+    const unexplained = fixedDefs.filter((id) => !listed.includes(id)), stale = listed.filter((id) => !fixedDefs.includes(id));
+    const badgeSays = (componentDefs.find((d) => d.id === 'badge')?.notes?.evolution ?? []).some((e) => /#4015/.test(e) && /fixed at every density/.test(e));
+    ok(unexplained.length === 0 && stale.length === 0 && badgeSays && spacing.length > listed.length,
+      `#4015 density or a reason: every def that pads or spaces its parts follows density or is listed as fixed (${spacing.length} defs, ${fixedDefs.length} fixed), and Badge records its reason (${badgeSays})${unexplained.length ? ` — NO REASON: ${unexplained.join(', ')}` : ''}${stale.length ? ` — STALE: ${stale.join(', ')}` : ''}`);
+    // Dialog's header row beside the padding around it (#325's check, asked for on #4015): the title-to-close gap is under
+    // the padding on a centered or end panel, and equal to it on a bottom or full one, which is how Q303 approved it.
+    const dialogDef = componentDefs.find((d) => d.id === 'dialog')!;
+    const headerRow = densities.map((d) => {
+      const t = applySpacingDensity(dialogDef, d).tokens, v = (k: string) => SPACE_PX.get(t[k]) ?? NaN;
+      return { d, ok: v('header-gap') < v('placement.center.pad') && v('header-gap') < v('placement.end.pad') && v('header-gap') <= v('placement.bottom.pad') && v('header-gap') <= v('placement.full.pad'), say: `${d} ${v('header-gap')} in ${v('placement.center.pad')}/${v('placement.bottom.pad')}` };
+    });
+    ok(headerRow.length === 3 && headerRow.every((x) => x.ok), `#4015 dialog header row: the title-to-close gap never passes the padding beside it (${headerRow.map((x) => x.say).join(', ')})`);
+
     // THE GAP FLOOR (owner, 2026-09-29, `docs/28` §5.4.1): no gap below 4px at any density; paddings are not
     // floored. The gap keys are listed here, per def, literally. The floor's one move in the corpus is compact
     // small Tag's label→check, which the bare step rule takes to 2px (`space.025`); the table above holds it at 4.
@@ -4976,6 +5019,8 @@ it03: {
       banner: ['gap', 'content-gap'],
       toast: ['gap', 'glyph-gap', 'controls-gap'],
       'menu-item': ['gap'],
+      dialog: ['gap', 'header-gap', 'title-gap'],
+      'button-group': ['layout.inline.gap', 'layout.stacked.gap', 'layout.fill.gap'],
       // #3051, #3143: the labeled divider's label-to-line gap, each orientation's own key.
       divider: ['horizontal.gap', 'vertical.gap'],
       // #2709: the three defs with a density-following gap that joined after this list was written.
