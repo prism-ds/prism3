@@ -372,7 +372,7 @@ export type CleanGroup = typeof CLEAN_GROUPS[number];
 /** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
 export const UPDATE_COPY = {
   /** #4992 S1 (approved by the owner as built, 2026-12-06): the top bar's button that opens the Updates drawer, its count, the drawer's title,
-   *  its collapse control's name and its two tabs, each tab's count after a middle dot. */
+   *  its collapse control's name and its two tabs. #5867: a tab's count stands beside its label, with no middle dot. */
   button: 'Updates',
   busy: 'Updating',
   count: (n: number): string => ` · ${n}`,
@@ -380,7 +380,6 @@ export const UPDATE_COPY = {
   collapse: 'Hide updates',
   tabQueue: 'Queue',
   tabClean: 'Clean up',
-  tabCount: (label: string, n: number | null): string => (n ? `${label} · ${n}` : label),
   /** #4992 S1 (approved, 2026-12-06): the Queue tab's groups, its rows and their Remove (✕) names, the left-out group and its Add. */
   groupFile: 'File',
   groupTheme: 'Theme',
@@ -449,8 +448,8 @@ export const UPDATE_COPY = {
   /** #3421 (DRAFT, Q3421.1): a set only Theme's variables and styles block, with Theme ticked. */
   afterTheme: 'Updated after Theme — Theme writes the variables and styles it binds first',
   /** #5252 (the owner's option D, 2026-12-11; the words as mocked in "Option D: grouped"): the Queue's subgroup for the sets
-   *  Theme unblocks, its heading and the reason said once under it, in place of `afterTheme` on every row. */
-  afterThemeTitle: (n: number): string => `After Theme (${n})`,
+   *  Theme unblocks, its heading (its count beside it, #5867) and the reason said once under it, in place of `afterTheme` on every row. */
+  afterThemeTitle: 'After Theme',
   afterThemeWhy: (n: number): string => n === 1 ? 'Theme writes the variables and styles this set binds first, so it updates after Theme.'
     : 'Theme writes the variables and styles these sets bind first, so they update after Theme.',
   checked: (c: CheckedSetView, theme = false, nameOf?: (id: string) => string): string => c.blocked ? (theme && c.themeBlocked ? UPDATE_COPY.afterTheme : blockedLine(c.reasons, theme, nameOf))
@@ -477,7 +476,7 @@ export const UPDATE_COPY = {
   handChoice: { keep: 'Keep', overwrite: 'Overwrite', accept: 'Accept as baseline' } as Record<HandEditChoice, string>,
   unrecorded: (n: number): string => `${n} set${n === 1 ? '' : 's'} not checked yet: built before Prism3 kept a record.`,
   checkUnrecorded: (n: number): string => `Check ${n} set${n === 1 ? '' : 's'}`,
-  saves: 'Saves a version first. If Figma refuses the save, nothing is written.',
+  saves: 'Saves a version first.',
   status: { queued: 'To add', needed: 'Needed', new: 'Not in file', due: 'Due', kept: 'Kept edits', off: 'Updates off', hand: 'Hand-edited', unchecked: 'Not checked yet', checking: 'Checking…', current: 'Up to date' } as Record<SetStatus, string>,
   /** Q3129.11 A: the badge's name, split: "Updates, 7 to add, 3 due" (#4992 S1, approved 2026-12-06: the button's own name first), with ", theme" when the Theme item counts, and
    *  (#3137 Q3137.4 A) ", usage panels" when the Usage panels group does. */
@@ -565,14 +564,17 @@ export const UPDATE_COPY = {
   /** #5198 slice 1 (the Queue as Figma's Publish dialog; the strings approved as drawn on the Q4 board, owner, 2026-12-09):
    *  the master checkbox and its count, a held row's line, a component row's menu item, the foot's count and Cancel, the
    *  groups' labels and counts, and the status words on each row's right. */
-  inUpdate: (k: number, n: number): string => `In this update (${k} of ${n})`,
+  inUpdate: 'In this update',
+  /** #5867: a master checkbox's count, muted after its label, "5 of 7". */
+  countOf: (k: number, n: number): string => `${k} of ${n}`,
   held: 'Held · stays for a later update',
   removeFromQueue: 'Remove from queue',
   /** The ⋯ menu items' second lines and a queued row's status word, as the Q4 board draws them (approved, 2026-12-09). */
   removeFromQueueSub: 'Pick it on Components to add it back.',
   turnOffSub: 'Update file leaves this set as it is.',
   added: 'Added',
-  updatingOf: (k: number, n: number): string => `Updating ${k} of ${n} changes`,
+  /** #5867 (the words approved as drawn, 2026-12-22): the sets it can't update join the count, and `saves` follows it. */
+  updatingOf: (k: number, n: number, blocked = 0): string => `Updating ${k} of ${n} changes${blocked ? ` · ${blocked} can’t update` : ''}`,
   /** #5207 (the q4-running board, approved as drawn, 2026-12-09): the running Queue's foot, the rows this opening held
    *  and the sets it can't update, "2 held · 1 can't update". The forms the board doesn't draw, "1 held",
    *  "n can't update" past one, and a zero count: its part is left out, and with both at zero there is no line (null). */
@@ -627,9 +629,8 @@ export const UPDATE_COPY = {
   cleanKind: { styles: 'Styles', variables: 'Variables', modes: 'Modes', furniture: 'Canvas labels and backdrops',
     panels: 'Usage panels', tables: 'Style-guide tables', pages: 'Pages' } as Record<CleanGroup, string>,
   styleKind: { paint: 'Color', text: 'Text', effect: 'Effect', grid: 'Grid' } as Record<string, string>,
-  /** The master: "Remove" bold, "(18 of 20)" muted. */
+  /** The master, its count (`countOf`) muted after it. */
   cleanMaster: 'Remove',
-  cleanMasterOf: (k: number, n: number): string => `(${k} of ${n})`,
   /** Each row's second line (the board's), and its status word. */
   cleanStyleLine: (kind: string): string => `${kind} style · Prism3 no longer writes it`,
   /** DRAFT (#5198 slice 4): the singular, which the board does not draw. */

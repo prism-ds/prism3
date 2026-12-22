@@ -74,7 +74,7 @@ export const PAIRS = [
   ['text', 'levers-bg', 3, 'selected tab underline on the levers panel'],
   ['line-2', 'bg-page', 3, 'slider rail; menu and dialog edge'], ['icon', 'bg-page', 3, 'slider fill'],
   ['inv-bg', 'bg-page', 3, 'switch on track'],
-  ['icon-2', 'bg-page', 3, 'info glyph, chevrons, switch off knob'], ['icon-2', 'fill-1', 3, 'glyph on an inset'],
+  ['icon-2', 'bg-page', 3, 'info glyph, chevrons, switch off knob'], ['icon-2', 'fill-1', 3, 'glyph on an inset'], ['icon-2', 'fill-2', 3, 'glyph in an Updates row\'s tile (#5867)'],
   ['icon-2', 'levers-bg', 3, 'glyph on the levers panel'], ['icon-2', 'bar-bg', 3, 'glyph on the top bar'],
   // Added by the product (S1.4): the Activity button's status dot, running (a ring) or a new result.
   ['icon', 'bar-bg', 3, 'Activity status dot on the top bar'],
