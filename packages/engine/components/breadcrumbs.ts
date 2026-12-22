@@ -10,7 +10,8 @@
  *     goes behind one overflow item, which expands the hidden steps in place. Code only; in Figma a designer sets a
  *     middle item's kind to overflow and removes the items it stands for.
  *   - Call 10 A — only the current page's label truncates (code only). Superseded: it wraps (owner decision B1 on
- *     #1758, 2026-12-21).
+ *     #1758, 2026-12-21). The other steps sit on its first line, and it drops to its own line when under about 10em is
+ *     left beside them (Q1 A and Q2 A, 2026-12-22).
  *   - Call 11 A — below 480px the trail becomes one link up to the parent: the `path=parent` member, a
  *     `chevron-left` glyph beside a Link reading "Parent page". In code a container query switches it.
  *   - Calls 12 A, 13 A — the root crumb is the word "Home"; the default surface only.
@@ -122,7 +123,7 @@ export const breadcrumbs: ComponentDef = {
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'size.{size}.gap',
         children: ['item1', 'item2', 'item3'],
-        note: 'The trail: a native slot holding BreadcrumbItem instances in a row, two ancestors and the current page by default.',
+        note: 'The trail: a native slot holding BreadcrumbItem instances in a row, two ancestors and the current page by default. In code the row wraps, so a long current page label can take its own line.',
       },
       item1: item('ancestor', 'The first step, a link to the root page.'),
       item2: item('ancestor', 'A second step, a link to the parent page.'),
@@ -179,6 +180,12 @@ export const breadcrumbs: ComponentDef = {
         disposition: 'unsupported',
         description:
           'Long labels — ancestor labels never truncate. If the trail still does not fit once collapsed, only the current page\'s label wraps, and the row grows taller; its full name is always visible.',
+      },
+      {
+        class: 'responsive-layout',
+        disposition: 'unsupported',
+        description:
+          'The row beside a long current page label — the <ol> is a wrapping flex row, aligned to the top. Every other step is at least one line of the label tall and centers its link or button and its separator in that line, so they sit on the label\'s first line. The current page\'s <li> takes flex: 1 1 10em, max-width: max-content and min-width: 0: a long label stays beside the other steps while about 10em is left, then drops to its own line and wraps at the trail\'s full width. A label that fits in less than 10em stays beside them. The em follows the text size, so the label drops sooner at 200% text. Figma draws every label on one line, so its centered row looks the same.',
       },
       {
         class: 'responsive-layout',
@@ -255,18 +262,18 @@ export const breadcrumbs: ComponentDef = {
     labelPattern: 'Each step is its page\'s own title, short and in sentence case. The root is "Home". No "You are here" prefix and no separators typed as text.',
   },
 
-  // #822 (shape C): a long trail collapses its middle behind one overflow button rather than wrapping.
+  // #822 (shape C): a long trail collapses its middle behind one overflow button.
   contentModel: {
     items: { kind: 'items', overflow: 'collapse' },
   },
 
   docs: {
-    usage: 'Use breadcrumbs on a site three or more levels deep, to show where a page sits and to climb back up. They follow the site\'s structure, not the visitor\'s history, and supplement the main navigation. For a one or two level site, use a single link back, or nothing. To go back in history, use the browser\'s Back or a Link. To switch between peers at one level, use Tabs. A trail of six steps collapses to four: Home, the overflow button, the parent and the current page. Pressing the button shows all six in place, and focus moves to the first step it revealed.',
+    usage: 'Use breadcrumbs on a site three or more levels deep, to show where a page sits and to climb back up. They follow the site\'s structure, not the visitor\'s history, and supplement the main navigation. For a one or two level site, use a single link back, or nothing. To go back in history, use the browser\'s Back or a Link. To switch between peers at one level, use Tabs. A trail of six steps collapses to four: Home, the overflow button, the parent and the current page. Pressing the button shows all six in place, and focus moves to the first step it revealed. A long current page label wraps, with the other steps on its first line. When less than about 10em is left beside them and the label does not fit there, it drops to its own line.',
     do: [
       'Start at the root and end at the current page',
       'Use each page\'s own title as its label',
       'Place breadcrumbs above the page heading',
-      'Let a long trail collapse its middle rather than wrap',
+      'Let a long trail collapse its middle, and let a long current page label wrap',
       'Show a collapsed trail in a design by setting a middle item to overflow and removing the steps it stands for',
     ],
     dont: [
@@ -302,14 +309,12 @@ export const breadcrumbs: ComponentDef = {
   },
 
   notes: {
-    contested: [
-      'Where the ancestors and separators sit beside a current page label of two or more lines: on its first line, centered on the whole label, or on its last line. Figma centers the row, where every label is one line. Held for the owner (#1758).',
-      'What happens when little width is left beside the ancestors: the label stays beside them however narrow, or drops to a line of its own. Held for the owner (#1758).',
-    ],
+    contested: [],
     unverified: [
       'The contrast figures (links lowest 4.94:1 on background.primary and 4.56:1 on background.secondary; the current page 15.98:1 and 14.05:1; the back chevron 4.26:1) were measured for the proposal from the committed emission; `test.ts` holds the link and current-page pairs over every committed brand and mode.',
     ],
     evolution: [
+      '2026-12-22 (#1758, owner decisions Q1 A and Q2 A on PR #5681): the ancestors and separators sit on a wrapped current page label\'s first line, and the label stays beside them while about 10em is left, then drops to its own line. Code guidance only: every label in the file is one line, where top and center alignment draw the same.',
       '2026-12-21 (#1758, owner decision B1): the current page\'s label wraps. This replaces call 10 A, which cut it off at 240px.',
       '2026-11-18 (#2922, the wireframe\'s Q1–Q5 all A): the collapse stands as built. Count now, width with the menu; expand now, the menu the default when it ships; "Show full path" in both modes; the parent path below 480px; in Figma a middle item at kind overflow, with the collapsed and expanded trails written out in the docs and one line in the description.',
       '2026-10-16 (#2666): built from the approved wireframe, every numbered call A, on the items-slot pattern of #2649 (PR #2660, open at the time). Sizes medium-first by the later owner rule Q359 B, which supersedes the proposal\'s small-first order.',

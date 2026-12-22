@@ -26179,14 +26179,37 @@ arm: {
 
       // ── #1758 B1 (owner, 2026-12-21): the current page's label wraps and the row grows; it is never cut off. EXPECTED is
       // typed here. The truncation arm refuses an ellipsis but passes a def that says nothing, so this holds the statement.
-      // Mutation: `overflow` back to 'truncate', or the "wraps" sentence dropped → `#1758 breadcrumbs/current wraps`.
+      // The item's line is held whole, so a sentence added after it that takes the wrap back ("Past two lines the rest is
+      // hidden.") fails too; LIMITS reads every other shipped line of both defs for the same thing.
+      // Mutation: `overflow` back to 'truncate', the "wraps" sentence dropped, or that sentence added to either def →
+      // `#1758 breadcrumbs/current wraps`.
       {
         const curLine = codeOnlyText(itemDef.anatomy!.codeOnly).find((e) => e.startsWith('The current page in code — ')) ?? '';
         const longLine = codeOnlyText(trailDef.anatomy!.codeOnly).find((e) => e.startsWith('Long labels — ')) ?? '';
+        const CURRENT_LINE = 'The current page in code — a <span aria-current="page">, never an <a>, and out of the Tab order. Its label wraps when the trail cannot fit, and the row grows taller: no max width, no fixed height and no line limit, so the full name stays visible at 200% text. A word longer than the line breaks (overflow-wrap: anywhere). Breadcrumbs sets when the label drops to its own line. Figma draws the label on one line. Ancestor labels never truncate.';
+        const LIMITS = /\b(?:rest|remainder|overflow) (?:is|are) (?:hidden|cut|clipped)|\b(?:at most|up to|past|after|beyond|over) (?:one|two|three|four|five|\d+) lines?\b|\bmax(?:imum)? width|\bfixed height|\bline limit|line-clamp|max-height|overflow: ?hidden|nowrap|\bclip(?:s|ped)?\b|\bcuts? off/i;
+        const shippedLines = [itemDef, trailDef].flatMap((d) => [
+          ...codeOnlyText(d.anatomy!.codeOnly), ...Object.values(d.anatomy!.parts).map((p) => p.note ?? ''),
+          d.description, d.docs.usage, ...d.docs.do, ...d.docs.dont, ...d.accessibility.wcag, ...d.props.map((p) => p.description ?? ''),
+        ]);
+        const limits = shippedLines.filter((l) => l !== CURRENT_LINE && LIMITS.test(l));
         ok(itemDef.contentModel?.label?.overflow === 'wrap'
-          && /Its label wraps when the trail cannot fit, and the row grows taller: no max width, no fixed height and no line limit/.test(curLine)
+          && curLine === CURRENT_LINE && limits.length === 0
           && /only the current page's label wraps, and the row grows taller/.test(longLine),
-          `#1758 breadcrumbs/current wraps (B1): the label's overflow is wrap, and the item and the trail both say it wraps and the row grows (overflow ${itemDef.contentModel?.label?.overflow}; item: ${curLine.slice(60, 180)}; trail: ${longLine.slice(0, 160)})`);
+          `#1758 breadcrumbs/current wraps (B1): the label's overflow is wrap, and the item and the trail both say it wraps and the row grows and nothing shipped limits it (overflow ${itemDef.contentModel?.label?.overflow}; item line as approved ${curLine === CURRENT_LINE}; limits: ${limits.join(' | ').slice(0, 200) || 'none'}; trail: ${longLine.slice(0, 160)})`);
+
+        // Q1 A and Q2 A (owner, 2026-12-22): the other steps on the label's first line, and its own line under about 10em.
+        // Held in the code guidance and on the reader page, which is where a builder reads it.
+        // Mutation: "first line" back to a centered row, or the 10em sentence dropped → `#1758 breadcrumbs/row rule`.
+        const rowLine = codeOnlyText(trailDef.anatomy!.codeOnly).find((e) => e.startsWith('The row beside a long current page label — ')) ?? '';
+        const usage = trailDef.docs.usage;
+        ok(/so they sit on the label's first line/.test(rowLine)
+          && /stays beside the other steps while about 10em is left, then drops to its own line/.test(rowLine)
+          && /flex: 1 1 10em, max-width: max-content and min-width: 0/.test(rowLine)
+          && /wraps, with the other steps on its first line/.test(usage)
+          && /less than about 10em is left beside them and the label does not fit there, it drops to its own line/.test(usage)
+          && ![...trailDef.docs.do, ...trailDef.docs.dont].some((l) => /rather than wrap/.test(l)),
+          `#1758 breadcrumbs/row rule (Q1 A, Q2 A): the code guidance and the reader page both put the other steps on the label's first line and drop the label to its own line under about 10em (code: ${rowLine.slice(0, 120)}; page: ${usage.slice(-170)})`);
       }
       // ── #2922 THE COLLAPSE (the wireframe's Q1–Q5 all A, approved 2026-11-18). EXPECTED is typed here from the
       // wireframe; ACTUAL is the def's code contract and its shipped docs. Q1 A: count now, width with the menu. Q2 A:
@@ -40052,7 +40075,7 @@ arm: {
       "the ring's value is one short line in a row that hugs it, so it never wraps; the approved wireframe centers it on the ring.",
     // `breadcrumb-item` (#2666): the separator sits only beside an ancestor or the overflow button, one line each. The
     // current page's label wraps in code (#1758, B1), and its member holds that label alone, so nothing centers on it.
-    // Where the OTHER items sit beside a wrapped label is the trail's row, held for the owner (breadcrumbs.ts contested).
+    // The OTHER items sit on a wrapped label's first line, which the trail's row sets in code (#1758, Q1 A).
     'breadcrumb-item.container':
       "an ancestor's label never wraps (breadcrumb-item.ts codeOnly), so its separator centers against the only line; the current page's label wraps, and its member has no separator to center.",
     // `divider` (#3051, Q3051.4 A): the labeled divider centers its two hairlines on the label's line box. The label is

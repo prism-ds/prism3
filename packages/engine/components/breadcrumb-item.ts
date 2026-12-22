@@ -117,7 +117,7 @@ export const breadcrumbItem: ComponentDef = {
         paintSlot: 'label',
         // Code wraps the label (#1758, B1); the file draws one line. `wrap` here needs a root with a build width, which
         // would also widen every ancestor and overflow member, so the text part hugs, as Button's label does.
-        note: 'The current page: plain text in the primary text color, not a link.',
+        note: 'The current page: plain text in the primary text color, not a link. In code a long label wraps and the row grows taller.',
       },
       overflow: {
         kind: 'nest',
@@ -165,7 +165,7 @@ export const breadcrumbItem: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
-          'The current page in code — a <span aria-current="page">, never an <a>, and out of the Tab order. Its label wraps when the trail cannot fit, and the row grows taller: no max width, no fixed height and no line limit, so the full name stays visible at 200% text. A word longer than the line breaks (overflow-wrap: anywhere). Figma draws the label on one line. Ancestor labels never truncate.',
+          'The current page in code — a <span aria-current="page">, never an <a>, and out of the Tab order. Its label wraps when the trail cannot fit, and the row grows taller: no max width, no fixed height and no line limit, so the full name stays visible at 200% text. A word longer than the line breaks (overflow-wrap: anywhere). Breadcrumbs sets when the label drops to its own line. Figma draws the label on one line. Ancestor labels never truncate.',
       },
       {
         class: 'semantics',
@@ -210,7 +210,7 @@ export const breadcrumbItem: ComponentDef = {
       '1.3.1 Info and Relationships (each step is a list item)',
       '1.4.1 Use of Color (an ancestor link is underlined at every state)',
       '1.4.3 Contrast (targets 4.5:1 for the link and the current page against the page)',
-      '1.4.4 Resize Text (the current page\'s label wraps rather than truncating, so the full name stays visible at 200% text)',
+      '1.4.4 Resize Text (the current page\'s label wraps rather than truncating, and drops to its own line when little width is left beside it, so the full name stays visible at 200% text)',
       '2.4.4 Link Purpose (the link text is the ancestor page\'s name)',
       '2.4.7 Focus Visible (the nested link\'s and button\'s own focus rings)',
       '2.5.8 Target Size (Minimum) (targets 24px for a link and 44px for the overflow button, through code-side hit areas)',

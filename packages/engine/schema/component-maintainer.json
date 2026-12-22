@@ -5610,7 +5610,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The current page in code — a <span aria-current=\"page\">, never an <a>, and out of the Tab order. Its label wraps when the trail cannot fit, and the row grows taller: no max width, no fixed height and no line limit, so the full name stays visible at 200% text. A word longer than the line breaks (overflow-wrap: anywhere). Figma draws the label on one line. Ancestor labels never truncate."
+          "description": "The current page in code — a <span aria-current=\"page\">, never an <a>, and out of the Tab order. Its label wraps when the trail cannot fit, and the row grows taller: no max width, no fixed height and no line limit, so the full name stays visible at 200% text. A word longer than the line breaks (overflow-wrap: anywhere). Breadcrumbs sets when the label drops to its own line. Figma draws the label on one line. Ancestor labels never truncate."
         },
         {
           "class": "semantics",
@@ -5730,6 +5730,11 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
+          "description": "The row beside a long current page label — the <ol> is a wrapping flex row, aligned to the top. Every other step is at least one line of the label tall and centers its link or button and its separator in that line, so they sit on the label's first line. The current page's <li> takes flex: 1 1 10em, max-width: max-content and min-width: 0: a long label stays beside the other steps while about 10em is left, then drops to its own line and wraps at the trail's full width. A label that fits in less than 10em stays beside them. The em follows the text size, so the label drops sooner at 200% text. Figma draws every label on one line, so its centered row looks the same."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED",
           "description": "The small-screen switch — below breakpoint.sm (480px), a container query swaps the trail for one link up to the parent, still inside the <nav>, going up a level and never back in history. responsive={false} turns it off. In Figma, the parent path is a member the designer places for a small frame."
         },
         {
@@ -5764,14 +5769,12 @@
         }
       ],
       "notes": {
-        "contested": [
-          "Where the ancestors and separators sit beside a current page label of two or more lines: on its first line, centered on the whole label, or on its last line. Figma centers the row, where every label is one line. Held for the owner (#1758).",
-          "What happens when little width is left beside the ancestors: the label stays beside them however narrow, or drops to a line of its own. Held for the owner (#1758)."
-        ],
+        "contested": [],
         "unverified": [
           "The contrast figures (links lowest 4.94:1 on background.primary and 4.56:1 on background.secondary; the current page 15.98:1 and 14.05:1; the back chevron 4.26:1) were measured for the proposal from the committed emission; `test.ts` holds the link and current-page pairs over every committed brand and mode."
         ],
         "evolution": [
+          "2026-12-22 (#1758, owner decisions Q1 A and Q2 A on PR #5681): the ancestors and separators sit on a wrapped current page label's first line, and the label stays beside them while about 10em is left, then drops to its own line. Code guidance only: every label in the file is one line, where top and center alignment draw the same.",
           "2026-12-21 (#1758, owner decision B1): the current page's label wraps. This replaces call 10 A, which cut it off at 240px.",
           "2026-11-18 (#2922, the wireframe's Q1–Q5 all A): the collapse stands as built. Count now, width with the menu; expand now, the menu the default when it ships; \"Show full path\" in both modes; the parent path below 480px; in Figma a middle item at kind overflow, with the collapsed and expanded trails written out in the docs and one line in the description.",
           "2026-10-16 (#2666): built from the approved wireframe, every numbered call A, on the items-slot pattern of #2649 (PR #2660, open at the time). Sizes medium-first by the later owner rule Q359 B, which supersedes the proposal's small-first order.",

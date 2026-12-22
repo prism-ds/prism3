@@ -21,7 +21,7 @@ Shown on the default member: kind `ancestor`, separator `chevron`, size `medium`
 
 1. **Container** — The item: a row that hugs its link, text or button and the separator after it, with no padding and no fill.
 2. **Crumb** — An ancestor: a Link, inline and default weight, underlined at every state, at the item's size. Its state is set on the item.
-3. **Label** — The current page: plain text in the primary text color, not a link.
+3. **Label** — The current page: plain text in the primary text color, not a link. In code a long label wraps and the row grows taller.
 4. **Overflow** — The collapsed steps: a FlushIconButton.Neutral, flush and small, showing three dots. Its state is set on the item.
 5. **Separator** — The separator, chevron look: a 16px chevron pointing toward the current page, in the secondary icon color. Absent after the current page.
 6. **Separator slash** — The separator, slash look: a 16px slash in the secondary icon color. Absent after the current page.
@@ -66,7 +66,7 @@ Items make up a Breadcrumbs trail and are set inside it: ancestors first, the cu
 - 1.3.1 Info and Relationships (each step is a list item)
 - 1.4.1 Use of Color (an ancestor link is underlined at every state)
 - 1.4.3 Contrast (targets 4.5:1 for the link and the current page against the page)
-- 1.4.4 Resize Text (the current page's label wraps rather than truncating, so the full name stays visible at 200% text)
+- 1.4.4 Resize Text (the current page's label wraps rather than truncating, and drops to its own line when little width is left beside it, so the full name stays visible at 200% text)
 - 2.4.4 Link Purpose (the link text is the ancestor page's name)
 - 2.4.7 Focus Visible (the nested link's and button's own focus rings)
 - 2.5.8 Target Size (Minimum) (targets 24px for a link and 44px for the overflow button, through code-side hit areas)

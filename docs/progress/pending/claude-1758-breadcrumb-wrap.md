@@ -13,5 +13,9 @@ hold one line in the file.
 
 **The trap.** "It wraps" is not enough in code. Rendered with the trail held to one row, a 55-character label at 200%
 text in a 480px container gets a 66px column and 16 lines; at 320px with `responsive` off it gets no width at all. The
-trail has to let the label drop to its own line. That, and where the ancestors sit beside a two-line label, are held for
-the owner in `breadcrumbs.ts` `notes.contested`; `docs/assets/1758-breadcrumb-current-wrap.png` shows the options.
+trail has to let the label drop to its own line (`docs/assets/1758-breadcrumb-current-wrap.png` shows the options).
+
+**The row rule (owner decisions Q1 A and Q2 A, 2026-12-22).** The other steps sit on the label's first line, and the
+label drops to its own line when under about 10em is left. `flex: 1 1 10em` alone also drops a short label that would
+have fitted; `max-width: max-content` stops that, so the two belong together. It is code guidance only: every label in
+the file is one line, where top and center alignment draw the same.
