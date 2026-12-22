@@ -6208,6 +6208,73 @@ section('image — a file\'s 7-member Image placeholder set is renamed Image in 
 }
 
 /* ── switch: the thumb glyphs and the state icon switch removed (#5564) ──────────────────────────────── */
+section('banner placement — a Banner built before #5047 moves its action and fills its body text in place, every id, typed text and slot content kept');
+// THE FILE: Banner as main built it before #5047, its parts typed here: one column holding the title, a body row that wraps
+// on the baseline around a text hugging up to a frozen max width, the slot, and the action's row with its own space above.
+// EXPECTED, from the owner's decisions: the same 10 members; every layer keeps its id, the title, the body row and the slot
+// now inside a new `textColumn`; the row wraps with a 200px text column; the body text's old max width is gone; a placed
+// banner keeps its typed title and body, its switches and its slot content.
+// Mutations, each on a `wip:` commit: the executor's clearing of a max width the plan dropped (`MIN_MAX_SIZE`) skipped →
+// `#5047 update/body text`; its move of a kept child into a frame the plan inserts (`adoptions`, #2595) skipped → `#5047 update/ids kept`.
+{
+  const DEF = 'banner', def = componentDefs.find((x) => x.id === DEF)!, P = def.anatomy!.parts;
+  const { textColumn: _column, ...keep } = P;
+  const box = (direction: 'row' | 'column', more: object) => ({ kind: 'box', role: 'presentation', ...more, layout: { direction, align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' }, ...((more as { layout?: object }).layout ?? {}) } });
+  const old = { ...def, anatomy: { ...def.anatomy!, parts: {
+    ...keep,
+    content: box('column', { grow: true, gap: 'content-gap', children: ['titleBox', 'bodyRow', 'body content', 'actions'], layout: { sizing: { x: 'hug', y: 'hug' } }, note: 'The content column.' }),
+    bodyRow: box('row', { optional: true, crossAxisFill: true, gap: 'link-gap', children: ['bodyText', 'link'], layout: { align: 'baseline', wrap: true }, note: 'The body row.' }),
+    bodyText: { ...P.bodyText, wrap: 'hug' },
+    actions: { ...P.actions, paddingTop: 'actions-gap' },
+  } } } as unknown as typeof def;
+  const planned = plansOf(DEF), oldPlans = figmaAnatomySet(old, { swapTarget: SWAP_TARGET });
+  // The nested Link, Button and close declare the properties the plans override on them, as a real file's do, so the build
+  // and the update must land every one.
+  const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
+  const w = await world(DEF, oldPlans, { extraVars: planned.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
+    componentProps: { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
+  const under = (n: Node, name: string): Node | undefined => (n.name === name ? n : n.type === 'INSTANCE' ? undefined : ((n.children as Node[] | undefined) ?? []).map((c) => under(c, name)).find(Boolean));
+  const nodesOf = (n: Node): Node[] => [n, ...(n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(nodesOf))];
+  const idName = (): Map<string, string>[] => membersOf(w.set()).map((m) => new Map(nodesOf(m).map((n) => [String(n.id), String(n.name)])));
+  const before = identityOf(w.set()), layers0 = idName();
+  const count0 = layers0.reduce((n, m) => n + m.size, 0);
+  ok(membersOf(w.set()).length === 10 && membersOf(w.set()).every((m) => !under(m, 'textColumn') && under(m, 'bodyRow')?.layoutWrap === 'WRAP' && typeof under(m, 'bodyText')?.maxWidth === 'number'),
+    `premise: #5047 update: the file holds the 10 members as built before, no text column, the body row wrapping around a text with a max width (${membersOf(w.set()).map((m) => String(under(m, 'bodyText')?.maxWidth)).join(', ')})`);
+  // The designer's placed banner: a typed title and body, the action and the close on, and content in its rich body slot,
+  // modeled as the host keys it (under the slot layer's id and the slot property's id), as the #5577 section does.
+  const defsOf = (): Record<string, { type: string }> => w.set().componentPropertyDefinitions as Record<string, { type: string }>;
+  const keyOf = (name: string): string => Object.keys(defsOf()).find((k) => k.split('#')[0] === name) ?? '';
+  const inst = (w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as { name: string; createInstance: () => Node }[]).find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
+  const typed: Record<string, string | boolean> = { '↳ title text': 'Payment failed', '↳ body text': 'Update your card to keep your plan.', actions: true, close: true, 'rich body': true };
+  (inst.setProperties as (p: Record<string, unknown>) => void)(Object.fromEntries(Object.entries(typed).map(([k, v]) => [keyOf(k), v])));
+  const values = (): Record<string, unknown> => Object.fromEntries(Object.entries(inst.componentProperties as Record<string, { value: unknown }>).map(([k, v]) => [k.split('#')[0], v.value]));
+  const keptValues = (): string[] => Object.entries(typed).filter(([k, v]) => values()[k] !== v).map(([k]) => k);
+  const slotKey = (m: Node): string => { const s = under(m, 'body content')!; return `${String(s.id)}|${String((s.componentPropertyReferences as Record<string, string> | null)?.slotContentId)}`; };
+  const slots0 = membersOf(w.set()).map(slotKey), keys0 = Object.keys(defsOf()).join();
+  ok(keptValues().length === 0 && slots0.every((k) => !k.endsWith('undefined')), `premise: #5047 update: the placed banner holds its typed values, and each member's slot points at its property (${keptValues().join(', ') || 'all held'})`);
+
+  const { pre, res } = await confirm(w, [{ def: DEF, plans: planned }]);
+  const p0 = pre.sets[0];
+  ok(p0.counts.update === 10 && p0.counts.add === 0 && p0.counts.drop === 0 && p0.counts.handEdited === 0 && !p0.replacements.length && !p0.blockers.length && !p0.properties.add.length && !p0.properties.remove.length && !p0.properties.rename.length && !p0.properties.retype.length,
+    `#5047 update/dry run: 10 members updated in place, no layer replaced, no property moved, nothing refused or read as a hand edit (${JSON.stringify(p0.counts)}, ${p0.replacements.length} replacements, ${p0.blockers.join('; ') || 'no blockers'})`);
+  ok(applyVerdict(res).ok, `#5047 update/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
+  const after = identityOf(w.set()), layers1 = idName();
+  const lost = layers0.flatMap((m, i) => [...m].filter(([id, name]) => layers1[i]?.get(id) !== name).map(([, name]) => `member ${i + 1}: ${name}`));
+  const added = layers1.flatMap((m, i) => [...m].filter(([id]) => !layers0[i]?.has(id)).map(([, name]) => name));
+  ok(count0 === 118 && lost.length === 0 && added.length === 10 && added.every((n) => n === 'textColumn') && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key),
+    `#5047 update/ids kept: the set, its members and all ${count0} of 118 layers keep their ids, and the one new layer per member is the text column (lost: ${lost.slice(0, 3).join('; ') || 'none'}; added: ${[...new Set(added)].join(', ')} ×${added.length})`);
+  const kids = (n: Node | undefined): string => ((n?.children as Node[] | undefined) ?? []).map((c) => c.name).join('+');
+  const misplaced = membersOf(w.set()).filter((m) => { const c = under(m, 'content'), t = under(m, 'textColumn'); return !(kids(c) === 'textColumn+actions' && c?.layoutMode === 'HORIZONTAL' && c.layoutWrap === 'WRAP' && c.counterAxisAlignItems === 'CENTER' && t?.minWidth === 200 && t.layoutGrow === 1 && kids(t) === 'titleBox+bodyRow+body content' && !(under(m, 'actions')?.boundVariables as Record<string, unknown> | undefined)?.paddingTop && !under(m, 'actions')?.paddingTop); });
+  ok(misplaced.length === 0, `#5047 update/placement: on all 10 members the row wraps, the text column keeps 200px and holds the title, the body and the slot, and the action's old space above is gone (${misplaced.map((m) => String(m.name)).slice(0, 2).join('; ') || 'none off'})`);
+  const narrow = membersOf(w.set()).filter((m) => { const t = under(m, 'bodyText'), r = under(m, 'bodyRow'); return typeof t?.maxWidth === 'number' || t?.textAutoResize !== 'HEIGHT' || t?.layoutAlign !== 'STRETCH' || r?.layoutMode !== 'VERTICAL' || r?.layoutWrap === 'WRAP'; });
+  ok(narrow.length === 0, `#5047 update/body text: on all 10 members the body text lost its old max width and fills the column, in a row that no longer wraps (${narrow.map((m) => `${String(m.name)}: ${String(under(m, 'bodyText')?.maxWidth)}`).slice(0, 2).join('; ') || 'none off'})`);
+  ok(keptValues().length === 0 && Object.keys(defsOf()).join() === keys0, `#5047 update/overrides kept: the placed banner keeps its typed title and body, and its action, close and rich body stay on (moved: ${keptValues().join(', ') || 'none'})`);
+  const slots1 = membersOf(w.set()).map(slotKey);
+  ok(slots1.join() === slots0.join(), `#5047 update/slot content kept: every member's slot layer and the property it points at keep their ids, which is what a placed banner's content hangs from (${slots1.filter((s, i) => s !== slots0[i]).length} moved)`);
+  const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0];
+  ok(post.counts.current === 10 && post.counts.members === 10, `#5047 update/settled: a second dry run reads all 10 current (${JSON.stringify(post.counts)})`);
+}
+
 section('switch glyphs — a file built before #5564 drops the check, the X and the `state icon` switch on Update, every other id and override kept');
 // THE FILE: switch-control as main built it before #5564 (a check at on, an X at off, both behind the `state icon`
 // boolean) and Switch.Row nesting it live. Reconstructed from today's def by putting the glyphs back; the row's plans

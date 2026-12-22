@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+Banner's action moves from under the body to the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise (owner decisions, #5047). One rule in Figma and code, with no new axis or prop: still 10 members. In Figma the content is a row that wraps, holding a new `textColumn` layer (the title, the body and the rich body slot, at least 200px wide) and the action. The body text fills that column in place of hugging up to a max width frozen at build, so it no longer runs past its column in a narrowed banner; the inline link sits on its own line under it in Figma, while code keeps it after the last word. Updating a file keeps every existing layer's id, typed text, switch and slot content, and adds the one new layer. Banner's component page, component JSON and maintainer schema move. No component-contract name, token name or token value moves; `CONTRACT_VERSION` is unchanged.

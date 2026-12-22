@@ -9022,22 +9022,19 @@ arm: {
 
     // #3225 (Q-BN2.1 A, Q-BN4.1 A): the body row, the body text, the inline link and the rich body, typed from the decision.
     //   · the body row wraps (layoutWrap WRAP) and aligns on the text baseline, shown by default behind `body`;
-    //   · the body text hugs up to the row's own width, derived from the build width: 480 or 960, less the 16px padding
-    //     each side, less the 24px glyph and its 12px gap where the tone has a glyph (the dismiss is off by default);
+    //   · the body text fills the text column and wraps there, with no max width (#5047, owner answer A), and the link is on
+    //     its own line under it;
     //   · the link is a Link, inline, default weight, medium, off by default;
     //   · the rich body is the native slot, empty and off by default.
     const bodyWrong: string[] = [];
     for (const m of set) {
       const name = planComponentName(m);
-      const tone = /tone=(\w+)/.exec(name)?.[1] ?? '';
-      const width = /edge=([\w-]+)/.exec(name)?.[1] ?? '';
-      const MAX: Record<string, number> = tone === 'neutral' ? { contained: 448, 'full-bleed': 928 } : { contained: 412, 'full-bleed': 892 };
       const row = find(m.root, 'bodyRow'), text = find(m.root, 'bodyText'), link = find(m.root, 'link'), rich = find(m.root, 'body content');
-      if (row?.layoutWrap !== 'WRAP' || row?.counterAxisAlignItems !== 'BASELINE' || row?.layoutMode !== 'HORIZONTAL' || row?.visible === false || row?.visibleProp !== 'body')
+      if (row?.layoutWrap !== undefined || row?.layoutMode !== 'VERTICAL' || row?.layoutAlign !== 'STRETCH' || row?.visible === false || row?.visibleProp !== 'body')
         bodyWrong.push(`${name} body row ${row?.layoutMode}/${row?.layoutWrap}/${row?.counterAxisAlignItems}/${row?.visibleProp}/${row?.visible}`);
       if (JSON.stringify((row?.children ?? []).map((c: any) => c.name)) !== JSON.stringify(['bodyText', 'link'])) bodyWrong.push(`${name} body row holds ${(row?.children ?? []).map((c: any) => c.name).join('+')}`);
-      if (text?.maxWidth !== MAX[width] || text?.layoutGrow !== undefined || text?.textAutoResize !== undefined || text?.propertyRef?.prop !== '↳ body text')
-        bodyWrong.push(`${name} body text maxWidth ${text?.maxWidth} (want ${MAX[width]}) grow ${text?.layoutGrow} resize ${text?.textAutoResize} prop ${text?.propertyRef?.prop}`);
+      if (text?.maxWidth !== undefined || text?.layoutAlign !== 'STRETCH' || text?.textAutoResize !== 'HEIGHT' || text?.propertyRef?.prop !== '↳ body text')
+        bodyWrong.push(`${name} body text maxWidth ${text?.maxWidth} (want none) align ${text?.layoutAlign} resize ${text?.textAutoResize} prop ${text?.propertyRef?.prop}`);
       if (link?.nestTarget !== 'link' || link?.nestVariant?.style !== 'inline' || link?.nestVariant?.weight !== 'default' || link?.nestVariant?.size !== 'medium' || link?.visible !== false || link?.visibleProp !== '↳ link')
         bodyWrong.push(`${name} link ${link?.nestTarget}/${link?.nestVariant?.style}/${link?.nestVariant?.weight}/${link?.nestVariant?.size}/${link?.visible}`);
       if (rich?.type !== 'CONTENT_SLOT' || rich?.visible !== false || (rich?.children ?? []).length !== 0 || rich?.visibleProp !== 'rich body')
@@ -9045,7 +9042,35 @@ arm: {
       if (find(m.root, 'placeholder') || find(m.root, 'body')) bodyWrong.push(`${name} still holds the old slot or its placeholder`);
     }
     ok(set.length === 10 && bodyWrong.length === 0,
-      `banner #3225 body: on all 10 members the body row wraps and aligns on the baseline (shown, behind body), holding the body text then the link; the body text hugs at 412 contained and 892 full-bleed (448 and 928 with no glyph) and drives body text; the link is an inline, default-weight, medium Link, off; the rich body is an empty slot, off${bodyWrong.length ? ` — ${bodyWrong.join('; ')}` : ''}`);
+      `banner #3225 body: on all 10 members the body row stacks the body text, then the link on its own line (shown, behind body); the body text fills the column with no max width (#5047 A) and drives body text; the link is an inline, default-weight, medium Link, off; the rich body is an empty slot, off${bodyWrong.length ? ` — ${bodyWrong.join('; ')}` : ''}`);
+    // #5047 (owner decisions 2026-12-21 and 2026-12-22): WHERE THE ACTION SITS. One width rule, typed here from the
+    // decisions: a wrapping row holding the text, then the action, centered on each other; the text fills it and keeps
+    // 200px; the text-to-action gap is space/150 beside it and space/150 between the lines; the action's cell carries no
+    // padding of its own (it would push a centered action down); the close is still the banner's last child, top-aligned.
+    const placeWrong: string[] = [];
+    for (const m of set) {
+      const name = planComponentName(m), content = find(m.root, 'content'), column = find(m.root, 'textColumn'), actions = find(m.root, 'actions');
+      const kids = (n: any): string => (n?.children ?? []).map((c: any) => c.name).join('+');
+      if (content?.layoutMode !== 'HORIZONTAL' || content?.layoutWrap !== 'WRAP' || content?.counterAxisAlignItems !== 'CENTER' || content?.primaryAxisAlignItems !== 'MIN' || content?.layoutGrow !== 1 || kids(content) !== 'textColumn+actions')
+        placeWrong.push(`${name} content ${content?.layoutMode}/${content?.layoutWrap}/${content?.counterAxisAlignItems}/${content?.primaryAxisAlignItems}/grow ${content?.layoutGrow} holds ${kids(content)}`);
+      if (content?.bound?.itemSpacing !== 'space/150' || content?.bound?.counterAxisSpacing !== 'space/150') placeWrong.push(`${name} content gaps ${content?.bound?.itemSpacing}, ${content?.bound?.counterAxisSpacing}`);
+      if (column?.minWidth !== 200 || column?.layoutGrow !== 1 || column?.layoutMode !== 'VERTICAL' || kids(column) !== 'titleBox+bodyRow+body content')
+        placeWrong.push(`${name} text column keeps ${column?.minWidth}px, grow ${column?.layoutGrow}, ${column?.layoutMode}, holds ${kids(column)}`);
+      if (actions?.layoutGrow !== undefined || actions?.bound?.paddingTop !== undefined || kids(actions) !== 'action') placeWrong.push(`${name} actions grow ${actions?.layoutGrow}, paddingTop ${actions?.bound?.paddingTop}, holds ${kids(actions)}`);
+      if (m.root.counterAxisAlignItems !== 'MIN' || (m.root.children ?? []).at(-1)?.name !== 'close') placeWrong.push(`${name} root ${m.root.counterAxisAlignItems}, holds ${kids(m.root)}`);
+    }
+    ok(set.length === 10 && placeWrong.length === 0,
+      `banner #5047 placement: on all 10 members the action follows the text in a row that wraps, centered on it, the text fills the row and keeps 200px, and the close stays last and top-aligned${placeWrong.length ? ` — ${placeWrong.join('; ')}` : ''}`);
+    // The code half says the same number and the same alignment, and a builder is told where Figma's link differs: in the
+    // link prop, in the implementation list and in the link's code note. Phrases typed here, never read from the def.
+    const bannerCode = (bannerDef.anatomy?.codeOnly ?? []).map((c: any) => String(typeof c === 'string' ? c : c.description));
+    const placeRule = bannerCode.filter((c) => /^where the action sits/.test(c) && /centered on the text block, while the text keeps 200px, and under the text otherwise/.test(c) && /flex-wrap: wrap; align-items: center/.test(c) && /flex: 1 1 200px; min-inline-size: 0/.test(c));
+    const LINK_SAYS = { 'the link prop': /The design file shows it on its own line under the body text; in code it follows the last word/.test(bannerDef.props.find((x) => x.name === 'link')?.description ?? ''),
+      'the implementation list': (bannerDef.docs?.implementation ?? []).some((d) => /inline link after the last word.*The design file shows it on its own line/.test(d)),
+      "the link's code note": bannerCode.some((c) => /^the inline link/.test(c) && /Figma differs.*on its own line under the text/.test(c)) };
+    const silent = Object.entries(LINK_SAYS).filter(([, v]) => !v).map(([k]) => k);
+    ok(placeRule.length === 1 && silent.length === 0,
+      `banner #5047 code: one code note states the width rule (200px, centered, wrapping) (${placeRule.length}), and the link prop, the implementation list and the link's code note each say Figma draws the link on its own line${silent.length ? ` — silent: ${silent.join(', ')}` : ''}`);
     // Q-BN4.3 A (#3307 review S1): the owner approved "Link text" as the inline link's default text. The banner states it
     // as an override on the nested Link's `label`, so it holds even if Link's own default moves. EXPECTED is the literal
     // the owner approved, not read from the def or from Link.
