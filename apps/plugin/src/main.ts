@@ -39,7 +39,7 @@ import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
 import { computePrunePlan, supersededBrandModesItem, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
-import { darkHasOwnType, isRefusal, rootOf, verifyReadback } from '@prism3/engine/figma';
+import { darkHasOwnType, isRefusal, rootOf } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
 import { brandLayerItem, brandLayerChangeNotes } from './write-brand';
 import { brandFontGapLines } from './preload-fonts';
@@ -72,9 +72,9 @@ import { cause, runCause, CAUSE_WHAT } from './causes';
 import { ensureFurnitureTemplates } from './furniture-templates';
 import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, LISTED_WAIT_MS, type DocBlockApi, type DocBlockResult } from './doc-block';
-import { coverLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
+import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 import { clearOrphanSpecPanels, drawSpecPanel, specItems, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
-import { COVER_OFF, readDocSettings, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { readRecord, writeRecord } from './file-record';
+import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot } from './panel-census';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
@@ -82,11 +82,12 @@ import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComp
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
-import { restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
+import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
+import { contractAsHeld, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { setNodeOf, showSetNode } from './show-set';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
-import { declaredModesOf, failedChecks, seedSummary } from './seed-modes';
+import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-modes';
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
 import { materializeForBrand, materializerFor } from './brand-def';
@@ -751,6 +752,8 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
   let held: BrandInput | null;
   try { held = restoreInput(figma.root); } catch { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: PRUNE_COPY.unreadableBrand }); return; }
   if (!held) { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: PRUNE_COPY.noBrand }); return; }
+  // Q-HC2: a custom mode renamed at load is still in the file under its old name until Theme writes, and is not stale.
+  const renames = pendingModeRenames(figma.root);
   try {
     // The plans, exactly as `applyTheme` builds them (`themePlans`) — the plan is what defines "stale". No write. Since
     // #4472 the same call, so a two-brand file's `brand` collection and its regrouped modes are planned here too: built
@@ -771,7 +774,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     // "stale" means the same thing for a grid style as it does for a variable.
     const plannedStyles = {
       text: textPlan.map((r) => r.name),
-      effect: stylesPlan.effects.map((r) => r.name),
+      effect: withOldNames(stylesPlan.effects.map((r) => r.name), renames),
       paint: stylesPlan.paints.map((r) => r.name),
       grid: gridPlan.map((r) => r.name),
     };
@@ -785,7 +788,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
       ...[...new Set(colorFiles.color.map((c) => c.$collection))].map((collection) => ({ collection, modes: wp.color.modes })),
       ...floatPlan.map((p) => ({ collection: p.name, modes: p.modes })),
       ...varPlans.map((p) => ({ collection: p.name, modes: p.modes })),
-    ];
+    ].map((p) => ({ ...p, modes: withOldNames(p.modes, renames) }));
     // The brand root every emitted variable carries — read positionally off any planned name (#1097), so
     // no prefix is spelled here. Empty (no planned vars) disables the namespace guard, which prunes nothing.
     const root = rootOf(plannedVariables[0] ?? '');
@@ -1631,7 +1634,34 @@ const panelRootYielding = async (): Promise<CensusRoot> => {
  *  until a census has run. Not cleared by a write: a legacy file's answer holds until a write keeps the record's own. */
 let legacyHasPanels: boolean | null = null;
 /** The file's Docs settings, a legacy record's `panels` decided by the last census (not added before one has run). */
-const docSettingsNow = () => readDocSettings(figma.root, legacyHasPanels ?? false);
+const docSettingsNow = () => readDocSettings(figma.root, legacyHasPanels ?? false, legacyHasCover);
+/** #5414: whether the last read found a cover, for a Docs record from before the add. Null until a read has looked. */
+let legacyHasCover: boolean | null = null;
+/** #5414, #5415: what Update file's Cover row says: once a cover is added, whether it is still to draw or is behind.
+ *  Nothing before that, or once it is current. A file not set up lists an added cover whatever its page holds: its first
+ *  run draws it. Loads the Cover page alone. */
+const coverRowNow = async (setUp: boolean): Promise<{ cover?: 'missing' | 'stale' }> => {
+  try {
+    const root = figma.root as unknown as CoverRoot;
+    await figma.root.children.find((p) => p.name.trim() === TAXONOMY.cover)?.loadAsync?.();
+    legacyHasCover = holdsCover(root);
+    if (!docSettingsNow().cover) return {};
+    const d = await coverDue(root, { api: figma as unknown as CoverApi });
+    return d?.state === 'stale' ? { cover: 'stale' } : !setUp || d?.state === 'missing' ? (d?.state === 'current' || d?.state === 'no-version' ? {} : { cover: 'missing' }) : {};
+  } catch { return {}; }
+};
+/** #5414: a run that writes keeps the answer in a record from before the add, so a cover deleted later is drawn again.
+ *  CAUGHT: a refused write leaves the record for the next run. */
+const settleCover = (): void => {
+  try {
+    legacyHasCover = holdsCover(figma.root as unknown as CoverRoot);
+    if (legacyHasCover && readStoredCover(figma.root) === 'legacy') postToUi({ type: 'doc-settings', settings: saveDocSettings(figma.root, docSettingsNow(), legacyHasPanels ?? false, legacyHasCover) });
+  } catch { /* the next run keeps it */ }
+};
+/** Whether the last full read found the file set up, for the badge's recount. */
+let lastSetUp = true;
+/** #5415: the panel's Cover row is held as it asks for Set up file; read as that run starts. */
+let holdCover = false;
 /** #4809: whether usage panels are added in this file, for a write (a build, an update) that is about to draw them. A
  *  legacy record is decided by a census of every page (`panelRootYielding`), read afresh here rather than trusted from an
  *  earlier read, and the answer is kept in the record, so this runs once per file: the next run reads the record. CAUGHT:
@@ -1640,10 +1670,11 @@ const panelsAddedNow = async (): Promise<boolean> => {
   const stored = readStoredPanels(figma.root);
   if (stored !== 'legacy') return stored;
   try { legacyHasPanels = livePanels(await panelRootYielding()).length > 0; } catch { legacyHasPanels = false; }
+  // The cover's own answer is left as the record has it (null): this decides usage panels alone.
   const s = docSettingsNow();
   // #4809 review must-fix 1: and Docs is told, so it never holds a stale "not added" for a file whose record now says added
   // (its next save could not lower it, `saveDocSettings`, but it would show the add meanwhile).
-  try { postToUi({ type: 'doc-settings', settings: writeDocSettings(figma.root, s) }); } catch { /* decided again by the next run */ }
+  try { postToUi({ type: 'doc-settings', settings: { ...writeDocSettings(figma.root, { ...s, cover: null }), cover: s.cover } }); } catch { /* decided again by the next run */ }
   return s.panels;
 };
 /** #3137 Q3137.3 A: the sets Update file offers a usage panel for, sent only while usage panels are added (#4809). While
@@ -1963,11 +1994,15 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     let setupIncomplete: string[] = [];
     try { setupIncomplete = await setupIncompleteOf({ root: rootOver(read), variables: figma.variables } as unknown as IncompleteApi); } catch { /* none listed */ }
     // #4809: a legacy Docs record is decided by the census this read ran, so Docs learns whether panels count as added.
-    if (readStoredPanels(figma.root) === 'legacy') postToUi({ type: 'doc-settings', settings: docSettingsNow() });
+    // #5414: and the cover, by the file's own.
+    const setUp = isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]);
+    lastSetUp = setUp;
+    const cover = await coverRowNow(setUp);
+    if (readStoredPanels(figma.root) === 'legacy' || readStoredCover(figma.root) === 'legacy') postToUi({ type: 'doc-settings', settings: docSettingsNow() });
     // #4100: how many of the read's icons nothing builds any more, so the Queue asks the check about them even with no set due.
     const names = retireNames(brandOf(input)?.icons);
     const retired = read.nodes.filter((n, i) => read.kinds[i] === 'COMPONENT' && isRetired(n, read.names[i], names)).length;
-    return { type: 'file-sets', ...(retired ? { retired } : {}), present, setUp: isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]), due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...(atOpen ? { atOpen: true as const } : {}) };
+    return { type: 'file-sets', ...(retired ? { retired } : {}), present, setUp, ...cover, due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...(atOpen ? { atOpen: true as const } : {}) };
   }
 };
 /**
@@ -2025,7 +2060,7 @@ const themeDetailOf = (input: BrandInput | undefined, due: boolean): ThemeDetail
   if (!input || !due) return null;
   try {
     const was = readValueRecord(figma.root);
-    return was ? detailOf(was, emissionMemoOf(input).record) : null;
+    return was ? detailOf(recordAsRenamed(was, pendingModeRenames(figma.root)), emissionMemoOf(input).record) : null;
   } catch { return null; }
 };
 /** #3081 Q810 A, #3422 Q44.1 A: whether Theme would change the file: it does not hold the panel's brand, or the brand's
@@ -2050,7 +2085,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
     const theme = themeDiffers(input);
-    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled });
+    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...await coverRowNow(lastSetUp) });
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
@@ -2185,6 +2220,8 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     const agent = agentReadings(sink, 'update');
     const { r, check } = await checkScoped(scope, undefined, (p) => agent({ phase: 'check', item: p.next, done: p.done, total: p.total }));
     const blocked = blockedDueOf(due, check, false);
+    // #5415: the cover, once one is added: to draw or behind, by the same plan the confirm runs.
+    const coverOwed = coverIsWork(r.cover) ? r.cover!.state : null;
     const planned = updateDefsOf(ticks, check, panels, kept);
     // #5006 (owner decision, 2026-12-17): when the update's Usage panels wait on the template (`panelsWaitOf`), the panel
     // builds its sets first (`panelsFirstOf`). This runs no sets step, so it leaves the Usage panels group out of the
@@ -2204,7 +2241,7 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
       issued.file.add(check.previewHash);
       sink.data({ updateFile: {
         mode: 'check', previewHash: check.previewHash, updates,
-        groups: { toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, kept, off: offSetsOf(componentDefs, f), notChecked: unrecordedOf(componentDefs, f), panels, guides: guides?.keys ?? [] },
+        groups: { toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, kept, off: offSetsOf(componentDefs, f), notChecked: unrecordedOf(componentDefs, f), panels, guides: guides?.keys ?? [], cover: coverOwed },
         due: Object.fromEntries([...due, ...kept, ...offSetsOf(componentDefs, f)].map((id) => [id, f.due[id]])),
         sets: check.sets, missing: check.missing, refused: check.refused, ...(check.retire ? { retire: check.retire } : {}),
         ...(leftOut ? { panelsLeftOut: leftOut } : {}),
@@ -2217,18 +2254,20 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     // Its verdict is held until the style guides are drawn, so it is still the command's last.
     let last: Extract<MainToUi, { type: 'component-update-result' }> | null = null;
     const holding: ActionSink = { ...noted, post: (m) => { if (m.type === 'component-update-result') last = m; else noted.post(m); } };
-    if (!updates.length) postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, holding);
+    // #5415: the panel's Cover row, while listed, is drawn by its own step: an update over no set does.
+    const writes = updates.length > 0 || !!coverOwed;
+    if (!writes) postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, holding);
     else {
-      const hash = recheckFirst(updates, scope, check) ? (await checkScoped(updates, undefined)).check.previewHash : check.previewHash;
+      const hash = !updates.length || recheckFirst(updates, scope, check) ? (await checkScoped(updates, undefined)).check.previewHash : check.previewHash;
       await updateComponents(updates, hash, choices, undefined, holding);
     }
     const did = last as Extract<MainToUi, { type: 'component-update-result' }> | null;
     // #5402: then Style guides, the panel's next step, unless the update failed or was stopped, which ends the panel's run.
-    if (guides && (!updates.length || did?.ok || did?.completed)) {
+    if (guides && (!writes || did?.ok || did?.completed)) {
       let drew = false;
       if (guides.keys.length) await styleGuide(guidesDrawOptions(guides.cat, guidesNow()), { ...sink, post: (m) => { if (m.type === 'style-guide-result') drew = m.ok; sink.post(m); } });
       const kept = recordAfter(guides.cat, guidesNow(), drew ? guides.keys : []);
-      try { if (kept) postToUi({ type: 'doc-settings', settings: saveDocSettings(figma.root, { ...docSettingsNow(), styleGuide: kept }, legacyHasPanels ?? false) }); } catch { /* as before the run: the next one keeps it */ }
+      try { if (kept) postToUi({ type: 'doc-settings', settings: saveDocSettings(figma.root, { ...docSettingsNow(), cover: null, styleGuide: kept }, legacyHasPanels ?? false, legacyHasCover) }); } catch { /* as before the run: the next one keeps it */ }
     }
     if (did) noted.post(did);
   } catch (e) {
@@ -2316,6 +2355,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
       postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, sink);
       return;
     }
+    settleCover();
     // THE APPLY (#2265 PR 2): the same plans the check laid against the file, applied over it only while it still
     // hashes as the check did. `figma` is both the file the check reads and the executor's port.
     const descriptionOf = (def: string): string | undefined => { const d = componentDefs.find((x) => x.id === def); return d && componentDescription(d); };
@@ -2524,8 +2564,10 @@ const exportManifest = (): void => {
 };
 
 const fileSetup = async (sink: ActionSink): Promise<void> => {
+  const held = holdCover;
   try {
     await loadPagesYielding();
+    settleCover();
     const scaffold = await scaffoldSkeleton(figma, TAXONOMY);
     // THE SETS ON A FORMER PAGE (#2989, owner decision Q656 A) move to the page the taxonomy names now, after a named
     // version, as Update moves them (`page-moves.ts`). No page is deleted: one left empty is named for the owner.
@@ -2582,8 +2624,9 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     // saved brand's name, and set as the file thumbnail while that is still Figma's default. Every Update keeps it current.
     // `drawCover` reads the brand the file holds; with none it draws nothing and says so.
     let cover: CoverOutcome;
-    // #2977: unless Documentation has the cover off for this file; then nothing is drawn and the thumbnail is left.
-    if (!readDocSettings(figma.root).cover) cover = { did: 'none', skipped: COVER_OFF, fontMisses: [] };
+    // #5414: only once a cover is added; else nothing is drawn and the thumbnail is left. Nor while its row is held.
+    const added = docSettingsNow().cover;
+    if (!added || held) cover = { did: 'none', skipped: added ? COVER_HELD : COVER_OFF, fontMisses: [] };
     else try { cover = await drawCover(figma as unknown as CoverApi, figma.root as unknown as CoverRoot); }
     catch (e) { cover = { did: 'none', skipped: `not drawn, Figma refused the write (${failureDetail(e)})`, fontMisses: [] }; }
     const coverNote = coverLine(cover);
@@ -2609,7 +2652,7 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
 const savedContract = (): { contract: SgContract | null; note: string } => {
   try {
     const input = restoreInput(figma.root);
-    return { contract: input ? resolveAllModes(brandTheme(input)) : null, note: '' };
+    return { contract: input ? contractAsHeld(resolveAllModes(brandTheme(input)), pendingModeRenames(figma.root)) : null, note: '' };
   } catch (e) {
     return { contract: null, note: `The saved brand did not resolve (${failureDetail(e)}), so the contrast column reads "—"` };
   }
@@ -2713,9 +2756,9 @@ const readStyleGuideCatalog = async () => {
 };
 
 /**
- * Boot read-back (#109): read the current file's colour variables + verify the materialisation
- * contract, and hand the UI a summary. Informational — reports that an existing themed file's
- * contract holds; the actual knob-rehydration is `restoreToUi` (#131), which is independent.
+ * Boot read-back (#109): read the current file's variables + verify the materialisation contract
+ * (the colors, and every size and font link, #5713), and hand the UI a summary. Informational — reports that an
+ * existing themed file's contract holds; the actual knob-rehydration is `restoreToUi` (#131), which is independent.
  */
 const seedFromFile = async (sink: ActionSink): Promise<void> => {
   try {
@@ -2729,8 +2772,8 @@ const seedFromFile = async (sink: ActionSink): Promise<void> => {
       return;
     }
     // The saved brand's declared modes against the file's (#1662 follow-up): resolved here from the persisted
-    // `BrandInput`, passed in so `verifyReadback` stays pure. No saved brand → skipped, with the reason stated.
-    const v = verifyReadback(snap, declaredModesOf(figma.root));
+    // `BrandInput`, passed in so `verifySeed` stays pure. No saved brand → skipped, with the reason stated.
+    const v = verifySeed(snap, declaredModesOf(figma.root));
     const failed = failedChecks(v);
     const summary = seedSummary(v);
     // `present: true` regardless of `ok`: the variables ARE here, and whether the contract verified is
@@ -3009,7 +3052,7 @@ const saveDocs = (settings: unknown, add: AddKind | undefined, sink: ActionSink)
     return;
   }
   try {
-    sink.post({ type: 'doc-settings', settings: saveDocSettings(figma.root, settings, legacyHasPanels ?? false) });
+    sink.post({ type: 'doc-settings', settings: saveDocSettings(figma.root, settings, legacyHasPanels ?? false, legacyHasCover) });
     // #4864: a Docs add, kept, is confirmed by the add notice; View updates opens Update file. One at a time.
     if (add === 'new' || add === 'again') addNoticeOf(add);
   } catch (e) { sink.post({ type: 'doc-settings', ok: false, settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
@@ -3018,7 +3061,7 @@ const saveDocs = (settings: unknown, add: AddKind | undefined, sink: ActionSink)
  *  the add notice's kind as Docs works it out (`again` when they already were). */
 const panelsAdd = async (sink: ActionSink): Promise<void> => {
   const was = docSettingsNow();
-  saveDocs({ ...was, panels: true }, was.panels ? 'again' : 'new', sink);
+  saveDocs({ ...was, cover: null, panels: true }, was.panels ? 'again' : 'new', sink);
 };
 /** #4994 PR B: Docs › Style guides' selection and its add (`shell/style-guides.ts`), from the catalog the page lists
  *  (`readStyleGuideCatalog`) with the page's own record rules: `savedOf` keeps the selection by table key (`null` for
@@ -3038,7 +3081,7 @@ const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | n
     // #5410: the choice, then the add, each by the page's own rule.
     const chosen = a.choice ? withChoice(cat, own, a.choice) : own;
     const next = a.add ? withAdded(cat, chosen, sel, view) : chosen;
-    saveDocs({ ...was, styleGuide: next }, addKindOf(cat, rec, next, !!a.add), sink);
+    saveDocs({ ...was, cover: null, styleGuide: next }, addKindOf(cat, rec, next, !!a.add), sink);
   } catch (e) {
     sink.post({ type: 'doc-settings', ok: false, settings: docSettingsNow(), error: (e as Error)?.message ?? String(e) });
   }
@@ -3379,7 +3422,7 @@ onUiMessage((msg: UiToMain) => {
       // agent's confirmed `update-components` is: the same action.
       // #3421 (Q39 A): a Kept edits set's own choice rides `sets` (`UpdateChoices.sets`), over the one for every set.
       void ACTIONS.updateComponents(msg.defs, msg.previewHash, { handEdits: msg.handEdits, ...(keptChoices(msg.sets) ? { sets: keptChoices(msg.sets) } : {}),
-        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}) }, msg.input, uiSink);
+        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}) }, msg.input, uiSink);
       return;
     case 'update-stop':
       // #3170 Q3170.4 A: read by the panel's running update at its next set boundary; nothing running, nothing to stop.
@@ -3431,7 +3474,9 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'file-setup':
       // #1554 — scaffold the page skeleton + build the two template assets. Its own action.
+      holdCover = msg.holdCover === true;
       void ACTIONS.fileSetup(uiSink);
+      holdCover = false;
       return;
     case 'style-guide':
       // #259 — the color tables, after Apply theme. Its own action.

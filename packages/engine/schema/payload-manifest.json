@@ -44,6 +44,16 @@
       "why": "The reduced-motion overlay (#4146, owner decisions A): each motion duration and preset duration re-pointed at its existing reduced twin, and nothing else. Applied by a media query, not a theme, so its suffix is `.media.` and no theme-mode reader picks it up. PAYLOAD because the shippable token CSS (`sd.ship.mjs`) builds it under `@media (prefers-reduced-motion: reduce)`, and a consumer composing base + overlays applies it the same way. No `$extensions`."
     },
     {
+      "kind": "media-overlay",
+      "pattern": "out/{brand}.mobile.media.tokens.json",
+      "why": "The mobile overlay (#4152, owner decisions of 2026-11-19 and 2026-12-22): each fluid type style at its phone size, with the letter spacing that size gives, and nothing else. PAYLOAD for the same reason as the reduced-motion overlay: the shippable token CSS builds it under `@media (max-width: 767.98px)`, and a consumer composing base + overlays applies it the same way. No `$extensions`."
+    },
+    {
+      "kind": "media-overlay",
+      "pattern": "out/{brand}.mobile.{mode}.media.tokens.json",
+      "why": "One mode's mobile overlay (#4152), written only when that mode's phone values differ from the base's: a type style is one composite value, so the base's would undo a mode that sets its own slant, weight or size. Holds only the styles that differ. No `$extensions`."
+    },
+    {
       "kind": "css-only-source",
       "pattern": "out/{brand}.css-only.json",
       "why": "The custom-typed leaves whose value is already CSS, today each spring's `linear()` curve (#3510). DTCG has no type for them, so the conforming projection omits them; the shippable token CSS build reads this file as a third source beside the base and an overlay, so it travels with that build. No `$extensions`."

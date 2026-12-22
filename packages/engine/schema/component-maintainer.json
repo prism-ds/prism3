@@ -1908,8 +1908,8 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED",
-          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed."
+          "disposition": "CARRIED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma binds the same height as the frame's minimum."
         },
         {
           "class": "responsive-layout",
@@ -5210,8 +5210,8 @@
       "codeOnly": [
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED",
-          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed."
+          "disposition": "CARRIED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma binds the same height as the frame's minimum."
         },
         {
           "class": "responsive-layout",
@@ -5829,8 +5829,8 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED",
-          "description": "the height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the counter taller, and the value is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
+          "disposition": "CARRIED",
+          "description": "the height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the counter taller, and the value is not clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
         },
         {
           "class": "hit-target",
@@ -6315,8 +6315,8 @@
       "codeOnly": [
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED",
-          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed."
+          "disposition": "CARRIED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma binds the same height as the frame's minimum."
         },
         {
           "class": "responsive-layout",
@@ -6427,8 +6427,8 @@
       "codeOnly": [
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED",
-          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed."
+          "disposition": "CARRIED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma binds the same height as the frame's minimum."
         },
         {
           "class": "responsive-layout",
@@ -8194,6 +8194,86 @@
         {
           "section": "code",
           "field": "docs.implementation",
+          "reason": "empty"
+        }
+      ]
+    },
+    "title": {
+      "codeOnly": [
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "the element — the host picks it (a heading at the level the page needs, a paragraph, a list item's own text) from the document's structure, never from the ramp, the size or the weight. A design file has no heading level."
+        },
+        {
+          "class": "localization",
+          "disposition": "UNSUPPORTED",
+          "description": "text expansion — no fixed height and no line limit: the text wraps, and the box grows with it, at 200% text and under the reader's own text spacing. Letter spacing is not applied to Arabic and other joining scripts."
+        }
+      ],
+      "notes": {
+        "contested": [],
+        "unverified": [
+          "No live file has been opened: the 28 members are read back through the offline host model only."
+        ],
+        "evolution": [
+          "THE BRIEF'S `as` IS NOT A PROP HERE. The brief separates the semantic element from the size and ships both. This def keeps the separation and leaves the element to the host (Banner's `headingLevel`), because the approved proposal names four axes and one text (owner decision Q-TR9 A, 2026-12-22).",
+          "The brief's `tone` (a semantic ink), `align` and `visuallyHidden` are not built: the proposal gives Title one ink per surface. Nor are its two line-count props, because text always wraps (D3 on #1758).",
+          "Its own page under Subcomponents and FieldLabel's queue drawing are owner decisions (Q-TR10 A, Q-TR11 A, 2026-12-22). Generation priority 3 holds until a host is registered: the scale's 6, a part a host nests, needs one.",
+          "THE NAME AND THE AXES (#2456, owner decisions of 2026-12-21): Title; `surface` with default and inverse; text, size and weight exposed by a host that nests it. Banner and Toast do not expose it (Q-TR7 A, 2026-12-22), because the first-line pad is a number written at build and does not follow a size changed on a placed instance.",
+          "The field is moving toward one text component whose element is a value of its own, and heading order toward lint rules (brief §13)."
+        ],
+        "projection": []
+      },
+      "docGaps": [
+        {
+          "section": "styles",
+          "field": "states",
+          "reason": "empty"
+        },
+        {
+          "section": "accessibility",
+          "field": "accessibility.keyboard",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.errorPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.emptyPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.dialogPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.composesWith",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.alternativeTo",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersedes",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersededBy",
           "reason": "empty"
         }
       ]

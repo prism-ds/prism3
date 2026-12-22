@@ -2199,6 +2199,21 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ]
   },
   {
+    "id": "title",
+    "name": "Title",
+    "category": "foundations",
+    "summary": "One run of text in a label or body style, for a component to nest as its title.",
+    "unit": "variants",
+    "spacing": [],
+    "page": "Title",
+    "section": "Subcomponents",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 28,
+    "nests": []
+  },
+  {
     "id": "tooltip",
     "name": "Tooltip",
     "category": "overlay",

@@ -243,6 +243,10 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    mode, so there the shadow keeps the file's tint and the report names it. The Studio's pickers read the palettes the
    mode shown uses. A brand added before this keeps the file's grays until its design.md is added again. Gates: `test.ts`
    #4472 arms (b), (c) and k1 to k7, `test-write-brand.ts` arm M, and `test-fills-input.ts`.
+   **A saved custom mode on one of those names (2026-12-22, Q-HC2 A).** It is renamed as the file opens, to the name with
+   `-2` (or the next free number), its settings with it, and a note says so (`renameClashingModes`,
+   `packages/engine/mode-clash.ts`). Update file renames the Figma mode and its shadow styles in place
+   (`apps/plugin/src/rename-modes.ts`). A design.md with such a name is still refused, and Studio doesn't let one be typed.
 4. **Engine brand axis.** Resolution stays on the per-mode machinery: an added brand is resolved as one internal mode
    per appearance, grouped by its record (§2.16), so contrast, palette swaps and levers are reused. For DTCG, overlays
    per axis with a composition gate (`base` + brand overlay + appearance overlay equals a direct resolve) arrive with

@@ -23,9 +23,11 @@
  * Run: `npx tsx apps/plugin/test-first-line.ts`
  */
 import { componentDefs, componentSpec, diffAnatomy, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, validateComponentDef, type AnatomyPlan, type ComponentDef, type HostNode } from '@prism3/engine/components';
+import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { planSetToPluginJs } from '@prism3/engine/paste';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
+import { materializerFor } from './src/brand-def';
 import { EXECUTOR_REVISION } from './src/executor-revision';
 import { snapshotMember } from './src/member-baseline';
 import { NS } from './src/persist-figma';
@@ -243,6 +245,41 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
   const gapOf = (m: Node) => JSON.stringify((m.boundVariables as Record<string, unknown>).itemSpacing);
   ok(at(hand, 'content', 'titleBox')!.paddingTop === 9 && gapOf(hand) === gapOf(moved) && /space\/050/.test(gapOf(hand)) && v.pre.handEdits.some((h) => h.path === 'content/titleBox'),
     `#2456 update/hand edit kept: a pad a designer set on the title's cell, under its column, is reported and stays, on a member the update rewrote (${String(at(hand, 'content', 'titleBox')!.paddingTop)}; ${v.pre.handEdits.map((h) => h.path).join(', ') || 'none reported'})`);
+}
+// THE SHIPPED TITLE (PR 2), drawn by both executors from an empty file, for every example brand. EXPECTED is typed here: the
+// 28 members, each one text in its ramp's style at its size and weight, as tall as that style's line and nothing more. The
+// file holds the brand's own styles, so one the brand does not ship is a miss. Mutation: a second child or a padding on
+// Title's root → `shipped title`.
+{
+  const def = componentDefs.find((d) => d.id === 'title')!;
+  const LINES: Record<string, number> = { 'label/sm': 14, 'label/md': 16, 'label/lg': 21, 'body/xs': 18, 'body/sm': 21, 'body/md': 24, 'body/lg': 27 };
+  const STEP: Record<string, string> = { 'x-small': 'xs', small: 'sm', medium: 'md', large: 'lg' };
+  const HEAVIEST: Record<string, string> = { label: 'emphasis', body: 'strong' };
+  const brands = Object.entries(EXAMPLE_BRANDS_JSON as Record<string, BrandInput>);
+  const styles = Object.keys(LINES).flatMap((s) => ['default', HEAVIEST[s.split('/')[0]]].map((w) => `${s}/${w}`));
+  for (const [name] of EXECUTORS) {
+    const off: string[] = [];
+    let drawn = 0;
+    for (const [brand, input] of brands) {
+      const plans = plansOf(materializerFor(input)(def));
+      const page: Page = { children: [] };
+      const api = makeShim({ vars: ['color/text/primary', 'color/inverse/text/primary', 'space/0'], styles, effects: [], comps: [], page, liveRoot: true, identities: true, layoutModel: true,
+        textLineBox: Object.fromEntries(styles.map((s) => [s, LINES[s.slice(0, s.lastIndexOf('/'))]])) }) as never;
+      const misses = name === 'plugin' ? (await applyComponentPlan(plans, api)).misses : (await new AsyncFn('figma', planSetToPluginJs(plans))(api)).misses ?? ['no misses array'];
+      const members = (page.children.find((n) => n.type === 'COMPONENT_SET' && n.name === 'title')?.children as Node[] | undefined) ?? [];
+      drawn += members.length;
+      off.push(...misses.map((m) => `${brand}: ${m}`));
+      for (const m of members) {
+        const c = Object.fromEntries(String(m.name).split(', ').map((x) => x.split('=')));
+        const step = `${c.ramp}/${STEP[c.size]}`, want = `${step}/${c.weight === 'bold' ? HEAVIEST[c.ramp] : 'default'}`;
+        const kids = m.children as Node[], text = kids[0];
+        const style = plans.find((p) => planComponentName(p) === m.name)?.root.children[0].textStyle;
+        if (kids.length !== 1 || text?.type !== 'TEXT' || style !== want || !near(m.height, LINES[step]) || !near(text.height, LINES[step]))
+          off.push(`${brand} ${String(m.name)}: ${kids.length} layers, ${style}, ${String(m.height)}px over a ${String(text?.height)}px text, not ${want} at ${LINES[step]}px`);
+      }
+    }
+    ok(brands.length >= 3 && drawn === 28 * brands.length && off.length === 0, `#2456 shipped title (${name}): all 28 members draw for ${brands.length} example brands, each as tall as its one line of text (${drawn} drawn${list(off)})`);
+  }
 }
 // THE SHIPPED USERS, in a file the revision before this one built: nothing they draw moved, so neither comes due.
 for (const id of ['field-message', 'menu-item']) {

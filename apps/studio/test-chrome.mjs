@@ -9657,8 +9657,8 @@ for (const host of ['web', 'figma']) {
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s
   // definition and nowhere else, and that definition racing its evaluate against `bound(`. A file that imports
   // `boundedEvaluate` from `@prism3/engine/shadcn-browser` instead of defining it (the tokens package's render QA,
-  // #4657) is held to the same rules, with no evaluate anywhere: the definition it borrows is held by its own entry.
-  const OWN_BOUND = ['packages/engine/shadcn-browser.ts', 'packages/tokens/qa/render-qa.mjs'];
+  // #4657; the engine's mobile type gate, #4152) is held to the same rules, with no evaluate anywhere: the definition it borrows is held by its own entry.
+  const OWN_BOUND = ['packages/engine/shadcn-browser.ts', 'packages/tokens/qa/render-qa.mjs', 'packages/engine/lint-mobile-type.ts'];
   const BORROW_RE = /^import \{[^}]*\bboundedEvaluate\b[^}]*\} from '@prism3\/engine\/shadcn-browser';$/;
   const EVAL_RE = new RegExp(['\\.(evaluate', 'evaluateAll', 'evaluateHandle', '\\$eval', '\\$\\$eval)\\('].join('|'));
   const lintOwn = (src) => {
@@ -14874,6 +14874,13 @@ for (const { w, h } of WIDTHS) {
           });
           ok(li.shown && li.line === "This file's saved brand was updated to load in this version: Icons use their new names: 'eye' is now 'show'. Update file saves the change to the file." && li.brand.includes('legacy-icons'),
             `${where}: #5729 a stored brand with an old icon name loads, and the strip names the move (${JSON.stringify(li)})`);
+          // #4472, Q-HC2 A: a brand stored with a custom mode on a name generated high contrast takes loads, and the strip says so.
+          await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'mode-clash', overrides: undefined, modes: ['light', 'hc-light'],
+            customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }] });
+          await page.waitForFunction(() => /custom mode/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          const mc = await page.evaluate(() => ({ line: document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' }));
+          ok(mc.line === "This file's saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode. Update file saves the change to the file." && mc.brand.includes('mode-clash'),
+            `${where}: #4472 a stored brand whose custom mode clashes with generated high contrast loads, and the strip names the rename (${JSON.stringify(mc)})`);
           await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
           await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
         }
@@ -14905,6 +14912,19 @@ for (const { w, h } of WIDTHS) {
           await hooks.need(page, '[data-p3="frame"]');
           const w2 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, line: e?.textContent ?? '', blob: localStorage.getItem('prism3:brandInput') }; });
           ok(!w2.shown && w2.blob === saved, `${where}: #5068 the next reload shows no note and leaves the saved brand byte-identical (shown ${w2.shown}, bytes kept ${w2.blob === saved}, "${w2.line.slice(0, 60)}")`);
+          // #4472, Q-HC2 A: the same on the web, for a custom mode on a name Brand B's generated high contrast takes. Saved back at once.
+          await page.evaluate((v) => {
+            const o = JSON.parse(v);
+            o.input = { ...o.input, modes: ['light', 'hc-light'], customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }] };
+            for (const k of ['overrides', 'modeLevers', 'modeAnchors', 'modePalettes', 'surfaces', 'outlineHoverFill']) delete o.input[k];
+            localStorage.setItem('prism3:brandInput', JSON.stringify(o));
+          }, blob0);
+          await page.reload({ waitUntil: 'networkidle' });
+          await hooks.need(page, '[data-p3="frame"]');
+          const wm = await page.evaluate(() => ({ line: document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-p3="refused-brand"]'),
+            modes: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.customModes?.map((c) => c.name) ?? null }));
+          ok(wm.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode."
+            && !wm.refused && JSON.stringify(wm.modes) === '["brand-b-light","brand-b-hc-light-2"]', `${where}: #4472 a saved web brand whose custom mode clashes loads renamed, says so and is saved back (${JSON.stringify(wm)})`);
           // A compliant brand, stored in a form the serializer would not write (two-space indented), so any write at boot
           // changes its bytes (review of #5087: the Studio's own bytes read back the same whether rewritten or not).
           const spaced = JSON.stringify(JSON.parse(blob0), null, 2);
@@ -27249,6 +27269,14 @@ if (runs('4810')) {
 //  (r) the `requestAnimationFrame` re-announce dropped → `#4872 … on open the status region's words are put back once`;
 //  (s) the key listener's `!tip.isConnected` guard dropped → `#4872 … once a rebuild takes the open tip out of the page, Escape is not swallowed`.
 // Its shadow ink is the emission's scrim, read by this file's own walk (DRAWER_SHADOW_INK, #3113); its geometry is typed.
+/** Counts Escape presses that reach the document's capture phase, below the window, and swallows them there, so a
+ *  press the tip let through changes nothing else on the page. */
+const ftEscWatch = (page, on) => page.evaluate((on) => {
+  if (on) { window.__ftEsc = 0; window.__ftEscFn = (e) => { if (e.key === 'Escape') { window.__ftEsc++; e.stopImmediatePropagation(); } }; document.addEventListener('keydown', window.__ftEscFn, true); return 0; }
+  document.removeEventListener('keydown', window.__ftEscFn, true);
+  return window.__ftEsc;
+}, on);
+const ftEscSeen = (page) => page.evaluate(() => window.__ftEsc);
 if (runs('4872')) {
 const FT_GAP = 8;   // space-100: the gap to the ⓘ, and the margin the tip keeps inside the window
 const FT_LOOK = { light: { bg: 'rgb(13, 13, 14)', ink: 'rgb(247, 247, 247)' }, dark: { bg: 'rgb(247, 247, 247)', ink: 'rgb(13, 13, 14)' } };
@@ -27259,14 +27287,6 @@ const FT_INFO = '[data-p3="levers-pane"] [data-p3="lever-info"]';
 const FT_SWEEP = { 'color-palettes': 4, 'color-contrast': 3 };   // the ⓘs each page draws today, a floor
 const FT_SHADOW = { x: 0, y: 6, blur: 20, spread: -4 };   // #4880: space-075 down, a space-250 blur, drawn in space-050
 const FT_NO_EDGE = 'rgba(0, 0, 0, 0)';   // the ×'s border at rest and under the pointer
-/** Counts Escape presses that reach the document's capture phase, below the window, and swallows them there, so a
- *  press the tip let through changes nothing else on the page. */
-const ftEscWatch = (page, on) => page.evaluate((on) => {
-  if (on) { window.__ftEsc = 0; window.__ftEscFn = (e) => { if (e.key === 'Escape') { window.__ftEsc++; e.stopImmediatePropagation(); } }; document.addEventListener('keydown', window.__ftEscFn, true); return 0; }
-  document.removeEventListener('keydown', window.__ftEscFn, true);
-  return window.__ftEsc;
-}, on);
-const ftEscSeen = (page) => page.evaluate(() => window.__ftEsc);
 console.log(`\n#4872: the ⓘ's floating tip\n${'='.repeat(78)}`);
 /** The `i`th drawn ⓘ in the levers pane and its tip, read together. */
 const ftRead = (page, i) => page.evaluate(([sel, i]) => {
@@ -27561,6 +27581,123 @@ for (const host of ['web', 'figma']) {
   }
 }
 } // 4872
+
+// ── #4872, the second half: Escape closes the hover and focus tooltips (WCAG 1.4.13 "dismissible") ──
+// The bar's and the rail foot's tiles, and the token pills whose resolved value shows on hover (`data-sgtip`; Brand's
+// preview here), on both hosts. Each closes on Escape with the pointer and focus where they were; the press goes on, so an
+// open menu, picker or search field closes with it (owner decision B, 2026-12-22); it comes back when the pointer or
+// keyboard focus returns, and a mouse press on the tile is neither.
+// INDEPENDENT OF ITS SUBJECT (docs/34): the tiles are typed here by hook, and a tile drawn that is not listed fails.
+// Mutations, each failing here by name: `escapeTip`'s call dropped from `tileParts` → `… Escape closes the hovered tile's
+// tooltip`; from `kit.ts` → `… Escape closes a token pill's hover value`; the press
+// stopped there → `… one Escape closes the tooltip and the open menu`; stopped with no tip drawn → `… Escape gets through when
+// no tooltip shows`; its `focus` listener dropped → `… Escape closes the focused tile's tooltip`; that listener's
+// `:focus-visible` check dropped → `… a click on a tile whose tooltip was just closed doesn't draw it again`.
+if (runs('4872-esc')) {
+console.log(`\n#4872: Escape closes the hover and focus tooltips\n${'='.repeat(78)}`);
+const ET_TILES = { web: ['bar-reset', 'docs-open', 'report-open', 'theme-toggle', 'verdict'], figma: ['agent-minimize', 'bar-reset', 'docs-open', 'report-open', 'theme-toggle', 'verdict'] };
+const etRead = (page, role) => page.evaluate((role) => {
+  const t = document.querySelector(`[data-p3="${role}"]`), tip = t?.querySelector('.p3-tile-tip');
+  return { drawn: !!tip && tip.getClientRects().length > 0, hovered: !!t?.matches(':hover'), focused: document.activeElement === t };
+}, role);
+const etAway = async (page) => { await page.mouse.move(640, 899); await settle(page); };
+for (const host of ['web', 'figma']) {
+  const where = `#4872 tooltips ${host} light 1280`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  let step = 'the tiles';
+  try {
+    const drawn = await page.evaluate(() => [...document.querySelectorAll('.p3-tile:has(> .p3-tile-tip)')].filter((n) => n.getClientRects().length > 0).map((n) => n.dataset.p3).sort());
+    ok(JSON.stringify(drawn) === JSON.stringify(ET_TILES[host]), `${where}: the tiles with a tooltip are the ones listed here (${drawn.join(', ')})`);
+    for (const role of ET_TILES[host]) {
+      step = `${role}, hovered`;
+      const loc = page.locator(`[data-p3="${role}"]`);
+      await etAway(page);
+      await page.evaluate(() => document.activeElement?.blur());
+      await hooks.hover(loc);
+      const h0 = await etRead(page, role);
+      await ftEscWatch(page, true);
+      await page.keyboard.press('Escape');
+      const h1 = await etRead(page, role), seen = await ftEscWatch(page, false);
+      ok(h0.drawn && !h1.drawn && h1.hovered && seen === 1,
+        `${where}: Escape closes the hovered tile's tooltip under a still pointer, and the press goes on (${role}: ${JSON.stringify({ h0, h1, seen })})`);
+      // The press alone, released off the tile, so no tile's own action runs.
+      await page.mouse.down();
+      const h3 = await etRead(page, role);
+      await etAway(page);
+      await page.mouse.up();
+      ok(!h3.drawn && h3.hovered && h3.focused, `${where}: a click on a tile whose tooltip was just closed doesn't draw it again (${role}: ${JSON.stringify(h3)})`);
+      await etAway(page);
+      await hooks.hover(loc);
+      const h2 = await etRead(page, role);
+      ok(h2.drawn, `${where}: the tooltip is back when the pointer returns (${role})`);
+      step = `${role}, focused`;
+      await etAway(page);
+      await loc.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const f0 = await etRead(page, role);
+      await page.keyboard.press('Escape');
+      const f1 = await etRead(page, role);
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const f2 = await etRead(page, role);
+      ok(f0.drawn && f0.focused && !f1.drawn && f1.focused && f2.drawn,
+        `${where}: Escape closes the focused tile's tooltip and focus stays on the tile; it is back when focus returns (${role}: ${JSON.stringify({ f0, f1, f2 })})`);
+    }
+    // One Escape closes the tooltip and what is open, each opened by keyboard with the pointer left on the Contrast tile.
+    const expanded = (hk) => page.evaluate((hk) => document.querySelector(`[data-p3="${hk}"]`)?.getAttribute('aria-expanded') === 'true', hk);
+    const both = async (what, isOpen) => {
+      await hooks.hover(page.locator('[data-p3="verdict"]'));
+      const b0 = { tip: (await etRead(page, 'verdict')).drawn, open: await isOpen() };
+      await page.keyboard.press('Escape');
+      const b1 = { tip: (await etRead(page, 'verdict')).drawn, open: await isOpen() };
+      ok(b0.tip && b0.open && !b1.tip && !b1.open, `${where}: with a tile hovered, one Escape closes the tooltip and the open ${what} (${JSON.stringify({ b0, b1 })})`);
+      await etAway(page);
+    };
+    const byKey = async (sel) => { await page.locator(sel).first().focus(); await page.keyboard.press('Enter'); };
+    step = 'a menu under a tooltip';
+    await byKey('[data-p3="theme-toggle"]');
+    await hooks.need(page, '[data-p3="theme-menu"]');
+    await both('menu', () => expanded('theme-toggle'));
+    step = 'the search field under a tooltip';
+    await byKey('[data-p3="search-open"]');
+    await page.keyboard.type('color');
+    await both('search field', () => expanded('search-open'));
+    step = 'the step picker under a tooltip';
+    await goPlace(page, 'color-fills');
+    await byKey('[data-p3="levers-pane"] [data-p3="surface-base-pick"]');
+    await hooks.need(page, '[data-p3="levers-pane"] [data-p3="step-picker"]');
+    await both('picker', async () => (await page.locator('[data-p3="levers-pane"] [data-p3="step-picker"]').count()) > 0);
+    step = "a tile's own menu, no tooltip showing";
+    await hooks.click(page.locator('[data-p3="theme-toggle"]'));
+    await hooks.need(page, '[data-p3="theme-menu"]');
+    const n0 = { tip: (await etRead(page, 'theme-toggle')).drawn, open: await expanded('theme-toggle') };
+    await page.keyboard.press('Escape');
+    const n1 = { open: await expanded('theme-toggle'), focused: (await etRead(page, 'theme-toggle')).focused };
+    ok(!n0.tip && n0.open && !n1.open && n1.focused, `${where}: Escape gets through when no tooltip shows, and closes a tile's own menu (${JSON.stringify({ n0, n1 })})`);
+    await etAway(page);
+    step = 'a token pill';
+    await goPlace(page, 'brand');
+    const pill = page.locator('.tpill:not(button)[data-sgtip]').filter({ visible: true }).first();
+    await hooks.scrollIntoView(pill);
+    const id = await pill.evaluateHandle((n) => n);
+    const pRead = () => id.evaluate((n) => { const c = getComputedStyle(n, '::after').content; return { shown: c !== 'none' && c !== 'normal', hovered: n.matches(':hover') }; });
+    await hooks.hover(pill);
+    const p0 = await pRead();
+    await page.keyboard.press('Escape');
+    const p1 = await pRead();
+    await etAway(page);
+    const at = await id.evaluate((n) => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.move(at.x, at.y);   // its hook attribute is gone while closed, so the pointer returns by position
+    const p2 = await pRead();
+    ok(p0.shown && !p1.shown && p1.hovered && p2.shown,
+      `${where}: Escape closes a token pill's hover value under a still pointer, and it is back when the pointer returns (${JSON.stringify({ p0, p1, p2 })})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4872-esc
 // =============================================================================================
 // §4889 — A CHECK ROW DRAWS NO HOVER; ONLY ITS BOX ANSWERS THE POINTER (#4889, owner decision B, 2026-12-03)
 // =============================================================================================

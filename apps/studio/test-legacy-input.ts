@@ -21,11 +21,12 @@
  * Mutations that fail here by name: drop the icon step → `#5729 …` for each name; drop the note for a setting left out →
  * `#5729 conflict: …`; move the icon step below the anchor loop → `#5729 beside an off-ramp anchor …`.
  */
-import { brandTheme, type BrandInput } from '@prism3/engine';
+import { brandTheme, renameClashingModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { migrateStoredInput, migratedLine, migratedWebLine } from './src/state/legacy-input';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { savedFrom } from './src/state/reset-brand';
+import { MODE_REFS, renameMode } from './src/state/name-refs';
 
 let failed = 0;
 let executed = 0;
@@ -243,6 +244,31 @@ console.log('\n8. #5729: an icon name #5131 removed');
   ok(migrateStoredInput(plant({ typography: { links: ['title'] } })).icons === undefined, '#5729 a brand migrated for another reason is not marked as an icon move');
   ok(migratedWebLine(['N.'], false) === 'The saved brand was updated to load in this version: N. Your next edit saves the change in this browser.',
     `#5729 the web's line says what saves a brand that was not written back ("${migratedWebLine(['N.'], false)}")`);
+}
+
+console.log('\n#4472, Q-HC2 A: a custom mode saved on a name generated high contrast takes since #5779');
+// Mutations: the rename dropped from `migrateStoredInput` → `#4472 clash: …`; a field dropped from `BY_MODE`
+// (`packages/engine/mode-clash.ts`) → `#4472 clash fields: …`.
+{
+  const N = 'brand-b-hc-light', shipped = (exampleBrands as Record<string, BrandInput>).prism3;
+  const b = { ...structuredClone(shipped), customModes: [...shipped.customModes!, { name: N, base: 'light' }], modeAnchors: { [N]: { primary: 333 } } } as BrandInput;
+  const m = migrateStoredInput(b), again = migrateStoredInput(m.input);
+  ok(/already has a custom mode named/.test(refusal(b) ?? '') && !restores(b) && refusal(m.input) === null && restores(m.input) && again.input === m.input,
+    `#4472 clash: refused as stored, the brand loads once migrated, and is migrated once only (${refusal(m.input)})`);
+  ok(JSON.stringify(m.notes) === JSON.stringify(["The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode.",
+    "The brand-b-hc-light-2 anchor for 'primary' moved from 333 to 350, the nearest step on its ramp."]),
+    `#4472 clash: the note says what was renamed, from what to what, and a later note uses the new name (${JSON.stringify(m.notes)})`);
+  ok(savedFrom(b)?.customModes?.at(-1)?.name === `${N}-2`, '#4472 clash: Reset returns to the renamed brand');
+  // Every field Studio's own rename moves (`MODE_REFS`, the table a rename by hand runs) moves here too.
+  const planted = structuredClone(shipped) as BrandInput & Record<string, any>;
+  planted.customModes = [...planted.customModes!, { name: N, base: 'light' }];
+  const fields = MODE_REFS.map((r) => r.field.split('.')[0]!);
+  for (const f of fields) planted[f] = { ...planted[f], [N]: { planted: f } };
+  const want = structuredClone(planted);
+  renameMode(want, N, `${N}-2`);
+  want.customModes!.at(-1)!.name = `${N}-2`;
+  const sorted = (x: unknown): string => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : 1))) : v));
+  ok(fields.length >= 6 && sorted(renameClashingModes(planted).input) === sorted(want), `#4472 clash fields: each setting a rename by hand moves follows (${fields.join(', ')})`);
 }
 
 console.log(`\n${executed - failed}/${executed} legacy-input assertions passed.`);

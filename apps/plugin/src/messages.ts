@@ -87,7 +87,8 @@ export type UiToMain =
    *
    *  Carries no payload: the taxonomy is a config compiled into the main bundle (`file-taxonomy.ts`), not
    *  something the UI supplies, so there is nothing for the UI to send. */
-  | { type: 'file-setup' }
+  /** #5415: `holdCover`, the panel's Cover row is held, so an added cover is left for a later run. */
+  | { type: 'file-setup'; holdCover?: true }
   /** Open the docs in the browser (#2637, owner decision Q384 A): the bar's Docs. The iframe cannot open a page, so the
    *  main thread calls `figma.openExternal` on `DOCS_URL`, the studio's web `/docs/`. Carries no address, so the UI
    *  cannot point it anywhere else. Needs no network permission: `openExternal` hands the address to the browser. */
@@ -237,7 +238,9 @@ export type UiToMain =
       /** #3421 (Q39 A): a set listed under Kept edits, by def, with the choice made for it there, over `handEdits`. */
       sets?: Record<string, 'keep' | 'overwrite' | 'accept'>;
       /** #4100: the icons, by node id, ticked to remove once nothing uses them. Absent unless the person ticked it. */
-      retire?: string[] }
+      retire?: string[];
+      /** #5415: the Cover row is held: this run leaves the cover as it is. */
+      holdCover?: true }
   /** #3170 Q3170.4 A: "Stop after <set>". The panel's running `update-sets` finishes the set it is on and stops at the
    *  next set boundary; the sets already done keep their changes. Nothing running, nothing to stop. */
   | { type: 'update-stop' }
@@ -757,6 +760,8 @@ export type MainToUi =
   | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string;
       /** #4100: how many Prism3 icons the file holds that nothing builds any more. Absent when none. */
       retired?: number;
+      /** #5415: once a cover is added in Docs, that it is to draw or to bring current. Absent otherwise. */
+      cover?: 'missing' | 'stale';
       /** #2909 Q2909.8 A: each present set read against the as-built ledger (`as-built-ledger.ts` `dueOf`). */
       due: Record<string, SetDue>;
       /** #3110: read from the root ledger alone at open, before any page loads: the sets it names, not every set the
@@ -791,6 +796,8 @@ export type MainToUi =
       /** #5198 slice 2: what Theme would change, from the value record Apply Theme last stamped (`theme-record.ts`); null
        *  while `theme` is false and for a file with no whole record. */
       themeDetail?: ThemeDetail | null;
+      /** #5415: as `file-sets`' `cover`. */
+      cover?: 'missing' | 'stale';
       /** #3137: as `file-sets`' `unpaneled`, from the census the last full read made (no page load), and absent while
        *  usage panels are not added (#4809), with `addablePanels` in its place. */
       unpaneled?: string[];

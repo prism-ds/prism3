@@ -17,11 +17,13 @@
  *     unticked until #5069 locked them, and the engine refuses that list since #4040 (option 1, 2026-12-06).
  *   - #5729 (owner decision A, 2026-12-22): an `icons` block that uses an icon name #5131 removed takes the name that
  *     replaced it (`migrateIconNames`, in the engine beside the table it reads). What the brand set for the new name stands.
+ *   - Q-HC2 (owner decision A, 2026-12-22): a custom mode holding the name of an added brand's generated high contrast
+ *     (#5779) takes the next free name, and its settings go with it (`renameClashingModes`, in the engine).
  * Anything else the engine refuses is left exactly as stored, so it is still refused, by the engine's own words.
  *
  * Pure, no DOM: `test-legacy-input.ts` runs it in Node against the real engine.
  */
-import { brandTheme, migrateIconNames, TYPE_LINK_REQUIRED, type BrandInput } from '@prism3/engine';
+import { brandTheme, migrateIconNames, renameClashingModes, TYPE_LINK_REQUIRED, type BrandInput, type ModeRename } from '@prism3/engine';
 
 /** `icons`: an icon name moved (#5729). The web leaves such a brand unsaved until the next edit (`entry.ts`). */
 export type Migrated = { readonly input: unknown; readonly notes: readonly string[]; readonly icons?: true };
@@ -52,12 +54,18 @@ const iconNotes = ({ renamed, dropped }: ReturnType<typeof migrateIconNames>): s
     : `'${to}' takes the setting saved for '${kept}', so the one saved for '${from}' is gone.`),
 ];
 
+/** Q-HC2's note: one line per custom mode renamed. */
+const modeNote = ({ from, to, brand }: ModeRename): string =>
+  `The custom mode '${from}' is now named '${to}', because '${from}' is the name of ${brand}'s generated high contrast mode.`;
+
 /** The stored brand `raw` in the shape the engine takes now, and one line per change (none for a current brand).
  *  #4206's anchor and empty-list notes are still DRAFT; #5068's links note is approved. */
 export const migrateStoredInput = (raw: unknown): Migrated => {
   if (!isObj(raw)) return { input: raw, notes: [] };
-  const b = structuredClone(raw) as Loose;
-  const notes: string[] = [];
+  // Q-HC2: first, so every note below names the mode by the name it now has.
+  const free = renameClashingModes(raw as unknown as BrandInput);
+  const b = structuredClone(free.input) as unknown as Loose;
+  const notes: string[] = free.renamed.map(modeNote);
 
   // #5729: before the anchor loop below, which reads the engine's refusals: an old icon name is refused ahead of them.
   const ic = migrateIconNames(b.icons as BrandInput['icons']);

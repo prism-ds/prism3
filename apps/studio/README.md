@@ -253,6 +253,11 @@ out, so your project's default monospace applies. Load each face yourself, with 
 under the exact family name the variable starts with. Until a face loads, text falls back to the generic family at the
 end of the value.
 
+**Type sizes.** The registry item and the Tailwind theme carry no type sizes, so `text-sm`, `text-4xl` and the rest keep
+Tailwind's own sizes, the same at every width. For the brand's headings, which are smaller on a phone, add the
+[token CSS](../../packages/tokens/README.md#using-the-package) and set `font: var(--<root>-type-…)`: it changes size at
+768px by itself.
+
 **Motion.** The registry item and the Tailwind theme carry the brand's motion presets as `@theme` keys, so each
 preset is a pair of utilities: `duration-<preset>` and `ease-<preset>`, such as `duration-fade ease-fade`. They hold
 the preset's duration and curve. The five arriving presets, `fade`, `reveal`, `surface`, `settle` and `pop`, also
