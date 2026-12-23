@@ -3603,6 +3603,13 @@ const gotoSplit = async (page, x) => {
 };
 /** Open Motion, where tempo, easing and the durations live since #4571. */
 const gotoMotion = (page) => gotoSplit(page, EXPECT_SPLIT[1]);
+/** #5484 (Q-MO7 A): to All details, where the easing rows and the durations are, and back to the tempo and the tiles. */
+const motionDetails = async (page, on = true) => {
+  const back = page.locator('[data-p3="motion-details-back"]');
+  if (on && !(await back.count())) await hooks.click(page.locator('[data-p3="motion-details"]'));
+  if (!on && await back.count()) await hooks.click(back);
+  await hooks.need(page, on ? MOTION_REF : '[data-p3="motion-wall"]');
+};
 /** THE MOTION ORACLE, from a token tree (the committed emission, or an export the test downloads), in one mode: each
  *  duration step's ms (the mode's own where the leaf carries one), and the curve each easing role resolves to (the
  *  mode's alias where it has one, followed to `motion.easing.<curve>`, its bezier). */
@@ -4447,10 +4454,12 @@ ok(Object.keys(TEMPO_FACTOR).length >= 3, `the oracle read ${Object.keys(TEMPO_F
 const expectedRamp = (tempo) => Object.fromEntries(
   Object.entries(DURATION_BASE).map(([k, v]) => [k, `${Math.round((v * TEMPO_FACTOR[tempo]) / 5) * 5}ms`]));
 
-/** ACTUAL — the durations as a reader sees them, in the Depth & motion preview. Rows keyed by the token path already
+/** The step each tile's preset plays on by default, typed here: what its time is read against (#5484). */
+const TILE_STEP = { press: 'instant', state: 'fast', move: 'normal', crossfade: 'normal', expand: 'normal', pop: 'fast', fade: 'normal', surface: 'moderate' };
+/** ACTUAL — the durations as a reader sees them, in Motion's All details. Rows keyed by the token path already
  *  printed in them, so nothing is added to the DOM to identify them. */
 const READ_DURATION_RAMP = () => {
-  const sec = document.querySelector('[data-p3="preview-body"] [data-p3="section-duration-ramp"]');
+  const sec = document.querySelector('[data-p3="motion-reference"] [data-p3="section-duration-ramp"]');
   if (!sec) return null;
   const rows = {};
   for (const tr of sec.querySelectorAll('table tr')) {
@@ -4501,7 +4510,14 @@ for (const brand of BRANDS) {
   const options = await page.locator(`${TEMPO} [role="radio"]`).evaluateAll((os) => os.map((o) => o.dataset.value));
   ok(options.length >= 2, `${brand}: the Tempo control offers ${options.length} tempi`);
   const checkShown = async (where, tempo) => {
+    // The tiles sit under the tempo, so their times are read first, between commits, with no navigation to cure a stale one.
+    const ramp = expectedRamp(tempo), own = Object.keys((await persistedBrand(page))?.motionPersonality?.presets ?? {});
+    const tiles = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="motion-tile"]')].map((t) => [t.dataset.preset, t.querySelector('.p3-mo-tile-ms')?.textContent])));
+    const off = Object.entries(TILE_STEP).filter(([n, step]) => !own.includes(n) && tiles[n] !== ramp[step]);
+    ok(off.length === 0, `#800, #5484: ${where}: every tile's time is tempo '${tempo}''s${off.length ? ` — ${off.map(([n, step]) => `${n} shows ${tiles[n]}, ${step} is ${ramp[step]}`).join('; ')}` : ''}`);
+    await motionDetails(page);
     const shown = await page.evaluate(READ_DURATION_RAMP);
+    await motionDetails(page, false);
     if (!shown) { ok(false, `${where}: the Durations block is on the page`); return; }
     const want = expectedRamp(tempo);
     const wrong = Object.entries(want).filter(([k, v]) => shown.rows[k] !== v);
@@ -4755,8 +4771,9 @@ await hooks.arm('smoke arm 16 of 42', async () => {
   const lever = leverOf(c.key);
   const where = `${brand} / Motion / ${c.key}`;
   const g = await page.evaluate(readNewChips, c.group);
-  ok(g.found === 1 && g.tag === 'FIELDSET' && g.legend === lever.label && (g.group ?? '').startsWith(lever.label),
-    `${where}: one fieldset whose legend and radio group name the lever ("${g.legend}", "${g.group}", want "${lever.label}")`);
+  // #5484: the page calls it Speed. The manifest keeps "Motion tempo", which search still finds (test:chrome 6b).
+  ok(g.found === 1 && g.tag === 'FIELDSET' && g.legend === 'Speed' && (g.group ?? '').startsWith('Speed'),
+    `${where}: one fieldset whose legend and radio group name the lever ("${g.legend}", "${g.group}", want "Speed")`);
   ok(JSON.stringify(g.values) === JSON.stringify(lever.options.map((o) => String(o.value))) && JSON.stringify(g.labels) === JSON.stringify(lever.options.map((o) => o.label)),
     `${where}: offers the manifest's ${lever.options.length} options with its labels (${(g.labels ?? []).join(', ')})`);
   const stored = (await persistedAt(page, c.key)) ?? lever.default;
@@ -4802,16 +4819,15 @@ const exportTree = async (page, where, id) => {
 };
 /** Pick `curve` for `role` in the value picker, and wait for the picker to close or the row to say it. */
 const pickEasing = async (page, role, curve) => {
+  await motionDetails(page);
   await hooks.click(page.locator(`[data-p3="easing-pick"][data-role="${role}"]`));
   await hooks.need(page, '[data-p3="value-picker"]');
   const v = await page.evaluate((c) => [...document.querySelectorAll('[data-p3="value-picker"] [data-p3="value-picker-value"]')].find((b) => b.querySelector('[data-curve]')?.dataset.curve === c)?.dataset.value ?? null, curve);
   await hooks.click(page.locator(`[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="${v}"]`));
   await page.waitForFunction(([r, c]) => (document.querySelector(`[data-p3="easing-pick"][data-role="${r}"]`)?.textContent ?? '').includes(c), [role, curve], { timeout: 5000 }).catch(() => {});
 };
-// #2857: the preview traces the presets, so a role is read off a preset on it (typed: `fade` is on enter, `state` on
-// default). No default preset is on emphasized, so the arms below re-point a role a preset uses.
-const PRESET_ON_ROLE = { enter: 'fade', default: 'state' };
-const tracedCurve = async (page, role) => (await readDepthMotion(page)).traces.find((t) => t.name === PRESET_ON_ROLE[role]) ?? null;
+// #5484: a role's curve is read off the curve card tagged with it, in All details (it was a preset's trace until the traces went).
+const tracedCurve = async (page, role) => { await motionDetails(page); return (await readDepthMotion(page)).cards.find((c) => c.roles.includes(role)) ?? null; };
 let easingTrips = 0;
 await hooks.arm('smoke arm 17 of 42', async () => {
 {
@@ -4831,10 +4847,10 @@ await hooks.arm('smoke arm 17 of 42', async () => {
     ok(dark.curve(role)?.name === curve && light.curve(role)?.name !== curve,
       `#2046: ${brand}: the exported motion.easing-role.${role} is ${curve} in dark only (dark ${dark.curve(role)?.name}, light ${light.curve(role)?.name})`);
     const t = await tracedCurve(page, role);
-    ok(!!t && sameBez(t.bez, dark.curve(role)?.bez), `#2046: ${brand}: previewing Dark, the ${role} role's traced preset (${PRESET_ON_ROLE[role]}) draws the exported dark curve ${JSON.stringify(dark.curve(role)?.bez)} (draws ${JSON.stringify(t?.bez)})`);
+    ok(!!t && sameBez(t.bez, dark.curve(role)?.bez), `#2046: ${brand}: previewing Dark, the ${role} role's curve card draws the exported dark curve ${JSON.stringify(dark.curve(role)?.bez)} (draws ${JSON.stringify(t?.bez)})`);
     await chooseMode(page, 'light');
     const tl = await tracedCurve(page, role);
-    ok(!!tl && sameBez(tl.bez, light.curve(role)?.bez), `#2046: ${brand}: previewing Light, the ${role} role's traced preset (${PRESET_ON_ROLE[role]}) draws the exported light curve ${JSON.stringify(light.curve(role)?.bez)} (draws ${JSON.stringify(tl?.bez)})`);
+    ok(!!tl && sameBez(tl.bez, light.curve(role)?.bez), `#2046: ${brand}: previewing Light, the ${role} role's curve card draws the exported light curve ${JSON.stringify(light.curve(role)?.bez)} (draws ${JSON.stringify(tl?.bez)})`);
     easingTrips++;
   }
   // Picking Light's own curve in Dark is Auto (the legacy table never offered the self-map): it clears the override.
@@ -4874,7 +4890,7 @@ await hooks.arm('smoke arm 18 of 42', async () => {
     const o = motionOracle(tree.light, 'light');
     ok(o.curve(role)?.name === curve, `#2046: a one-mode brand's export carries motion.easing-role.${role} → ${curve} (exports ${o.curve(role)?.name})`);
     const t = await tracedCurve(page, role);
-    ok(!!t && sameBez(t.bez, o.curve(role)?.bez), `#2046: a one-mode brand's ${role} preset trace (${PRESET_ON_ROLE[role]}) draws the exported curve ${JSON.stringify(o.curve(role)?.bez)} (draws ${JSON.stringify(t?.bez)})`);
+    ok(!!t && sameBez(t.bez, o.curve(role)?.bez), `#2046: a one-mode brand's ${role} curve card draws the exported curve ${JSON.stringify(o.curve(role)?.bez)} (draws ${JSON.stringify(t?.bez)})`);
     easingTrips++;
   }
   const errs = drain();

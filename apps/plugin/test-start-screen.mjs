@@ -1916,7 +1916,9 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
     else await hooks.click(page.locator('[data-p3="tab-motion"]'));
     await hooks.need(page, '[data-p3="motion-levers"]');
-    // (1) the file's edits, as the levers draw them.
+    // (1) the file's edits, as All details draws them (#5484, Q-MO7 A).
+    await hooks.click(page.locator('[data-p3="motion-details"]'));
+    await hooks.need(page, '[data-p3="motion-details-back"]');
     const levers = await page.evaluate(() => {
       const row = document.querySelector('[data-p3="preset-row"][data-preset="surface"]');
       const curve = document.querySelector('[data-p3="curve-row"]');
@@ -1949,6 +1951,7 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     ok(picks.length >= 40 && picks.every((p) => !p.cut), `${at}: every preset and easing picker shows its token and value whole (${picks.length} pickers; cut: ${JSON.stringify(picks.filter((p) => p.cut).map((p) => p.text))})`);
     ok((await hOverflow(page)) <= 0, `${at}: the levers scroll no page sideways (${await hOverflow(page)}px)`);
     // The preview: the stage on toast enter, whose transform the file plays on pop.
+    await hooks.click(page.locator('[data-p3="motion-details-back"]'));
     await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="pop"]'));
     if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="pop"]');
@@ -1964,10 +1967,13 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     const nSides = await page.locator('[data-p3="motion-side-cap"]').count();
     ok(nSides === 2 && Array.isArray(sides) && sides.length === 0, `${at}: with Compare on, both sides sit inside the stage (${nSides} sides; ${JSON.stringify(sides)})`);
     await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'off');
-    // The track panel, and its question.
-    await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.opacity"] [data-p3="motion-timeline-edit"]'));
-    await hooks.need(page, '[data-p3="motion-track-panel"]');
-    await hooks.selectOption(page.locator('[data-p3="motion-track-preset"]'), 'pop');
+    ok((await hOverflow(page)) <= 0, `${at}: the preview scrolls no page sideways (${await hOverflow(page)}px)`);
+    // The track panels under All details, on the pattern the stage shows, and the question.
+    if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+    await hooks.click(page.locator('[data-p3="motion-details"]'));
+    await hooks.need(page, '[data-p3="motion-track-panel"][data-motion-track="toast.opacity"]');
+    const op = page.locator('[data-p3="motion-track-panel"][data-motion-track="toast.opacity"]');
+    await hooks.selectOption(op.locator('[data-p3="motion-track-preset"]'), 'pop');
     await hooks.need(page, '[data-p3="motion-track-everywhere"]');
     const ask = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-track-only"], [data-p3="motion-track-everywhere"], [data-p3="motion-track-cancel"]')].map((b) => b.textContent));
     ok(JSON.stringify(ask) === '["toast · opacity only","fade everywhere · 8 patterns","Cancel"]', `${at}: the track panel asks this element or everywhere, in the approved words — ${JSON.stringify(ask)}`);
@@ -1975,12 +1981,10 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     ok(Array.isArray(panel) && panel.length === 0, `${at}: every control and line of the track panel sits inside it, the question asked (${JSON.stringify(panel)})`);
     // The transform track's panel, which also holds a Distance (the file's track plays on pop).
     await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
-    await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
-    await hooks.need(page, '[data-p3="motion-track-distance"]');
     // Each of the panel's selects shows its choice whole, or, where the choice is longer than the panel is wide, takes the
     // panel's whole width (Q-ME7.3: the Distance select at the narrowest sizes). A select squeezed by its label fails.
     const selects = await page.evaluate(() => {
-      const box = document.querySelector('[data-p3="motion-track-panel"]');
+      const box = document.querySelector('[data-p3="motion-track-panel"][data-motion-track="toast.transform"]');
       const bs = getComputedStyle(box);
       const inner = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
       const ctx = document.createElement('canvas').getContext('2d');
@@ -1992,7 +1996,7 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
       });
     });
     ok(selects.length === 3 && selects.every((x) => x.ok), `${at}: each of the track panel's selects shows its choice whole, or takes the panel's width (${JSON.stringify(selects)})`);
-    ok((await hOverflow(page)) <= 0, `${at}: the preview scrolls no page sideways (${await hOverflow(page)}px)`);
+    ok((await hOverflow(page)) <= 0, `${at}: All details scrolls no page sideways (${await hOverflow(page)}px)`);
     ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }

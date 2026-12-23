@@ -2603,9 +2603,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
 // In the plugin a motion edit is not stored anywhere until Update file's Theme step posts `apply-theme` with the brand,
 // which the main thread writes as variables and animation styles and stores in the file (`persistInput`). So the
 // panel's own end of that path is the subject here: a preset slot picked on the levers, a brand curve added, and a
-// track override set from the stage's timeline, each through its own control, must all be in the brand the Theme step
-// posts. Driven at the panel's default size and at its 380 floor, where the frame is narrow and the stage sits behind
-// Preview. What the main thread does with it is `test:roundtrip`'s and `test:readback-parity`'s.
+// track override set under All details, each through its own control, must all be in the brand the Theme step
+// posts. Driven at the panel's default size and at its 380 floor, where the frame is narrow. What the main thread does with it is `test:roundtrip`'s and `test:readback-parity`'s.
 //
 // Independence (docs/34): EXPECTED is the `motionPersonality` typed here: each edit's path and value, from the
 // approved writes (#4701, #4724: a track key written whole, a new curve a copy of `standard`, [0.2, 0, 0, 1]). ACTUAL is
@@ -2627,7 +2626,8 @@ for (const w of [1280, 380]) {
   if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
   else await hooks.click(page.locator('[data-p3="tab-motion"]'));
   await hooks.need(page, '[data-p3="motion-levers"]');
-  // A preset slot, from its picker.
+  // A preset slot, from its picker, under All details (#5484, Q-MO7 A).
+  await hooks.click(page.locator('[data-p3="motion-details"]'));
   await hooks.click(page.locator('[data-p3="preset-pick"][data-preset="surface"][data-half="own"][data-slot="duration"]'));
   await hooks.need(page, '[data-p3="value-picker"]');
   await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"]').filter({ has: page.locator('[data-path="duration.slow"]') }).first());
@@ -2636,12 +2636,8 @@ for (const w of [1280, 380]) {
   await hooks.fill(page.locator('[data-p3="curve-add-name"]'), 'brisk');
   await hooks.click(page.locator('[data-p3="curve-add"]'));
   await hooks.need(page, '[data-p3="curve-row"]');
-  // A track override, from the stage's timeline: toast enter's transform slides 32px.
-  await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="fade"]'));
-  if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
-  await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="fade"]');
-  await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
-  await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
+  // A track override: toast enter's transform slides 32px, and the stage shows the toast.
+  await hooks.selectOption(page.locator('[data-p3="motion-track-pattern"]'), 'toast/enter');
   await hooks.need(page, '[data-p3="motion-track-distance"]');
   await hooks.selectOption(page.locator('[data-p3="motion-track-distance"]'), 'space.400');
   await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-track-reset"]'), null, { timeout: 5000 }).catch(() => {});
