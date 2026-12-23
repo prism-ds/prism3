@@ -29,6 +29,7 @@ import { brandTheme, buildTree, renameClashingModes, type BrandInput } from '@pr
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { migrateStoredInput, migratedLine, migratedWebLine } from './src/state/legacy-input';
 import { initialHostSession, reduce } from './src/state/host-session';
+import { validateDesignMd } from './src/state/start-input';
 import { savedFrom } from './src/state/reset-brand';
 import { MODE_REFS, renameMode } from './src/state/name-refs';
 
@@ -351,6 +352,16 @@ console.log('\na saved brand with a value of the wrong type is left as stored, f
     ok(m !== null && m.notes.length === 0 && JSON.stringify(m.input) === JSON.stringify(b) && said.startsWith(says) && savedFrom(b) === null,
       `wrong type/${label}: comes through as stored, and the engine names it (${threw ? `threw ${threw}` : said})`);
   }
+  // A blank setting is one not set: the brand loads, with no note, and nothing in Studio reads a null. Mutation:
+  // `withoutBlanks` dropped from `migrateStoredInput` → `blank/loads`; from `storedInput` → `blank/import`.
+  const blank = { ...structuredClone(shipped), linkPalette: null, primaryPins: null, roleColors: { info: null }, neutral: { ...shipped.neutral, anchor: null },
+    customModes: [...shipped.customModes!, { name: 'night', base: 'dark', brand: null }] } as unknown as BrandInput;
+  const m = migrateStoredInput(blank);
+  ok(m.notes.length === 0 && !JSON.stringify(m.input).includes('null') && refusal(m.input) === null && restores(m.input), `blank/loads: a saved brand with settings left blank opens, with no note (${refusal(m.input)})`);
+  const noCode = { ...structuredClone(shipped), typography: { families: { code: null } }, linkPalette: null } as unknown as BrandInput;
+  ok(JSON.stringify((migrateStoredInput(noCode).input as BrandInput).typography) === '{"families":{"code":null}}', 'blank/no code font: `families.code` keeps its null, which is a choice, while the blank beside it goes');
+  const read = validateDesignMd("---\nid: blank\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\nlinkPalette:\nprimaryPins: null\n---\n");
+  ok('input' in read && !JSON.stringify(read.input).includes('null'), `blank/import: a design.md with settings left blank is taken (${JSON.stringify(read).slice(0, 160)})`);
 }
 
 console.log(`\n${executed - failed}/${executed} legacy-input assertions passed.`);

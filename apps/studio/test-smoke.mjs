@@ -6875,6 +6875,25 @@ const readNotice = (page) => page.evaluate(() => {
   return { text: n && n.checkVisibility() ? n.textContent : null, inDom: !!n, clear: document.querySelectorAll('[data-p3="refused-brand-clear"]').length };
 });
 await hooks.arm('smoke arm 40 of 42', async () => {
+// A saved brand with settings left blank is not refused: a blank setting is one not set. MUTATION: `withoutBlanks` not
+// called in `brandTheme` and `migrateStoredInput` → this line.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 } });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  await hooks.click(page.locator('[data-p3="start-example"]').first());
+  await hooks.need(page, '[data-p3="frame"]');
+  await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('prism3:brandInput')); Object.assign(o.input, { linkPalette: null, primaryPins: null, icons: null, roleColors: null, modes: null }); localStorage.setItem('prism3:brandInput', JSON.stringify(o)); });
+  drain();
+  await page.reload({ waitUntil: 'networkidle' });
+  const said = await readNotice(page);
+  const start = await page.locator('[data-p3="start-example"]').count(), errors = drain();
+  ok(!said.inDom && start === 0 && errors.length === 0, `a saved brand with settings left blank opens as it did — notice ${said.inDom}, on Start ${start > 0}, errors ${errors.slice(0, 2).join(' | ') || 'none'}`);
+  await ctx.close();
+}
 for (const c of REFUSED_CASES) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
   const page = await ctx.newPage();

@@ -26,7 +26,7 @@
  *
  * Pure, no DOM: `test-legacy-input.ts` runs it in Node against the real engine.
  */
-import { brandTheme, migrateIconNames, renameClashingModes, raiseMinViewport, TYPE_LINK_REQUIRED, type BrandInput, type ModeRename } from '@prism3/engine';
+import { brandTheme, migrateIconNames, renameClashingModes, raiseMinViewport, withoutBlanks, TYPE_LINK_REQUIRED, type BrandInput, type ModeRename } from '@prism3/engine';
 
 /** `icons`: an icon name moved (#5729). The web leaves such a brand unsaved until the next edit (`entry.ts`). */
 export type Migrated = { readonly input: unknown; readonly notes: readonly string[]; readonly icons?: true };
@@ -67,7 +67,8 @@ export const migrateStoredInput = (raw: unknown): Migrated => {
   if (!isObj(raw)) return { input: raw, notes: [] };
   // A brand with a value of the wrong type can stop a step below. It is left exactly as stored, so the engine's own check
   // refuses it by name, and the caller says so.
-  try { return migrate(raw); } catch { return { input: raw, notes: [] }; }
+  // A blank setting is one not set, for the engine and for every reader here, so it is dropped without a note.
+  try { return migrate(withoutBlanks(raw)); } catch { return { input: raw, notes: [] }; }
 };
 
 const migrate = (raw: Loose): Migrated => {

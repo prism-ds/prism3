@@ -9,7 +9,7 @@ import { inGamut, maxChroma, deltaE2000, ACHROMATIC_C, type OKLCH } from './colo
 import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
-import { assertBrandTypes } from './brand-shape';
+import { assertBrandTypes, withoutBlanks } from './brand-shape';
 import { iconMapErrors } from './icon-map';
 import { componentSizesErrors } from './component-sizes';
 import { rtlComponentsErrors } from './rtl-components';
@@ -55,7 +55,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // choice made FOR the author is as visible as one they made themselves.
   // #4133 (owner decision A, 2026-11-19): a hex anchor becomes OKLCH first, with a note naming the converted value,
   // so nothing past this line sees a string where an anchor goes.
-  const hexed = resolveHexAnchors(brandInput);
+  const hexed = resolveHexAnchors(withoutBlanks(brandInput));   // a blank setting is one not set
   notes.push(...hexed.notes);
   // Every field's type, before anything reads one (`brand-shape.ts`). Below this line a value is the kind the field takes.
   assertBrandTypes(hexed.input);
