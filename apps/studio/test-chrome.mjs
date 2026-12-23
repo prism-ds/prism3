@@ -32833,8 +32833,12 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await hooks.need(page, '[data-p3="scan-frame"][aria-current="true"]', WAIT);
     ok(JSON.stringify(await page.evaluate(() => window.__r)) === '[]', `${where}: nothing is asked of the file until Scan is pressed`);
     step = 'scan';
-    await hooks.click(page.locator('[data-p3="remap-scan"]'));
+    // MUTATION: the page's step focus dropped (`shell/remap.ts` `draw`) → the two focus arms, by name.
+    await page.locator('[data-p3="remap-scan"]').focus();
+    await page.keyboard.press('Enter');
     await hooks.need(page, '[data-p3="remap-stop"]', WAIT);
+    const f1 = (await sees()).focus;
+    ok(f1 === 'remap-stop', `${where}: Scan pressed from the keyboard hands focus to Stop (${f1})`);
     await page.evaluate(() => { document.querySelector('[data-p3="remap-stop"]').dataset.kept = 'yes'; });
     await postMsg(page, { type: 'layer-scan-progress', pages: 1, page: 1, layers: 3 });
     await page.waitForFunction(() => /3 layers/.test(document.querySelector('[data-p3="remap-reading"]')?.textContent ?? ''), null, WAIT).catch(() => {});
@@ -32842,7 +32846,8 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     ok(b.reading === 'Reading the selection: 3 layers' && b.what === 'Cart' && await page.evaluate(() => document.querySelector('[data-p3="remap-stop"]')?.dataset.kept) === 'yes', `${where}: the scan names what it reads and how far it is, with Stop left in place (${JSON.stringify([b.reading, b.what])})`);
     await hooks.click(page.locator('[data-p3="rail-theme"]'));
     await hooks.click(page.locator('[data-p3="rail-remap"]'));
-    await hooks.click(page.locator('[data-p3="remap-stop"]'));
+    await page.locator('[data-p3="remap-stop"]').focus();
+    await page.keyboard.press('Enter');
     const VAR = (id, remote) => ({ kind: 'variable', id, name: id, collection: 'c', remote });
     const row = (category, use, value, binding, layers) => ({ category, use, value, binding, layers: layers.length, refs: layers.map((layer) => ({ layer, fields: ['fills'] })) });
     await postMsg(page, { type: 'layer-scan-result', own: ['V:own'], scan: { scope: { from: 'selection', ids: ['9:0'] }, partial: true, coverage: { pages: 1, pagesRead: 0, layers: 4, open: 3, marks: { instance: 0, hidden: 1, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [],
@@ -32851,6 +32856,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await hooks.need(page, '[data-p3="remap-found"]', WAIT);
     step = 'found';
     const c = await sees();
+    ok(c.focus === 'remap-title', `${where}: the list a scan ends in takes focus from Stop, at the title (${c.focus})`);
     ok(JSON.stringify([c.read, c.layers, c.other, c.own, c.lib, c.colors]) === JSON.stringify(['4 layers read · 17% already on this brand', '2 layers hold a value to match', '3To match', '1This brand', '1Other libraries', 'Colors1 value · 2 uses']) && c.wide,
       `${where}: the found list counts each layer once, never more than were read (${JSON.stringify(c)})`);
     // The words are the owner's (S4 C), typed here. MUTATION: `says` reading the phase or the height alone (`shell/remap.ts`) → these arms.
@@ -32933,16 +32939,21 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-scope-${w}.png`), fullPage: true });
       step = 'a whole file, stopped';
       await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
-      await hooks.click(page.locator('[data-p3="review-from-file"]'));
+      // MUTATION: the focus step dropped from Start's `draw` (`start-area.ts`) → both focus arms, by name.
+      const focused = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null);
+      await page.locator('[data-p3="review-from-file"]').focus();
+      await page.keyboard.press('Enter');
       await hooks.need(page, '[data-p3="review-stop"]', WAIT);
+      ok(await focused() === 'review-stop', `#5563 ${where}: Scan pressed from the keyboard hands focus to Stop (${await focused()})`);
       await page.evaluate(() => { document.querySelector('[data-p3="review-stop"]').dataset.kept = 'yes'; });
       await postMsg(page, { type: 'scan-progress', from: 'whole-file', frames: 4, layers: 1200, page: 2, pages: 6 });
       await page.waitForFunction(() => /page 2/.test(document.querySelector('[data-p3="review-scope"]')?.textContent ?? ''), null, WAIT).catch(() => {});
       const c5 = await page.evaluate(() => ({ line: document.querySelector('[data-p3="review-scope"]')?.textContent, kept: document.querySelector('[data-p3="review-stop"]')?.dataset.kept ?? null }));
       ok(c5.line === 'Reading the whole file: page 2 of 6, 1200 layers' && c5.kept === 'yes', `#5563 ${where}: a reading names the page, and leaves Stop in place under the pointer (${JSON.stringify(c5)})`);
-      await hooks.click(page.locator('[data-p3="review-stop"]'));
+      await page.keyboard.press('Enter');
       await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE_2075 ?? '{}'), fileName: 'Checkout Redesign', partial: true });
       await hooks.need(page, '[data-p3="review-partial"]', WAIT);
+      ok(await focused() === 'review-title', `#5563 ${where}: the review a scan ends in takes focus from Stop, at its title (${await focused()})`);
       const c6 = await readStart(page);
       ok(c6.save === false && JSON.stringify(await page.evaluate(() => window.__5563.slice(1))) === JSON.stringify([{ type: 'scan-file', scope: { from: 'whole-file' } }, { type: 'scan-stop' }]),
         `#5563 ${where}: Scan asks for the whole file, Stop stops it, and the review says it is part of a scan and does not save it (${JSON.stringify([c6.save, await page.evaluate(() => window.__5563)])})`);

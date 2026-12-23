@@ -9,3 +9,5 @@
 **A stopped scan is not offered as a file.** The facts report has no field that says it is part of a scan, and a saved one would read as whole. Stopped before the first layer, Start goes back to where it was.
 
 **Left out on purpose.** A frame renamed with the selection unmoved shows its old name until the next move: following renames needs every page loaded, or a listener per page.
+
+**A stopped scan counts the pages it read.** The report's page count is the scope's, which was the same thing until a scan could be stopped from the panel. The review of a file stopped on page 2 of 6 said six pages were scanned. The panel's scan now writes the number it read, on a stopped scan only, so a whole one is the same bytes.

@@ -77,9 +77,11 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     name?.append(glyph(asked!.scope === 'file' ? 'layers' : 'frame'), h('span', 'p3-scope-fname', asked!.name));
     const to = change ? btn('remap-change', C.change, 'p3-btn p3-btn-ghost') : null;
     if (to) to.onclick = () => set({ phase: 'choose' });
+    const title = hook(h('h1', 'p3-docs-cardtitle', C.title), 'remap-title');
+    title.tabIndex = -1;
     const tip = infoTip('p3-remap-tip', C.title, C.about);
     tip.button.classList.add('p3-remap-info');
-    return box('p3-remap-head', [box('p3-remap-title', [hook(h('h1', 'p3-docs-cardtitle', C.title), 'remap-title'), tip.button, tip.tip]), name || to ? box('p3-remap-at', [name, to]) : null]);
+    return box('p3-remap-head', [box('p3-remap-title', [title, tip.button, tip.tip]), name || to ? box('p3-remap-at', [name, to]) : null]);
   };
   /** What Remap does (S3 A): a line under the title until a scan. After one, and in a window under 520px tall, an ⓘ beside
    *  the title instead; `chrome.css` draws the one `data-says` names. */
@@ -172,13 +174,16 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     themedNow = lend.themed();
     say = null;
     const s = state;
-    // A tick redraws the list it is in; focus stays on it, and so does the reader's place.
-    const role = page.contains(document.activeElement) ? document.activeElement?.getAttribute('data-p3') : null;
+    // A tick redraws the list it is in, and focus stays on it. A new step takes focus from the control that led to it: Scan
+    // hands it to Stop, and what the scan ends in takes it at the title.
+    const held = page.contains(document.activeElement);
+    const role = held ? document.activeElement?.getAttribute('data-p3') : null;
     page.dataset.phase = s.phase;
     says();
     page.replaceChildren(head(s.phase === 'choose' ? null : s.asked, s.phase === 'found' || s.phase === 'error'), about(),
       ...(s.phase === 'choose' ? choose() : s.phase === 'scanning' ? scanning(s) : s.phase === 'found' ? found(s) : failed(s)));
     if (role) page.querySelector<HTMLElement>(`[data-p3="${role}"]`)?.focus({ preventScroll: true });
+    if (held && !page.contains(document.activeElement)) page.querySelector<HTMLElement>(`[data-p3="${s.phase === 'scanning' ? 'remap-stop' : 'remap-title'}"]`)?.focus();
   };
   cl.push(() => { draw = null; say = null; readThemed = null; short.removeEventListener('change', says); control.destroy(); });
   draw();

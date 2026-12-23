@@ -12,6 +12,7 @@
  *   · `scan-scope.ts`: the `off('selectionchange')` dropped → `watch/off …`;
  *   · `layer-scan.ts` or `file-facts-figma.ts`: `current-page` reading the selection → `scope/this page …`;
  *   · `panel-scan.ts`: `at` dropped from the readings → `scope/a whole file …`;
+ *   · `panel-scan.ts`: a stopped scan's `coverage.pages` left as the scope's → `scope/a stopped scan counts …`;
  *   · `main.ts`: `select-frame` posting nothing for a frame that has gone → `pick/a frame that has gone …`.
  */
 import { makeShim } from './component-shim';
@@ -138,6 +139,14 @@ const facts = async (from: string): Promise<any> => { posted.length = 0; send({ 
   ok(eq([rep.sel, rep.page, rep.file].map((r) => [r?.scope.from, r?.coverage.layers]), [['selection', 2], ['current-page', 6], ['whole-file', 8]]), '#5563 scope/this page is read whole while a frame on it is selected: Start\'s scan', [rep.sel, rep.page, rep.file].map((r) => [r?.scope.from, r?.coverage.layers]));
   const last = of('scan-progress').at(-1);
   ok(eq([last?.page, last?.pages, last?.layers], [2, 2, 8]), '#5563 scope/a whole file\'s readings say which page of how many', last);
+  // Stopped while the first of two pages is read: the message lands in the first pause, before the second page is opened.
+  posted.length = 0;
+  const post = fig.ui.postMessage;
+  fig.ui.postMessage = (m: any) => { post(m); if (m?.type === 'scan-progress' && m.page === 1 && m.layers > 0) send({ type: 'scan-stop' }); };
+  send({ type: 'scan-file', scope: { from: 'whole-file' } });
+  const cut = await answer('scan-result');
+  fig.ui.postMessage = post;
+  ok(cut?.partial === true && eq([cut.report.coverage.pages, cut.report.coverage.layers, rep.file.coverage.pages], [1, 6, 2]), '#5563 scope/a stopped scan counts the pages it read, a whole one all of them', [cut?.partial, cut?.report.coverage]);
   ok(wrote.length === 0 && eq((p1.selection as N[]).map((n) => n.id), ['1:5']), '#5563 scope/no scan writes to a layer or moves the selection', wrote);
 }
 

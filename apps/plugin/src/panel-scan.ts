@@ -39,6 +39,7 @@ export async function scanForPanel(
   const stopped = (): boolean => (partial ||= !!opts.stopped?.());
   const tick = scanTick(stopped, { now, yieldToHost });
   const parts: FactsPart[] = [defs.part];
+  const read = new Set<string>();
   let layers = 0;
   const many = defs.plan.length > 1;
   for (const [i, p] of defs.plan.entries()) {
@@ -51,6 +52,7 @@ export async function scanForPanel(
       if (stopped()) break;
       const b = await factsBatch(host, { name: `panel-${p.index}-${cursor}`, page: p.page, index: p.index, roots: p.roots, from: cursor, budget: PANEL_BATCH_MS }, now(), now, tick);
       parts.push(b.out.part);
+      read.add(p.page);
       layers += b.out.part.coverage.layers;
       total = b.meta.total;
       frames = b.meta.total;
@@ -58,5 +60,8 @@ export async function scanForPanel(
       progress({ from, frames, layers, ...at });
     }
   }
-  return { report: assembleFacts(mergeFactsParts(parts), defs.scope), partial };
+  const report = assembleFacts(mergeFactsParts(parts), defs.scope);
+  // The report counts the scope's pages, which is what a whole scan read. A stopped one read fewer, and says how many.
+  if (partial) report.coverage.pages = read.size;
+  return { report, partial };
 }
