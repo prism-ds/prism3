@@ -133,6 +133,11 @@ drawer's runs this session; since #4875 each with its causes and Update file's s
 (the full shapes: `docs/public/reference/commands.json`). `prune` with `confirm: true` deletes; send `confirm: false` first and report
 the preview. `status` lists every command the running build answers.
 
+**An argument a command doesn't take is refused by name, and nothing runs** (#6012). The answer is `bad-args`, says what
+the command does take, and suggests the closest one: `build-components` with `component` answers "Did you mean
+args.def?". So does an argument beside `args` instead of inside it, and `figma_run` refuses a key of its own that it
+doesn't know. Before, each was dropped: `set-properties` with `confirm: false` wrote, though it has no preview.
+
 **Run `file-setup` again after `apply-theme`** (#3467, Q6 A). Setup draws the Cover only from the brand the file
 holds, and `apply-theme` does not draw it, so on a fresh file the order `file-setup` → `apply-theme` leaves the Cover
 empty. A second `file-setup` adds nothing else that is already there and draws the cover, as Update file's last

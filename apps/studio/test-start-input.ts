@@ -67,11 +67,19 @@ console.log('\nThe guard (G15, S10)\n');
 {
   const g = S.guardText('harbor', 'the aurora example', 3);
   ok(g.title === 'Replace harbor with the aurora example?', `S10: the title is "Replace ‹brand› with ‹choice›?" ("${g.title}")`);
-  ok(g.body === '3 edits to harbor are not saved to a file. Export or apply first to keep them.', `S10: the body is the approved sentence ("${g.body}")`);
+  ok(g.body === '3 edits to harbor are not saved to a file. Export first to keep them.', `S10: the body is the approved sentence ("${g.body}")`);
   ok(g.discard === 'Discard 3 edits', `G15: the button says "Discard 3 edits" ("${g.discard}")`);
   const one = S.guardText('harbor', 'a new brand', 1);
-  ok(one.body === '1 edit to harbor is not saved to a file. Export or apply first to keep it.' && one.discard === 'Discard 1 edit',
+  ok(one.body === '1 edit to harbor is not saved to a file. Export first to keep it.' && one.discard === 'Discard 1 edit',
     `one edit takes the singular ("${one.body}" / "${one.discard}")`);
+  // #5979, DRAFT: no edits, but somebody's work. The file's own brand also says what the next Update file would do.
+  const none = S.guardText('harbor', 'a new brand', 0);
+  ok(none.body === 'It opens in place of harbor, not beside it. Undo load brings harbor back until your next edit.' && none.discard === 'Replace brand',
+    `#5979 no edits: the guard says the brand is replaced, and the way back ("${none.body}" / "${none.discard}")`);
+  const second = S.guardText('untitled', 'the aurora example', 0, false, 'lakeside');
+  ok(second.body === 'It opens in place of untitled, not beside it. Undo load brings lakeside back until your next edit.', `#5979 a second replacement: the guard names the brand Undo load returns to ("${second.body}")`);
+  const held = S.guardText('harbor', 'a new brand', 0, true);
+  ok(held.body.endsWith(' The next Update file would write it over harbor in this file.'), `#5979 a brand the file holds: the guard names what Update file would do ("${held.body}")`);
 }
 
 console.log('\nThe edit count the guard names\n');

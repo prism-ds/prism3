@@ -47,6 +47,7 @@ import type { RunCodeArgs } from './dev-commands';
 import type { BrandInput } from '@prism3/engine';
 import type { MainToUi, StyleGuideOptions } from './messages';
 import type { OverrideChange } from './set-override';
+import { misplacedArg, unknownArgs } from './agent-args';
 
 /** The protocol revision. See the header for when it moves. */
 export const AGENT_PROTOCOL_VERSION = 1;
@@ -294,7 +295,8 @@ export type AgentErrorCode =
   | 'bad-version'
   /** `cmd` is not in `AGENT_COMMANDS`. */
   | 'unknown-command'
-  /** `args` is not the shape that cmd takes. */
+  /** `args` is not the shape that cmd takes, or holds a key it doesn't take, or an argument was sent beside `args`. The
+   *  message names it, and nothing ran. */
   | 'bad-args'
   /** The command was already queued when the owner switched the link on, so it was not run. */
   | 'stale'
@@ -481,8 +483,6 @@ const entries = (raw: unknown, keys: readonly string[]): Record<string, unknown>
   const names = keys.map((k) => k.replace('?', ''));
   return raw.every((e) => isObject(e) && typeof e.id === 'string' && e.id && Object.keys(e).every((k) => names.includes(k)) && keys.every((k) => k.endsWith('?') || k in e)) ? raw : null;
 };
-/** #5317: whether `args` holds only `own` and what every layer write takes. */
-const layerArgs = (args: Record<string, unknown>, own: readonly string[]): boolean => Object.keys(args).every((k) => own.includes(k) || ['version', 'confirm', 'previewHash', 'protect', 'budgetMs'].includes(k));
 const twice = (cmd: string, ids: readonly string[]): string | null => {
   const id = ids.find((x, i) => ids.indexOf(x) !== i);
   return id === undefined ? null : `${cmd}: layer ${id} is listed twice`;
@@ -541,6 +541,8 @@ const parseTexts = (raw: unknown): Pick<SetTextArgs, 'edits'> | string => {
 export const commandId = (raw: unknown): string | null =>
   isObject(raw) && typeof raw.id === 'string' && ID_RE.test(raw.id) ? raw.id : null;
 
+/** The envelope's own keys (`AgentCommand`). */
+const ENVELOPE_KEYS = ['v', 'id', 'cmd', 'args', 'issuedAt', 'mailbox'];
 export type ParsedCommand =
   | { ok: true; command: ValidCommand }
   | { ok: false; id: string | null; cmd: string; error: AgentError };
@@ -561,6 +563,10 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
   }
   const args = raw.args === undefined ? {} : raw.args;
   if (!isObject(args)) return fail('bad-args', `args for '${cmd}' must be an object`);
+  // #6012: before anything else reads the args, so a key this command doesn't take never runs it without that key.
+  const stray = unknownArgs(cmd as AgentCmd, args) ?? misplacedArg(cmd, raw, ENVELOPE_KEYS);
+  if (stray) return fail('bad-args', stray);
+  if (args.previewHash !== undefined && typeof args.previewHash !== 'string') return fail('bad-args', `${cmd} takes args.previewHash: the previewHash its preview returned, as a string`);
   const base = { v: AGENT_PROTOCOL_VERSION, id, issuedAt: raw.issuedAt };
   /** #5317: a layer write's command, from its own args as parsed (or why they are not) and the args all four share. */
   const layerWrite = (own: object | string): ParsedCommand => {
@@ -661,18 +667,16 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       if (args.confirm !== undefined && typeof args.confirm !== 'boolean') {
         return fail('bad-args', 'update-components takes args.confirm: false (or none) to check, true to apply');
       }
+      const choices = parseChoices(args.choices);
+      if (typeof choices === 'string') return fail('bad-args', choices);
       if (args.confirm === true) {
         if (typeof args.previewHash !== 'string' || !args.previewHash) {
           return fail('bad-args', 'update-components with confirm: true needs args.previewHash: the previewHash its check returned');
         }
-        const choices = parseChoices(args.choices);
-        if (typeof choices === 'string') return fail('bad-args', choices);
         return { ok: true, command: { ...base, cmd: 'update-components', args: { ...(args.def === undefined ? {} : { def: args.def as string }), confirm: true, previewHash: args.previewHash, ...(choices ? { choices } : {}) } } };
       }
       if (args.def === undefined) {
         // #5309: with no def, the alias of `update-file`, whose check takes `choices` (a Kept edits set's own joins it).
-        const choices = parseChoices(args.choices);
-        if (typeof choices === 'string') return fail('bad-args', choices);
         return { ok: true, command: { ...base, cmd: 'update-components', args: { confirm: false, ...(choices ? { choices } : {}) } } };
       }
       return { ok: true, command: { ...base, cmd: 'update-components', args: { def: args.def as string, confirm: false } } };
@@ -761,7 +765,6 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
     }
     // #5316 part 2: the other two Phase 2b node writes, through the same guard.
     case 'swap-instances': {
-      if (Object.keys(args).some((k) => !['version', 'swaps', 'protect', 'budgetMs'].includes(k))) return fail('bad-args', 'swap-instances takes args { version, swaps, protect?, budgetMs? }');
       const g = parseGuardArgs('swap-instances', args);
       if (typeof g === 'string') return fail('bad-args', g);
       const swaps = parseSwaps(args.swaps);
@@ -769,7 +772,6 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       return { ok: true, command: { ...base, cmd: 'swap-instances', args: { ...g, swaps } } };
     }
     case 'restyle-text': {
-      if (Object.keys(args).some((k) => !['version', 'ids', 'mode', 'styleKeys', 'protect', 'budgetMs'].includes(k))) return fail('bad-args', 'restyle-text takes args { version, ids, mode, styleKeys?, protect?, budgetMs? }');
       const g = parseGuardArgs('restyle-text', args);
       if (typeof g === 'string') return fail('bad-args', g);
       const r = parseRestyle(args);
@@ -778,16 +780,12 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
     }
     // #5317: the Phase 2c layer writes, through the same guard, previewed first.
     case 'rename-layers':
-      if (!layerArgs(args, ['renames', 'ids', 'rule'])) return fail('bad-args', 'rename-layers takes args { version, renames, confirm?, previewHash?, protect?, budgetMs? } or { version, ids, rule, confirm?, previewHash?, protect?, budgetMs? }');
       return layerWrite(parseRenames(args));
     case 'set-layout':
-      if (!layerArgs(args, ['edits'])) return fail('bad-args', 'set-layout takes args { version, edits, confirm?, previewHash?, protect?, budgetMs? }');
       return layerWrite(parseLayouts(args.edits));
     case 'annotate':
-      if (!layerArgs(args, ['add', 'update', 'remove'])) return fail('bad-args', 'annotate takes args { version, add?, update?, remove?, confirm?, previewHash?, protect?, budgetMs? }');
       return layerWrite(parseNotes(args));
     case 'set-text':
-      if (!layerArgs(args, ['edits'])) return fail('bad-args', 'set-text takes args { version, edits, confirm?, previewHash?, protect?, budgetMs? }');
       return layerWrite(parseTexts(args.edits));
     case 'size-usage':
       if (args.defs !== undefined && !nonEmptyStrings(args.defs)) return fail('bad-args', 'size-usage takes args.defs: a non-empty array of component ids, such as button');

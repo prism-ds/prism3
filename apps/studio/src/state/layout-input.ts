@@ -28,8 +28,8 @@
  * must be 0px. …"), so this module refuses to write one: a change whose result would not start at 0 (removing the
  * 0px breakpoint, or moving it) returns `refused` and writes nothing. A brand that ARRIVES starting above 0 is
  * explained where the studio already explains a refusal: loading it refuses (`initSession` throws the engine's
- * sentence, which the import and restore paths catch), and an agent's live write keeps the last good theme and sets
- * `lastError` to that sentence for the error line (`rebuild`). While such a state is drawn, `namesFor` names it by
+ * sentence, which the import and restore paths catch), and one put in mid-session (a file's own, `loadInput`) keeps the last good
+ * theme and sets `lastError` to that sentence for the error line. While such a state is drawn, `namesFor` names it by
  * its count instead of throwing.
  *
  * WHAT IS NOT HERE. The page's other limit (two to seven breakpoints) is the page's: it offers no control that
