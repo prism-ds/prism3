@@ -178,7 +178,7 @@
       "required": ["hue", "chroma"],
       "properties": {
         "hue": { "oneOf": [ { "type": "number", "description": "Neutral ramp hue (deg). A small chroma tints the grays toward the brand for cohesion." }, { "type": "string", "enum": ["warm", "cool"], "description": "Named stop — warm 60 · cool 250." } ] },
-        "chroma": { "oneOf": [ { "type": "number", "minimum": 0, "maximum": 0.03, "description": "Peak neutral chroma (~0.004–0.02, at most 0.03); tapers to near-0 at the ramp ends." }, { "type": "string", "enum": ["pure", "subtle", "tinted", "saturated"], "description": "Named stop — pure 0 · subtle 0.006 · tinted 0.012 · saturated 0.02." } ] },
+        "chroma": { "oneOf": [ { "type": "number", "minimum": 0, "maximum": 0.03, "description": "Peak neutral chroma (~0.004–0.02); tapers to near-0 at the ramp ends." }, { "type": "string", "enum": ["pure", "subtle", "tinted", "saturated"], "description": "Named stop — pure 0 · subtle 0.006 · tinted 0.012 · saturated 0.02." } ] },
         "anchor": { "$ref": "#/$defs/colorAnchor", "description": "A pre-defined brand gray, in OKLCH or as a hex color. It is pinned verbatim at its lightness step; the whole neutral ramp is built around it (hue/chroma from the anchor) instead of the hue/chroma cast. For a client that ships their own neutral." },
         "auto": { "type": "boolean", "description": "When set, the neutral cast hue re-derives from the brand `primary` at every build (live-follows recolor) instead of the stored `hue`. Ignored when an `anchor` is pinned. This is the default for a brand that provides no neutral." },
         "pins": { "type": "array", "items": { "$ref": "#/$defs/colorAnchor" }, "description": "Up to 3 more colors pinned exactly in this palette, in OKLCH or as hex colors. Each is placed at the step nearest its CIE L*, and the ramp bends through it. A color the palette cannot place is refused with the reason, never moved." }
@@ -251,7 +251,7 @@
       "minimum": 3,
       "maximum": 4.5,
       "default": 3,
-      "description": "The 'reduced' floor (default 3:1 — the WCAG non-text / large-text threshold, where Primer/USWDS sit; escalates to 4.5:1 in high-contrast modes). Clamped to 3–4.5. Ignored when disabledStrategy is 'full' (fixed at 4.5)."
+      "description": "The 'reduced' floor (default 3:1 — the WCAG non-text and large-text threshold; escalates to 4.5:1 in high-contrast modes). Clamped to 3–4.5. Ignored when disabledStrategy is 'full' (fixed at 4.5)."
     },
     "iconContrast": {
       "type": "string",
@@ -371,7 +371,7 @@
     },
     "interactivePalettes": {
       "type": "array",
-      "description": "Extensible interactive palettes (docs/20 §3) — promote N declared palettes to full `interactive.<name>.*` columns (the generalized form of `accentPalette`). When set, this WINS and `accentPalette` is ignored. The built-in primary/neutral/destructive columns are always generated; these are the opt-in extras. Column names must be unique and must not collide with the built-ins.",
+      "description": "Promotes declared palettes to full `interactive.<name>.*` columns (the generalized form of `accentPalette`). When set, this WINS and `accentPalette` is ignored. The built-in primary/neutral/destructive columns are always generated; these are the opt-in extras. Column names must be unique and must not collide with the built-ins.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -385,11 +385,11 @@
     },
     "actionAnchorStep": {
       "type": "number",
-      "description": "Fill-step override for the built-in primary interactive column (docs/20 §3) — anchor its rest fill at this palette step instead of the resolved default. Omit to keep today's pick."
+      "description": "The palette step of the primary interactive column's rest fill. Omit to keep today's pick."
     },
     "destructiveAnchorStep": {
       "type": "number",
-      "description": "Fill-step override for the built-in destructive interactive column (docs/20 §3) — anchor its rest fill at this palette step instead of the resolved default. Omit to keep today's pick."
+      "description": "The palette step of the destructive interactive column's rest fill. Omit to keep today's pick."
     },
     "linkStateRungs": {
       "type": "object",
