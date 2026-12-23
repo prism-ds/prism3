@@ -57351,7 +57351,13 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5792s${id}`, primary, neutral: { hue: 250, chroma: 0.01 }, ...extra } as unknown as BrandInput) });
   const YELLOW = { l: 0.86, c: 0.19, h: 95 }, CYAN = { l: 0.8, c: 0.14, h: 205 }, DEEP = { l: 0.32, c: 0.18, h: 264 };
   const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.01, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
-    made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' })];
+    made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.62, c: 0.27, h: 350 })];
+  // (e) No made-up brand gains a miss, which would stop the command line. Hot pink's button has a black label in light and
+  //     still gets darker there, so it keeps its exemption (Q5792.13). MUTATION: `towardLabel` to false → `hot-pink light …`.
+  const stops = hard.flatMap(({ id, theme }) => resolveAllModes(theme).flatMap((m) => (m.warnings ?? []).map((w) => `${id} ${m.mode} ${w.role} ${w.ratio.toFixed(2)}`)));
+  const pink = modeOf(hard.find((b) => b.id === 'hot-pink')!.theme, 'light');
+  ok(stops.length === 0 && luminance(hexToRgb(pink['interactive.primary.on-fill'].hex)) < 0.05,
+    `#5792 dark button states (e): no made-up brand misses a minimum in any mode, a black-labeled button in light among them (${stops.slice(0, 4).join('; ') || 'none'})`);
   const faint: string[] = []; let buttons = 0, towardLight = 0;
   for (const { id, theme } of [...named, ...hard]) for (const m of resolveAllModes(theme).filter((x) => x.mode === 'dark' || x.mode === 'brand-b-dark')) for (const c of ['primary', 'destructive']) {
     const at = (k: string) => hexToRgb(m.roles[k].hex), label = at(`interactive.${c}.on-fill`), f = ['rest', 'hover', 'pressed'].map((s) => at(`interactive.${c}.fill.${s}`));

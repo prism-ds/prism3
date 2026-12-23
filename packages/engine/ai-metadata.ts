@@ -422,7 +422,7 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
     const fails = rest ? [] : ctx.failing(onFill, `interactive.${c}.fill.${state}`, min || 4.5);
     // Page hover and pressed fills carry the label's minimum too (#5792, owner Q5792.9 B); the inverse band's keep the exemption.
     const held = !inverse && (state === 'hover' || state === 'pressed');
-    const note = rest ? '' : held && !fails.length ? ` The label stays ${q(onFill)}, which clears ${min || 4.5}:1 on this fill too.` : ` The label stays ${q(onFill)}, ${held ? 'which is meant to clear its minimum on this fill too' : `which is gated against ${q(`interactive.${c}.fill.rest`)} only`}${fails.length ? `; on this fill it drops below ${min || 4.5}:1 in ${modeList(fails)}` : ''}.`;
+    const note = rest ? '' : held && !fails.length ? ` The label stays ${q(onFill)}, which clears ${min || 4.5}:1 on this fill too.` : ` The label stays ${q(onFill)}, which is gated against ${q(`interactive.${c}.fill.rest`)} only${fails.length ? `; on this fill it drops below ${min || 4.5}:1 in ${modeList(fails)}` : ''}.`;
     // PAGE `fill.selected` IS THE REST FILL (#1626, owner, 2026-09-29), so the color cannot mark selection on its
     // own; the owner's wording (#1773) says so. Page only: the inverse band's selected fill still steps (#1456),
     // and the shared `STATE_WHEN.selected` keeps serving every other role unchanged.

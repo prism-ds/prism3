@@ -201,6 +201,8 @@ const CASES: Array<{ label: string; input: BrandInput }> = [
   // Arm I's shortfalls (#5792): in dark, `danger.400` clears 4.5:1 on the floor and on the see-through danger background over
   // the page (4.9), and misses it over a card (4.4), so only a check that sees through the background, and looks past the
   // page, asks for the warning. The second case sets a lighter card, so the card alone is what `danger.350` misses on.
+  // A black label on the button in light, where no corpus brand has one.
+  { label: 'a hot pink primary', input: { ...MINIMAL_BRAND, primary: { l: 0.62, c: 0.27, h: 350 } } as BrandInput },
   { label: 'overrides.dark[text.danger]=danger.400', input: { ...MINIMAL_BRAND, overrides: { dark: { 'text.danger': { palette: 'danger', step: '400' } } } } as BrandInput },
   { label: 'overrides.dark[foreground.primary]=neutral.750, [text.danger]=danger.350', input: { ...MINIMAL_BRAND, overrides: { dark: { 'foreground.primary': { palette: 'neutral', step: '750' }, 'text.danger': { palette: 'danger', step: '350' } } } } as BrandInput },
 ];
@@ -295,7 +297,7 @@ const HELD_PAIRS: ReadonlyArray<{ roles: RegExp; partner?: string; standard: num
   // No partner named: the engine picks the lowest of five grounds, and which one that is moves with the brand.
   { roles: /^border\.tertiary$/, standard: 3, hc: 4.5 },
 ];
-type FloorRole = { against?: string; ratio?: number; min?: number; alsoAgainst?: { against: string; min: number } };
+type FloorRole = { hex?: string; against?: string; ratio?: number; min?: number; alsoAgainst?: { against: string; min: number } };
 const STANDARD_MODES = ['light', 'dark'], HC_MODES = ['hc-light', 'hc-dark'];
 /** ARM H's judgment, over roles it is handed, so the self-check below drives the code the sweep does. `used` collects
  *  each table row that classified a role, so a row nothing matches is reported as stale. */
@@ -319,6 +321,9 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
       const partner = h.partner && key.replace(h.roles, h.partner);
       if (partner && !(partner in roles)) continue;
       used.add(h);
+      // A colored button with a dark label in light still gets darker toward it, and keeps its exemption (Q5792.13).
+      const fill = /^interactive\.(?!neutral\.)\w+\.fill\.(?:hover|pressed)$/.test(key) && mode === 'light' && roles[key.replace(/\w+$/, 'rest')]?.hex, label = partner && roles[partner]?.hex;
+      if (fill && label && contrast(hexToRgb(label), hexToRgb('#ffffff')) > contrast(hexToRgb(fill), hexToRgb('#ffffff'))) continue;
       const got = r.alsoAgainst, want = least(h);
       if (!got || (partner && got.against !== partner) || !(got.min >= want))
         out.push(`FLOOR: '${key}' must also clear ${want}:1 against ${partner ? `'${partner}'` : 'its second ground'}, and carries ${got ? `${got.min}:1 against '${got.against}'` : 'no second pair'}: arm F reads only what the role carries, so this pair would go unchecked (#1063)`);
