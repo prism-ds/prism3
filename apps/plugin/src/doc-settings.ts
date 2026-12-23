@@ -34,7 +34,7 @@
  * a cover off. `false` in a save is always a person turning it off. A write keeps `cover` beside `coverAdded`, for an older plugin.
  *
  * THE STYLE GUIDES' FIELDS FOLLOW IT TOO (#5817). A save that is not the Style guides tab's carries no `styleGuide` (null), and
- * the tab's own option change carries no choice, list or queue: the file keeps its own for whatever a save leaves out, so a
+ * the tab's own carries only the fields, and of the options only those, that changed: the file keeps its own for the rest, so a
  * panel that has not heard the last change cannot put an old choice back.
  *
  * NOTHING UN-ADDS PANELS, SO A DOCS SAVE NEVER LOWERS THE ADDED STATE (#4809 review must-fix 1, `saveDocSettings`). Docs
@@ -125,7 +125,7 @@ export const readDocSettings = (root: DataRoot, hasPanels = false, hasCover: boo
 const keepChoices = (root: DataRoot, s: DocSettings, drawn: readonly unknown[] | null = null): DocSettings => {
   const was = docSettingsOf(rawOf(root)), own = was.styleGuide;
   const specs = s.specs ?? was.specs, usage = s.usage ?? was.usage;
-  const guide = drawn && s.styleGuide ? { ...s.styleGuide, ...own } : s.styleGuide ? { ...own, ...s.styleGuide } : own;
+  const guide = drawn && s.styleGuide ? { ...s.styleGuide, ...own } : s.styleGuide ? { ...own, ...s.styleGuide, ...(isPlain(own?.opt) && isPlain(s.styleGuide.opt) ? { opt: { ...own.opt, ...s.styleGuide.opt } } : {}) } : own;
   const styleGuide = drawn && guide && Array.isArray(guide.added) ? { ...guide, added: guide.added.filter((k) => !drawn.includes(k)) } : guide;
   return { ...s, styleGuide, ...(specs ? { specs } : {}), ...(usage ? { usage } : {}) };
 };

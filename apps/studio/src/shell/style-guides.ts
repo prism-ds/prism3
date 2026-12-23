@@ -22,7 +22,7 @@ import type { ActionState, SgRunTable } from '../state/host-session';
 import type { StyleGuideCatalog, StyleGuideKind, StyleGuideOptions } from '../../../plugin/src/messages';
 import {
   treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS,
-  keepSelection, savedOf, readSaved, selectionOf, drawnOf, withAdded, withChoice, addKindOf, guidesChoiceOf, type GuidesChoice, type SavedStyleGuide, type SgNode, type PageOptions,
+  keepSelection, savedOf, readSaved, selectionOf, drawnOf, withAdded, withChoice, addKindOf, changedOf, guidesChoiceOf, type GuidesChoice, type SavedStyleGuide, type SgNode, type PageOptions,
 } from '../state/style-guides';
 import { glyph, h, hook, marked, switchEl, type P3Class } from './dom';
 
@@ -148,7 +148,7 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
   /** Keep the record `next` makes of it: the add's or a choice's, with the notice either shows (#4864). */
   const keep = (cat: StyleGuideCatalog, next: SavedStyleGuide, add: boolean): void => {
     S.savedJson = JSON.stringify(savedOf(cat, S.sel, S.view, S.opt));
-    settings!.save(next, addKindOf(cat, readSaved(settings!.saved()), next, add));
+    settings!.save(next, addKindOf(cat, readSaved(settings!.saved()), next, add), changedOf(readSaved(settings!.saved()), next));
   };
   /** #5410: the file's choice as the page shows it; null outside Docs, and until the host has said what the file holds. */
   const choiceNow = (cat: StyleGuideCatalog | null): GuidesChoice | null =>
@@ -189,9 +189,7 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       const json = JSON.stringify(savedOf(cat, S.sel, S.view, S.opt));
       if (json !== S.savedJson) {
         S.savedJson = json;
-        // #5817: an option or the selection says nothing of the choice, its list or the queue, which this panel may hold old.
-        const { tables, view, opt } = own(cat);
-        settings.save(own(cat), undefined, { tables, view, opt });
+        settings.save(own(cat), undefined, changedOf(readSaved(settings.saved()), own(cat)));
       }
     }
     const line = r.state === 'pending' && (r.run || S.pending) ? runLine(r.progress ? Math.min(r.progress.done + 1, r.progress.total) : 1, r.run?.tables.length || S.pending) : '';
