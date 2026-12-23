@@ -26,6 +26,7 @@
  * on a placed instance after its set changed. JOB 134's step 3, re-run on a fresh copy, is that probe.
  */
 import type { ComponentRename } from '@prism3/engine'; import { failureDetail } from './host-detail';
+import { changedLine, changedSince, refusedLine, type LoadFaces } from './slot-carry';
 
 type NestTextEntry = Extract<ComponentRename, { kind: 'nest-text' }>;
 type Prop = { type?: string; value?: unknown };
@@ -42,7 +43,8 @@ export type NestNode = {
  *  `arrow`: the nested Link's trailing icon was changed and is not a down arrow on show, so it can't carry. Kept apart
  *  from `lost` because it has its own approved line. A down arrow on show is a value: `expansion` (`ARROW`). */
 export type NestTextCapture = { id: string; name: string; page: string; member: string; values: Record<string, string>; lost: string[]; arrow?: true; owned?: true;
-  /** #5718: the label already written, kept only to name the item (`reportOnly`). Never a value to write. */ named?: string };
+  /** #5718: the label already written, kept only to name the item (`reportOnly`). Never a value to write. */ named?: string;
+  /** #5893: read back from an unfinished run, the values changed since, by property. Read each time, never written. */ changed?: string[] };
 export type NestTextCarry = { nests: string[]; instances: NestTextCapture[] };
 
 const bare = (k: string): string => k.split('#')[0];
@@ -50,7 +52,7 @@ const bare = (k: string): string => k.split('#')[0];
  *  its nested Link's trailing icon. A horizontal Nav item shows one at `expansion=collapsed`, so an item showing `icon`
  *  carries `value` into `to`. Any other trailing icon has no place there, and the update says so (`ARROW_LINE`). The
  *  nested layer, its switch and its swap, by name. */
-const ARROW = { nest: 'link', show: 'trailing icon', swap: '↳ swap trailing icon', icon: 'icon/chevron-down', to: 'expansion', value: 'collapsed' } as const;
+const ARROW = { nest: 'link', show: 'trailing icon', swap: '↳ swap trailing icon', icon: 'icon/chevron-down', to: 'expansion', value: 'collapsed', none: 'none' } as const;
 const isArrow = (nest: string, name: string): boolean => nest === ARROW.nest && (name === ARROW.show || name === ARROW.swap);
 /** Whether a placed nested Link shows the down arrow: its trailing icon is on, and the icon instance in it is one of
  *  `ARROW.icon`. Read off the instance's main component, not the swap's value, which is only a node id. The trailing icon
@@ -161,6 +163,11 @@ export const keptNestLive = async (set: NestNode, kept: readonly NestTextCapture
   return out;
 };
 
+/** #5893: the values of a saved item that were changed since, by property. The arrow is a variant, so an item nobody
+ *  touched reads the one the update moves it to, `none`, not the set's default. */
+export const changedValues = (c: NestTextCapture, props: Record<string, Prop> | undefined, defs: Record<string, { defaultValue?: unknown }> | undefined): string[] =>
+  Object.keys(c.values).filter((to) => changedSince(props, to === ARROW.to ? { [to]: { defaultValue: ARROW.none } } : defs, to, c.values[to]));
+
 // ---- the words (#5094, #5099: every line here is the owner's wording, owner-approved 2026-12-07) ----------------
 // The words are Nav item's: `nav-item` is the only def with a `nest-text` entry. A new entry for another set needs its
 // own wording from the owner before it ships.
@@ -181,12 +188,16 @@ const who = (c: NestTextCapture): string => {
   return `${label !== undefined ? JSON.stringify(label) : 'An item'}${c.page ? ` on ${c.page}` : ''}`;
 };
 
+/** Some of an item's saved values, as a line names them. DRAFT (#5893). */
+const savedValues = (c: NestTextCapture, names: readonly string[]): string => names.map((to) => `${to} ${JSON.stringify(c.values[to])}`).join(', ');
+
 /** One item's line, owner-approved 2026-12-07 (#5099): it keeps its label, or has nothing to carry, then the trailing
  *  icon's and each lost value's sentence. An item inside another component is that component's update's to write. No
  *  words are approved yet for a kept arrow, so an item that carries only one claims neither, and `nestTextLines` leaves
  *  out its line when nothing was lost (#5115). */
 export const nestTextLine = (c: NestTextCapture): string => {
   const where = who(c);
+  if (c.changed?.length) return changedLine(where, savedValues(c, c.changed));
   if (c.owned) return `${where}: part of another component, so that component's update handles it.`;
   const head = labelOf(c) !== undefined ? ['keeps its label.'] : Object.keys(c.values).length ? [] : ['nothing to carry.'];
   return [`${where}:`, ...head, ...(c.arrow ? [ARROW_LINE] : []), ...c.lost].join(' ');
@@ -209,15 +220,16 @@ export const nestTextLines = (m: NestTextCarry): string[] => {
 
 /** `lost` repeats each instance's line that names what could not carry, so the apply lists it after the update too.
  *  `pending`: the instances the fill could not write yet (the set's property not there, or the arrow on a set that stopped),
- *  kept on the set for the next run. */
-export type NestTextOutcome = { instances: number; /** values written and read back */ carried: number; lost: string[]; misses: string[]; pending: string[] };
+ *  kept on the set for the next run, and since #5892 the ones whose label Figma refused, each a line in `refused`. `left`
+ *  (#5893): a line for each instance changed since its values were saved. */
+export type NestTextOutcome = { instances: number; /** values written and read back */ carried: number; lost: string[]; misses: string[]; pending: string[]; refused: string[]; left: string[] };
 
 /** Write each captured instance's values, after the set was updated, and read each back; a difference is a miss naming it.
  *  Each value is its own write, so a refused arrow never costs the label. `stopped`: the set's update stopped part-way, so
  *  its `expansion=collapsed` members may not be there yet, and an arrow that didn't land stays pending for the run that
  *  finishes the set. */
-export const fillNestText = async (setName: string, live: Map<string, NestNode>, captured: NestTextCarry, breathe?: () => Promise<void>, stopped = false): Promise<NestTextOutcome> => {
-  const out: NestTextOutcome = { instances: 0, carried: 0, lost: [], misses: [], pending: [] };
+export const fillNestText = async (setName: string, live: Map<string, NestNode>, captured: NestTextCarry, breathe?: () => Promise<void>, stopped = false, faces?: LoadFaces): Promise<NestTextOutcome> => {
+  const out: NestTextOutcome = { instances: 0, carried: 0, lost: [], misses: [], pending: [], refused: [], left: [] };
   let k = 0;
   for (const c of captured.instances) {
     if (c.owned) continue;
@@ -227,9 +239,12 @@ export const fillNestText = async (setName: string, live: Map<string, NestNode>,
     const inst = live.get(c.id);
     const where = `${setName} instance "${c.name}"`;
     if (!inst) { out.misses.push(`${where}: no longer in the file`); continue; }
+    const on = c.page ? `${where} on ${c.page}` : where;
+    if (c.changed?.length) out.left.push(changedLine(on, savedValues(c, c.changed)));
     const keys = Object.keys(inst.componentProperties ?? {});
     const want: Record<string, string> = {};
     for (const [to, v] of Object.entries(c.values)) {
+      if (c.changed?.includes(to)) continue;
       const key = keys.find((x) => bare(x) === to);
       if (key) want[key] = v;
       else { out.misses.push(`${where}: has no "${to}" property after the update`); if (!out.pending.includes(c.id)) out.pending.push(c.id); }
@@ -237,8 +252,11 @@ export const fillNestText = async (setName: string, live: Map<string, NestNode>,
     if (!Object.keys(want).length) continue;
     const missed = (key: string, why: string): void => {
       out.misses.push(`${where}: ${bare(key)} ${why}`);
-      if (stopped && bare(key) === ARROW.to && !out.pending.includes(c.id)) out.pending.push(c.id);
+      // An arrow a finished set has no variant for would be refused every time, so only a label waits for the next run.
+      if (bare(key) !== ARROW.to) out.refused.push(refusedLine(on, savedValues(c, [bare(key)])));
+      if ((stopped || bare(key) !== ARROW.to) && !out.pending.includes(c.id)) out.pending.push(c.id);
     };
+    await faces?.(inst);
     const written: string[] = [];
     for (const [key, v] of Object.entries(want)) {
       try { inst.setProperties?.({ [key]: v }); written.push(key); } catch (err) { missed(key, `-> REFUSED (${failureDetail(err)})`); }
