@@ -29778,7 +29778,7 @@ const runRead = (page) => page.evaluate(() => {
     headLines: [...(d?.querySelectorAll(':is([data-p3="update-run-line"], [data-p3="update-run-still"])') ?? [])].map(txt),
     groups: [...(d?.querySelectorAll('[data-p3="update-run-group"] [data-p3="update-group-title"]') ?? [])].map(txt),
     rows: [...(d?.querySelectorAll('[data-p3="update-run-row"]') ?? [])].map((r) => [r.dataset.id, r.dataset.state, r.querySelector('.p3-upd-setname')?.textContent, txt(r.querySelector('[data-p3="update-run-state"]'))]),
-    running: [...(d?.querySelectorAll('[data-p3="update-run-row"][data-state="running"]') ?? [])].map((r) => [r.dataset.id, bar(r.querySelector('progress')), txt(r.querySelector('[data-p3="update-run-rowline"]'))]),
+    running: [...(d?.querySelectorAll('[data-p3="update-run-row"][data-state="running"]') ?? [])].map((r) => [r.dataset.id, bar(r.querySelector('progress'))]),
     // #5207: no row of the run draws a bar of its own (the board's); the head's bar counts the run.
     otherBars: d ? d.querySelectorAll('[data-p3="update-run-group"] progress').length : null,
     // #5207, #5867: every row of the run in the Queue's row shape: its hook, id, checkbox (none), tile, second line, its word
@@ -29854,7 +29854,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `4992-S2-running-${theme}-${w}.png`) });
     // MUTATION: `stateOf`'s update arm never 'running' → this arm, by name.
     ok(JSON.stringify(b0.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'running', 'Button', 'Updating'], ['tag', 'waiting', 'Tag', 'Waiting']])
-      && JSON.stringify(b0.running) === JSON.stringify([['button', null, null]]) && JSON.stringify(b0.marks.find((m) => m[0] === 'button')) === '["button","ok","p3-spin"]' && b0.otherBars === 0
+      && JSON.stringify(b0.running) === JSON.stringify([['button', null]]) && JSON.stringify(b0.marks.find((m) => m[0] === 'button')) === '["button","ok","p3-spin"]' && b0.otherBars === 0
       && b0.stop?.[0] === 'Stop after Button' && b0.headLines.length === 0,
       `${where}: Button runs: the ring where its checkbox was, "Updating" on the right, no line added and no bar of its own (#5867); Tag and Badge Waiting; Stop "Stop after Button" (${JSON.stringify([b0.rows, b0.running, b0.marks, b0.otherBars, b0.stop, b0.headLines])})`);
     const mr = await measure(page, `${where} / running`, 'figma', w);
@@ -29921,7 +29921,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(await sent()) === '["build:badge"]', `${where}: premise: the update's end starts the sets step`);
     // MUTATION: the build's count given the head's rows (`runVariants(rr.done, rr.total)`) → this arm, by name.
     ok(JSON.stringify(a0.rows) === JSON.stringify([['badge', 'running', 'Badge', 'Updating · 3 of 12 variants'], ['button', 'done', 'Button', 'Done'], ['tag', 'done', 'Tag', 'Done']])
-      && JSON.stringify(a0.running) === JSON.stringify([['badge', null, null]]) && new RegExp(`^2 of 3 done · ${CLOCK} · Building variants…$`).test(a0.head ?? '')
+      && JSON.stringify(a0.running) === JSON.stringify([['badge', null]]) && new RegExp(`^2 of 3 done · ${CLOCK} · Building variants…$`).test(a0.head ?? '')
       && a0.live === 'Badge, 3 of 3' && a0.btnName === 'Updates, updating, 2 of 3 done' && a0.stop?.[0] === 'Stop after Badge',
       `${where}: Badge runs in the sets step: "Updating · 3 of 12 variants" on the right (the board's), no bar of its own; the card's line at 2 of 3 with "Building variants…", the button's name at 2 of 3; Stop "Stop after Badge" (${JSON.stringify([a0.rows, a0.running, a0.head, a0.live, a0.btnName, a0.stop])})`);
     ok(b0.btnW !== null && b0.btnW === t0.btnW && t0.btnW === a0.btnW, `${where}: owner call 8: the button keeps one width through the run, at 0, 1 and 2 of 3 (${JSON.stringify([b0.btnW, t0.btnW, a0.btnW])})`);
@@ -31652,7 +31652,8 @@ const s5Read = (page) => page.evaluate(() => {
     open: !!d,
     // The Queue tab's body, its first children by hook: what heads it.
     head: body ? [...body.children].slice(0, 3).map((n) => n.dataset.p3 ?? n.firstElementChild?.dataset.p3 ?? null) : null,
-    link: txt(d?.querySelector('[data-p3="update-agent-link-line"]')),
+    // The link's line, by the class it has wherever it is drawn: History alone draws it since #5867.
+    link: txt([...(d?.querySelectorAll('.p3-drawer-linkline') ?? [])].find((n) => n.checkVisibility())),
     agentIcon: !!row?.querySelector('.p3-upd-runtop > svg[data-glyph="agent"]'),
     row: row ? [row.dataset.id, txt(row.querySelector('.p3-upd-runtitle'))] : null, count: txt(row?.querySelector('[data-p3="update-agent-count"]')),
     bar: bar ? [bar.hasAttribute('value') ? bar.value : null, bar.hasAttribute('value') ? bar.max : null] : null,
@@ -32490,6 +32491,48 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [380, 
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Stop pressed while the set with the longest name runs, at 380: "Stopping after Flush icon button Destructive" takes its own
+// line in the card. And, in forced colors, a waiting row's dot. EXPECTED, typed: the title on one line, the button inside the
+// card with all its words, no sideways scroll; the dot in the page's text color, not its ground.
+// MUTATION: `flex-wrap: wrap` dropped from the narrow `.p3-upd-runtop` → the first arm, by name.
+// MUTATION: `.p3-upd-wait` dropped from the forced-colors dots → the second, by name.
+for (const theme of ['light', 'dark']) {
+  const where = `5867 figma ${theme} 380 stopping`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
+  try {
+    const LONG = 'flush-icon-button-destructive', file = { ...C_FILE, present: [LONG, 'tag'], queued: [], due: { [LONG]: C_DUE, tag: C_DUE } };
+    const check = { ...C_CHECK, sets: [cSet(LONG, 48, 8), cSet('tag', 45, 12)] };
+    await postMsg(page, file);
+    await updatesOpen(page);
+    await postMsg(page, file);
+    await postMsg(page, check);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await hooks.need(page, '[data-p3="update-run-head"]');
+    await postMsg(page, check);
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: LONG, done: 0, total: 2 });
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-stop"]'));
+    await settle(page);
+    const s = await page.evaluate(() => {
+      const card = document.querySelector('[data-p3="update-run-head"]'), body = document.querySelector('[data-p3="update-body"]'), c = card.getBoundingClientRect();
+      const title = card.querySelector('.p3-upd-runtitle'), stop = card.querySelector('[data-p3="update-stop"]'), b = stop.getBoundingClientRect(), g = document.createRange();
+      g.selectNodeContents(title); const lines = new Set([...g.getClientRects()].map((r) => Math.round(r.top))).size; g.selectNodeContents(stop); const w = g.getBoundingClientRect();
+      return { words: stop.textContent, lines, inside: b.left >= c.left && b.right <= c.right && w.left >= b.left && w.right <= b.right && w.top >= b.top && w.bottom <= b.bottom, sideways: [body.scrollWidth, body.clientWidth] };
+    });
+    ok(/^Stopping after Flush icon button Destructive/i.test(s.words) && s.lines === 1 && s.inside && s.sideways[0] <= s.sideways[1],
+      `${where}: "Stopping after" a long name stays inside the run's card, whole, its title on one line (${JSON.stringify(s)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5867-stopping-${theme}-380.png`) });
+    await page.emulateMedia({ forcedColors: 'active' });
+    const f = await page.evaluate(() => { const n = document.querySelector('.p3-upd-wait'); const p = document.body.appendChild(document.createElement('i')); p.style.cssText = 'forced-color-adjust:none;color:CanvasText;background:Canvas';
+      const [ink, ground] = [getComputedStyle(p).color, getComputedStyle(p).backgroundColor]; p.remove(); return { dot: n && getComputedStyle(n).backgroundColor, ink, ground }; });
+    ok(f.dot === f.ink && f.ink !== f.ground, `${where}: in forced colors a waiting row's dot is drawn in the text color (${JSON.stringify(f)})`);
+    await page.emulateMedia({ forcedColors: 'none' });
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 5867

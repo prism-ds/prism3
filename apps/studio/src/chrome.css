@@ -2346,6 +2346,9 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-runtop > .p3-ico { flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); color: var(--p3-text); }
 .p3-upd-runtitle { flex: 1 1 auto; min-width: 0; margin: 0; color: var(--p3-text); font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); letter-spacing: var(--p3-ls-snug); overflow-wrap: anywhere; }
 .p3-btn.p3-upd-stop { flex: none; min-height: var(--p3-ctl-h-xs); }
+/* At the narrow tier "Stopping after <a long name>" takes its own line, and wraps there, rather than squeeze the title. */
+.p3-frame[data-w="narrow"] .p3-upd-runtop { flex-wrap: wrap; }
+.p3-frame[data-w="narrow"] .p3-btn.p3-upd-stop { flex: 0 1 auto; max-width: 100%; padding-block: var(--p3-space-050); white-space: normal; }
 .p3-upd-runtext { margin: 0; font-variant-numeric: tabular-nums; }
 /* The last check: its mark in the checkboxes' column, its words, then Check again. */
 .p3-upd-lastcheck { display: flex; align-items: center; gap: var(--p3-space-150); }
@@ -2564,7 +2567,7 @@ details.p3-review-section > summary { cursor: pointer; }
   .p3-tab[aria-selected="true"] { border-bottom-color: CanvasText; }
   /* A status dot (Activity, the Agent tile, a mode's verdict) draws in the text color; its words already say
      which state it is. Activity's running dot in the drawer stays a ring. */
-  .p3-dot, .p3-status-dot[data-state], .p3-tile-mark > .p3-status-dot[data-state] { background-color: CanvasText; }
+  .p3-dot, .p3-upd-wait, .p3-status-dot[data-state], .p3-tile-mark > .p3-status-dot[data-state] { background-color: CanvasText; }
   .p3-status-dot[data-state="run"] { background-color: Canvas; }
   /* #5866: the Updates button's count, and a result in its place, keep their shape once the fill is forced away. */
   .p3-upd-badge, .p3-upd-result { border: var(--p3-bw-hairline) solid CanvasText; }
