@@ -2,10 +2,10 @@
  * The contrast verdict (UI redesign S1.3, `docs/superpowers/ui-redesign/implementation-plan.md` §3.5).
  * DOM-free, so `test-verdict-count.ts` imports it in Node.
  *
- * WHAT IT COUNTS (v4 review Q2): every role with a floor, in every mode the brand ships. A role "has a
- * floor" when the engine resolved it against something other than itself with a minimum above zero, the
- * way concept v6 counts it (`statsOf` in `concept-v6.src.html`). A role fails when its ratio is below
- * that minimum. For the default theme that is 241 roles in each of 4 modes, 964 in all (239 and 956 until #2750 rated the two disabled borders; 221 and 884 until #3346 added the 18 selection-mark roles).
+ * WHAT IT COUNTS (v4 review Q2; #6057): every contrast check the engine holds the brand to, in every mode it ships, as
+ * the engine lists them (`contrastChecks`, which its own `modeChecks` counts too). That is each role with a floor on its
+ * own ground, and since #6057 each second ground a role is also held on, as a pair of its own. Until then those were
+ * left out, so "All pairs" was said over a pair the engine reported. A pair fails when its ratio is below its floor.
  *
  * WHICH MODES ARE DERIVED: the engine's own mode registry (`BUILTIN_MODES`) says. A built-in mode whose
  * kind is not `standard` (high contrast and wireframe) is generated from light or dark and never edited
@@ -17,17 +17,17 @@
  * store makes a new theme object on every successful rebuild, so the bar and Color › Contrast share one
  * count per edit.
  */
-import { BUILTIN_MODES, resolveAllModes, type Theme } from '@prism3/engine';
+import { BUILTIN_MODES, contrastChecks, resolveAllModes, type Theme } from '@prism3/engine';
 
 export type ModeCount = { readonly mode: string; readonly n: number; readonly f: number };
 export type Verdict = {
-  /** Gated roles summed over every mode. */
+  /** Contrast checks summed over every mode. */
   readonly total: number;
   /** Of those, how many sit below their floor. */
   readonly fail: number;
   /** Per mode, in the order asked for. */
   readonly per: readonly ModeCount[];
-  /** How many modes have at least one role below its floor. */
+  /** How many modes have at least one pair below its floor. */
   readonly modesFailing: number;
 };
 
@@ -55,13 +55,8 @@ export const verdictOf = (theme: Theme, modes: readonly string[]): Verdict => {
   if (cache && cache.theme === theme && cache.modes === key) return cache.v;
   const byMode = new Map(resolvedModes(theme).map((m) => [m.mode as string, m]));
   const per = modes.map((mode) => {
-    let n = 0, f = 0;
-    for (const r of Object.values(byMode.get(mode)?.roles ?? {})) {
-      if (!(r.min > 0) || r.against === 'self') continue;
-      n++;
-      if (r.ratio + 1e-9 < r.min) f++;
-    }
-    return { mode, n, f };
+    const m = byMode.get(mode), checks = m ? contrastChecks(m, theme.colorFormat) : [];
+    return { mode, n: checks.length, f: checks.filter((c) => c.ratio + 1e-9 < c.min).length };
   });
   const v: Verdict = {
     total: per.reduce((s, m) => s + m.n, 0),

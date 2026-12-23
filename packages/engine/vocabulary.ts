@@ -153,7 +153,9 @@ export const TRAIT_OPPOSITES: readonly (readonly [string, string])[] = [
   ['bold', 'restrained'],
 ];
 
-export type Resolution = { input: unknown; notes: string[] };
+/** `filled`: each lever a personality word set, and the word that set it (#6062), so a screen can say where the value it
+ *  shows comes from without working the precedence out again. Empty when nothing was filled. */
+export type Resolution = { input: unknown; notes: string[]; filled: Readonly<Record<string, string>> };
 
 const getPath = (obj: any, path: string): unknown => {
   let node = obj;
@@ -193,7 +195,7 @@ export const resolveStop = (lever: string, value: unknown): number => {
  */
 export const resolveVocabulary = (raw: unknown): Resolution => {
   const notes: string[] = [];
-  if (!raw || typeof raw !== 'object') return { input: raw, notes };
+  if (!raw || typeof raw !== 'object') return { input: raw, notes, filled: {} };
   const input: any = JSON.parse(JSON.stringify(raw));
 
   // ---- 1. named stops on explicitly-set sliders ----
@@ -208,7 +210,7 @@ export const resolveVocabulary = (raw: unknown): Resolution => {
 
   // ---- 2. personality traits fill what is still absent ----
   const personality = input.personality;
-  if (personality === undefined) return { input, notes };
+  if (personality === undefined) return { input, notes, filled: {} };
   if (!Array.isArray(personality)) {
     throw new Error(`personality must be a list of traits, got ${typeof personality} — e.g. personality: ['calm', 'restrained']`);
   }
@@ -245,5 +247,5 @@ export const resolveVocabulary = (raw: unknown): Resolution => {
   // `personality` is an authoring-layer field, not a lever — it has done its job and must not reach
   // the theme builder, which would not know what to do with it.
   delete input.personality;
-  return { input, notes };
+  return { input, notes, filled: Object.fromEntries(claimedBy) };
 };

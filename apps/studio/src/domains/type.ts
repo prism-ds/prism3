@@ -73,7 +73,8 @@ import { emToPercentLabel } from '../em-percent';
 import { DOMAINS, pageOfTab, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook, marked } from '../shell/dom';
-import { chipChoice, choice, jumpLabel, leverBlock, leverOf, promoteLever, refuseOption, selectField, stateLine, subLine, switchButton, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, wordsOf } from '../ui/lever-kit';
+import { leverInUse } from '../state/lever-in-use';
+import { chipChoice, choice, jumpLabel, leverBlock, leverOf, promoteLever, refuseOption, selectField, stateLine, subLine, switchButton, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, wordsOf, sayPersonality } from '../ui/lever-kit';
 import type { PageLends } from '../preview/brand';
 import { scrollToStart } from '../preview/follow-edit';
 
@@ -165,6 +166,8 @@ export const S63 = {
   ceilingLabel: 'Largest display size',
   ceilingTip: 'The largest display size. Larger ones are left out.',
   /** A ceiling that would trim a display size set individually (owner, 2026-10-04, #2044). */
+  /** DRAFT (#6062): the ceiling a personality word sets, in the select. */
+  ceilingAuto: (v: string): string => `Auto · ${v}`,
   ceilingPinned: (size: string): string => `Smaller than display ${size}, which you set individually.`,
   /** A ceiling that would trim a display size picked for link styles (#5081, owner option A). Owner-approved 2026-12-07. */
   ceilingLinked: (size: string): string => `Smaller than display ${size}, which you picked for link styles.`,
@@ -541,10 +544,11 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   const typeScale = (): Item[] => {
     const L = leverOf('typography.typeScale');
     const b = leverBlock('typography.typeScale', { label: S63.scaleLabel, desc: S63.scaleTip, group: true });
-    const cur = String(getPath(brandState, 'typography.typeScale') ?? 'default');
+    const { value, word } = leverInUse('typography.typeScale');
+    const cur = String(value ?? 'default');
     const opts = (L?.options ?? []).map((o) => ({ v: String(o.value), l: String(o.label) }));
     const c = choice(S63.scaleLabel, 'type-scale', opts, (v) => edit('typography.typeScale', () => setTypeScale(v)));
-    c.set(cur);
+    c.set(cur, !!word);
     // #2194 (owner, N3 A): the clash message and Release only when a pinned size is the cause; any other refusal
     // shows its own reason, the title floor's in its approved words (Q55 B) and the rest in the engine's own (Q56 A).
     let blocked = 0;
@@ -576,6 +580,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       box.append(line);
       b.ctl.append(box);
     }
+    sayPersonality(b, 'typography.typeScale');
     if (blocked) {
       const rel = hook(h('button', 'p3-btn p3-btn-page'), 'type-scale-release');
       rel.type = 'button';
@@ -658,14 +663,19 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const b = leverBlock('typography.displayCeiling', { label: S63.ceilingLabel, desc: S63.ceilingTip, forId: 'p3-type-ceiling' });
       const opts = L?.options ?? [];
       const px = ceilingPx(opts[opts.length - 1]?.value);
-      const cur = String(getPath(brandState, 'typography.displayCeiling') ?? L?.default);
+      const { value, word } = leverInUse('typography.displayCeiling');
+      const cur = String(value);
       const blocked = ceilingBlocked();
       const s2 = selectField('p3-type-ceiling', S63.ceilingLabel, 'type-ceiling', (v) => edit('typography.displayCeiling', () => setDisplayCeiling(v)));
-      s2.set(opts.map((o) => {
+      const nameOf = (v: string): string => (px.get(v) ? `display.${v} · ${px.get(v)}px` : `display.${v}`);
+      // #6062: a ceiling a personality word sets is shown as Auto, as Type's per-mode selects show theirs, so its own option
+      // is there to choose: a select says nothing when the option it already shows is picked.
+      s2.set([...(word ? [{ v: '', l: S63.ceilingAuto(nameOf(cur)) }] : []), ...opts.map((o) => {
         const v = String(o.value), by = v === cur ? undefined : blocked.get(v);
-        return { v, l: px.get(v) ? `display.${o.value} · ${px.get(v)}px` : `display.${o.value}`, off: by && (by.by === 'link' ? S63.ceilingLinked(by.size) : S63.ceilingPinned(by.size)) };
-      }), cur);
+        return { v, l: nameOf(v), off: by && (by.by === 'link' ? S63.ceilingLinked(by.size) : S63.ceilingPinned(by.size)) };
+      })], word ? '' : cur);
       b.ctl.append(s2.el);
+      sayPersonality(b, 'typography.displayCeiling');
       return ({ el: b.el, said: b.said, key: 'typography.displayCeiling', block: b });
     }
   };

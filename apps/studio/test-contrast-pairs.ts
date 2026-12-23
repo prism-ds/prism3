@@ -18,9 +18,9 @@
  * `tallyOf` counting the component pairs (or any other source) → `#5095 the tiles add up to the verdict's total`;
  * `judge` without the verdict's 1e-9 → `#5095 judge: a ratio 1e-10 under its floor is the verdict's pass`.
  */
-import { brandTheme, resolveAllModes, resolvePreview, EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+import { brandTheme, contrastOnSurface, hexToRgb, resolveAllModes, resolvePreview, EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { verdictOf } from './src/state/verdict';
-import { NEAR_FLOOR_MARGIN, bandsOf, byMargin, contractRows, groundHexer, homeOfRole, judge, kindOf, rolePairs, tallyOf, type PairMode } from './src/state/contrast-pairs';
+import { NEAR_FLOOR_MARGIN, bandsOf, byMargin, contractRows, groundHexer, homeOfRole, judge, kindOf, rolePairs, tallyOf } from './src/state/contrast-pairs';
 
 let executed = 0, failed = 0;
 const ok = (c: boolean, label: string): void => { executed++; if (!c) { failed++; console.error(`  ✗ ${label}`); } };
@@ -34,7 +34,7 @@ const wcag = (a: string, b: string): number => { const [x, y] = [lum(a), lum(b)]
 
 const build = (input: BrandInput) => {
   const theme = brandTheme(input);
-  const all = resolveAllModes(theme) as unknown as PairMode[];
+  const all = resolveAllModes(theme);
   const modes = resolvePreview(theme).modes as string[];
   const hexOf = groundHexer((p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null);
   return { theme, all, modes, hexOf, pairs: rolePairs(all, modes, hexOf), v: verdictOf(theme, modes) };
@@ -92,6 +92,23 @@ for (const [name, input, wantFail] of [['default theme', base, 0], ['text second
     `#5095 the component pairs run lowest margin first, the ones with no floor last (${rows.length})`);
 }
 
+// #6057: a role held on a second ground is a row and a tile there too, below floor when only that one fails. The neutral
+// text at 500 in Light puts the slider's bar on its track's color, #747678 both.
+{
+  const b = structuredClone(base) as BrandInput;
+  (b as { overrides: Record<string, Record<string, unknown>> }).overrides.light['interactive.neutral.text.rest'] = { palette: 'neutral', step: '500' };
+  const { all, modes, pairs, hexOf } = build(b);
+  const own = pairs.find((p) => p.key === 'track.fill'), second = pairs.find((p) => p.key === 'track.fill@second'), c = second?.byMode.light;
+  ok(own?.byMode.light?.state === 'pass' && c?.state === 'below' && c.against === 'interactive.neutral.indicator.rest' && c.inkHex === '#747678' && c.groundHex === '#747678',
+    `#6057 the slider's track passes on the page and is below floor under its bar, #747678 on #747678 (${own?.byMode.light?.state}, ${c?.state}, ${c?.inkHex} on ${c?.groundHex})`);
+  ok(byMargin(pairs, (p) => p.key)[0]?.key === 'track.fill@second', `#6057 that pair leads All pairs (${byMargin(pairs, (p) => p.key)[0]?.key})`);
+  const band = bandsOf(pairs, all.find((m) => m.mode === 'light')!, hexOf).find((x) => x.ground === 'interactive.neutral.indicator.rest');
+  ok(band?.pairs.map((p) => p.key).join() === 'track.fill@second' && tallyOf(pairs, modes).below === 1, `#6057 By ground draws it on the bar's color, and one pair is below floor (${band?.pairs.map((p) => p.key).join()}, ${tallyOf(pairs, modes).below})`);
+  // A see-through tint is drawn as it shows, never as its solid color (#5792): Dark's success tint.
+  const dark = pairs.find((p) => p.key === 'text.success@second')?.byMode.dark, solid = all.find((m) => m.mode === 'dark')!.roles['foreground.success-subtle']!.hex;
+  ok(!!dark?.groundHex && dark.groundHex !== solid && Math.abs(wcag(dark.inkHex, dark.groundHex) - dark.ratio) < 0.01, `#6057 a see-through ground is drawn as the color its ratio is measured on (${dark?.groundHex}, solid ${solid}, ${dark?.ratio.toFixed(2)})`);
+}
+
 // The judge, at its edges (the verdict's 1e-9).
 ok(judge(4.5 - 1e-10, 4.5) === 'near', '#5095 judge: a ratio 1e-10 under its floor is the verdict\'s pass, near floor');
 ok(judge(4.49, 4.5) === 'below', '#5095 judge: 4.49 on 4.5 is below floor');
@@ -118,11 +135,19 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
   // and link inks step lighter, clear of their floors.
   // 227 of 1696: on #5792's lighter dark page, where supporting text aims past its floor.
   // 221 of 1696: with high contrast dark's colors held to its raised surface.
-  const { all, modes, pairs } = build(base);
+  // 261 of 1896 since #6057: the 200 pairs on a role's other ground are counted, 40 of them in the band.
+  const { all, modes, pairs, theme } = build(base);
   let near = 0;
-  for (const m of all) if (modes.includes(m.mode)) for (const r of Object.values(m.roles)) if (r && r.min > 0 && r.against !== 'self' && r.ratio + 1e-9 >= r.min && r.ratio - r.min < 0.25) near++;
+  const band = (ratio: number, min: number): void => { if (ratio + 1e-9 >= min && ratio - min < 0.25) near++; };
+  for (const m of all) if (modes.includes(m.mode)) {
+    for (const r of Object.values(m.roles)) {
+      if (r.min > 0 && r.against !== 'self') band(r.ratio, r.min);
+      if (r.alsoAgainst) band(contrastOnSurface(hexToRgb(r.hex), m.roles, r.alsoAgainst.against, theme.colorFormat), r.alsoAgainst.min);
+    }
+    for (const c of m.tierChecks ?? []) band(c.ratio, c.min);
+  }
   const t = tallyOf(pairs, modes);
-  ok(near === 221 && t.near === 221 && t.total === 1696, `#5095 near floor on the default theme is 221 of 1696, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+  ok(near === 261 && t.near === 261 && t.total === 1896, `#5095 near floor on the default theme is 261 of 1896, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
 }
 // Where a pair is set, and its kind.
 for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],
