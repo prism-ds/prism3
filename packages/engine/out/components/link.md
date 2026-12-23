@@ -68,7 +68,7 @@ Use a link to go somewhere: another page, a place on the page, a file or another
 - **Focus:** The shared focus ring at `:focus-visible`, so a mouse click leaves no ring behind.
 - **Screen readers:** link (a real `<a href>`, with the label text inside the anchor)
 
-  Usually none: the anchor and its text carry the role and the name. A link that opens a new tab adds visually hidden "(opens in new tab)" text; the icons are aria-hidden. Where space forces generic text such as "Read more", an aria-label names the destination. The hidden text and any aria-label are translated; in right-to-left text the trailing icon moves to the leading edge and directional icons mirror.
+  Usually none: the anchor and its text carry the role and the name. A link that opens a new tab adds visually hidden "(opens in new tab)" text; the icons are aria-hidden. Where space forces generic text such as "Read more", an aria-label starts with the visible text, then names the destination. It replaces the hidden text, so on a link that opens a new tab, end it with "(opens in new tab)". The hidden text and any aria-label are translated; in right-to-left text the trailing icon moves to the leading edge and directional icons mirror.
 
 ### WCAG
 

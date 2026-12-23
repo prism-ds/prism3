@@ -56,7 +56,7 @@ Offer the wallets the checkout accepts as a row or stack of buttons, each the sa
 ## Accessibility
 
 - **Keyboard:** Tab reaches the button; Enter or Space starts the provider's payment sheet. The provider's element handles the keys.
-- **Focus:** The focus ring around the provider's button at keyboard focus.
+- **Focus:** The focus ring around the provider's button at keyboard focus. On an inverse band, use the inverse focus ring. The page can't tell when a button inside a provider's iframe has keyboard focus, so there the provider's own indicator is the one people see: check it with the keyboard for each provider.
 - **Screen readers:** button, drawn and named by the provider's element
 
   The provider's element supplies the role and the accessible name, translated by the provider. Add no label of your own, which would announce the provider twice.

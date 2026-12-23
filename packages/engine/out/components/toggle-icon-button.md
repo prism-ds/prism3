@@ -98,6 +98,8 @@ The accessible name is a short verb or noun naming the action or mode, constant 
 
 ## Building it in code
 
+- Draw the selected outline as a 2px border on an `::after` at `inset: -1px`, over the button's own border. Keep `outline` for the focus ring, and don't use a `box-shadow`, which contrast themes remove
+
 ### Props
 
 | Name | Type | Default | Required | Description |
@@ -110,7 +112,7 @@ The accessible name is a short verb or noun naming the action or mode, constant 
 | `onSelectedChange` | function | — | no | Called with the new value when the toggle is pressed. A controlled toggle without it never changes. |
 | `appearance` | enum: 'outline' \| 'ghost' | `outline` | no | outline = a neutral border, for a toggle on its own; ghost = no border at rest, for a row of toggles in a toolbar. There is no filled appearance, so selected stays the strongest look. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Square control, as on IconButton: the height drives both dimensions. |
-| `isInactive` | boolean | `false` | no | Focusable disabled, as on Button: visually muted, keeps its place in the tab order, and surfaces the reason on focus. |
+| `isInactive` | boolean | `false` | no | Focusable disabled, as on Button: visually muted, and keeps its place in the tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it. |
 | `disabled` | boolean | `false` | no | Native disabled, as on Button: reserved for a toggle that has no meaning in the current view. Removes it from the tab order. |
 
 ## Specs

@@ -60,7 +60,7 @@ Use for a short, fixed-length code sent by text message, email or an authenticat
 
 ## Accessibility
 
-- **Keyboard:** One Tab stop. Typing fills the next cell; Backspace removes the last character; arrow keys, Home and End move the caret, and the active cell follows it. Paste fills every cell.
+- **Keyboard:** One Tab stop. Typing fills the next cell; Backspace removes the last character; arrow keys, Home and End move the caret, and the active cell follows it. With the caret on a filled cell, typing replaces that character. Pasting a whole code replaces the whole value. After an error the value stays and is selected, so typing or pasting replaces it.
 - **Focus:** Focus stays on the one input. The active cell, where the next character goes, shows the 2px focus edge.
 - **Screen readers:** textbox (one native `<input>`); the cells are `aria-hidden`
 
@@ -75,7 +75,6 @@ Use for a short, fixed-length code sent by text message, email or an authenticat
 - 3.2.2 On Input (no auto-submit)
 - 4.1.2 Name, Role, Value (one textbox, one name, one value)
 - 1.4.11 Non-text Contrast (targets 3:1 for the cell border)
-- 2.4.13 Focus Appearance (the 2px focus edge on the active cell, as intent)
 - 2.5.8 Target Size (Minimum) (the row of cells is one target)
 
 ### Motion
@@ -104,7 +103,7 @@ Label = noun phrase, sentence case. Helper = the length and where the code went.
 
 ## Building it in code
 
-- Accept a pasted or autofilled code in full, ignoring spaces and hyphens
+- Accept a pasted or autofilled code in full, ignoring spaces and hyphens, and convert Eastern Arabic digits to 0 to 9
 
 ### Props
 
@@ -124,7 +123,7 @@ Label = noun phrase, sentence case. Helper = the length and where the code went.
 | `showMessage` | boolean | `false` | no | Whether the composed FieldMessage is shown. Off by default; turn it on to show the helper or validation message below the cells. Never hides a message the field needs: turn it on wherever there is helper or validation text. |
 | `size` | enum: 'small' \| 'medium' \| 'large' \| 'x-large' | `medium` | no | The cell size: small 44×44 with a 16px character, medium 48×56 with 20px, large 56×64 with 24px, x-large 68×72 with 40px, meant for four-character codes. |
 | `width` | enum: 'auto' \| 'full' | `auto` | no | auto: each cell at its size. full: the row spans its container and the cells share it, shrinking to 32px wide when they must. |
-| `required` | boolean | `false` | no | Sets required / aria-required, and turns on the FieldLabel's required marker. |
+| `required` | boolean | `false` | no | Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included. |
 | `disabled` | boolean | `false` | no | Native disabled. |
 | `isPending` | boolean | `false` | no | The code is being checked; sets aria-busy and keeps the input editable. |
 | `name` | string | — | no | A real \<input name>, so the field works in a native \<form>. |

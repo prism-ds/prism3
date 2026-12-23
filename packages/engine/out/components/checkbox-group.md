@@ -120,7 +120,7 @@ Write to the length given; past it, the last column says what the component does
 | `name` | string | — | no | A shared control name so the set submits as one field and works uncontrolled in a native form. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The group's validation status. error passes to every row, which draws the danger border on each box, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. Set it here, never on one row. |
 | `validationMessage` | string \| node | — | no | The error text shown under the options at error, added to the group's aria-describedby. Say what is wrong and how to fix it (SC 3.3.3): "Select at least one option", never "Invalid". |
-| `disabled` | boolean | `false` | no | Disables the whole set — every row and the label dim, driven by the group's context (the field's native disabled is the source of truth). The group has no disabled treatment of its own. |
+| `disabled` | boolean | `false` | no | Disables the whole set — every row's input takes the native disabled, and the rows and the label dim. The group has no disabled treatment of its own. |
 
 ## Specs
 
