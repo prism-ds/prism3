@@ -29,7 +29,7 @@
 | token | observed | → nearest generated | ΔE00 | relation |
 |---|---|---|---|---|
 | `secondary` | #0077A3 | `secondary.500` #0077a3 | 0.00 | ✅ pinned (exact step) |
-| `secondary-light` | #00A3E0 | `secondary.350` #669cba | 7.59 | · |
+| `secondary-light` | #00A3E0 | `secondary.350` #359fd1 | 2.32 | · |
 | `secondary-dark` | #00658B | `secondary.550` #006a92 | 1.80 | · |
 
 ### Tertiary
@@ -69,7 +69,7 @@
 |---|---|---|---|---|
 | `info` | #0077A3 | `info.500` #317bb2 | 5.45 | · |
 
-**Aggregate color ΔE00** across 24 observed swatches: **2.02** (the anchor pins to ~0; the ramp steps and status/neutral — which the engine PLACES by contrast role, not by the observed value — carry the divergence).
+**Aggregate color ΔE00** across 24 observed swatches: **1.80** (the anchor pins to ~0; the ramp steps and status/neutral — which the engine PLACES by contrast role, not by the observed value — carry the divergence).
 
 ## 2. Typography parity
 

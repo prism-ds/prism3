@@ -8025,7 +8025,7 @@ arm: {
     const threeIn = addBrandAsModes(phIn, aurora).input, haIn = addBrandAsModes(harbor, aurora).input;
     // j1. The button fill, as each brand's own high contrast has it (the plan's table, #4472; HC dark's a step lighter for the added brands since #5792, to clear 7:1 on the raised surface).
     const FILL: Array<[string, string, string]> = [['hc-light', 'hc-dark', 'prism3'], ['brand-b-hc-light', 'brand-b-hc-dark', 'brand-b'], ['harbor-hc-light', 'harbor-hc-dark', 'harbor']];
-    const WANT: Record<string, string> = { prism3: '#003d97 #84b0f7', 'brand-b': '#47379b #b1b0de', harbor: '#004b4b #9fb9b8' };
+    const WANT: Record<string, string> = { prism3: '#003d97 #7eb0ff', 'brand-b': '#4a30a9 #afacfd', harbor: '#004b4b #7fbfbf' };   // #5976: the held ramps' steps
     const fills = Object.fromEntries(FILL.map(([l, d, b]) => [b, [l, d].map((m) => rolesIn(threeIn, m)?.roles['interactive.primary.fill.rest']?.hex).join(' ')]));
     ok(JSON.stringify(fills) === JSON.stringify(WANT), `#4472 j1 each brand's button is its own color in HC light and HC dark (${JSON.stringify(fills)})`);
     // j2. Every role with a floor passes in every added brand's high contrast, its second grounds included.
@@ -8058,7 +8058,7 @@ arm: {
     const lightOnly = { ...prism3, modes: ['light', 'hc-light', 'hc-dark'] } as BrandInput;
     const noDark = addBrandAsModes(lightOnly, harbor).input;
     const hd = rolesIn(noDark, 'harbor-hc-dark');
-    ok(!noDark.customModes?.some((c) => c.name === 'harbor-dark') && hd?.roles['interactive.primary.fill.rest']?.hex === '#9fb9b8'
+    ok(!noDark.customModes?.some((c) => c.name === 'harbor-dark') && hd?.roles['interactive.primary.fill.rest']?.hex === '#7fbfbf'
       && JSON.stringify(brandTheme(noDark).modePalettes?.['harbor-hc-dark']?.swaps) === JSON.stringify(noDark.modePalettes?.['harbor-light' as never]),
       `#4472 j4 a brand with no dark gets HC dark from its light (${hd?.roles['interactive.primary.fill.rest']?.hex})`);
     // j5. HC dark has shadows of its own: a file whose dark is softened keeps HC dark's, and only dark's twins move.
@@ -42818,7 +42818,7 @@ const switchWithThumbGlyphs = (sc: ComponentDef): ComponentDef => {
 // The Ref Legacy master theme's brand input, COPIED here as literal values (the owner's file, 2026-09-28) — a
 // fixture, not a path, so the test does not move when that file does. Module scope since #1387's block
 // below reads it too.
-const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "rampStrength": "classic", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "brand-neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "brand-neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "brand-neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "brand-neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "brand-neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "brand-neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "brand-neutral", "step": "350"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "brandColors": [{"name": "brand-neutral", "oklch": {"l": 0.578529639963649, "c": 0.014407766653341907, "h": 244.39838400513634}}], "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
 
 // ---- #2778 (owner, 2026-11-18, Q362 A): THE BUILD RULES SHIP IN THEIR OWN LIST ------------------------------------
 // `docs.implementation` holds the rules a developer acts on and a designer placing the component does not; `docs.do`
@@ -42914,7 +42914,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
 //   (3) one override (`fill.hover`) left on `brand-neutral`, its brand color kept so the input still builds →
 //       `#3336 light: no role aliases brand-neutral — interactive.primary.fill.hover`, with (2)'s failure and the premise
 {
-  const REF_NEUTRAL_3336: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "neutral", "step": "400"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
+  const REF_NEUTRAL_3336: BrandInput = {"id": "ref-legacy-redesign", "root": "refds", "rampStrength": "classic", "modes": ["light"], "primary": {"l": 0.5418, "c": 0.2151, "h": 23}, "neutral": {"hue": 325.7, "chroma": 0.0025, "auto": true}, "actionPalette": "neutral", "actionAnchorStep": 950, "neutralEmphasis": "strong", "roleColors": {"danger": "primary"}, "radiusScale": 0.5, "controlShape": "hairline", "typography": {"families": {"display": "ITC Garamond Std", "title": "ITC Garamond Std", "body": "Suisse Int'l", "label": "Suisse Int'l", "caption": "Suisse Int'l", "eyebrow": "Suisse Int'l"}, "weights": {"display": ["subtle"], "title": ["subtle"], "body": ["default", "emphasis"], "caption": ["default", "emphasis"], "label": ["default", "emphasis"]}, "weightRoles": {"emphasis": 500}, "responsive": {"fluid": true, "minViewport": 375, "maxViewport": 1440}, "typefaceLibrary": ["Inter", "Suisse Int'l"], "displayCeiling": "2xl", "faces": {"display": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}, "title": {"subtle": {"family": "ITC Garamond Std", "style": "Light Condensed"}}}, "leadingShift": {"title": 1, "body": 1, "display": 1}, "trackingShift": {"display": 1, "body": -1, "label": -1, "caption": -1, "eyebrow": -1}, "lineHeights": {"compact": 1.25, "snug": 1.2}, "sizes": {"title": {"2xl": 56, "xl": 48, "lg": 40, "md": 36, "sm": 32, "xs": 24}, "display": {"sm": 64, "md": 72}}, "sizeOverrides": {"title": {"2xl": {"mobile": 40}, "xl": {"mobile": 36}, "lg": {"mobile": 32}, "md": {"mobile": 28}, "sm": {"mobile": 24}}}}, "overrides": {"light": {"foreground.primary": {"palette": "neutral", "step": "025"}, "foreground.secondary": {"palette": "neutral", "step": "050"}, "foreground.tertiary": {"palette": "neutral", "step": "100"}, "interactive.primary.fill.hover": {"palette": "neutral", "step": "800"}, "interactive.primary.fill.pressed": {"palette": "neutral", "step": "700"}, "inverse.interactive.primary.fill.rest": {"palette": "neutral", "step": "025"}, "interactive.primary.text.rest": {"palette": "neutral", "step": "950"}, "interactive.primary.text.hover": {"palette": "neutral", "step": "800"}, "interactive.primary.text.pressed": {"palette": "neutral", "step": "700"}, "inverse.interactive.primary.text.rest": {"palette": "neutral", "step": "025"}, "inverse.interactive.primary.border.rest": {"palette": "neutral", "step": "025"}, "inverse.interactive.primary.on-fill": {"palette": "neutral", "step": "950"}, "interactive.primary.border.rest": {"palette": "neutral", "step": "400"}}}, "motionPersonality": {"tempo": "relaxed"}, "baseMd": 5, "radiusHairline": true, "outlineInteraction": "solid-tint", "layout": {"breakpoints": [0, 768], "columns": 24, "columnOverrides": {"sm": 6}, "containerNarrow": 740}, "density": "comfortable", "buttonContentSize": "smaller", "buttonMinWidthMultiplier": 2.75, "buttonIcons": "edges"} as unknown as BrandInput;
   // The decided mapping, role → `<neutral step> <hex>`, light (the brand's only mode). Input overrides and the
   // engine's own derived picks alike: a later engine change that moves either fails here by name.
   const WANT: Record<string, string> = {
@@ -43279,7 +43279,7 @@ arm: {
   // Aurora dark then moved 4.60 → 4.56 with the owner's dark-family tie rule (black 4.601 → white 4.565), and prism3
   // 4.61 → 4.56 when that rule widened to white wherever white clears (#5792, black 4.608 → white 4.557).
   // On #5792's lighter page ref-standard and minimal step their fill one lighter, under a dark label (4.80 → 4.94, 4.63 → 4.72).
-  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.58, 'ref-standard': 4.94, minimal: 4.72, prism3: 4.56 };
+  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.59, 'ref-standard': 4.95, minimal: 4.72, prism3: 4.56 };   // #5976: harbor and ref-standard sit on a held step
   const cbRole = (key: string) => (checkboxControl.tokens[key] ?? '').replace(/^color\./, '');
   const darkWrong: string[] = [];
   let darkSeen = 0;
@@ -43295,7 +43295,7 @@ arm: {
     if (cb !== DARK_ON[short]) darkWrong.push(`${short} checkbox checked mark ${cb}:1 (want ${DARK_ON[short]})`);
   }
   ok(darkSeen === 6 && darkWrong.length === 0,
-    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.56, harbor 4.58, ref-standard 4.94, minimal 4.72, prism3 4.56:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
+    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.56, harbor 4.59, ref-standard 4.95, minimal 4.72, prism3 4.56:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
 
   // THE DARK-FAMILY WHITE LABEL (#1773, widened by #5792, owner Q5792.4 B, 2026-12-22): a dark-family mode takes WHITE
   // wherever white clears the floor; otherwise the higher ratio wins, and light modes are unchanged. (a) prism3 on its
@@ -43306,8 +43306,8 @@ arm: {
     const tieInput = { ...parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input, primary: { l: 0.4709, c: 0.3001, h: 266.75 } } as BrandInput;
     const pDark = resolveAllModes(brandTheme(tieInput)).find((m) => m.mode === 'dark')!;
     const pInk = pDark.roles['interactive.primary.on-fill'], pFill = pDark.roles['interactive.primary.fill.rest'];
-    ok(pInk.hex === '#ffffff' && pFill.hex === '#3d68fc' && ratio(pInk.hex, pFill.hex) === 4.58,
-      `#1773 tie rule: prism3 (on its former #1e1eff primary) dark's primary label is white #ffffff at 4.58:1 on #3d68fc (got ${pInk.hex} on ${pFill.hex}, ${ratio(pInk.hex, pFill.hex)}:1)`);
+    ok(pInk.hex === '#ffffff' && pFill.hex === '#3d67ff' && ratio(pInk.hex, pFill.hex) === 4.58,
+      `#1773 tie rule: prism3 (on its former #1e1eff primary) dark's primary label is white #ffffff at 4.58:1 on #3d67ff (got ${pInk.hex} on ${pFill.hex}, ${ratio(pInk.hex, pFill.hex)}:1)`);
     const tieFill = hexToRgb('#3d68fc'), lightFill = hexToRgb('#7398f8');
     ok(pureExtremeInk(tieFill, 'light', 4.5) === 'black',
       `#1773 tie rule: a near-tie in a LIGHT-family mode still takes the higher ratio (black 4.584 over white 4.581 on #3d68fc; got ${pureExtremeInk(tieFill, 'light', 4.5)})`);
@@ -43370,7 +43370,7 @@ arm: {
   // #1773 moved is in the `docs/00-progress.md` entry.
   {
     const STATUS_TIE: Array<[string, string, string, number]> = [
-      ['ref-legacy', 'info', '#317bb2', 4.56], ['aurora', 'brand', '#7269ca', 4.58], ['harbor', 'danger', '#cd4840', 4.57],
+      ['ref-legacy', 'info', '#317bb2', 4.56], ['aurora', 'brand', '#7463df', 4.57], ['harbor', 'danger', '#cd4840', 4.57],
       ['ref-standard', 'info', '#317bb2', 4.56], ['minimal', 'danger', '#c94c44', 4.56], ['prism3', 'danger', '#c94c44', 4.56],
     ];
     const byId = new Map<string, Theme>([...corpus().map(({ id, theme }) => [id.split(' ')[0], theme] as [string, Theme]), ['prism3', prism3]]);
@@ -43389,7 +43389,7 @@ arm: {
       }
     }
     ok(statusSeen === 12 && statusWrong.length === 0,
-      `#1773 tie rule on the status on-colors: dark text.on-/icon.on- take white at the pinned literals (ref-legacy info 4.56, aurora brand 4.58, harbor danger 4.57, ref-standard info 4.56, minimal danger 4.56, prism3 danger 4.56:1) — seen ${statusSeen}; wrong: ${statusWrong.join('; ') || 'none'}`);
+      `#1773 tie rule on the status on-colors: dark text.on-/icon.on- take white at the pinned literals (ref-legacy info 4.56, aurora brand 4.57, harbor danger 4.57, ref-standard info 4.56, minimal danger 4.56, prism3 danger 4.56:1) — seen ${statusSeen}; wrong: ${statusWrong.join('; ') || 'none'}`);
   }
 
   // AN AUTHORED ANCHOR PIN THAT MISSES THE TERTIARY TIER IS REPORTED (review of #1773). A pin is `exact`
@@ -43422,15 +43422,15 @@ arm: {
   // the three is measured on its own; removing the tertiary gate in `modes.ts` fails the T column by name.
   const TIER: Record<string, [number, number, number]> = {
     'ref-legacy light': [5.62, 4.62, 4.08], 'ref-legacy dark': [3.92, 3.49, 3.03], 'ref-legacy hc-light': [10.03, 10.03, 10.03], 'ref-legacy hc-dark': [10.17, 10.17, 10.17],
-    'aurora light': [4.56, 3.76, 3.3], 'aurora dark': [3.92, 3.52, 3.05], 'aurora hc-light': [10.03, 10.03, 10.03], 'aurora hc-dark': [9.97, 9.97, 9.97],
-    'harbor light': [5.59, 4.91, 4.32], 'harbor dark': [3.91, 3.5, 3.03], 'harbor hc-light': [9.96, 9.96, 9.96], 'harbor hc-dark': [10.11, 10.11, 10.11],
-    'ref-standard light': [5.88, 4.85, 4.25], 'ref-standard dark': [4.56, 4.06, 3.55], 'ref-standard hc-light': [9.77, 9.77, 9.77], 'ref-standard hc-dark': [10.86, 10.86, 10.86],
-    'minimal light': [4.97, 4.1, 3.59], 'minimal dark': [4.36, 3.88, 3.39], 'minimal hc-light': [8.65, 8.65, 8.65], 'minimal hc-dark': [9.88, 9.88, 9.88],
+    'aurora light': [4.56, 3.76, 3.3], 'aurora dark': [3.92, 3.52, 3.05], 'aurora hc-light': [10.03, 10.03, 10.03], 'aurora hc-dark': [9.98, 9.98, 9.98],
+    'harbor light': [5.59, 4.91, 4.32], 'harbor dark': [3.9, 3.5, 3.03], 'harbor hc-light': [9.96, 9.96, 9.96], 'harbor hc-dark': [10.11, 10.11, 10.11],
+    'ref-standard light': [5.88, 4.85, 4.25], 'ref-standard dark': [4.56, 4.06, 3.55], 'ref-standard hc-light': [9.77, 9.77, 9.77], 'ref-standard hc-dark': [10.87, 10.87, 10.87],
+    'minimal light': [4.97, 4.1, 3.59], 'minimal dark': [4.36, 3.88, 3.39], 'minimal hc-light': [8.65, 8.65, 8.65], 'minimal hc-dark': [9.89, 9.89, 9.89],
     // prism3 re-measured on its #026DFD primary (#5185 slice E); on #1E1EFF it read [7.82, 6.44, 5.65], [4.24, 3.91, 3.51], 9.38, 8.88.
-    'prism3 light': [4.56, 3.75, 3.29], 'prism3 dark': [3.93, 3.5, 3.06], 'prism3 hc-light': [9.93, 9.93, 9.93], 'prism3 hc-dark': [9.53, 9.53, 9.53],
+    'prism3 light': [4.56, 3.75, 3.29], 'prism3 dark': [3.93, 3.5, 3.06], 'prism3 hc-light': [9.93, 9.93, 9.93], 'prism3 hc-dark': [9.54, 9.54, 9.54],
     'prism3 brand-b-light': [6.42, 5.29, 4.64],   // Brand B (#1729): Brand B's own primary, brand-b-primary.550, on light's page tiers
-    'prism3 brand-b-dark': [3.91, 3.48, 3.05],   // Brand B's dark (#4472): Brand B's own primary on dark's page tiers
-    'prism3 brand-b-hc-light': [9.18, 9.18, 9.18], 'prism3 brand-b-hc-dark': [10.13, 10.13, 10.13],   // its generated high contrast, on the flat HC pages; dark's fill also clears the raised 850 (#5792), so it is one step lighter than the 8.74 it read
+    'prism3 brand-b-dark': [3.92, 3.49, 3.05],   // Brand B's dark (#4472): Brand B's own primary on dark's page tiers
+    'prism3 brand-b-hc-light': [9.18, 9.18, 9.18], 'prism3 brand-b-hc-dark': [10.14, 10.14, 10.14],   // its generated high contrast, on the flat HC pages; dark's fill also clears the raised 850 (#5792), so it is one step lighter than the 8.74 it read
     'Ref Legacy master light': [19.36, 15.95, 14.01],
   };
   const tierWrong: string[] = [];
@@ -43565,8 +43565,8 @@ arm: {
       const fh = (st: string) => dm.roles[`interactive.primary.fill.${st}`].hex;
       const inkHex = dm.roles['interactive.primary.on-fill'].hex;
       const twinsUnder = ['rest', 'focused', 'selected'].map((st) => `${st} ${fh(st)} ${ratio(inkHex, fh(st))}:1`).filter((x) => Number(x.split(' ')[2].slice(0, -2)) < ONFILL_FLOOR);
-      ok(fh('rest') === '#6ba1f8' && fh('focused') === '#6ba1f8' && fh('selected') === '#6ba1f8' && twinsUnder.length === 0 && ratio(inkHex, fh('selected')) === 7.47,
-        `#1626 a fill.rest override carries to focused and selected: prism3 dark rest → primary.300 puts all three on #6ba1f8 and on-fill clears 7.47:1 on each (rest=${fh('rest')}, focused=${fh('focused')}, selected=${fh('selected')}, on-fill ${inkHex} on selected ${ratio(inkHex, fh('selected'))}:1${twinsUnder.length ? `; under: ${twinsUnder.join(', ')}` : ''})`);
+      ok(fh('rest') === '#66a1fe' && fh('focused') === '#66a1fe' && fh('selected') === '#66a1fe' && twinsUnder.length === 0 && ratio(inkHex, fh('selected')) === 7.49,
+        `#1626 a fill.rest override carries to focused and selected: prism3 dark rest → primary.300 puts all three on #66a1fe and on-fill clears 7.49:1 on each (rest=${fh('rest')}, focused=${fh('focused')}, selected=${fh('selected')}, on-fill ${inkHex} on selected ${ratio(inkHex, fh('selected'))}:1${twinsUnder.length ? `; under: ${twinsUnder.join(', ')}` : ''})`);
     }
     // AN EXPLICIT TWIN OVERRIDE BEATS THE CARRIED REST (review of #1773). Same brand and rest override, plus
     // an explicit `fill.selected` → primary.600: rest and focused carry `#6ba1f8`, selected stays on its own
@@ -43578,8 +43578,8 @@ arm: {
       if (!pOv) break explicitTwin;
       const dm = resolveAllModes(pOv).find((m) => m.mode === 'dark')!;
       const fh = (st: string) => dm.roles[`interactive.primary.fill.${st}`].hex;
-      ok(fh('rest') === '#6ba1f8' && fh('focused') === '#6ba1f8' && fh('selected') === '#0054c8',
-        `#1626 an explicit fill.selected override beats the carried fill.rest override: prism3 dark rest → primary.300, selected → primary.600 (rest=${fh('rest')}, focused=${fh('focused')}, selected=${fh('selected')}; want #6ba1f8, #6ba1f8, #0054c8)`);
+      ok(fh('rest') === '#66a1fe' && fh('focused') === '#66a1fe' && fh('selected') === '#0054c8',
+        `#1626 an explicit fill.selected override beats the carried fill.rest override: prism3 dark rest → primary.300, selected → primary.600 (rest=${fh('rest')}, focused=${fh('focused')}, selected=${fh('selected')}; want #66a1fe, #66a1fe, #0054c8)`);
     }
     // THE PAGE `fill.selected` WORDING IS PAGE-ONLY (#1773). The owner's sentence ships on the page ground; the
     // inverse band's selected fill still steps off rest (#1456), so it keeps the shared lead. Literals for both,
@@ -43727,33 +43727,33 @@ arm: {
     'harbor solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.55,
     'minimal solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'minimal solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
-    'minimal solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
-    'minimal solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.47,
+    'minimal solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.48,
+    'minimal solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.48,
     // #5208: `minimal-solid-tint` is `minimal` with the lever this sweep sets anyway, so its cells are `minimal`'s.
     'minimal-solid-tint solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'minimal-solid-tint solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
-    'minimal-solid-tint solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
-    'minimal-solid-tint solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.47,
+    'minimal-solid-tint solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.48,
+    'minimal-solid-tint solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.48,
     'minimal-bp2 solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'minimal-bp2 solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
-    'minimal-bp2 solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
-    'minimal-bp2 solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.47,
+    'minimal-bp2 solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.48,
+    'minimal-bp2 solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.48,
     'minimal-compact solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'minimal-compact solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
-    'minimal-compact solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
-    'minimal-compact solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.47,
+    'minimal-compact solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.48,
+    'minimal-compact solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.48,
     'minimal-levers solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'minimal-levers solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
-    'minimal-levers solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
-    'minimal-levers solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.47,
+    'minimal-levers solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.48,
+    'minimal-levers solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.48,
     'minimal-weight-swap solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'minimal-weight-swap solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
-    'minimal-weight-swap solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
-    'minimal-weight-swap solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.47,
+    'minimal-weight-swap solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.48,
+    'minimal-weight-swap solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.48,
     'minimal-weights solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'minimal-weights solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
-    'minimal-weights solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.47,
-    'minimal-weights solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.47,
+    'minimal-weights solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.48,
+    'minimal-weights solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.48,
     'ref-legacy solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.12,
     'ref-legacy solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.12,
     'ref-legacy solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.58,
@@ -57975,6 +57975,114 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const theme = brandTheme(base as unknown as BrandInput);
   const built = JSON.stringify(buildTree({ ...theme, palettes: theme.palettes.map((p) => ({ ...p, description: 'ends */ here' })) }).tree);
   ok(built.includes('ends * / here') && !built.includes('*/'), `descriptions/closed: no description in the tree can end the CSS comment it is written in (kept in words: ${built.includes('ends * / here')})`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// #5976 — A BRAND RAMP HOLDS ITS BRAND COLOR'S STRENGTH (owner Q-BL1 C, Q-BL2 A, Q-BL3 B, 2026-12-23).
+//
+// A ramp's color strength peaked at the brand color and fell away from it, so the step a button needs was dull: a
+// pastel rose's light button was gray-mauve, a navy's dark button slate. `rampStrength: held` (the default) keeps the
+// strength through the middle of the primary ramp and of each added brand color's; `rampStrength: classic` keeps the
+// ramp as it was. The key and its values are a DRAFT, held for the owner to name.
+//
+// EXPECTED IS TYPED, NOT COMPUTED (docs/34). The classic ramps below are the hexes `main` built at faa931a, before
+// this code existed. The owner was shown, on #5976 (comment 7995370903), navy `#5175ba`, pastel rose `#ad5e6b`,
+// chocolate `#9e6a4c` and wine `#c24f63` at step 500. The build then matches each step's EMITTED luminance to the
+// classic step's (`sameLuminanceStep`), which moves a hex by a unit or two in a channel: the held hexes typed below are the
+// build's, written down once, and each step 500 is also held within 1 ΔE of the hex the owner saw. The
+// rules (the brand step is exact, each step keeps its lightness, the ends stay quiet, a gray ramp never moves) are
+// measured here with this file's own color math, never by asking `ramp.ts` what it meant to do.
+//
+// MUTATIONS, each run against this arm, each failing it BY NAME:
+//   · `generateRamp` skips the luminance match (`if (was) return sameLuminanceStep…`) → "keeps its lightness"
+//   · `holdWeight` returns 1 (no fade at the ends)                               → "ends stay quiet"
+//   · `neutralRamp` passes `hold: true`                                          → "gray ramp"
+//   · `brandTheme` passes `hold: true` whatever the setting                      → "classic is main's ramp"
+//   · `heldChroma` drops the square-root lift (`lift = 1`)                       → "held is the ramp the owner saw"
+//   · `sameLuminanceStep` is called with side 0 for every step                   → "leftover rounding goes the safe way"
+{
+  const mk = (id: string, primary: { l: number; c: number; h: number }, extra: object = {}): BrandInput =>
+    ({ id, root: 'tds', primary, neutral: { hue: primary.h, chroma: 0.005 }, modes: ['light', 'dark', 'hc-light', 'hc-dark'], ...extra }) as unknown as BrandInput;
+  const rampOf = (t: Theme, palette = 'primary') => t.palettes.find((x) => x.palette === palette)!.steps;
+  const hexesOf = (t: Theme, palette = 'primary') => rampOf(t, palette).map((x) => x.hex).join(' ');
+  const BRANDS: { name: string; primary: { l: number; c: number; h: number }; anchorHex: string; classic: string; held: string }[] = [
+    { name: 'navy', primary: { l: 0.25, c: 0.08, h: 262 }, anchorHex: '#0a1f47',
+      classic: '#f5f7f9 #e7e9ed #d9dce1 #cacfd6 #bcc1cb #aeb5c1 #a0a8b6 #929bac #848fa2 #778398 #69778e #5b6984 #4d5d79 #3f506f #314365 #24375b #172b51 #0a1f47 #081631 #050d1d',
+      held: '#f5f7f9 #e7e9ed #d8dce4 #c7cfde #b4c2d7 #a3b6d3 #93a8d2 #809bcf #6d8fca #6082c4 #5076b9 #4567ac #3a5b9c #304e8b #244277 #1d3666 #132a58 #0a1f47 #061632 #050d1d' },
+    { name: 'pastel rose', primary: { l: 0.9, c: 0.05, h: 10 }, anchorHex: '#fdd1d6',
+      classic: '#f8f6f6 #f8e5e7 #fdd1d6 #eec4c9 #e0b7bc #d1abaf #c39ea3 #b59296 #a7868a #997a7e #8b6e72 #7d6165 #6f5558 #61494c #533d40 #463235 #39272a #2d1d1f #211315 #16090b',
+      held: '#f8f6f6 #f8e5e7 #fdd1d6 #eec4c9 #e3b6bb #dba7af #d3989e #cd8891 #c67884 #be6878 #ac5e6c #9b5260 #8c4653 #7a3c47 #6b303a #5b2631 #4b1c26 #39161d #251113 #16090b' },
+    { name: 'chocolate', primary: { l: 0.32, c: 0.06, h: 50 }, anchorHex: '#4b2915',
+      classic: '#f8f6f5 #ece8e6 #e0dbd8 #d4cdc9 #c8bfba #bdb2ac #b2a59d #a7978f #9c8a81 #927e73 #887165 #7b6254 #6f5344 #634534 #573725 #4b2915 #3d2110 #30190b #231107 #160a04',
+      held: '' },
+    { name: 'wine', primary: { l: 0.32, c: 0.11, h: 12 }, anchorHex: '#5e1024',
+      classic: '#faf5f6 #efe7e8 #e4d9da #dacbcc #d0bdbe #c7aeb0 #bda0a3 #b49296 #ab8588 #a2777b #98696e #8d585f #82474f #763640 #6a2432 #5e1024 #4d0c1c #3c0815 #2d060e #1e0308',
+      held: '' },
+    // A neon's darker steps are already the strongest color sRGB shows at that lightness: nothing to hold, nothing moves.
+    { name: 'neon yellow', primary: { l: 0.95, c: 0.2, h: 106 }, anchorHex: '#fff516',
+      classic: '#f7f7f0 #fff516 #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00',
+      held: '#f7f7f0 #fff516 #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00' },
+  ];
+  // Step 500 of the held ramp, by brand: what the owner was shown, and what the build emits.
+  const SHOWN_500: Record<string, string> = { navy: '#5175ba', 'pastel rose': '#ad5e6b', chocolate: '#9e6a4c', wine: '#c24f63', 'neon yellow': '#7f7800' };
+  const BUILT_500: Record<string, string> = { navy: '#5076b9', 'pastel rose': '#ac5e6c', chocolate: '#9d6a4b', wine: '#c34e62', 'neon yellow': '#7f7800' };
+  const i500 = STEP_NUMS.indexOf(500);
+  for (const b of BRANDS) {
+    const id = b.name.replace(/ /g, '-');
+    const unset = brandTheme(mk(id, b.primary)), held = brandTheme(mk(id, b.primary, { rampStrength: 'held' })), classic = brandTheme(mk(id, b.primary, { rampStrength: 'classic' }));
+    ok(hexesOf(classic) === b.classic, `#5976 classic is main's ramp: ${b.name} with rampStrength classic builds the primary ramp main built before the hold (got ${hexesOf(classic)})`);
+    ok(hexesOf(unset) === hexesOf(held), `#5976 held is the default: ${b.name} with no rampStrength builds the held ramp`);
+    if (b.held) ok(hexesOf(held) === b.held, `#5976 held is the ramp the owner saw: ${b.name} (got ${hexesOf(held)})`);
+    ok(rampOf(held)[i500]!.hex === BUILT_500[b.name], `#5976 held is the ramp the owner saw: ${b.name}'s step 500 is ${BUILT_500[b.name]} (got ${rampOf(held)[i500]!.hex})`);
+    const fromShown = deltaE2000(hexToRgb(rampOf(held)[i500]!.hex), hexToRgb(SHOWN_500[b.name]!));
+    ok(fromShown <= 1, `#5976 held is the ramp the owner saw: ${b.name}'s step 500 is within 1 ΔE of the ${SHOWN_500[b.name]} on the pictures (${fromShown.toFixed(2)})`);
+    const H = rampOf(held), C = rampOf(classic);
+    ok(H.some((x) => x.hex === b.anchorHex) && H.findIndex((x) => x.hex === b.anchorHex) === C.findIndex((x) => x.hex === b.anchorHex),
+      `#5976 the brand step is exact: ${b.name}'s ${b.anchorHex} sits on the same step, held or classic`);
+    // Lightness: CIE L* of each held step against the classic step, with this file's own conversion. A tenth of an
+    // L* is what 8-bit rounding leaves once the emitted hex is matched; without the match it is about half.
+    const dL = Math.max(...H.map((x, i) => Math.abs(lstar(hexToRgb(x.hex)) - lstar(hexToRgb(C[i]!.hex)))));
+    ok(dL <= 0.1, `#5976 keeps its lightness: no step of ${b.name}'s held ramp is more than 0.1 L* from the classic step (largest ${dL.toFixed(2)})`);
+    // The ends: steps 025, 050 and 100, and 950, are within 2.5 ΔE00 of the classic ramp's. The largest of these four
+    // brands is wine's step 100, at 2.01; with no fade at the ends it is 11.
+    const ends = [25, 50, 100, 950].map((n) => { const i = STEP_NUMS.indexOf(n); return deltaE2000(hexToRgb(H[i]!.hex), hexToRgb(C[i]!.hex)); });
+    ok(Math.max(...ends) <= 2.5, `#5976 ends stay quiet: ${b.name}'s steps 025, 050, 100 and 950 are within 2.5 ΔE of the classic ramp (got ${ends.map((d) => d.toFixed(2)).join(', ')})`);
+    // The safe side: a step lighter than 500 is never darker than the classic step, and a step darker than 500 never
+    // lighter, by this file's own luminance, so a ratio against a darker or a lighter partner does not drop.
+    const unsafe = H.filter((x, i) => { const d = luminance(hexToRgb(x.hex)) - luminance(hexToRgb(C[i]!.hex)); return x.num < 500 ? d < 0 : x.num > 500 ? d > 0 : false; }).map((x) => x.key);
+    ok(unsafe.length === 0, `#5976 leftover rounding goes the safe way: no light step of ${b.name}'s held ramp is darker than the classic step, and no dark step lighter (${unsafe.join(', ') || 'none'})`);
+    // Richer, never duller: measured chroma of each held hex is at least the classic hex's, less hex rounding.
+    const duller = H.filter((x, i) => rgbToOklch(hexToRgb(x.hex)).c < rgbToOklch(hexToRgb(C[i]!.hex)).c - 0.004).map((x) => x.key);
+    ok(duller.length === 0, `#5976 never duller: no step of ${b.name}'s held ramp has less color than the classic step (duller: ${duller.join(', ') || 'none'})`);
+    ok(hexesOf(held, 'neutral') === hexesOf(classic, 'neutral') && ['success', 'warning', 'info'].every((p) => hexesOf(held, p) === hexesOf(classic, p)),
+      `#5976 gray ramp and status ramps: ${b.name}'s neutral, success, warning and info ramps are the same held or classic`);
+    // Every contrast check a mode runs passes held, as it does classic, at the same floors.
+    const failing = (t: Theme) => resolveAllModes(t).flatMap((mr) => Object.entries(mr.roles).filter(([, r]) => r.min > 0 && r.ratio < r.min).map(([k]) => `${mr.mode}:${k}`)
+      .concat((mr.tierChecks ?? []).filter((c) => c.ratio < c.min).map((c) => `${mr.mode}:${c.role}`)));
+    const floors = (t: Theme) => JSON.stringify(resolveAllModes(t).map((mr) => Object.entries(mr.roles).map(([k, r]) => [k, r.min])));
+    ok(failing(held).length === 0 && failing(classic).length === 0, `#5976 contrast holds: ${b.name} passes every mode check held and classic (failing held: ${failing(held).slice(0, 3).join(', ') || 'none'})`);
+    ok(floors(held) === floors(classic), `#5976 no floor moves: ${b.name}'s roles carry the same floors held and classic`);
+  }
+  // The held ramp is richer where it was asked to be: the navy's step 500 has more than twice the classic step's chroma.
+  ok(rgbToOklch(hexToRgb('#5175ba')).c > 2 * rgbToOklch(hexToRgb('#69778e')).c, '#5976 the navy the owner saw (#5175ba) has more than twice the color of the slate it replaces (#69778e)');
+  // A pinned gray is an anchored ramp, as a brand color is. It must not hold.
+  const PINNED_GRAY = '#f6f7f7 #e8e9ea #dadbde #ccced1 #bec0c5 #b0b3ba #a2a6ae #949aa3 #878d98 #7a818d #6f7581 #636973 #575c65 #4b5058 #3f444b #34383f #292c33 #1f2227 #15171c #0b0d11';
+  for (const rs of [undefined, 'held', 'classic'])
+    ok(hexesOf(brandTheme(mk('pinned-gray', { l: 0.25, c: 0.08, h: 262 }, { neutral: { anchor: { l: 0.6, c: 0.02, h: 262 } }, ...(rs ? { rampStrength: rs } : {}) })), 'neutral') === PINNED_GRAY,
+      `#5976 gray ramp: a pinned gray's ramp is main's with rampStrength ${rs ?? 'unset'}`);
+  // An added brand color holds too, and follows the same setting.
+  const two = (rs?: string) => brandTheme(mk('two', { l: 0.5, c: 0.15, h: 150 }, { brandColors: [{ name: 'accent', oklch: { l: 0.9, c: 0.05, h: 10 } }], ...(rs ? { rampStrength: rs } : {}) }));
+  ok(rampOf(two(), 'accent')[i500]!.hex === '#ac5e6c' && rampOf(two('classic'), 'accent')[i500]!.hex === '#8b6e72',
+    `#5976 an added brand color holds as the primary does, and keeps the classic ramp when asked (got ${rampOf(two(), 'accent')[i500]!.hex}, ${rampOf(two('classic'), 'accent')[i500]!.hex})`);
+  // `generateRamp` itself: `hold` without an anchor changes nothing, and unset is the ramp as it was.
+  const st = { hue: 145, chroma: 0.15, peakL: 0.6 };
+  ok(generateRamp({ ...st, hold: true }).map((x) => x.hex).join() === generateRamp(st).map((x) => x.hex).join(), '#5976 hold reads only an anchored ramp: an unanchored status ramp is the same with hold set');
+  // The setting: refused by name when it is not one of its values, and the schema lists the same two with the same default.
+  let said = '';
+  try { brandTheme(mk('bad', { l: 0.5, c: 0.1, h: 200 }, { rampStrength: 'bogus' })); } catch (e) { said = (e as Error).message; }
+  ok(said === 'rampStrength: "bogus" is invalid — must be one of held/classic', `#5976 the setting refuses a value it does not list, by name (got ${JSON.stringify(said)})`);
+  const prop = JSON.parse(readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8')).properties.rampStrength;
+  ok(JSON.stringify(prop?.enum) === '["held","classic"]' && prop?.default === 'held', `#5976 the schema lists rampStrength as held or classic, default held (got ${JSON.stringify(prop?.enum)}, ${prop?.default})`);
 }
 
 // ------------------------------------------------------------------- report

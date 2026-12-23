@@ -49,12 +49,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.4471,
-              0.4118,
-              0.7922
+              0.4549,
+              0.3882,
+              0.8745
             ],
             "alpha": 0.2,
-            "hex": "#7269ca"
+            "hex": "#7463df"
           },
           "$description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
         },
