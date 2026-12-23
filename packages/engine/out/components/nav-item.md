@@ -116,6 +116,7 @@ Page titles, one to three words, sentence case. Horizontal labels stay on one li
 - Open a horizontal item's menu on click, Enter or Space, never on hover alone; Escape closes it and returns focus to the button
 - When an item is both a page and a menu, render the link and a separate arrow button named for the section
 - Put `aria-current="true"` on the item whose menu holds the current page, and `aria-current="page"` on that page's link inside
+- A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas
 
 ### Props
 
