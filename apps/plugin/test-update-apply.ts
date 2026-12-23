@@ -318,7 +318,7 @@ import { createHash } from 'node:crypto';
 import { adoptions, applyComponentPlan, lifts, memberStamp, respaceSets, snugSets, STAMP_KEY } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
 import { NS } from './src/persist-figma';
-import { dueOf } from './src/as-built-ledger';
+import { dueOf, entryFor, printOf } from './src/as-built-ledger';
 import { EXECUTOR_REACH, reaches } from './src/executor-reach';
 import { EXECUTOR_REVISION } from './src/executor-revision';
 import { materializeForBrand } from './src/brand-def';
@@ -331,6 +331,7 @@ import { READBACK_FIELDS as FIELDS } from '@prism3/engine/harness';
 import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, heldOf, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
+import { recordMade } from './src/made-properties';
 import { readFileSync } from 'node:fs';
 import { UPDATE_COPY } from '../studio/src/state/update-file';
 
@@ -396,6 +397,8 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
   const built = await applyComponentPlan(plans, api);
   if (o.allowMisses) o.allowMisses.push(...built.misses);
   else if (built.misses.length) throw new Error(`premise: ${id} built with ${built.misses.length} miss(es): ${built.misses[0]}`);
+  // As `main.ts` records after a build (#5895): the properties Prism3 made, so an update can remove the ones it drops.
+  for (const n of page.children) if (n.type === 'COMPONENT_SET') recordMade(n, plans, []);
   if (o.unavailableFonts) (api as any)._unavailableAfter = o.unavailableFonts;
   // The update reads SETS as the file holds them (live nodes); the executor's own lookups stay the shim's.
   const host = {
@@ -4555,6 +4558,9 @@ for (const [def, renames] of RENAMES_5577) {
   odd.componentPropertyReferences = { ...refs, slotContentId: refOf(odd)! };
   ok(slotKeys().length === 2 && refOf(odd) !== kept && refOf(odd)?.split('#')[0] === LAYER && layers().length === 10 && layers().filter((n) => refOf(n) === kept).length === 9,
     `premise: ${DEF}: two slot properties, one member's slot on '${LAYER}' and nine on '${TO}' (${slotKeys().join(', ')})`);
+  // The stop records what it added, as every stop does (#5895). Mutation: the layer's name dropped from `recordMade` →
+  // `#5577 slot/second property, merged`.
+  recordMade(w.set(), planned, Object.keys(w.set().componentPropertyDefinitions as object).filter((k) => k !== refOf(odd)));
   const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
   const pr = pre.sets[0].properties, off = pre.sets[0].changes.filter((c) => c.field === 'slotProp');
   ok(!pr.remove.length && !pr.rename.length && !pr.add.length, `#5577 slot/second property, dry run: '${LAYER}' is left for the merge, not removed (${JSON.stringify(pr)})`);
@@ -10473,6 +10479,133 @@ section('tab lines — a Tab and a Tabs built with filled lines take the strokes
     const post = (await previewUpdate(w.host, [{ def: id, plans: next }])).sets[0];
     ok(post.counts.current === count, `tab lines/${id} settled: the next dry run reads every member current (${JSON.stringify(post.counts)})`);
   }
+}
+
+// #1758: Tab.Item and SegmentedControl.Segment moved from a fixed bound height to a bound minimum they hug above. THE FILE
+// is built from today's plans with the root's height put back as it was, and the tab's `content` filling it; the plan it
+// updates to is the engine's own. MUTATIONS: a def back on `height` fails `bound minimum/<id> premise`; `claimDefaults`'
+// `layoutGrow` written only when the plan carries one leaves the old fill on, and fails `bound minimum/tab-item written`.
+section('bound minimum — a tab and a segment built at a fixed height take the minimum in place (#1758)');
+for (const id of ['tab-item', 'segmented-control-segment'] as const) {
+  const next = plansOf(id);
+  const mode = id === 'tab-item' ? 'primaryAxisSizingMode' : 'counterAxisSizingMode';
+  const old = next.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    const b = q.root.bound as Record<string, string>;
+    b.height = b.minHeight!;
+    delete b.minHeight;
+    (q.root as unknown as Record<string, unknown>)[mode] = 'FIXED';
+    // THE TAB'S `content` was built FILLING that height, under a column packed to the start.
+    if (id === 'tab-item') {
+      q.root.primaryAxisAlignItems = 'MIN';
+      Object.assign(planChild(q.root, 'content'), { layoutGrow: 1, counterAxisSizingMode: 'FIXED' });
+    }
+    return q;
+  });
+  const w = await world(id, old);
+  const bv = (m: Node) => (m.boundVariables ?? {}) as Record<string, { id: string } | undefined>;
+  // The tab's `content`: filling before, hugging after. A growth left behind would freeze the tab at its minimum (#1758).
+  const inner = (m: Node, grow: number, sizing: string, align: string): boolean => id !== 'tab-item'
+    || (childNamed(m, 'content').layoutGrow === grow && childNamed(m, 'content').counterAxisSizingMode === sizing && m.primaryAxisAlignItems === align);
+  const heightVar = new Map(membersOf(w.set()).map((m) => [String(m.name), bv(m).height?.id]));
+  ok(membersOf(w.set()).length === 30 && membersOf(w.set()).every((m) => !!bv(m).height && !bv(m).minHeight && m[mode] === 'FIXED' && inner(m, 1, 'FIXED', 'MIN')),
+    `bound minimum/${id} premise: all 30 members of the file bind a fixed height and no minimum${id === 'tab-item' ? ', and their content fills it' : ''}`);
+  // A designer's own label on a placed instance: the value the update must keep.
+  const key = Object.keys(w.set().componentPropertyDefinitions as Record<string, unknown>).find((k) => k.split('#')[0] === 'label')!;
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
+  (inst.setProperties as (p: Record<string, string>) => void)({ [key]: 'Typed by hand' });
+  const before = identityOf(w.set());
+  const { pre, res } = await confirm(w, [{ def: id, plans: next }]);
+  const c = pre.sets[0].counts;
+  ok(!pre.sets[0].blockers.length && c.update === 30 && c.add === 0 && c.drop === 0 && pre.sets[0].replacements.length === 0,
+    `bound minimum/${id} dry run: 30 members to update, nothing added, dropped or replaced (${JSON.stringify(c)})`);
+  const after = identityOf(w.set());
+  const moved = [...before.members].flatMap(([name, b]) => [
+    ...(after.members.get(name)?.key === b.key && after.members.get(name)?.id === b.id ? [] : [name]),
+    ...[...b.kids].filter(([path, kid]) => after.members.get(name)?.kids.get(path) !== kid).map(([path]) => `${name}/${path}`)]);
+  ok(applyVerdict(res).ok && after.set.join() === before.set.join() && moved.length === 0,
+    `bound minimum/${id} in place: the set, every member and every child keeps its key and id (${applyVerdict(res).headline}; ${moved.length} moved)`);
+  const wrong = membersOf(w.set()).filter((m) => bv(m).height || !bv(m).minHeight || bv(m).minHeight!.id !== heightVar.get(String(m.name)) || m[mode] !== 'AUTO' || !inner(m, 0, 'AUTO', 'CENTER')).map((m) => String(m.name));
+  ok(wrong.length === 0, `bound minimum/${id} written: every member hugs above a minimum bound to the variable its height held, and binds no height${id === 'tab-item' ? ', and its content hugs, centered' : ''} (${wrong.length} off: ${wrong.slice(0, 2).join('; ')})`);
+  const label = (inst.componentProperties as Record<string, { value: unknown }>)[key]?.value;
+  ok(label === 'Typed by hand', `bound minimum/${id} override kept: the placed instance keeps the label typed on it (${String(label)})`);
+  const post = (await previewUpdate(w.host, [{ def: id, plans: next }])).sets[0];
+  ok(post.counts.current === 30, `bound minimum/${id} settled: the next dry run reads every member current (${JSON.stringify(post.counts)})`);
+
+  // A HAND EDIT, on the root of one member and on the box inside another: both keep their red fill, and the other 28 update.
+  const RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
+  const wh = await world(id, old);
+  const part = id === 'tab-item' ? 'content' : 'indicator';
+  const [first, second] = membersOf(wh.set());
+  const edited: [Node, Node, string][] = [[first, first, '.'], [second, childNamed(second, part), part]];
+  for (const [, n] of edited) n.fills = JSON.parse(JSON.stringify(RED));
+  const was = identityOf(wh.set());
+  const { res: resh } = await confirm(wh, [{ def: id, plans: next }]);
+  const oh = resh.outcomes[0];
+  const now = identityOf(wh.set());
+  ok(edited.every(([m, n, path]) => JSON.stringify(n.fills) === JSON.stringify(RED) && oh.kept.some((k) => k.member === m.name && k.path === path)) && oh.kept.length === 2 && !oh.skipped.length
+    && JSON.stringify([...now.members].map(([k, v]) => [k, v.key, v.id, [...v.kids]])) === JSON.stringify([...was.members].map(([k, v]) => [k, v.key, v.id, [...v.kids]]))
+    && membersOf(wh.set()).filter((m) => m !== first && m !== second).every((m) => !!bv(m).minHeight && !bv(m).height && inner(m, 0, 'AUTO', 'CENTER')),
+    `bound minimum/${id} hand edits kept: a fill set by hand on a root and on the ${part} stays and is reported, every id stays, and the other 28 members update (${JSON.stringify(oh.kept)}; ${oh.skipped.length} skipped)`);
+
+  // UPDATE FILE OFFERS IT (#1758): a file whose record holds the set as it was drawn before reads it due, whether or not the
+  // engine's version moved between. A live check read "not checked" instead, from a build older than the one that wrote the
+  // file's record (#4154 moved the record). MUTATION: `dueOf` reading a moved def or a moved print as current.
+  const def = componentDefs.find((d) => d.id === id)!;
+  const oldDef = JSON.parse(JSON.stringify(def)) as { anatomy: { root: string; parts: Record<string, Record<string, unknown>> } };
+  const rootPart = oldDef.anatomy.parts[oldDef.anatomy.root];
+  rootPart.height = rootPart.minHeight;
+  delete rootPart.minHeight;
+  const reads = ['same', '0.0.0-before'].map((engine) => dueOf({ [id]: entryFor(oldDef as unknown as typeof def, old, EXECUTOR_REVISION, engine === 'same' ? ENGINE_VERSION : engine) }, [id], () => entryFor(def), () => printOf(next))[id] as { state: string; reason?: string });
+  ok(reads.map((r) => `${r.state} ${r.reason}`).join() === 'due definition,due engine', `bound minimum/${id} offered: Update file lists the set as due, under the same engine and a later one (${JSON.stringify(reads.map((r) => [r.state, r.reason]))})`);
+
+  // THE LIVE RULE (the shim's `growRefusesHug`): an axis a layer grows along refuses to hug. The tab's `content` grew down the
+  // tab, so its hug holds only if the executor clears that growth BEFORE it writes the sizing modes; the other order left
+  // `content` FIXED at its old height in 30 of 30 members, and the tab couldn't grow (measured live, 2026-12-22, revision 94).
+  // MUTATION: the `layoutGrow = 0` before the two modes taken out of `write-components.ts` → `live rule/tab-item`.
+  const wl = await world(id, old);
+  const live = (await confirm(wl, [{ def: id, plans: next }])).res;
+  const stuck = membersOf(wl.set()).filter((m) => m[mode] !== 'AUTO' || (id === 'tab-item' && childNamed(m, 'content').counterAxisSizingMode !== 'AUTO')).length;
+  const again = (await previewUpdate(wl.host, [{ def: id, plans: next }])).sets[0].counts.current;
+  ok(stuck === 0 && live.outcomes[0].content.length === 0 && applyVerdict(live).ok && again === 30,
+    `live rule/${id}: every member hugs, nothing left over (${stuck} stuck, ${live.outcomes[0].content.length} left over, then ${again} current)`);
+
+  // THE REPAIR: a tab revision 94 left stuck has today's def on record, so only revision 95's reach entry offers it again.
+  // MUTATION: `"95": []` in `executor-reach.json`.
+  const stale = dueOf({ [id]: entryFor(def, next, 94) }, [id], () => entryFor(def), () => printOf(next))[id] as { state: string; reason?: string };
+  const want = id === 'tab-item' ? 'due executor' : 'current';
+  ok([stale.state, stale.reason].filter(Boolean).join(' ') === want, `live rule/${id} repair: a set already updated under revision 94 reads ${want} (${JSON.stringify(stale)})`);
+}
+
+// THE SAME FAULT ACROSS THE WIDTH (#1758). Before #4507, Checkbox.Row's and Radio.Row's `content` and `textStack` grew across
+// the row; both hug now. A row updated by an executor before revision 95 keeps the two FIXED under today's def on record,
+// so revision 95's reach names both rows. THE FILE is today's plans with the two boxes' growth put back.
+section('live rule — a checkbox row and a radio row whose boxes filled the row come out hugging (#1758)');
+for (const id of ['checkbox-row', 'radio-row'] as const) {
+  const next = plansOf(id);
+  const old = next.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    q.root.primaryAxisSizingMode = 'FIXED';
+    const content = planChild(q.root, 'content');
+    Object.assign(content, { layoutGrow: 1, primaryAxisSizingMode: 'FIXED' });
+    Object.assign(planChild(content, 'textStack'), { layoutGrow: 1, counterAxisSizingMode: 'FIXED' });
+    return q;
+  });
+  const boxes = (m: Node) => { const c = childNamed(m, 'content'); const t = childNamed(c, 'textStack'); return [[c.layoutGrow, c.primaryAxisSizingMode], [t.layoutGrow, t.counterAxisSizingMode]]; };
+  const w = await world(id, old);
+  ok(membersOf(w.set()).length > 0 && membersOf(w.set()).every((m) => boxes(m).join() === '1,FIXED,1,FIXED'),
+    `live rule/${id} premise: every member's content and textStack fill the row`);
+  const { res } = await confirm(w, [{ def: id, plans: next }]);
+  const stuck = membersOf(w.set()).filter((m) => boxes(m).join() !== '0,AUTO,0,AUTO').length;
+  const again = (await previewUpdate(w.host, [{ def: id, plans: next }])).sets[0].counts.current;
+  ok(stuck === 0 && res.outcomes[0].content.length === 0 && applyVerdict(res).ok && again === membersOf(w.set()).length,
+    `live rule/${id}: every member hugs, nothing left over (${stuck} stuck, ${res.outcomes[0].content.length} left over, then ${again} current)`);
+
+  // MUTATION: the row's name taken out of `"95"` in `executor-reach.json`.
+  const def = componentDefs.find((d) => d.id === id)!;
+  const stale = dueOf({ [id]: entryFor(def, next, 94) }, [id], () => entryFor(def), () => printOf(next))[id] as { state: string; reason?: string };
+  ok(`${stale.state} ${stale.reason}` === 'due executor', `live rule/${id} repair: a set already updated under revision 94 reads due executor (${JSON.stringify(stale)})`);
 }
 
 void STYLE_FONT; void BASELINE_KEY;

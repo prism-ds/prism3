@@ -49,6 +49,7 @@ export {
 export type { RGB } from './color';
 export { addBrandAsModes, brandHighContrastModes } from './brand-mode';
 export type { BrandModes, DroppedField } from './brand-mode';
+export { shadowColorIn } from './theme-shadow';
 export { BUILTIN_MODES, GROUND_INPUT, contrastOnSurface, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
 export type { ModeResult, PrimitiveRef } from './modes';
 export { buildTree, deref, familyOf, numOf, pxOf, remPxOf, subNode } from './tree';
