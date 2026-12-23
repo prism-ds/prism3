@@ -492,6 +492,9 @@
   padding: 0 var(--p3-space-400); background: var(--p3-bg-page); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1);
 }
 .p3-preview-body { grid-area: pbody; min-width: 0; min-height: 0; overflow: auto; background: var(--p3-bg-page); }
+/* Q5484.3 A: Theme's previews stand on the levers panel's gray, one card for each group (`groupCards`). Motion keeps its own
+   ground, and so do the component pages. */
+.p3-frame:not([data-place="motion"], [data-place="components"]) .p3-preview-body { background: var(--p3-levers-bg); }
 /* QA-B9, QA-B17: the two panes' eased scroll (an edit's reveal, a jump link) glides on the default transition's
    duration and curve. A scroll takes no CSS curve, so `preview/follow-edit.ts` reads these and steps it. */
 :is(.p3-levers, .p3-preview-body) { --p3-scroll-dur: var(--p3-transition-dur); --p3-scroll-ease: var(--p3-transition-ease); }
@@ -574,6 +577,11 @@
    edge, radius and padding; only its ground moves, and its specimens stay on the brand's page. The card is
    pinned light, so this reads the light value in either chrome theme. */
 .p3-legacy-card .p3-sgsec { background: var(--p3-levers-bg); }
+/* Q5484.3 A: the groups themselves. The heading is the lever cards' own, on the pane; the brand's ground is the one card. */
+.p3-legacy-card.p3-groups { display: grid; gap: var(--p3-space-400); padding: 0; background: none; }
+.p3-groups .psec { min-width: 0; margin: 0; padding: 0; border: 0; background: none; }
+.p3-groups > .psec > .psec-head .psec-t, .p3-groups > .cv-body > .psec > .psec-head .psec-t { color: var(--p3-text); font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-tighter); text-transform: none; }
+.p3-groups :is(.psec-d, .sg-surfbar .pfk) { color: var(--p3-text-2); }
 /* #3553 M5 A: in the Style guide's galleries an inverse token pill shares its inline-flex wrap with its `inverse` badge. In a
    narrow card the pill shrank below its longest segment and broke inside it, per character. The wrap wraps, so the
    badge goes above the pill where the two do not fit side by side. */

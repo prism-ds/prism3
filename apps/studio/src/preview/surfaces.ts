@@ -23,9 +23,9 @@
  * chrome theme that reads best on the ground under it (`badge-marks.ts`, QA-I2).
  *
  * LEGACY MARKUP IN A LIGHT-PINNED HOST. The sections draw in `styles.css`, which has no dark theme (D2), so
- * they sit in `p3-legacy-card` pinned light, as Inspect's lent views and the Style guide do. Each section's
- * container takes the levers panel's gray (`p3-sgsec` in `chrome.css`, owner decision Q24), read in
- * the host's pinned light theme; the specimen ground inside it keeps the brand's page color, or the contrast floor (above).
+ * they sit in `p3-legacy-card` pinned light, as Inspect's lent views and the Style guide do. Each group
+ * is one card on the pane's gray (Q5484.3 A, `groupCards`): its specimen ground, pinned light, on the brand's page color or
+ * the contrast floor (above).
  *
  * SPECIMENS SIT ON THE BRAND'S PAGE (plan §9.1). Each contrast-checking section's ground is a specimen root painted
  * with the brand's own `background.primary` for the mode the preview shows (the Page surface), never the chrome's card.
@@ -40,7 +40,7 @@ import { h, hook } from '../shell/dom';
 import { BACKGROUND_FILLS_DESC, FIELDS_DESC, FOREGROUND_FILLS_DESC, SCRIM_DESC } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { backgroundSection, borderSection, fieldsSection, focusRingSection, foregroundSection, iconSection, scrimSection, textColorSection } from './sections/index';
-import { SG_SURFACES, el, ground, oppositeOf, palSection, sgContext, specimen, tokenPillSpan, type SgRole } from './sections/kit';
+import { SG_SURFACES, el, ground, groupCards, oppositeOf, palSection, sgContext, specimen, tokenPillSpan, type SgRole } from './sections/kit';
 import { liveRegion } from './sections/copy';
 import { themeBadgeMarks } from './badge-marks';
 
@@ -112,9 +112,8 @@ export const mountSurfacesPreview = (host: HTMLElement, cleanups: (() => void)[]
       sec.append(list);
       out.push(ground(c, sec, page));
     }
-    // Q24: each section container on the levers panel's gray (the class S5.2's Interactive preview uses too).
-    for (const s of out) s.classList.add('p3-sgsec');
     card.replaceChildren(...out);
+    groupCards(card);
     // QA-I2: the marks read the composited ground under them, so they are themed once the card is drawn in place.
     themeBadgeMarks(card);
   };

@@ -408,5 +408,14 @@ export const ground = (c: SgCtx, sec: HTMLElement, surf: SgSurface, bgHex?: stri
   return sec;
 };
 
+/** Q5484.3 A: one card for each group, on the pane's gray. The host draws no card of its own and takes the chrome's theme, so
+ *  a group's heading reads in light and dark; each group's ground is its one card, pinned light as the host was, because
+ *  what is on it is the brand's. This replaced a gray container inside a white card (Q24), which Motion and Components keep. */
+export const groupCards = (host: HTMLElement, on = true): void => {
+  host.classList.toggle('p3-groups', on);
+  if (on) delete host.dataset.theme; else host.dataset.theme = 'light';
+  for (const g of host.querySelectorAll<HTMLElement>('.psec > .sg-ground')) g.dataset.theme = 'light';
+};
+
 /** The five semantic families the Foreground and Icon sections draw, in the Style guide's order. */
 export const SEM: ReadonlyArray<readonly [string, string]> = [['Brand', 'brand'], ['Success', 'success'], ['Warning', 'warning'], ['Danger', 'danger'], ['Info', 'info']];

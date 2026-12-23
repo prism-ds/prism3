@@ -17,7 +17,7 @@
  *
  * LEGACY MARKUP IN A LIGHT-PINNED HOST, SPECIMENS ON THE BRAND'S PAGE (plan §9.1), as `preview/surfaces.ts`:
  * each section's ground is a specimen root painted with the brand's own `background.primary` for the mode the
- * preview shows. The section container takes the levers panel's gray (owner decision Q24, `p3-sgsec`).
+ * preview shows. Each group is one card on the pane's gray (Q5484.3 A, `groupCards`).
  *
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier. Nothing else moves
  * it: no scroll, no focus, no lever (V1).
@@ -28,7 +28,7 @@ import { h, hook } from '../shell/dom';
 import { LINKS_DESC } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { BUILT_IN_SECTION_COLUMNS, disabledSection, interactiveSection, linksSection } from './sections/index';
-import { SG_SURFACES, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
+import { SG_SURFACES, ground, groupCards, oppositeOf, sgContext, type SgRole } from './sections/kit';
 import { liveRegion } from './sections/copy';
 import { themeBadgeMarks } from './badge-marks';
 
@@ -65,10 +65,8 @@ export const mountInteractivePreview = (host: HTMLElement, cleanups: (() => void
       // #5428: the disabled colors' levers sit below Links, so the shared Disabled section does here too (Q23).
       disabledSection(c),
     ];
-    // Q24: each section's container on the levers panel's gray. A class in the chrome's scope, beside the
-    // legacy one, so `styles.css` keeps everything else about the section.
-    for (const s of secs) s.classList.add('p3-sgsec');
     card.replaceChildren(...secs.map((s) => ground(c, s, page)));
+    groupCards(card);
     // QA-I2: the badge marks, themed by the ground under each (`badge-marks.ts`, shared with Surfaces & fills since S4f).
     themeBadgeMarks(card);
   };
