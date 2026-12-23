@@ -393,7 +393,7 @@ export const faceOf = (node: unknown, inside?: ReadonlySet<string>, root = true)
   const at = (k: string): unknown => {
     try {
       const v = plain(n[k]);
-      return inside && k === 'componentPropertyReferences' && v && typeof v === 'object' ? Object.entries(v).filter(([, id]) => !inside.has(String(id))).sort() : v;
+      return inside && k === 'componentPropertyReferences' ? Object.entries((v ?? {}) as object).filter(([, id]) => !inside.has(String(id))).sort() : v;
     } catch { return undefined; }
   };
   let kids: readonly unknown[] = [];

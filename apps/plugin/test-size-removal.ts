@@ -39,6 +39,8 @@
  *     read off → `property/edited as read`; the compare before each record is written → `property/edited as recorded`; the
  *     old record not put back → `property/edited as itself recorded`; instances not looked inside (`faceOf`) →
  *     `property/edited inside`; the wiring the build adds not passed over → `property/retyped`;
+ *   · a property the update neither adds nor retypes passed over too → `property/own, <case>, ticked` and `unticked`
+ *     (six); no references and an empty list read as different (`faceOf`) → `property/added to a bare layer`;
  *   · a failed read letting the size go (the `catch` in `removeSizes`) → `running/read fails`; a variant that left the set
  *     while counted not looked for → `running/moved out as counted`.
  */
@@ -565,6 +567,52 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
     })(), () => x);
   }
 
+  const onResize = (name: string, f: () => void): (() => void) => {
+    const st = set(name), real = st.resize;
+    st.resize = function (this: any, ...a: any[]) { f(); return real.apply(this, a); };
+    return () => { st.resize = real; };
+  };
+  /* A person's own property, added and wired while the set is built, is their edit (review of #5862 @ bfe0e379). */
+  const RENAMED = oldName;
+  const REMOVED = (): Promise<void> => older((st) => onContent(st, 'old flag'));
+  const RETYPED = (): Promise<void> => older((st, key) => { st.deleteComponentProperty(key('label')); onContent(st, 'label'); });
+  for (const [label, change] of [['renamed', RENAMED], ['removed', REMOVED], ['retyped', RETYPED]] as const) {
+    for (const ticked of [true, false]) {
+      await change();
+      let m: any = null;
+      const theirs = (): (() => void) => onResize('tag', () => {
+        if (m) return;
+        m = ofSize('tag', 'large')[3];
+        const k = set('tag').addComponentProperty('my own switch', 'BOOLEAN', true);
+        const f = flat(m).find((x: any) => x.name === 'content') as any;
+        f.componentPropertyReferences = { ...f.componentPropertyReferences, visible: k };
+      });
+      keep(['small', 'medium'], T);
+      const c = await check(T);
+      const undo = theirs();
+      const u = await update(c, ticked ? T : null, T);
+      undo();
+      const again = await check(T);
+      const line = 'tag large kept (15 variants): edited by hand (1 variant).';
+      ok(!!m && ofSize('tag', 'large').includes(m) && ofSize('tag', 'large').length === 15 && j(again.sizes?.kept) === j([line]) && (!ticked || says(u, line)),
+        `property/own, ${label}, ${ticked ? 'ticked' : 'unticked'}: a person's own property added during the build keeps the size (${count().tag}; ${offer(again)}; ${j(again.sizes?.kept)})`);
+      const own = Object.keys(set('tag').componentPropertyDefinitions).find((k) => k.startsWith('my own switch'));
+      if (own) set('tag').deleteComponentProperty(own);
+      await reset();
+    }
+  }
+  {
+    // An older plugin's file lacks a property, and the layer it goes on has no references at all.
+    let bare = 0;
+    await older((st, key) => {
+      st.deleteComponentProperty(key('check icon'));
+      for (const n of st.children.flatMap(flat) as any[]) if (!Object.keys(n.componentPropertyReferences ?? {}).length) { n.componentPropertyReferences = null; bare++; }
+    });
+    const r = await run(() => () => {});
+    ok(bare > 0 && r.n.tag[2] === 0 && r.line === '' && r.due.tag === 'current', `property/added to a bare layer: a property added to a layer with no references leaves no variant reading as edited, and the size goes (${bare}; ${r.n.tag}; ${r.line}; ${r.due.tag})`);
+    await reset();
+  }
+
   // In an older plugin's file the update rewrites every kept variant, and records it. Here their stamps are current, so
   // the sizes that stay on are recorded here instead, for the arms below.
   for (const c of [...kids('tag'), ...kids('tag-group')]) await writeBaseline(c);
@@ -586,11 +634,6 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   }
 
   /* ── Stop, and a host that stops, in the last set ── */
-  const onResize = (name: string, f: () => void): (() => void) => {
-    const st = set(name), real = st.resize;
-    st.resize = function (this: any, ...a: any[]) { f(); return real.apply(this, a); };
-    return () => { st.resize = real; };
-  };
   {
     const r = await run(() => onResize('tag-group', stopAsked));
     ok(r.n.tag[2] === 15 && r.n['tag-group'][2] === 1 && T.every((d) => r.due[d] === 'due') && r.u.lines.includes('They stayed because the update was stopped first. To remove them, choose Remove sizes turned off in Updates again.'),

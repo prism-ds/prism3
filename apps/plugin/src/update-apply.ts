@@ -1022,7 +1022,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const propsNow = (): string[] => { try { return Object.keys(live.componentPropertyDefinitions ?? {}); } catch { return []; } };
   const had = new Set(propsNow());
   const recordAgain = async (): Promise<void> => {
-    const added = new Set(propsNow().filter((k) => !had.has(k)));
+    // Only the names this update adds or retypes (review of #5862 @ bfe0e379): anyone else's is a person's edit.
+    const ours = new Set([...p.properties.add, ...p.properties.retype].map((x) => x.name));
+    const added = new Set(propsNow().filter((k) => !had.has(k) && ours.has(k.replace(/#[^#]*$/, ''))));
     for (const { c, was, now } of written) {
       if (faceOf(c, added) !== now) continue;
       const full = faceOf(c, NONE);
