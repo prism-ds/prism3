@@ -75,7 +75,7 @@ Offer the sign-in providers the product supports as a stack of buttons, each the
 
 - **Enter:** None of its own.
 - **Exit:** None.
-- **Reduced motion:** The hover and pressed wash changes without a transition, so there is nothing to reduce.
+- **Reduced motion:** The hover and pressed wash changes on the motion.preset.state preset. A subtle press (scale 0.98), as on Button, and its wash run on the motion.preset.press preset and give tactile feedback; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve the scale to none and keep the wash change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable.
 
 ## Content guidelines
 
