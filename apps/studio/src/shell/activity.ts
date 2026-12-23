@@ -276,15 +276,6 @@ export const HISTORY_COPY = {
   head: (brand: string | null, when: string, engine: string | null): string => [brand, when, engine && `engine ${engine}`].filter(Boolean).join(' · '),
 } as const;
 
-/** #5198 slice 5: a History row's tile, by what ran. Theme and Style guides take their rows' approved drawings (slice 3),
- *  and Set up file the Queue's (#5439; drawn in #5381, approved Q5381.1), so one operation draws one tile in both; the rest
- *  stand in with a chrome glyph, as no approved drawing covers them (Q5198.13 A's reading). */
-export const OP_TILE: Readonly<Record<RowKey, KeptRow['tile']>> = {
-  'apply': { row: 'theme' }, styleguide: { row: 'style-guides' }, update: { stand: 'updates' }, components: { stand: 'layers' },
-  filesetup: { row: 'setup' }, prune: { stand: 'x' }, readback: { stand: 'report' }, specs: { stand: 'report' },
-  override: { stand: 'swatches' }, layeredits: { stand: 'layers' },
-};
-
 /** Q3113.4 A: a bad result's next step that runs it again, by operation (DRAFT wording). The boot read-back has none:
  *  nothing in the panel asks for it. */
 export const AGAIN: Readonly<Partial<Record<RowKey, string>>> = {
@@ -346,17 +337,19 @@ export const historyWords = (s: HistoryState): string =>
   [s.running && `${s.running} running`, s.unseen === 'bad' ? 'a new failure' : s.unseen === 'warn' ? 'a new warning' : s.unseen && 'new result']
     .filter(Boolean).join(', ');
 
+/** What a bad result names as its reason, on the status line and on its History row (#5867). */
+export const reasonOf = (o: Pick<OpReading, 'verdict' | 'summary' | 'lines' | 'causes'>): string =>
+  // #3326: the first cause's first reason, when the writer named one; else, as before, the first line. A note is never
+  // the reason (Q3326.7 A).
+  unmarked(o.causes?.find((c) => c.kind !== 'note' && c.reasons.length)?.reasons[0] ?? o.lines?.find((l) => l.trim()) ?? o.summary?.split('\n').find((l) => l.trim())
+    ?? verdictWords(o.verdict)).replace(/[.\s]+$/, '');
 /** The status line's words when a run finishes (Q194, #2487; DRAFT wording). A clean run is "finished"; a bad one names
  *  its reason, the first line of the host's detail (or its headline, without the leading mark, when it sent none). A
  *  warning reads "finished with a warning", since the run did finish; a failure reads "failed", told apart as the Activity
  *  button counts them (a "⚠" verdict is a warning unless the run reports something it was asked to make failed). */
 export const finishLine = (k: RowKey, o: Pick<OpReading, 'state' | 'verdict' | 'summary' | 'lines' | 'failed' | 'causes'>, kind?: Kind): string => {
   if (o.state !== 'bad') return `${ROW_TITLE[k]} finished.`;
-  const bare = (o.verdict ?? '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
-  // #3326: the first cause's first reason, when the writer named one; else, as before, the first line. A note is never
-  // the reason (Q3326.7 A).
-  const reason = o.causes?.find((c) => c.kind !== 'note' && c.reasons.length)?.reasons[0] ?? o.lines?.find((l) => l.trim()) ?? o.summary?.split('\n').find((l) => l.trim()) ?? bare;
-  const said = unmarked(reason).replace(/[.\s]+$/, '');
+  const said = reasonOf(o);
   // #3326 PR 2: Update file's run says its kind itself (`UpdateReading.kind`); its verdict carries no mark to read.
   const warning = (kind ?? kindOf(false, o.verdict, o.failed)) === 'warn';
   return `${ROW_TITLE[k]} ${warning ? 'finished with a warning' : 'failed'}${said ? `: ${said}` : ''}.`;
@@ -391,11 +384,11 @@ type Result = { readonly ok: boolean; readonly verdict: string; readonly summary
   rows?: readonly KeptRow[] };
 /** A recorded result's kind. A declined request (#1957) is not a failure: the running write goes on. */
 const kindOfResult = (r: Result): Kind => (r.refused ? 'ok' : r.kind ?? kindOf(r.ok, r.verdict, r.failed));
-/** The state's mark (Q3113.2 A): a glyph in its status ink, or the running ring, which says what the bar's dot said.
+/** The state's mark (Q3113.2 A): a glyph in its status ink, or the running ring, the run's own (#5867).
  *  `words` (#5827): the words beside it, for a mark that heads lines whose own marks are dropped; it is named when they
  *  don't say the state. */
 const markOf = (state: Kind | 'run' | 'note' | 'skip', words?: string): HTMLElement => {
-  const m = h('span', state === 'run' ? 'p3-dot p3-status-dot p3-op-mark' : 'p3-op-mark');
+  const m = h('span', state === 'run' ? 'p3-spin p3-op-mark' : 'p3-op-mark');
   m.dataset.state = state;
   m.setAttribute('aria-hidden', 'true');
   // #3326 PR 2: a note draws the info mark (Q3326.7 A), a step that never ran a dash (Q3326.8 A).
@@ -427,13 +420,12 @@ type Entry = { readonly key: string; readonly k: RowKey; readonly res: Result | 
 /** #5198 slice 5: a drawn row: its head (the row the list shows) and its body (the run's receipt, shown in the list's
  *  place while it is open). */
 type RunEl = { readonly root: HTMLElement; readonly head: HTMLButtonElement; readonly mark: HTMLElement; readonly line: HTMLElement; readonly tag: HTMLElement;
-  readonly when: HTMLElement; readonly word: HTMLElement; readonly body: HTMLElement; progress: HTMLElement | null };
+  readonly seps: readonly [HTMLElement, HTMLElement]; readonly when: HTMLElement; readonly word: HTMLElement; readonly body: HTMLElement; progress: HTMLElement | null };
 /** #5198 slice 5: how long Update file's ended run waits for its receipt rows before it is kept without them. */
 const ROWS_WAIT_MS = 2000;
-/** #5198 slice 5: a receipt row's mark, by how it went. A held row and one never reached draw the dash. A set the run
- *  could not update draws none, as the Queue's Can't update row draws no checkbox: its tile is already the lock
- *  (#3712 Q-UD2), and a second lock beside it would say the same thing twice. */
-const ROW_MARK: Readonly<Record<KeptRow['tone'], Glyph | null>> = { ok: 'check', warn: 'warn', bad: 'error', skip: 'dash', held: 'dash', blocked: null };
+/** #5198 slice 5: a receipt row's mark, by how it went. A held row and one never reached draw the dash; a set the run
+ *  could not update, the Queue's warning (#5867), its tile the lock (#3712 Q-UD2). */
+const ROW_MARK: Readonly<Record<KeptRow['tone'], Glyph>> = { ok: 'check', warn: 'warn', bad: 'error', skip: 'dash', held: 'dash', blocked: 'warn' };
 
 const EMPTY: OpReading = { state: 'idle', ref: null, verdict: null, summary: null, phase: null, progress: null, agent: false };
 
@@ -668,11 +660,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
    *  list, so a screen reader reads them in order and says how many. #3326: a bad result's causes come first
    *  (`causesEl`); no line is set apart as the reason by its place. #3326 PR 2: then its notes, then, for Update file's
    *  run, its steps, which hold the lines (Q3326.6 A). */
-  const linesOf = (res: Result, hookOf: { list: string; line: string; causes: string; notes: string; steps: string; by: string }): HTMLElement[] => {
+  const linesOf = (res: Result, hookOf: { list: string; line: string; causes: string; notes: string; steps: string }): HTMLElement[] => {
     const rest = res.steps ? [] : allLines(res);
     const out: HTMLElement[] = [];
-    // #5176: who ran it, first, when known.
-    if (res.by) out.push(hook(h('p', 'p3-note p3-op-by', runBy(res.by)), hookOf.by));
     const causes = causesEl(res, hookOf.causes);
     if (causes) out.push(causes);
     out.push(...notesEl(res, hookOf.notes), ...stepsEl(res, hookOf.steps));
@@ -716,10 +706,12 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   };
   /** A row's verdict word: the Queue's (Done, With problems, Failed, Running), or Refused for a declined request. */
   const wordOf = (e: Entry): string => (!e.res ? HISTORY_COPY.word.run : e.res.refused ? HISTORY_COPY.word.refused : HISTORY_COPY.word[kindOfResult(e.res)]);
-  /** A row's second line, what the run did: the verdict's words (the host's headline, its mark dropped), a refusal's
-   *  reason, or, while it runs, its phase and how far it has got. */
+  /** What a row's second line says after its time and who ran it (#5867): how long Update file took, a failure's or a
+   *  refusal's reason, or the verdict's words (the host's headline, its mark dropped); while it runs, its phase and how far
+   *  it has got. */
   const lineOf = (e: Entry): string => {
-    if (e.res) return e.res.refused ? e.res.summary ?? '' : verdictWords(e.res.verdict);
+    const x = e.res;
+    if (x) return x.refused ? x.summary ?? '' : kindOfResult(x) === 'bad' ? reasonOf({ ...x, causes: causesOf(x) }) : x.took ? `took\u00a0${x.took}` : verdictWords(x.verdict);
     const o = liveOf(e.k);
     return `${phaseReading(last, e.k) ?? HISTORY_COPY.word.run}${o.progress && o.progress.total > 1 ? ` ${o.progress.done} of ${o.progress.total}` : ''}`;
   };
@@ -740,18 +732,16 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     head.append(hook(h('h3', 'p3-card-title p3-upd-subtitle', title), 'update-group-title'));
     const list = h('div', 'p3-upd-qlist');
     for (const r of rows.filter((x) => x.group === title)) {
-      const el = hook(h('div', 'p3-upd-qrow p3-upd-runrow'), 'history-receipt-row');
+      const el = hook(h('div', 'p3-upd-qrow p3-upd-pick p3-upd-runpick'), 'history-receipt-row');
       el.dataset.tone = r.tone;
       el.dataset.state = r.tone === 'ok' || r.tone === 'warn' || r.tone === 'bad' ? 'done' : 'skip';
       if (r.tone === 'held') el.dataset.held = 'true';
-      const g = ROW_MARK[r.tone];
-      const m = g ? glyph(g) : h('span', 'p3-upd-runmark');
-      m.setAttribute('aria-hidden', 'true');
+      const lead = h('span', 'p3-upd-boxgap p3-upd-lead-mark');
+      lead.setAttribute('aria-hidden', 'true');
+      lead.append(glyph(ROW_MARK[r.tone]));
       const text = h('div', 'p3-upd-qtext');
-      const top = h('span', 'p3-check-text p3-upd-checktext');
-      top.append(h('span', 'p3-upd-setname', r.name), hook(h('span', 'p3-sg-tag', r.word), 'history-receipt-word'));
-      text.append(top);
-      el.append(m, tileEl(r.tile), text);
+      text.append(h('span', 'p3-upd-setname', r.name));
+      el.append(lead, tileEl(r.tile), text, hook(h('span', 'p3-upd-word', r.word), 'history-receipt-word'));
       list.append(el);
     }
     grp.append(head, list);
@@ -772,26 +762,48 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     // A run going now heads with this session's brand and engine; a finished one with its own, when it was kept with them.
     const brand = res ? res.brand ?? null : opts.lend.brand?.() ?? null;
     const engine = res ? res.engine ?? null : ENGINE_VERSION;
-    const parts: Node[] = [head, hook(h('p', 'p3-sub p3-hist-receipthead', HISTORY_COPY.head(brand, runStamp(e.t, now()), engine)), 'history-receipt-head')];
+    const when = hook(h('p', 'p3-sub', HISTORY_COPY.head(brand, runStamp(e.t, now()), engine)), 'history-receipt-head');
+    // #5867: the receipt reads as the Queue's Done receipt does: a card with the run's verdict, its mark and its facts, each
+    // group a card, then a card for what the run said.
+    const top = hook(h('section', 'p3-upd-runcard p3-upd-receipt'), 'history-receipt-card');
+    const parts: Node[] = [head, top];
     if (!res) {
       const o = liveOf(e.k);
       const el = rowEls.get(e.key);
       const prog = progressEl(ROW_TITLE[e.k], o);
       if (el) el.progress = prog;
-      parts.push(prog);
+      top.append(prog, when);
       // True of this plugin: the build lands each set on its own page and shows it (v6's line).
-      if (e.k === 'components') parts.push(h('p', 'p3-note', "Build set switches Figma to the set's page."));
+      if (e.k === 'components') top.append(h('p', 'p3-note', "Build set switches Figma to the set's page."));
       return parts;
+    }
+    const kind = kindOfResult(res);
+    top.dataset.kind = kind;
+    const verdict = res.refused ? res.summary ?? '' : verdictWords(res.verdict);
+    if (verdict) {
+      const title = h('p', 'p3-upd-receipt-title');
+      const mark = glyph(KIND_GLYPH[kind]);
+      mark.setAttribute('aria-hidden', 'true');
+      title.append(mark, hook(h('span', undefined, verdict), 'op-verdict'));
+      top.append(title);
     }
     if (res.rows?.length) {
       const done = res.rows.filter((r) => r.tone === 'ok' || r.tone === 'warn' || r.tone === 'bad').length;
       const ran = res.rows.filter((r) => r.tone !== 'held' && r.tone !== 'blocked').length;
-      parts.push(hook(h('p', 'p3-sub', UPDATE_COPY.receiptSub(done, ran, res.took ?? null)), 'history-receipt-sub'), ...receiptRowsEl(res.rows));
+      top.append(hook(h('p', 'p3-sub', UPDATE_COPY.receiptSub(done, ran, res.took ?? null)), 'history-receipt-sub'));
+      parts.push(...receiptRowsEl(res.rows));
     }
-    parts.push(...linesOf(res, { list: 'op-summary', line: 'op-line', causes: 'op-causes', notes: 'op-notes', steps: 'op-steps', by: 'op-by' }));
-    if (res.publish) parts.push(publishBlock(res.publish));
+    top.append(when);
+    if (res.by) top.append(hook(h('p', 'p3-sub p3-op-by', runBy(res.by)), 'op-by'));
+    const said = linesOf(res, { list: 'op-summary', line: 'op-line', causes: 'op-causes', notes: 'op-notes', steps: 'op-steps' });
+    if (res.publish) said.push(publishBlock(res.publish));
     // #2858 inside Update file's run: the update step's publish description, under the steps.
-    for (const st of res.steps ?? []) if (st.publish) parts.push(publishBlock(st.publish));
+    for (const st of res.steps ?? []) if (st.publish) said.push(publishBlock(st.publish));
+    if (said.length) {
+      const card = hook(h('section', 'p3-upd-runcard'), 'history-receipt-said');
+      card.append(...said);
+      parts.push(card);
+    }
     if (!res.ok && !res.refused) parts.push(nextSteps(e.k, res));
     return parts;
   };
@@ -800,27 +812,31 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     let el = rowEls.get(e.key);
     if (!el) {
       const root = hook(h('div', 'p3-op p3-hist-run'), 'activity-op');
-      const head = hook(h('button', 'p3-op-head p3-hist-row'), 'op-head') as HTMLButtonElement;
+      const head = hook(h('button', 'p3-op-head p3-upd-pick p3-hist-row'), 'op-head') as HTMLButtonElement;
       head.type = 'button';
       head.dataset.key = e.key;
       head.id = `p3-hist-${e.key}-h`;
       head.setAttribute('aria-controls', `p3-hist-${e.key}-b`);
-      const mark = h('span', 'p3-op-markslot');
-      const text = h('span', 'p3-upd-qtext p3-hist-text');
-      const line = hook(h('span', 'p3-sub p3-upd-setline p3-op-verdict'), 'op-verdict');
-      text.append(hook(h('span', 'p3-upd-setname', ROW_TITLE[e.k]), 'history-run-name'), line);
-      const tag = h('span', 'p3-op-agent');
-      tag.append(glyph('agent'), 'Agent');
-      const when = hook(h('span', 'p3-op-when'), 'history-run-when');
+      // #5867 (owner decision Q5867.1 A): one mark, in the checkboxes' column, and one word; the time, who ran it and what it
+      // did share the second line. The mark is hidden from a reader, as the word says it.
+      const mark = h('span', 'p3-upd-boxgap p3-upd-lead-mark');
+      const text = h('span', 'p3-upd-qtext');
+      const when = hook(h('span', 'p3-hist-when'), 'history-run-when');
+      const tag = h('span', 'p3-op-agent', 'Agent');
+      const seps = [h('span', undefined, ' · '), h('span', undefined, ' · ')] as const;
+      const line = hook(h('span'), 'history-run-did');
+      const under = hook(h('span', 'p3-sub p3-upd-setline'), 'history-run-line');
+      under.append(when, seps[0], tag, seps[1], line);
+      text.append(hook(h('span', 'p3-upd-setname', ROW_TITLE[e.k]), 'history-run-name'), under);
       const word = hook(h('span', 'p3-upd-word'), 'history-run-word');
       const chev = glyph('chevr');
       chev.classList.add('p3-hist-chev');
-      head.append(mark, tileEl(OP_TILE[e.k]), text, tag, when, word, chev);
+      head.append(mark, text, word, chev);
       const b = hook(h('div', 'p3-op-body p3-hist-receipt'), 'op-body');
       b.id = `p3-hist-${e.key}-b`;
       head.onclick = () => openRun(e.key);
       root.append(head, b);
-      el = { root, head, mark, line, tag, when, word, body: b, progress: null };
+      el = { root, head, mark, line, tag, seps, when, word, body: b, progress: null };
       rowEls.set(e.key, el);
     }
     const res = e.res;
@@ -829,11 +845,12 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     el.root.dataset.state = !res ? 'running' : res.ok ? 'ok' : 'bad';
     el.root.dataset.kind = kind;
     if (res?.refused) el.root.dataset.refused = 'true'; else delete el.root.dataset.refused;
-    el.tag.hidden = !(res ? res.agent : liveOf(e.k).agent);
+    el.seps[0].hidden = el.tag.hidden = !(res ? res.agent : liveOf(e.k).agent);
     if (el.mark.firstElementChild?.getAttribute('data-state') !== kind) el.mark.replaceChildren(markOf(kind));
+    el.head.dataset.tone = kind;
     const line = lineOf(e);
     if (el.line.textContent !== line) el.line.textContent = line;
-    el.line.hidden = !line;
+    el.seps[1].hidden = el.line.hidden = !line;
     const t = runClock(e.t);
     if (el.when.textContent !== t) el.when.textContent = t;
     const word = wordOf(e);
@@ -893,6 +910,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       const g = dayOf(label);
       if (roots.length !== g.list.children.length || roots.some((n, i) => g.list.children[i] !== n)) g.list.replaceChildren(...roots);
       (g.root.firstElementChild as HTMLElement).hidden = open;
+      // A receipt stands on the drawer's gray, its own cards on it: its day's card, and every other day's, is not drawn.
+      g.root.dataset.receipt = String(open);
+      g.root.hidden = open && roots.every((n) => n.hidden);
       return g.root;
     });
     if (groups.length !== rows.children.length || groups.some((n, i) => rows.children[i] !== n)) rows.replaceChildren(...groups);
@@ -919,7 +939,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     const el = rowEls.get(key);
     if (el) armEnter(el.body.id);
     paint();
-    rowEls.get(openKey ?? '')?.body.querySelector<HTMLElement>('[data-p3="history-back"]')?.focus({ preventScroll: true });
+    const back = rowEls.get(openKey ?? '')?.body.querySelector<HTMLElement>('[data-p3="history-back"]');
+    back?.focus({ preventScroll: true });
+    // The receipt starts at its top, however far down the list its row was.
+    const pane = back?.closest('.p3-upd-body');
+    if (pane) pane.scrollTop = 0;
   };
   /** #5198 slice 5: back from a receipt to the list, focus on the run's row. */
   const backToList = (): void => {

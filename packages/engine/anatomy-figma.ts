@@ -2615,15 +2615,15 @@ export const figmaAnatomyPlan = (
       // other plan is byte-identical.
       ...(p.kind === 'vector' && p.scaleWithParent ? { absoluteCenter: true, absoluteScale: true } : {}),
       // A GLYPH DRAWN OVER ITS PARENT'S IN-FLOW CHILD (#2670, `PartDef.stackCentered`): lifted and centered by the same
-      // path, its constraints CENTER/CENTER. Only on such a vector, so every other plan is byte-identical.
-      ...(p.kind === 'vector' && p.stackCentered ? { absoluteCenter: true } : {}),
+      // path, its constraints CENTER/CENTER. Only on such a glyph (a vector, or a nested icon button, #5047), so every other plan is byte-identical.
+      ...((p.kind === 'vector' || p.kind === 'nest') && p.stackCentered ? { absoluteCenter: true } : {}),
       // The out-of-flow half of the #612 fix, on the two nodes it concerns: the overlay is centered
       // absolutely, and the part it covers holds its cell at zero opacity. Both are keyed off
       // `overlaidPart`, so when the overlay lands on a real cell (`replaces` present) neither appears
       // and the projection is byte-identical to before — which is what keeps this change to the 108
       // rows that were actually wrong.
       ...(overlaidPart && name === activeOverlay?.[0] ? { absoluteCenter: true, absoluteCenterOn: overlaidPart } : {}),
-      ...(overlaidPart && name === overlaidPart ? { zeroOpacity: true } : {}),
+      ...((overlaidPart && name === overlaidPart) || p.strut ? { zeroOpacity: true } : {}),
       ...(chars !== undefined ? { characters: chars } : {}),
       ...(textDef !== undefined && textDef !== chars ? { textDefault: textDef } : {}),
       ...(propertyRef ? { propertyRef } : {}),
