@@ -390,11 +390,10 @@ const gated: string[] = [
   // The pinned shadcn/ui variable set (#2997 gate 3) — another baseline kept out of `regen` (only
   // `shadcn-vars.ts --accept` writes it), so hand-named for the same reason. It carries prose (`note`).
   join(repo, 'packages/engine/schema/shadcn-vars.json'),
-  // The decisions-index baseline (#886) — the fourth baseline kept out of `regen` for the same
-  // reason, hand-named for the same reason. It carries prose in `$comment` and in every decision
-  // `title`, and those titles are quoted verbatim in the gate's own failure messages, so an en-GB
+  // The decisions baseline (#886), one file per decision (#6149) — the fourth baseline kept out of `regen` for the same
+  // reason, hand-named for the same reason. It carries prose in every decision's `title` and `summary`, and the titles are quoted verbatim in the gate's own failure messages, so an en-GB
   // spelling in one would reach a contributor's terminal the same way a shape title would.
-  join(repo, 'packages/engine/schema/decisions-index.json'),
+  ...walkRequired(join(repo, 'packages/engine/schema/decisions'), 'the decisions baseline (#886)'),
   // The payload manifest (#674) and the Ref Legacy measurement fixture — both authored, both kept out of
   // regen, and both carrying prose that until #807 no prose gate had ever opened. The manifest states
   // a `why` on every payload/ours rule plus a multi-line `$comment`, and those reasons are the whole

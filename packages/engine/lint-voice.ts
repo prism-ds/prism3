@@ -570,10 +570,10 @@ const gated: string[] = [
   join(repo, 'packages/engine/schema/shape-index.json'),
   // The pinned shadcn/ui variable set (#2997 gate 3) — kept out of `regen`, named by hand as lint-us-english.ts names it.
   join(repo, 'packages/engine/schema/shadcn-vars.json'),
-  // The decisions-index baseline (#886) — the fourth, same reason. Its decision titles are quoted
+  // The decisions baseline (#886), one file per decision (#6149) — the fourth, same reason. Its decision titles are quoted
   // verbatim in that gate's failure messages, so they are contributor-facing prose the same way a
   // shape title is.
-  join(repo, 'packages/engine/schema/decisions-index.json'),
+  ...walkRequired(join(repo, 'packages/engine/schema/decisions'), 'the decisions baseline (#886)'),
   // The payload manifest (#674) and the NB measurement fixture (#807) — authored, out of regen, and
   // prose-carrying: a `why` per rule and a `$comment` in the first, `$source` lines and a
   // `brand.voice` in the second. Named here exactly as lint-us-english.ts names them, and
