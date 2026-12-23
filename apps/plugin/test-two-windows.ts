@@ -14,6 +14,8 @@
  *   · `claimed` running `fn` without the claim → `update/one runs`, `build/one runs`, as on `main`;
  *   · the read-back after `SETTLE_MS` dropped → `at once/one runs`;
  *   · the claim never cleared → `update/cleared`;
+ *   · the claim cleared as a step ends → `claim/between steps`;
+ *   · `updateStopAsked` reset as the update starts, after the wait → `stop/while waiting`;
  *   · `LEASE_MS` or `DEAD_MS` not read → `claim/closed window`, `claim/yesterday`;
  *   · `elsewhere` not passed to the apply → `late/stops`;
  *   · the sink read by position again → `build/answered`;
@@ -27,7 +29,7 @@ import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextS
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
-import { createRunClaim, CLAIM_KEY, LEASE_MS, DEAD_MS, type Claim } from './src/run-claim';
+import { createRunClaim, CLAIM_KEY, LEASE_MS, DEAD_MS, QUIET_MS, type Claim } from './src/run-claim';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
@@ -159,7 +161,8 @@ console.log('two updates, one variant missing');
   const got = answers('component-update-result'), refused = got.filter((m) => m.type === 'refused');
   ok(before === 44 && variants('tag').length === 45 && new Set(variants('tag').map((m: Node) => m.name)).size === 45, `update/one runs: the missing variant is added once (${before} → ${variants('tag').length})`);
   ok(refused.length === 1 && refused[0].message === WORDS && refused[0].elsewhere === true, `update/named: the second is refused and told who has the file (${refused[0]?.message})`);
-  ok(rootClaim() === '', `update/cleared: the claim goes when the run ends (${rootClaim()})`);
+  await until(() => rootClaim() === '', 5_000);
+  ok(rootClaim() === '', `update/cleared: the claim goes soon after the run ends (${rootClaim()})`);
   fast(false);
   const again = await check(1);
   ok(again?.sets?.[0]?.upToDate === true && again.sets[0].blocked === false, `update/readable: the other window's next check reads the set up to date (${JSON.stringify(again?.sets?.[0])})`);
@@ -183,7 +186,11 @@ const clock = { t: 1_000_000_000 };
 const win = (session: string, by: string, during: () => void = () => undefined) => createRunClaim({
   root: { getSharedPluginData: (_n, k) => file.get(k) ?? '', setSharedPluginData: (_n, k, v) => { file.set(k, v); } },
   by: () => by, session, now: () => clock.t, wait: async (ms) => { clock.t += ms; during(); }, every: (fn) => { beats.set(session, fn); return () => { beats.delete(session); }; },
+  after: (fn) => { ends.set(session, fn); return () => { ends.delete(session); }; },
 });
+/** Each window's owed clearing of its claim; `end` lets it fall due. */
+const ends = new Map<string, () => void>();
+const end = (session: string): void => { clock.t += QUIET_MS; ends.get(session)?.(); };
 const beats = new Map<string, () => void>();
 const has = (): Claim | null => (file.get(CLAIM_KEY) ? JSON.parse(file.get(CLAIM_KEY)!) : null);
 {
@@ -193,7 +200,7 @@ const has = (): Claim | null => (file.get(CLAIM_KEY) ? JSON.parse(file.get(CLAIM
   const aGot = await a.take('build-components');
   bGot = await bGot;
   ok('held' in aGot && aGot.held.by === 'Bo' && 'token' in bGot && has()?.session === 'b', `at once/one runs: the claim that landed last runs, and the other gives way (${JSON.stringify(aGot)})`);
-  b.drop(bGot.token);
+  b.drop(bGot.token); end('b');
   ok(has() === null, 'at once/cleared: it is cleared after');
 }
 {
@@ -229,26 +236,40 @@ const has = (): Claim | null => (file.get(CLAIM_KEY) ? JSON.parse(file.get(CLAIM
   let b: any; let bGot: any; let again = false;
   const a = win('a', 'Ana', () => { if (again) bGot = b.take('build-components'); });
   b = win('b', 'Bo');
-  for (const w of [a, b]) { const got: any = await w.take('build-components'); w.drop(got.token); }
-  clock.t += 1_500; again = true;
+  for (const w of [a, b]) { const got: any = await w.take('build-components'); w.drop(got.token); end(w === a ? 'a' : 'b'); }
+  clock.t += 300; again = true;
   const aGot: any = await a.take('build-components');
   ok('held' in aGot && 'token' in await bGot, 'claim/both just ran: two people who both just ran and press again together do not both run');
 }
 {
   // A delay between the windows: each write reaches the other `d` later, and the last one written wins in both.
-  const race = async (d: number, apart: number): Promise<number> => {
+  // `gap`: a's run is two steps, `gap` apart, each 200 ms, and b presses `apart` after the first ends.
+  const race = async (d: number, apart: number, gap?: number): Promise<number> => {
     let t = 0;
     const log: { at: number; by: string; v: string }[] = [], waits: { at: number; go: () => void }[] = [];
     const mk = (me: string) => createRunClaim({
       root: { getSharedPluginData: () => log.filter((w) => w.by === me || w.at + d <= t).sort((x, y) => x.at - y.at).at(-1)?.v ?? '', setSharedPluginData: (_n, _k, v) => { log.push({ at: t, by: me, v }); } },
       by: () => me, session: me, now: () => t, wait: (ms) => new Promise((r) => { waits.push({ at: t + ms, go: r }); }), every: () => () => undefined,
+      after: (fn, ms) => { const w = { at: t + ms, go: fn }; waits.push(w); return () => { w.go = () => undefined; }; },
     });
     const a = mk('a'), b = mk('b');
     let ran = 0;
     const start = (w: ReturnType<typeof mk>): void => { if (!w.other()) void w.take('build-components').then((got) => { if ('token' in got) ran++; }); };
+    const sleep = (ms: number): Promise<void> => new Promise((r) => { waits.push({ at: t + ms, go: r }); });
+    let pressAt = gap === undefined ? apart : Infinity;
+    const steps = async (): Promise<void> => {
+      for (const last of [false, true]) {
+        const got = await a.take('build-components');
+        if ('held' in got) return;
+        await sleep(200);
+        if (last) { ran++; if (a.lost()) ran = 9; return; } // it stays at work: b must not have the file
+        a.drop(got.token); pressAt = t + apart;
+        await sleep(gap!);
+      }
+    };
     for (; t < 5_000; t += 10) {
-      if (t === 0) start(a);
-      if (t === apart) start(b);
+      if (t === 0) { if (gap === undefined) start(a); else void steps(); }
+      if (t === pressAt) start(b);
       for (const w of waits.splice(0)) if (w.at <= t) w.go(); else waits.push(w);
       await new Promise((r) => setImmediate(r));
     }
@@ -257,6 +278,24 @@ const has = (): Claim | null => (file.get(CLAIM_KEY) ? JSON.parse(file.get(CLAIM
   const cases: [number, number][] = [[100, 0], [100, 60], [300, 200], [390, 100], [450, 440]];
   const ran = await Promise.all(cases.map(([d, apart]) => race(d, apart)));
   ok(ran.every((n) => n === 1), `claim/delay: with up to 450 ms between them, exactly one runs however far apart they start (${cases.map((c, i) => `${c.join('/')}: ${ran[i]}`).join('; ')})`);
+  const gaps: [number, number, number][] = [[100, 40, 50], [100, 120, 50], [100, 200, 50], [300, 350, 100]];
+  const both = await Promise.all(gaps.map(([d, apart, gap]) => race(d, apart, gap)));
+  ok(both.every((n) => n === 1), `claim/between steps: someone who presses between two steps of a run doesn't run beside it (${gaps.map((c, i) => `${c.join('/')}: ${both[i]}`).join('; ')})`);
+}
+
+console.log('a Stop pressed before the claim is settled');
+{
+  await fresh(tag.filter((_, i) => i !== 7));
+  const c = await check();
+  posted.length = 0;
+  send(0, update(c.previewHash));
+  await until(() => rootClaim() !== '');
+  await new Promise((r) => realTimeout(r, 300));
+  const waiting = !posted.some((m) => /progress/.test(String(m?.type)));
+  send(0, { type: 'update-stop' });
+  await until(() => answers('component-update-result').length > 0);
+  const r = answers('component-update-result')[0];
+  ok(waiting && variants('tag').length === 44 && lines(r).includes('Nothing was written.'), `stop/while waiting: a Stop pressed while the file is being claimed stops the update before it writes (${variants('tag').length}; ${lines(r)})`);
 }
 
 console.log('what writes no claim, and what clears it');
@@ -357,6 +396,8 @@ const RED = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 }, opacity: 1, vis
     ['a layer\'s blend mode', (_m, t) => { t.blendMode = 'MULTIPLY'; }], ['a blend mode', (m) => { m.blendMode = 'MULTIPLY'; }], ['dashes', (m) => { m.dashPattern = [4, 4]; }],
     ['corner smoothing', (m) => { m.cornerSmoothing = 0.6; }], ['a layout guide', (m) => { m.layoutGrids = [{ pattern: 'GRID' }]; }], ['a pinned mode', (m) => { m.explicitVariableModes = { 'C:1': '1:0' }; }],
     ['underlined text', (_m, t) => { t.textDecoration = 'UNDERLINE'; }], ['uppercase text', (_m, t) => { t.textCase = 'UPPER'; }], ['a new opacity on a bound color', (_m, t) => { t.fills = t.fills.map((p: any) => ({ ...p, opacity: 0.4 })); }], ['a description', (m) => { m.description = 'Ours'; }], ['a color style', (m) => { m.fillStyleId = 'S:1'; }],
+    ['a new width', (m) => { m.resize(m.width + 12, m.height); }], ['a new height', (_m, t) => { t.resize(t.width, t.height + 3); }], ['the first item in front', (m) => { m.itemReverseZIndex = true; }], ['a fixed layer', (m) => { m.numberOfFixedChildren = 1; }],
+    ['locked proportions', (m) => { m.constrainProportions = true; }], ['hanging quotes', (_m, t) => { t.hangingPunctuation = true; }], ['hanging bullets', (_m, t) => { t.hangingList = true; }],
     ['bold over the style', (_m, t) => { t.getStyledTextSegments = () => [{ textStyleOverrides: [{ type: 'SEMANTIC_WEIGHT' }] }]; }], ['a link', (_m, t) => { t.hyperlink = { type: 'URL', value: 'https://example.com' }; }],
   ];
   const lost: string[] = [];
@@ -367,7 +408,7 @@ const RED = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 }, opacity: 1, vis
     await ask(0, update(c.previewHash, 'overwrite'), 'component-update-result');
     if (extra.removed || (name !== 'a new opacity on a bound color' && first.removed)) lost.push(name);
   }
-  ok(EDITS.length === 18 && !lost.length, `damaged/beyond the record: each of ${EDITS.length} other edits keeps both, and the set is refused (lost: ${lost.join(', ') || 'none'})`);
+  ok(EDITS.length === 25 && !lost.length, `damaged/beyond the record: each of ${EDITS.length} other edits keeps both, and the set is refused (lost: ${lost.join(', ') || 'none'})`);
 }
 {
   await fresh(tag);

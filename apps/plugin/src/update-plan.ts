@@ -686,7 +686,8 @@ const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, la
  *  its own prototype links are left out: the first differs by nature, and the record holds the second. */
 const REST = ['rotation', 'blendMode', 'dashPattern', 'annotations', 'exportSettings', 'layoutGrids', 'gridStyleId', 'guides', 'locked', 'cornerSmoothing', 'isMask', 'maskType', 'devStatus',
   'textCase', 'textDecoration', 'hyperlink', 'textTruncation', 'maxLines', 'paragraphSpacing', 'paragraphIndent', 'listSpacing', 'leadingTrim', 'openTypeFeatures', 'explicitVariableModes',
-  'strokeCap', 'strokeJoin', 'strokeMiterLimit', 'fillStyleId', 'strokeStyleId', 'animationStyles', 'description', 'documentationLinks'] as const;
+  'strokeCap', 'strokeJoin', 'strokeMiterLimit', 'fillStyleId', 'strokeStyleId', 'animationStyles', 'description', 'documentationLinks',
+  'width', 'height', 'itemReverseZIndex', 'numberOfFixedChildren', 'constrainProportions', 'hangingPunctuation', 'hangingList'] as const;
 const restOf = (node: unknown, inside = false): string => {
   const n = node as Record<string, unknown>;
   const at = (k: string): unknown => { try { const v = n[k]; return typeof v === 'symbol' ? 'mixed' : typeof v === 'number' ? Math.round(v * 1e3) / 1e3 : v; } catch { return undefined; } };

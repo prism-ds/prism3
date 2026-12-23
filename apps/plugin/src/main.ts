@@ -2463,7 +2463,6 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // set boundaries to its own sink (#4656, `agentReadings`), and since #4992 S5 (B9) reads a person's Stop on it from
     // the Updates drawer (`agentStop`) at the same boundaries.
     const panel = sink === uiSink;
-    if (panel) updateStopAsked = false;
     const agent = panel ? null : agentReadings(sink, 'update');
     let last: ApplyProgress | null = null;
     // #4476: the run's one hand-back. Its reads and set boundaries hand back at every pass as before (`every`), and its
@@ -3027,7 +3026,9 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
     const holder = guard.held();
     if (holder) { sink.post(refusal(cmd, sink !== uiSink, holder)); return Promise.resolve(); }
     const writing = !reads?.(...a);
-    if (cmd === 'style-guide') styleGuideStop = false; // here, not as the run starts, so a Stop while the file is claimed counts
+    // Here, not as the run starts, so a Stop pressed while the file is claimed counts (#5894).
+    if (cmd === 'style-guide') styleGuideStop = false;
+    if (cmd === 'build-components') updateStopAsked = false;
     const other = writing ? claim.other() : null;
     if (other) { sink.post(refusedElsewhere(cmd, sink !== uiSink, other)); return Promise.resolve(); }
     // #3081: a write may add or remove sets, so the live recount reads the file again after it (`presentCache`). It is
