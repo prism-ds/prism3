@@ -1334,8 +1334,8 @@ export const notDrawn = (set: PNode, defId: string): string =>
 /**
  * A DRAW THE HOST REFUSES LEAVES NOTHING (#5821, #5898). Figma puts each layer a plugin creates on the current page until
  * it is moved into the panel, and the panel itself there until it is placed. So `draw` is handed a host that lists every
- * layer it makes (`made`, which `draw` adds each template block to and empties once its panel is finished), and a throw
- * before then takes them all back, then goes on to the caller, who names it. The usage panel and the spec panel both use it.
+ * layer it makes (`made`, which `draw` adds each template block to, and empties of what must stay), and a throw takes them
+ * all back, then goes on to the caller, who names it. The usage panel and the spec panel both use it.
  */
 export const wholeDraw = async <A extends PanelApi, T>(host: A, draw: (api: A, made: PNode[]) => Promise<T>): Promise<T> => {
   const made: PNode[] = [];
@@ -1946,16 +1946,14 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
 
   const family = fam && fam.members.length > 1 ? { family: fam.page } : {};
   writeTag(panel, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'live', ...family });
-  panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PLAN, plan.hash);
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINKS, linksKey(links));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_WIDTH, String(layout.width));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINE, firstLineKey(api));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(panel));
   // The first earlier panel goes while the new one can still be taken back, so a refusal there leaves the set the panel it
-  // had. From then on the new one stays, whatever is refused.
+  // had. From then on nothing here throws, so the new one stays, whatever is refused.
   const clear = (p: PNode | undefined): void => { if (p) { p.remove?.(); out.replaced++; } };
   clear(unedited.shift());
-  made.length = 0;
   out.drawn = true;
   // #5012 (Q5012.1 B): the panel is the set's panel anchor (`set-moved.ts`), so the file read sees the set moved away.
   markAnchor(set, 'panel', panel);
@@ -1978,13 +1976,14 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
     }
     for (const e of edited) {
       if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? `${def.name} usage`} (edited)`;
-      if (e.parent === parent) below(e);
-      // Last, so one Figma refuses to move still reads as a live panel, and the next update sets it aside.
       writeTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept', ...family });
+      if (e.parent === parent) below(e);
       out.kept.push(String(e.name));
     }
     for (const k of kept) if (overlaps(box(panel), box(k)) || specs.some((sp) => overlaps(box(sp), box(k)))) below(k);
-  } catch { out.skipped.push(`The new usage panel for ${def.id} is drawn, but Figma refused to move what sat under it. Run Update file again`); }
+    // Last: until it is written the panel reads as due (`docPanelDue`), so the next update clears what is still under it.
+    panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PLAN, plan.hash);
+  } catch { out.skipped.push(`The new usage panel for ${def.id} is drawn, but Figma refused the last step. Run Update file again`); }
   out.misses = [...new Set(out.misses)];
   return out;
 };

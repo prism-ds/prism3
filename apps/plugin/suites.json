@@ -80,7 +80,7 @@
     { "file": "test-build-completed.ts", "floor": 157, "shard": 3 },
     { "file": "test-update-fresh.ts", "floor": 70, "shard": 2 },
     { "file": "test-fresh-file-due.ts", "floor": 21, "shard": 4 },
-    { "file": "test-update-doc-block.ts", "floor": 121, "shard": 3 },
+    { "file": "test-update-doc-block.ts", "floor": 125, "shard": 3 },
     { "file": "test-components-page.ts", "floor": 63, "shard": 3 },
     { "file": "test-update-owner-run.ts", "floor": 34, "shard": 4 },
     { "file": "test-update-set-names.ts", "floor": 2, "shard": 3 },

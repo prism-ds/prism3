@@ -689,6 +689,15 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   const u1 = await update();
   ok(mine().length === 1 && mine()[0] === old && set.parent.children.includes(note), `#5898 blocked: with a note over it, the panel stays (${mine().length} live, the same one: ${mine()[0] === old})`);
   ok((u1?.lines ?? []).some((l: string) => l.includes('The usage panel for badge stays as it was: "Review note" sits right of the set, where the panel goes. Move it, then build again or run Update file')), `#5898 blocked, said: the run says the panel stays and what to move (${JSON.stringify(u1?.lines)})`);
+  // The panel is behind, so the file goes on listing the set, on a run that finds the note still there too.
+  // Mutations (`main.ts`): `owed` always false → `#5898 blocked, listed`; its `was[def]?.panel === 0` dropped → the same
+  // arm's second reading; `panelBeside`'s record dropped → `#5898 built, listed`.
+  const dueNow = async (): Promise<string> => JSON.stringify((await fileRead())?.due?.badge);
+  const d1 = await dueNow();
+  const c1 = await send({ type: 'update-check-request', defs: ['badge'] }, ['update-check']);
+  await send({ type: 'update-sets', defs: ['badge'], previewHash: c1?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+  const d2 = await dueNow();
+  ok(d1 === '{"state":"due","reason":"panel"}' && d2 === d1 && mine()[0] === old, `#5898 blocked, listed: the set stays listed for its panel, after the run and after another with the note still there (${d1}, ${d2})`);
   note.remove();
   const before = ids();
   // Refused from the first frame made after the panel's own, so a half-drawn "Badge usage" is on the open page.
@@ -697,8 +706,18 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   refuse = undefined;
   ok(mine().length === 1 && mine()[0] === old && (u2?.lines ?? []).some((l: string) => l.includes('The usage panel for badge stays as it was: Figma refused the write (')), `#5898 refused: with the draw refused partway, the panel stays (${mine()[0] === old}; ${JSON.stringify(u2?.lines)})`);
   ok(ids() === before, `#5898 refused, nothing left: no half-drawn layer is on any page (${before.split(',').length} then ${ids().split(',').length} layers on the pages)`);
+  const d3 = await dueNow();
+  ok(d3 === '{"state":"due","reason":"panel"}', `#5898 refused, listed: the set stays listed for its panel (${d3})`);
   const u3 = await update();
   ok(mine().length === 1 && mine()[0] !== old && !set.parent.children.includes(old) && mine()[0].x === old.x && mine()[0].y === old.y, `#5898 clear: with nothing in the way, the new panel takes the old one's place (${mine().length} live; ${said(u3)})`);
+  const d4 = await dueNow();
+  ok(d4 === '{"state":"current"}', `#5898 clear, listed: once drawn, the set reads up to date (${d4})`);
+  // Build draws the panel too, and records the set before it does.
+  const again = mine()[0];
+  set.parent.appendChild(note); note.x = again.x; note.y = again.y;
+  const b2 = await build('badge', true);
+  const d5 = await dueNow();
+  ok(mine()[0] === again && d5 === '{"state":"due","reason":"panel"}', `#5898 built, listed: Badge built again with a note over its panel keeps the panel, and is listed (${d5}; ${said(b2)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

@@ -1468,7 +1468,12 @@ const panelBeside = async (f: FurnitureOutcome, setId: string, defId: string): P
   let set: BaseNode | null = null;
   try { set = await figma.getNodeByIdAsync(setId); } catch { /* reported below */ }
   if (set && set.type === 'COMPONENT_SET') withPanel(f, await panelFor(set as unknown as XNode, defId));
+  // CAUGHT: bookkeeping. The build recorded the set before its panel was drawn.
+  if (panelOwed(f.panel)) try { const e = readLedger(figma.root)[defId]; if (e) recordSets(figma.root, { [defId]: { ...e, panel: 0 } }); } catch { /* reads as drawn */ }
 };
+/** #5898: A PANEL STILL OWED, blocked or refused. The set keeps the panel it had, so the census lists none missing, and its
+ *  entry carries `panel: 0`, no panel format, so Update file goes on listing it until a draw lands (`dueOf`). */
+const panelOwed = (p: PanelOutcome | undefined): boolean => !!p?.skipped.length;
 
 /**
  * WHAT UPDATE FILE'S CHECKLIST READS (#2909): the buildable defs whose set (or, for an `emitAsComponents` def, any of its
@@ -2475,7 +2480,10 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const acted = ledgerAfter(r.outcomes, (def) => {
       const e = now(def);
       const plans = targets.find((t) => t.def === def)?.plans;
-      return e && plans ? { ...e, print: printOf(plans) } : null;
+      const p = furniture.find((f) => f.panel?.def === def)?.panel;
+      // #5898: not drawn, or not tried because what blocked it is still there (`docPanelDue`).
+      const owed = e?.panel !== undefined && (p ? panelOwed(p) : was[def]?.panel === 0);
+      return e && plans ? { ...e, print: printOf(plans), ...(owed ? { panel: 0 } : {}) } : null;
     }, was);
     // #4437: a refused record is said, never swallowed: those sets read as due again at the next check, and the run says so.
     let unsaved: string[] = [];

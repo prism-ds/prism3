@@ -2204,10 +2204,10 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
   // twenty between for a plain redraw, and the last forty and one in fifty for the rest. `PRISM3_SWEEP=<part of a sweep's
   // name>` refuses every write of it (about a minute each). The page and the layers the host made are what is read, never
   // the draw's own list.
-  // Mutations (`doc-panel.ts`): the earlier panels removed before the draw, or `wholeDraw` taking nothing back → `#5898 sweep`;
-  // a block from the template not listed → `#5898 sweep`; the list never emptied → `#5898 sweep (edited …)`; every
-  // earlier panel removed while the new one can be taken back → `#5898 sweep (two …)`; an edited one tagged before it is
-  // moved, or the steps after the swap not caught → `#5898 sweep (edited …)`; the template's own frames left on the list → `#5898 template`.
+  // Mutations (`doc-panel.ts`): the earlier panels removed before the draw, `wholeDraw` taking nothing back, or a template
+  // block or a text not listed → every `#5898 sweep`; the first earlier panel's removal caught with the later steps →
+  // `#5898 sweep (an unedited panel)`; every earlier panel removed before those steps → `#5898 sweep (two …)`; those steps
+  // not caught, or the plan written before them → `#5898 sweep (edited …)`; the template's own frames left on the list → `#5898 template`.
   const d = componentDefs.find((x) => x.id === 'badge')!;
   const born: N[] = [];
   type World = { p: N; set: N; api: PanelApi & FurnitureApi; earlier: N[] };
@@ -2220,6 +2220,7 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
     try { r = await drawDocPanel(w.api, w.set, d, { names }); } catch { /* read off the page */ } finally { onWrite = () => {}; }
     return { did, r };
   };
+  const plan = planDocPanel(d, { modes: ['light', 'dark'], names });
   const live = (p: N) => panelsOn(p).filter((n) => tagOf(n).state === 'live');
   const open = async (more?: (w: World) => Promise<void>): Promise<World> => {
     onWrite = () => {};
@@ -2258,18 +2259,19 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
         continue;
       }
       landed++;
-      const said0 = r.skipped.some((l) => l.includes('The new usage panel for badge is drawn, but Figma refused to move what sat under it'));
+      const said0 = r.skipped.some((l) => l.includes('The new usage panel for badge is drawn, but Figma refused the last step. Run Update file again'));
       if (said0) said++;
       if (!r.drawn || now.length !== 1 || !(await panelUnedited(w.api, now[0]))) bad(`${now.length} new panels, drawn ${r.drawn}`);
       if (was.some((n) => !n.removed && tagOf(n).state === 'live') && !said0) bad('an earlier panel is still live, and the run does not say so');
+      if (docPanelDue(w.api, w.set, plan) !== (said0 ? 1 : 0)) bad(`the next check reads the panel ${said0 ? 'up to date' : 'due'}`);
       // The next update, with nothing refused: one panel, each of the designer's there, and none on another.
       await draw(w, 0);
       const end = panelsOn(w.p), mine = end.filter((n) => texts(n).includes('Mine.'));
       if (live(w.p).length !== 1 || mine.length !== edited || end.some((n, i) => end.slice(i + 1).some((m) => overlap(n, m)))) bad(`the next update leaves ${live(w.p).length} live and ${mine.length} of ${edited} edited, ${end.map((n) => JSON.stringify(boxOf(n))).join(' ')}`);
       w = await open(more);
     }
-    ok(!wrong.length && stopped > 20 && (blocked || landed > 0) && (edited > 0 || label.startsWith('two') ? said > 0 : said === 0),
-      `#5898 sweep (${label}): of ${did.length} writes, ${points.length} refused one at a time: ${stopped} stopped the draw and left the page as it was, ${landed} left one new panel, ${said} of them saying what is still under it`, wrong.slice(0, 5).join('; ') || `stopped ${stopped}, landed ${landed}, said ${said}`);
+    ok(!wrong.length && stopped > 20 && (blocked || landed > 0) && (blocked ? said === 0 : said > 0),
+      `#5898 sweep (${label}): of ${did.length} writes, ${points.length} refused one at a time: ${stopped} stopped the draw and left the page as it was, ${landed} left one new panel, ${said} of them saying to run it again`, wrong.slice(0, 5).join('; ') || `stopped ${stopped}, landed ${landed}, said ${said}`);
   };
   const edit = (n: N): void => { walk(n).find((c) => c.type === 'TEXT' && c.name === 'text' && String(c.characters).length > 20)!.characters = 'Mine.'; };
   await sweep('an unedited panel', undefined, 0);
