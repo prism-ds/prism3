@@ -34,6 +34,7 @@
     { "file": "test-depth-motion-input.ts", "floor": 46 },
     { "file": "test-motion-input.ts", "floor": 8 },
     { "file": "test-shape-input.ts", "floor": 20 },
+    { "file": "test-token-value.ts", "floor": 27 },
     { "file": "test-used-by.ts", "floor": 19 },
     { "file": "test-button-input.ts", "floor": 39 },
     { "file": "test-component-catalog.ts", "floor": 591 },

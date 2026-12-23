@@ -163,8 +163,8 @@ export const addPin = (palette: string): boolean => {
   }
   return false;
 };
-/** Set pin `i` from a picked hex. Like every color edit it is written live: a pin the engine refuses stays in the brand and
- *  `lastError` says why, while the last-good theme keeps the page coherent. */
+/** Set pin `i` from a picked hex. Like every color edit it is written live: a pin the engine refuses goes back to the color
+ *  it had (#6053), and `lastError` says why. */
 export const setPin = (palette: string, i: number, h: string): void => {
   const list = [...pinsOf(palette)];
   if (i >= list.length) return;
