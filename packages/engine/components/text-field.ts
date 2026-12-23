@@ -51,6 +51,7 @@
 import { CodeOnlyEntry, ComponentDef, PartDef, PropDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
 import { withMirrors } from '../rtl-mirror';
+import { ESCAPE_INNERMOST } from '../shared-rules';
 
 /**
  * THE FOCUS EDGE (#3399, owner decisions Q22 A and Q22.1 A; replaces #3328's ring inside the border). A focused field
@@ -902,6 +903,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     implementation: [
       'Emit a real `<input name>` so it works uncontrolled, in a native form, with Server Actions',
       'Follow the error-timing contract: validate on blur, re-validate on input after the first error, move focus to the first invalid field on submit, and show an error summary on a long form (the form library runs it; the field renders it)',
+      ESCAPE_INNERMOST,
     ],
     dont: [
       'Use the placeholder as the label, or put load-bearing text in it',

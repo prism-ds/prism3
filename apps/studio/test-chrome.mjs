@@ -832,8 +832,9 @@ const DISABLED_APPEARANCE = (o) => {
   // role, and its fill stays a gray past the track, away from the live fill: `held-selected`.
   if (c.has('p3-mode') || c.has('p3-seg-tab')) return o.checked === 'true' ? 'held-selected' : 'text';
   if (['p3-btn-primary', 'p3-next', 'p3-btn-danger'].some((k) => c.has(k))) return 'filled';
-  // #4808: a bar tile draws no edge at rest (the bar's Reset to last save, the one tile that disables), so it takes the
-  // text skin, by the same rule as the segments above: the skin of what it draws at rest.
+  // #5866: Reset to last save, the one bar tile that disables, is a tile for its tooltip and a box for its look, so it takes the
+  // outline skin, by the same rule as the segments above: the skin of what it draws at rest.
+  if (c.has('p3-bar-reset')) return 'outline';
   if (['p3-btn-ghost', 'p3-check', 'p3-tile'].some((k) => c.has(k))) return 'text';
   return 'outline';
 };
@@ -32156,6 +32157,159 @@ for (const [theme, w, h] of [['light', 380, 420], ['dark', 380, 420], ['light', 
   } finally { await ctx.close(); }
 }
 } // 5866-agent
+// #5866 (owner decisions, 2026-12-22, Q5866.5 A to Q5866.7 A): RESET BY UPDATES. Light and dark, at 1280 and at 380:
+//   · in the plugin Reset is the button just before Updates; on the web, which has no Updates, it is beside the brand switcher;
+//   · it is a square box as tall as the brand switcher, off in its place (its box still drawn) until the theme changes;
+//   · it resets at once, and the same place is then Undo reset, still focused: its words at 1280, its glyph alone at 380;
+//   · a double-click resets and does not undo; the next edit brings Reset back;
+//   · at 380 in the plugin, with a run's narrow panel up, the bar is one row with the whole brand name.
+// EXPECTED is typed here from the decisions. ACTUAL is the drawn DOM.
+if (runs('5866-reset')) {
+console.log(`\n#5866 — Reset by Updates\n${'='.repeat(78)}`);
+const RESET_READ = () => {
+  const q = (p) => document.querySelector(`[data-p3="${p}"]`), shown = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden';
+  const b = q('bar-reset') ?? q('undo-reset'), kids = [...q('bar-main').children].filter((n) => !n.classList.contains('p3-spacer')).map((n) => n.dataset.p3 ?? n.querySelector('button')?.dataset.p3);
+  const r = b.getBoundingClientRect(), sw = q('brand-switcher').getBoundingClientRect(), up = q('update-file')?.getBoundingClientRect(), cs = getComputedStyle(b), nm = q('brand-switcher').querySelector('.p3-brand-name');
+  const mid = (x) => Math.round(x.top + x.height / 2);
+  return { order: kids, hook: b.dataset.p3, off: b.getAttribute('aria-disabled') === 'true', name: b.getAttribute('aria-label'), focus: document.activeElement === b,
+    size: [Math.round(r.width), Math.round(r.height)], tall: Math.round(sw.height), word: shown(b.querySelector('.p3-bar-word')) ? b.querySelector('.p3-bar-word').textContent : null,
+    glyph: shown(b.querySelector('svg')) ? b.querySelector('svg').dataset.icon : null, box: cs.borderTopStyle === 'solid' && parseFloat(cs.borderTopWidth) > 0 && !/^(transparent|rgba\(.*, 0\))$/.test(cs.borderTopColor),
+    nearBrand: Math.round(r.left - sw.right), nearUpdates: up ? Math.round(up.left - r.right) : null, oneRow: new Set([mid(r), mid(sw), ...(up ? [mid(up)] : [])]).size === 1, cut: nm.scrollWidth > nm.clientWidth + 0.5, panel: !!q('update-rail') };
+};
+for (const host of ['figma', 'web']) for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [380, 420]]) {
+  const where = `#5866 ${host} ${theme} ${w}, Reset`;
+  const { ctx, page, errors } = await open({ host, theme, w, h, scale: SHOTS ? 2 : 1 });
+  const small = w === 380, gap = small ? 6 : 8, side = small ? 28 : 32;
+  let step = 'at rest';
+  const read = async () => { await settle(page); return page.evaluate(RESET_READ); };
+  const edit = async () => {
+    const s = page.locator('[data-p3="shape-levers"] input[type="range"]:not([disabled])').first();
+    await s.press(Number(await s.evaluate((n) => n.max)) <= Number(await s.inputValue()) ? 'ArrowLeft' : 'ArrowRight');
+    await page.waitForFunction(() => document.querySelector('[data-p3="bar-reset"]')?.getAttribute('aria-disabled') === null, null, WAIT).catch(() => {});
+  };
+  const answer = async () => {
+    if (host === 'figma') await postMsg(page, { type: 'saved-input', input: null });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+  };
+  try {
+    await goPlace(page, 'shape');
+    const order = host === 'figma' ? ['brand-switcher', 'bar-reset', 'update-file'] : ['brand-switcher', 'bar-reset'];
+    const placed = (r) => (host === 'figma' ? r.nearUpdates === gap : r.nearBrand === gap);
+    const a = await read();
+    // MUTATIONS: the host check dropped (`besideUpdates` always true) → this arm, by name, on the web; the disabled box's edge dropped → this arm.
+    ok(JSON.stringify(a.order) === JSON.stringify(order) && placed(a) && a.off && a.box && JSON.stringify(a.size) === JSON.stringify([side, side]) && a.tall === side && a.name === 'Reset to last save' && a.glyph === 'restore',
+      `${where}: a ${side}px box, as tall as the brand switcher, ${host === 'figma' ? 'just before Updates' : 'beside the brand switcher'}, and off in its place with nothing to reset (${JSON.stringify(a)})`);
+    step = 'reset';
+    await edit();
+    const b = await read();
+    ok(!b.off && b.box && placed(b), `${where}: an edit turns it on, in the same place (${JSON.stringify([b.off, b.box, b.nearBrand, b.nearUpdates])})`);
+    await page.evaluate(() => { document.querySelector('[data-p3="bar-reset"]').__p3Mark = 'one'; });
+    await page.locator('[data-p3="bar-reset"]').focus();
+    await page.keyboard.press('Enter');
+    await answer();
+    const c = await read();
+    const same = await page.evaluate(() => document.querySelector('[data-p3="undo-reset"]')?.__p3Mark === 'one');
+    // MUTATIONS: Undo minted as a button of its own after the spacer → this arm, by name; the word drawn at the narrow tier → this arm, at 380.
+    ok(same && c.hook === 'undo-reset' && c.focus && !c.off && placed(c) && c.oneRow && !c.cut && /^Undo reset\. /.test(c.name ?? '') && (small ? c.word === null && c.glyph === 'arrow-back-up' && c.size[0] === side : c.word === 'Undo reset' && c.glyph === null),
+      `${where}: after a reset the same button, in the same place and still focused, is Undo reset, ${small ? 'its glyph alone' : 'in words'} (${JSON.stringify([same, c])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-undo-${host}-${theme}-${w}.png`) });
+    check(await measure(page, `${where} / undo`, host, w), `${where} / undo`, columnOf(host, w), small ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="undo-reset"]'] });
+    step = 'the next edit';
+    await edit();
+    const d = await read();
+    ok(d.hook === 'bar-reset' && !d.off && d.word === null, `${where}: the next edit brings Reset back, on (${JSON.stringify([d.hook, d.off, d.word])})`);
+    if (host === 'web') {
+      step = 'a double-click';
+      await hooks.dblclick(page.locator('[data-p3="bar-reset"]'));
+      const e = await read();
+      // MUTATION: the second click taken (`e.detail > 1` dropped) → this arm, by name.
+      ok(e.hook === 'undo-reset', `${where}: a double-click resets, and its second click does not undo (${e.hook})`);
+    } else if (small) {
+      step = 'a run';
+      await hooks.click(page.locator('[data-p3="bar-reset"]'), WAIT);
+      await answer();
+      await postMsg(page, { type: 'agent-started', id: 'r1', cmd: 'update-file', apply: true, busy: true });
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="update-rail"]'), null, WAIT).catch(() => {});
+      const g = await read();
+      ok(g.panel && g.hook === 'undo-reset' && g.oneRow && !g.cut, `${where}: with a run's narrow panel up, the bar with Undo is one row with the whole brand name (${JSON.stringify([g.panel, g.hook, g.oneRow, g.cut])})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #5866 (the review of #5949): ONE GESTURE DOES ONE THING, and only what the button said when the gesture began. Both hosts,
+// at 1280 and at 380: a press on a Reset that is off, Enter held on Reset and on Undo reset, a double-click on Undo reset,
+// and a press on Undo reset while a typed hex is still uncommitted. EXPECTED is typed here; ACTUAL is the drawn DOM.
+for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 420]]) {
+  const where = `#5866 ${host} ${w}, Reset`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w, h });
+  let step = 'at rest';
+  const button = () => page.locator('[data-p3="bar-main"] > :is([data-p3="bar-reset"], [data-p3="undo-reset"])');
+  const field = page.locator('[data-p3="primary-hex"]');
+  const read = async () => {
+    await settle(page);
+    return page.evaluate(() => {
+      const b = document.querySelector('[data-p3="bar-main"] > :is([data-p3="bar-reset"], [data-p3="undo-reset"])');
+      return { says: b.dataset.p3, off: b.getAttribute('aria-disabled') === 'true', hex: document.querySelector('[data-p3="primary-hex"]').value };
+    });
+  };
+  const is = (r, says, hex) => r.says === says && !r.off && r.hex === hex;
+  const answer = async () => {
+    if (host === 'figma') await postMsg(page, { type: 'saved-input', input: null });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+  };
+  const reset = async () => { await hooks.click(page.locator('[data-p3="bar-reset"]'), WAIT); await answer(); };
+  const held = async (first) => {
+    await button().focus();
+    await page.keyboard.down('Enter');
+    if (first) await first();
+    // Each further `down` of a key already down is a repeat, as a held key sends.
+    for (let i = 0; i < 5; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+  };
+  // The end of the button that stays put when its words come or go: the right by Updates, the left by the brand.
+  const end = async () => {
+    const r = await button().boundingBox();
+    return { x: host === 'figma' ? r.width - 10 : 10, y: r.height / 2 };
+  };
+  try {
+    await goPlace(page, 'color-palettes');
+    const start = await field.inputValue();
+    step = 'a press on a Reset that is off';
+    const a = await read();
+    await hooks.fill(field, '#2244aa');
+    await hooks.click(button(), { force: true });
+    const b = await read();
+    // MUTATION: what the button said at the press forgotten (`said !== says()` dropped) → this arm and the uncommitted-hex arm, by name.
+    ok(a.off && is(b, 'bar-reset', '#2244aa'), `${where}: a press on a Reset that is off commits the typed hex and resets nothing (${JSON.stringify([a, b])})`);
+    step = 'Enter held on Reset';
+    await held(answer);
+    const c = await read();
+    // MUTATION: a repeating Enter taken (the `keydown` listener dropped) → this arm and the next, by name.
+    ok(is(c, 'undo-reset', start), `${where}: Enter held on Reset resets once, and does not undo (${JSON.stringify(c)})`);
+    step = 'Enter held on Undo reset';
+    await held();
+    const d = await read();
+    ok(is(d, 'bar-reset', '#2244aa'), `${where}: Enter held on Undo reset undoes once, and does not reset again (${JSON.stringify(d)})`);
+    step = 'a double-click on Undo reset';
+    await reset();
+    await hooks.dblclick(button(), { position: await end() });
+    const e = await read();
+    // MUTATION: the second click taken (`e.detail > 1` dropped) → this arm, by name, and the web's double-click on Reset.
+    ok(is(e, 'bar-reset', '#2244aa'), `${where}: a double-click on Undo reset undoes once, and does not reset again (${JSON.stringify(e)})`);
+    step = 'a press on Undo reset with a hex not yet committed';
+    await reset();
+    await hooks.fill(field, '#aa4422');
+    await hooks.click(button(), { position: await end() });
+    const f = await read();
+    ok(is(f, 'bar-reset', '#aa4422'), `${where}: a press on Undo reset that commits a typed hex keeps that edit and resets nothing (${JSON.stringify(f)})`);
+    ok(errors.length === 0, `${where}, one gesture: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (err) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(err)}`);
+  } finally { await ctx.close(); }
+}
+} // 5866-reset
 // #5823 (owner decision, 2026-12-22): THE RAIL SHOWS FOR ANY RUN WHILE THE DRAWER IS CLOSED, an agent's or a person's, and goes
 // with it. Held in the plugin at 1280 in both themes and at 380:
 //   · an agent's update that starts with the drawer closed brings the rail after a wait, never the drawer; focus stays put;
@@ -32371,7 +32525,7 @@ await Promise.all(['light', 'dark'].flatMap((theme) => [380, 420, 320].map(async
       for (const [i, [a, x]] of parts.entries()) for (const [b, y] of parts.slice(i + 1)) if (`${a} ${b}` !== 'switcher chevron' && Math.min(x.r, y.r) - Math.max(x.l, y.l) > 0.5 && Math.min(x.b, y.b) - Math.max(x.t, y.t) > 0.5) over.push(`${a} over ${b}`);
       const [s, c] = [parts[0][1], parts[1][1]];
       return { w: Math.round((s.r - s.l) * 10) / 10, wrap: Math.round(sw.parentElement.getBoundingClientRect().width * 10) / 10, chevronIn: c.l >= s.l && c.r <= s.r, over,
-        out: parts.filter(([, x]) => x.l < main.l - 0.5 || x.r > main.r + 0.5).map(([n]) => n), resetGap: Math.round(parts[2][1].l - s.r) };
+        out: parts.filter(([, x]) => x.l < main.l - 0.5 || x.r > main.r + 0.5).map(([n]) => n), resetGap: Math.round(parts[3][1].l - parts[2][1].r) };
     });
     const good = (b) => b.w >= 34 && b.wrap >= b.w - 0.5 && b.chevronIn && b.over.length === 0 && b.out.length === 0 && b.resetGap === 6;
     const idle = await bar();
@@ -32894,6 +33048,32 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await hooks.click(page.locator('[data-p3="review-pick"][data-pick="density"] [data-p3="review-density"]').filter({ hasText: 'Spacious' }));
     const s5 = await readStart(page);
     ok(s5.picks.find(([k]) => k === 'density')?.[1] === 'changed', `#2075 ${where}: a change confirms the pick, marked changed (${JSON.stringify(s5.picks)})`);
+    // #6061: a choice keeps the reader's place. Focus stays on the control pressed, an open Why stays open, a color that
+    // isn't one says so, and Start over asks. EXPECTED is typed here. MUTATIONS: `draw` (`shell/start-area.ts`) without its
+    // restore → `#6061 … a choice keeps focus …`; `startOver` run with no question → `#6061 … Start over asks …`.
+    step = '#6061 the reader\'s place';
+    const row61 = page.locator('[data-p3="review-pick"][data-pick="radiusScale"]');
+    await hooks.click(row61.locator('[data-p3="review-why"] > summary'));
+    await hooks.click(row61.locator('[data-p3="review-radius"]').first());
+    const at61 = await page.evaluate(() => { const a = document.activeElement; const d = document.querySelector('[data-pick="radiusScale"] [data-p3="review-why"]'); return { focus: [a?.closest('[data-pick]')?.getAttribute('data-pick') ?? null, a?.getAttribute('data-p3') ?? a?.tagName, a?.textContent], pressed: a?.getAttribute('aria-pressed'), why: d?.open ?? null }; });
+    ok(JSON.stringify(at61) === JSON.stringify({ focus: ['radiusScale', 'review-radius', '0'], pressed: 'true', why: true }), `#6061 ${where}: a choice keeps focus on the control pressed and its Why open (${JSON.stringify(at61)})`);
+    const typed61 = page.locator('[data-p3="review-pick"][data-pick="primary"] [data-p3="review-enter-color"]');
+    await hooks.fill(typed61, 'red');
+    await typed61.press('Tab');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="review-color-error"]')?.textContent, null, WAIT).catch(() => {});
+    const bad61 = await typed61.evaluate((e) => [e.value, e.getAttribute('aria-invalid'), document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? null]);
+    ok(JSON.stringify(bad61) === JSON.stringify(['red', 'true', 'Enter a hex color as #rrggbb.']), `#6061 ${where}: a typed color that isn't one says why, on its field (${JSON.stringify(bad61)})`);
+    await hooks.click(row61.locator('[data-p3="review-radius"]').last());
+    const still61 = await typed61.evaluate((e) => [e.value, e.getAttribute('aria-invalid'), document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? null]);
+    ok(JSON.stringify(still61) === JSON.stringify(bad61), `#6061 ${where}: that color and its reason are still there after another choice (${JSON.stringify(still61)})`);
+    const picks61 = JSON.stringify((await readStart(page)).picks);
+    await hooks.click(page.locator('[data-p3="review-over"]'));
+    await hooks.need(page, '[data-p3="start-guard"]');
+    const ask61 = await page.evaluate(() => [document.querySelector('[data-p3="start-guard"] h2')?.textContent, document.activeElement?.getAttribute('data-p3')]);
+    await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
+    const kept61 = await page.evaluate(() => [!document.querySelector('[data-p3="start-guard"]'), document.activeElement?.getAttribute('data-p3')]);
+    ok(JSON.stringify([ask61, kept61]) === JSON.stringify([['Start over?', 'start-guard-cancel'], [true, 'review-over']]) && JSON.stringify((await readStart(page)).picks) === picks61,
+      `#6061 ${where}: Start over asks once a choice is made, and Cancel keeps every choice (${JSON.stringify([ask61, kept61])})`);
     step = 'accept all';
     await hooks.click(page.locator('[data-p3="review-accept-all"]'));
     const s6 = await readStart(page);
@@ -32967,6 +33147,41 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
     const c2 = await page.evaluate(() => ({ gone: !document.querySelector('[data-p3="start-guard"]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
     ok(c2.gone && c2.brand === 'aurora-edited' && (await startFocus()) === 'start-example', `#5345 ${where}: Cancel keeps the brand and returns focus to the chip that asked (${JSON.stringify([c2, await startFocus()])})`);
+    // #6061: a pasted brief is still there after Cancel, and after a look at Export. MUTATION: `paste.value = draft.paste`
+    // dropped in `start-area.ts` → this arm, by name.
+    const md61 = '---\nname: Pasted\nid: pasted\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n';
+    const box61 = page.locator('[data-p3="start-paste"]');
+    await hooks.fill(box61, md61);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await hooks.need(page, '[data-p3="start-guard"]');
+    const asked61 = await box61.inputValue();
+    await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
+    const after61 = [await box61.inputValue() === md61, await startFocus(), await page.locator('[data-p3="start-import"]').isEnabled()];
+    await rename('aurora-edited');
+    await toStart();
+    ok(asked61 === md61 && JSON.stringify(after61) === JSON.stringify([true, 'start-import', true]) && await box61.inputValue() === md61,
+      `#6061 ${where}: a pasted design.md is kept through the question, Cancel and a look at another area (${JSON.stringify([asked61 === md61, after61, await box61.inputValue() === md61])})`);
+    // Text typed while its question is open withdraws the question, for the paste and the color, and is kept with its
+    // caret; asked again, it is the new text that loads. MUTATION: `retype` doing nothing → these arms, by name.
+    const withdrawn61 = async (field, ask, text) => {
+      await hooks.click(page.locator(`[data-p3="${ask}"]`));
+      await hooks.need(page, '[data-p3="start-guard"]');
+      await hooks.fill(page.locator(`[data-p3="${field}"]`), text);
+      return [await page.locator('[data-p3="start-guard"]').count(), await page.locator(`[data-p3="${field}"]`).inputValue(), await startFocus()];
+    };
+    const hex61 = await withdrawn61('start-hex', 'start-go', '#aa2200');
+    ok(JSON.stringify(hex61) === JSON.stringify([0, '#aa2200', 'start-hex']), `#6061 ${where}: a color typed while the question is open withdraws it, and stays (${JSON.stringify(hex61)})`);
+    const newer61 = md61.replace('Pasted', 'Retyped');
+    const paste61 = await withdrawn61('start-paste', 'start-import', newer61);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    const reasked61 = await page.locator('[data-p3="start-guard"]').count();
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+    await page.waitForFunction(() => /Retyped|Pasted/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    const loaded61 = (await readStart(page)).brand;
+    ok(JSON.stringify(paste61) === JSON.stringify([0, newer61, 'start-paste']) && reasked61 === 1 && /Retyped/.test(loaded61 ?? ''),
+      `#6061 ${where}: a brief changed while the question is open withdraws it, and Import asks again and loads the new text (${JSON.stringify([paste61[0], paste61[2], reasked61, loaded61])})`);
+    await rename('aurora-edited');
+    await toStart();
     // A confirm left open and then left behind is not stale when Start comes back: it names the edits there are now.
     await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
     await hooks.need(page, '[data-p3="start-guard"]');
@@ -32989,6 +33204,48 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6061: an opened scan that lacks a part the review draws is refused by name, and Start is still there afterwards; and a
+// review with choices in it asks the browser before the page is left. EXPECTED is typed here. MUTATIONS: the `PARTS` check
+// dropped (`state/start-review.ts`) → `#6061 an incomplete scan …`; `reviewTouched` dropped from `syncLeaving` → `#6061
+// leaving …`.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const scan = async (report) => { await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'agent.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(report)) }); };
+  const asks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  try {
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-page"]');
+    // A pasted brief not yet loaded asks before the page is left too, and stops asking once it has loaded.
+    const clean = await asks();
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nname: Pasted\nid: pasted\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
+    const pasted = await asks();
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await page.waitForFunction(() => /Pasted/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    ok(!clean && pasted && !(await asks()), `#6061 leaving asks while a pasted brief is not loaded, and not before or after (${JSON.stringify([clean, pasted])})`);
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    const { coverage, bindingSummary, ...rest } = JSON.parse(FIXTURE_2075 ?? '{}');
+    await scan({ ...rest, usage: { ...rest.usage, radii: undefined } });
+    await hooks.need(page, '[data-p3="review-error"]', WAIT);
+    const said = (await readStart(page)).error;
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    const back = (await readStart(page)).error;
+    ok(said === 'This file is not a scan Prism3 can read: it has no coverage, bindingSummary or usage.radii' && back === said, `#6061 an incomplete scan says what is missing, and Start is not blank after (${JSON.stringify([said, back])})`);
+    await hooks.click(page.locator('[data-p3="review-over"]'));
+    await scan({ ...rest, coverage, bindingSummary });
+    await hooks.need(page, '[data-p3="review-coverage"]', WAIT);
+    const before = await asks();
+    await hooks.click(page.locator('[data-p3="review-accept-all"]'));
+    const during = await asks();
+    await hooks.click(page.locator('[data-p3="review-over"]'));
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+    await hooks.need(page, '[data-p3="review-open-scan"]');
+    ok(!before && during && !(await asks()), `#6061 leaving asks while a review holds choices, and not before or after (${JSON.stringify([before, during])})`);
+    ok(errors.length === 0, `#6061: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#6061: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // #5345 1b: a saved brand the engine refuses boots to Start, with the notice at the top of its page (#1989 held it inside

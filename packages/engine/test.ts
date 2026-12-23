@@ -118,6 +118,7 @@ import { makeSignInButton } from './components/sign-in-button';
 import { PROVIDER_LOGO_NAMES as SIGN_IN_MARK_NAMES } from './provider-logo-glyphs';
 import { MOTION_PATTERNS, patternProblems, motionProse, reducedKindOf, trackKey, type MotionPattern } from './motion-patterns';
 import { componentDefs, button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral, icon, focusRing, fieldLabel, fieldMessage, textField, checkboxControl, checkboxRow, checkboxGroup, radioGroup, textarea, radioControl, radioRow, switchControl, switchRow, select, spinner, tag, tab, divider, counter, searchField, cardNumberField, progress } from './components/index';
+import { uncelled } from './fixtures/banner-uncelled';
 // The glyph vocabulary, for #864's geometry assertions. Imported so EXPECTED comes from the set rather
 // than from the projector that read it — the two halves `docs/34` requires.
 import { ICON_NAMES, ICON_PATHS, ICON_FILL_RULES, ICON_VIEWBOX } from './icon-glyphs';
@@ -3978,12 +3979,12 @@ it03: {
   ok(modeCarrying.length === 0, '#324 icon.size carries no per-mode variant (primitive tier, #296)'
     + (modeCarrying.length ? ` — CARRIES: ${modeCarrying.map((s) => s.name).join(', ')}` : ''));
 
-  // The ladder pairs 1:1 with the component-size names, which is what lets the anatomy layer (#327)
-  // map control size -> icon size by identity instead of reconciling two differently-shaped scales.
+  // From `sm` up the ladder shares its names with the component sizes. The names only: which component takes which step is
+  // `ICON_SIZE_USE`, held to the defs by `#689 examples` and `#5741` (an icon button alone takes its own size's step).
   const sizeNames = refLegacyTheme().dims.sizes.map((s: any) => s.name).join(',');
-  // Since #4017 the small control's glyph is `2xs`, so `size.xs` pairs with no icon step and the pairing starts at `sm`.
+  // Since #4017 the small control's glyph is `2xs`, so `size.xs` shares its name with a step it doesn't use, and the list starts at `sm`.
   ok(`xs,${ICON_PAIRED.join(',')}` === sizeNames && ICON_PAIRED.every((n) => ICON_SIZES.some((s) => s.name === n)),
-    `#324 icon steps pair 1:1 with size.* names from sm up (paired ${ICON_PAIRED.join('/')} vs size ${sizeNames})`);
+    `#324 icon steps share the size.* names from sm up (shared ${ICON_PAIRED.join('/')} vs size ${sizeNames})`);
   // #4110 (owner OD-A3 A): one step runs past the pairing, the 64px x-large avatar. #4017 (owner decision 2026-12-22): two
   // run before it, 16px and 18px. Typed, so a step that moves or is renamed fails here.
   const unpaired = ICON_SIZES.filter((s) => !ICON_PAIRED.includes(s.name));
@@ -9491,10 +9492,47 @@ arm: {
     }
     ok(set.length === 10 && bodyWrong.length === 0,
       `banner #3225 body: on all 10 members the body row stacks the body text, then the link on its own line (shown, behind body); the body text fills the column with no max width (#5047 A) and drives body text; the link is an inline, default-weight, medium Link, off; the rich body is an empty slot, off${bodyWrong.length ? ` — ${bodyWrong.join('; ')}` : ''}`);
+    // ONE-LINE CENTERING (#5047, owner answer A): the root lines its children up on the text's first baseline, and each glyph
+    // sits centered, out of the flow, over one invisible line of the body type in a square of its own size. Typed from the
+    // decision and the Figma test that passed. Neutral has no glyph, so no cell for one.
+    const lineWrong = set.flatMap((m) => {
+      const cellOff = (cell: string, line: string, glyph: string, size: string): string[] => {
+        const c = find(m.root, cell), l = find(m.root, line), g = find(m.root, glyph);
+        return c?.layoutMode === 'HORIZONTAL' && c.counterAxisAlignItems === 'CENTER' && c.primaryAxisAlignItems === 'CENTER' && c.bound?.width === size && c.bound?.height === size
+          && c.children.length === 2 && l?.type === 'TEXT' && l.zeroOpacity === true && l.characters === 'x' && !l.propertyRef && l.textStyle === find(m.root, 'bodyText')?.textStyle && g?.absoluteCenter === true ? [] : [cell];
+      };
+      const off = [...(m.root.counterAxisAlignItems === 'BASELINE' ? [] : [`root ${m.root.counterAxisAlignItems}`]),
+        ...(m.coord.tone === 'neutral' ? (find(m.root, 'iconCell') ? ['a glyph cell on neutral'] : []) : cellOff('iconCell', 'iconLine', 'toneGlyph', 'icon/size/md')),
+        ...cellOff('closeCell', 'closeLine', 'close', 'icon/size/sm')];
+      return off.length ? [`${planComponentName(m)} ${off.join(', ')}`] : [];
+    });
+    const lineRule = (bannerDef.anatomy?.codeOnly ?? []).filter((c: any) => /^the first line/.test(String(c.description)) && /align-items: baseline/.test(c.description) && /center on the first line of the text/.test(c.description));
+    ok(set.length === 10 && lineWrong.length === 0 && lineRule.length === 1,
+      `banner #5047 first line: on all 10 members the glyph and the close button center on the text's first line, each over an invisible line of the body type in a row aligned on the baseline, and one code note says so (${lineRule.length})${lineWrong.length ? ` — ${lineWrong.join('; ')}` : ''}`);
+    // The validator's side of `strut` and a nested `stackCentered`: each way to author one that would not line up is refused.
+    const strutOff = (over: Record<string, Record<string, unknown>>): string => {
+      const parts = bannerDef.anatomy!.parts as Record<string, any>;
+      const changed = Object.fromEntries(Object.entries(over).map(([k, v]) => [k, { ...parts[k], ...v }]));
+      return validateComponentDef({ ...bannerDef, anatomy: { ...bannerDef.anatomy!, parts: { ...parts, ...changed } as any } }).errors.join(' | ');
+    };
+    const STRUT_ARMS: [string, Record<string, Record<string, unknown>>, RegExp][] = [
+      ['no letter', { iconLine: { characters: undefined } }, /'iconLine' declares 'strut' with no 'characters'/],
+      ['a glyph in the flow beside it', { toneGlyph: { stackCentered: undefined } }, /'iconLine' declares 'strut' and is not alone in the flow/],
+      ['on a box', { iconCell: { strut: true } }, /'iconCell' is kind 'box' but declares 'strut'/],
+      ['a letter with no strut', { iconLine: { strut: undefined } }, /'iconLine' declares 'characters' outside a native slot/],
+    ];
+    const strutPassed = STRUT_ARMS.filter(([, over, want]) => !want.test(strutOff(over))).map(([why]) => why);
+    ok(strutOff({}) === '' && strutPassed.length === 0, `#5047 strut: the shipped cells validate, and a cell that would not line up is refused by name (${STRUT_ARMS.length} arms)${strutPassed.length ? ` — not refused: ${strutPassed.join(', ')}` : ''}`);
+    // Q-BN5 A (#5047): the action is a FLUSH button, and the one column every line of the banner starts on: the action's cell
+    // pads nothing either, so under the text its label starts at the text's edge. The variant is typed from the decision.
+    const flushWrong = set.filter((m) => { const a = find(m.root, 'action'), cell = find(m.root, 'actions'); return a?.nestVariant?.inset !== 'flush' || Object.keys(cell?.bound ?? {}).some((k) => /^padding(Left|Right)$/.test(k)); })
+      .map((m) => `${planComponentName(m)} ${find(m.root, 'action')?.nestVariant?.inset}`);
+    ok(set.length === 10 && flushWrong.length === 0,
+      `banner Q-BN5 A: on all 10 members the action is a flush button in a cell with no side padding, so its label lines up with the text above it${flushWrong.length ? ` — ${flushWrong.join('; ')}` : ''}`);
     // #5047 (owner decisions 2026-12-21 and 2026-12-22): WHERE THE ACTION SITS. One width rule, typed here from the
     // decisions: a wrapping row holding the text, then the action, centered on each other; the text fills it and keeps
     // 200px; the text-to-action gap is space/150 beside it and space/150 between the lines; the action's cell carries no
-    // padding of its own (it would push a centered action down); the close is still the banner's last child, top-aligned.
+    // padding of its own (it would push a centered action down); the close is still the banner's last child.
     const placeWrong: string[] = [];
     for (const m of set) {
       const name = planComponentName(m), content = find(m.root, 'content'), column = find(m.root, 'textColumn'), actions = find(m.root, 'actions');
@@ -9505,10 +9543,10 @@ arm: {
       if (column?.minWidth !== 200 || column?.layoutGrow !== 1 || column?.layoutMode !== 'VERTICAL' || kids(column) !== 'titleBox+bodyRow+body content')
         placeWrong.push(`${name} text column keeps ${column?.minWidth}px, grow ${column?.layoutGrow}, ${column?.layoutMode}, holds ${kids(column)}`);
       if (actions?.layoutGrow !== undefined || actions?.bound?.paddingTop !== undefined || kids(actions) !== 'action') placeWrong.push(`${name} actions grow ${actions?.layoutGrow}, paddingTop ${actions?.bound?.paddingTop}, holds ${kids(actions)}`);
-      if (m.root.counterAxisAlignItems !== 'MIN' || (m.root.children ?? []).at(-1)?.name !== 'close') placeWrong.push(`${name} root ${m.root.counterAxisAlignItems}, holds ${kids(m.root)}`);
+      if ((m.root.children ?? []).at(-1)?.name !== 'closeCell') placeWrong.push(`${name} root ${m.root.counterAxisAlignItems}, holds ${kids(m.root)}`);
     }
     ok(set.length === 10 && placeWrong.length === 0,
-      `banner #5047 placement: on all 10 members the action follows the text in a row that wraps, centered on it, the text fills the row and keeps 200px, and the close stays last and top-aligned${placeWrong.length ? ` — ${placeWrong.join('; ')}` : ''}`);
+      `banner #5047 placement: on all 10 members the action follows the text in a row that wraps, centered on it, the text fills the row and keeps 200px, and the close stays last${placeWrong.length ? ` — ${placeWrong.join('; ')}` : ''}`);
     // The code half says the same number and the same alignment, and a builder is told where Figma's link differs: in the
     // link prop, in the implementation list and in the link's code note. Phrases typed here, never read from the def.
     const bannerCode = (bannerDef.anatomy?.codeOnly ?? []).map((c: any) => String(typeof c === 'string' ? c : c.description));
@@ -13907,7 +13945,9 @@ arm: {
   // A name the skill cites as the WRONG choice ("not `focus.ring.size`") is a counter-example, not a name to use.
   const consumeNames = [...new Set([...consumeSkill.matchAll(/`([a-z][a-z0-9-]*(?:\.(?:[a-z0-9-]+|\*))+)`/g)]
     .filter((m) => !/\bnot\s*$/.test(consumeSkill.slice(Math.max(0, m.index! - 6), m.index)))
-    .map((m) => m[1]))].filter((n) => !/\.(json|md)$/.test(n) && !/^(palette|dimension|font\.(size|weight))\./.test(n));
+    .map((m) => m[1]))].filter((n) => !/\.(json|md)$/.test(n) && !/^(palette|dimension|font\.(size|weight))\./.test(n)
+      // A key of the sidecar itself (`icons.map`) is no token; `lint-skills` check 16 holds it to the emitted keys (#5573).
+      && !n.startsWith('icons.'));
   const perBrand = new Map<string, number>();
   for (const b of BRANDS) {
     const tj = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8'));
@@ -14425,6 +14465,8 @@ arm: {
 //   MUTATIONS: put "status chips" back in `ai-metadata.ts`'s foreground sentence → `#4204 one word per thing`; make the
 //   `dot` sentence say "a checkbox or radio" → `#4204 control parts`; move the dialog hint from `moderate` to `slow` →
 //   `#4204 duration hints`; give `border.success` the example "an invalid field" → `#4204 border examples`.
+//   #5801: put "the canvas / base" back in `background.primary`'s description in `modes.ts`, "the base canvas" back in
+//   `figma-description.ts`, or "The grounds this ink" back in the schema → `#5801 one word per thing`.
 //   Put "A third surface step." back on `foreground.tertiary` → `#4204 tier siblings`; give `icon.secondary` "the icon
 //   before a list item" → `#4204 tier examples`.
 {
@@ -14454,13 +14496,39 @@ arm: {
     visit(d);
   }
   const words: string[] = [], parts: string[] = [], durations: string[] = [], borders: string[] = [], same: string[] = [], examples: string[] = [];
-  let read = 0, partsRead = 0;
+  const described: string[] = [], dead5743: string[] = [];
+  let read = 0, partsRead = 0, said5801 = 0, widths5743 = 0;
   for (const b of BRANDS) {
     const ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8'));
     for (const tier of ['color', 'typography', 'layout', 'motion']) for (const [k, e] of Object.entries<any>(ai[tier])) for (const f of ['meaning', 'when_to_use', 'avoid_when']) {
       if (typeof e[f] !== 'string') continue;
       read++;
       for (const [re, say] of RETIRED) if (re.test(e[f])) words.push(`${b} ${k}.${f}: "${re.exec(e[f])![0]}" — say ${say}`);
+    }
+    // #5801: the same words in every token's own `$description`, in the DTCG files, the sidecar's copy and the Figma files.
+    const describe5801 = (at: string, v: unknown): void => {
+      if (!v || typeof v !== 'object') return;
+      for (const [k, x] of Object.entries(v)) {
+        if ((k === '$description' || k === 'description') && typeof x === 'string') {
+          said5801++;
+          for (const [re, say] of [...RETIRED, [/\bedge ladder\b/i, 'the border it is stronger than'] as [RegExp, string]]) if (re.test(x)) described.push(`${at}: "${re.exec(x)![0]}" in "${x.slice(0, 60)}" — say ${say}`);
+        } else describe5801(at, x);
+      }
+    };
+    const dtcg = readdirSync(resolve(HERE, 'out')).filter((f) => f.startsWith(`${b}.`) && f.endsWith('.tokens.json')), figma = readdirSync(resolve(HERE, `out/figma/${b}`)).filter((f) => f.endsWith('.json'));
+    if (dtcg.length < 6 || figma.length < 20) described.push(`${b}: ${dtcg.length} token files and ${figma.length} Figma files read`);
+    for (const f of [...dtcg, `${b}.ai.json`, ...figma.map((x) => `figma/${b}/${x}`)]) describe5801(f, JSON.parse(readFileSync(resolve(HERE, 'out', f), 'utf8')));
+    if (b === BRANDS[0]) describe5801('schema/ai-metadata.schema.json', JSON.parse(readFileSync(resolve(HERE, 'schema/ai-metadata.schema.json'), 'utf8')));
+    // #5743: a primitive sends the reader to a semantic token only where one resolves to it, and the ones with none are consumable.
+    for (const [k, e] of Object.entries<any>(ai.primitives)) {
+      if (/prefer a semantic token/.test(e.consume) && !e.aliased_by?.length) dead5743.push(`${b} ${k}: "${e.consume}", and no token resolves to it`);
+      if (!/^(breakpoint|container)\./.test(k)) continue;
+      widths5743++;
+      if (!/^Consumable — /.test(e.consume)) dead5743.push(`${b} ${k}: not consumable ("${e.consume}")`);
+      const grid = /^breakpoint\.(.+)$/.exec(k)?.[1];
+      if (grid && (!e.consume.includes(`\`grid.${grid}.*\``) || !ai.layout[`grid.${grid}.columns`])) dead5743.push(`${b} ${k}: names no grid of its own, or one that is not there`);
+      const first = grid !== undefined && / min-width 0px /.test(e.$description);
+      if (/no media query/.test(e.consume) !== first) dead5743.push(`${b} ${k}: "${e.consume}" beside "${e.$description}"`);
     }
     for (const [re, say] of RETIRED) if (re.test(ai.note)) words.push(`${b} note: "${re.exec(ai.note)![0]}" — say ${say}`);
     for (const [k, e] of Object.entries<any>(ai.layout)) {
@@ -14499,6 +14567,9 @@ arm: {
   }
   const say = (xs: string[]) => (xs.length ? ` — ${xs.length}: ${xs.slice(0, 5).join(' | ')}` : '');
   ok(words.length === 0 && read > 4_000, `#4204 one word per thing: no meaning, when_to_use, avoid_when or note in out/<brand>.ai.json uses a retired word (${read} fields)${say(words)}`);
+  ok(described.length === 0 && said5801 > 20_000, `#5801 one word per thing: no token description, in DTCG, the sidecar or Figma, and no field of ai-metadata.schema.json uses a retired word (${said5801} read)${say(described)}`);
+  // 41 = five breakpoints (six in aurora) and three containers, in five brands.
+  ok(dead5743.length === 0 && widths5743 === 41, `#5743 no entry says to prefer a semantic token that doesn't exist, and every breakpoint and container is consumable (${widths5743} widths)${say(dead5743)}`);
   ok(parts.length === 0 && partsRead === BRANDS.length * 27 && ['dot', 'track', 'thumb', 'height'].every((p) => boundBy.has(p)), `#4204 control parts: each control.size part names the controls that bind it, and no other (${partsRead} entries)${say(parts)}`);
   ok(durations.length === 0, `#4204 duration hints: each motion.duration step has its own hint, and names a dialog, hover, press, switch or tooltip only where that motion runs${say(durations)}`);
   ok(borders.length === 0, `#4204 border examples: only the error border's example is an invalid field${say(borders)}`);
@@ -14621,6 +14692,10 @@ arm: {
 //   MUTATIONS: give every `radius.*` "Corner rounding of surfaces and controls." → `#689 generic` names radius; make
 //   `radius.xl` "The xl corner." → `#689 circular`; say a toast in `radius.2xl` → `#689 examples`; bind a def to `shadow.md`,
 //   or drop the sentence from its entry → `#689 unused`.
+//   #5741: put "pairs with size.<step>" back in `tree.ts` or `figma-description.ts` → `#5741 one fact`; swap `md` and `lg` in
+//   `ICON_SIZE_USE`, or bind Button's medium icon to `icon.size.sm` → `#689 examples`. #5837: put "form fields" back in either
+//   ring description → `#5837`; give `size.md` a text field in `SIZE_HEIGHT_USE` → `#689 examples`. #5743: drop the
+//   `layoutConsume` call in `ai-metadata.ts` → `#5743`.
 {
   const BRANDS = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
   type Entry = { text: string; meaning: string };
@@ -14634,12 +14709,9 @@ arm: {
   const SHARED_OK: [RegExp, string][] = [
     [/^space\./, 'a component\'s spec sets the step, and the sentence says so'],
     [/^grid\./, 'the breakpoint is the choice, and the name says it'],
-    [/^size\.[a-z0-9]+\.height$/, 'the step is the component\'s own size'],
     [/^type\.[a-z]+\.[a-z0-9]+\.line-box$/, 'the step is the type size it measures'],
     [/^motion\.duration-reduced\./, 'the twin of a `motion.duration.*` step, never chosen on its own'],
     [/^motion\.preset\./, 'the slots of a preset, chosen by the preset'],
-    // #4017 renames the scale; the sentences follow it (#5741).
-    [/^icon\.size\./, 'the scale is being renamed, and its sentences follow'],
   ];
   const sharedOk = (k: string) => SHARED_OK.find(([re]) => re.test(k));
   const setOf = (k: string): string | undefined => { const i = SETS.findIndex((re) => re.test(k)); return i < 0 ? undefined : `${i}:${SETS[i].exec(k)![1] ?? ''}`; };
@@ -14662,8 +14734,8 @@ arm: {
   const circularIn = (es: Record<string, Entry>): string[] => Object.entries(es).filter(([k, e]) => !sharedOk(k) && e.text !== TERSE_OK && adds(k, e) < 2).map(([k, e]) => `${k}: "${e.text}"`);
 
   // Each claim: the words, then the def slot that makes them true, and the token it binds when that isn't the entry's own.
-  // `shape` reads the slot under that brand control shape. A whole-word component name outside these phrases fails.
-  type Claim = [phrase: string, def: string, slot: string, token?: string, shape?: 'pill' | 'hairline'];
+  // `shape` reads the slot under that brand control shape, or with the medium button's label and icon set to Small. A whole-word component name outside these phrases fails.
+  type Claim = [phrase: string, def: string, slot: string, token?: string, shape?: 'pill' | 'hairline' | 'small content'];
   const CLAIMS: Record<string, Claim[]> = {
     'radius.none': [['an image', 'image', 'frame-radius'], ['a full-bleed banner', 'banner', 'edge.full-bleed.radius'], ['a full-screen dialog', 'dialog', 'placement.full.radius-top']],
     'radius.sm': [['The corner of a field', 'text-field', 'radius'], ['a status badge', 'badge', 'contained.status.radius'], ['Buttons start from `radius.md`', 'button', 'radius', 'radius.md']],
@@ -14685,6 +14757,20 @@ arm: {
     'focus.ring.offset-field': [['an accordion header', 'accordion', 'ring-offset'], ['a navigation item', 'nav-item', 'ring-offset'], ['A button uses `focus.ring.offset`', 'button', 'ring-offset', 'focus.ring.offset']],
     'focus.ring.style': [['The line style of the focus ring', 'focus-ring', 'style']],
     'size.md.min-height': [['A medium field', 'text-field', 'size.medium.height'], ['a menu item', 'menu-item', 'min-height'], ['a navigation item', 'nav-item', 'min-height'], ['a slider', 'slider', 'control-height'], ['A button and a small field take the height of their own step, such as `size.sm.height`', 'button', 'size.small.height', 'size.sm.height'], ['A button and a small field take the height of their own step, such as `size.sm.height`', 'text-field', 'size.small.height', 'size.sm.height']],
+    // #5837: who takes each height. `xs` and `xl` are the two ends no control takes.
+    'size.xs.height': [['a small button', 'button', 'size.small.height', 'size.sm.height']],
+    'size.sm.height': [['a small button, text field, tag or tab', 'button', 'size.small.height'], ['a small button, text field, tag or tab', 'text-field', 'size.small.height'], ['a small button, text field, tag or tab', 'tag', 'size.small.height'], ['a small button, text field, tag or tab', 'tab-item', 'size.small.height']],
+    'size.md.height': [['a medium button, tag or tab', 'button', 'size.medium.height'], ['a medium button, tag or tab', 'tag', 'size.medium.height'], ['a medium button, tag or tab', 'tab-item', 'size.medium.height'], ['A medium text field takes `size.md.min-height`', 'text-field', 'size.medium.height', 'size.md.min-height']],
+    'size.lg.height': [['a large button, text field, tag or tab', 'button', 'size.large.height'], ['a large button, text field, tag or tab', 'text-field', 'size.large.height'], ['a large button, text field, tag or tab', 'tag', 'size.large.height'], ['a large button, text field, tag or tab', 'tab-item', 'size.large.height']],
+    'size.xl.height': [['a large button', 'button', 'size.large.height', 'size.lg.height'], ['only a vertical divider with a label', 'divider', 'vertical.true.height']],
+    // #5741: the icon step is not the control's own size, except in an icon button.
+    'icon.size.2xs': [['a small button or text field', 'button', 'size.small.icon'], ['a small button or text field', 'text-field', 'size.small.icon']],
+    'icon.size.xs': [['in a medium text field', 'text-field', 'size.medium.icon'], ['in a medium button by default', 'button', 'size.medium.icon'], ['Where the brand sets the medium button\'s label and icon to Small, that button takes `icon.size.2xs`', 'button', 'size.medium.icon', 'icon.size.2xs', 'small content']],
+    'icon.size.sm': [['in a large button or text field', 'button', 'size.large.icon'], ['in a large button or text field', 'text-field', 'size.large.icon'], ['in a small icon button', 'icon-button', 'size.small.icon']],
+    'icon.size.md': [['in a medium icon button', 'icon-button', 'size.medium.icon']],
+    'icon.size.lg': [['in a large icon button', 'icon-button', 'size.large.icon']],
+    'icon.size.xl': [['the box of a large avatar', 'avatar', 'size.large.box']],
+    'icon.size.2xl': [['the box of an x-large avatar', 'avatar', 'size.x-large.box']],
     'shadow.xs': [], 'shadow.sm': [],
     'shadow.md': [['below a menu', 'menu', 'shadow', 'shadow.lg'], ['a menu uses `shadow.lg`', 'menu', 'shadow', 'shadow.lg']],
     'shadow.lg': [['a menu, popover or toast', 'menu', 'shadow'], ['a menu, popover or toast', 'popover', 'shadow'], ['a menu, popover or toast', 'toast', 'shadow'], ['A dialog uses `shadow.xl`', 'dialog', 'shadow', 'shadow.xl']],
@@ -14705,13 +14791,16 @@ arm: {
   const NOUNS = [...new Set([...componentDefs.map((d) => d.id.replace(/^_/, '').split('-')[0]).filter((w) => !ORDINARY.has(w)), 'field', 'navigation'])];
   const bindingOf = ([, id, slot, , shape]: Claim): string | undefined => {
     const d = componentDefs.find((x) => x.id === id);
-    return d && ((shape ? applyControlShape(d, shape) : d).tokens as Record<string, string>)[slot];
+    if (!d) return undefined;
+    const at = shape === 'small content' ? applyButtonLayout(d, { ...DEFAULT_BUTTON_LAYOUT, content: 'smaller' }, () => 44) : shape ? applyControlShape(d, shape) : d;
+    return (at.tokens as Record<string, string>)[slot];
   };
   const bound = new Set(componentDefs.flatMap((d) => [d, applyControlShape(d, 'pill'), applyControlShape(d, 'boxed'), applyControlShape(d, 'hairline')]).flatMap((d) => Object.values(d.tokens as Record<string, string>)));
 
   const generic: string[] = [], circular: string[] = [], unset: string[] = [], examples: string[] = [], unused: string[] = [];
   const excused = new Set<RegExp>();
-  let read = 0, claims = 0, sample: Record<string, Entry> = {};
+  const oneFact5741: string[] = [], oneFact5837: string[] = [];
+  let read = 0, claims = 0, iconSteps = 0, sample: Record<string, Entry> = {};
   for (const b of BRANDS) {
     const ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8'));
     const es: Record<string, Entry> = {};
@@ -14723,7 +14812,7 @@ arm: {
     for (const k of Object.keys(es)) if (!setOf(k)) unset.push(`${b} ${k}`);
     generic.push(...genericIn(es, excused).map((x) => `${b} ${x}`));
     circular.push(...circularIn(es).map((x) => `${b} ${x}`));
-    for (const k of Object.keys(es)) if (/^(radius|border-width|focus\.ring|motion\.easing-role)\./.test(k) || /^shadow\.(?!inset$)/.test(k) || k === 'size.md.min-height') if (!CLAIMS[k] && !MOVES[k]) examples.push(`${b} ${k}: no typed claims`);
+    for (const k of Object.keys(es)) if (/^(radius|border-width|focus\.ring|motion\.easing-role|size|icon\.size)\./.test(k) || /^shadow\.(?!inset$)/.test(k)) if (!CLAIMS[k] && !MOVES[k]) examples.push(`${b} ${k}: no typed claims`);
     for (const [k, rows] of Object.entries(CLAIMS)) {
       const t = es[k]?.text ?? '';
       for (const c of rows) {
@@ -14734,6 +14823,18 @@ arm: {
       const says = /No component uses it/.test(t);
       if (says === bound.has(k)) unused.push(`${b} ${k}: ${says ? 'says no component uses it, and one binds it' : 'no component binds it, and the entry does not say so'}`);
     }
+    // ONE FACT, ONE WORDING (#5741, #5837): what takes an icon step, and which hosts carry the ring on their own edge, read
+    // the same in the DTCG description, the Figma line and the sidecar, whose own sentence the claims above hold to the defs.
+    const figmaLines = (f: string): Record<string, string> => Object.fromEntries(JSON.parse(readFileSync(resolve(HERE, `out/figma/${b}/${f}.json`), 'utf8')).variables.map((v: any) => [v.name.split('/').slice(1).join('.'), v.description]));
+    const icons = figmaLines('icon'), focus = figmaLines('focus');
+    for (const [k, e] of Object.entries<any>(ai.layout)) {
+      if (!k.startsWith('icon.size.')) continue;
+      iconSteps++;
+      const use = String(e.when_to_use).split('. ')[0].toLowerCase();
+      for (const [where, t] of [['$description', e.$description], ['Figma', icons[k] ?? '']]) if (!t.toLowerCase().includes(use)) oneFact5741.push(`${b} ${k}: the sidecar says "${use}", and its ${where} says "${t}"`);
+    }
+    for (const [where, t] of [['when_to_use', ai.layout['focus.ring.offset-field'].when_to_use], ['$description', ai.layout['focus.ring.offset-field'].$description], ['Figma', focus['focus.ring.offset-field'] ?? '']])
+      if (!/accordion header or (?:a )?navigation item/.test(t) || !/own edge/.test(t) || /\bfields?\b/.test(t.replace(/`[^`]*`/g, ''))) oneFact5837.push(`${b} ${where}: "${t}"`);
     for (const [k, rows] of Object.entries(MOVES)) for (const [phrase, pattern, element] of rows) {
       claims++;
       const preset = ai.motion_patterns[pattern]?.tracks.find((x: any) => x.element === element)?.preset.replace('motion.preset.', '') ?? '';
@@ -14755,6 +14856,10 @@ arm: {
   ok(circular.length === 0, `#689 circular: every entry says more than its name and meaning${say(circular)}`);
   ok(examples.length === 0 && claims > 250, `#689 examples: a component is named only for a token it binds (${claims} claims)${say(examples)}`);
   ok(unused.length === 0, `#689 unused: an entry says no component uses it exactly when none does${say(unused)}`);
+  ok(oneFact5741.length === 0 && iconSteps === BRANDS.length * 7, `#5741 one fact: each icon.size step says what takes it in the same words in DTCG, Figma and the sidecar (${iconSteps} steps)${say(oneFact5741)}`);
+  // The hosts of the edge offset, read off the defs: no field is one, and the two the sentence names are all of them.
+  const edgeHosts = componentDefs.filter((d) => (d.tokens as Record<string, string>)['ring-offset'] === 'focus.ring.offset-field').map((d) => d.id).sort().join();
+  ok(oneFact5837.length === 0 && edgeHosts === 'accordion,nav-item', `#5837 focus.ring.offset-field names its hosts, an accordion header and a navigation item, and no field, in DTCG, Figma and the sidecar (hosts: ${edgeHosts})${say(oneFact5837)}`);
   // The two detectors on the sentences the audit found, so neither can go quiet.
   const put = (re: RegExp, f: (k: string) => string) => Object.fromEntries(Object.entries(sample).map(([k, e]) => [k, re.test(k) ? { ...e, text: f(k) } : e]));
   const old = genericIn(put(/^radius\./, () => 'Corner rounding of surfaces and controls.')), swapped = genericIn(put(/^radius\./, (k) => `The corner of a part that uses \`${k}\`, the ${k.split('.')[1]} step.`));
@@ -20887,7 +20992,7 @@ arm: {
   ];
   const expectedLine: Record<string, string> = {
     'core/palette/red/550': 'Brand (red) 550 — the brand color, exact',
-    'color/background/primary': 'Page surface — the base canvas',
+    'color/background/primary': 'Page surface — the base page',
     'space/100': '8px — 1× the 8px base',
     'radius/md': '4px corner radius',
     'opacity/50': '50% opacity',
@@ -34223,8 +34328,8 @@ arm: {
           { type: 'FRAME', name: 'one-px-in', x: 511, y: 300, width: 89, height: 20 },
         ];
         // THE PARTITION IS PINNED, not the default budget's (#2884): the arithmetic above rests on chunk 1 holding 9 members,
-        // and the #2884 trim packs 16 into a default chunk. 32,906 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
-        const B1856 = 32_906; // 32,750 until #4417 added 156 B to every chunk
+        // and the #2884 trim packs 16 into a default chunk. 32,444 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
+        const B1856 = 32_444; // 32,906 until #5047 left 462 B out of a chunk that doesn't use them
         const chunks1856 = planSetChunks(btn, B1856);
         ok(chunks1856.map((c) => c.variants.length).join() === '9,9,9,8,1',
           `#1856 fixture: at ${B1856} B the button set is cut 9, 9, 9, 8, 1 (${chunks1856.map((c) => c.variants.length).join(', ')})`);
@@ -42050,7 +42155,7 @@ arm: {
  *  nested hugging wrap the catalog has had; no shipped def does it since #5047 made Banner's body text fill its column. The
  *  engine still supports it, so the behavior keeps a live subject here, typed by hand. */
 const bannerWithHuggingBody = (): ComponentDef => {
-  const d = componentDefs.find((x) => x.id === 'banner')!;
+  const d = uncelled(componentDefs.find((x) => x.id === 'banner')!);
   const { textColumn: _column, ...parts } = d.anatomy!.parts;
   return { ...d, anatomy: { ...d.anatomy!, parts: { ...parts,
     content: { ...parts.content, layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } }, gap: 'content-gap', rowGap: undefined, children: ['titleBox', 'bodyRow', 'body content', 'actions'] },
@@ -42304,6 +42409,10 @@ const bannerWithHuggingBody = (): ComponentDef => {
     // at once) inside a fixed square, so there is no wrapping block to float against.
     'step-item.marker':
       "the disc is a fixed square holding one short number, or a single glyph in its place (gated on status, never two at once), so centring places the only line in the middle of the disc.",
+    // #5047 (owner answer A): the cells center a glyph over ONE invisible letter that never wraps; the row they sit in is
+    // aligned on the text's first baseline, so the glyph stays beside the first line, which is what this rule protects.
+    'banner.iconCell':
+      "the text is one invisible letter in a fixed square, so centering places the glyph on that one line, and the banner's row holds the line level with the first line of its text.",
     // #5435 (owner decision A, 2026-12-16): Switch.Row's root pairs its text column (the label, and the description
     // under it) with the switch's line-box cell, centered and `space-between`, so the switch trails at fill width. The
     // ONE row family exempt from Q?3 A: the owner chose the settings-row convention, the switch centered on the
@@ -42982,12 +43091,75 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     'scrim',
     // #4420: Popover arrived after the move with its two focus rules in docs.do; they ship as implementation now.
     'popover',
+    // #6035, #6034: the shared build rules (`shared-rules.ts`) reach these pages for the first time.
+    'badge', 'menu', 'progress', 'tag-group', 'toast', 'tooltip',
     // #2456: Title's build rules (the element, the text alignment) ship as implementation from the start.
     'title'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
   ok(JSON.stringify(got) === JSON.stringify([...WITH].sort()), `#2778 the defs carrying docs.implementation are the ${WITH.length} the move named (got ${got.length}: ${JSON.stringify(got.filter((x) => !WITH.includes(x)))} extra, ${JSON.stringify(WITH.filter((x) => !got.includes(x)))} missing)`);
   const both = componentDefs.flatMap((d) => (d.docs.implementation ?? []).filter((l) => (d.docs.do ?? []).includes(l)).map((l) => `${d.id}: ${l.slice(0, 50)}`));
   ok(both.length === 0, `#2778 no line is in both docs.do and docs.implementation (${JSON.stringify(both)})`);
+}
+
+// ---- #6035, #6034, #6038: THE NOTES THAT LED A DEVELOPER TO SHUT PEOPLE OUT --------------------------------------------------
+// Each row is a rule a reader has to find on a component's page and in `components.ai.json`, typed here as literals and
+// never read from a def or from `shared-rules.ts`. The rows with several ids are the shared rules: every page that needs
+// one shows it, in the same words. `GONE` holds the sentences whose plain reading built the fault.
+// Mutation: drop `ESCAPE_INNERMOST` from Tooltip's list → `#6035 escape-innermost: … tooltip` fails by name.
+{
+  const RULES: [rule: string, ids: string[], phrase: string][] = [
+    ['#6035 short-window', ['dialog'], 'Keep the focused field in view on a short window. At 400% zoom a 1280×800 screen is 320×200 CSS px'],
+    ['#6035 modal-live-region', ['banner', 'dialog', 'toast'], 'Keep a live region inside the dialog, empty when it opens, and write messages into it'],
+    ['#6035 escape-innermost', ['menu', 'search-field', 'text-field', 'tooltip'], 'Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call preventDefault() on that keydown'],
+    ['#6035 escape-already-used', ['dialog', 'popover'], 'ignore a keydown whose defaultPrevented is true'],
+    ['#6035 unavailable-does-not-act', ['tooltip'], "It blocks nothing by itself: cancel the click with event.preventDefault() and don't run the action"],
+    ['#6035 disabled-item-does-not-act', ['menu-item'], 'cancel the click with event.preventDefault(), so an href does not open, and do not call onSelect'],
+    ['#6035 disabled-item-not-selected', ['menu-item'], 'Not called while disabled'],
+    ['#6035 escape-read-only', ['search-field'], 'Escape empties the field, unless it is read-only'],
+    ['#6035 toast-focus', ['toast'], 'When a toast closes with focus inside it, focus goes back to where it was before F6'],
+    ['#6035 submenu', ['menu'], 'In a submenu, Escape or Arrow Left (Arrow Right in right-to-left text) closes the submenu alone and returns focus to its parent item'],
+    ['#6035 space-acts', ['menu', 'menu-item'], 'Enter and Space act on the item'],
+    ['#6035 veil-each-mode', ['veil'], 'the veil is the same in light and dark, but text colors flip'],
+    ['#6035 heading-takes-focus', ['banner', 'dialog'], 'given tabindex="-1"'],
+    ['#6035 highlight-contrast', ['menu-item'], 'on the highlight a destructive label, the description and the shortcut can fall below it'],
+    ['#6035 #6034 long-words', ['badge', 'banner', 'dialog', 'progress', 'slider', 'tag', 'toast', 'tooltip'], 'Set overflow-wrap: anywhere on the text'],
+    ['#6034 group-holds-focus', ['tag-group'], 'The group takes tabindex="-1" so it can hold that focus, and shows the focus ring while it does'],
+    ['#6034 disabled-tag', ['tag', 'tag-group'], 'give a disabled tag aria-disabled="true", not the native disabled attribute'],
+    ['#6034 tag-grows', ['tag'], 'Set the height as a minimum, so the tag grows when its label wraps'],
+    ['#6034 remove-area', ['tag'], 'only as far as half the gap to the next tag on each side'],
+    ['#6034 milestone-label', ['progress'], 'each milestone starts with the label'],
+    ['#6034 fast-failure', ['progress'], 'If it fails first, the bar and its error show at once'],
+    ['#6034 status-outside-busy', ['skeleton'], 'Keep one polite role="status" region outside that element'],
+    ['#6038 backdrop-press', ['dialog'], 'Close on the backdrop only when the press started there'],
+    ['#6038 opener-gone', ['dialog'], 'or to the nearest one that makes sense if it is gone'],
+    ['#6038 scroll-lock', ['dialog'], 'Stop the page behind from scrolling while the dialog is open'],
+    ['#6038 panel-edge', ['dialog', 'toast', 'tooltip'], 'Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px'],
+    ['#6038 bar-in-contrast-themes', ['progress', 'slider'], 'Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText'],
+    ['#6038 badge-edge', ['badge'], 'Give a bold badge or a dot a transparent edge'],
+    ['#6038 tooltip-arrow', ['tooltip'], 'Under @media (forced-colors: active), fill the arrow with CanvasText'],
+    ['#6038 tooltip-top-layer', ['tooltip'], 'Keep the tooltip beside its control in the page and show it in the top layer'],
+    ['#6038 toast-hit-areas', ['toast'], 'stop each halfway across the gap between them'],
+    ['#6038 menu-height', ['menu'], 'Never let the menu grow taller than the window'],
+    ['#6038 context-menu-key', ['menu'], 'Open a right-click menu from the contextmenu event, which Shift+F10 also sends'],
+    ['#6038 popover-announced', ['popover'], 'When it only shows information, write that into a polite live region'],
+    ['#6038 thumb-capture', ['_slider-thumb'], 'Capture the pointer when a drag starts'],
+    ['#6038 tag-type', ['tag'], 'Set type="button" on every button in it'],
+  ];
+  const GONE: [id: string, phrase: string][] = [
+    ['dialog', 'the only part that scrolls'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'clear 4.5:1 on the panel and on the highlight'],
+    ['tag', 'fixed height'], ['tag-group', 'the group itself draws none'], ['progress', 'If the work finishes first'], ['skeleton', 'owns one polite status message'],
+  ];
+  const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
+  const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
+  const entries = Object.values(ai.components);
+  const inAi = (id: string) => plain(JSON.stringify(entries.find((c) => c.id === id) ?? ''));
+  const inPage = (id: string) => plain(readFileSync(resolve(HERE, `./out/components/${id}.md`), 'utf8'));
+  for (const [rule, ids, phrase] of RULES) {
+    const missing = ids.flatMap((id) => [...(inPage(id).includes(phrase) ? [] : [`${id} page`]), ...(inAi(id).includes(phrase) ? [] : [`${id} .ai.json`])]);
+    ok(missing.length === 0, `${rule}: ${ids.join(', ')} each say "${phrase.slice(0, 60)}…" (missing: ${missing.join(', ') || 'none'})`);
+  }
+  const back = GONE.filter(([id, phrase]) => inPage(id).includes(phrase) || inAi(id).includes(phrase));
+  ok(back.length === 0, `#6035 #6034 no page brings back a sentence that built a fault (${back.map(([id, p]) => `${id}: "${p}"`).join('; ') || 'none'})`);
 }
 
 // ---- #2814 (owner, 2026-11-18, A): CODE INPUT'S CELLS SET LINING FIGURES ---------------------------------------------
@@ -47806,7 +47978,7 @@ arm: {
   // THE FIELDS TOAST DOES NOT USE, over two more trials that are never registered. BANNER'S SHAPE BEFORE #5047: a column holding an optional
   // title over the body, and a close button after it. Banner's own column is now one level down, in the row that wraps its action. Its body fills where the shipped one hugs, which the projector
   // refuses beside the helper's glyph cell (PR 5's to solve).
-  const banner = componentDefs.find((d) => d.id === 'banner')!;
+  const banner = uncelled(componentDefs.find((d) => d.id === 'banner')!);
   const { titleBox: _tb, title: _bt, container, content: _wrap, textColumn: column, bodyText, toneGlyph, ...bannerParts } = banner.anatomy!.parts as Record<string, PartDef>;
   const { kind: _ck, layout: _cl, children: _cc, ...bar } = container as unknown as Record<string, unknown>;
   const { 'title-type': _tt, 'title-offset': _to, ...bannerTokens } = banner.tokens;
@@ -50516,8 +50688,10 @@ arm: {
   ]);
   // The action is at the left end of the row; the link is on its own line under the body text, at the right.
   expectTree('Banner', memberOf(rtlSet(defOf('banner')), 'tone=info', 'edge=contained'), [
-    'container row MAX/MIN pad space/200|space/200',
-    '  close -> flush-icon-button-neutral',
+    'container row MAX/BASELINE pad space/200|space/200',
+    '  closeCell row CENTER/CENTER',
+    '    closeLine "x"',
+    '    close -> flush-icon-button-neutral',
     '  content row MAX/CENTER',
     '    actions row MIN/CENTER',
     '      action -> button',
@@ -50528,7 +50702,9 @@ arm: {
     '        bodyText "Body text. Say what happened and what to do next."',
     '        link -> link',
     '      body content column MIN/MAX',
-    '  toneGlyph -> icon/status-info-solid',
+    '  iconCell row CENTER/CENTER',
+    '    iconLine "x"',
+    '    toneGlyph -> icon/status-info-solid',
   ]);
   expectTree('Breadcrumbs on a small screen', memberOf(rtlSet(defOf('breadcrumbs')), 'path=parent', 'separator=chevron', 'size=medium'), [
     'container row MAX/CENTER',
