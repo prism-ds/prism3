@@ -546,7 +546,8 @@ await new Promise((r) => setTimeout(r, 3000));
       const r = await export_({ ...two, modeLevers: {} });
       ok(r.isError !== true && JSON.stringify(phone()) === JSON.stringify([own[0], 'prism3.mobile.dark.media.tokens.json', 'prism3.mobile.media.tokens.json']),
         `#5790 a second export to one folder removes the phone-size files that no longer apply${tag} (left ${phone().join(', ')})`);
-      ok(readFileSync(join(dir, own[0]), 'utf8') === '{ "mine": true }\n' && readFileSync(join(dir, 'prism3.mobile.dark.media.tokens.json'), 'utf8') === hand,
+      const held = (f: string): string | null => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null);
+      ok(held(own[0]) === '{ "mine": true }\n' && held('prism3.mobile.dark.media.tokens.json') === hand,
         `#5790 a file at a phone-size name that no export wrote is kept${tag}`);
       ok(JSON.stringify((r.payload?.removed as string[] ?? []).map((p) => p.split('/').pop()).sort()) === JSON.stringify(own.slice(1)),
         `#5790 the result lists what it removed${tag} (${JSON.stringify(r.payload?.removed)})`);
