@@ -23,6 +23,13 @@ for (const b of brands.length ? brands : ['harbor', 'aurora']) {
   const got = await ensureDocsParts(host.api, page, [headerPart, sectionPart, stagePart, examplePart, rowPart, badgePart, textPart]);
   if (got.misses.length) console.log(`${b}: not found: ${got.misses.join('; ')}`);
   shots.push({ name: `parts-${b}`, html: `<div style="background:#d4d4d2;padding:40px;display:grid;gap:40px;justify-items:start;width:max-content">${Object.values(got.parts).map((n) => `<div style="background:${b === 'harbor' ? '#E9E9E8' : '#fff'}">${htmlOf(host, n, STAND)}</div>`).join('')}</div>` });
+  // Each stage holds what it is for, an example and the badges, so a caption is seen on its own ground, in Light and in Dark.
+  const [stage, example, badge] = [got.parts.stage, got.parts.example, got.parts.badge] as any[], color = host.cols.find((c) => c.name === 'color')!; // eslint-disable-line @typescript-eslint/no-explicit-any
+  for (const [i, c] of stage.children.entries()) for (const k of [example.children[i], ...(i ? [] : badge.children)]) c.appendChild(k.createInstance());
+  for (const mode of color.modes.slice(0, 2)) {
+    stage.setExplicitVariableModeForCollection(color, mode.modeId);
+    shots.push({ name: `stages-${b}-${mode.name}`, html: `<div style="width:max-content">${htmlOf(host, stage, STAND)}</div>` });
+  }
 }
 mkdirSync(out, { recursive: true });
 const { chromium } = createRequire(import.meta.url)('playwright') as typeof import('playwright');

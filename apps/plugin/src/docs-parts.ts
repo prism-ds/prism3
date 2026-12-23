@@ -5,7 +5,7 @@
  *   Header     `_Docs-header`    brand and path, title, one or two sentences, tabs
  *   Section    `_Docs-section`   a section's title and its one line
  *   Stage      `_Docs-stage`     `Surface` = default | inverse: the soft ground examples stand on
- *   Example    `_Docs-example`   one example and the caption under it
+ *   Example    `_Docs-example`   `Surface` = default | inverse, as its stage: one example and the caption under it
  *   Row        `_Docs-row`       `Type` = plain | head | fill | text | icon | border: a name and its value, with swatches
  *   Badge      `_Docs-badge`     `Type` = do | dont
  *   Text       `_Docs-text`      a heading and a short text, for the narrow column
@@ -70,7 +70,7 @@ const byTail = <T extends { name: string }>(all: readonly T[], tail: string): T 
 /** The roles the parts bind, by name tail. */
 const INKS = {
   page: 'color/background/primary', ink: 'color/text/primary', quiet: 'color/text/secondary', line: 'color/border/primary', stage: 'color/foreground/primary',
-  inversePage: 'color/inverse/background/primary', ok: 'color/foreground/success-subtle', okInk: 'color/text/success', bad: 'color/foreground/danger-subtle', badInk: 'color/text/danger',
+  inversePage: 'color/inverse/background/primary', inverseQuiet: 'color/inverse/text/secondary', ok: 'color/foreground/success-subtle', okInk: 'color/text/success', bad: 'color/foreground/danger-subtle', badInk: 'color/text/danger',
 } as const;
 export type DocsInk = keyof typeof INKS;
 
@@ -226,10 +226,12 @@ export const stagePart: PartDef = { part: 'stage', build: async ({ paint, compon
   c.minHeight = 160;
   return rounded(c);
 })) };
-export const examplePart: PartDef = { part: 'example', build: async ({ text, component, words }) => {
-  const c = component(DOCS_PARTS.example, 'VERTICAL', { itemSpacing: 12 }, null, [await text('Caption', 'Caption', 'note', 'quiet')]);
-  words(c, [c], ['Caption']);
-  return c;
+export const examplePart: PartDef = { part: 'example', build: async ({ text, component, words, set }) => {
+  const variants: PartNode[] = [];
+  for (const [surface, ink] of [['default', 'quiet'], ['inverse', 'inverseQuiet']] as const) variants.push(component(`Surface=${surface}`, 'VERTICAL', { itemSpacing: 12 }, null, [await text('Caption', 'Caption', 'note', ink)]));
+  const s = set('example', variants);
+  words(s, variants, ['Caption']);
+  return s;
 } };
 export const badgePart: PartDef = { part: 'badge', build: async ({ paint, text, component, set }) => {
   const variants: PartNode[] = [];

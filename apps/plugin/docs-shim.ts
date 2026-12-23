@@ -189,7 +189,8 @@ export const brandFile = (readJson: (file: string) => Any, modes: readonly strin
   const cols = [col('core', ['Default']), col('color', modes), col('radius', ['Default'])];
   const vars: DocsVar[] = [], ids = new Map<string, string>();
   const add = (c: DocsCol, i: number, v: Any, valuesByMode: Record<string, unknown>): void => { const id = `VariableID:${c.name}:${i}`; ids.set(v.name, id); vars.push({ id, name: v.name, variableCollectionId: c.id, resolvedType: v.resolvedType, description: v.description, valuesByMode, scopes: v.scopes }); };
-  const val = (v: Any): unknown => (v.alias && ids.has(v.alias.name) ? { type: 'VARIABLE_ALIAS', id: ids.get(v.alias.name) } : v.value);
+  // A see-through tint names the solid step it starts from, so its own value is what a file paints.
+  const val = (v: Any): unknown => (v.alias && !(v.value?.a < 1) && ids.has(v.alias.name) ? { type: 'VARIABLE_ALIAS', id: ids.get(v.alias.name) } : v.value);
   (readJson('core.palette.json').variables as Any[]).forEach((v, i) => add(cols[0], i, v, { 'core:0': v.value }));
   const files = modes.map((m) => new Map((readJson(`color.${m}.json`).variables as Any[]).map((v) => [v.name, v])));
   [...files[0].values()].forEach((v, i) => add(cols[1], i, v, Object.fromEntries(files.map((f, m) => [`color:${m}`, val(f.get(v.name))]))));

@@ -10,7 +10,9 @@ and the two together were too much to review.
   pins per row, is what makes today's tables slow. Whether an instance takes a pinned mode from its component's layer is a
   live check.
 - **A part nothing draws with costs no bytes.** A run hands over the parts it needs as imports, so the bundler drops the
-  rest. With 17.7 KB left in `main.js` (it was 43 KB when the brief was measured), that matters.
+  rest. `main.js` is close to its ceiling, so that matters.
+- **An example has two versions, as its stage does.** A caption in `text/secondary` reads at 2.9:1 on Harbor's inverse stage, and a
+  part already in a file is kept as it is, so it had to be right the first time.
 - **A stage and an example can't hold a layer as instances,** because Figma refuses a new layer inside one. A sheet detaches
   its copy of these two.
 - **The title's style is the display size nearest 72px,** not a tier by name: 72px is `lg` in Harbor and `md` in Aurora.

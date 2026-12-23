@@ -17,6 +17,9 @@
  *   - paint a line with a literal → "2: harbor: every fill and line of every part is one of these variables";
  *   - `faceStyle` ignoring the size → "2: harbor: the title's text style";
  *   - `pinRows` pinning both columns to the first mode → "3: the second swatch is pinned to dark";
+ *   - the two stages', captions' or badges' colors swapped → "2: harbor: each variant has its own colors";
+ *   - the title in the quiet color → "2: harbor: the header's words, by color";
+ *   - the header's padding cut to 20 → "3: the header's words start 80 in";
  *   - no read before a pin → "3: pinning again writes nothing".
  */
 import { readFileSync } from 'node:fs';
@@ -63,8 +66,14 @@ const STYLES: Record<string, Record<string, string>> = {
 /** Every variable each part paints with, below `<root>/color/`. */
 const PAINTS: Record<DocsPart, string[]> = {
   header: ['border/primary', 'text/primary', 'text/secondary'], section: ['text/primary', 'text/secondary'], stage: ['foreground/primary', 'inverse/background/primary'],
-  example: ['text/secondary'], row: ['background/primary', 'border/primary', 'text/primary', 'text/secondary'],
+  example: ['inverse/text/secondary', 'text/secondary'], row: ['background/primary', 'border/primary', 'text/primary', 'text/secondary'],
   badge: ['foreground/danger-subtle', 'foreground/success-subtle', 'text/danger', 'text/success'], text: ['text/primary', 'text/secondary'],
+};
+/** What tells one version of a part from another: its own fill, then its text's. */
+const VERSIONS: Partial<Record<DocsPart, Record<string, string[]>>> = {
+  stage: { 'Surface=default': ['foreground/primary'], 'Surface=inverse': ['inverse/background/primary'] },
+  example: { 'Surface=default': ['text/secondary'], 'Surface=inverse': ['inverse/text/secondary'] },
+  badge: { 'Type=do': ['foreground/success-subtle', 'text/success'], 'Type=dont': ['foreground/danger-subtle', 'text/danger'] },
 };
 for (const brand of ['harbor', 'aurora']) {
   const host = fileOf(brand), page = host.page('↳ File Components');
@@ -73,6 +82,11 @@ for (const brand of ['harbor', 'aurora']) {
   const nameOf = (id: string): string => host.vars.find((v) => v.id === id)!.name.replace(/^[^/]+\/color\//, '');
   const paints = Object.fromEntries(ALL.map((k) => [k, [...new Set(layers(got.parts[k]).flatMap((n) => [...n.fills, ...n.strokes]).map((p: Any) => (p.boundVariables ? nameOf(p.boundVariables.color.id) : 'a literal color')))].sort()]));
   eq(paints, PAINTS, `2: ${brand}: every fill and line of every part is one of these variables`);
+  const inkOf = (n: Any): string[] => n.fills.map((p: Any) => nameOf(p.boundVariables.color.id));
+  const versions = Object.fromEntries(Object.keys(VERSIONS).map((k) => [k, Object.fromEntries((got.parts[k as DocsPart] as Any).children.map((v: Any) => [v.name, layers(v).flatMap(inkOf)]))]));
+  eq(versions, VERSIONS, `2: ${brand}: each variant has its own colors`);
+  const headed = layers(got.parts.header);
+  eq(['Title', 'Description', 'Brand', 'Here', 'Path'].map((l) => inkOf(headed.find((n) => n.name === l))[0]), ['text/primary', 'text/secondary', 'text/primary', 'text/primary', 'text/secondary'], `2: ${brand}: the header's words, by color`);
   const styleOf = (part: DocsPart, layer: string): string | undefined => host.styles.find((s) => s.id === layers(got.parts[part]).find((n) => n.name === layer)!.textStyleId)?.name;
   for (const l of ['Title', 'Brand']) eq(styleOf('header', l), STYLES[brand][l], `2: ${brand}: the ${l.toLowerCase()}'s text style`);
   eq([styleOf('text', 'Title'), styleOf('section', 'Title')], [STYLES[brand].heading, STYLES[brand].section], `2: ${brand}: the column's and the sections' headings`);
@@ -90,6 +104,8 @@ for (const brand of ['harbor', 'aurora']) {
   eq(rows.children.map((c: Any) => c.name), ['Type=plain', 'Type=head', 'Type=fill', 'Type=text', 'Type=icon', 'Type=border'], '3: the row comes in six types');
   ok(rows.children.every((c: Any) => c.width === 1560 && c.layoutSizingHorizontal === 'FIXED'), '3: each is 1560 wide, fixed');
   ok((parts.header as Any).width === 2200 && (parts.text as Any).width === 400, '3: the header is the sheet\'s 2200, the text column 400');
+  const head = layers(parts.header).find((n) => n.name === 'Head');
+  eq([head.paddingLeft, head.paddingRight, head.paddingTop], [80, 80, 80], '3: the header\'s words start 80 in');
   ok(ALL.every((k) => layers(parts[k]).every((n) => n.layoutMode !== 'GRID')), '3: no layer of any part is a grid');
   const fill = rows.children[2];
   ok(['First', 'Second'].every((n) => fill.findOne((x: Any) => x.name === n).width === 630), '3: its two columns are 630 each');
