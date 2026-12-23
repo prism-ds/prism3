@@ -777,7 +777,11 @@ for (const tags of ['with an id', 'from before'] as const) {
     beside.x = drawn.x; beside.y = drawn.y; drawn.x = 20000;
     drawn.setSharedPluginData('prism3', 'docPanelPlan', 'an-older-plan');
     await update(['badge']);
-    ok(!onPages().includes(drawn) && onPages().includes(beside), `${at}: and it stays at the next redraw, dragged to where Prism3's own was`);
+    // It is in the new panel's way there, so Prism3's own stays too, until the copy is moved (#5898).
+    ok(onPages().includes(drawn) && onPages().includes(beside), `${at}: and it stays at the next redraw, dragged to where Prism3's own was, and so does Prism3's own`);
+    beside.x = 9000;
+    await update(['badge']);
+    ok(!onPages().includes(drawn) && onPages().includes(beside), `${at}: moved out of the way, it stays and Prism3's own is replaced`);
   }
 }
 

@@ -84,7 +84,7 @@ export type Facet = typeof FACETS[number];
  *  chunk per facet in `FACETS` order, plus `set` for the plans' own fields (names, coordinates, axes), and only words
  *  the reason. */
 export type PlanPrint = { readonly plan: string; readonly parts: Readonly<Record<string, string>>; readonly set: string };
-/** `panel` (#3205): the usage-panel format (`PANEL_FORMAT`) the set's panel was last checked at, on a family's lead set
+/** `panel` (#3205): the usage-panel format (`PANEL_FORMAT`; 0 while its last draw did not land, #5898) the set's panel was last checked at, on a family's lead set
  *  while Documentation has the panels on. Absent on any other set, and on an entry from before it. */
 /** `held` (#3421, owner decision Q39 A): the update that wrote the entry kept hand edits the plan would also have changed,
  *  so the set holds its edits in place of those changes: how many members, and each change kept out, as the verdict
