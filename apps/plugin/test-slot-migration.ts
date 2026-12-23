@@ -88,6 +88,7 @@
  */
 import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan, type ComponentDef, type PartDef, componentDefs } from '@prism3/engine/components';
 import { COMPONENT_RENAMES, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
+import { uncelled } from '@prism3/engine/harness';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
 import { makeShim, type Node, type Page } from './component-shim';
@@ -736,12 +737,13 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   const banner = materializeForBrand(defOf('banner'), null);
   const P = banner.anatomy!.parts;
   // The base's banner (#3225), as `test-roundtrip.ts` types it: the body a native slot holding one text, `placeholder`.
-  const { bodyRow: _r, bodyText: _t, link: _l, 'body content': _s, textColumn: _c, ...keep } = P;
+  const bare = uncelled(banner);
+  const { bodyRow: _r, bodyText: _t, link: _l, 'body content': _s, textColumn: _c, ...keep } = bare.anatomy!.parts;
   const OLD_COPY = 'Body text. Say what happened and what to do next.';
   const old: ComponentDef = {
-    ...banner,
+    ...bare,
     props: banner.props.filter((x) => x.name !== 'link'),
-    anatomy: { ...banner.anatomy!, parts: {
+    anatomy: { ...bare.anatomy!, parts: {
       ...keep,
       content: { kind: 'box', role: 'presentation', layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } }, grow: true, gap: 'content-gap', children: ['titleBox', 'body', 'actions'] },
       actions: { ...P.actions, paddingTop: 'actions-gap' },
@@ -749,7 +751,7 @@ section('stopped/text — a Banner set that stops part-way still fills each body
       placeholder: { kind: 'text', type: 'body-type', paintSlot: 'body', wrap: true, characters: OLD_COPY },
     } as Record<string, PartDef> },
     composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button-neutral'] },
-    figmaProperties: { ...banner.figmaProperties!, texts: { title: banner.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: banner.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } as never },
+    figmaProperties: { ...banner.figmaProperties!, texts: { title: banner.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } as never },
   };
   // The shim declares no property on the base's nested Button and FlushIconButton, so their overrides report themselves.
   const harness = (m: string): boolean => /^(close|action)\.nestOverrides -> (swap icon|label) \(no (INSTANCE_SWAP|TEXT) property/.test(m);
