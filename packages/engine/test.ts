@@ -49713,17 +49713,38 @@ arm: {
   ok(rowOff.length === 0 && staleExcl.length === 0 && rowDefs.length >= 55,
     `#4005 coverage: every def with a row of two or more parts states its right-to-left behavior or is excluded with a reason (${rowDefs.length} defs, ${Object.keys(NO_RTL_ROW).length} excluded)${rowOff.length ? ` — no right-to-left entry: ${rowOff.join(', ')}` : ''}${staleExcl.length ? ` — stale exclusion: ${staleExcl.join(', ')}` : ''}`);
   ok(ownOff.length === 0, `#3986 own parts: each listed def states its right-to-left claims in its own parts (${Object.keys(OWN_PARTS).join(', ')})${ownOff.length ? ` — ${ownOff.join('; ')}` : ''}`);
-  // #4005 review: `ownClaims` adds `hold` for a `per-glyph` slot too, so a def with both an icon slot and a fixed glyph
-  // can lose the fixed glyph's `never` unseen (Select's chevron flipped to `mirrors` with the suite clean). Each fixed
-  // glyph this PR reads as `never` is pinned on its own part, as #4113 pins Image's marker. Typed here, never derived.
-  const FIXED_GLYPHS: Record<string, string[]> = {
-    select: ['chevronGlyph'], 'field-message': ['errorGlyph', 'warningGlyph', 'successGlyph'],
-    'nav-item': ['collapsedGlyph', 'expandedGlyph'],   // #5115
-    'card-number-field': ['value', 'cardMark'],   // #5510: the digits and the tile's artwork are never turned around
+  // #4321: ONE BY ONE. The arms above read each def as a whole, so a part that lost its field passed while a sibling still
+  // stated the same claim. This is every part that is not a box and states what it does in right-to-left text, with what
+  // it states. Typed here, never derived (docs/34 shape 1): a field dropped, changed or added fails naming the part. A box
+  // that loses its field fails in the #5510 arm below, by what it holds.
+  const LEAD = { leadingVisual: 'per-glyph' }, BOTH = { ...LEAD, trailingVisual: 'per-glyph' }, ONE = { icon: 'per-glyph' };
+  const PART_MIRRORS: Record<string, Record<string, string>> = {
+    icon: { glyph: 'per-glyph' },
+    button: BOTH, 'button-destructive': BOTH, 'button-neutral': BOTH, 'toggle-button': LEAD,
+    'icon-button': ONE, 'icon-button-destructive': ONE, 'icon-button-neutral': ONE, 'toggle-icon-button': ONE,
+    'flush-icon-button': ONE, 'flush-icon-button-destructive': ONE, 'flush-icon-button-neutral': ONE,
+    'sign-in-button': { mark: 'never' },
+    'text-field': BOTH, 'password-field': LEAD, 'search-field': { leadingVisual: 'never' },
+    'card-number-field': { ...LEAD, value: 'never', cardMark: 'never' },   // #5510: the digits and the tile's artwork are never turned around
+    select: { ...LEAD, chevronGlyph: 'never' }, textarea: { gripGlyph: 'mirrors' },
+    'field-message': { errorGlyph: 'never', warningGlyph: 'never', successGlyph: 'never' },
+    'checkbox-control': { checkGlyph: 'never', dashGlyph: 'never' }, 'switch-row': { control: 'mirrors' },
+    image: { markerGlyph: 'never', errorGlyph: 'never' }, avatar: { personGlyph: 'never', organizationGlyph: 'never' },
+    spinner: { ringGlyph: 'never' }, progress: { arcGlyph: 'mirrors' }, banner: { toneGlyph: 'never' },
+    '_accordion-indicator': { chevronDownGlyph: 'never', chevronUpGlyph: 'never', plusGlyph: 'never', minusGlyph: 'never' },
+    'list-item': { icon: 'never' }, link: { trailingVisual: 'mirrors' },
+    '_breadcrumb-separator': { chevronGlyph: 'mirrors', slashGlyph: 'never' }, breadcrumbs: { backGlyph: 'mirrors' },
+    'pagination-item': { previousGlyph: 'mirrors', gapGlyph: 'never', nextGlyph: 'mirrors' },
+    'nav-item': { ...LEAD, collapsedGlyph: 'never', expandedGlyph: 'never' },   // #5115
+    'step-item': { checkGlyph: 'never', errorGlyph: 'never' }, 'menu-item': { chevronGlyph: 'mirrors' },
+    tooltip: { startGlyph: 'mirrors', endGlyph: 'mirrors' },
   };
-  const fixedOff = Object.entries(FIXED_GLYPHS).flatMap(([id, names]) => names
-    .filter((n) => rtlById.get(id)?.anatomy?.parts[n]?.mirror !== 'never').map((n) => `${id}.${n}`));
-  ok(fixedOff.length === 0, `#4005 fixed glyphs: each fixed glyph this PR reads as never states mirror: 'never' on its own part (${Object.values(FIXED_GLYPHS).flat().length})${fixedOff.length ? ` — not never: ${fixedOff.join(', ')}` : ''}`);
+  const partMirrors = (d: ComponentDef): Record<string, string> => Object.fromEntries(Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.kind !== 'box' && p.mirror).map(([n, p]) => [n, p.mirror!]));
+  const partOff = [...new Set([...Object.keys(PART_MIRRORS), ...componentDefs.map((d) => d.id)])].flatMap((id) => {
+    const want = PART_MIRRORS[id] ?? {}, d = rtlById.get(id), got = d ? partMirrors(d) : {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((n) => want[n] !== got[n]).map((n) => `${id}.${n} says ${got[n] ?? 'nothing'}, not ${want[n] ?? 'nothing'}`);
+  });
+  ok(partOff.length === 0, `#3986 #4321 each glyph, icon slot and nested part states its own mirror, checked one by one (${Object.values(PART_MIRRORS).flatMap((x) => Object.keys(x)).length} parts)${partOff.length ? ` — ${partOff.join('; ')}` : ''}`);
   ok(disagreements(breadcrumbSep).length === 0 && disagreements(toRow).some((b) => /states row/.test(b))
     && disagreements(unbacked).some((b) => /prose states flip/.test(b)) && disagreements(flipped).some((b) => /prose states hold/.test(b)),
     '#3986: the arm names a part stating what the prose does not (row) and prose no part states (flip; hold)');
@@ -49914,12 +49935,198 @@ arm: {
     '    titleBox column MIN/MIN',
     '      title "Dialog title"',
     '  headerDivider -> divider',
-    '  body column MIN/MIN pad space/300|space/300',
+    '  body column MIN/MAX pad space/300|space/300',
     '    placeholder "Dialog content. Replace this with the text or components the dialog holds."',
     '  footerDivider -> divider',
     '  footer column MIN/MIN pad space/300|space/300',
     '    actionsInline -> button-group',
   ]);
+
+  // ---- #5657: the parts that said nothing until now, each written from how the component reads from the right.
+  // Mutation: `mirror` off any one of these parts → its tree or line here, and the `#5657` arm at the end, naming the part.
+  expectTree('Tooltip at start, on the right of its trigger with the arrow pointing left at it', memberOf(rtlSet(defOf('tooltip')), 'placement=start'), [
+    'container row MAX/CENTER',
+    '  startGlyph',
+    '  bubble row CENTER/CENTER pad space/100|space/100',
+    '    label "Tooltip text"',
+  ]);
+  expectTree('Tooltip at end, on the left of its trigger with the arrow pointing right at it', memberOf(rtlSet(defOf('tooltip')), 'placement=end'), [
+    'container row MAX/CENTER',
+    '  bubble row CENTER/CENTER pad space/100|space/100',
+    '    label "Tooltip text"',
+    '  endGlyph',
+  ]);
+  expectTree('Search field with its clear button at the left', memberOf(rtlSet(defOf('search-field')), 'status=default', 'size=medium', 'state=filled'), [
+    'container column MIN/MIN',
+    '  label -> field-label',
+    '  control row SPACE_BETWEEN/CENTER pad space/200|space/200',
+    '    trailingVisual',
+    '    content row MAX/CENTER',
+    '      entry row MIN/CENTER',
+    '        value "Entered text"',
+    '      leadingVisual',
+    '  message -> field-message',
+  ]);
+  expectTree('Accordion with a leading indicator', memberOf(rtlSet(defOf('accordion')), 'expansion=expanded', 'icon position=leading', 'indicator=chevron', 'size=medium', 'state=rest'), [
+    'container column MIN/MIN',
+    '  header row MAX/CENTER pad space/200|space/200',
+    '    titleRow row MAX/MIN',
+    '      titleBox column MIN/MIN',
+    '        label "Section title"',
+    '      leadingIndicator row CENTER/MIN',
+    '        leadingGlyph -> _accordion-indicator',
+    '  content column MIN/MAX pad space/200|space/200',
+    '    placeholder "Section content. Replace this with the text or components the section holds."',
+    '  divider -> divider',
+  ]);
+  // The link follows the last word of the body text, so it is on its left.
+  expectTree('Banner', memberOf(rtlSet(defOf('banner')), 'tone=info', 'edge=contained'), [
+    'container row MAX/MIN pad space/200|space/200',
+    '  close -> flush-icon-button-neutral',
+    '  content column MIN/MAX',
+    '    titleBox column MIN/MIN',
+    '      title "Title"',
+    '    bodyRow row MAX/BASELINE',
+    '      link -> link',
+    '      bodyText "Body text. Say what happened and what to do next."',
+    '    body content column MIN/MAX',
+    '    actions row MIN/CENTER',
+    '      action -> button',
+    '  toneGlyph -> icon/status-info-solid',
+  ]);
+  expectTree('Breadcrumbs on a small screen', memberOf(rtlSet(defOf('breadcrumbs')), 'path=parent', 'separator=chevron', 'size=medium'), [
+    'container row MAX/CENTER',
+    '  parentLink -> link',
+    '  backGlyph -> icon/chevron-left',
+  ]);
+  // Page 1 is at the right, beside Previous.
+  expectTree('Pagination', memberOf(rtlSet(defOf('pagination')), 'type=numbered', 'style=border', 'size=medium'), [
+    'container column MIN/MIN',
+    '  row row MAX/CENTER',
+    '    next -> pagination-item',
+    '    items row MAX/CENTER',
+    ...[7, 6, 5, 4, 3, 2, 1].map((n) => `      item${n} -> pagination-item`),
+    '    previous -> pagination-item',
+  ]);
+  expectTree('Pagination with Previous and Next alone', memberOf(rtlSet(defOf('pagination')), 'type=simple', 'style=border', 'size=medium'), [
+    'container column MIN/CENTER',
+    '  simpleRow row SPACE_BETWEEN/CENTER',
+    '    nextButton -> pagination-item',
+    '    previousButton -> pagination-item',
+  ]);
+  expectTree('Progress as a ring', memberOf(rtlSet(defOf('progress')), 'shape=circular', 'type=determinate', 'status=error', 'size=medium'), [
+    'container column MIN/MAX',
+    '  ringRow row MAX/CENTER',
+    '    ringValue "50%"',
+    '    ring row CENTER/CENTER',
+    '      ringGlyph',
+    '      arcGlyph',
+    '  messageError -> field-message',
+  ]);
+  // The minimum is at the right on the track, the milestones and the inputs, so the three agree.
+  expectTree('Slider with a range', memberOf(rtlSet(defOf('slider')), 'type=range', 'header=both', 'size=medium', 'state=rest'), [
+    'container column MIN/MIN',
+    '  field column MIN/MIN',
+    '    header row MIN/CENTER',
+    '      valueRange "30 – 70"',
+    '      label -> field-label',
+    '    control row MIN/CENTER',
+    '      track row MAX/CENTER',
+    '        spaceEnd row MIN/CENTER',
+    '        thumb -> _slider-thumb',
+    '        bar row MAX/CENTER',
+    '        thumbMin -> _slider-thumb',
+    '        spaceStart row MIN/CENTER',
+    '    milestones row SPACE_BETWEEN/CENTER',
+    '      maxLabel "100"',
+    '      milestone "50"',
+    '      minLabel "0"',
+    '  inputs row MAX/MIN',
+    '    inputMax -> text-field',
+    '    inputMin -> text-field',
+    '  message -> field-message',
+  ]);
+  expectTree('Tag, selected', memberOf(rtlSet(defOf('tag')), 'type=select', 'selection=selected', 'size=medium', 'state=rest'), [
+    'container row CENTER/CENTER',
+    '  content row CENTER/CENTER pad space/150|space/150',
+    '    labelCheck row CENTER/CENTER pad space/0|space/0',
+    '      checkGlyph -> icon/check',
+    '      label "Tag"',
+    '    leadingVisual',
+  ]);
+  // The wide padding is at the rounded end the text starts from, now the right one; the × is flush at the left.
+  expectTree('Tag that can be removed', memberOf(rtlSet(defOf('tag')), 'type=dismissible', 'size=medium', 'state=rest'), [
+    'container row CENTER/CENTER',
+    '  dismiss row CENTER/CENTER',
+    '    closeGlyph -> icon/close',
+    '  content row CENTER/CENTER pad space/0|space/150',
+    '    labelCheck row CENTER/CENTER pad space/0|space/050',
+    '      label "Tag"',
+    '    leadingVisual',
+  ]);
+  expectTree('Toast', memberOf(rtlSet(defOf('toast')), 'intent=success'), [
+    'container row MAX/CENTER pad space/100|space/200',
+    '  controls row MIN/CENTER',
+    '    close -> flush-icon-button-neutral',
+    '    action -> button',
+    '  content row MAX/MIN',
+    '    message "Status message"',
+    '    glyphCell row CENTER/CENTER',
+    '      successGlyph -> icon/status-success',
+  ]);
+  // The cells line up under their label at the right, and keep their order, because a code reads left to right.
+  expectTree('Code input', memberOf(rtlSet(defOf('code-input')), 'status=default', 'size=medium', 'state=rest'), [
+    'container column MIN/MAX',
+    '  label -> field-label',
+    '  items row MIN/CENTER',
+    ...[1, 2, 3, 4, 5, 6].map((n) => `    cell${n} -> code-input-cell`),
+    '  message -> field-message',
+  ]);
+  expectTree('Counter', memberOf(rtlSet(defOf('counter')), 'appearance=outline', 'size=medium', 'state=rest'), [
+    'container column MIN/MAX',
+    '  label -> field-label',
+    '  control row CENTER/CENTER pad space/150|space/150',
+    '    increment -> flush-icon-button-neutral',
+    '    entry row CENTER/CENTER pad space/050|space/050',
+    '      value "1"',
+    '    decrement -> flush-icon-button-neutral',
+    '  message -> field-message',
+  ]);
+  expectTree('List item, numbered', memberOf(rtlSet(defOf('list-item')), 'type=ordered', 'size=medium'), [
+    'row row MAX/MIN',
+    '  label "List item"',
+    '  markerBox row MAX/CENTER',
+    '    number "1."',
+  ]);
+  expectTree('Nav item', memberOf(rtlSet(defOf('nav-item')), 'orientation=horizontal', 'selection=unselected', 'expansion=none', 'state=rest'), [
+    'container row MAX/CENTER pad space/200|space/200',
+    '  content row MAX/CENTER',
+    '    count -> badge',
+    '    labelBox column MIN/MAX',
+    '      reserve column MIN/MIN',
+    '        labelReserve "Nav item"',
+    '      label "Nav item"',
+    '    leadingVisual',
+  ]);
+  expectTree('Switch row', memberOf(rtlSet(defOf('switch-row')), 'size=medium', 'status=default'), [
+    'row row SPACE_BETWEEN/CENTER pad space/0|space/0',
+    '  controlCell row CENTER/CENTER',
+    '    control -> switch-control',
+    '  textStack column MIN/MAX',
+    '    label "Switch label"',
+    '    description "Supporting text"',
+  ]);
+  // What holds nothing narrower than itself today, but packs at the right once an item is added or the row is stretched.
+  const PACKS: [string, string, string][] = [
+    ['list', 'items', 'column MIN/MAX'], ['menu', 'items', 'column MIN/MAX'], ['menu-group', 'items', 'column MIN/MAX'],
+    ['popover', 'body', 'column MIN/MAX'], ['page-nav', 'container', 'row MAX/CENTER'], ['steps', 'container', 'row MAX/MIN'],
+  ];
+  const packsOff = PACKS.flatMap(([id, part, want]) => {
+    const lines = rtlSet(defOf(id)).flatMap((p) => drawn(p.root)).map((l) => l.trim()).filter((l) => l.startsWith(`${part} `));
+    const wrong = lines.filter((l) => !l.startsWith(`${part} ${want}`));
+    return !lines.length ? [`${id}.${part}: not drawn`] : wrong.length ? [`${id}.${part}: ${wrong[0]}, not ${want}`] : [];
+  });
+  ok(packsOff.length === 0, `#5657 a slot, or a row its parent stretches, packs at the right (${PACKS.length})${packsOff.length ? ` — ${packsOff.join('; ')}` : ''}`);
 
   // ---- what is placed out of the flow
   const edged = applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, () => 20);
@@ -49956,8 +50163,8 @@ arm: {
   ok(navSides(nav) === 'border-width/thick|border-width/none' && navSides(mirrorPlan(defOf('nav-item'), nav)) === 'border-width/none|border-width/thick',
     `#5510 Nav item's edge mark moves to the right (${navSides(mirrorPlan(defOf('nav-item'), nav))})`);
 
-  // No def reverses a box with uneven corners yet, so Slider's bar is told to here: its rounded end moves to the right.
-  const barred = withMirrors(defOf('slider'), { bar: 'reverses' });
+  // Slider's bar is the one box with uneven corners: its rounded end moves to the right (#5657).
+  const barred = defOf('slider');
   const barOf = (n: N): N | undefined => (n.name === 'bar' ? n : n.children.map(barOf).find((x) => x !== undefined));
   const corners = (n: N): string => ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].map((k) => n.bound[k]).join();
   const roundLeft = figmaAnatomySet(barred).find((p) => corners(barOf(p.root)!) === 'radius/round,radius/none,radius/round,radius/none')!;
@@ -50174,16 +50381,8 @@ arm: {
   }
 
   // ---- where the contract says nothing and the member comes out wrong
-  // Each of these parts holds something that sits at a start or an end, and its def states no `mirror` for it, so the
-  // mirrored member leaves it as drawn. Typed here, so a new one fails, and so does one that has since been stated.
-  const RTL_UNSTATED = [
-    'accordion.content', 'accordion.titleRow', 'banner.body content', 'banner.bodyRow', 'banner.content', 'breadcrumbs.container',
-    'code-input.container', 'counter.container', 'dialog.body', 'list-item.markerBox',
-    'list.items', 'menu-group.items', 'menu.items', 'nav-item.labelBox', 'page-nav.container', 'pagination.items',
-    'pagination.simpleRow', 'popover.body', 'progress.container', 'progress.ringRow',
-    'search-field.control', 'slider.bar', 'slider.header', 'slider.inputs', 'slider.milestones', 'steps.container',
-    'switch-row.textStack', 'tag.content', 'tag.labelCheck', 'toast.content', 'toast.controls', 'tooltip.container',
-  ];
+  // A part that holds something at a start or an end, whose def states no `mirror` for it, stays as drawn, and so is wrong.
+  // #5657 filled the last ones, so none is left and none may be added.
   const unstated = new Set<string>();
   for (const d of componentDefs) {
     const plans = ltrSet(d);
@@ -50192,8 +50391,7 @@ arm: {
     for (const [, n] of plans.flatMap((p) => walk(p.root))) if (d.anatomy?.parts[n.name]?.mirror === 'mirrors' && n.nestTarget?.startsWith('icon/') && !DIRECTIONAL.includes(n.nestTarget.slice(5))) unstated.add(`${d.id}.${n.name}`);
   }
   const found = [...unstated].sort();
-  const fresh = found.filter((x) => !RTL_UNSTATED.includes(x)), stale = RTL_UNSTATED.filter((x) => !unstated.has(x));
-  ok(fresh.length === 0 && stale.length === 0, `#5510 the parts that hold a start or an end and state no mirror are the ones listed (${found.length})${fresh.length ? ` — not listed: ${fresh.join(', ')}` : ''}${stale.length ? ` — listed and now stated: ${stale.join(', ')}` : ''}`);
+  ok(found.length === 0, `#5510 #5657 every part that holds a start or an end says how it mirrors${found.length ? ` — ${found.length} not: ${found.join(', ')}` : ''}`);
 }
 
 // ------------------------------------------------------------------- #2661: the Button group

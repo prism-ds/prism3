@@ -678,7 +678,7 @@
     },
     "list-item": {
       "members": 12,
-      "sha256": "441cbb274fab914871c21afdfcae642c7ba623b9500fd97d8d19273efce89bed",
+      "sha256": "72886cdd9331f81664fb164add1366dd1929ded0bcc13cfc03c7fb63579de1da",
       "properties": [
         "label:TEXT",
         "number:TEXT",
@@ -909,7 +909,7 @@
     },
     "slider": {
       "members": 120,
-      "sha256": "f3889554535e0f48d6b927446ff20d2a15caa8c6b016ba6280f4bbcad7973f64",
+      "sha256": "7ad5c0681063a8ddb761ae83b3443a527be4979ece856b13128d83a1a0b6f5b9",
       "properties": [
         "inputs:BOOLEAN",
         "message:BOOLEAN",
@@ -930,7 +930,7 @@
     },
     "code-input": {
       "members": 48,
-      "sha256": "908966eb19ff2447e96565ef47205657ebc86a0bdcea8edecad38b8f370a5887",
+      "sha256": "db4d41596016b37f99f8d77dc3add6647fdf990cdf36103e97ad06dbfc52e46d",
       "properties": [
         "items:SLOT",
         "label:BOOLEAN",
@@ -1079,7 +1079,7 @@
     },
     "tooltip": {
       "members": 4,
-      "sha256": "438ba93882a4542cfe6ee3c8b4dcc98ce75c1442c184f8af4db47340c4144f26",
+      "sha256": "52d838066b545f10dbcbabeff5f1997584a54ef6cc64bdbfaadb1c3afa6c9f02",
       "properties": [
         "arrow:BOOLEAN",
         "label:TEXT"

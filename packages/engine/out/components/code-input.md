@@ -45,7 +45,7 @@ Shown on the default member: size `medium`, status `default`.
 
 Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. Keep the label visible; hide it only where the step's heading already says what the code is, and it still names the field. For a code of variable length, use TextField with `one-time-code` `autocomplete`.
 
-**In RTL.** The items do not mirror.
+**In RTL.** The layout mirrors: the start edge is on the right. The items do not mirror.
 
 ### Do
 
