@@ -32,6 +32,14 @@ With **One per mode** <!-- src: apps/studio/src/export-settings.ts@"{ value: 'si
 - `<brand>.<mode>.overlay.tokens.json`, for example `<brand>.dark.overlay.tokens.json`, holds only the tokens whose value changes in that mode.
 
 A build reads the base and then the overlay for the mode it wants. Style Dictionary does this with its stock setup, and Prism3's automated tests check on every change that it still does. <!-- src: packages/engine/emit-dtcg-overlay.ts@"* A consumer sources".."* we ship is an adapter"#827e558d --> <!-- src: packages/tokens/check-consumability.mjs@"const baseSrc = readSource".."const ov = readSource"#306a7f75 -->
+Each font in these files is one name, with no fallback fonts, because a list of web fonts means nothing to a native app. <!-- src: packages/engine/emit-dtcg-overlay.ts@"* WHY A SEPARATE FILE and not the base itself".."* android group writes"#fbd7ba1c --> A web build from them adds its own list, or a page without the brand's font falls back to the browser's default, usually a serif. Write the list after the token, here for a sans font:
+
+```css
+body { font-family: var(--<root>-core-font-family-body), system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+```
+
+The shadcn/ui and Tailwind themes already hold the full list. <!-- src: packages/engine/web-themes.ts@"/** A font row: the brand's face".."*  base gives no list"#59206038 -->
+
 The modes here are the appearance modes (such as dark and the high-contrast pair). Breakpoint values travel inside the layout tokens themselves; the per-breakpoint detail the engine keeps for its own use is left out of these files. Type styles are at their desktop size: the smaller heading sizes a phone uses aren't in this download. <!-- src: packages/engine/emit-dtcg-overlay.ts@"* The base and each theme overlay hold"#85846c36 --> <!-- src: packages/engine/emit-dtcg-overlay.ts@"* SCOPE — read this ".."* implementation covers"#daf3ffcf -->
 
 More than one file, the component specs included, arrives as one ZIP, and the caption over the file list says so: "4 files in one ZIP". <!-- src: apps/studio/src/export-settings.ts@"export const filesCap" --> Unpack it to use the files. A single file, such as a Tailwind theme, arrives as itself. <!-- src: apps/studio/src/zip.ts@"/** The one download for an export".."mime: 'application/zip' };"#fffe3ff7 -->

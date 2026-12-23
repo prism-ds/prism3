@@ -26,7 +26,7 @@ import {
   motionDurationVar, shadowModeVar, TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MAP_VERSION, TAILWIND_MOTION,
   TAILWIND_MOTION_DURATION_VARS, TAILWIND_REDUCED_MOTION_MEDIA, TAILWIND_SHADOWS,
 } from './projections/tailwind';
-import { buildCssOnly, buildOverlaySet } from './emit-dtcg-overlay';
+import { buildCssOnly, buildOverlaySet, buildWebBase } from './emit-dtcg-overlay';
 
 type Tree = Record<string, unknown>;
 type Token = { $type?: string; $value?: unknown };
@@ -37,8 +37,10 @@ export type ShadcnMode = keyof typeof SHADCN_MODES;
 
 /** `cssOnly` is the brand's CSS-only source (`<brand>.css-only.json`, `buildCssOnly`): the leaves whose `$type` DTCG
  *  has no form for, which the base and overlays leave out. A spring-eased preset's `linearEasing` curve lives there
- *  (#4628); it never varies by mode (`buildCssOnly` refuses one that does). */
-export type Handoff = { brand: string; root: string; base: Tree; overlays: Partial<Record<string, Tree>>; cssOnly: Tree };
+ *  (#4628); it never varies by mode (`buildCssOnly` refuses one that does). `webBase` is the brand's web base
+ *  (`<brand>.web.base.tokens.json`, `buildWebBase`): the base with each typeface's full fallback list, the one the token
+ *  CSS is built from, so a font row falls back exactly as that CSS does (#5998). */
+export type Handoff = { brand: string; root: string; base: Tree; overlays: Partial<Record<string, Tree>>; cssOnly: Tree; webBase: Tree };
 
 /**
  * THE BRAND'S NAME IN ITS THEME FILES (#4609 review): the one rule every surface names a brand by, in the file names,
@@ -55,7 +57,7 @@ export const brandSlug = (id: unknown): string => String(id || 'brand').trim().r
  * must have its overlay, and the base must have one root; either missing throws, naming the brand.
  */
 export const handoffOf = (
-  brand: string, base: unknown, overlays: ReadonlyArray<{ mode: string; tree: unknown }>, cssOnly: unknown = {},
+  brand: string, base: unknown, overlays: ReadonlyArray<{ mode: string; tree: unknown }>, cssOnly: unknown, webBase: unknown,
 ): Handoff => {
   const baseFile = (base ?? {}) as Tree;
   const roots = Object.keys(baseFile);
@@ -72,14 +74,16 @@ export const handoffOf = (
   const css = (cssOnly ?? {}) as Tree;
   const cssRoots = Object.keys(css);
   if (cssRoots.some((r) => r !== root)) throw new Error(`${brand}.css-only.json: expected the root ${root}, found ${cssRoots.join(', ')}`);
-  return { brand: brandSlug(brand), root, base: baseFile[root] as Tree, overlays: out, cssOnly: (css[root] ?? {}) as Tree };
+  const web = (webBase ?? {}) as Tree;
+  if (!web[root]) throw new Error(`${brand}: no ${brand}.web.base.tokens.json with the root ${root} in the handoff`);
+  return { brand: brandSlug(brand), root, base: baseFile[root] as Tree, overlays: out, cssOnly: (css[root] ?? {}) as Tree, webBase: web[root] as Tree };
 };
 
 /** A brand's handoff, built in memory from its token tree (`buildTree(theme).tree`) with the consumer set's own
  *  `buildOverlaySet` and `buildCssOnly`, no metadata: the same files the token export downloads and regen commits. */
 export const webThemeHandoff = (tree: unknown, brand: string): Handoff => {
   const set = buildOverlaySet(tree);
-  return handoffOf(brand, set.base, set.overlays, buildCssOnly(tree));
+  return handoffOf(brand, set.base, set.overlays, buildCssOnly(tree), buildWebBase(tree));
 };
 
 const at = (tree: Tree | undefined, path: string): Token | undefined => {
@@ -173,12 +177,14 @@ export const dimensionValue = (h: Handoff, role: string): string => {
   return dimensionCss(value);
 };
 
+/** A font row: the brand's face, then the web base's own fallback list, as the token CSS writes it (#5998). A face the web
+ *  base gives no list for takes the row's generic family. */
 export const fontValue = (h: Handoff, key: string, role: string): string => {
-  const { type, value } = resolveRole(h, role, 'light');
+  const { type, value } = resolveRole({ ...h, base: h.webBase }, role, 'light');
   const families = (Array.isArray(value) ? value : [value]).map(String);
   if (type !== 'fontFamily' || !families.length) throw new Error(`${h.brand}: ${role} is not a font family (${type})`);
   const quote = (f: string): string => (/^[A-Za-z-]+$/.test(f) ? f : `"${f.replace(/"/g, '\\"')}"`);
-  const fallback = SHADCN_FONT_FALLBACK[key];
+  const fallback = families.length === 1 ? SHADCN_FONT_FALLBACK[key] : undefined;
   return [...families.map(quote), ...(fallback ? [fallback] : [])].join(', ');
 };
 
