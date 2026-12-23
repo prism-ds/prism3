@@ -63,6 +63,7 @@
     { "file": "test-native-slots.ts", "floor": 14, "shard": 2 },
     { "file": "test-pagination-underline.ts", "floor": 7, "shard": 3 },
     { "file": "test-empty-hug.ts", "floor": 7, "shard": 3 },
+    { "file": "test-cell-fit.ts", "floor": 8, "shard": 2 },
     { "file": "test-tabs-indicator.ts", "floor": 5, "shard": 2 },
     { "file": "test-slot-migration.ts", "floor": 125, "shard": 4 },
     { "file": "test-slot-constraints.ts", "floor": 30, "shard": 4 },

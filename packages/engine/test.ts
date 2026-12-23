@@ -48433,9 +48433,14 @@ arm: {
   const COLUMN: Record<string, string> = { 'unordered/x-small': '200', 'unordered/small': '250', 'unordered/medium': '300', 'unordered/large': '400', 'icon/x-small': '300', 'icon/small': '400', 'icon/medium': '500', 'icon/large': '600' };
   const widthOff = (items ?? []).filter((p) => { const { size, marker: m } = partsOf(p); return m?.bound.width !== `space/${COLUMN[`${(p.coord as Record<string, string>).type}/${size}`]}` || m?.primaryAxisSizingMode !== 'FIXED'; });
   ok(!!items && widthOff.length === 0, `#2456 title/row width: the marker's cell keeps one fixed width per type and size (off: ${widthOff.map((p) => `${planComponentName(p)} ${String(partsOf(p).marker?.bound.width)}`).slice(0, 2).join('; ') || 'none'})`);
-  const numberErrs = validateComponentDef(listTrial(['unordered', 'ordered', 'icon'])).errors;
-  ok(numberErrs.length === 1 && /firstLine glyph key .* is not the size of 'number' in 'glyphCell'/.test(numberErrs[0]!),
-    `#2456 title/row number: a text marker is refused in the glyph cell, by name, until the rule can take one (${numberErrs.join(' | ') || 'accepted: update the note in title-row.ts'})`);
+  // A NUMBER MAY SHARE THE CELL (#6200), because no member draws it beside the glyph. A numbered member carries no pair: its
+  // number and its title are one style, both at the row's top. Beside the glyph in one member it is still refused.
+  const numbered = listTrial(['unordered', 'ordered', 'icon']), numberErrs = validateComponentDef(numbered).errors;
+  const paired = numberErrs.length ? [] : figmaAnatomySet(numbered, { swapTarget: 'placeholder' }).filter((p) => (p.root as { firstLine?: unknown }).firstLine !== undefined).map((p) => (p.coord as Record<string, string>).type);
+  ok(numberErrs.length === 0 && paired.length === 8 && !paired.includes('ordered'), `#2456 #6200 title/row number: a number may share the glyph's cell, and its member carries no first-line pair (${numberErrs.join(' | ') || paired.join(', ')})`);
+  const { presentWhen: _gate, ...always } = numbered.anatomy!.parts.number as PartDef & { presentWhen?: unknown };
+  const besideErrs = validateComponentDef({ ...numbered, anatomy: { ...numbered.anatomy!, parts: { ...numbered.anatomy!.parts, number: always as PartDef } } }).errors;
+  ok(besideErrs.some((e) => /firstLine glyph key .* is not the size of 'number' in 'glyphCell'/.test(e)), `#6200 title/row number: a number drawn beside the glyph is refused by name (${besideErrs[0] ?? 'accepted'})`);
 }
 
 // ------------------------------------------------------------------- #2428: Code input and its cell
@@ -49490,16 +49495,26 @@ arm: {
   ok(colBad.length === 0,
     `#3155 #3330 list-item marker column (Q340 A, Q3155.2 A, #3330 Q2 A): a fixed width per size and type, bullet and number 16/20/24/32px (space/200, 250, 300, 400), icon 24/32/40/48px (space/300, 400, 500, 600), never hugging or filling, so it never shrinks with the text (${colBad.length ? `WRONG: ${colBad.map((p) => `${planComponentName(p)} ${JSON.stringify(find(p.root as PN, 'markerBox')?.bound)}`).slice(0, 3).join('; ')}` : 'all 12'})`);
   // The text takes the rest of the row and wraps under itself (the hanging indent).
-  ok(liPlans.every((p) => { const t = find(p.root as PN, 'label'); return t?.layoutGrow === 1 && t.textAutoResize === 'HEIGHT' && t.textStyle === `body/${RUNG[coord(p).size]}/default` && t.paints?.fills === 'color/text/primary'; }),
+  ok(liPlans.every((p) => { const t = find(p.root as PN, 'label'), cell = find(p.root as PN, 'textCell'); return cell?.layoutGrow === 1 && cell.children.includes(t!) && t?.layoutAlign === 'STRETCH' && t.textAutoResize === 'HEIGHT' && t.textStyle === `body/${RUNG[coord(p).size]}/default` && t.paints?.fills === 'color/text/primary'; }),
     `#2319 #3330 list-item text: body xs / sm / md / lg default in text.primary, filling the rest of the row and wrapping under itself (Q273.4)`);
 
   // THE MARKER ON LINE ONE: the row top-aligned, the marker box one body line tall (control.size.*.line-box), the marker
   // centered in it. Centering the marker on the whole item instead fails here.
   // x-small (#3330) has no control rung, so its box is the 12px body's own line box, `type/body/xs/line-box`.
   const LINE = (size: string) => (size === 'x-small' ? 'type/body/xs/line-box' : `control/size/${RUNG[size]}/line-box`);
-  const lineBad = liPlans.filter((p) => { const r = p.root as PN, m = find(r, 'markerBox'); return !(r.counterAxisAlignItems === 'MIN' && m?.bound?.height === LINE(coord(p).size) && m.counterAxisSizingMode === 'FIXED' && m.counterAxisAlignItems === 'CENTER'); });
+  const lineBad = liPlans.filter((p) => { const r = p.root as PN, m = find(r, 'markerBox'); if (coord(p).type === 'icon') return false; return !(r.counterAxisAlignItems === 'MIN' && m?.bound?.height === LINE(coord(p).size) && m.counterAxisSizingMode === 'FIXED' && m.counterAxisAlignItems === 'CENTER'); });
   ok(lineBad.length === 0,
     `#2319 list-item marker box: one body line tall (control/size/*/line-box) in a top-aligned row, the marker centered in it, so a wrapping item keeps its marker on line one (${lineBad.length ? `WRONG: ${lineBad.map((p) => `${planComponentName(p)} row ${(p.root as PN).counterAxisAlignItems}, box ${JSON.stringify(find(p.root as PN, 'markerBox')?.bound)}`).slice(0, 2).join('; ')}` : 'all 12'})`);
+
+  // AN ICON'S COLUMN HOLDS ITS ICON (#6200): at large the 32px icon stood out of a 27px column. The column hugs the icon, and the
+  // row carries the first-line pair, which pads the shorter of the two. Only on icon items: the others keep the box above.
+  const pairBad = liPlans.filter((p) => {
+    const r = p.root as PN & { firstLine?: Record<string, string> }, m = find(r, 'markerBox'), c = coord(p);
+    if (c.type !== 'icon') return r.firstLine !== undefined;
+    return !(r.counterAxisAlignItems === 'MIN' && m && m.bound?.height === undefined && m.counterAxisSizingMode === 'AUTO'
+      && JSON.stringify(r.firstLine) === JSON.stringify({ glyph: `icon/size/${c.size === 'x-small' ? '2xs' : RUNG[c.size]}`, text: 'label', glyphCell: 'markerBox', textCell: 'textCell' }));
+  });
+  ok(pairBad.length === 0, `#6200 list-item icon column: as tall as its icon, with the icon and the text's first line centered on each other, on icon items only (${pairBad.length ? `WRONG: ${pairBad.map(planComponentName).join(', ')}` : 'all 12 members'})`);
 
   // THE MARKERS (Q273.3, Q273.8): exactly one per member, the one its type names, each on its own role. The bullet is
   // 6/8/8px (space/075, 100, 100; #3155: medium 8 the owner's, small and large Q3155.1 A), typed here in px and as the
@@ -51206,7 +51221,8 @@ arm: {
   ]);
   expectTree('List item, numbered', memberOf(rtlSet(defOf('list-item')), 'type=ordered', 'size=medium'), [
     'row row MAX/MIN',
-    '  label "List item"',
+    '  textCell column MIN/MIN',
+    '    label "List item"',
     '  markerBox row MAX/CENTER',
     '    number "1."',
   ]);
