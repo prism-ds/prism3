@@ -9812,8 +9812,9 @@ for (const host of ['web', 'figma']) {
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s
   // definition and nowhere else, and that definition racing its evaluate against `bound(`. A file that imports
   // `boundedEvaluate` from `@prism3/engine/shadcn-browser` instead of defining it (the tokens package's render QA,
-  // #4657; the engine's mobile type gate, #4152) is held to the same rules, with no evaluate anywhere: the definition it borrows is held by its own entry.
-  const OWN_BOUND = ['packages/engine/shadcn-browser.ts', 'packages/tokens/qa/render-qa.mjs', 'packages/engine/lint-mobile-type.ts'];
+  // #4657; the engine's mobile type and brand CSS gates, #4152, #4472) is held to the same rules, with no evaluate anywhere: the definition it borrows is held by its own entry.
+  const OWN_BOUND = ['packages/engine/shadcn-browser.ts', 'packages/tokens/qa/render-qa.mjs', 'packages/engine/lint-mobile-type.ts',
+    'packages/engine/lint-brand-css.ts'];
   const BORROW_RE = /^import \{[^}]*\bboundedEvaluate\b[^}]*\} from '@prism3\/engine\/shadcn-browser';$/;
   const EVAL_RE = new RegExp(['\\.(evaluate', 'evaluateAll', 'evaluateHandle', '\\$eval', '\\$\\$eval)\\('].join('|'));
   const lintOwn = (src) => {

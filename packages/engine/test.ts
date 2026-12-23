@@ -50,7 +50,7 @@ import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-anim
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
 import { judgeBelowFloor, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
 import { handoffBrands, readHandoff } from './emit-shadcn';
-import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia } from './emit-dtcg-overlay';
+import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia, brandFiles } from './emit-dtcg-overlay';
 import { presetSlotTargets, durationTargetsFor, slotPathsOf, easingSourceOf, presetSlotsSet, presetUsedBy, patternsReachedBy, trackTargets, presetAdvisories } from './motion-editor';
 import { Spring, springPosition, springSettleMs, springLinearEasing, springEasingStops, SPRING_EASING_ERROR_BOUND, SPRING_SETTLE_EPSILON, SPRING_SAMPLE_MS, SPRING_MAX_STIFFNESS } from './spring';
 import { callTool as mcpCallTool, unsafeOutDir, EXPORT_SECTIONS } from './mcp';
@@ -55850,6 +55850,44 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ok(first.length === 1 && first[0] === 'title.2xl 32}', `[#4152] a mode that re-sizes title.2xl to 36px gets its own mobile overlay, holding that style alone at 32px (got ${first.join(', ') || 'no file'})`);
     emitTheme(brandTheme(seed as any), dir);
     ok(first.length === 1 && !existsSync(darkFile), '[#4152] the mode\'s mobile overlay is cleared when the brand is emitted again without the re-size');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+// #4472 (docs/47 §3 step 8): the two files the CSS build writes `data-brand` rules from. The names are typed here, and the
+// file's brands are the modes of Figma's `brand` collection, read off the committed emission. A name the scope leaves out
+// has one value everywhere: read off the canonical tree, never off the emitted files. Mutation: `buildBrandScope` without
+// its alias closure → `[#4472] data-brand (b)`.
+{
+  const OUT = resolve(HERE, 'out');
+  type N = Record<string, any>;
+  const read = (f: string): N => JSON.parse(readFileSync(resolve(OUT, f), 'utf8'));
+  const map = read('prism3.brands.json') as unknown as Array<{ name: string; modes: Record<string, string> }>;
+  const figma = readdirSync(resolve(OUT, 'figma/prism3')).filter((f) => f.startsWith('brand.')).map((f) => String(read(`figma/prism3/${f}`).$mode)).sort();
+  ok(map[0]!.name === 'prism3' && figma.length === 2 && map.map((b) => b.name).sort().join() === figma.join(),
+    `[#4472] data-brand (a): the names are Figma's \`brand\` modes, the file's own first (${map.map((b) => b.name).join(', ')}; Figma: ${figma.join(', ')})`);
+  const leaves = (n: N, p: string[] = []): Array<[string, N]> => (!n || typeof n !== 'object' ? [] : '$value' in n ? [[p.join('.'), n]]
+    : Object.entries(n).filter(([k]) => !k.startsWith('$')).flatMap(([k, v]) => leaves(v as N, [...p, k])));
+  // Planted: an alias that never varies itself, pointing at one that does.
+  const at = ($value: unknown, dark?: unknown): N => ({ $type: 'color', $value, $extensions: { prism3: dark === undefined ? {} : { modes: { dark: { $value: dark } } } } });
+  const planted = { x: { fixed: at('#000000'), role: at('{x.fixed}', '#ffffff'), twice: at('{x.once}'), once: at('{x.role}'), still: at('{x.fixed}') }, $extensions: { prism3: { brands: map } } };
+  const scoped = brandFiles(planted, 'p').find((f) => f.name === 'p.brand-scope.json')?.tree as N | undefined;
+  ok(leaves(scoped ?? {}).map(([p]) => p).sort().join() === 'x.once,x.role,x.twice', `[#4472] data-brand (b): the scope holds what varies and every alias that leads to it, and nothing else (got ${leaves(scoped ?? {}).map(([p]) => p).join(', ')})`);
+  const tree = read('prism3.tokens.json'), inScope = new Set(leaves(read('prism3.brand-scope.json')).map(([p]) => p));
+  const varies = leaves(tree).filter(([, l]) => Object.values((l.$extensions?.prism3?.modes ?? {}) as N).some((m) => JSON.stringify(m.$value) !== JSON.stringify(l.$value))).map(([p]) => p);
+  const left = varies.filter((p) => !inScope.has(p));
+  ok(varies.length > 200 && !left.length, `[#4472] data-brand (c): every name prism3's modes change is in its scope (${varies.length}${left.length ? `; left out: ${left.slice(0, 3).join(', ')}` : ''})`);
+  const single = readdirSync(OUT).filter((f) => /\.(brands|brand-scope)\.json$/.test(f));
+  ok(single.sort().join() === 'prism3.brand-scope.json,prism3.brands.json', `[#4472] data-brand (d): only the example with an added brand has the files (${single.join(', ')})`);
+  // A mode with no record is a brand under its own name, and each appearance it lacks is generated (#5642).
+  const seed = { id: 'm4472', modes: ['light', 'dark'], primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 } };
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-4472-'));
+  try {
+    const files = ['m4472.brands.json', 'm4472.brand-scope.json'].map((f) => join(dir, f));
+    emitTheme(brandTheme({ ...seed, customModes: [{ name: 'promo', base: 'light' }] } as any), dir);
+    const first = files.every((f) => existsSync(f)), got = first ? readFileSync(files[0]!, 'utf8').replace(/\s/g, '') : 'no file';
+    ok(got === '[{"name":"m4472","modes":{"light":"light","dark":"dark"}},{"name":"promo","modes":{"light":"promo","dark":"promo-dark"}}]', `[#4472] data-brand (e): a plain mode is a brand of its own, its light under its own name (got ${got})`);
+    emitTheme(brandTheme(seed as any), dir);
+    ok(first && !files.some((f) => existsSync(f)), '[#4472] data-brand (f): both files are cleared when the file goes back to one brand');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 

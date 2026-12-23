@@ -26,7 +26,7 @@ import { contrast, formatRatio } from './color';
 import { Theme, brandTheme, BrandInput } from './theme';
 import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, ModeResult } from './modes';
-import { buildOverlaySet, buildWebBase, buildCssOnly, buildReducedMotionMedia, mobileMediaFiles } from './emit-dtcg-overlay';
+import { buildOverlaySet, buildWebBase, buildCssOnly, buildReducedMotionMedia, mobileMediaFiles, brandFiles } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { parseDesignMd } from './design-md';
 import { buildTree, Stats } from './tree';
@@ -114,6 +114,11 @@ export const emitTheme = (theme: Theme, outDir: string, opts: { build?: string }
   // The CSS-only source (#3510): custom-typed leaves whose value is already CSS (the springs' `linear()` curves),
   // which the conforming projection omits. Only the shippable token CSS build reads it; see `buildCssOnly`.
   writeFileSync(fileIn(`${theme.id}.css-only.json`), JSON.stringify(buildCssOnly(built.tree), null, 2) + '\n');
+  // #4472: what the CSS build needs to write `data-brand` rules, only in a file with an added brand. One left from when
+  // this folder's brand had one is cleared, or the build would go on writing rules for it.
+  const brands = brandFiles(built.tree, theme.id);
+  if (!brands.length) for (const name of [`${theme.id}.brands.json`, `${theme.id}.brand-scope.json`]) rmSync(fileIn(name), { force: true });
+  for (const f of brands) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
   return built;
 };
 

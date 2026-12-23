@@ -431,6 +431,10 @@ The rationale is in the gate's own header: [`packages/engine/lint-shadcn-roundtr
 
 the token CSS gives a phone the phone type sizes (#4152), measured in Chromium: every `type.*` style's computed size, line height, letter spacing, slant and weight, at 767, 767.98, 768 and 1280px and at two widths browser zoom gives, in every theme and import order, for the example brands and two planted ones. EXPECTED is the canonical tree's own phone and desktop sizes. Needs Chromium (CI: the studio job).
 
+### `npx tsx packages/engine/lint-brand-css.ts`
+
+brand and color mode switch separately in the token CSS (#4472), measured in Chromium: `data-brand` and `data-theme` nested in each other up to six deep, in a light and a dark system, with reduced motion and on a phone, in both import orders, for Prism3 with Brand B and two planted files. Each element's computed values are its nearest brand's in its nearest mode, found by a walk down its ancestors; and Prism3's colors are the Figma emission's. Needs Chromium (CI: the studio job).
+
 ### `npx tsx packages/engine/lint-spec-supplement.ts`
 
 The rationale is in the gate's own header: [`packages/engine/lint-spec-supplement.ts`](../packages/engine/lint-spec-supplement.ts).
