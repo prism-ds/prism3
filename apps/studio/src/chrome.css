@@ -15,7 +15,7 @@
  * WHAT THIS STYLES: the frame (`src/shell/frame.ts`), meaning the top bar, the tab row with Color's
  * sub-row, the notices row and the two panes (S1.2); the
  * preview header, the mode control, the verdict and Inspect (`src/shell/preview.ts`, S1.3); and the
- * Activity button and drawer, the Figma menu and the plugin's Agent switch (S1.4, T7; #3083); the levers panel, the
+ * Activity button and drawer, the Figma menu and the plugin's Agent toggle (S1.4, T7; #5866); the levers panel, the
  * Palettes preview and the step picker (S2: `src/domains/`, `src/preview/`, `src/ui/`); the brand menu, the
  * export and prune dialogs and the error strip (S13.1: `src/shell/bar.ts`, `src/shell/notices.ts`). The
  * legacy views lent into Inspect and the previews keep `styles.css` and are pinned light with `data-theme="light"`
@@ -597,7 +597,7 @@
 .p3-frame[data-w="narrow"] .p3-brand > .p3-swatch { display: none; }
 .p3-frame[data-w="narrow"] .p3-brandwrap { min-width: calc(2 * (var(--p3-bw-hairline) + var(--p3-space-100)) + var(--p3-icon-xs)); }
 /* And the bar's spacer takes back the second gap it adds, so it costs the row one gap, not two: with the swatch gone the
-   plugin's row was still 4px short of the whole name beside Reset, the Agent switch and Update file. Nothing moves while
+   plugin's row was still 4px short of the whole name beside Reset, the Agent switch (on the rail since #5866) and Update file. Nothing moves while
    the row has room, since the spacer grows into it; `fitBar` counts the margin. */
 .p3-frame[data-w="narrow"] .p3-bar-main > .p3-spacer { margin-inline-end: calc(-1 * var(--p3-space-075)); }
 .p3-frame[data-w="narrow"] .p3-btn-icon { min-width: var(--p3-ctl-h-xs); }
@@ -1978,8 +1978,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-label { color: var(--p3-text); }
 /* #5135 R1: the current area, the blue tint, the blue icon and the bold label in full ink. These tie the hover rules on
    specificity (the hover rule's `:hover` against `[aria-current]`; its `:where()` counts nothing), and win by coming
-   later in the file, so a hovered current tile stays selected: keep them after the hover rules. The Agent tile's on
-   fill and its edge on the top bar (Q738 A, Q788 C) went with the tile, for the Agent switch (#3083). */
+   later in the file, so a hovered current tile stays selected: keep them after the hover rules. */
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark { background-color: var(--p3-rail-sel-fill); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark > .p3-ico { color: var(--p3-rail-sel-ink); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-label { color: var(--p3-text); font-weight: var(--p3-fw-strong); }

@@ -2332,15 +2332,15 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #2075 S2 (Q-SR1 A, 2026-12-11): Start first on both hosts; with its tile the web's rail folds at 420 too.
         const folded = h <= 420;
         const ORDER = web ? (folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'rail-more'] : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'docs-open', 'report-open', 'theme-toggle'])
-          : folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'rail-more']
-          : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
+          : folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-toggle', 'rail-more']
+          : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-toggle', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];   // #5866: Agent over the foot's divider
         // #4992 S4 (placement approved by the owner, 2026-12-07): the plugin's foot holds Report a problem after Help too, since the Activity drawer's
         // foot it sat in is gone. MUTATION: `if (report)` back to `if (report && !activity)` in `frame.ts` → this arm, by name.
-        const NAMES = web ? (folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem']) : folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Minimize', 'Help', 'Report a problem'];
+        const NAMES = web ? (folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem']) : folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Agent off', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Agent off', 'Minimize', 'Help', 'Report a problem'];
         ok(rl.rail && rl.width === 60 && rl.left === 0 && rl.frameLeft >= 60, `rail ${where}: the left rail is drawn at the window's left edge, 60px wide, and the frame starts after it (${JSON.stringify({ rail: rl.rail, width: rl.width, left: rl.left, frameLeft: rl.frameLeft })})`);
         ok(JSON.stringify(rl.order) === JSON.stringify(ORDER), web ? `#5095 S2 rail ${where}: Start (#2075 S2), Theme, Components, Tokens, Export, then ${folded ? 'More, the foot folded' : 'Help, Report a problem (#3524) and Appearance'}, in that order: no Documentation and no Agent on the web (Q2909.9 A) (${rl.order.join(', ')})`
-          : folded ? `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, then More, the foot folded with Minimize in it (O1 A, #2075 S2) (${rl.order.join(', ')})`
-          : `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, then Minimize at the foot where Agent was (Q731), Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
+          : folded ? `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, Agent (#5866), then More, the foot folded with Minimize in it (O1 A, #2075 S2) (${rl.order.join(', ')})`
+          : `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, Agent (#5866), then Minimize, Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
         ok(JSON.stringify(rl.names.slice(0, NAMES.length)) === JSON.stringify(NAMES) && (folded ? rl.names.length === NAMES.length : /^Appearance: /.test(rl.names[NAMES.length] ?? '')),
           `rail ${where}: each tile is named in full (${rl.names.join(', ')})`);
         // #2995 (should-fix 1): each tile draws the icon the owner chose in Q2909.19 A, written here from the decision's own
@@ -2355,7 +2355,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // Tabler's stack-2), a glyph approved by the owner, 2026-12-08.
         // #5095 S2 (glyph approved by the owner, 2026-12-08): More draws Tabler's dots (`more`).
         // #5447 (owner decision, 2026-12-15): Start draws Tabler's new-section (`newSection`), replacing `plus`; the label stays DRAFT (Q-SR12 A).
-        const Q2909_19_A = web ? (folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system']) : folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'help', 'report', 'system'];
+        const Q2909_19_A = web ? (folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system']) : folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'agent', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'agent', 'collapse', 'help', 'report', 'system'];
         ok(JSON.stringify(rl.icons) === JSON.stringify(Q2909_19_A),
           `rail ${where}: each tile draws its Q2909.19 A icon by name, Appearance the current choice's (${web ? 'System' : 'Match Figma'}, a monitor; Q2995.3 B) (${rl.order.map((o, i) => `${o}=${rl.icons[i]}`).join(', ')})`);
         // #3164 (the owner, 2026-10-30: "Change the icon for Theme to IconColorSwatch"): the Theme tile draws Tabler's
@@ -2401,7 +2401,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #3083 (the owner, 2026-10-28): the foot's Minimize, Help and Appearance show no label, so the labeled tiles are the
         // areas alone. Literal, from the decision: the foot's tiles by hook, never read from `dom.ts`'s bare class.
         // #4992 S4: the plugin's Report a problem joins the foot, bare as on the web.
-        const BARE = web ? (folded ? ['rail-more'] : ['docs-open', 'report-open', 'theme-toggle']) : folded ? ['rail-more'] : ['agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
+        const BARE = web ? (folded ? ['rail-more'] : ['docs-open', 'report-open', 'theme-toggle']) : folded ? ['agent-toggle', 'rail-more'] : ['agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];   // #5866: folded this short, Agent has dropped its word
         const labeled = rl.order.map((o, i) => [o, i]).filter(([o]) => !BARE.includes(o)).map(([, i]) => i);
         ok(labeled.length === ORDER.length - BARE.length && labeled.every((i) => rl.labels[i]), `rail ${where}: every area tile shows its label, at this width too (Q2909.16 A) (${JSON.stringify(labeled.map((i) => [rl.order[i], rl.labels[i]]))})`);
         // Q732 A (the owner, 2026-10-26): no manual hyphen in a rail label; "Components" reads whole ("Appearance" shows no
@@ -2415,7 +2415,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // written here from the decision. Read as drawn: the tile's own visible text, its box and its icon's box, then the
         // tooltip under a real hover. MUTATION: `tile('theme-toggle', null)` back to `tile('theme-toggle', label)` in
         // `frame.ts` → this arm, by name, at every width and theme on both hosts.
-        const FOOT_NAMES = { 'agent-minimize': /^Minimize$/, 'docs-open': /^Help$/, 'report-open': /^Report a problem$/, 'theme-toggle': /^Appearance: /, 'rail-more': /^More$/ }, HIT_FLOOR = 24;
+        const FOOT_NAMES = { 'agent-toggle': /^Agent off$/, 'agent-minimize': /^Minimize$/, 'docs-open': /^Help$/, 'report-open': /^Report a problem$/, 'theme-toggle': /^Appearance: /, 'rail-more': /^More$/ }, HIT_FLOOR = 24;
         const bare = [];
         for (const hk of BARE) {
           const sel = `[data-p3="rail-foot"] [data-p3="${hk}"]`;
@@ -2543,7 +2543,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
               return { shown: r.width > 0 && cs.display !== 'none', w: Math.round(r.width), line: cs.borderTopWidth, color: hx(cs.borderTopColor) }; };
             const top = look(mark?.nextElementSibling ?? null);
             return { top, topBeforeAreas: mark?.nextElementSibling?.nextElementSibling?.getAttribute('data-p3') ?? null,
-              foot: look(rail?.querySelector(':scope > [data-p3="rail-foot"]')?.firstElementChild ?? null), n: rail ? rail.querySelectorAll('.p3-rail-div').length : 0 };
+              foot: look(rail?.querySelector(':scope > [data-p3="rail-foot"] > .p3-rail-div') ?? null), n: rail ? rail.querySelectorAll('.p3-rail-div').length : 0 };
           });
           const drawnDiv = (d) => !!d && d.shown && d.w === 32 && d.line === '1px' && d.color === R.line;
           ok(div.n === 2 && div.topBeforeAreas === 'rail-areas' && (rl.mark.shown ? drawnDiv(div.top) : !!div.top && !div.top.shown),
@@ -2552,8 +2552,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         }
         // Q2995.2 A (#2909): below the height the rail needs, the logo hides so every tile keeps its place; elsewhere it shows.
         // The web's rail (five tiles, Q2909.9 A) fits at 420 with its logo, and since #3083's label-less foot (2026-10-28) the
-        // plugin's does too, so the logo shows at every size here. Its hide (below 414) is held in section 2232.
-        const logoWanted = h >= 420 || web;
+        // plugin's did too, until Agent joined its foot (#5866): at 420 the logo gives way. The heights are held in 2232 and 5866-agent.
+        const logoWanted = h > 420 || web;
         ok(rl.mark.shown === logoWanted && rl.mark.role === 'img' && rl.mark.label === 'Prism3' && rl.mark.logoHidden && !rl.mark.control && rl.barMark === 0,
           `product mark ${where}: the rail's mark is the logo, named "Prism3", not a control, ${logoWanted ? 'drawn' : 'hidden at this height (Q2995.2 A)'}, and the top bar draws none (${JSON.stringify(rl.mark)}, ${rl.barMark} in the bar)`);
         // aria-current follows the area across clicks, and back.
@@ -3946,7 +3946,7 @@ for (const host of ['web', 'figma']) {
         await settleWrites(page);
         await hooks.click(page.locator('[data-p3="agent-toggle"]'), WAIT);
         const sw = await takeWrites(page);
-        ok(isWire(sw, AGENT_WIRE), `T7 ${where}: a click on the Agent switch asks the main thread to turn the link on, ${JSON.stringify(AGENT_WIRE)} (posted ${JSON.stringify(sw)})`);
+        ok(isWire(sw, AGENT_WIRE), `T7 ${where}: a click on the Agent toggle asks the main thread to turn the link on, ${JSON.stringify(AGENT_WIRE)} (posted ${JSON.stringify(sw)})`);
         await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
         await page.waitForFunction(() => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
         // #2949: the link on draws Minimize beside the tile, which widens the bar and can re-fit it a frame or more later,
@@ -4156,12 +4156,12 @@ for (const host of ['web', 'figma']) {
         // its name (the drawer's own row is Activity now), and the two option-first items (Build sets…, Build style
         // guides…), whose pages are the Components and Documentation areas. Re-hosted here: each write the panel makes
         // posts exactly what the old control posted, whole, and the drawer behaves as F2 says.
-        // The pointer leaves the Agent switch it just clicked, so no hover state is drawn when measured (#2980).
+        // The pointer leaves the Agent toggle it just clicked, so no hover state is drawn when measured (#2980).
         // Mid-content, not a corner: the drawer opens pinned to the bottom edge, and a pointer resting on it holds its
         // collapse (F2), which would be the test's pointer, not the product's timing.
         await page.mouse.move(Math.round(w / 2), Math.round(h / 3));
         const left = await page.waitForFunction(() => !document.querySelector('[data-p3="agent-toggle"]')?.matches(':hover'), null, { timeout: 5000 }).then(() => true, () => false);
-        ok(left, `Update file ${where}: the pointer has left the Agent switch before the overlay is measured (#2980)`);
+        ok(left, `Update file ${where}: the pointer has left the Agent toggle before the overlay is measured (#2980)`);
         const updBtn = () => page.evaluate((src) => { const u = eval(src); return { ...u, busy: u.going, disabled: document.querySelector('[data-p3="update-file"]').disabled }; }, UPD_BUTTON);
         const items = () => queueItems(page);
         // #4762: the file's style-guide tables as `catalog` lists them. The default, `SG_RING_CATALOG`, has no table drawn
@@ -18300,7 +18300,7 @@ for (const host of ['web', 'figma']) {
 // #2183 + #2237: ONE SWITCH (SG5 A), AND A DISABLED SWITCH IN PRISM3'S OWN DISABLED SWITCH ROLES (owner Q52 B / DS2 A,
 // SW1 D; the owner's answers of 2026-10-08: no state words, no glyph on the knob, the lever's name keeps its ink).
 // Every chrome switch is the track-and-knob kind: a `role="switch"` button holding exactly one track that holds exactly
-// one knob, with no dot and no words; it keeps its name and its state, and a click turns it and moves its knob. Each
+// one knob, with no dot and no words (the plugin's Agent toggle is a rail tile, #5866, held in section 29b); it keeps its name and its state, and a click turns it and moves its knob. Each
 // lever switch is named here by hook, so a switch that is not drawn fails by name rather than shrinking a count. A
 // disabled switch draws, on and off alike, the roles the engine's switch definition binds (`switch-control.ts`), typed
 // here and resolved through `PRISM3_DISABLED` from the committed emission, never from the studio's CSS (docs/34): the
@@ -18401,7 +18401,7 @@ for (const host of ['web', 'figma']) {
       for (const place of NEW_PAGES) {
         await goPlace(page, place);
         if (place === 'type') await openTypeAdvanced(page).catch(() => {});
-        const all = await page.evaluate(() => [...document.querySelectorAll('[data-p3="frame"] [role="switch"]')].map((n) => n.getAttribute('data-p3')));
+        const all = await page.evaluate(() => [...document.querySelectorAll('[data-p3="frame"] [role="switch"]:not([data-p3="agent-toggle"])')].map((n) => n.getAttribute('data-p3')));
         for (const hk of all) {
           if (found.has(hk)) continue;
           found.add(hk);
@@ -19281,7 +19281,7 @@ for (const host of ['web', 'figma']) {
 //     the ink and the edge in `GrayText`, and the held mode that is selected keeps its edge while the others hide theirs;
 //   · the status dots (Activity running, which draws green, and failed, which draws red; and the plugin only, where they
 //     are drawn): filled in `CanvasText`, so drawn on the tile's `Canvas`. The Agent tile's dot went with the tile (#3083):
-//     the plugin's Agent switch, on, draws its track in `Highlight` and its knob in `HighlightText`, as every switch does;
+//     the plugin's Agent toggle, on, draws its box in `Highlight` and its glyph in `HighlightText` (#5866);
 //   · the verdict's mark, the check and then the warning with its count: drawn in its tile's forced ink, never `Canvas`;
 //   · focus rings, on a selected chip (the case a `Highlight` fill makes hard), a chip, the selected segment and the tab:
 //     solid, at least 2px, in `CanvasText`;
@@ -19310,7 +19310,7 @@ const FC_KEYS = ['Canvas', 'CanvasText', 'Highlight', 'HighlightText', 'GrayText
 const FC_CASES = ['oracle', 'segment', 'tab', 'held modes', 'palettes specimens', 'controls opt in', 'chip', 'mode check', 'focus rings',
   'live modes', 'switch', 'step picker', 'fills specimens', 'held switch', 'disabled field', 'value picker', 'weights check', 'verdict',
   'type value picker', 'layout value picker'];
-/** The plugin only: its Agent switch, and the font type-ahead, which lists the host's fonts (the web has none to list). */
+/** The plugin only: its Agent toggle, and the font type-ahead, which lists the host's fonts (the web has none to list). */
 // #2909: 'activity dots' went with the plugin's Activity tile. #3083: 'agent dot' went with the Agent tile, for 'agent switch'.
 const FC_PLUGIN_CASES = ['agent switch', 'font list'];
 /** The fonts the type-ahead is handed, as the host would send them. Literal. */
@@ -25547,14 +25547,12 @@ if (runs('3553-cards')) {
 } // 3553-cards
 // #3553 Q-UI9, Q-UI10 AND Q-UI13 (the owner's A on each): PLACE NAMES, THE AGENT LABEL AND THE RAIL'S TOOLTIPS. Q-UI9: the
 // rail read "Docs" while the area's name, tooltip and title read "Documentation", which does not fit the rail's tile, so
-// the area is "Docs" throughout; Shape's preview is titled "Shape", not "Size & shape". Q-UI10: at 380 the Agent switch
-// dropped its "Agent" label and stood as a bare toggle; at 380 it now shows the agent glyph (the word there trimmed the
-// brand name), the word at 1280. Q-UI13: an area tile repeated its
+// the area is "Docs" throughout; Shape's preview is titled "Shape", not "Size & shape". Q-UI10: at 380 the Agent
+// switch's word trimmed the brand name; the switch left the bar for the rail (#5866), and the name stays whole. Q-UI13: an area tile repeated its
 // visible label in a tooltip, which stayed under the resting pointer after a click and covered the page's first line;
 // area tiles draw none, and the label-less foot tiles keep theirs (section 1 holds those). Both hosts, both themes, 1280
 // and 380. MUTATIONS (each after a `wip:` commit): `name: 'Documentation'` back in `RAIL_AREAS` → `#3553 Q-UI9 … the Docs
-// area's tile name and its title agree`; the narrow glyph rule dropped → `#3553 Q-UI10 … the Agent switch shows its
-// label`; `tip.remove()` dropped from `rail.ts` → `#3553 Q-UI13 … no area tile draws a tooltip`.
+// area's tile name and its title agree`; `tip.remove()` dropped from `rail.ts` → `#3553 Q-UI13 … no area tile draws a tooltip`.
 if (runs('3553-shell')) {
   console.log(`\nPlace names, the Agent label and the rail's tooltips (#3553 Q-UI9, Q-UI10, Q-UI13)\n${'='.repeat(78)}`);
   for (const host of ['web', 'figma']) for (const [w, h] of [[1280, 900], [380, 420]]) for (const theme of ['light', 'dark']) {
@@ -30716,7 +30714,7 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
 //     History opens the run's row in History; Done shows the Queue. Closing after the receipt was seen takes it away.
 //   · Owner call 3: a run that ends while the drawer is open on History leaves its receipt unseen; closing then keeps it:
 //     the button still reads "Updates Done", and the next opening shows the receipt on the Queue tab.
-//   · #5149 (the owner, 2026-12-07): with the agent link on, the Agent switch's name says "agent link on"; the Updates
+//   · #5149 (the owner, 2026-12-07): with the agent link on, the Agent toggle's name says "Agent on" (#5866); the Updates
 //     button's name, the button that opens History, never does.
 //   · #4987: a run whose update reads "⚠ Updated 1 set · 1 to draw" (27 characters, past the 24 the pill had) and one
 //     stopped with a longer headline: History draws each step's words whole, wrapping, never clipped.
