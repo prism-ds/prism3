@@ -53,7 +53,7 @@ export const AGENT_PROTOCOL_VERSION = 1;
 
 /** Every command this plugin answers, in the order the runbook documents them. Stable ids: renaming one
  *  is a breaking change for every agent that sends it, so it is a version bump, not an edit. */
-export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage'] as const;
+export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'] as const;
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage'] as const;
@@ -174,6 +174,15 @@ export type AgentArgs = {
   'swap-instances': { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
   /** #5316. Attaches a text style to each listed text layer, only when the style's font family, font style and size all match the layer's; the font style is compared without its spaces or case, so Semi Bold matches SemiBold. Line height and letter spacing are not compared: each one the style changes is listed in `changed`. `mode: match-style` looks for the one text style that matches, among the file's local ones and any library text styles named by key in `styleKeys` (imported, with a timeout); `mode: instance-counterpart` takes the style of the same layer in the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is left as it is and listed in `unmatched`. `version` is required and saved before the first write or import, and the same layers are never written as for set-properties. Result data: { version, versionId, restyled, changed: [{ id, prop: textStyle | lineHeight | letterSpacing, before, after }], unmatched: [{ id, reason: not-text | mixed | no-style | ambiguous | mismatch | no-counterpart | font-unavailable, detail }], already, refused, styleKeys?: [{ key, name, detail? }], partial, notRun }. `already` lists the layers that had the style. `styleKeys`, with that arg, has a row for each key: the style's name, or null and why it could not be used. It holds the file as one operation, Layer edits, as set-properties does. */
   'restyle-text': { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; styleKeys?: string[]; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
+  // DRAFT (#5317): the four descriptions below ship in commands.json.
+  /** #5317. Renames layers: `renames` gives each layer its name, or `ids` with `rule: component-name` puts each listed instance back to its component's name (the set's name, for a variant). It writes the name only, and never a page's. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], renamed: [{ id, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-a-layer | not-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does. */
+  'rename-layers': { version: string; renames: Array<{ id: string; name: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number } | { version: string; ids: string[]; rule: 'component-name'; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
+  /** #5317. Sets spacing and sizing on the listed auto layouts. `itemSpacing` and each side of `padding` take the exact name of a number variable in this file, such as space/16, and are bound to it; a raw number is refused `bad-args`. `sizing` takes FILL, HUG or FIXED for `h` and `v`. An instance, or anything inside one, is refused: spacing goes on the layout around it. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | in-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does. */
+  'set-layout': { version: string; edits: Array<{ id: string; itemSpacing?: string; padding?: { top?: string; right?: string; bottom?: string; left?: string }; sizing?: { h?: 'FILL' | 'HUG' | 'FIXED'; v?: 'FILL' | 'HUG' | 'FIXED' } }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
+  /** #5317. Adds, updates and removes annotations on the listed layers, and leaves every other annotation as it is. An update changes the text and keeps the category and pinned properties. `index` is the annotation's place on its layer, from 0, as `annotations` lists it in the result; every index is read before anything changes. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], added: [{ id, index, label }], updated: [{ id, index, before, after }], removed: [{ id, index, label }], annotations: [{ id, labels }], refused: [{ id, reason: not-found | unreadable | protected | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does. `annotations` is each listed layer's annotations before the run. In `planned`, each entry also has its `kind` and `index`. */
+  annotate: { version: string; add?: Array<{ id: string; label: string }>; update?: Array<{ id: string; index: number; label: string }>; remove?: Array<{ id: string; index: number }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
+  /** #5317. Sets the text of the listed text layers, outside instances only: text inside an instance goes through set-properties. The layer's font is loaded first and its style is kept. A layer named after its text takes the new text as its name, listed in `changed` as `name`. A layer that mixes text styles is refused, because new text would take only the first. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-text | in-instance | mixed | font-unavailable | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does. */
+  'set-text': { version: string; edits: Array<{ id: string; characters: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
   /** #5556. Writes nothing. How many instances of each size of each component set this file holds, so a brand can see which sizes are unused before its `componentSizes` turns one off. `defs` keeps only those component ids. Per component { def, name, id, page, canTurnOff, follows?, nestedBy?, incomplete?, noSize?, sizes: [{ size, incomplete?, variants, placed, inPrism3, inInstances, uncounted?, where?: [{ place, instances }], morePlaces? }] }. `placed` are a person's choice: on a page, in a component Prism3 did not build (a duplicate of one included), in a slot, or a nested layer changed from what its component holds. `inPrism3` are in components Prism3 built and the panels it drew, a person's edit inside such a component included. `inInstances` are layers that show what their instance's own component holds. When the three can't be told apart, it is `placed`. A size marked `incomplete` is not known to be unused, whatever its counts: the component's own `incomplete` says why, `noSize` counts the variants whose names give no size, and `uncounted` the variants whose instances could not all be read. `missing` are components not found under their names, so not counted. Files that use this library are not counted. Result data: { components, missing, unreadable, otherFiles }. */
   'size-usage': { defs?: string[] };
   /** #2530, dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`). */
@@ -207,6 +216,12 @@ export type PropValue = string | boolean | { key: string };
 export type SetPropertiesArgs = AgentArgs['set-properties'];
 export type SwapInstancesArgs = AgentArgs['swap-instances'];
 export type RestyleTextArgs = AgentArgs['restyle-text'];
+export type RenameLayersArgs = AgentArgs['rename-layers'];
+export type SetLayoutArgs = AgentArgs['set-layout'];
+export type AnnotateArgs = AgentArgs['annotate'];
+export type SetTextArgs = AgentArgs['set-text'];
+/** #5317: a layer write's preview (neither) or its confirm (both). */
+export type PreviewArgs = { confirm?: boolean; previewHash?: string };
 /** #5316: `restyle-text`'s modes. */
 export const RESTYLE_MODES = ['instance-counterpart', 'match-style'] as const;
 /** #5316: the bounds `parseCommand` holds a node write's args to. */
@@ -451,6 +466,76 @@ const parseRestyle = (args: Record<string, unknown>): Pick<RestyleTextArgs, 'ids
   return { ids, mode: 'match-style', styleKeys: keys };
 };
 
+// DRAFT (#5317): every refusal message in the parsers below.
+/** #5317: `confirm` and `previewHash`, or the reason they are not well formed. */
+const parsePreview = (cmd: string, args: Record<string, unknown>): PreviewArgs | string => {
+  if (args.confirm !== undefined && typeof args.confirm !== 'boolean') return `${cmd} takes args.confirm: false (or none) to preview, true to write`;
+  if (args.confirm !== true) return {};
+  if (typeof args.previewHash !== 'string' || !args.previewHash) return `${cmd} with confirm: true needs args.previewHash: the previewHash its preview returned`;
+  return { confirm: true, previewHash: args.previewHash };
+};
+/** #5317: a list of 1 to 200 entries, each an object with exactly these keys (`?` marks one that may be left out), or null. */
+const entries = (raw: unknown, keys: readonly string[]): Record<string, unknown>[] | null => {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > NODE_WRITE_LIMITS.edits) return null;
+  const names = keys.map((k) => k.replace('?', ''));
+  return raw.every((e) => isObject(e) && typeof e.id === 'string' && e.id && Object.keys(e).every((k) => names.includes(k)) && keys.every((k) => k.endsWith('?') || k in e)) ? raw : null;
+};
+/** #5317: whether `args` holds only `own` and what every layer write takes. */
+const layerArgs = (args: Record<string, unknown>, own: readonly string[]): boolean => Object.keys(args).every((k) => own.includes(k) || ['version', 'confirm', 'previewHash', 'protect', 'budgetMs'].includes(k));
+const twice = (cmd: string, ids: readonly string[]): string | null => {
+  const id = ids.find((x, i) => ids.indexOf(x) !== i);
+  return id === undefined ? null : `${cmd}: layer ${id} is listed twice`;
+};
+/** #5317: `rename-layers`' names or rule. */
+const parseRenames = (args: Record<string, unknown>): { renames: Array<{ id: string; name: string }> } | { ids: string[]; rule: 'component-name' } | string => {
+  const bad = `rename-layers needs args.renames: 1 to ${NODE_WRITE_LIMITS.edits} of { id, name }, or args.ids with rule: component-name`;
+  if ((args.renames === undefined) === (args.ids === undefined && args.rule === undefined)) return bad;
+  if (args.renames !== undefined) {
+    const r = entries(args.renames, ['id', 'name']);
+    if (!r || !r.every((e) => typeof e.name === 'string' && e.name.trim())) return bad;
+    return twice('rename-layers', r.map((e) => e.id as string)) ?? { renames: r as Array<{ id: string; name: string }> };
+  }
+  if (!nonEmptyStrings(args.ids) || args.ids.length > NODE_WRITE_LIMITS.edits || args.rule !== 'component-name') return bad;
+  return twice('rename-layers', args.ids) ?? { ids: args.ids, rule: 'component-name' };
+};
+/** #5317: `set-layout`'s edits. Spacing is a variable's name, never a number (the proposal's §3). */
+const parseLayouts = (raw: unknown): Pick<SetLayoutArgs, 'edits'> | string => {
+  const bad = `set-layout needs args.edits: 1 to ${NODE_WRITE_LIMITS.edits} edits, each { id, itemSpacing?, padding?: { top?, right?, bottom?, left? }, sizing?: { h?, v? } } with at least one value`;
+  const edits = entries(raw, ['id', 'itemSpacing?', 'padding?', 'sizing?']);
+  if (!edits) return bad;
+  for (const e of edits) {
+    const part = (v: unknown, keys: string[]): unknown[] | null => (v === undefined ? [] : isObject(v) && Object.keys(v).length && Object.keys(v).every((k) => keys.includes(k)) ? Object.values(v) : null);
+    const pad = part(e.padding, ['top', 'right', 'bottom', 'left']);
+    const sizing = part(e.sizing, ['h', 'v']);
+    if (!pad || !sizing) return bad;
+    const spacing = [...('itemSpacing' in e ? [e.itemSpacing] : []), ...pad];
+    if (!spacing.length && !sizing.length) return bad;
+    if (!spacing.every((v) => typeof v === 'string' && v)) return `set-layout: layer ${String(e.id)}: itemSpacing and padding take a variable's name, such as space/16, never a number`;
+    if (!sizing.every((v) => v === 'FILL' || v === 'HUG' || v === 'FIXED')) return `set-layout: layer ${String(e.id)}: sizing takes FILL, HUG or FIXED`;
+  }
+  return twice('set-layout', edits.map((e) => e.id as string)) ?? { edits: edits as SetLayoutArgs['edits'] };
+};
+/** #5317: `annotate`'s three lists. One annotation is updated or removed once. */
+const parseNotes = (args: Record<string, unknown>): Pick<AnnotateArgs, 'add' | 'update' | 'remove'> | string => {
+  const bad = `annotate needs at least one of args.add: [{ id, label }], args.update: [{ id, index, label }] and args.remove: [{ id, index }], each 1 to ${NODE_WRITE_LIMITS.edits} entries`;
+  const label = (e: Record<string, unknown>) => typeof e.label === 'string' && e.label.trim() !== '';
+  const index = (e: Record<string, unknown>) => Number.isInteger(e.index) && (e.index as number) >= 0;
+  const add = args.add === undefined ? [] : entries(args.add, ['id', 'label']);
+  const update = args.update === undefined ? [] : entries(args.update, ['id', 'index', 'label']);
+  const remove = args.remove === undefined ? [] : entries(args.remove, ['id', 'index']);
+  if (!add || !update || !remove || !(add.length + update.length + remove.length)) return bad;
+  if (![...add, ...update].every(label) || ![...update, ...remove].every(index)) return bad;
+  const named = [...update, ...remove].map((e) => `${String(e.id)} annotation ${String(e.index)}`);
+  const pick = (k: string, v: unknown[]) => (v.length ? { [k]: v } : {});
+  return twice('annotate', named) ?? ({ ...pick('add', add), ...pick('update', update), ...pick('remove', remove) } as Pick<AnnotateArgs, 'add' | 'update' | 'remove'>);
+};
+/** #5317: `set-text`'s edits. An empty string clears the text. */
+const parseTexts = (raw: unknown): Pick<SetTextArgs, 'edits'> | string => {
+  const edits = entries(raw, ['id', 'characters']);
+  if (!edits || !edits.every((e) => typeof e.characters === 'string')) return `set-text needs args.edits: 1 to ${NODE_WRITE_LIMITS.edits} edits, each { id, characters }`;
+  return twice('set-text', edits.map((e) => e.id as string)) ?? { edits: edits as SetTextArgs['edits'] };
+};
+
 /** The id of a raw entry, if it has a usable one — what the mailbox claims by, before validation. */
 export const commandId = (raw: unknown): string | null =>
   isObject(raw) && typeof raw.id === 'string' && ID_RE.test(raw.id) ? raw.id : null;
@@ -476,6 +561,13 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
   const args = raw.args === undefined ? {} : raw.args;
   if (!isObject(args)) return fail('bad-args', `args for '${cmd}' must be an object`);
   const base = { v: AGENT_PROTOCOL_VERSION, id, issuedAt: raw.issuedAt };
+  /** #5317: a layer write's command, from its own args as parsed (or why they are not) and the args all four share. */
+  const layerWrite = (own: object | string): ParsedCommand => {
+    const shared = parseGuardArgs(cmd, args);
+    const preview = parsePreview(cmd, args);
+    const why = [shared, preview, own].find((x) => typeof x === 'string');
+    return why === undefined ? { ok: true, command: { ...base, cmd, args: { ...(shared as object), ...(preview as object), ...(own as object) } } as ValidCommand } : fail('bad-args', why as string);
+  };
   // The stable commands only: a dev command never reaches here (the check above answers it `unknown-command`, #2530).
   switch (cmd as (typeof AGENT_COMMANDS)[number]) {
     case 'apply-theme':
@@ -683,6 +775,19 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       if (typeof r === 'string') return fail('bad-args', r);
       return { ok: true, command: { ...base, cmd: 'restyle-text', args: { ...g, ...r } } };
     }
+    // #5317: the Phase 2c layer writes, through the same guard, previewed first.
+    case 'rename-layers':
+      if (!layerArgs(args, ['renames', 'ids', 'rule'])) return fail('bad-args', 'rename-layers takes args { version, renames, confirm?, previewHash?, protect?, budgetMs? } or { version, ids, rule, confirm?, previewHash?, protect?, budgetMs? }');
+      return layerWrite(parseRenames(args));
+    case 'set-layout':
+      if (!layerArgs(args, ['edits'])) return fail('bad-args', 'set-layout takes args { version, edits, confirm?, previewHash?, protect?, budgetMs? }');
+      return layerWrite(parseLayouts(args.edits));
+    case 'annotate':
+      if (!layerArgs(args, ['add', 'update', 'remove'])) return fail('bad-args', 'annotate takes args { version, add?, update?, remove?, confirm?, previewHash?, protect?, budgetMs? }');
+      return layerWrite(parseNotes(args));
+    case 'set-text':
+      if (!layerArgs(args, ['edits'])) return fail('bad-args', 'set-text takes args { version, edits, confirm?, previewHash?, protect?, budgetMs? }');
+      return layerWrite(parseTexts(args.edits));
     case 'size-usage':
       if (args.defs !== undefined && !nonEmptyStrings(args.defs)) return fail('bad-args', 'size-usage takes args.defs: a non-empty array of component ids, such as button');
       return { ok: true, command: { ...base, cmd: 'size-usage', args: args.defs === undefined ? {} : { defs: args.defs as string[] } } };
