@@ -679,7 +679,7 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  started count is reported, never waited on or compared: the expected count stays the committed files',
  *  independent of the page (docs/34). The URLs are compared, never counted. */
 const downloadSet = async (page, id, expect) => {
-  const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).length;
+  const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).length;   // #5790: the media overlays too
   const seen = [];
   const on = (dl) => { seen.push(dl); };
   page.on('download', on);
@@ -4023,14 +4023,12 @@ s5aArm: for (const brand of BRANDS) {
     `${brand}: the Export button's accessible name is "Export" — buttons by that name: ${JSON.stringify(exportNamed)}`);
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
-  const pending = page.waitForEvent('download');
-  await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
-  const dl = await pending;
-  ok(dl.suggestedFilename().endsWith('.tokens.zip'), `${brand}: the export downloads ${dl.suggestedFilename()}`);
-  const body = [...filesIn(await dl.path(), dl.suggestedFilename())].find(([n]) => n.endsWith('.base.tokens.json'))?.[1] ?? '';
-  let parsed = null;
-  try { parsed = JSON.parse(body); } catch { /* reported by the assertion below */ }
-  ok(parsed !== null && typeof parsed === 'object', `${brand}: the exported token file is valid JSON (${body.length} bytes)`);
+  // The whole set is held by name, not one file of it (#5790).
+  const id2c = brand.toLowerCase();
+  const set2c = await downloadSet(page, id2c);
+  const want2c = readdirSync(OUT_DIR).filter((f) => f === `${id2c}.base.tokens.json` || (f.startsWith(`${id2c}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).sort();
+  ok(want2c.length >= 4 && JSON.stringify(Object.keys(set2c).sort()) === JSON.stringify(want2c), `${brand}: the export downloads its ${want2c.length} token files, each valid JSON — ${set2c.why}`);
+  const parsed = set2c[`${id2c}.base.tokens.json`] ?? null;
   ok(parsed !== null && Object.keys(parsed).length > 0, `${brand}: the exported token tree is not empty`);
 
   // --- 2c-ii. the web downloads the component specs, from a chunk loaded on the click (#3429) ---------------------
@@ -4796,11 +4794,12 @@ await hooks.arm('smoke arm 16 of 42', async () => {
 // Oracle: the export, downloaded and parsed here (`motionOracle`), and the persisted brand; never the page's own model.
 console.log(`\nEasing per motion role, through the export (#2046)\n${'='.repeat(78)}`);
 /** #2552: the export is the consumer set (base + one overlay per mode), so each mode is read as a consumer merges it. */
-/** `id` names a committed brand; without one (a brand made here, light only) the set is one base file, its id read off it. */
+/** `id` names a committed brand; without one (a brand made here, light only) the set is its base and the two media
+ *  overlays (#5790), its id read off the base. */
 const exportTree = async (page, where, id) => {
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
-  const set = await downloadSet(page, id, id ? undefined : 1);
+  const set = await downloadSet(page, id, id ? undefined : 3);
   // #2909 Q2909.9 A: Export is a rail area drawn as a page, not a dialog that closed on its download, so the arm goes
   // back to the page it exported from (both callers drive Depth).
   await gotoMotion(page);
@@ -5836,15 +5835,15 @@ await hooks.arm('smoke arm 31 of 42', async () => {
 
 // F — RESET TO LAST SAVE (#4808, owner decisions 2026-12-02 and 2026-12-03). On the web the last save is the last load.
 // Reset is an icon tile on the bar, immediately right of the brand switcher (placement B), drawing Tabler's Restore, named
-// and tooltipped "Reset to last save"; it is not in the brand menu. It is always drawn, `aria-disabled` while nothing
+// and tooltipped "Reset to last save", in a box since #5866; it is not in the brand menu. It is always drawn, `aria-disabled` while nothing
 // differs, and next after the switcher in the tab order. It puts the levers back at once, with no confirm, leaves nothing
-// unsaved (the leave prompt disarms, the tile disables), keeps the page and mode in view, and offers one Undo that brings
+// unsaved (the leave prompt disarms, the button turns to Undo reset until the next edit, #5866), keeps the page and mode in view, and offers one Undo that brings
 // the edit back, also on the page in view. EXPECTED typed here: the Shape & depth radius the example opened on, read off
 // the page before the edit, and the value it moved to; the page (Shape & depth) and the mode (the second option) chosen
 // before the reset; Restore's first path as Tabler ships it. Mutations run, each failing here BY NAME: the tile left out of the bar's order
 // → `#4808 web: Reset is a tile on the bar…` (+3); the tile never disabled (`off` always null in `paintBrand`) →
-// `#4808 web: Reset is off on an untouched brand`, `… off again once nothing differs`; its state never written on an
-// edit (the `paintBrand` sync skipped) → the same two; the tile's click a no-op → `#4808 web: Reset puts the lever back`
+// `#4808 web: Reset is off on an untouched brand`; its state never written on an
+// edit (the `paintBrand` sync skipped) → `… puts the lever back`; the tile's click a no-op → `#4808 web: Reset puts the lever back`
 // (+3); a reset that returns to the first page (`keepView` ignored for the page in `restoreInput`) → `#4808 web: Reset
 // keeps the page and mode in view`; Undo reset without `keepView` (`undoBy === 'reset'` dropped in `undoLastLoad`) →
 // `#4808 web: Undo reset keeps the page in view`; the glyph not Restore (`reset: 'plus'` in `dom.ts`) → `#4808 web: Reset
@@ -5855,7 +5854,7 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const { ctx, page, drain } = await openBrand(atRisk);
   const leaveAsks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
   const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
-  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const undo = '[data-p3="bar-main"] > [data-p3="undo-reset"]';   // #5866: the same button, turned
   const off = () => page.locator(reset).getAttribute('aria-disabled').then((a) => a === 'true').catch(() => null);
   const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
   const view = () => page.evaluate(() => ({
@@ -5914,9 +5913,8 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const back = await page.locator(SLIDER).first().inputValue();
   ok(onAfterEdit && back === orig, `#4808 web: Reset puts the lever back to the last load (on after the edit: ${onAfterEdit}; radius ${edited} → ${back}, loaded ${orig})`);
   ok(await leaveAsks() === false, '#4808 web: after Reset nothing is unsaved, so leaving no longer asks');
-  ok(await off() === true, `#4808 web: Reset is off again once nothing differs (aria-disabled ${await off()})`);
-  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
-  ok(words === 'Undo reset', `#4808 web: Reset offers one Undo, named for it (${JSON.stringify(words)})`);
+  const words = ((await page.locator(`${undo} > .p3-bar-word`).textContent().catch(() => null)) ?? '').trim();
+  ok(words === 'Undo reset' && await page.locator(reset).count() === 0, `#4808, #5866 web: Reset offers one Undo, named for it, in its own place (${JSON.stringify(words)})`);
   if (await page.locator(undo).count() === 1) await hooks.click(page.locator(undo));
   await page.waitForSelector(undo, { state: 'detached', timeout: 5000 }).catch(() => {});
   const undone = await view();
@@ -5933,7 +5931,7 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const pinned = await page.evaluate(() => document.querySelector('[data-p3="mode-control"] [data-p3="mode-option"][aria-checked="true"]')?.getAttribute('data-mode') ?? null);
   const onPal = await off() === false;
   if (onPal) await hooks.click(page.locator(reset));
-  await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-disabled') === 'true', reset, { timeout: 5000 }).catch(() => {});
+  await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
   const stayed = await page.evaluate(() => !!document.querySelector('[data-p3="palettes-levers"]'));
   await tabClick(page, 'shape');
   await hooks.need(page, SLIDER);

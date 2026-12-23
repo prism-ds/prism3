@@ -49,6 +49,7 @@ import { fontsNow, readLeftOut } from './theme-left-out';
 import { conflictKey, choiceNote, isChoices, type CollisionChoices } from './collision-choice';
 import { APPLY_STAGES, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans } from './apply-theme';
 import { emissionOf, themeDue } from './theme-emission';
+import { newerFileMessage } from './build-stamp';
 import { detailOf, readRecord as readValueRecord, recordOf, type ThemeDetail, type ThemeRecord } from './theme-record';
 import { fieldStyleNote, searchFieldStyleNote } from './field-style-note';
 import { tagStyleNote } from './tag-style-note';
@@ -118,7 +119,7 @@ import { dropFor as dropViewsFor, dropViews, keepView, keptView, noteVariables, 
 import { breakingOf, type CheckProgress } from './update-plan';
 import { isRetired, retireNames } from './icon-retire';
 import { sizesLeftOut, sizesOfferOf } from './size-removal';
-import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf } from './update-plan';
+import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf, recordLateLinks } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
@@ -1233,6 +1234,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // #5895: the properties Prism3 made on the set, so a later update can tell them from a designer's. A set that was
       // already there with no record gets none here: a build removes nothing, so its first record is its next update's. CAUGHT, as the ledger is.
       if (built.id && recordable && !target.figmaProperties?.emitAsComponents) { try { recordMade(await figma.getNodeByIdAsync(built.id), project(target), before); } catch { /* no record: an update keeps what it can't place */ } }
+      // #5984: links an earlier build could not place, added now to members whose record it left alone.
+      if (built.refsRelinked) await recordLateLinks(target.id, await figma.getNodeByIdAsync(built.id), project(target));
       // #3129 Q833 A: and its add-queue key is cleared in the same place, so a set that fails, or is stopped before it
       // runs, stays queued. A set made first as a nested set (#1633), or by the agent's build, clears here too.
       if (built.id && built.stale === 0) { try { clearQueued(queueRoot(), [target.id]); } catch { /* cleared by the next queue write */ } }
@@ -1761,6 +1764,8 @@ let holdCover = false;
 const panelsAddedNow = async (): Promise<OutputChoice> => {
   if (readStoredPanels(figma.root) !== 'legacy') return usageOf(docSettingsNow());
   try { legacyHasPanels = livePanels(await panelRootYielding()).length > 0; } catch { legacyHasPanels = false; }
+  // #6013: a check asks this too, and a check in a newer build's file writes nothing: the census answers for this run alone.
+  if (newerFileMessage(figma.root)) return usageOf(docSettingsNow());
   // #4809 review must-fix 1: and Docs is told, so it never holds a stale "not added" for a file whose record now says added
   // (its next save could not lower it, `saveDocSettings`, but it would show the add meanwhile).
   try { writeDocSettings(figma.root, docsBase()); postToUi({ type: 'doc-settings', settings: docSettingsNow() }); } catch { /* decided again by the next run */ }
@@ -1882,8 +1887,8 @@ const queuedFor = (present: readonly string[]): string[] => visibleOf(readQueue(
  *  Not `guarded`: neither write takes the hold itself, so neither is refused behind the other or announced as a run. */
 const refusedWhileHeld = (sink: ActionSink): string | null => {
   const held = guard.held();
-  if (!held) return null;
-  const message = busyMessage(held);
+  const message = held ? busyMessage(held) : newerFileMessage(figma.root); // #6013
+  if (!message) return null;
   if (sink === uiSink) { try { figma.notify(message); } catch { /* a host without notices: the control still goes back */ } }
   return message;
 };
@@ -2047,6 +2052,15 @@ const showSet = async (defId: string): Promise<void> => {
     scrollAndZoomIntoView: (ns) => figma.viewport.scrollAndZoomIntoView(ns as SceneNode[]),
   }, node);
 };
+/** #6013: a read of a file a newer build wrote: what is there stands, and nothing in it is due or offered, since this build
+ *  would put its older drawing back. Said on the canvas once, since the panel shows it only in the Updates drawer. */
+let newerSaid = false;
+const asNewer = (m: Extract<MainToUi, { type: 'file-sets' }>): Extract<MainToUi, { type: 'file-sets' }> => {
+  const error = newerFileMessage(figma.root);
+  if (!error) return m;
+  if (!newerSaid) { newerSaid = true; try { figma.notify(error, { timeout: 10000 }); } catch { /* a host without notices */ } }
+  return { type: 'file-sets', present: m.present, setUp: m.setUp, due: {}, queued: [], error, newer: true, ...(m.partial ? { partial: true as const } : {}), ...(m.atOpen ? { atOpen: true as const } : {}) };
+};
 /** `atOpen`: the read after open (#3110), as against an answer to the panel's own `file-sets-request`. It now yields, so
  *  a request asked meanwhile can be answered first; the panel tells the two apart by this. */
 const fileSets = async (input?: BrandInput, atOpen = false): Promise<void> => { postToUi(await readFileSets(input, atOpen)); };
@@ -2054,7 +2068,7 @@ const fileSets = async (input?: BrandInput, atOpen = false): Promise<void> => { 
  *  read by the agent's `update-file`, so both plan from one read. */
 const readFileSets = async (input?: BrandInput, atOpen = false): Promise<Extract<MainToUi, { type: 'file-sets' }>> => {
   try {
-    return await fileSetsOf(input, atOpen);
+    return asNewer(await fileSetsOf(input, atOpen));
   } catch (e) {
     return { type: 'file-sets', present: [], setUp: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e), ...(atOpen ? { atOpen: true as const } : {}) };
   }
@@ -2132,7 +2146,7 @@ const ledgerSets = async (): Promise<void> => {
     const { present, due } = await ledgerDue(timed);
     // `setUp` is not read: it needs a document-wide search, so every page loaded. Only the checklist reads it, and the
     // checklist waits for the full read.
-    postToUi({ type: 'file-sets', present, setUp: false, due, queued: queuedFor(present), partial: true, atOpen: true });
+    postToUi(asNewer({ type: 'file-sets', present, setUp: false, due, queued: queuedFor(present), partial: true, atOpen: true }));
   } catch { /* the full read follows and says why */ }
 };
 
@@ -2173,6 +2187,8 @@ const themeFontsNow = async (input: BrandInput | undefined): Promise<{ due: bool
 };
 const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void> => {
   try {
+    const newer = newerFileMessage(figma.root); // #6013: nothing is due from an older build
+    if (newer) throw new Error(newer);
     const cached = presentCache !== null && panelCache !== null && offCache !== null ? { ids: presentCache, paneled: panelCache, off: offCache } : null;
     const read = cached && lastRead ? lastRead : cached ? null : await readPresent();
     const { ids: present, paneled, off } = cached ?? read!;
@@ -3084,6 +3100,14 @@ const styleGuideCleanup = async (ids: string[], sink: ActionSink): Promise<void>
 const guard = createRunGuard();
 /** `cmd` is the write asked for; `held`, the one holding the file (#3697 R7: they can differ). */
 const refusal = (cmd: WriteCmd, agent: boolean, held: WriteCmd): MainToUi => ({ type: 'refused', code: 'busy', cmd, agent, message: busyMessage(held), held });
+/** #6013: `cmd` declined because a newer build wrote the file (`build-stamp.ts`), or null. An agent's Layer edits write only
+ *  what the agent names, nothing this build draws, so they go on. The panel's own request also gets a notice, since not
+ *  every page that can ask shows the refusal. */
+const newerRefusal = (cmd: WriteCmd, agent: boolean): (MainToUi & { type: 'refused' }) | null => {
+  const message = cmd === 'set-properties' ? null : newerFileMessage(figma.root);
+  if (message && !agent) try { figma.notify(message, { timeout: 10000 }); } catch { /* a host without notices */ }
+  return message ? { type: 'refused', code: 'newer-file', cmd, agent, message, held: cmd } : null;
+};
 /** #4158: close the undo step the plugin's earlier actions are in. A host without it (a Node shim) has nothing to close. */
 const commitUndo = (): void => { try { (figma as { commitUndo?: () => void }).commitUndo?.(); } catch { /* no undo history to close */ } };
 const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<void>, confirm?: (...a: A) => boolean) =>
@@ -3093,6 +3117,10 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
     const sink = a[a.length - 1] as ActionSink;
     const holder = guard.held();
     if (holder) { sink.post(refusal(cmd, sink !== uiSink, holder)); return Promise.resolve(); }
+    // The sink by its shape: a build's options come after it.
+    const to = a.find((x) => typeof (x as ActionSink | undefined)?.post === 'function') as ActionSink;
+    const newer = newerRefusal(cmd, to !== uiSink);
+    if (newer) { to.post(newer); return Promise.resolve(); }
     // #3081: a write may add or remove sets, so the live recount reads the file again after it (`presentCache`). It is
     // cleared as the write starts too: the write's verdict posts before the write's promise settles.
     presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews();
@@ -3415,10 +3443,12 @@ const dispatch = createDispatcher({
   refuse: (c) => {
     const asked = guardFor(c.cmd);
     const holder = guard.held();
-    if (!asked || !holder || !writes(asked, c.cmd === 'prune' ? c.args.confirm : c.cmd === 'panels-clean' ? c.args.confirm === true : undefined)) return null;
+    if (!asked || !writes(asked, c.cmd === 'prune' ? c.args.confirm : c.cmd === 'panels-clean' ? c.args.confirm === true : undefined)) return null;
     // #3394: a `set-override` preview reads and writes nothing, so it is never declined.
     if (c.cmd === 'set-override' && !c.args.confirm) return null;
-    return { message: busyMessage(holder), post: refusal(asked, true, holder) };
+    if (holder) return { message: busyMessage(holder), post: refusal(asked, true, holder) };
+    const newer = newerRefusal(asked, true);
+    return newer && { message: newer.message, post: newer, code: 'newer-file' };
   },
   // The panel's pills show an agent's result as they would a button's. An agent's prune PREVIEW goes as a
   // pill only: opened as the confirm dialog, the owner's Confirm would prune against the panel's knobs,
@@ -3715,6 +3745,7 @@ onUiMessage((msg: UiToMain) => {
     case 'style-guide-cleanup':
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.
       { const holder = guard.held(); if (holder) { uiSink.post(refusal('style-guide', false, holder)); return; } }
+      { const newer = newerRefusal('style-guide', false); if (newer) { uiSink.post(newer); return; } }
       void guard.run('style-guide', () => styleGuideCleanup(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], uiSink));
       return;
     case 'panels-clean':

@@ -962,7 +962,7 @@ export const GATES: Gate[] = [
   {
     // #2898: CI runs the suite above in shards; this holds what they ran to the sections the unsharded suite lists,
     // each exactly once, then runs the suite's end-of-run checks over every shard. Since #3216 a local run is sharded
-    // the same way, so it reads the same `shard-<n>.json` records CI's job collects; under `--unsharded` it reads the
+    // the same way, so it reads the same `shard-<n>.json` records CI's `gates` job collects; under `--unsharded` it reads the
     // whole run's record (`all.json`), which must name every section once and its own end-of-run checks.
     id: 'chrome-shards',
     ciStep: 'Every chrome section ran in exactly one shard (#2898)',

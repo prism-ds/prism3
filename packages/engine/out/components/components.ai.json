@@ -658,7 +658,7 @@
       "category": "foundations",
       "status": "draft",
       "summary": "Keyboard-focus ring nested by focusable components. Don't place it alone.",
-      "description": "The shared keyboard-focus indicator: a stroke drawn outside its host's bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control's own border and the ring; 0 at the field offset, where the host's own border supplies the separation). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.",
+      "description": "The shared keyboard-focus indicator: a stroke drawn outside its host's bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control's own border and the ring; 0 at the field offset, where the ring sits on the host's own edge, as on an accordion header or a navigation item). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.",
       "props": [
         {
           "name": "surface",
@@ -680,7 +680,7 @@
             "control",
             "field"
           ],
-          "description": "How far outside the host the ring sits. control is the standard gap of about 2px; field is 0, because an input's own border already supplies the separation and a gap there reads as a double border. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field)."
+          "description": "How far outside the host the ring sits. control is the standard gap of about 2px; field is 0: the ring sits on the host's own edge, as on an accordion header or a navigation item. A form field nests no ring at either offset; its border is its focus edge. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field)."
         }
       ],
       "states": [],
@@ -725,7 +725,7 @@
         ],
         "implementation": [
           "Nest the shared ring rather than re-authoring a focus treatment per component",
-          "Pick the field offset for inputs, whose own border already supplies the separation",
+          "Pick the field offset for a host whose edge other content would clip a ring outside, such as an accordion header or a navigation item",
           "Keep the ring outside the host's bounds and the host un-clipped, so the ring is never cut off (2.4.7)"
         ],
         "contentGuidelines": "The ring carries no text of its own. The accessible name and any message shown on focus belong to the control it surrounds."
@@ -15292,7 +15292,7 @@
           "name": "actions",
           "type": "node, never with link",
           "required": false,
-          "description": "One text Button that resolves the message (Button.Neutral when the file has it). It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower. Name it by what it does (\"Retry\", \"Update billing\"). A banner carries one action at most, so a banner with actions takes no link."
+          "description": "One flush text Button that resolves the message (Button.Neutral when the file has it). It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower, where its label lines up with the text. Name it by what it does (\"Retry\", \"Update billing\"). A banner carries one action at most, so a banner with actions takes no link."
         },
         {
           "name": "link",
@@ -15462,6 +15462,10 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "responsive-layout",

@@ -46,7 +46,7 @@
   ],
   "color": {
     "background.primary": {
-      "$description": "Page surface — the canvas / base",
+      "$description": "Page surface — the base page, behind everything placed on it",
       "meaning": "Page background",
       "when_to_use": "The page itself, behind everything placed on it.",
       "avoid_when": "Do not use for surfaces placed on the page (use `foreground.*`) or for ink (use `text.*` or `icon.*`).",
@@ -3842,7 +3842,7 @@
       ]
     },
     "interactive.primary.overlay.hover": {
-      "$description": "primary interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.hover`)",
+      "$description": "primary interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.hover`)",
       "meaning": "Interactivity / actions",
       "when_to_use": "A translucent neutral hover wash for outline and text controls in the primary color, and for rows, menu items and cards in the same state.",
       "avoid_when": "Do not use as an opaque fill (use `interactive.primary.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`field.border.hover`). On an inverse band, use `inverse.interactive.primary.overlay.*` — the page wash takes the page's polarity.",
@@ -3866,7 +3866,7 @@
       ]
     },
     "interactive.primary.overlay.pressed": {
-      "$description": "primary interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.pressed`)",
+      "$description": "primary interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.pressed`)",
       "meaning": "Interactivity / actions",
       "when_to_use": "A translucent neutral pressed wash for outline and text controls in the primary color, and for rows, menu items and cards in the same state.",
       "avoid_when": "Do not use as an opaque fill (use `interactive.primary.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`field.border.hover`). On an inverse band, use `inverse.interactive.primary.overlay.*` — the page wash takes the page's polarity.",
@@ -3890,7 +3890,7 @@
       ]
     },
     "interactive.primary.overlay.selected": {
-      "$description": "primary interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.selected`)",
+      "$description": "primary interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.selected`)",
       "meaning": "Interactivity / actions",
       "when_to_use": "A translucent neutral selected wash for outline and text controls in the primary color, and for rows, menu items and cards in the same state.",
       "avoid_when": "Do not use as an opaque fill (use `interactive.primary.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`field.border.hover`). On an inverse band, use `inverse.interactive.primary.overlay.*` — the page wash takes the page's polarity.",
@@ -3914,7 +3914,7 @@
       ]
     },
     "interactive.neutral.overlay.hover": {
-      "$description": "neutral interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.hover`)",
+      "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)",
       "meaning": "Interactivity / actions",
       "when_to_use": "A translucent neutral hover wash for outline and text controls in the neutral color, and for rows, menu items and cards in the same state.",
       "avoid_when": "Do not use as an opaque fill (use `interactive.neutral.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`field.border.hover`). On an inverse band, use `inverse.interactive.neutral.overlay.*` — the page wash takes the page's polarity.",
@@ -3938,7 +3938,7 @@
       ]
     },
     "interactive.neutral.overlay.pressed": {
-      "$description": "neutral interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.pressed`)",
+      "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)",
       "meaning": "Interactivity / actions",
       "when_to_use": "A translucent neutral pressed wash for outline and text controls in the neutral color, and for rows, menu items and cards in the same state.",
       "avoid_when": "Do not use as an opaque fill (use `interactive.neutral.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`field.border.hover`). On an inverse band, use `inverse.interactive.neutral.overlay.*` — the page wash takes the page's polarity.",
@@ -3962,7 +3962,7 @@
       ]
     },
     "interactive.neutral.overlay.selected": {
-      "$description": "neutral interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.selected`)",
+      "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)",
       "meaning": "Interactivity / actions",
       "when_to_use": "A translucent neutral selected wash for outline and text controls in the neutral color, and for rows, menu items and cards in the same state.",
       "avoid_when": "Do not use as an opaque fill (use `interactive.neutral.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`field.border.hover`). On an inverse band, use `inverse.interactive.neutral.overlay.*` — the page wash takes the page's polarity.",
@@ -3986,7 +3986,7 @@
       ]
     },
     "interactive.destructive.overlay.hover": {
-      "$description": "destructive interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.hover`)",
+      "$description": "destructive interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.hover`)",
       "meaning": "Interactivity / actions",
       "when_to_use": "A translucent neutral hover wash for outline and text controls in the destructive color, and for rows, menu items and cards in the same state.",
       "avoid_when": "Do not use as an opaque fill (use `interactive.destructive.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`field.border.hover`). On an inverse band, use `inverse.interactive.destructive.overlay.*` — the page wash takes the page's polarity.",
@@ -4010,7 +4010,7 @@
       ]
     },
     "interactive.destructive.overlay.pressed": {
-      "$description": "destructive interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.pressed`)",
+      "$description": "destructive interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.pressed`)",
       "meaning": "Interactivity / actions",
       "when_to_use": "A translucent neutral pressed wash for outline and text controls in the destructive color, and for rows, menu items and cards in the same state.",
       "avoid_when": "Do not use as an opaque fill (use `interactive.destructive.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`field.border.hover`). On an inverse band, use `inverse.interactive.destructive.overlay.*` — the page wash takes the page's polarity.",
@@ -4034,7 +4034,7 @@
       ]
     },
     "interactive.destructive.overlay.selected": {
-      "$description": "destructive interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.selected`)",
+      "$description": "destructive interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.selected`)",
       "meaning": "Interactivity / actions",
       "when_to_use": "A translucent neutral selected wash for outline and text controls in the destructive color, and for rows, menu items and cards in the same state.",
       "avoid_when": "Do not use as an opaque fill (use `interactive.destructive.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`field.border.hover`). On an inverse band, use `inverse.interactive.destructive.overlay.*` — the page wash takes the page's polarity.",
@@ -4500,7 +4500,7 @@
       ]
     },
     "field.fill": {
-      "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the fill sits correctly on any ground. Kept themable — point it at a surface step for a filled field. Hover adds a translucent wash; the fill itself does not change",
+      "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the field reads the same on any page or surface. Kept themable — point it at a surface step for a filled field. Hover strengthens the border and leaves the fill as it is",
       "meaning": "Form input / field chrome",
       "when_to_use": "The fill of a text input / form field — transparent by default, so the border frames the field on whatever surface it sits on. Point it at a surface step for a filled field.",
       "avoid_when": "Do not use for the page (use `background.*`) or a card (use `foreground.*`).",
@@ -4517,7 +4517,7 @@
       ]
     },
     "field.border.rest": {
-      "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the ground it is gated on, not the page alone",
+      "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone",
       "meaning": "Form input / field chrome",
       "when_to_use": "The resting boundary of a transparent-fill field, before focus (SC 1.4.11). Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use for the focus ring (use `border.focus`) or a validation state (use an intent border such as `border.danger`).",
@@ -4652,7 +4652,7 @@
       ]
     },
     "inverse.field.border.rest": {
-      "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the ground it is gated on",
+      "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the inverse band it is measured on",
       "meaning": "Form input / field chrome (inverse band)",
       "when_to_use": "The resting boundary of a transparent-fill field, before focus (SC 1.4.11). Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
       "avoid_when": "Do not use on the page; that is `field.border.rest`. Do not use for the focus ring (use `inverse.border.focus`) or a validation state (use an intent border such as `inverse.border.danger`).",
@@ -7721,7 +7721,7 @@
       }
     },
     "inverse.border.tertiary": {
-      "$description": "Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder",
+      "$description": "Strongest border / divider on an inverse surface — stronger than `inverse.border.secondary`",
       "meaning": "Separation / structure (inverse band)",
       "when_to_use": "The first accessible border — a meaningful divider, a badge or table outline, any boundary that has to be perceived. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary`, `inverse.background.tertiary`, `inverse.foreground.primary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary`. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
       "avoid_when": "Do not use on the page; that is `border.tertiary`. Do not use as a hairline (use `inverse.border.primary`) or as a focus ring (use `inverse.border.focus`) — the ring has its own hue so focus reads apart from every resting border.",
@@ -9386,45 +9386,45 @@
       "resolves_to": "32px"
     },
     "icon.size.2xs": {
-      "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small control)",
+      "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small button or text field)",
       "meaning": "Icon size step 2xs",
-      "when_to_use": "The rendered size of an icon glyph.",
+      "when_to_use": "The icon in a small button or text field. Inside a component, its spec sets this step.",
       "resolves_to": "{refds.core.dimension.16}"
     },
     "icon.size.xs": {
-      "$description": "`icon.size.xs` — 18px artboard (fixed grid; between 2xs and sm)",
+      "$description": "`icon.size.xs` — 18px artboard (fixed grid; the icon in a medium text field, and in a medium button by default)",
       "meaning": "Icon size step xs",
-      "when_to_use": "The rendered size of an icon glyph.",
+      "when_to_use": "The icon in a medium text field, and in a medium button by default. Where the brand sets the medium button's label and icon to Small, that button takes `icon.size.2xs`. Inside a component, its spec sets this step.",
       "resolves_to": "{refds.core.dimension.18}"
     },
     "icon.size.sm": {
-      "$description": "`icon.size.sm` — 20px artboard (fixed grid; pairs with `size.sm`)",
+      "$description": "`icon.size.sm` — 20px artboard (fixed grid; the icon in a large button or text field, and in a small icon button)",
       "meaning": "Icon size step sm",
-      "when_to_use": "The rendered size of an icon glyph.",
+      "when_to_use": "The icon in a large button or text field, and in a small icon button. Inside a component, its spec sets this step.",
       "resolves_to": "{refds.core.dimension.20}"
     },
     "icon.size.md": {
-      "$description": "`icon.size.md` — 24px artboard (fixed grid; pairs with `size.md`)",
+      "$description": "`icon.size.md` — 24px artboard (fixed grid; the icon in a medium icon button)",
       "meaning": "Icon size step md",
-      "when_to_use": "The rendered size of an icon glyph.",
+      "when_to_use": "The icon in a medium icon button. Inside a component, its spec sets this step.",
       "resolves_to": "{refds.core.dimension.24}"
     },
     "icon.size.lg": {
-      "$description": "`icon.size.lg` — 32px artboard (fixed grid; pairs with `size.lg`)",
+      "$description": "`icon.size.lg` — 32px artboard (fixed grid; the icon in a large icon button)",
       "meaning": "Icon size step lg",
-      "when_to_use": "The rendered size of an icon glyph.",
+      "when_to_use": "The icon in a large icon button. Inside a component, its spec sets this step.",
       "resolves_to": "{refds.core.dimension.32}"
     },
     "icon.size.xl": {
-      "$description": "`icon.size.xl` — 40px artboard (fixed grid; pairs with `size.xl`)",
+      "$description": "`icon.size.xl` — 40px artboard (fixed grid; the box of a large avatar)",
       "meaning": "Icon size step xl",
-      "when_to_use": "The rendered size of an icon glyph.",
+      "when_to_use": "The box of a large avatar. Inside a component, its spec sets this step.",
       "resolves_to": "{refds.core.dimension.40}"
     },
     "icon.size.2xl": {
-      "$description": "`icon.size.2xl` — 64px artboard (fixed grid; past the control ladder, an x-large avatar)",
+      "$description": "`icon.size.2xl` — 64px artboard (fixed grid; the box of an x-large avatar)",
       "meaning": "Icon size step 2xl",
-      "when_to_use": "The rendered size of an icon glyph.",
+      "when_to_use": "The box of an x-large avatar. Inside a component, its spec sets this step.",
       "resolves_to": "{refds.core.dimension.64}"
     },
     "grid.sm.columns": {
@@ -9734,7 +9734,7 @@
       "resolves_to": "{refds.core.dimension.2}"
     },
     "focus.ring.offset-field": {
-      "$description": "focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)",
+      "$description": "focus ring offset, on the edge — 0px (the ring sits on the element's own edge, as on an accordion header or a navigation item, so nothing around it clips it)",
       "meaning": "Focus-ring geometry — offset-field",
       "when_to_use": "The gap where the ring sits on the element's own edge, so nothing around it clips it: an accordion header or a navigation item. A button uses `focus.ring.offset`.",
       "resolves_to": "{refds.core.dimension.0}"
@@ -9748,19 +9748,19 @@
     "size.xs.height": {
       "$description": "`size.xs` control height — 28px (density: comfortable)",
       "meaning": "Control size step xs — height",
-      "when_to_use": "The height of a button, field or other control at the xs size step. Take every dimension of one control from the same step.",
+      "when_to_use": "A height below a small button's. No component uses it; a small button uses `size.sm.height`.",
       "resolves_to": "{refds.core.dimension.28}"
     },
     "size.sm.height": {
       "$description": "`size.sm` control height — 36px (density: comfortable)",
       "meaning": "Control size step sm — height",
-      "when_to_use": "The height of a button, field or other control at the sm size step. Take every dimension of one control from the same step.",
+      "when_to_use": "The height of a small button, text field, tag or tab.",
       "resolves_to": "{refds.core.dimension.36}"
     },
     "size.md.height": {
       "$description": "`size.md` control height — 44px (density: comfortable)",
       "meaning": "Control size step md — height",
-      "when_to_use": "The height of a button, field or other control at the md size step. Take every dimension of one control from the same step.",
+      "when_to_use": "The height of a medium button, tag or tab. A medium text field takes `size.md.min-height`, so it stays 44px or more at every density.",
       "resolves_to": "{refds.core.dimension.44}"
     },
     "size.md.min-height": {
@@ -9772,13 +9772,13 @@
     "size.lg.height": {
       "$description": "`size.lg` control height — 56px (density: comfortable)",
       "meaning": "Control size step lg — height",
-      "when_to_use": "The height of a button, field or other control at the lg size step. Take every dimension of one control from the same step.",
+      "when_to_use": "The height of a large button, text field, tag or tab.",
       "resolves_to": "{refds.core.dimension.56}"
     },
     "size.xl.height": {
       "$description": "`size.xl` control height — 68px (density: comfortable)",
       "meaning": "Control size step xl — height",
-      "when_to_use": "The height of a button, field or other control at the xl size step. Take every dimension of one control from the same step.",
+      "when_to_use": "A height above a large button's. No control uses it: only a vertical divider with a label is this tall.",
       "resolves_to": "{refds.core.dimension.68}"
     },
     "control.size.sm.height": {
@@ -11462,7 +11462,7 @@
       ]
     },
     "core.palette.transparent": {
-      "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any ground",
+      "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any page or surface",
       "meaning": "Pure transparent primitive",
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
@@ -14928,49 +14928,49 @@
       "$description": "breakpoint sm — min-width 0px (mobile-first)",
       "meaning": "Breakpoint primitive — sm",
       "tier": "primitive",
-      "consume": "Private primitive — prefer a semantic token."
+      "consume": "Consumable — the base layout, from 0px up, so it needs no media query. The page grid from this width up is `grid.sm.*`."
     },
     "breakpoint.md": {
       "$description": "breakpoint md — min-width 768px (mobile-first)",
       "meaning": "Breakpoint primitive — md",
       "tier": "primitive",
-      "consume": "Private primitive — prefer a semantic token."
+      "consume": "Consumable — a layout change happens at this width. Apply it directly as the minimum width of a media query. The page grid from this width up is `grid.md.*`."
     },
     "breakpoint.lg": {
       "$description": "breakpoint lg — min-width 1024px (mobile-first)",
       "meaning": "Breakpoint primitive — lg",
       "tier": "primitive",
-      "consume": "Private primitive — prefer a semantic token."
+      "consume": "Consumable — a layout change happens at this width. Apply it directly as the minimum width of a media query. The page grid from this width up is `grid.lg.*`."
     },
     "breakpoint.xl": {
       "$description": "breakpoint xl — min-width 1440px (mobile-first)",
       "meaning": "Breakpoint primitive — xl",
       "tier": "primitive",
-      "consume": "Private primitive — prefer a semantic token."
+      "consume": "Consumable — a layout change happens at this width. Apply it directly as the minimum width of a media query. The page grid from this width up is `grid.xl.*`."
     },
     "breakpoint.2xl": {
       "$description": "breakpoint 2xl — min-width 1920px (mobile-first)",
       "meaning": "Breakpoint primitive — 2xl",
       "tier": "primitive",
-      "consume": "Private primitive — prefer a semantic token."
+      "consume": "Consumable — a layout change happens at this width. Apply it directly as the minimum width of a media query. The page grid from this width up is `grid.2xl.*`."
     },
     "container.max": {
       "$description": "container max — 1920px content cap (fluid below it)",
       "meaning": "Container primitive — max",
       "tier": "primitive",
-      "consume": "Private primitive — prefer a semantic token."
+      "consume": "Consumable — the widest the content of a page goes; below it the content is fluid. Apply it directly as a maximum width."
     },
     "container.narrow": {
       "$description": "container narrow — 720px reading measure",
       "meaning": "Container primitive — narrow",
       "tier": "primitive",
-      "consume": "Private primitive — prefer a semantic token."
+      "consume": "Consumable — the widest a column of running text goes. Apply it directly as a maximum width."
     },
     "container.min": {
       "$description": "container min — 320px narrowest column (the WCAG 1.4.10 reflow width)",
       "meaning": "Container primitive — min",
       "tier": "primitive",
-      "consume": "Private primitive — prefer a semantic token."
+      "consume": "Consumable — the narrowest a column goes, the width a page has to reflow to (WCAG 1.4.10). Apply it directly as a minimum width."
     }
   }
 }

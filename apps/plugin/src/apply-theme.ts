@@ -29,6 +29,7 @@ import { conflictKey, resolveCollisions, type CollisionChoices, type ChoiceTally
 const RESOLVE_PASSES = 8;
 import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces, followScripts } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
+import { stampBuild } from './build-stamp';
 import { pendingModeRenames, persistInput, restoreInput } from './persist-figma';
 import { beforeMoves, modeMovesOf, modeStyleRules } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
@@ -170,6 +171,8 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // brand; with the old print beside it, the recount (`themeDue`) read the file as matching that brand. With no print,
       // the file reads as due until a whole run stamps it (`theme-emission.ts`: a file with no print reads as differing).
       stampEmission(host.root, '');
+      // #6013: this build is writing the theme, said before the first write so a run that stops part-way says so too.
+      stampBuild(host.root, ['theme']);
       // #5198 slice 2: the record of each value written goes with the print, and is stamped again with it after the last write.
       clearRecord(host.root);
       // ONE rename pass across all four variable executors (#1013). Built here rather than inside each
