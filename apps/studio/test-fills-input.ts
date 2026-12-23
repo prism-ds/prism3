@@ -51,6 +51,7 @@ import * as store from './src/state/store';
 import * as F from './src/state/fills-input';
 import { groundStepsOf } from './src/state/floor-refusal';
 import * as BI from './src/state/brand-input';
+import * as P from './src/state/palette-input';
 import { validateDesignMd, importErrorText } from './src/state/start-input';
 
 let executed = 0, failed = 0;
@@ -1127,6 +1128,30 @@ console.log('\n#6058 the Gradients switch');
   store.restoreInput(was.input, was.provenance, was.lastGood);
   F.setGradientsOn(true); store.rebuild();
   ok(JSON.stringify(store.brandState) === mine, '#6058 Undo load, then on, brings them back');
+  // A color renamed or removed while the switch is off, and the plugin's Reset (review of #6127). MUTATIONS: the kept
+  // list not renamed in `renameBrandColor` → the first; `resetToSaved` not carrying it → the third and fourth.
+  const palettes = (): string => F.readGradients()[0]!.stops.map((s) => s.palette).join(' ');
+  const offWith = (name: string): void => { F.setGradientsOn(true); F.setStopPalette(0, 0, name); store.rebuild(); F.setGradientsOn(false); store.rebuild(); };
+  const color = P.addBrandColor(); store.rebuild();
+  const at = store.brandState.brandColors!.findIndex((c) => c.name === color);
+  offWith(color);
+  P.renameBrandColor(at, 'sky'); store.rebuild(); F.setGradientsOn(true); store.rebuild();
+  ok(palettes() === 'sky primary' && store.lastError === null, `#6058 a color renamed while off is followed when the gradients come back (${palettes()}, ${store.lastError})`);
+  F.setGradientsOn(false); store.rebuild();
+  const says = P.removalEffects('sky');
+  const beforeRemoval = structuredClone(store.brandState);
+  P.removeBrandColor(at); store.rebuild(); F.setGradientsOn(true); store.rebuild();
+  ok(palettes() === 'primary primary' && store.lastError === null && says.some((x) => /sunrise gradient/.test(x)), `#6058 a color removed while off falls to primary, and its confirm says so (${palettes()}, ${store.lastError}, ${JSON.stringify(says)})`);
+  // Reset to the file's brand, saved with the gradients off: a new provenance, the same brand.
+  store.putInput(beforeRemoval); F.setGradientsOn(true); F.setGradientsOn(false); offWith('sky');
+  const saved = structuredClone(store.brandState);
+  store.brandState.radiusScale = 1.5; store.rebuild();
+  store.resetToSaved(saved, 'x'); F.setGradientsOn(true); store.rebuild();
+  ok(palettes() === 'sky primary', `#6058 the plugin's Reset keeps them (${JSON.stringify(store.brandState.gradients).slice(0, 120)})`);
+  F.setGradientsOn(false); store.rebuild();
+  P.renameBrandColor(at, 'sea'); store.rebuild();
+  store.resetToSaved(saved, 'x'); F.setGradientsOn(true); store.rebuild();
+  ok(palettes() === 'sky primary' && store.lastError === null, `#6058 a rename that Reset undoes is undone in them too (${palettes()}, ${store.lastError})`);
   F.removeGradient(0); F.setGradientsOn(true);
   ok(store.brandState.gradients === true, '#6058 removed one by one, on ships the default gradient');
   reset();
