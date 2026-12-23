@@ -30,6 +30,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { migrateStoredInput, migratedLine, migratedWebLine } from './src/state/legacy-input';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { savedFrom } from './src/state/reset-brand';
+import { engineRefusal } from './src/state/engine-takes';
 import { MODE_REFS, renameMode } from './src/state/name-refs';
 
 let failed = 0;
@@ -331,6 +332,29 @@ console.log('\n#4538 with #4472: a saved brand that needs its custom mode rename
     'The minimum viewport moved from 0px to 1px, because it must be above 0px.']), `#4538+#4472 both notes: one for each change (${JSON.stringify(m.notes)})`);
   ok(again.input === m.input && again.notes.length === 0 && JSON.stringify(b) === before, '#4538+#4472 again: a second open changes nothing and says nothing, and the stored blob itself is not changed');
   ok(is(savedFrom(b)), '#4538+#4472 Reset: returns to the brand with both changes');
+}
+
+console.log('\n#6028: a brand saved with a wash text can not be read on opens at the step the engine names');
+// Mutation: the wash block dropped from `repairStoredBrand` → every `#6028 wash` line fails. A step typed here, not read from
+// the refusal, so a pattern that stops matching the engine's sentence fails too.
+{
+  const D = { id: 'wash', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput;
+  const faint = 'because text was too faint on it.';
+  for (const [stored, want, notes] of [
+    [{ pressed: 40 }, { pressed: 30 }, [`The pressed wash moved from 40% to 30%, ${faint}`]],
+    [{ hover: 30, pressed: 40 }, { hover: 20, pressed: 30 }, [`The pressed wash moved from 40% to 30%, ${faint}`, `The hover wash moved from 30% to 20%, ${faint}`]],
+    [{ hover: 30 }, { hover: 20 }, [`The hover wash moved from 30% to 20%, ${faint}`]],
+  ] as const) {
+    const b = { ...structuredClone(D), outlineWash: stored } as BrandInput, before = JSON.stringify(b);
+    const m = migrateStoredInput(b), again = migrateStoredInput(m.input);
+    ok(JSON.stringify((m.input as BrandInput).outlineWash) === JSON.stringify(want) && JSON.stringify(m.notes) === JSON.stringify(notes) && restores(m.input) && engineRefusal(m.input as BrandInput) === null,
+      `#6028 wash ${JSON.stringify(stored)}: opens at ${JSON.stringify(want)}, and says so (${JSON.stringify((m.input as BrandInput).outlineWash)}, ${JSON.stringify(m.notes)})`);
+    ok(again.input === m.input && again.notes.length === 0 && JSON.stringify(b) === before && JSON.stringify(savedFrom(b)?.outlineWash) === JSON.stringify(want), `#6028 wash ${JSON.stringify(stored)}: once only, the stored blob unchanged, and Reset returns to the moved step`);
+  }
+  for (const keep of [{ outlineWash: { pressed: 40 }, outlineInteraction: 'solid-tint' }, { outlineWash: { pressed: 40 }, modes: ['light'] }, { outlineWash: { pressed: 30 } }]) {
+    const b = { ...structuredClone(D), ...keep } as BrandInput;
+    ok(migrateStoredInput(b).input === b, `#6028 wash kept: ${JSON.stringify(keep)} is read as it was saved`);
+  }
 }
 
 console.log(`\n${executed - failed}/${executed} legacy-input assertions passed.`);

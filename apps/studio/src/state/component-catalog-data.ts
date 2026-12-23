@@ -36,7 +36,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 86,
+    "members": 90,
     "nests": []
   },
   {
