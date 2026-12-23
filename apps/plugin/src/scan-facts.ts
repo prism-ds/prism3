@@ -42,6 +42,7 @@
 import { assembleFacts, mergeFactsParts, type FactsPart, type FactsScope } from '@prism3/engine/figma';
 import { ReadRefusal } from './agent-reads';
 import { SCAN_FACTS, type ScanFactsArgs } from './agent-protocol';
+import { unknownArgs } from './agent-args';
 import type { FactsHost } from './file-facts-figma';
 import { factsBatch, factsDefs, fnv, sliceCuts, type PlanPage } from './file-facts-run';
 
@@ -60,6 +61,8 @@ const intIn = (v: unknown, r: { min: number; max: number }): v is number => Numb
 
 /** `args` as the dispatcher hands them over: the reason they are refused, or the args. */
 export const parseScanFacts = (a: Record<string, unknown>): ScanFactsArgs | string => {
+  const stray = unknownArgs(SCAN_FACTS, a);
+  if (stray) return stray;
   const run = (): string | null => (typeof a.run === 'string' && RUN_RE.test(a.run) ? a.run : null);
   switch (a.op) {
     case 'start': {

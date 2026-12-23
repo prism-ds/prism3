@@ -29503,6 +29503,82 @@ for (const w of [1280, 380]) {
   } finally { await ctx.close(); }
 }
 } // 4100
+
+// =============================================================================================
+// #5556 — THE SIZES A BRAND TURNED OFF, IN THE QUEUE (owner decision Q4 B)
+// =============================================================================================
+// The plugin at 1280 and 380, on a file where Button and Tag are out of date and the check finds sizes turned off. The row
+// names each set this run updates, with its sizes and counts, says what Prism3 can't see, and lists what stays with where.
+// It opens unticked, the master never ticks it, holding a set takes that set out and unticks it, and ticked, the update
+// carries the sets by def. The names and lines are typed here from the fixture.
+// Mutations, each failing by name: the row opening ticked (`sizesFor` read as the offer's key when null) → `opens unticked`;
+// the master ticking it → `the master leaves it`; `dropSizes` dropped from the run → `sends the sets`; every set offered
+// whatever the run updates (`sizesOfferFor`) → `a held set`.
+if (runs('5556')) {
+console.log(`\n#5556 — the sizes a brand turned off, in the Queue\n${'='.repeat(78)}`);
+const due = { state: 'due', reason: 'definition' };
+const S_FILE = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: due, tag: due } };
+const sSet = (def) => ({ def, hash: `h-${def}`, members: 45, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false });
+const S_KEPT = 'tag large kept (15 variants): 2 instances use it (Filters on Cards, Search on Screens).';
+const S_CHECK = { type: 'update-check', previewHash: 'H-5556', missing: [], refused: [], sets: [sSet('button'), sSet('tag')], sizes: {
+  offer: [{ def: 'button', sizes: ['large'], variants: 192 }, { def: 'tag', sizes: ['small'], variants: 15 }], kept: [S_KEPT] } };
+const sRead = (page) => page.evaluate(() => {
+  const g = document.querySelector('[data-p3="update-group-sizes"]'), r = g?.querySelector('[data-id="sizes"]');
+  const box = r?.querySelector('[role="checkbox"]'), bd = document.querySelector('[data-p3="update-body"]');
+  return { title: g?.querySelector('h3')?.textContent ?? null, name: r?.querySelector('.p3-upd-setname')?.textContent ?? null, on: box?.getAttribute('aria-checked') ?? null, boxName: box?.getAttribute('aria-label') ?? null,
+    lines: [...(r?.querySelectorAll('.p3-upd-setline') ?? [])].map((x) => x.textContent), focus: document.activeElement?.dataset.key ?? null, sideways: bd ? bd.scrollWidth > bd.clientWidth : null };
+});
+for (const w of [1280, 380]) {
+  const where = `5556 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'open';
+  const tick = async () => { await hooks.click(page.locator('[data-p3="update-group-sizes"] [role="checkbox"]'), WAIT); await settle(page); };
+  try {
+    await page.evaluate(() => { window.__r = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type === 'update-sets') window.__r.push(m); }); });
+    await postMsg(page, S_FILE);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, S_FILE);
+    await postMsg(page, S_CHECK);
+    await hooks.need(page, '[data-p3="update-group-sizes"]', WAIT);
+    const o = await sRead(page);
+    ok(o.on === 'false', `${where}: opens unticked (${o.on})`);
+    ok(o.title === 'Sizes turned off' && o.name === 'Remove sizes turned off' && o.boxName === 'Remove sizes turned off' && JSON.stringify(o.lines) === JSON.stringify([
+      'Button: large (192 variants) · removed by the Sizes setting', 'Tag: small (15 variants) · removed by the Sizes setting',
+      'Each size is counted again after the update, and removed only if nothing in this file uses it.',
+      'Prism3 can’t tell if a layer in one was only moved, resized, rotated, masked or locked, or given a blend mode, an annotation or a dev status. Look through these sizes before you remove them.',
+      'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.', S_KEPT]),
+      `${where}: names each set, its sizes and count, the rule, what Prism3 can't see, and what stays with where (${JSON.stringify(o.lines)})`);
+    ok(o.sideways === false, `${where}: the long lines wrap, no sideways scroll (${o.sideways})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5556-offer-${w}.png`) });
+    step = 'the master';
+    await tick();
+    const t = await sRead(page);
+    const press = async () => { await hooks.click(page.locator('[data-p3="update-master"]'), WAIT); await settle(page); await postMsg(page, S_CHECK); await settle(page); return sRead(page); };
+    const m1 = await press();
+    const m2 = await press();
+    ok(t.on === 'true' && t.focus === 'sizes' && m1.on === null && m2.on === 'false', `${where}: the master leaves it: clearing every row takes it out, and checking every row does not tick it (${JSON.stringify([t.on, t.focus, m1.on, m2.on])})`);
+    step = 'a held set';
+    await tick();
+    await hooks.click(page.locator('[data-p3="update-due-row"][data-id="tag"] [role="checkbox"]'), WAIT);
+    await settle(page);
+    const h = await sRead(page);
+    ok(h.on === 'false' && h.lines[0].startsWith('Button: ') && !h.lines.some((l) => l.startsWith('Tag: ')), `${where}: a held set: its sizes leave the row, and the shorter list reads unticked (${JSON.stringify([h.on, h.lines[0], h.lines[1]])})`);
+    step = 'the run';
+    await tick();
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    // Fewer sets than were checked are checked again first (#3421), each reading as reviewed.
+    await settle(page);
+    await postMsg(page, { ...S_CHECK, previewHash: 'H-2', sets: [sSet('button')], sizes: { offer: [S_CHECK.sizes.offer[0]], kept: [] } });
+    await page.waitForFunction(() => window.__r.length > 0, null, { timeout: 5000 }).catch(() => {});
+    const sent = await page.evaluate(() => window.__r.map((m) => [m.defs, m.dropSizes]));
+    ok(JSON.stringify(sent) === JSON.stringify([[['button'], ['button']]]), `${where}: sends the sets the row named, once (${JSON.stringify(sent)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5556
 // =============================================================================================
 // #5381 — THE TILES FOR THE ROWS SLICE 3 LEFT ON STAND-INS (approved by the owner, Q5198.13)
 // =============================================================================================

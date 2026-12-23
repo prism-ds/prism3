@@ -91,8 +91,8 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
-import type { CheckedSetView, IconOfferView } from '../write-adapter';
+import { sizesKey, sizesOfferFor, offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, agentLinkNow, watchAgentLink, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
 import type { KeptRow } from '../../../plugin/src/history-record';
@@ -139,7 +139,7 @@ export type UpdateFileLend = {
       /** #5011: the defs the check refused (two or more sets of a name), and why. */
       readonly refused?: readonly { readonly def: string; readonly reason: string }[];
       /** #4100: the icons nothing builds any more. */
-      readonly retire?: IconOfferView } | 'pending' | null;
+      readonly retire?: IconOfferView; readonly sizes?: SizesOfferView } | 'pending' | null;
     /** #3302 Q3302.1–.3 A: while the check is pending, how far it has got; null until every set is found. */
     readonly updateProgress: UpdateProgress | null;
     /** #3129 Q833 A: the file's add queue, as the host last read it or the panel last wrote it; null before the host has
@@ -191,7 +191,7 @@ export type UpdateFileLend = {
     /** #3421 (Q39 A): each Kept edits set's own choice, when any is run. */
     readonly sets?: Readonly<Record<string, HandEditChoice>>;
     /** #4100: the icons ticked for removal, by node id. */
-    readonly retire?: readonly string[] } | null, /** #5415: the Cover row is held. */ holdCover?: boolean) => void;
+    readonly retire?: readonly string[]; readonly dropSizes?: readonly string[] } | null, /** #5415: the Cover row is held. */ holdCover?: boolean) => void;
   readonly stop: () => void;
   /** #4992 S5 (board B9): a person's Stop on the agent's run `id` (`agent-stop`). Absent, no Stop is offered. */
   readonly stopAgent?: (id: string) => void;
@@ -315,6 +315,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let guidesOwn = false;
   /** #4100: the icon offer ticked in this opening (`retireKey`), or null: off until ticked, every time the drawer opens. */
   let retireFor: string | null = null;
+  /** #5556: the size removal ticked in this opening (`sizesKey`), or null, as `retireFor` is. */
+  let sizesFor: string | null = null;
   /** Clean up's preview was asked for in this opening. */
   let pruneAsked = false;
   /** #3137: Clean up's panel count was asked for in this opening; the Usage panels group's names are shown. */
@@ -467,6 +469,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     panelsOpen = false;
     libOpen = false;
     retireFor = null;
+    sizesFor = null;
     unchangedOpen = false;
     offOpen = false;
     cleanHeld.clear();
@@ -800,15 +803,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const wordOf = (x: PlanRow, tone: RowTone | 'skip'): string =>
       tone === 'skip' ? RUN_COPY.notRun : tone !== 'ok' ? UPDATE_COPY.rowTone[tone]
         // #4100: Done, never Removed: the verdict says which icons went and which stayed.
-        : x.key === 'retire' ? UPDATE_COPY.rowState.done
+        : x.key === 'retire' || x.key === 'sizes' ? UPDATE_COPY.rowState.done
         : x.step === 'sets' ? UPDATE_COPY.receiptWord.added : x.step === 'update' && x.key.startsWith('due=') ? UPDATE_COPY.runState.updated
           : x.step === 'theme' ? UPDATE_COPY.receiptWord.theme : x.step === 'setup' ? UPDATE_COPY.receiptWord.setup : UPDATE_COPY.receiptWord.drawn;
     // #5207: the run now draws in the Queue's groups, with its held rows and the sets it can't update; the receipt keeps
     // its own (S4's, until #5198 slice 5 redraws it): the rows the run touched, grouped by the step that wrote them.
     const titleOf = (x: PlanRow): string => (x.step === 'setup' ? UPDATE_COPY.groupFile : x.step === 'theme' ? UPDATE_COPY.groupTheme
-      : x.step === 'sets' ? UPDATE_COPY.groupAdded : x.key.startsWith('due=') ? UPDATE_COPY.groupDue : x.key === 'retire' ? UPDATE_COPY.groupIcons : UPDATE_COPY.groupDocs);
+      : x.step === 'sets' ? UPDATE_COPY.groupAdded : x.key.startsWith('due=') ? UPDATE_COPY.groupDue : x.key === 'retire' ? UPDATE_COPY.groupIcons : x.key === 'sizes' ? UPDATE_COPY.groupSizes : UPDATE_COPY.groupDocs);
     const ran = rr.groups.flatMap((g) => g.rows).filter((x) => !x.row.out);
-    const groups = [UPDATE_COPY.groupFile, UPDATE_COPY.groupTheme, UPDATE_COPY.groupAdded, UPDATE_COPY.groupDue, UPDATE_COPY.groupDocs, UPDATE_COPY.groupIcons]
+    const groups = [UPDATE_COPY.groupFile, UPDATE_COPY.groupTheme, UPDATE_COPY.groupAdded, UPDATE_COPY.groupDue, UPDATE_COPY.groupDocs, UPDATE_COPY.groupSizes, UPDATE_COPY.groupIcons]
       .map((title) => ({ title, rows: ran.filter((x) => titleOf(x.row) === title).map(({ row, state }) => { const tone = toneOf(row, state); return { row, tone, word: wordOf(row, tone) }; }) }))
       .filter((g) => g.rows.length);
     const all = groups.flatMap((g) => g.rows);
@@ -1073,7 +1076,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       readonly line: string | null; readonly held: boolean; readonly more: boolean }[] = [];
     const lateRows: (typeof drawnRows)[number][] = [];
     let inGroup = '';
-    const RUN_ROLES = new Set(['update-blocked-row', 'update-row-setup', 'update-row-theme', 'update-add-row', 'update-due-row', 'update-kept-row', 'update-row-panels', 'update-row-guides', 'update-row-specs', 'update-row-cover', 'update-row-retire']);
+    const RUN_ROLES = new Set(['update-blocked-row', 'update-row-setup', 'update-row-theme', 'update-add-row', 'update-due-row', 'update-kept-row', 'update-row-panels', 'update-row-guides', 'update-row-specs', 'update-row-cover', 'update-row-retire', 'update-row-sizes']);
     /** A Queue row (`listRow`), and the run's record of it: a row the run checks out is listed there in its group. */
     const pickRow = (o: ListRow & { readonly late?: boolean }): HTMLElement => {
       const row = listRow(r.catalog, o);
@@ -1444,6 +1447,23 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         box: pick('update-pick', on ? 'remove-item=cover' : 'add-item=cover', UPDATE_COPY.cover, on, () => { ticks = { ...t, cover: !on }; }, on ? 'add-item=cover' : 'remove-item=cover') }));
     }
     if (docs.list.children.length) { withCount(docs.head.firstElementChild as HTMLElement, docs.list.children.length); body.push(docs.grp); }
+    // #5556: THE SIZES THE BRAND TURNED OFF, opt-in as the icons below are: unticked as the drawer opens, never ticked by the
+    // master, and only for the sets this run updates. What stays is listed whether or not anything can go.
+    const sizes = answered?.sizes;
+    const sizeOffer = sizesOfferFor(sizes, ticked);
+    const sizeKey = sizesKey(sizeOffer);
+    const sizesOn = sizeKey !== null && sizesFor === sizeKey;
+    if (sizes && (sizeKey || sizes.kept.length)) {
+      inGroup = UPDATE_COPY.groupSizes;
+      const { grp, list } = group('update-group-sizes', UPDATE_COPY.groupSizes);
+      if (sizesOn) counted.push(true);
+      list.append(pickRow({ role: 'update-row-sizes', id: 'sizes', tile: { comp: sizeOffer[0]?.def ?? 'button' }, name: UPDATE_COPY.dropSizes, word: null,
+        line: null,
+        extra: [...sizeOffer.map((x) => line('update-sizes-set', UPDATE_COPY.dropSizesLine(nameOf(x.def), x.sizes, x.variants))),
+          ...(sizeKey ? [line('update-sizes-rule', UPDATE_COPY.dropSizesRule), line('update-sizes-unseen', UPDATE_COPY.dropSizesUnseen), line('update-sizes-limit', UPDATE_COPY.dropSizesLimit)] : []), ...sizes.kept.map((x) => line('update-sizes-kept', x))],
+        box: sizeKey ? pick('update-pick', 'sizes', UPDATE_COPY.dropSizes, sizesOn, () => { sizesFor = sizesOn ? null : sizeKey; }, 'sizes') : null }));
+      body.push(grp);
+    }
     // #4100: THE OPT-IN ICON DELETE. Unticked as the drawer opens, and never ticked by the master: a delete is chosen on
     // its own row, with the icons named. An offer of none lists only what stays, with nothing to tick.
     const icons = answered?.retire;
@@ -1478,7 +1498,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // A tick left on from when the row was listed never runs a step the Queue no longer shows.
     const t2 = listedTicks(ticks ?? t, guides);
     const keptRun = keptSets.filter((id) => (t2.kept.get(id) ?? 'keep') !== 'keep').length;
-    const items = queueItemsOf({ setup: t2.setup && setupOfferedOf(f), theme: t2.theme, added: runQueue.length, due: ticked.length, kept: keptRun, panels: t2.panels && panelRun.length > 0, guides: t2.guides && guidesTickedOf(guides), icons: retireOn, specs: t2.specs && specRun.length > 0, cover: t2.cover && !!f.cover });
+    const items = queueItemsOf({ setup: t2.setup && setupOfferedOf(f), theme: t2.theme, added: runQueue.length, due: ticked.length, kept: keptRun, panels: t2.panels && panelRun.length > 0, guides: t2.guides && guidesTickedOf(guides), icons: retireOn, sizes: sizesOn, specs: t2.specs && specRun.length > 0, cover: t2.cover && !!f.cover });
     queueN = items;
     // #5198 slice 1: the master checkbox, "In this update (12 of 15)", over the rows that carry changes: checked while every
     // one is in, mixed while some are, and a press puts every one in, or, all in, holds every one.
@@ -1498,7 +1518,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         const next: Ticks = { ...t, setup: setupOfferedOf(f) ? on : t.setup, update: on ? new Set([...t.update, ...updating]) : new Set(), panels: panelRun.length ? on : t.panels, guides: guidesTickedOf(guides) ? on : t.guides, specs: specRun.length ? on : t.specs, cover: f.cover ? on : t.cover, theme,
           kept: on ? t.kept : new Map([...t.kept].filter(([id]) => !keptSets.includes(id))) };
         if (guidesTickedOf(guides)) guidesOwn = true;
-        if (!on) retireFor = null;
+        if (!on) { retireFor = null; sizesFor = null; }
         if (on) held0.clear(); else for (const id of queue) held0.add(id);
         checkedFor = null;
         refocus = 'master';
@@ -1592,6 +1612,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           case 'update-row-guides': return has('guides') ? at('guides', 'guides') : null;
           case 'update-row-specs': return has('specs') ? at('specs', 'specs') : null;
           case 'update-row-cover': return has('cover') ? at('cover', 'cover') : null;
+          case 'update-row-sizes': return sizesOn ? at('sizes', 'update') : null;
           case 'update-row-retire': return retireOn ? at('retire', 'update') : null;
           default: return null;
         }
@@ -1608,7 +1629,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // file's place in the foot.
       refocus = 'stop';
       lend.run(steps, steps.includes('sets') ? runSets : [],
-        (updatable.length || retireOn) && answered ? { defs: updatable, previewHash: exact ? answered.previewHash : '', checked: answered.sets, handEdits: t2.handEdits, sets: keptChoicesOf(t2, updatable), ...(retireOn ? { retire: icons!.offer.map((x) => x.id) } : {}) } : null, !!f.cover && !t2.cover);
+        (updatable.length || retireOn) && answered ? { defs: updatable, previewHash: exact ? answered.previewHash : '', checked: answered.sets, handEdits: t2.handEdits, sets: keptChoicesOf(t2, updatable), ...(retireOn ? { retire: icons!.offer.map((x) => x.id) } : {}), ...(sizesOn ? { dropSizes: sizeOffer.map((x) => x.def) } : {}) } : null, !!f.cover && !t2.cover);
       paint();
     };
     // #5198 slice 1: Cancel closes the drawer, as its sidebar control and Escape do; the holds go with the opening.

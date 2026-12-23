@@ -226,6 +226,11 @@ export const brandFor = <B>(theme: boolean, panel: B): B | undefined => (theme ?
 export const retireKey = (r: { readonly offer: readonly { readonly id: string }[] } | null | undefined): string | null =>
   r?.offer.length ? r.offer.map((x) => x.id).sort().join(' ') : null;
 
+/** #5556: the removal offered for the sets this run updates, and its tick's key, as `retireKey`: a list that changes under
+ *  the tick reads unticked again. */
+export const sizesOfferFor = <O extends { readonly def: string }>(r: { readonly offer: readonly O[] } | null | undefined, defs: readonly string[]): O[] => (r?.offer ?? []).filter((x) => defs.includes(x.def));
+export const sizesKey = (offer: readonly { readonly def: string; readonly sizes: readonly string[]; readonly variants: number }[]): string | null => (offer.length ? offer.map((x) => `${x.def}=${x.sizes.join()}=${x.variants}`).join(' ') : null);
+
 /** #3421: the run's check again, before its update applies: each set must read as the person reviewed it, apart from a
  *  set reviewed as blocked only by Theme's variables and styles, which Theme has written since, so it reads otherwise
  *  now. That set's check is the one the apply echoes. */
@@ -291,7 +296,9 @@ export type UpdateRun = {
     /** #3421: each Kept edits set's own choice (`keptChoicesOf`). Absent when none. */
     readonly sets?: Readonly<Record<string, HandEditChoice>>;
     /** #4100: the icons ticked for removal, by node id. Absent when none. */
-    readonly retire?: readonly string[] } | null;
+    readonly retire?: readonly string[];
+    /** #5556: the sets ticked to remove their turned-off sizes, by def. Absent when none. */
+    readonly dropSizes?: readonly string[] } | null;
   /** #5415: the Cover row was held, so every step of the run leaves the cover as it is. */
   readonly holdCover?: true;
   readonly results: readonly StepResult[];
@@ -514,6 +521,15 @@ export const UPDATE_COPY = {
   /** Owner decision Q5 A (#5667, 2026-12-22). DRAFT wording. */
   retireLimit: 'Prism3 can’t tell if a glyph was only moved or rotated.',
   retireKept: (x: { readonly names: readonly string[]; readonly why: string }): string => `Kept ${x.names.join(', ')}: ${x.why}.`,
+  /** #5556 (DRAFT, pre-approved): the opt-in removal of the sizes a brand turned off: its row, what it takes, and what the
+   *  check cannot see. The host sends a line for each size it keeps. */
+  groupSizes: 'Sizes turned off',
+  dropSizes: 'Remove sizes turned off',
+  dropSizesLine: (name: string, sizes: readonly string[], variants: number): string => `${name}: ${sizes.join(', ')} (${variants} variant${variants === 1 ? '' : 's'}) · removed by the Sizes setting`,
+  dropSizesRule: 'Each size is counted again after the update, and removed only if nothing in this file uses it.',
+  /** What a variant's record can't show, as `retireLimit` says for an icon (Q5 A). The guide has the whole list. */
+  dropSizesUnseen: 'Prism3 can’t tell if a layer in one was only moved, resized, rotated, masked or locked, or given a blend mode, an annotation or a dev status. Look through these sizes before you remove them.',
+  dropSizesLimit: 'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.',
   guides: 'Style guides',
   /** #4876, #5417: the Specs row (owner decision 2026-12-04, item 11: the name is "Specs"). Its count, DRAFT. */
   specs: 'Specs',
@@ -810,8 +826,8 @@ export const libraryChangesOf = (defs: readonly string[], check: { readonly sets
 /** #4992 S1: how many items the Queue lists, the number its tab and Update file carry. Set up file, Theme, the Usage
  *  panels group and the Style guides row count one each; each queued set, each due set left in and each Kept edits set
  *  whose choice runs it, one each. */
-export const queueItemsOf = (n: { readonly setup: boolean; readonly theme: boolean; readonly added: number; readonly due: number; readonly kept: number; readonly panels: boolean; readonly guides: boolean; readonly icons?: boolean; readonly specs?: boolean; readonly cover?: boolean }): number =>
-  (n.setup ? 1 : 0) + (n.theme ? 1 : 0) + n.added + n.due + n.kept + (n.panels ? 1 : 0) + (n.guides ? 1 : 0) + (n.icons ? 1 : 0) + (n.specs ? 1 : 0) + (n.cover ? 1 : 0);
+export const queueItemsOf = (n: { readonly setup: boolean; readonly theme: boolean; readonly added: number; readonly due: number; readonly kept: number; readonly panels: boolean; readonly guides: boolean; readonly icons?: boolean; readonly sizes?: boolean; readonly specs?: boolean; readonly cover?: boolean }): number =>
+  (n.setup ? 1 : 0) + (n.theme ? 1 : 0) + n.added + n.due + n.kept + (n.panels ? 1 : 0) + (n.guides ? 1 : 0) + (n.icons ? 1 : 0) + (n.sizes ? 1 : 0) + (n.specs ? 1 : 0) + (n.cover ? 1 : 0);
 
 /** #5198 slice 4: what one Clean up row holds when its checkbox is cleared, as the host's delete names it: a style, a
  *  collection (its stale variables, or a stranded one whole), a mode of a collection, one set's canvas labels and
