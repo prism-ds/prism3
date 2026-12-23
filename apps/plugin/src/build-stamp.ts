@@ -4,7 +4,12 @@
  *
  * Two people can have different Prism3 builds. An older one used to read a file a newer one wrote as out of date, offer to
  * update it and put its own older values back. Builds already out can't be stopped. From this one on, each record names
- * the build that wrote it, and a build that finds a newer name in the file doesn't write to it (`main.ts` `guarded`).
+ * the release that wrote it, and a build that finds a newer name in the file doesn't write to it (`main.ts` `guarded`).
+ *
+ * ONLY A PUBLISHED RELEASE STAMPS (owner decision 2026-12-23). A build from a folder writes, but leaves every stamp as it found it:
+ * its name would lock out everyone on the published plugin, who have no newer version to update to. So a release can
+ * write over what a newer folder build wrote. Every build, a folder's too, is held off by a newer release's stamp.
+ * `PRISM3_RELEASE` says which this is (`git-stamp.mjs` `publishMark`).
  *
  * ONE KEY, a stamp per record, by name: `theme`, `docs` and `set:<def id>` today. Another record joins by calling
  * `stampBuild` with a name of its own where it is written; nothing here changes.
@@ -27,6 +32,8 @@ import { readRecord, writeRecord, type RecordNode } from './file-record';
 /** When the last commit that could change what Prism3 writes landed, in seconds (`git-stamp.mjs` `sourceTime`), or null when
  *  git can't say. A define on the plugin's main entry, declared here because the Studio's typecheck reads this file too. */
 declare const PRISM3_BUILD_AT: number | null;
+/** Whether this build is the one being published (`git-stamp.mjs` `publishMark`). Absent reads as no. */
+declare const PRISM3_RELEASE: boolean;
 
 export const BUILT_BY_KEY = 'prism3:builtBy';
 export type BuildStamp = { readonly engine: string; readonly rev: number; readonly at: number };
@@ -50,15 +57,15 @@ export const readStamps = (root: RecordNode): Record<string, BuildStamp> => {
   } catch { return {}; }
 };
 
-/** Say that this build wrote each record in `names`. Never in a file that names a newer build: a write already going when
+/** Say that this release wrote each record in `names`; a build that isn't one says nothing. Never in a file that names a newer build: a write already going when
  *  that build wrote would take its name off, and the file would read as this build's to write. */
 export const stampBuild = (root: RecordNode, names: readonly string[]): void => {
-  const mine = thisBuild();
+  const mine = typeof PRISM3_RELEASE === 'boolean' && PRISM3_RELEASE ? thisBuild() : null;
   if (!mine || !names.length || newerBuild(root, mine)) return;
   try { writeRecord(root, BUILT_BY_KEY, JSON.stringify({ ...readStamps(root), ...Object.fromEntries(names.map((n) => [n, mine])) })); } catch { /* a note about the write */ }
 };
 
-/** The newest build named in the file, when it is newer than this one; else null. */
+/** The newest release named in the file, when it is newer than this one; else null. */
 export const newerBuild = (root: RecordNode, mine: BuildStamp | null = thisBuild()): BuildStamp | null => {
   if (!mine) return null;
   const newest = Object.values(readStamps(root)).reduce<BuildStamp | null>((a, b) => (a && a.at >= b.at ? a : b), null);
@@ -69,5 +76,5 @@ const named = (s: BuildStamp): string => `engine ${s.engine}, ${new Date(s.at * 
 /** DRAFT (#6013): why nothing is written to this file, and the way out; null when this build may write. */
 export const newerFileMessage = (root: RecordNode): string | null => {
   const mine = thisBuild(), theirs = newerBuild(root, mine);
-  return mine && theirs ? `A newer Prism3 (${named(theirs)}) wrote this file, so this one (${named(mine)}) won't change it. Close Prism3 and open it again to update it. If you added it from a folder, import the new version. You can still look through the file here.` : null;
+  return mine && theirs ? `A newer release of Prism3 (${named(theirs)}) wrote this file, so this one (${named(mine)}) won't change it. Update Prism3: close it and open it again. If you added it from a folder, import a newer version. You can still look through the file here.` : null;
 };

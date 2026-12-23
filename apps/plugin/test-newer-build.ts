@@ -69,7 +69,8 @@ const g = globalThis as Record<string, unknown>;
 g.figma = file; g.__html__ = ''; g.PRISM3_BUILD = '2026-12-23T00:00:00Z tree-test0000'; g.PRISM3_DEV = false; g.PRISM3_NETWORK = true;
 // 2026-12-01 and 2026-12-04, in seconds.
 const OLDER = 1_796_083_200, NEWER = 1_796_342_400;
-const as = (at: number | null | undefined): void => { g.PRISM3_BUILD_AT = at; };
+/** Become the build whose source is from `at`: a release, or (`folder`) a build from a folder. */
+const as = (at: number | null | undefined, folder = false): void => { g.PRISM3_BUILD_AT = at; g.PRISM3_RELEASE = !folder; };
 const log = console.log;
 console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
 as(NEWER);
@@ -109,7 +110,7 @@ ok(r?.ok === true && stamps().theme?.at === NEWER, `#6013 newer/stamped: a newer
 
 console.log('\nolder — every write the panel can send is refused, and nothing is written');
 as(OLDER);
-const WORDS = /^A newer Prism3 \(engine \S+, 2026-12-04 00:00 UTC\) wrote this file, so this one \(engine \S+, 2026-12-01 00:00 UTC\) won't change it\. Close Prism3 and open it again to update it\. If you added it from a folder, import the new version\. You can still look through the file here\.$/;
+const WORDS = /^A newer release of Prism3 \(engine \S+, 2026-12-04 00:00 UTC\) wrote this file, so this one \(engine \S+, 2026-12-01 00:00 UTC\) won't change it\. Update Prism3: close it and open it again\. If you added it from a folder, import a newer version\. You can still look through the file here\.$/;
 const before = values();
 const WRITES: [string, unknown, string[]][] = [
   ['apply-theme', { type: 'apply-theme', input: A }, ['apply-result']],
@@ -205,6 +206,30 @@ console.log('\ncheck — an older build\'s update check writes nothing, so the l
   ok(first?.code === 'newer-file' && check !== null && wrote === '' && stamps().docs?.at === NEWER,
     `#6013 check/writes nothing: the check answers and leaves the Docs record and its stamp alone (${j(check?.type)}; ${wrote || 'no write'}; ${j(stamps().docs)})`);
   ok(again?.code === 'newer-file', `#6013 check/still held: Theme is refused after the check as before it (${j(again?.code ?? again?.headline)})`);
+}
+
+console.log('\nfolder — a build from a folder never locks anyone out, and a newer release holds it off too');
+{
+  // Owner decision 2026-12-23. MUTATION: `stampBuild` not asking `PRISM3_RELEASE` → `folder/release still writes` and
+  // `folder/stamp kept`.
+  const apply = (input: BrandInput) => ask({ type: 'apply-theme', input }, ['apply-result']);
+  for (const k of [BUILT_BY_KEY, DOC_SETTINGS_KEY]) data.delete(`prism3/${k}`);
+  as(OLDER); await apply(A);
+  as(NEWER, true);
+  const f = await apply(B);
+  await ask({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } }, ['doc-settings']);
+  ok(f?.ok === true && j(Object.entries(stamps()).map(([k, v]) => [k, v.at])) === j([['theme', OLDER]]), `#6013 folder/stamp kept: a newer folder build writes, and leaves the release's stamp as it was (${j(stamps())})`);
+  as(OLDER);
+  const back = await apply(A);
+  ok(back?.ok === true, `#6013 folder/release still writes: the older release writes the file after it (${j(back?.code ?? back?.headline)})`);
+  as(NEWER); await apply(B);
+  as(OLDER); const rel = await apply(A);
+  as(OLDER, true); const fold = await apply(A);
+  ok(rel?.code === 'newer-file' && fold?.code === 'newer-file', `#6013 folder/newer release: it holds off an older release and an older folder build (${j([rel?.code, fold?.code])})`);
+  as(NEWER + 1, true); const ahead = await apply(A);
+  ok(ahead?.ok === true && stamps().theme?.at === NEWER, `#6013 folder/not lowered or raised: a folder build newer than the release writes, and the stamp stays the release's (${j(stamps().theme)})`);
+  as(NEWER);
+  ok((await apply(B))?.ok === true, '#6013 folder/release after it: and that release goes on writing');
 }
 
 console.log('\nrecord — sets and Docs are stamped, each by name; fields nobody here knows are kept');

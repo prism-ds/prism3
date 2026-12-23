@@ -11,7 +11,8 @@
  *   · the checkout: clean, at the tip of `origin/main`, by the same `releaseCheck` the release build uses
  *     (`apps/plugin/git-stamp.mjs`, Q3147.16 A);
  *   · both builds: `apps/plugin/release/` and `apps/plugin/release-offline/` hold a manifest and both bundles, and every
- *     bundle's build stamp names this commit, so the zips are the bytes that were published;
+ *     bundle's build stamp names this commit, so the zips are the bytes that were published, and each was built with
+ *     `PRISM3_PUBLISH=1` (#6013);
  *   · the tag: `studio-r<N>` does not exist yet.
  *
  * WHAT IT WRITES, under `tools/release/out/studio-r<N>/` (ignored by git) or `--out`:
@@ -27,7 +28,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ENGINE_VERSION } from '../../packages/engine/version';
 import { EXECUTOR_REVISION } from '../../apps/plugin/src/executor-revision';
-import { behindStamp, commitStamp, releaseCheck } from '../../apps/plugin/git-stamp.mjs';
+import { behindStamp, commitStamp, PUBLISH_LINE, releaseCheck } from '../../apps/plugin/git-stamp.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BUILDS = [
@@ -72,6 +73,8 @@ for (const b of BUILDS) {
     const other = stamps.find((s) => s !== sha);
     if (other) refuse([`✗ ${b.dir}/${f} was built from ${other}, and this checkout is ${sha}. Rebuild with npm run -w @prism3/plugin build:release.`]);
   }
+  // #6013: a published build without the mark locks no older version out. DRAFT wording.
+  if (!readFileSync(join(REPO, b.dir, 'main.js'), 'utf8').startsWith(PUBLISH_LINE)) refuse([`✗ ${b.dir}/main.js was not built to be published. Rebuild with PRISM3_PUBLISH=1 npm run -w @prism3/plugin build:release, then publish that build.`]);
 }
 
 // 3. The tag is new.
@@ -115,7 +118,7 @@ const note = [
   '',
   '## Rollback',
   '',
-  `Import the previous record's zip (its manifest.json) in Figma and publish it as a new version, with a note that says "rollback to r<N>".`,
+  `Check out this record's tag, run PRISM3_ROLLBACK=1 npm run -w @prism3/plugin build:release, and publish that build as a new version, with a note that says "rollback to r${n}". Don't publish the zip as it is: it would refuse every file a later release wrote.`,
   '',
 ].join('\n');
 const notePath = join(outDir, 'release-note.md');

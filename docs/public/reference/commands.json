@@ -1100,7 +1100,7 @@
       },
       {
         "code": "newer-file",
-        "meaning": "A newer build of Prism3 wrote this file, so this build writes nothing to it. The message names both and says how to update. The reads still answer.",
+        "meaning": "A newer release of Prism3 wrote this file, so this build writes nothing to it. The message names both and says how to update. The reads still answer.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.newer-file"
       }
     ],

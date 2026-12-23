@@ -377,6 +377,17 @@ console.log('\n5. a release build refuses a dirty, unknown or behind checkout (#
   // MUTATION: the shallow test dropped → `source/shallow`.
   ok(sourceTime(git('1797984000 \n', 0, 'true'), { now }) === null && sourceTime(git('1797984000 76a1636b\n', 0, 'true'), { now }) === 1_797_984_000 && sourceTime(git('1797984000 \n'), { now }) === 1_797_984_000,
     '#6013 source/shallow: where a shallow clone\'s history is cut, git says that commit touched every file, so its time is not used; a commit above the cut, and a repository\'s first, still count');
+  // Owner decision 2026-12-23: only a published release locks older versions out. MUTATIONS: `publishMark` without its
+  // `publish`, `ci`, `problems` or ancestor test → `publish mark/refused` names the case.
+  type Mark = { asked: boolean; marked: boolean };
+  const { publishMark } = await import('./git-stamp.mjs') as unknown as { publishMark(run: (a: string[]) => unknown, o: { publish: boolean; ci: boolean; problems: string[] }): Mark };
+  const onMain = (status: number | null) => (a: string[]) => { asked.push(a); return { status, stdout: '', stderr: '' }; };
+  const whole = { publish: true, ci: false, problems: [] as string[] };
+  ok(publishMark(onMain(0), whole).marked && asked.at(-1)!.join(' ') === 'merge-base --is-ancestor HEAD origin/main', '#6013 publish mark/given: a build asked for by name, clean, from a commit on origin/main, is marked');
+  const cases: Record<string, Mark> = { 'a release folder nobody asked to publish': publishMark(onMain(0), { ...whole, publish: false }), CI: publishMark(onMain(0), { ...whole, ci: true }), 'a dirty tree': publishMark(onMain(0), { ...whole, problems: ['dirty'] }), 'a branch': publishMark(onMain(1), whole), 'no git': publishMark(onMain(null), whole) };
+  const wrong = Object.keys(cases).filter((k) => cases[k].marked);
+  ok(wrong.length === 0, `#6013 publish mark/refused: a shared release folder, CI, a dirty tree, a branch's commit and no git are not (${wrong.join() || 'none marked'})`);
+  ok(cases['a branch'].asked && cases['no git'].asked && !cases.CI.asked, '#6013 publish mark/stops: asked for and not given stops the build; CI only leaves it unmarked');
   ok([git('', 128), git('', null), git('')].every((run) => sourceTime(run, { now }) === null), '#6013 source/no git: null when git can\'t say, so nothing is stamped or compared');
 }
 

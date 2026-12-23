@@ -306,7 +306,7 @@ export type AgentErrorCode =
   | 'link-off'
   /** A run of the same write was already going, the panel's or an agent's, so this one was not run (#1957). */
   | 'busy'
-  /** A newer build of Prism3 wrote this file, so this build writes nothing to it. The message names both and says how to
+  /** A newer release of Prism3 wrote this file, so this build writes nothing to it. The message names both and says how to
    *  update. The reads still answer. */
   | 'newer-file';
 export type AgentError = { code: AgentErrorCode; message: string };
