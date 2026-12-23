@@ -252,7 +252,10 @@ const ICON_OFFSET_DEFS: Record<string, string> = {
   // The Card number field's payment tile (#2343 PR 4): 20/20/24 at small, medium and large, the height #2429 §2 set and
   // the owner took with its 16 recommendations (Q-B10 A, 2026-10-26), so the tile never stands taller than the value
   // line. The medium default is `sm`; the field's own control and type families stay at `md`.
-  'card-number-field': 'icon.size.*',
+  'card-number-field': 'icon.size.*:mark-height',
+  // Select's caret (#4017, owner decision 2026-12-22): 18/20/24 at small, medium and large, a step over the field's icons,
+  // so its medium default is `sm`.
+  select: 'icon.size.*:chevron',
   // SignInButton's provider glyph (#2343 PR 5): 16/20/24, Button's one-rung offset, as the proposal's anatomy (§3.2)
   // drew it in the wireframe the owner approved with Q-S1 to Q-S12 (2026-10-28). Flagged on the PR as Q-S16.
   'sign-in-button': 'icon.size.*',
@@ -360,6 +363,22 @@ const PINNED_LADDER_DEFS: Record<string, { families: string[]; why: string }> = 
 };
 
 /**
+ * THE FIELDS' ICON LADDER (#4017, owner decision 2026-12-22): 16/18/20 at small, medium and large, so the medium default
+ * is `xs`, two rungs below `md`, in the icon family only. Same guarantees as ICON_OFFSET_DEFS: a revert to `sm` and a slip to
+ * any other rung fail BY NAME, and the admission is checked both directions below.
+ */
+const FIELD_ICON_DEFS: Record<string, string> = {
+  'text-field': 'icon.size.*',
+  'password-field': 'icon.size.*',
+  'search-field': 'icon.size.*',
+  'card-number-field': 'icon.size.*',
+  select: 'icon.size.*',
+};
+/** A def with a second icon ladder beside its icons (#4017): the key tail that holds it, which becomes a family of its
+ *  own (`icon.size.*:chevron`), so each ladder is ordered and defaulted against its own rule. */
+const SECOND_ICON_LADDER: Record<string, string> = { 'card-number-field': 'mark-height', select: 'chevron' };
+
+/**
  * THE OWNER-SANCTIONED TWO-RUNG RING OFFSET, UPWARD (#2670, the Progress proposal's sizes, approved 2026-10-16 with every
  * call at A). The progress ring is 40px at its default `medium` (`icon.size.xl`) and 24px at `small` (`icon.size.md`):
  * a ring standing beside its value needs more room than a glyph does, and 24px is the Spinner's own medium. So its
@@ -398,7 +417,7 @@ const RUNG_REPEATS: Record<string, { families: string[]; why: string }> = {
   'flush-icon-button-destructive': { families: ['icon.size.*'], why: 'Q283.13 A, as Flush icon button' },
   'flush-icon-button-neutral': { families: ['icon.size.*'], why: 'Q283.13 A, as Flush icon button' },
   link: { families: ['icon.size.*'], why: 'Q297.2 and D-A5 A: a 16px icon with 12, 14 and 16px text and 20px with 18px, so three sizes share icon.size.2xs and none takes the 18px step (#4017)' },
-  'card-number-field': { families: ['icon.size.*'], why: 'the mark tile is the icon rung, 20 at small and medium and 24 at large (#2429 §2)' },
+  'card-number-field': { families: ['icon.size.*:mark-height'], why: 'the mark tile is the icon rung, 20 at small and medium and 24 at large (#2429 §2)' },
   'code-input-cell': { families: ['radius.*'], why: '#3551 A: small, medium and large follow the control corner (control.size.{sm,md,lg}.radius = radius.sm), as a same-size text field does; the x-large display cell is the deliberate exception at radius.lg' },
 };
 
@@ -418,6 +437,7 @@ const expectedDefaultRung = (defId: string, family: string): string =>
     : ICON_OFFSET_TWO_DEFS[defId] === family ? LINK_ICON_RUNG
     : RING_OFFSET_UP_TWO_DEFS[defId] === family ? RING_DEFAULT_RUNG
     : BOX_OFFSET_UP_ONE_DEFS[defId] === family ? BOX_UP_ONE_RUNG
+    : FIELD_ICON_DEFS[defId] === family ? LABEL_DEFAULT_RUNG
     : DEFAULT_RUNG;
 
 /**
@@ -733,7 +753,7 @@ const bindingsOf = (def: ComponentDef): { parsed: Binding[]; rungless: string[] 
     if (at === -1) { rungless.push(`${key} → ${r}`); continue; }
     parsed.push({
       key, ref: r, value: k[1], rung: seg[at],
-      family: [...seg.slice(0, at), '*', ...seg.slice(at + 1)].join('.'),
+      family: [...seg.slice(0, at), '*', ...seg.slice(at + 1)].join('.') + (k[2] !== undefined && SECOND_ICON_LADDER[def.id] === k[2] ? `:${k[2]}` : ''),
     });
   }
   return { parsed, rungless };
@@ -925,7 +945,7 @@ for (const def of componentDefs) {
     // sides, the repeat is a lost rung too. Either passes only when RUNG_REPEATS names it. The family's rungs are
     // read from the emitted trees (any brand), not from the def.
     if (stepFamily(family)) continue;
-    const emitted = RUNG_ORDER.filter((rung) => trees.some(({ paths }) => paths.has(family.replace('*', rung))));
+    const emitted = RUNG_ORDER.filter((rung) => trees.some(({ paths }) => paths.has(family.split(':')[0]!.replace('*', rung))));
     const distinct = [...new Set(rows.map((r) => emitted.indexOf(r.rung)))];
     const skipped = emitted.filter((_, k) => k > Math.min(...distinct) && k < Math.max(...distinct) && !distinct.includes(k));
     for (let i = 1; i < rows.length; i++) {
@@ -979,7 +999,10 @@ for (const def of componentDefs) {
       const pinned = (PINNED_LADDER_DEFS[def.id]?.families ?? []).includes(family);
       const ringUp = RING_OFFSET_UP_TWO_DEFS[def.id] === family;
       const boxUp = BOX_OFFSET_UP_ONE_DEFS[def.id] === family;
-      failures.push(boxUp
+      const fieldIcon = FIELD_ICON_DEFS[def.id] === family;
+      failures.push(fieldIcon
+        ? `${def.id}: size defaults to '${dflt}', whose icon family '${family}' reaches tier rung(s) ${wrong.map((r) => `'${r}'`).join(', ')} — the owner's field icons (#4017) are 16/18/20px, so the default resolves to '${want}' (18px). A revert to '${OFFSET_DEFAULT_RUNG}' or any other rung breaks it.`
+        : boxUp
         ? `${def.id}: size defaults to '${dflt}', whose OWNER-SANCTIONED box family '${family}' reaches tier rung(s) ${wrong.map((r) => `'${r}'`).join(', ')} — OD-A3 A (#4110) sets the medium avatar at 32px, '${want}', exactly one rung above '${DEFAULT_RUNG}'. A revert to '${DEFAULT_RUNG}' or any other rung breaks it.`
         : pinned
         ? `${def.id}: size defaults to '${dflt}', whose OWNER-PINNED family '${family}' reaches tier rung(s) ${wrong.map((r) => `'${r}'`).join(', ')} — ${PINNED_LADDER_DEFS[def.id].why}, so it resolves to '${want}'. A revert to '${DEFAULT_RUNG}' or any other rung breaks the pinned ladder.`
@@ -1081,6 +1104,18 @@ for (const [id, family] of Object.entries(ICON_OFFSET_TWO_DEFS)) {
   const seen = defaultFamiliesByDef.get(id);
   if (!seen || !seen.has(family))
     failures.push(`STALE ADMISSION: ICON_OFFSET_TWO_DEFS sanctions '${id}' offsetting family '${family}' at its default, but that family is not bound at the default size '${enumOf(def).default}'. Remove the admission or restore the binding.`);
+}
+
+// The #4017 field icons, both directions (docs/34).
+for (const [id, family] of Object.entries(FIELD_ICON_DEFS)) {
+  const def = componentDefs.find((d) => d.id === id);
+  if (!def) {
+    failures.push(`STALE ADMISSION: FIELD_ICON_DEFS names '${id}', which is not a def any more. Remove it.`);
+    continue;
+  }
+  const seen = defaultFamiliesByDef.get(id);
+  if (!seen || !seen.has(family))
+    failures.push(`STALE ADMISSION: FIELD_ICON_DEFS sanctions '${id}' offsetting family '${family}' at its default, but that family is not bound at the default size '${enumOf(def).default}'. Remove the admission or restore the binding.`);
 }
 
 // The #4110 box admission, both directions (docs/34).

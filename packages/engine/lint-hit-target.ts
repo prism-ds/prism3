@@ -12,9 +12,9 @@
  * the same distinction). It governs the COMFORTABLE and SPACIOUS densities. There are TWO permanent,
  * owner-decided exceptions and NOTHING else:
  *
- *   1. SMALL SIZE — a small button, or a small tag (owner, 2026-09-27: "compact and small as named
- *      exceptions, as for Button"), knowingly sits below the floor; choosing it is choosing the smaller
- *      target.
+ *   1. SMALL SIZE — a small button, a small tag (owner, 2026-09-27: "compact and small as named
+ *      exceptions, as for Button"), or a small field or Select (owner, 2026-12-22, #4017), knowingly sits below the
+ *      floor and does not grow on touch; choosing it is choosing the smaller target.
  *   2. COMPACT DENSITY — a compact-density brand is a deliberate dense/desktop mode, allowed below the
  *      floor. The exception is scoped to compact ALONE: comfortable and spacious are NOT exempt.
  *
@@ -177,15 +177,15 @@ const INTERACTIVE: Record<string, Binding> = {
   // #4112 — the toggle pair: Button's box height and IconButton's square side.
   'toggle-button': { key: (s) => `size.${s}.height`, why: 'the button box height, Button\'s' },
   'toggle-icon-button': { key: (s) => `size.${s}.side`, why: 'the square side, IconButton\'s' },
-  // The two single-line fields are sized since #2266; each size binds the floor (`size.md.min-height`) or above.
-  'text-field': { key: (s) => `size.${s}.height`, why: 'the field control height — size.md.min-height, the interactive floor, at small and medium (#1437, #2266 Q6)' },
+  // The two single-line fields are sized since #2266; medium and large bind the floor (`size.md.min-height`) or above.
+  'text-field': { key: (s) => `size.${s}.height`, why: 'the field control height — size.md.min-height, the interactive floor, at medium (#1437), and the small Button\'s height at small (#4017)' },
   // #2317: the Password field is TextField's box, from the same factory, so it binds the same height rung.
   'password-field': { key: (s) => `size.${s}.height`, why: 'the field control height — TextField\'s, from the shared field factory (#2317)' },
   // #2888: the Search field is TextField's box too.
   'search-field': { key: (s) => `size.${s}.height`, why: 'the field control height — TextField\'s, from the shared field factory (#2888)' },
   // #2343 PR 4: the Card number field is TextField's box too; its tile is not a target.
   'card-number-field': { key: (s) => `size.${s}.height`, why: 'the field control height — TextField\'s, from the shared field factory (#2343 PR 4)' },
-  'select': { key: (s) => `size.${s}.min-height`, why: 'the select control floor — size.md.min-height, the interactive floor, at small and medium (#1437, #2266 Q6)' },
+  'select': { key: (s) => `size.${s}.min-height`, why: 'the select control floor — size.md.min-height, the interactive floor, at medium (#1437), and the small Button\'s height at small (#4017)' },
   'switch-row': { key: (s) => `size.${s}.min-height`, why: 'the labelled switch row floor' },
   'checkbox-row': { key: (s) => `size.${s}.min-height`, why: 'the labelled checkbox row floor' },
   'radio-row': { key: (s) => `size.${s}.min-height`, why: 'the labelled radio row floor' },
@@ -344,7 +344,8 @@ const ruleGap = (entries: readonly string[], rule: readonly RegExp[]): string[] 
 /** The defs carved out as a size-level exception: a small button (owner, #1443) and a small tag (owner,
  *  2026-09-27, "as for Button") sit below the floor on purpose. Kept as data so the walk asserts each is
  *  ACTUALLY below the floor. */
-const SMALL_SIZE = new Set(['button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'tag', 'tab-item', 'segmented-control-segment', 'pagination-item']);
+// The fields and Select since #4017 (owner decision 2026-12-22): small is the small Button's height, and stays it on touch.
+const SMALL_SIZE = new Set(['text-field', 'password-field', 'search-field', 'card-number-field', 'select', 'button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'tag', 'tab-item', 'segmented-control-segment', 'pagination-item']);
 
 // ── EXCLUDED: represented, with a stated reason (docs/34 — a hand-enumerated legitimate exclusion) ──
 const EXCLUDED: Record<string, string> = {
@@ -1002,9 +1003,10 @@ const bindGaps = (parts: Record<string, unknown>, binds: NestedHost['binds']): s
 // ── EXCEPTION 1: small size — asserted ACTUALLY below the floor on comfortable (self-justified) ──
 for (const id of SMALL_SIZE) {
   const def = componentDefs.find((d) => d.id === id)!;
-  const path = (def.tokens as Record<string, string>)['size.small.height'];
+  const key = INTERACTIVE[id]!.key('small');
+  const path = (def.tokens as Record<string, string>)[key];
   const px = path ? resolvePx(comfortable.tree, comfortable.root, path) : undefined;
-  if (px === undefined) { failures.push(`${id}/small: cannot measure size.small.height on the comfortable build — the small-size exception is unverifiable.`); continue; }
+  if (px === undefined) { failures.push(`${id}/small: cannot measure ${key} on the comfortable build — the small-size exception is unverifiable.`); continue; }
   const bad = violation(px, 'exception');
   rows.push(`${id}/small → ${path} = ${px}px (comfortable) [PERMANENT exception: small size]${bad ? '  ✗' : ''}`);
   if (bad) failures.push(`${id}/small (small size) ${bad} — the small-size exception exists because it is BELOW the floor; if it now meets it, drop the exception.`);
@@ -1167,7 +1169,7 @@ if (failures.length) {
   console.error(`\n❌ ${failures.length} hit-target failure(s):`);
   for (const f of failures) console.error(`  · ${f}`);
   console.error(`\nInteractive controls adopt a ${FLOOR_PX}px hit-target floor (WCAG 2.2 SC 2.5.5) on comfortable and`);
-  console.error(`spacious densities — the TOUCH area, not the visual size. Two permanent exceptions: small button or tag,`);
+  console.error(`spacious densities — the TOUCH area, not the visual size. Two permanent exceptions: small button, tag, field or Select,`);
   console.error(`and compact density (a deliberate dense mode). See docs/28 and docs/34.`);
   process.exit(1);
 }

@@ -365,12 +365,12 @@
       "set": {
         "members": 84,
         "assignments": 420,
-        "sha256": "76390189b976a463f56fa98b804ff3cad27392993a7a594aa00e9a817410f74e"
+        "sha256": "f6417bb0cc369c48e70b28f50a72fa3243143d41b57779abd03b1cb7e90d52ae"
       },
       "grid": {
         "members": 108,
         "assignments": 540,
-        "sha256": "d65e56b4bd276d87263ae4896f20143010ccb701b7a4b5f4ce5004fe554654b8"
+        "sha256": "f39713228a9a2f2434873d0b3bdb51b7c5ec8197c266fda1fbd40921a58e0acc"
       }
     },
     "veil": {
