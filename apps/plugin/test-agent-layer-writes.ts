@@ -30,6 +30,7 @@
  *   · the second reading's `try` dropped → `during/deleted (<cmd>)`; the second reading dropped → `during/text`,
  *     `during/annotation`, `during/restyle`; its `protectedBy` dropped → `during/lock`; each layer read before its own write
  *     instead of all before the first → `during/own-write`;
+ *   · `seenLayout` cut to `layoutMode` → `during/layout`; `seenName` made constant → `during/name`;
  *   · `seen` dropped from the hash → `annotate/reordered`; a field dropped from `RUN_FIELDS` → `text/run-fields`;
  *   · the absolute check dropped → `layout/absolute`; the name not read after a write → `text/auto-rename`; the fonts not
  *     asked for ahead of the plan → `text/fonts-together`.
@@ -420,6 +421,14 @@ const CHANGED = (id: string) => ({ id, reason: 'changed', detail: 'the layer cha
   const rs = fresh();
   const s = await during(rs, 'set-text', { version: 'v', edits: [{ id: 'T1', characters: 'Agent' }] }, () => { rs.byId.get('T1').getStyledTextSegments = () => [{ characters: 'old ' }, { characters: 'T1' }]; });
   ok(rs.byId.get('T1').characters === 'old T1' && canon(s.d.refused) === canon([CHANGED('T1')]), `#5317 during/restyle: a restyle of part of the text during the save is kept (${canon(s.d.refused)})`);
+
+  const ly = fresh();
+  const g2 = await during(ly, 'set-layout', { version: 'v', edits: [{ id: 'A2', itemSpacing: 'space/16' }] }, () => { ly.byId.get('A2').itemSpacing = 40; });
+  ok(ly.byId.get('A2').itemSpacing === 40 && canon(g2.d.refused) === canon([CHANGED('A2')]), `#5317 during/layout: spacing edited during the save is kept (${canon(g2.d.refused)})`);
+
+  const nm = fresh();
+  const m = await during(nm, 'rename-layers', { version: 'v', renames: [{ id: 'R1', name: 'Agent' }] }, () => { nm.byId.get('R1').name = 'Designer'; });
+  ok(nm.byId.get('R1').name === 'Designer' && canon(m.d.refused) === canon([CHANGED('R1')]), `#5317 during/name: a layer renamed during the save keeps that name (${canon(m.d.refused)})`);
 
   // In Figma one write can move another listed layer's sizing. Modeled: A1's sizing reads from F1's gap.
   const ow = fresh();
