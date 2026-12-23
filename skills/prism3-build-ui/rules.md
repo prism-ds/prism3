@@ -20,8 +20,8 @@ makes its declaration quietly stop applying, so the page looks wrong with no err
 Use `color.interactive.primary.fill.rest`, not `core.palette.primary.600`. Use `space.400`, not `core.dimension.16`.
 The semantic token aliases the primitive *and* carries the mode behavior and the contract.
 Binding a raw primitive throws all of that away and is the #1 source of drift.
-*Exception:* `opacity.*`, `shadow.*`, the easing shapes (`motion.easing.*`) and the springs
-(`motion.spring.*`) are consumable directly — their semantic layer is thin (the `.ai.json` marks
+*Exception:* `opacity.*`, `shadow.*`, `breakpoint.*`, `container.*`, the easing shapes (`motion.easing.*`) and the
+springs (`motion.spring.*`) are consumable directly — their semantic layer is thin or absent (the `.ai.json` marks
 them `consume: "Consumable …"`). Reach for a shape or a spring only where no motion role fits: the
 motion presets (`motion.preset.*`) and roles (`motion.duration.*`, `motion.easing-role.*`) are the
 semantic layer; `prism3-motion` says which to bind. A duration step (`motion.duration-ms.*`) is not consumable: bind a `motion.duration.*` role,
@@ -49,7 +49,9 @@ A color role resolves differently per mode (`light` / `dark` / `hc-light` / `hc-
 may ship fewer, or more, such as `wireframe` or its own custom modes). Bind the **role**; the mode drives the value. Never copy a resolved hex into
 your component — that pins one mode and breaks the others. For code, build from
 `<brand>.base.tokens.json` plus one `<brand>.<mode>.overlay.tokens.json` per extra mode: a
-stock DTCG reader (Style Dictionary 4 and later) resolves that pair with no custom code. The
+stock DTCG reader (Style Dictionary 4 and later) resolves that pair with no custom code. Beside them,
+`<brand>.mobile.media.tokens.json` holds the phone type sizes and
+`<brand>.reduced-motion.media.tokens.json` the shorter motion: apply each inside its media query. The
 single `<brand>.tokens.json` keeps its per-mode values under `$extensions`, which a standard
 reader ignores, so on its own it builds one mode. The sidecar's `mode_overrides` describes
 those values; it is not how they reach your build.
