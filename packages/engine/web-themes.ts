@@ -252,6 +252,10 @@ export const shadcnThemeVars = (h: Handoff): Array<[string, string]> =>
 /** #5876: the readable text colors' per-mode variables, and the `@theme` rows that read them. Both web themes write these. */
 const textColorVars = (h: Handoff, mode: ShadcnMode): Array<[string, string]> =>
   Object.entries(TAILWIND_TEXT_COLORS).map(([k, role]) => [shadowModeVar(k), colorValue(h, role, mode)]);
+/** A light-only theme leaves a project its own dark colors (`LIGHT_ONLY_THEME`), so under `.dark` its readable text colors
+ *  step aside: the classes read the project's `--primary` and `--destructive` there, as stock shadcn does. */
+const LIGHT_ONLY_DARK: ReadonlyArray<[string, string]> =
+  Object.keys(TAILWIND_TEXT_COLORS).map((k) => [shadowModeVar(k), `var(--${k.replace('text-color-', '')})`]);
 const TEXT_COLOR_ROWS: ReadonlyArray<[string, string]> = Object.keys(TAILWIND_TEXT_COLORS).map((k) => [k, `var(--${shadowModeVar(k)})`]);
 
 const stamp = (brand: string): string =>
@@ -341,15 +345,17 @@ const destructiveHover = (h: Handoff, mode: ShadcnMode): string => {
 export const shadcnBaseCss = (h: Handoff): Record<string, unknown> => {
   const hover = (mode: ShadcnMode): Record<string, string> =>
     ({ 'background-color': `${destructiveHover(h, mode)} !important` });
+  // A light-only theme leaves the Button to the project under `.dark`, as it leaves the colors.
+  const tinted = hasDark(h) ? SHADCN_TINTED_DESTRUCTIVE : `${SHADCN_TINTED_DESTRUCTIVE}:not(:where(.dark, .dark *))`;
   return {
     '@layer base': {
       '*': { '@apply outline-ring': {} },
       [SHADCN_RING_SELECTOR]: { '--tw-ring-color': 'var(--ring) !important' },
       [`.focus-visible\\:border-destructive\\/40:focus-visible${NOT_INVALID}`]: { 'border-color': 'var(--ring) !important' },
       [SHADCN_RADIO]: { 'color': 'var(--primary) !important' },
-      [SHADCN_TINTED_DESTRUCTIVE]: { 'background-color': 'var(--destructive) !important', 'color': 'var(--destructive-foreground) !important' },
+      [tinted]: { 'background-color': 'var(--destructive) !important', 'color': 'var(--destructive-foreground) !important' },
       '@media (hover: hover)': {
-        [`${SHADCN_TINTED_DESTRUCTIVE}:hover`]: hover('light'),
+        [`${tinted}:hover`]: hover('light'),
         ...(hasDark(h) ? { [`.dark ${SHADCN_TINTED_DESTRUCTIVE}:hover`]: hover('dark') } : {}),
       },
     },
@@ -375,7 +381,7 @@ export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => ({
   cssVars: {
     theme: Object.fromEntries([...shadcnThemeVars(h), ...TEXT_COLOR_ROWS]),
     light: Object.fromEntries([...shadcnModeVars(h, 'light'), ...textColorVars(h, 'light'), ...motionDurationVars(h, false)]),
-    ...(hasDark(h) ? { dark: Object.fromEntries([...shadcnModeVars(h, 'dark'), ...textColorVars(h, 'dark')]) } : {}),
+    dark: Object.fromEntries(hasDark(h) ? [...shadcnModeVars(h, 'dark'), ...textColorVars(h, 'dark')] : LIGHT_ONLY_DARK),
   },
   css: {
     ...shadcnBaseCss(h),
@@ -424,7 +430,7 @@ export const tailwindThemeCss = (h: Handoff): string => {
     ...(hasDark(h) ? [] : [`/* ${LIGHT_ONLY_THEME} */\n`]),
     `${TAILWIND_DARK_VARIANT}\n`,
     block(':root', [...shadcnModeVars(h, 'light'), ...textColorVars(h, 'light'), ...shadows('light'), ...motionDurationVars(h, false)]),
-    ...(hasDark(h) ? [block('.dark', [...shadcnModeVars(h, 'dark'), ...textColorVars(h, 'dark'), ...shadows('dark')])] : []),
+    block('.dark', hasDark(h) ? [...shadcnModeVars(h, 'dark'), ...textColorVars(h, 'dark'), ...shadows('dark')] : [...LIGHT_ONLY_DARK]),
     reduced,
     block('@theme inline', theme),
   ].join('\n');

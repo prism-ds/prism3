@@ -34,6 +34,8 @@
  * 4.5` by name. Drop `text-color-primary` from `TAILWIND_TEXT_COLORS` (`projections/tailwind.ts`) and it fails `prism3 dark:
  * link button on background 3.93 < 4.5` by name, and `vivid light: link button on background 4.39 < 4.5`; drop
  * `text-color-destructive` and it fails `prism3 dark: base-nova menu Delete, highlighted on popover 2.88 < 4.5` by name.
+ * Give a light-only theme no `.dark` text colors (`LIGHT_ONLY_DARK`) and it fails `light-only theme in a project's own dark:
+ * error text painted …, not the project's …`; let its Button rule reach `.dark` and the destructive button fails there too.
  * Drop the `SHADCN_TINTED_DESTRUCTIVE` rule from `shadcnBaseCss` (`web-themes.ts`) and it fails `prism3 light: base-nova
  * destructive button, fill at rest painted rgb(…), not fill.rest` by name; drop its `SHADCN_RADIO` rule and it fails
  * `prism3 dark: new-york-v4 radio, the dot's edge painted rgb(…), not its fill`; drop `.focus-visible:ring-destructive/20` from
@@ -407,6 +409,17 @@ const engineMin = (tree: Record<string, unknown>, role: string, mode: 'light' | 
 
 type RegistryItem = { cssVars?: { theme?: Record<string, string>; light?: Record<string, string>; dark?: Record<string, string> }; css?: Record<string, unknown> };
 
+/** The dark colors these checks read, as `npx shadcn init` writes them into a new nova project (CLI 4.24.1). */
+const PROJECT_DARK = '.dark { --background: oklch(0.145 0 0); --primary: oklch(0.922 0 0); --destructive: oklch(0.704 0.191 22.216); }';
+
+/** The stylesheet of a project `shadcn add` installed `item` in: its theme keys compiled in, its variables in `:root` and
+ *  `.dark`, its rules after. */
+const installedCss = async (markup: readonly string[], item: RegistryItem): Promise<string> => {
+  const { theme = {}, light = {}, dark = {} } = item.cssVars ?? {};
+  const vars = (sel: string, o: Record<string, string>): string => `${sel} { ${Object.entries(o).map(([k, v]) => `--${k}: ${v};`).join(' ')} }`;
+  return [await stockCss(markup, theme), vars(':root', light), vars('.dark', dark), registryCssText(item.css ?? {})].join('\n');
+};
+
 /** `role`'s emitted color in `mode` as 8-bit channels, aliases followed in the brand's full tree. */
 const hexOf = (tree: Record<string, unknown>, role: string, mode: Mode): number[] => {
   let path = role;
@@ -457,10 +470,7 @@ if (isEntry(import.meta.url)) {
   const STOCK = await stockCss(markup);
   for (const { brand, tree, css, item } of samples) {
     const page = await openShadcnPage(css);
-    // The project as `shadcn add` leaves it: the item's theme keys compiled in, its variables in `:root` and `.dark`, its rules after.
-    const { theme = {}, light = {}, dark = {} } = item.cssVars ?? {};
-    const vars = (sel: string, o: Record<string, string>): string => `${sel} { ${Object.entries(o).map(([k, v]) => `--${k}: ${v};`).join(' ')} }`;
-    const withRule = [await stockCss(markup, theme), vars(':root', light), vars('.dark', dark), registryCssText(item.css ?? {})].join('\n');
+    const withRule = await installedCss(markup, item);
     try {
       for (const mode of ['light', 'dark'] as const) {
         // Each ring form as its stock component renders it: first the stock classes alone (a premise: they must fade the
@@ -545,6 +555,21 @@ if (isEntry(import.meta.url)) {
           if (warning) warnings.push(warning);
           (verdict === 'known' ? known : verdict === 'accepted' ? accepted : failures).push(line + note);
         });
+      }
+    } finally { await page.close(); }
+  }
+  // A LIGHT-ONLY THEME IN A PROJECT WITH ITS OWN DARK (#6079 review): the project keeps its dark colors, so links, error text
+  // and the destructive Button must paint there exactly what stock paints with them.
+  {
+    const h = webThemeHandoff(buildTree(brandTheme({ id: 'light-only', primary: MADE_UP.vivid!, neutral: { hue: 260, chroma: 0.01 }, modes: ['light'] })).tree, 'light-only');
+    const page = await openShadcnPage(`${shadcnCss(h)}\n${PROJECT_DARK}`);
+    const withRule = `${await installedCss(markup, shadcnRegistryItem(h) as RegistryItem)}\n${PROJECT_DARK}`;
+    try {
+      const own = uses.filter(([, u]) => u.role).map(([use, u]) => [use, u.html, undefined] as const);
+      const buttons = button.filter(([s]) => NOVA.test(s)).flatMap(([s, html]) => ([undefined, 'hover'] as const).map((state) => [`${s} destructive button${state ? ', hovered' : ''}`, html, state] as const));
+      for (const [what, html, state] of [...own, ...buttons]) {
+        const [stock, got] = [await page.drawn('dark', STOCK, { html, read: '#p' }, state), await page.drawn('dark', withRule, { html, read: '#p' }, state)];
+        if (stock.color !== got.color || stock.background !== got.background) failures.push(`light-only theme in a project's own dark: ${what} painted ${got.color} on ${got.background}, not the project's ${stock.color} on ${stock.background}`);
       }
     } finally { await page.close(); }
   }

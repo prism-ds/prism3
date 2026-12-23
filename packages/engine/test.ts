@@ -38190,14 +38190,18 @@ arm: {
   try { mem = themesOf(lit); } catch (e) { threw = (e as Error).message; }
   ok(paths.every((p) => mem.has(p)), `#5978 light only: both web themes project in memory (${threw || [...mem.keys()].join(', ')})`);
   const rootBlock = (css: string) => css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
+  // Under `.dark` a light-only theme may only point its two text colors back at the project's own (#6079); it sets no color.
+  const POINTERS = { 'text-color-primary-value': 'var(--primary)', 'text-color-destructive-value': 'var(--destructive)' };
+  const darkBlock = (css: string) => /^\.dark \{\n([^}]*)\}/m.exec(css)?.[1] ?? '';
   const both = themesOf({ ...lit, modes: ['light', 'dark'] } as BrandInput);
   for (const p of [paths[0]!, paths[2]!]) {
     const css = mem.get(p) ?? '';
-    ok(css.includes('--primary: oklch(') && !/^\.dark/m.test(css) && css.includes('/* Light only: this brand has no Dark mode'), `#5978 light only: ${p} sets light colors, has no .dark block and says why`);
+    ok(css.includes('--primary: oklch(') && darkBlock(css) === (p.startsWith('tailwind/') ? Object.entries(POINTERS).map(([k, v]) => `  --${k}: ${v};\n`).join('') : '') && css.includes('/* Light only: this brand has no Dark mode'), `#5978 light only: ${p} sets light colors, no dark color of its own, and says why (${JSON.stringify(darkBlock(css))})`);
     ok(css !== '' && rootBlock(css) === rootBlock(both.get(p)!) && /^\.dark \{/m.test(both.get(p)!) && !both.get(p)!.includes('Light only'), `#5978 light only: ${p} has the same :root as the brand with Dark on, which has its .dark block and no such line`);
   }
-  const item = JSON.parse(mem.get(paths[1]!) ?? '{}') as { cssVars?: Record<string, unknown>; docs?: string };
-  ok(Object.keys(item.cssVars ?? {}).join(',') === 'theme,light' && /Light only: this brand has no Dark mode/.test(item.docs ?? ''), `#5978 light only: the registry item carries no dark variables, and its docs say why (${Object.keys(item.cssVars ?? {}).join(',')})`);
+  const item = JSON.parse(mem.get(paths[1]!) ?? '{}') as { cssVars?: Record<string, unknown>; css?: Record<string, unknown>; docs?: string };
+  ok(!!item.css && !JSON.stringify(item.css).includes('.dark .bg-destructive'), '#5978 light only: the registry item has no dark hover rule');
+  ok(JSON.stringify(item.cssVars?.dark) === JSON.stringify(POINTERS) && /Light only: this brand has no Dark mode/.test(item.docs ?? ''), `#5978 light only: the registry item sets no dark color of its own, and its docs say why (${JSON.stringify(item.cssVars?.dark)})`);
   const wrote = new Map<string, string>();
   const res = callTool('export_theme', { brand: lit, outDir: './lo', include: ['shadcn', 'tailwind'] }, undefined, { mkdir: () => {}, writeFile: (q: string, c: string) => { wrote.set(q.replace(/^\.\/lo\//, ''), c); } });
   const note = (res.structuredContent as { note?: string } | undefined)?.note ?? '';

@@ -307,6 +307,8 @@ solid, so only its focus ring changes.
 `border-*` and `ring-*` keep the fill. So a link button, a form error, an Alert, a menu's Delete item and nova's destructive
 Badge read at 4.6:1 or more in light and 5.4:1 or more in dark, with no edit to a component. The exception is a surface that
 inverts the button's colors, such as `bg-primary-foreground text-primary`: there, set the text with `text-(--primary)`.
+A theme for a brand with no Dark mode leaves the project's own dark mode alone: with `.dark` on, links, errors and the
+destructive Button are drawn in the project's colors.
 
 One kind of stock class still draws text under 4.5:1: a solid Button fades its fill when hovered, and the label fades with
 it. Measured on the three hosted brands, in light:
