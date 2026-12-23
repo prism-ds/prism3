@@ -32,7 +32,7 @@ import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
-import { setStartAdding, startHostMessage, type StartLend } from './shell/start-area';
+import { setStartAdding, startHoldsWork, startHostMessage, watchStart, type StartLend } from './shell/start-area';
 import { fileBrands } from './state/mode-label';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
@@ -78,13 +78,14 @@ import { displayNameOf, entryOf } from './state/component-groups';
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
 import { stillOffered, undoHint, type UndoLoad } from './state/undo-load';
-import { leaveGuard, type LeaveGuard } from './state/leave-guard';
+import { briefFile, savedFile, type Saver } from './saving';
+import { leaveGuard, SAVE_FIRST, type LeaveGuard } from './state/leave-guard';
 import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
 // `domains/type.ts` (S6.1 to S6.3). Nothing here writes either any more.
 import {
-  needsOverwriteConfirm, replaceAsks, isSaved, isUnrecoverable, editCount, isDirty,
+  needsOverwriteConfirm, replaceAsks, isSaved, isUnrecoverable, editCount, isDirty, provenanceOf,
   type Origin,
 } from './provenance';
 import {
@@ -138,8 +139,15 @@ const syncErrorBar = (): void => {
   // and the refusal sits behind Details; the host's own words for an unreadable blob stay on the line.
   if (restoreFailure) globalErr.show(RESTORE_BAR[restoreFailure.kind](restoreFailure.reason), null, restoreFailure.kind === 'unreadable' ? null : restoreFailure.reason);
   // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix beside the line.
+  // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
+  else if (saving?.state() === 'other-tab') globalErr.show(SAVING_COPY.otherTab, [
+    { label: SAVING_COPY.open, run: openOtherTabs, hook: 'saving-open-other' },
+    { label: SAVING_COPY.keep, run: keepThisTabs, hook: 'saving-keep-this' },
+  ], lastError);   // a refusal made meanwhile keeps its reason, behind Details
   else if (lastError) globalErr.show(refusalLine(lastError),
     firstBreakpointFix(lastError));
+  // #6060: the last write was not kept (site data blocked, or no space left).
+  else if (saving?.state() === 'off') globalErr.show(SAVING_COPY.off, { label: SAVE_FIRST.brief, run: exportDesignMd, hook: 'saving-download' });
   // #3697 Q-R9.1 A: the offer taken over unsaved edits stages the load, and the usual replace confirm takes the offer's
   // place: the same sentence and the same two buttons the brand menu draws, under the same hooks.
   else if (heldRestore && pendingLoad?.origin.kind === 'file') globalErr.show(overwriteText(pendingLoad), [
@@ -400,6 +408,7 @@ const startLend = (): StartLend => ({
   guardFor: (c, adding) => (replaceAsks(brandState, provenance, lastApplied, adding)
     ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline), isSaved(brandState, lastApplied), standingUndo()?.name)
     : null),
+  open: () => !firstRun(),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
   load: (c, adding) => {
@@ -1300,6 +1309,48 @@ const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void 
   barChanged();
 };
 
+/** Whether this browser is keeping the brand (`saving.ts`), lent by the web's entry; null in the plugin, whose brand is
+ *  written to the file. */
+let saving: Saver | null = null;
+export const lendSaving = (s: Saver): void => { saving = s; };
+export const savingChanged = (): void => { syncErrorBar(); syncLeaving(); };
+/** The strip's words when it isn't (#6055, #6060). DRAFT for the owner. */
+const SAVING_COPY = {
+  otherTab: 'Another tab has saved a newer brand, so this tab has stopped saving.',
+  open: 'Open the newer brand',
+  keep: 'Keep this one',
+  off: 'This browser isn’t saving your edits. Download design.md to keep them.',
+} as const;
+/** #6055, both answers leave a way back: Undo load holds the brand that was not picked, and one this tab can't open is
+ *  downloaded before it is replaced. The offer already standing can be this tab's own unsaved work: opening the newer
+ *  brand again keeps it on offer while nobody has edited the brand on screen since, and an offer that has to make way is
+ *  downloaded first, unless it holds the other tab's brand. */
+let openedOver: UndoLoad | null = null;   // the offer made by opening the newer brand: this tab's work
+let theirs: UndoLoad | null = null;       // the offer made by keeping this one: the other tab's brand
+const spareOffer = (next: UndoLoad | null): void => { if (undoLoad && undoLoad !== next && undoLoad !== theirs) download(...briefFile(undoLoad.input)); };
+const openOtherTabs = (): void => {
+  const s = saving!.takeOther();
+  // A brand this tab can't open: a reload says why, on the saved-brand notice, and the leave prompt guards the work here.
+  if (s.kind !== 'brand') { spareOffer(null); location.reload(); return; }
+  const mine = standingUndo() ?? (undoLoad === openedOver ? undoLoad : null) ?? (firstRun() ? null : stashForLoad(shownName(brandState), true));
+  spareOffer(mine);
+  home = null;
+  replaceWorking(() => restoreInput(s.input, provenanceOf(s.origin, s.baseline), s.input));
+  undoLoad = openedOver = mine;
+  undoBy = 'load';
+  barChanged();
+};
+const keepThisTabs = (): void => {
+  const s = saving!.takeOther();
+  if (s.kind === 'refused' || s.kind === 'unreadable') download(...savedFile(s));
+  saving!.keepMine(lastGoodInput, provenance);
+  if (s.kind !== 'brand') return;
+  spareOffer(null);
+  undoLoad = theirs = { input: s.input, provenance: provenanceOf(s.origin, s.baseline), lastGood: s.input, name: shownName(s.input) };
+  undoBy = 'load';
+  barChanged();
+};
+
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`; owner decision 2026-12-02): at once, no confirm, with one Undo.
  *  The web returns to the last load or import, which it holds. The plugin asks the host for the brand the file holds now
  *  (the last Apply) and resets when it answers (`handleHostMessage`, `saved-input`). */
@@ -1353,11 +1404,14 @@ let leaving: LeaveGuard | null = null;
  *  `provenance` is not set until `initSession` runs. The guard is made on the first call, not at load, so this module
  *  still imports with no `window` (#896, #5013). */
 export const syncLeaving = (): void => {
-  if (!commit.isFigma) (leaving ??= leaveGuard(window)).sync(needsOverwriteConfirm(brandState, provenance));
+  if (!commit.isFigma) (leaving ??= leaveGuard(window)).sync(needsOverwriteConfirm(brandState, provenance) || startHoldsWork()
+    // #6055: while this tab isn't saving, a brand with no edits can be lost too: an import, or a file's own.
+    || (!!saving && saving.state() !== 'on' && replaceAsks(brandState, provenance)));
 };
 subscribe('brand', syncLeaving);
 subscribe('identity', syncLeaving);
 subscribe('origin', syncLeaving);
+watchStart(syncLeaving);   // #6061: a scan's review with choices in it, and a pasted brief, ask before leaving too
 
 /** #4469: Export manifest's download. DRAFT, for owner approval. It names no brand and no file: the manifest holds this
  *  file's ids, and the name stays free of a file's or a client's name wherever the copy goes. */
@@ -1398,16 +1452,16 @@ const briefSlug = (): string => { const b = briefInput(); return String(b?.id ||
 /** Export the brief as design.md — round-trips straight back into Import. */
 const exportDesignMd = (): void => { const b = briefInput(); if (b) download(`${briefSlug()}.design.md`, toDesignMd(b), 'text/markdown'); };
 
-/** Export the last-good theme's tokens as the CONSUMER set (#2552): the base plus one overlay per mode, with no
+/** Export the last-good theme's tokens as the CONSUMER set (#2552): the base, one overlay per mode and the media overlays (#5790), with no
  *  `$extensions` unless "Include build metadata" is on, shaped by the dialog's settings (#723).
  *
  *  The SAME `exportDtcg` the preview renders — one function, so the files the user gets cannot differ from the
  *  sample they were shown. With every setting at its default the output is byte-identical to the engine's
- *  committed base + overlay files, which `test:export-parity` holds in both hosts. The single-file tree is never
+ *  committed base, overlay and media overlay files, which `test:export-parity` holds in both hosts. The single-file tree is never
  *  written: it keeps every mode but the default inside `$extensions`, so it is internal (`export-settings.ts`).
  *
- *  The set, and a split, write several files, which download as one ZIP (`downloadSet`, #4303); a light-only brand's
- *  single base file stays a plain file. */
+ *  The set, and a split, write several files, which download as one ZIP (`downloadSet`, #4303). A light-only
+ *  brand's set is three files, its base and the two media overlays (#5790), so it is a ZIP too. */
 const exportTokens = (): void => {
   ensureThemeFresh();                   // #1196 — re-resolve if the namespace drifted since the last rebuild, so the tree's root and its refs agree
   const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
@@ -2329,6 +2383,8 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   if (step === 'guides' && guidesWait && m.kind === 'style-guide-catalog') {
     guidesWait = false;
+    // #6065: a read that failed lists no tables, so the step would draw none and end as done. The tables stay due.
+    if (m.error) { endStep(false, `Couldn’t read the style guides: ${m.error}`, false, true); return; }
     // #4762: the queued tables the file lacks and the stale ones, read against the file's catalog as it is now, with
     // Documentation's saved options (Q2909.23 A).
     const rec = readSaved(host.docSettings?.styleGuide);
@@ -2381,8 +2437,14 @@ const recountDue = (): void => {
       canReset(brandState, provenance, lastApplied) || (!lastApplied && provenance.origin.kind === 'import'));
   }, DUE_DEBOUNCE_MS);
 };
-subscribe('brand', recountDue);
-subscribe('identity', recountDue);
+/** #6065: the count that will cover the brand's last change. Until its answer lands, the one held is about the brand before
+ *  that change, so nothing may say the file is up to date from it (`counting`). A recount asked for any other reason leaves
+ *  the held answer true, so it is not one of these. */
+let dueCovers = 0;
+const brandMoved = (): void => { dueCovers = dueSeq + 1; recountDue(); };
+const counting = (): boolean => commit.isFigma && liveShown() && (host.liveDue?.seq ?? 0) < dueCovers;
+subscribe('brand', brandMoved);
+subscribe('identity', brandMoved);
 // ---- the status strip (#3170 part 2, Q3170.1–6 A) -----------------------------------------------------------
 // What the strip says is `state/status-strip.ts`; here are the readings it is fed. The read after open, a page at a time
 // (cleared by the scan's `finish` reading, #5190: after the hand-edit pass, and after a failed read); and Update file's run, from its start to its end (#4859: no result line
@@ -2505,7 +2567,7 @@ const soloViews = (): { agent: AgentRunView | null; own: AgentRunView | null } =
 let updatesOffTheme = false;
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(),
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(),
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels === true,

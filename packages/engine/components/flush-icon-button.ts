@@ -67,6 +67,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { INACTIVE_IN_CONTRAST_THEMES, INVERSE_BAND, NOT_ON_BRAND } from '../contrast-rules';
 
 type IntentFamily = 'primary' | 'neutral' | 'destructive';
 
@@ -122,11 +123,11 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
     { name: 'icon', type: 'slot', required: true, description: 'The single icon. Rendered aria-hidden: the button owns the name.' },
     { name: 'aria-label', type: 'string', requiredOneOf: 'name', description: 'The accessible name when no Tooltip names the button, a verb naming the action ("Close", "Increase quantity"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both.' },
     { name: 'aria-labelledby', type: 'string', requiredOneOf: 'name', description: 'The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both.' },
-    { name: 'onClick', type: 'function', required: false, description: 'Action handler. Not called while disabled or inactive.' },
+    { name: 'onClick', type: 'function', required: false, description: 'Action handler, not called while disabled or inactive. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn\'t submit.' },
     { name: 'type', type: "enum: 'button' | 'submit' | 'reset'", values: ['button', 'submit', 'reset'], default: 'button', required: false, description: "Defaults to 'button', as Button does. The platform default is 'submit', so a flush icon button inside a form would submit it." },
     { name: 'shape', type: "enum: 'flush' | 'round'", values: ['flush', 'round'], default: 'flush', required: false, description: 'flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size.' },
-    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the button sits on, following IconButton. default for a normal page; inverse for a dark or brand-filled card or band, where the glyph binds its color.inverse counterpart so it keeps contrast against the flipped surface. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives.' },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the button sits on, following IconButton. default for a normal page; inverse for ${INVERSE_BAND}; the glyph binds its color.inverse counterpart there, so it keeps contrast. ${NOT_ON_BRAND} Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives.` },
     // Owner decision Q-CC22 A (#3554): a code-only `isInactive`, as IconButton carries, so a host that blocks the
     // button at a limit has a prop for it instead of advice on `disabled`. Pending stays out.
     { name: 'isInactive', type: 'boolean', default: false, required: false, description: 'Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, carries aria-disabled rather than the native attribute, and surfaces the reason on focus.' },
@@ -300,6 +301,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
     ],
     implementation: [
       'Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized',
+      INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Nest it inside a control whose whole row is already a button, such as an accordion header or a tab',

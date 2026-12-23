@@ -107,6 +107,8 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
+
 ### Props
 
 | Name | Type | Default | Required | Description |
@@ -114,7 +116,7 @@ Write to the length given; past it, the last column says what the component does
 | `label` | node (label) | — | yes | Visible label naming the action or mode, such as "Pin" or "Show archived". It stays the same in both states: the selected state is carried by the pressed state, not by new words. |
 | `selected` | boolean | `false` | no | Whether the toggle is on, in a controlled toggle. Rendered as aria-pressed. While selected it takes a tint and a 2px outline, so the state never rests on color alone. |
 | `defaultSelected` | boolean | `false` | no | Whether an uncontrolled toggle starts on. |
-| `onSelectedChange` | function | — | no | Called with the new value when the toggle is pressed. A controlled toggle without it never changes. |
+| `onSelectedChange` | function | — | no | Called with the new value when the toggle is pressed. A controlled toggle without it never changes. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and leave the value as it is. |
 | `appearance` | enum: 'outline' \| 'text' | `outline` | no | outline = a neutral border, for a toggle on its own; text = no border at rest, for a quiet toolbar. There is no filled appearance, so selected stays the strongest look. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Control size, as on Button: drives height, padding and label type. |
 | `leadingVisual` | slot | — | no | An icon before the label. |

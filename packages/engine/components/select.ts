@@ -93,7 +93,8 @@
  *   3. 44px INTERACTIVE FLOOR (#1437). The control binds `size.md.min-height` = `max(size.md.height, 44)`
  *      instead of the plain `size.md.height` rung, so it meets the WCAG 2.5.5 enhanced target at every density
  *      (the rung was 36px on a compact brand). `size.md.min-height` is a NEW guaranteed emitted name →
- *      `CONTRACT_VERSION` 10.0.0 → 10.1.0 (MINOR add). See the `min-height` binding.
+ *      `CONTRACT_VERSION` 10.0.0 → 10.1.0 (MINOR add). See the `min-height` binding. Since #5976 (Q-BL3.2 A) the drawn
+ *      height follows the Button at compact too, and the 44 is a tap area in code.
  *   4. EXPOSE THE FIELD-LABEL (#1438). The nested `field-label` is now `nest-exposed`: its label text,
  *      required marker and size/emphasis/weight surface on the select (see the `label` part). A projected-
  *      surface change, no token move.
@@ -120,7 +121,7 @@
  * with it rather than overflowing it. Since #1751
  * the label and message stretch across that column and `content` grows inside the control, so the field
  * reads at 320 until a host places it. A long value does not widen it: the value WRAPS and the control grows TALLER (#1758,
- * owner decision on #1757), so the control hugs its height above a floor (44px at medium) rather than fixing it. 320
+ * owner decision on #1757), so the control hugs its height above a floor (the same-size Button's height) rather than fixing it. 320
  * is a comfortable projection default in 8px increments — the #1343 owner decision was explicit that it
  * is NOT a `field.width` semantic role — so no emitted token NAME moves and `CONTRACT_VERSION` holds; the
  * projected plan changes, which is the `ENGINE_VERSION` trigger this def already carries.
@@ -143,7 +144,8 @@ export const select: ComponentDef = {
     'A control for choosing one value from a known, bounded set — the closed, native-first field: label, a bordered control showing the current value or a placeholder with a trailing chevron, and a helper/validation message below. Composes the shared FieldLabel and FieldMessage. The open menu is the platform\'s (native or a separate listbox), not modeled here. Single-choice only: a choice of several values is a Checkbox.Group, or a multi-select, not built yet. Not free-form text (TextField), not a small always-visible set (Radio.Group, or SegmentedControl), not a set the user filters by typing (a combobox, not built yet).',
 
   props: [
-    { name: 'label', type: 'string | node', required: true, description: 'The visible, persistent label, rendered as the nested FieldLabel. Required — a select always carries a programmatic name. Never the placeholder.' },
+    { name: 'label', type: 'string | node', required: true, description: 'The persistent label, rendered as the nested FieldLabel. Required, even when hidden: a select always carries a programmatic name. Never the placeholder.' },
+    { name: 'hideLabel', type: 'boolean', default: false, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the select keeps its name. For a select whose purpose is plain from where it sits, such as a sort order above a list. Never display: none.' },
     // #1242 — the Figma TEXT property is `value`, a designer-facing name, not a React-ism. It is the
     // displayed text: the selected option's label, or the placeholder when nothing is chosen. The
     // controlled selection is wired in code via `onChange` and the option set. LOWERCASE per #1333.
@@ -170,13 +172,13 @@ export const select: ComponentDef = {
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled — removed from tab order, not submitted, contrast-exempt. Reserve for a choice irrelevant in the current state.' },
     // #1699 decision 2 (owner-delegated): read-only and pending, text-field's and textarea's two states, so the
     // field family carries one state set. Native <select> has no `readonly` (brief §4), which the prop says.
-    { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Distinct from disabled: focusable, submitted with the form, and at full contrast, with the value shown and not changeable. Native <select> has no readonly attribute, only disabled, so a read-only select is the custom control with aria-readonly, or a hidden input mirroring the value beside a non-interactive display.' },
+    { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Distinct from disabled: focusable, submitted with the form, and at full contrast, with the value shown and not changeable. Native <select> has no readonly attribute, only disabled, so a read-only select is the <button type="button" role="combobox"> with aria-readonly="true", which takes focus and never opens, and a hidden input that submits the value.' },
     { name: 'autoComplete', type: 'string (WHATWG token)', required: false, description: 'Satisfies SC 1.3.5 Identify Input Purpose — an accessibility obligation, not a convenience. Set it on a select that collects the user\'s own information, such as country.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Async options are loading — a spinner replaces the chevron and the control sets aria-busy. Not an empty state: the option list is still arriving. The same name Button and TextField use.' },
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted, tying the label to the control and stitching the aria-describedby chain to the message.' },
     { name: 'name', type: 'string', required: false, description: 'A real control name so the field works uncontrolled, in a native form, and with Server Actions.' },
     // #2266 — the field sizing system, shared with TextField and Textarea (lifting #1699 decision 2's deferral).
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea.' },
   ],
 
   // The CLOSED control's states. `empty` is the coordinate at which the displayed text is the
@@ -203,7 +205,7 @@ export const select: ComponentDef = {
   //
   // `size` (#2266, owner decisions Q84 A and Q101 A, lifting #1699 decision 2's deferral): the field sizing
   // system text-field and textarea share. Each size scales the value type (`body.sm/md/lg`), the nested
-  // label (one step below, by `follow`) and the padding; medium and large keep the 44px floor (#4017). `medium` FIRST,
+  // label (one step below, by `follow`) and the padding; each size is the same-size Button's height (#4017, #5976). `medium` FIRST,
   // and load-bearing: the first member is Figma's default variant AND the value an in-place update (#2265)
   // gives every member of a set that gains this axis, so each select built before #2266 (the medium field)
   // keeps its key and its look. The named exception to smallest-to-largest (#2501, owner decision Q221 B);
@@ -247,13 +249,10 @@ export const select: ComponentDef = {
     'radius': 'radius.sm',
     // The control's HEIGHT FLOOR (#1758): a one-line value measures exactly this, and a value that wraps
     // grows the control past it (it was a fixed height while the value was one ellipsized line).
-    // #1437 (owner, 2026-09-15): bound to `size.md.min-height` — the INTERACTIVE TARGET-SIZE FLOOR, not the
-    // plain `size.md.height` rung — so the control meets the 44px WCAG 2.5.5 enhanced target at EVERY
-    // density. `size.md.height` is 44 on a comfortable brand but 36 on a compact one (the QA symptom),
-    // which clears SC 2.5.8 (24) but not the enhanced target; `size.md.min-height` = max(md, 44) lifts the
-    // sub-44 densities and leaves a spacious 56 alone. A field control IS the tap target, so it takes the
-    // floor; small buttons, and since #4017 the small field and Select, are the knowing exceptions below it (owner). text-field binds the same floor
-    // since #1494, so the single-line fields share it. Per size since #2266: the rungs are at the end of
+    // Each size is the same-size Button's height (#4017 for small, #5976 for medium, owner decision Q-BL3.2 A). Medium was
+    // bound to `size.md.min-height`, the 44px target floor, at every density (#1437, owner, 2026-09-15), so at compact it
+    // stood 44 beside a 36px button. The drawn height follows the button now, and the 44 stays as a tap area in code
+    // (`codeOnly`). Text field binds the same rungs. Per size since #2266: the rungs are at the end of
     // this block (`size.{size}.min-height`).
     // The control's internal spacing (value ↔ chevron, and the leading glyph ↔ value) is per size since
     // #2266 (`size.{size}.gap`, 8px at every size), beside the padding it is ordered under (#325).
@@ -350,7 +349,7 @@ export const select: ComponentDef = {
     'disabled.icon.on-fill': 'color.disabled.on-fill',
     // ── THE SIZE RUNGS (#2266) — text-field's ladder key for key. Small floors at the small Button's height
     // (#4017, owner decision 2026-12-22, replacing Q6 for small only; it does not grow on touch), medium at
-    // `size.md.min-height` (= max(md, 44)), large at its own taller rung. The value type scales with the field (Q5):
+    // the medium Button's (#5976, a 44px tap area in code), large at its own taller rung. The value type scales with the field (Q5):
     // 14 / 16 / 18. The leading icon is text-field's 16 / 18 / 20 and the caret 18 / 20 / 24, larger because it is how
     // the control works and not decoration (#4017). Large's 16px side padding is text-field's too, so the value starts
     // on the same line as a field's text or leading icon at every size.
@@ -361,11 +360,11 @@ export const select: ComponentDef = {
     'size.small.pad-y': 'space.050',
     'size.small.gap': 'space.100',
     'size.small.type': 'type.body.sm.default',
-    'size.medium.min-height': 'size.md.min-height',
+    'size.medium.min-height': 'size.md.height',
     'size.medium.icon': 'icon.size.xs',
     'size.medium.chevron': 'icon.size.sm',
     'size.medium.pad-x': 'space.200',
-    'size.medium.pad-y': 'space.100',
+    'size.medium.pad-y': 'space.075',
     'size.medium.gap': 'space.100',
     'size.medium.type': 'type.body.md.default',
     'size.large.min-height': 'size.lg.height',
@@ -428,6 +427,8 @@ export const select: ComponentDef = {
         // containers FILL). Field-label's name wraps at its own max width inside it (#1762, owner; it wrapped at
         // the field's width under #1757), so a long name wraps instead of running past the field.
         crossAxisFill: true,
+        // The `label` switch hides it (#5577); `optional` is the anatomy half of that boolean.
+        optional: true,
         // Maintainer detail, out of the reader caption (#3610): The accessible name, composed rather than re-
         // declared. Nest-exposed (#1438): its label text, required marker and size/emphasis/weight surface on the
         // select so a designer sets them here; a fix to FieldLabel still reaches this without a copy. Starts primary
@@ -453,7 +454,7 @@ export const select: ComponentDef = {
         // grows). It was a FIXED height bound to the same key, which held a wrapped value inside one line's
         // box. Now `minHeight` holds the one-line height at `min-height` and a wrapped value grows past it —
         // Prism 2's input is the same (`minHeight: 44`, HUG vertically). One line measures what it did:
-        // block padding × 2 plus the body line box is below 44 in every emitted brand.
+        // block padding × 2 plus the body line box is under the floor at every density.
         layout: { direction: 'row', align: 'center', justify: 'space-between', sizing: { x: 'fill', y: 'hug' } },
         minHeight: 'size.{size}.min-height',
         // THE COMFORTABLE DEFAULT WIDTH (#1343a, #1345), a MIN-WIDTH not a fixed width. Prism 2's select
@@ -581,6 +582,12 @@ export const select: ComponentDef = {
     },
     codeOnly: [
       {
+        class: 'hit-target',
+        disposition: 'unsupported',
+        description:
+          'the MEDIUM Select\'s TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium select is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The control that opens it, native or custom, is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box\'s top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small select does not extend (#4017). Figma has no tap areas, so the member shows the drawn box.',
+      },
+      {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
@@ -603,6 +610,12 @@ export const select: ComponentDef = {
         disposition: 'refused',
         description:
           'the OPEN MENU / listbox — the whole option list is the platform\'s (a native `<select>`\'s popup is OS-drawn; a custom one is a separate listbox/popover surface). This def models the CLOSED control only, so there is no `expanded` state and no option-list anatomy. A designer building the open menu reaches for a listbox component (not built yet), not a variant of this one.',
+      },
+      {
+        class: 'semantics',
+        disposition: 'refused',
+        description:
+          'the HIDDEN LABEL (#5577, owner decision 2026-12-22) — `hideLabel` keeps the <label> in the DOM and clips it from view (the visually-hidden technique: a 1px clipped box, never `display: none` or `visibility: hidden`), so the control keeps its accessible name. In Figma the `label` switch removes the nested label from the member, the closest a static member comes; the switch off stands for `hideLabel` in code, never for a field with no label.',
       },
       {
         class: 'semantics',
@@ -667,8 +680,8 @@ export const select: ComponentDef = {
       placeholder: { part: 'placeholder', default: 'Placeholder' },
       value: { part: 'value', default: 'Selected option' },
     },
-    // TWO NODE-VISIBILITY BOOLEANS (#1331/#1426), neither a variant axis — both toggle a part's `visible`
-    // in place, so neither multiplies the set (still 84 members).
+    // THREE NODE-VISIBILITY BOOLEANS (#1331/#1426/#5577), none a variant axis — each toggles a part's `visible`
+    // in place, so none multiplies the set (still 84 members).
     //   · `leadingIcon` (#1331): `leadingVisual` is emitted at every member with `visible: false` (hidden by
     //     default, matching the prop's "Hidden by default"), and the `leading icon` switch toggles it. Panel
     //     label `leading icon` (the #1380 canon, preserved from the retired slot axis); the code prop stays
@@ -682,6 +695,9 @@ export const select: ComponentDef = {
     //     of the mechanism on a `nest` part.
     booleans: {
       leadingIcon: { part: 'leadingVisual', figmaName: 'leading icon', default: false },
+      // The label (#5577, owner decision 2026-12-22): shown by default, and a designer can hide it. Figma-only, because the
+      // code prop is `hideLabel`, which keeps the label in the accessibility tree.
+      showLabel: { part: 'label', figmaName: 'label', default: true, figmaOnly: true },
       showMessage: { part: 'message', figmaName: 'message', default: false },
     },
     // The leading glyph's CONTENT — orthogonal to its presence boolean above. `figmaName` gives it the canon
@@ -692,7 +708,7 @@ export const select: ComponentDef = {
 
   accessibility: {
     // The TRIGGER's role and the POPUP's, split (#1699): the def models the trigger; the popup is the platform's.
-    role: 'Trigger: a native `<select>`, or a custom button or `role="combobox"` (ARIA 1.2) with `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls`. Popup: `role="listbox"` with `role="option"` children carrying `aria-selected` — the platform\'s or a listbox component\'s, not modeled here.',
+    role: 'Trigger: a native `<select>`, or a `<button type="button" role="combobox">` with `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls`. Never a plain button: its `<label for>` replaces its text, so the chosen value is lost. Popup: `role="listbox"` with `role="option"` children carrying `aria-selected` — the platform\'s or a listbox component\'s, not modeled here.',
     // 1.4.13 Content on Hover or Focus and 2.1.1 Keyboard are the brief's two OVERLAY criteria (§6). They are
     // not claimed here because this def models the CLOSED control; the open list that must meet them is the
     // platform's or a listbox component's. See `keyboard`.
@@ -722,13 +738,14 @@ export const select: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use to choose one value from a known, bounded set where the options are not worth showing all at once. Always render a visible label (the nested FieldLabel); show the constraint in helper text before failure; drive the nested FieldMessage\'s status from the validation state. The open menu is the platform\'s — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one that lines up with small Buttons. Use medium for touch: small is under the 44px target and does not grow there. On a touch screen the small control\'s text renders at 16px, because smaller text makes iOS zoom the page on focus.',
+    usage: 'Use to choose one value from a known, bounded set where the options are not worth showing all at once. Keep the label (the nested FieldLabel) visible in a form; hide it only where the select\'s purpose is plain from where it sits, such as a sort order above a list, and it still names the select. Show the constraint in helper text before failure; drive the nested FieldMessage\'s status from the validation state. The open menu is the platform\'s — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one that lines up with small Buttons. Use medium for touch: small is under the 44px target and does not grow there. On a touch screen the small control\'s text renders at 16px, because smaller text makes iOS zoom the page on focus.',
     do: [
-      'Render a visible, associated label (FieldLabel) above the control',
+      'Keep a label on every select, visually hidden only where the context makes its purpose plain',
       'Show a muted placeholder as a prompt, never as the label or a real option',
       'Drive validation through the status axis so the border and the nested message agree',
     ],
     implementation: [
+      'Keep a medium field\'s tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the control that opens it that tall, transparent and centered on the box',
       'Prefer the native control where its OS menu is acceptable — the listbox contract is correct for free',
     ],
     dont: [

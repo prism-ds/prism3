@@ -445,7 +445,7 @@ export interface StyleGuideCatalogCollection {
 }
 /** What the Build style guides page shows before a run (S11.2). */
 export interface StyleGuideCatalog {
-  /** Whether Set up file has run: the swatch and text cell sets exist, and so do both token pages. Without them every
+  /** Whether Set up file has run: both token pages exist (#5826: the run builds the cell sets). Without them every
    *  table would be skipped, so the page turns Draw off (owner decision P8). */
   setUp: boolean;
   collections: StyleGuideCatalogCollection[];
@@ -642,7 +642,8 @@ export type MainToUi =
    *  reason. `agent` says whose request was declined: an agent's (the agent also gets `busy` in its own
    *  command result), or the panel's own. The Activity drawer adds it to the row's earlier results as
    *  "Refused" (the owner's call). */
-  | { type: 'refused'; code: 'busy'; cmd: WriteCmd; agent: boolean; message: string;
+  /** #6013: `newer-file`, a write declined because a newer Prism3 wrote the file; `held` is then `cmd`, and nothing runs. */
+  | { type: 'refused'; code: 'busy' | 'newer-file'; cmd: WriteCmd; agent: boolean; message: string;
       /** #3697 R7: the write holding the file, which since the one file-wide hold need not be `cmd`. */
       held: WriteCmd }
   /** A component build is UNDERWAY (#684) — posted at every chunk boundary, many times per build.
@@ -791,7 +792,8 @@ export type MainToUi =
   | { type: 'saved-input'; input: BrandInput | null; error?: string; sent?: number }
   /** The answer to `file-sets-request` (#2909): the def ids whose set the file holds, and whether Set up file has run.
    *  `error` when the file could not be read; then `present` is empty and `setUp` false. */
-  | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string;
+  /** #6013: `newer`: a newer Prism3 wrote the file, so nothing is due or offered, and `error` says why, in the words to show. */
+  | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string; newer?: true;
       /** #4100: how many Prism3 icons the file holds that nothing builds any more. Absent when none. */
       retired?: number;
       /** #5415: once a cover is added in Docs, that it is to draw or to bring current. Absent otherwise. */
@@ -811,8 +813,8 @@ export type MainToUi =
        *  file lacks (none when it holds them all). Absent when the file holds the template, and on the ledger's read. */
       docBlockLacks?: string[];
       /** #3467 (Q3 A, Q4 A): on a full read, what Set up file would build on this file now, by name (`setup-incomplete.ts`):
-       *  the `↳ File Components` page, a page-furniture template, a style-guide cell set, or `_Doc-block` once it can be
-       *  built. Absent when there is none, and on the ledger's read. `setUp` is unchanged by it. */
+       *  the `↳ File Components` page, a page-furniture template, or `_Doc-block` once it can be built and Docs keeps a
+       *  usage panel or a spec (#5826). Absent when there is none, and on the ledger's read. `setUp` is unchanged by it. */
       setupIncomplete?: string[];
       /** #3137 Q3137.3 A: while usage panels are added in this file (#4809), the present sets that lead a panel family and
        *  have no live panel (`panel-census.ts`), from one search for panel tags in the read that loaded every page. Absent

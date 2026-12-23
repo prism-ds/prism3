@@ -12,7 +12,7 @@ run it as one job per shard since #2898. `verify.ts` now does the same: its `chr
 process per shard at once, each with `CHROME_SHARD=<n>`, reads the shard list from
 `apps/studio/chrome-shards.mjs` (the file CI's shards read, not a copy), and prints one row that is a
 PASS only when every shard passed, with a line per shard beneath it. `chrome-shards` then reads the
-shards' records, as CI's job does. `lint-doc-gates` (and `verify.ts` itself, before it runs anything)
+shards' records, as CI's `gates` job does. `lint-doc-gates` (and `verify.ts` itself, before it runs anything)
 fails by name if the shards `verify.ts` runs and the `shard: [...]` matrix in `ci.yml` differ: a shard
 dropped, doubled, or missing from the map. Parallel is the default because it measured faster in a
 cloud container with no change in the result (the numbers are in `verify.ts`); `--unsharded` runs the
@@ -596,6 +596,14 @@ The rationale is in the gate's own header: [`.github/scripts/test-docs-only.sh`]
 ### `bash .github/scripts/test-all-gates.sh`
 
 the base cases of all-gates.sh, the `gates` step the merge rule reads (#3736): failure, cancelled, skipped, empty and unset NEEDS each fail by job name. No git, no network
+
+### `bash .github/scripts/test-queue-exit.sh`
+
+The rationale is in the gate's own header: [`.github/scripts/test-queue-exit.sh`](../.github/scripts/test-queue-exit.sh).
+
+### `bash .github/scripts/test-push-relies.sh`
+
+The rationale is in the gate's own header: [`.github/scripts/test-push-relies.sh`](../.github/scripts/test-push-relies.sh).
 
 ### `npx tsx .github/scripts/test-deploy-freshness.ts`
 

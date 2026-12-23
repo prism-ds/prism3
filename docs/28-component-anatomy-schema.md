@@ -228,8 +228,7 @@ area alone.
 
 The floor governs the **comfortable and spacious** densities. At a control's default size the `md`
 rung is 44px on a comfortable brand and 56px on a spacious one, so a control meets the floor there by
-binding that rung directly; `select` additionally binds `size.md.min-height` = `max(size.md.height,
-44)` at medium, so its default size is never below 44 regardless of density (#1426/#1437).
+binding that rung directly.
 
 There are **two documented, permanent exceptions**, and nothing else:
 
@@ -237,10 +236,12 @@ There are **two documented, permanent exceptions**, and nothing else:
    #4017). It knowingly sits below the floor, because its compactness is the reason to reach for it; a
    consumer choosing it is choosing the smaller target. A small field and Select are the small Button's
    height (28 / 36 / 44px at compact, comfortable and spacious), so the two line up. They don't grow on
-   touch screens: medium is the size to use for touch. 36px still clears WCAG 2.5.8 (24px). Medium and
-   large fields keep the 44px floor. This replaces Q6 on #2266 for small only.
+   touch screens: medium is the size to use for touch. 36px still clears WCAG 2.5.8 (24px). This replaces
+   Q6 on #2266 for small only.
 2. **Compact density** (owner, 2026-09-16). A compact-density brand is a deliberate dense/desktop
-   mode, allowed below the floor. The exception is scoped to compact **alone** — comfortable and
+   mode, allowed below the floor. A medium field and Select are drawn below it there too, as tall as the
+   medium Button beside them (owner, 2026-12-23, #5976 Q-BL3.2 A), and keep the 44px as a **tap area in
+   code**. This replaces #1437, which drew them at 44px at every density. The exception is scoped to compact **alone** — comfortable and
    spacious are not exempt, so a control that drops below 44px there is a real failure, not a
    density affordance.
 
@@ -842,6 +843,9 @@ Built first for Select's leading icon. Button's leading and trailing icons stay 
 The small button was decided on 2026-09-15 and compact density on 2026-09-16. The full statement is "The 44px
 interactive hit-target floor", in §4 above.
 
+Since 2026-12-23 (#5976, Q-BL3.2 A) a medium field and Select are drawn at the button's height at compact too, 36px, and
+keep 44px as a tap area in code.
+
 #### 5.7.8 Decided (2026-09-17, #1471): glyph ink binds an icon role, never the `text` role
 
 The interactive families gained an `icon` twin of their `text` ink with the same values, so the rebinding
@@ -973,6 +977,17 @@ This replaced C1, which had been recorded by mistake.
 #### 5.7.37 Decided (2026-12-21, #5564): the text cursor binds its own role, `color.field.caret` (D3)
 
 It holds the value of `color.text.primary`.
+
+#### 5.7.38 Decided (2026-12-22, #5577): a field the user types into always shows its label; the other value controls can hide it
+
+- **Always shown:** Text field, Textarea, Password field and Card number field. They have no `hideLabel` and no `label`
+  switch. A typed form entry always needs a visible label: once the user types, the placeholder is gone and nothing else
+  says what the value is.
+- **Can be hidden, shown by default:** Select, Code input and Segmented control.
+- **Can be hidden, hidden by default:** Search field, Counter and Slider. What sits around them usually says what they are.
+
+A hidden label stays as the accessible name: in code it is visually hidden, never removed. Show it on Search field, Counter
+and Slider where the control sits in a form, beside others of its kind, or where nothing around it says what it is.
 
 ---
 

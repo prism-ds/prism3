@@ -902,9 +902,15 @@ export const CONTRACT_VERSION = '19.0.0';
  *   2026-12-22). `2x-small` is added at 16px, and `x-small`, which was 16px, is 18px. The gate reads an added value, a
  *   MINOR; it is raised as a MAJOR because `x-small` still resolves and draws larger. The migration is `x-small` →
  *   `2x-small`. In Figma `spinner/x-small` is renamed `spinner/2x-small` in place. Other components' `x-small` don't move.
+
+ * 8.1.0 (the contract, MINOR): Select and Code input gain `hideLabel`, off by default (#5577, owner decision of
+ *   2026-12-22). Search field's and Slider's `hideLabel` default moves from false to true (a PATCH on its own), so their
+ *   labels are hidden by default, and Slider's `header` axis leads with `value`. No name moves.
+ * 8.2.0 (the contract, MINOR): Provider logo's `name` gains four white social marks, `social/<provider>-white` for
+ *   discord, github, pinterest and twitch (#6030, owner decision of 2026-12-23). No name moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '8.0.0';
+export const COMPONENT_CONTRACT_VERSION = '8.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

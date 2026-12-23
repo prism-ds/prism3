@@ -485,7 +485,7 @@
         "kind": "components",
         "page": "↳ Icons & assets",
         "section": "Foundations",
-        "members": 86,
+        "members": 90,
         "variantProperties": [],
         "values": [
           "button/apple-pay-black",
@@ -536,6 +536,7 @@
           "social/apple-mono",
           "social/discord",
           "social/discord-mono",
+          "social/discord-white",
           "social/dribbble",
           "social/dribbble-mono",
           "social/facebook",
@@ -544,6 +545,7 @@
           "social/figma-mono",
           "social/github",
           "social/github-mono",
+          "social/github-white",
           "social/google",
           "social/google-mono",
           "social/instagram",
@@ -556,6 +558,7 @@
           "social/messenger-mono",
           "social/pinterest",
           "social/pinterest-mono",
+          "social/pinterest-white",
           "social/reddit",
           "social/reddit-mono",
           "social/snapchat",
@@ -568,6 +571,7 @@
           "social/tumblr-mono",
           "social/twitch",
           "social/twitch-mono",
+          "social/twitch-white",
           "social/whatsapp",
           "social/whatsapp-mono",
           "social/x",
@@ -2109,6 +2113,10 @@
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
             "swapTarget": "icon/placeholder"
+          },
+          {
+            "name": "label",
+            "type": "BOOLEAN"
           },
           {
             "name": "message",
@@ -3673,9 +3681,9 @@
           {
             "name": "header",
             "values": [
+              "value",
               "both",
               "label",
-              "value",
               "none"
             ]
           },
@@ -3822,6 +3830,10 @@
           }
         ],
         "properties": [
+          {
+            "name": "label",
+            "type": "BOOLEAN"
+          },
           {
             "name": "message",
             "type": "BOOLEAN"

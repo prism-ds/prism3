@@ -470,14 +470,14 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       'payment/discover', 'payment/generic', 'payment/google-pay', 'payment/klarna', 'payment/maestro',
       'payment/mastercard', 'payment/paypal', 'payment/shop-pay', 'payment/venmo', 'payment/visa',
       'provider/apple', 'provider/facebook', 'provider/facebook-blue', 'provider/google',
-      'social/apple', 'social/apple-mono', 'social/discord', 'social/discord-mono', 'social/dribbble',
+      'social/apple', 'social/apple-mono', 'social/discord', 'social/discord-mono', 'social/discord-white', 'social/dribbble',
       'social/dribbble-mono', 'social/facebook', 'social/facebook-mono', 'social/figma', 'social/figma-mono',
-      'social/github', 'social/github-mono', 'social/google', 'social/google-mono', 'social/instagram',
+      'social/github', 'social/github-mono', 'social/github-white', 'social/google', 'social/google-mono', 'social/instagram',
       'social/instagram-mono', 'social/linkedin', 'social/linkedin-mono', 'social/medium', 'social/medium-mono',
-      'social/messenger', 'social/messenger-mono', 'social/pinterest', 'social/pinterest-mono', 'social/reddit',
+      'social/messenger', 'social/messenger-mono', 'social/pinterest', 'social/pinterest-mono', 'social/pinterest-white', 'social/reddit',
       'social/reddit-mono', 'social/snapchat', 'social/snapchat-mono', 'social/spotify', 'social/spotify-mono',
       'social/tiktok', 'social/tiktok-mono', 'social/tumblr', 'social/tumblr-mono', 'social/twitch',
-      'social/twitch-mono', 'social/whatsapp', 'social/whatsapp-mono', 'social/x', 'social/x-mono', 'social/youtube',
+      'social/twitch-mono', 'social/twitch-white', 'social/whatsapp', 'social/whatsapp-mono', 'social/x', 'social/x-mono', 'social/youtube',
       'social/youtube-mono',
     ],
     defs: ['provider-logo'],
@@ -866,7 +866,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     defs: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'focus-ring', 'link', 'title'],
     relation: 'sole',
     reason:
-      'The ground a control sits on (#1134): `default` the page, `inverse` a dark or brand-filled band. THE '
+      'The ground a control sits on (#1134): `default` the page, `inverse` an inverse band (`inverse.background.primary`). THE '
       + 'ONE name the bounded inverse set uses (docs/20 §9.11), so a host and a component it nests share it '
       + 'by name and can pass it through — `button` carries `surface` and its nested `focus-ring` carries '
       + '`surface`, which is what lets `button`\'s `follow: [\'surface\']` drive the ring\'s coordinate. The '
@@ -1285,15 +1285,15 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   },
   {
     axis: 'header',
-    values: ['both', 'label', 'value', 'none'],
+    values: ['value', 'both', 'label', 'none'],
     defs: ['slider'],
     relation: 'sole',
     reason:
       'What a slider draws above its track (#5441, owner decision of 2026-12-16): the label and the value text on one '
       + 'line, the label alone, the value alone at the end edge, or no row. One Figma property in place of two '
       + 'switches, because on the host a frame whose switched children are all hidden keeps its size and left an '
-      + 'empty band above the track. `both` LEADS: the code default (`hideLabel` off, `showValue` on) and where an '
-      + 'update lands every member built before the axis. Figma only: in code the two props are the API.',
+      + 'empty band above the track. `value` LEADS: the code default (`hideLabel` and `showValue` both on, #5577, owner decision of '
+      + '2026-12-22; `both` led before it) and where an update lands every member built before the axis. Figma only: in code the two props are the API.',
   },
   {
     axis: 'title',

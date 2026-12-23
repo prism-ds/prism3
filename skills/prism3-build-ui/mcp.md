@@ -5,10 +5,10 @@ Part of the `prism3-build-ui` skill. Start at [`SKILL.md`](SKILL.md), which says
 ## If you have the MCP surface
 
 Call `export_theme` to write the brand's tree (`<brand>.tokens.json`), the base + overlay set
-rule 3 builds from, its metadata sidecar (`<brand>.ai.json`) and its Figma files (`figma/`) to a
+rule 3 builds from with the phone-size and reduced-motion overlays, its metadata sidecar (`<brand>.ai.json`) and its Figma files (`figma/`) to a
 directory (the host must grant file access), then apply the rest of this skill. The names are the
 ones `packages/engine/cli.ts --out <dir>` writes. For a handoff to a client team, pass `consumer: true`: it writes
-the base + overlay set without the single-file tree, and the sidecar names the base file as its companion.
+the same set without the single-file tree, and the sidecar names the base file as its companion.
 `theme_brand` returns only the contract results and notes unless you
 ask for the tree with `include`, and the tree is too large to read through a tool result.
 **List, then get, before you compose.** Call `list_components` for every component's id, name, summary and
@@ -26,7 +26,8 @@ the brand's own `--<root>-…` prefix, or either inside `var()`), in `refs` and 
 `bg` alike, so don't translate it back to a dotted path first. `canonical` gives the token path
 each custom property resolved to. For an invented name, `suggestions` gives the nearest real one in
 the spelling you wrote, when one is close; check that it is the role you meant, swap it in, and
-score again. A name with no suggestion has no close match: look the role up instead. The skill and
+score again. When a name fits several real tokens, `alternatives` lists them and picks none: choose by what each is
+for. A name in neither has no close match: look the role up instead. The skill and
 the MCP compose: the MCP gives you the *data*, this skill is the *discipline* for using it.
 Without the MCP (a committed catalog), the discipline is identical — you read the tree from the
 file. From a `design.md` brief, compile it first (`theme_from_brief`, or the CLI), and pass its

@@ -1327,6 +1327,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 - info: default hue 245 — status.info is not set.
 - action: the primary palette, by default — actionPalette is not set.
 - danger: the primary (hue 259.73) is not red, so danger gets its own red at hue 27.
+- info: the brand color looks the same as the info color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.info to another hue.
 - dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).
 - motion: 'standard' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.
 - shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 260 at 0.35. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.
@@ -3631,6 +3632,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 - info: default hue 245 — status.info is not set.
 - action: uses the 'accent' palette instead of primary, as the brand sets.
 - danger: the primary (hue 285) is not red, so danger gets its own red at hue 27.
+- info: the action color 'accent' looks the same as the info color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.info to another hue.
 - dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 2 (base radius 4px).
 - motion: 'snappy' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.
 - shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1.3; tinted to hue 285 at 0.5. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.
@@ -5429,11 +5431,11 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | foreground.success | success.750 | 8.43 | 7 | ✅ |
 | foreground.warning | warning.700 | 7.12 | 7 | ✅ |
 | foreground.info | info.700 | 7.07 | 7 | ✅ |
-| foreground.brand-subtle | primary.100 | — | — | · |
-| foreground.success-subtle | success.100 | — | — | · |
-| foreground.warning-subtle | warning.100 | — | — | · |
-| foreground.danger-subtle | danger.100 | — | — | · |
-| foreground.info-subtle | info.100 | — | — | · |
+| foreground.brand-subtle | primary.025 | — | — | · |
+| foreground.success-subtle | success.025 | — | — | · |
+| foreground.warning-subtle | warning.025 | — | — | · |
+| foreground.danger-subtle | danger.025 | — | — | · |
+| foreground.info-subtle | info.025 | — | — | · |
 | inverse.foreground.brand | primary.350 | 7.46 | 7 | ✅ |
 | inverse.foreground.success | success.350 | 7.59 | 7 | ✅ |
 | inverse.foreground.warning | warning.350 | 7.43 | 7 | ✅ |
