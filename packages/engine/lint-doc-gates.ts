@@ -705,8 +705,8 @@ export const pinGaps = (tree: YamlValue, pkgJson: string, nodeVersion: string): 
   return problems;
 };
 
-/** #3698 R3 — THE TRIGGERS. `gates` is the check the merge rule reads, so the workflow must run on a pull request, on
- *  a push to `main`, and on a merge-queue group (`merge_group`, with `checks_requested`): a queue whose required check
+/** #3698 R3 — THE TRIGGERS. `gates` is the check the merge rule reads, so the workflow must run on a pull request, when
+ *  `main-push.yml` calls it for a push to `main` (#6147, `mainPushGaps`), and on a merge-queue group (`merge_group`, with `checks_requested`): a queue whose required check
  *  never reports holds every PR forever, and one whose workflow lost the trigger would wait on a check nothing starts.
  *  The `gates` job must also run in a merge-group run, so it may carry no `if:` other than `always()`, which
  *  `aggregatorGaps` already holds.
@@ -719,14 +719,48 @@ export const pinGaps = (tree: YamlValue, pkgJson: string, nodeVersion: string): 
 export const MERGE_GROUP_BASE_ENV = 'MERGE_GROUP_BASE_SHA';
 export const MERGE_GROUP_BASE_VALUE = '${{ github.event.merge_group.base_sha }}';
 const EVENT_IN_IF = /github\.event_name|github\.base_ref|github\.head_ref|github\.event\.(pull_request|merge_group)|GITHUB_EVENT_NAME|GITHUB_BASE_REF/;
+/** #6147 — THE PUSH TO `main` (`main-push.yml`). It starts on every push to `main` and must either name the merge-queue run it
+ *  relies on or run ci.yml itself. What must hold, each a way it could report green having run nothing: the three jobs and
+ *  no other; `all` calls ci.yml and is skipped only on a run id from `lookup`, never because `lookup` failed; `gates` waits
+ *  on both, always runs, and decides from their results. `actions: read` is on `lookup` alone. The conditions a run must
+ *  meet are `push-relies.sh`'s, tested by `test-push-relies.sh`. Empty when sound. */
+export const MAIN_PUSH_WORKFLOW = '.github/workflows/main-push.yml';
+export const PUSH_RELIES_SCRIPT = '.github/scripts/push-relies.sh';
+export const mainPushGaps = (tree: YamlValue): string[] => {
+  const problems: string[] = [];
+  const want = (path: string[], value: unknown, why: string): void => {
+    let got: unknown = tree;
+    for (const k of path) got = got && typeof got === 'object' ? (got as Record<string, unknown>)[k] : undefined;
+    if (JSON.stringify(got) !== JSON.stringify(value)) problems.push(`\`${path.join('.')}\` is ${JSON.stringify(got) ?? 'missing'}, not ${JSON.stringify(value)}: ${why}`);
+  };
+  want(['on'], { push: { branches: ['main'] } }, 'it runs on each push to `main` and on nothing else');
+  want(['permissions'], { contents: 'read' }, 'the least token scope');
+  want(['concurrency', 'cancel-in-progress'], 'false', 'a push run is never canceled by the next one (#2617)');
+  const jobs = (tree as { jobs?: Record<string, { steps?: Record<string, YamlValue>[] }> }).jobs ?? {};
+  if (Object.keys(jobs).join(',') !== 'lookup,all,gates') problems.push(`its jobs are ${Object.keys(jobs).join(', ') || 'none'}, not lookup, all and gates`);
+  want(['jobs', 'lookup', 'permissions'], { contents: 'read', actions: 'read' }, 'it reads the list of runs and can change nothing');
+  want(['jobs', 'lookup', 'outputs'], { run: '${{ steps.lookup.outputs.run }}' }, 'the run id is the one thing `all` and `gates` read');
+  want(['jobs', 'all'], { needs: ['lookup'], if: "${{ !cancelled() && needs.lookup.outputs.run == '' }}", uses: './.github/workflows/ci.yml' }, 'every gate runs unless `lookup` named a run');
+  want(['jobs', 'gates', 'needs'], ['lookup', 'all'], 'it decides from both');
+  want(['jobs', 'gates', 'if'], '${{ always() }}', 'a skipped or failed job still gets a verdict');
+  for (const [job, mode] of [['lookup', 'lookup'], ['gates', 'decide']]) {
+    const steps = jobs[job]?.steps ?? [];
+    const last = steps[steps.length - 1];
+    if (steps.length !== 2 || last?.run !== `bash ${PUSH_RELIES_SCRIPT} ${mode}` || 'if' in (last ?? {})) problems.push(`\`${job}\` does not check out and then run \`bash ${PUSH_RELIES_SCRIPT} ${mode}\``);
+    if ((job === 'gates') && (last?.env as Record<string, YamlValue> | undefined)?.NEEDS !== '${{ toJSON(needs) }}') problems.push('`gates` does not hand the script both results as NEEDS');
+    if (job === 'lookup' && last?.id !== 'lookup') problems.push('the lookup step is not `id: lookup`, so its output is empty');
+    for (const st of steps) if ('continue-on-error' in st) problems.push(`\`${job}\` carries \`continue-on-error\``);
+  }
+  return problems;
+};
 export const triggerGaps = (tree: YamlValue): string[] => {
   const on = (tree as { on?: YamlValue }).on;
   const problems: string[] = [];
   if (!on || typeof on !== 'object' || Array.isArray(on)) return ['ci.yml has no `on:` map, so no event is known to start it'];
   const o = on as Record<string, YamlValue>;
   if (!('pull_request' in o)) problems.push('ci.yml does not run on `pull_request`, so no PR gets a `gates` check');
-  const push = o.push as { branches?: YamlValue } | undefined;
-  if (!push || !Array.isArray(push.branches) || !push.branches.includes('main')) problems.push('ci.yml does not run on a push to `main`, the run that compares a squash with its parent (#2617)');
+  if (!('workflow_call' in o)) problems.push(`ci.yml cannot be called (no \`workflow_call\`), so \`${MAIN_PUSH_WORKFLOW}\` cannot run the gates on a push to \`main\` (#2617, #6147)`);
+  if ('push' in o) problems.push(`ci.yml also starts on \`push\`, beside \`${MAIN_PUSH_WORKFLOW}\`, so a push to \`main\` would run every gate whatever that found (#6147)`);
   const mg = o.merge_group as { types?: YamlValue } | undefined;
   if (!mg || typeof mg !== 'object') problems.push('ci.yml does not run on `merge_group`, so a merge queue on `main` would wait on a `gates` check nothing starts (#3698 R3)');
   else if (!Array.isArray(mg.types) || !mg.types.includes('checks_requested')) problems.push('ci.yml\'s `merge_group` trigger does not list `checks_requested`, the one type GitHub sends (#3698 R3)');
@@ -1713,8 +1747,7 @@ ${IF}        run: npm run sample-shards
 {
   const ON = `on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
   merge_group:
     types: [checks_requested]
 env:
@@ -1732,13 +1765,31 @@ jobs:
   if (!gaps(ON.replace('  merge_group:\n    types: [checks_requested]\n', '')).some((p) => p.includes('`merge_group`'))) selfFails.push('the trigger check misses a dropped `merge_group` trigger');
   if (!gaps(ON.replace('[checks_requested]', '[other]')).some((p) => p.includes('checks_requested'))) selfFails.push('the trigger check misses a `merge_group` without `checks_requested`');
   if (!gaps(ON.replace('  pull_request:\n', '')).some((p) => p.includes('`pull_request`'))) selfFails.push('the trigger check misses a dropped `pull_request` trigger');
-  if (!gaps(ON.replace('[main]', '[dev]')).some((p) => p.includes('push to `main`'))) selfFails.push('the trigger check misses a push trigger that no longer names `main`');
+  if (!gaps(ON.replace('  workflow_call:\n', '')).some((p) => p.includes('push to `main`'))) selfFails.push('the trigger check misses a workflow the push run can no longer call');
+  if (!gaps(ON.replace('  workflow_call:\n', '  workflow_call:\n  push:\n    branches: [main]\n')).some((p) => p.includes('also starts on `push`'))) selfFails.push('the trigger check misses a second start on `push`');
   // #4106 — the merge-group base and the event-reading `if:`.
   if (!gaps(ON.replace(/env:\n {2}MERGE_GROUP_BASE_SHA: .*\n/, '')).some((p) => p.includes('does not set `MERGE_GROUP_BASE_SHA'))) selfFails.push('the trigger check misses a dropped `MERGE_GROUP_BASE_SHA` env');
   if (!gaps(ON.replace('merge_group.base_sha', 'merge_group.head_sha')).some((p) => p.includes('does not set `MERGE_GROUP_BASE_SHA'))) selfFails.push('the trigger check misses `MERGE_GROUP_BASE_SHA` set to the wrong field');
   if (!gaps(ON.replace("needs.changes.outputs.docs_only != 'true'", "github.event_name == 'pull_request'")).some((p) => p.includes('job `a` runs'))) selfFails.push('the trigger check misses a job `if:` that reads the event');
   if (!gaps(ON.replace('        run: true\n', "        if: github.base_ref == 'main'\n        run: true\n")).some((p) => p.includes('step "s" runs'))) selfFails.push('the trigger check misses a step `if:` that reads a base ref');
   if (!gaps(ON.replace('        run: true\n', '        env:\n          MERGE_GROUP_BASE_SHA: x\n        run: true\n')).some((p) => p.includes('step "s" sets'))) selfFails.push('the trigger check misses a step that sets `MERGE_GROUP_BASE_SHA` again');
+}
+
+// 6e1. THE PUSH TO `main` (#6147): the committed file is sound, and each edit that could let a push pass unrun is named.
+{
+  const W = readFileSync(resolve(repo, MAIN_PUSH_WORKFLOW), 'utf8');
+  const named = (from: string, to: string, text: string): void => {
+    const t = W.replace(from, to);
+    if (t === W || !mainPushGaps(parseYamlSubset(t)).some((p) => p.includes(text))) selfFails.push(`the main-push check misses ${JSON.stringify(from)} made ${JSON.stringify(to)}`);
+  };
+  named('branches: [main]', 'branches: [dev]', '`on` is');
+  named("run == '' }}", "run != '' }}", '`jobs.all` is');
+  named('!cancelled() && ', '', '`jobs.all` is');
+  named('uses: ./.github/workflows/ci.yml', 'uses: ./.github/workflows/other.yml', '`jobs.all` is');
+  named('if: ${{ always() }}', 'if: ${{ failure() }}', '`jobs.gates.if` is');
+  named('needs: [lookup, all]', 'needs: [lookup]', '`jobs.gates.needs` is');
+  named('push-relies.sh decide', 'push-relies.sh lookup', '`gates` does not check out and then run');
+  named('      actions: read', '      actions: write', '`jobs.lookup.permissions` is');
 }
 
 // 6e2. THE TOKEN SCOPE (#4126), through the shipped `permissionGaps` over hand-made workflows.
@@ -2097,12 +2148,22 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
     process.exit(1);
   }
 }
-// THE TRIGGERS (#3698 R3), on the real file: pull request, push to main, and the merge queue.
+// THE TRIGGERS (#3698 R3), on the real file: pull request, the call from `main-push.yml`, and the merge queue.
 {
   const problems = triggerGaps(ciTree);
-  console.log('    triggers: pull_request, push to main and merge_group checked; MERGE_GROUP_BASE_SHA set once, no `if:` reads the event (#4106)');
+  console.log('    triggers: pull_request, workflow_call and merge_group checked; MERGE_GROUP_BASE_SHA set once, no `if:` reads the event (#4106)');
   if (problems.length) {
     console.error('\n❌ ci.yml does not start on every event the merge rule needs (#3698 R3):\n');
+    for (const p of problems) console.error(`    ${p}`);
+    process.exit(1);
+  }
+}
+// THE PUSH TO `main` (#6147), on the real file.
+{
+  const problems = mainPushGaps(parseYamlSubset(readFileSync(resolve(repo, MAIN_PUSH_WORKFLOW), 'utf8')));
+  console.log(`    push to main: ${MAIN_PUSH_WORKFLOW} names the merge-queue run it relies on, or runs ci.yml (#6147)`);
+  if (problems.length) {
+    console.error(`\n❌ ${MAIN_PUSH_WORKFLOW} could report a push green having run nothing (#6147):\n`);
     for (const p of problems) console.error(`    ${p}`);
     process.exit(1);
   }

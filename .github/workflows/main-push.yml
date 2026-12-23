@@ -1,0 +1,58 @@
+name: main push
+
+# #6147 — THE PUSH RUN ON `main`. The merge queue moves `main` to the very commit its `merge_group` run tested, so running
+# ci.yml again on the push repeated every gate on a commit that had passed them all: 132 of 132 push runs in three days,
+# about 5,100 runner-minutes a day. So a push first looks for that run, and relies on it only when it is exactly the
+# same commit over exactly the same parent (`push-relies.sh`'s header lists the conditions).
+#
+# IN EVERY OTHER CASE EVERY GATE RUNS, as before: a direct push, a queue bypass, a run that is missing or not green, or a
+# lookup that fails. `all` is ci.yml itself, called, not a copy, and inside it the event is still `push`.
+#
+# `lint-doc-gates.ts` (`mainPushGaps`) holds this file's shape, and `test-push-relies.sh` tests the script.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One group per push, never canceled (#2617): each squash is held to its own result.
+concurrency:
+  group: main-push-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    # `actions: read` lets this one job list the workflow's runs. It can start, cancel and write nothing.
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.lookup.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Find the merge-queue run that passed on this commit (#6147)
+        id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/push-relies.sh lookup
+
+  # `!cancelled()`, so a `lookup` that fails still runs every gate: its output is then empty.
+  all:
+    needs: [lookup]
+    if: ${{ !cancelled() && needs.lookup.outputs.run == '' }}
+    uses: ./.github/workflows/ci.yml
+
+  gates:
+    needs: [lookup, all]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: This commit passed every gate (#6147)
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: bash .github/scripts/push-relies.sh decide

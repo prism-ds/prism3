@@ -12,8 +12,9 @@ name: gates
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # #6147: a push to `main` runs this file through `main-push.yml`, and only when no merge-queue run already passed on
+  # exactly the same commit over exactly the same parent. Called that way, the event here is still `push`.
+  workflow_call:
   # #3698 R3 (owner decision 2026-11-12): THE MERGE QUEUE. Two PRs can each pass against a base that no longer exists
   # and merge with no git conflict, leaving `main` red or `out/` stale (semantic staleness, the one failure a text merge
   # cannot see). With a merge queue on `main`, GitHub builds each queued PR on top of `main` plus the PRs ahead of it
@@ -49,9 +50,9 @@ env:
   MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
 
 # A force-push to a PR supersedes the previous run; don't burn minutes finishing a stale one. A push
-# run on main is never cancelled (#2617): it is the only run that compares a squash with its parent
-# (`comparison-base.ts`), so a run cancelled by the next squash would leave that squash compared with
-# nothing. 19 of 40 consecutive push runs on main had ended `cancelled` before this. Each push run
+# run on main is never cancelled (#2617): where no merge-queue run stands in for it (#6147), it is the only run that
+# compares a squash with its parent (`comparison-base.ts`), so a run cancelled by the next squash would leave that squash
+# compared with nothing. 19 of 40 consecutive push runs on main had ended `cancelled` before this. Each push run
 # gets its own group (keyed by SHA), not just `cancel-in-progress: false`: within one shared group
 # GitHub still cancels a PENDING run when a third arrives, so a burst of three squashes would drop one.
 concurrency:
@@ -1192,6 +1193,12 @@ jobs:
       # carries on. A bare repository in $TMPDIR, no network.
       - name: The merge-queue exit stops only a group that has left the queue (#6152)
         run: bash .github/scripts/test-queue-exit.sh
+
+      # #6147 — the test for `.github/scripts/push-relies.sh`, which lets a push to main rely on the merge-queue run that
+      # passed on the same commit over the same parent. Each condition broken alone must run every gate instead, and a skip
+      # with no run named is red. A stand-in for `gh api` and a repository in $TMPDIR, no network.
+      - name: A push relies only on a merge-queue run that passed on the same commit (#6147)
+        run: bash .github/scripts/test-push-relies.sh
 
       # #4634 — the test for `.github/scripts/deploy-freshness.mjs`, the daily production-freshness monitor
       # (`deploy-freshness.yml`). The monitor reads production and is NOT a merge gate; this tests its decision and its
