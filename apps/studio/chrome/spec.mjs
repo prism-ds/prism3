@@ -59,7 +59,7 @@ export const PAIRS = [
   // B1 edges
   ['edge', 'bg-page', 3, 'control edge on the page, a card or a menu'],
   ['edge', 'levers-bg', 3, 'control edge on the levers panel (search, tab-row controls)'],
-  ['edge-bar', 'bar-bg', 3, 'control edge on the top bar (brand, verdict, Export, Figma; the Agent switch\'s off track, #3083 Q3083.5 B)'],
+  ['edge-bar', 'bar-bg', 3, 'control edge on the top bar (brand, verdict, Export, Figma)'],
   ['field-edge', 'fill-1', 3, 'control edge in an inset (selected segment, picker step, per-mode body)'],
   ['field-edge', 'bg-page', 3, 'edge of a selected segment on a page-colored track (the 380 top row)'],
   ['field-edge-hover', 'bg-page', 3, 'edge on hover; slider thumb edge'],
@@ -86,11 +86,10 @@ export const PAIRS = [
   ['danger-fill', 'bg-page', 3, 'Discard: the destructive button\'s fill against the window'],
   ['danger-edge-hover', 'bg-page', 3, 'Discard: its edge on hover'],
   ['text', 'fill-2', 3, 'progress fill on its track'], ['icon', 'fill-2', 3, 'spinner arc on its track'],
-  // Added by the product (#3083, the owner's Q3083.5 B, 2026-10-28): the Agent switch sits bare on the bar ground, with no
-  // control around it, so its on track is read against `bar-bg`, at rest and on hover. Its off track is `edge-bar` on
-  // `bar-bg` (above): `edge`, the page switch's off track, is 2.92:1 on the dark bar.
-  ['inv-bg', 'bar-bg', 3, 'the Agent switch\'s on track on the top bar'],
-  ['inv-bg-2', 'bar-bg', 3, 'the Agent switch\'s on track on the top bar, hover'],
+  // Added by the product (#5866): the black Updates button on the bar, and the Agent toggle's solid box on the rail.
+  ['inv-bg', 'bar-bg', 3, 'Updates on the top bar'], ['inv-bg-2', 'bar-bg', 3, 'Updates on the top bar, hover'],
+  ['inv-bg-2', 'bg-page', 3, 'the Agent toggle on, hover'],
+  ['bg-page', 'warn-icon', 4.5, 'the Agent toggle\'s "!" in its circle'],
 ];
 
 // IA-2 layers: the preview, the levers panel and the top bar must be three distinct steps, in one
@@ -186,10 +185,6 @@ export const PRODUCT_VARS = [
   // #3083 (the owner's Q3083.7 B, 2026-10-28): the Agent switch on the top bar is the chrome's switch at a bar-only size,
   // a 36 × 20 track with a 16px knob 2px in, from the dimension grid. No brand token: the switch component's own sizes
   // (`control.size.*`) stop at sm, 48 × 24, which the page's switch keeps.
-  ['bar-track-w', 'core.dimension.36', 'core.dimension.36', D, 'the Agent switch\'s track width (Q3083.7 B)'],
-  ['bar-track-h', 'core.dimension.20', 'core.dimension.20', D, 'the Agent switch\'s track height (Q3083.7 B)'],
-  ['bar-thumb', 'core.dimension.16', 'core.dimension.16', D, 'the Agent switch\'s knob (Q3083.7 B)'],
-  ['bar-thumb-inset', 'core.dimension.2', 'core.dimension.2', D, 'the Agent switch\'s knob inset (Q3083.7 B)'],
   // #3150 (the owner's Q3150.2 A and Q3150.3 A, 2026-10-31): the chrome's motion, from Prism3's default theme and never the
   // edited brand, so the tool stays quieter than the brand beside it. A panel enters on the normal duration (the Activity
   // drawer, the 380 sheet, a dialog); a small surface enters on the fast one, and every exit leaves on it; under reduced
@@ -321,8 +316,6 @@ export const SHELL_VARS = [
   'track-w', 'track-h', 'thumb', 'thumb-inset',
   // #2909 IA v2 phase 1: the plugin's left rail; the rail polish's icon and square mark.
   'rail-w', 'icon-md', 'rail-tile',
-  // #3083 (Q3083.7 B): the Agent switch's bar-only size.
-  'bar-track-w', 'bar-track-h', 'bar-thumb', 'bar-thumb-inset',
   // #3150: the chrome's motion: the two enter durations, the reduced crossfade, and the enter and exit curves.
   'motion-panel', 'motion-fast', 'motion-reduced', 'ease-enter', 'ease-exit',
   // #3337: the settings rhythm.
