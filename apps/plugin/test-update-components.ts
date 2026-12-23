@@ -130,7 +130,7 @@ import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
 import { NS } from './src/persist-figma';
-import { BASELINE_KEY, BASELINE_V, FIELD_KEYS, FIELDS_V, SIGNATURE_LISTS, baselineOf, fieldDigest, snapshotMember, writeBaseline, type SnapNode } from './src/member-baseline';
+import { BASELINE_KEY, UNPROVEN_KEY, BASELINE_V, FIELD_KEYS, FIELDS_V, SIGNATURE_LISTS, baselineOf, fieldDigest, snapshotMember, writeBaseline, type SnapNode } from './src/member-baseline';
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import {
   readSetView, dryRunSet, hostPorts, previewUpdate, captureBaselines, previewVerdict, captureVerdictText,
@@ -915,8 +915,8 @@ section('adopt — the one-time claim of members Prism3 did not build (#2283, §
   ok(s.adopted === 1 && s.skipped.length === 1 && s.skipped[0].member === offPlan.name && s.skipped[0].reason === 'not a variant Prism3 builds',
     `adopt/only planned: the member on a planned coordinate is adopted; the one off the plan is left as it is (${s.adopted}, ${JSON.stringify(s.skipped)})`);
   ok(stampOf(offPlan) === '' && recordOf(offPlan) === '', 'adopt/only planned: nothing is written on the member left as it is');
-  ok(writes.length === 2 && writes[writes.length - 1] === STAMP_KEY && writes[0] === BASELINE_KEY,
-    `adopt/stamp last: the record is written first and the stamp last (${JSON.stringify(writes)})`);
+  ok(JSON.stringify(writes) === JSON.stringify([UNPROVEN_KEY, BASELINE_KEY, STAMP_KEY]),
+    `adopt/stamp last: the mark that its record holds a person's work (#5556), then the record, and the stamp last (${JSON.stringify(writes)})`);
   ok(stampOf(planned).split('|')[1] === ADOPTED && stampOf(planned).split('|').length === 3, `adopt/stamp: the stamp's plan field says adopted (${stampOf(planned)})`);
   const after = (await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }])).sets[0];
   ok(after.counts.unstamped === 1 && after.counts.update === 1 && after.counts.current === 43 && after.counts.handEdited === 0,

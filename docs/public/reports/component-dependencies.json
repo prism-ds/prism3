@@ -1739,7 +1739,10 @@
         "size": "medium",
         "status": "default",
         "state": "filled"
-      }
+      },
+      "follow": [
+        "size"
+      ]
     },
     {
       "from": "slider",
@@ -1751,7 +1754,10 @@
         "size": "medium",
         "status": "default",
         "state": "filled"
-      }
+      },
+      "follow": [
+        "size"
+      ]
     },
     {
       "from": "slider",
@@ -1763,7 +1769,10 @@
         "size": "medium",
         "status": "default",
         "state": "filled"
-      }
+      },
+      "follow": [
+        "size"
+      ]
     },
     {
       "from": "slider",
