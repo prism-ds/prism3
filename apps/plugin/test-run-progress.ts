@@ -450,6 +450,22 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
     `#6014 stop/early: a Stop that lands before the run's first reading writes nothing (before it: ${early}; ${v?.headline})`);
 }
 
+// ── #6014: a Stop pressed while Figma saves the version ── (mutation: the `opts.stop` read after `saveVersion` in `applyUpdate`
+// dropped → `#6014 stop/version`). The first set would be written before the next boundary heard it.
+{
+  outOfDate();
+  const hash = await hashFor();
+  const before = Object.fromEntries(SETS.map((id) => [id, snapshot(id)]));
+  const saved = shim._versions as string[];
+  const n = saved.length;
+  saved.push = (...v: string[]) => { delete (saved as { push?: unknown }).push; (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-stop' }); return saved.push(...v); };
+  const v = await send({ type: 'update-sets', defs: SETS, previewHash: hash, handEdits: 'keep' }, ['component-update-result']);
+  ok(saved.length === n + 1 && v?.headline === '⚠ stopped before writing: nothing updated' && SETS.every((id) => snapshot(id) === before[id]) && !!v.lines?.some((l: string) => l.startsWith('Saved a version first')),
+    `#6014 stop/version: a Stop pressed while the version is saved writes no set, and the verdict names the version (${v?.headline}; ${saved.length - n} versions)`);
+  const next = await send({ type: 'update-sets', defs: SETS, previewHash: await hashFor(), handEdits: 'keep' }, ['component-update-result']);
+  ok(wroteAll(next), `#6014 stop/version, again: the next run writes them all (${next?.headline})`);
+}
+
 // ── a Stop with nothing running stops nothing later ──
 {
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-stop' });

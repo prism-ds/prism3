@@ -1396,6 +1396,8 @@ export const applyUpdate = async (
     res.refusedAll = `the named version could not be saved (${failureDetail(err)}), so nothing was written`;
     return res;
   }
+  // #6014: Figma can take a while to save it, so a Stop pressed then is heard here, still before the first write.
+  if (opts.stop?.()) { halt(0); return res; }
   const reported: (() => void)[] = [];   // #5106: the kept entries to narrow once this run has its verdict to give
   // #3697 L1: A THROW FROM HERE ON KEEPS WHAT WAS DONE. A throw outside a set's own write (a slot fill, a re-read, the
   // re-spacing) used to leave this function with nothing, so the caller wrote no ledger for the sets already updated and

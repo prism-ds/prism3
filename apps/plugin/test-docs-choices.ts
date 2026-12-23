@@ -40,7 +40,7 @@ import type { BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
-import { panelPrint, readPanelTag, type PNode } from './src/doc-panel';
+import { DOC_PANEL_PRINT, panelPrint, readPanelTag, type PNode } from './src/doc-panel';
 import { readSpecTag } from './src/spec-tag';
 import { themePlans } from './src/apply-theme';
 import { facade } from './src/host-facade';
@@ -335,6 +335,15 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   const one = await send({ type: 'panels-clean', confirm: true }, ['panels-clean-result']);
   badge.remove = realRemove;
   ok(one?.ok === false && one.removed === 0 && one.failed === 1 && one.removable === 1 && !one.uncounted && /refused/.test(one.error), `#6015 one refused: a panel Figma won't remove is counted and still listed (${JSON.stringify(one)})`);
+  // Badge's panel can be read as the clean-up counts, before and after, and not as it removes: the removal goes on past it, to
+  // Tag's edited one, and says why it stayed.
+  let prints = 0;
+  const readKey = badge.getSharedPluginData;
+  badge.getSharedPluginData = (ns: string, k: string) => { if (k === DOC_PANEL_PRINT && ++prints === 2) throw new Error('its record could not be read'); return readKey.call(badge, ns, k); };
+  const unread = await send({ type: 'panels-clean', confirm: true }, ['panels-clean-result']);
+  badge.getSharedPluginData = readKey;
+  ok(unread?.ok === false && unread.removed === 0 && unread.failed === 1 && unread.removable === 1 && unread.kept === 1 && /its record could not be read/.test(unread.error) && names(usagePanels()) === 'badge,tag',
+    `#6015 one unread: a panel that can't be read as it is removed is counted as not removed, and the removal goes on (${JSON.stringify(unread)})`);
   // "Turn off updates" asked while a write runs: refused, and answered, since the Queue waits for the answer.
   const run = send({ type: 'panels-clean', confirm: true }, ['panels-clean-result']);
   const at = posted.length;

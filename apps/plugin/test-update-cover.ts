@@ -245,6 +245,15 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   ok(sc?.ok === false && sc.completed === true && sc.headline === '⚠ file partly set up' && /Figma refused the write/.test(sc.summary), `#6016 setup, cover: so is one Set up file couldn't draw, and the setup still completes (${said(sc)})`);
   const again = await coverRun();
   ok(again?.ok === true && frameOn('Cover'), `#6016 cover, repaired: the next run draws it (${said(again)})`);
+  // About this library alone (mutation: `refused` left off its catch in `finishAbout` → `#6016 about`).
+  off('About this library');
+  refuseFrames = true;
+  const ab = await coverRun();
+  refuseFrames = false;
+  ok(ab?.ok === false && ab.completed === true && ab.headline === '⚠ About this library not drawn' && (ab.causes ?? []).some((c: any) => c.kind === 'warn' && /Figma refused the write/.test(c.reasons.join())) && !frameOn('About this library'),
+    `#6016 about: a refused About this library is a warning with its cause too (${said(ab)}, ${JSON.stringify(ab?.causes)})`);
+  const ab2 = await coverRun();
+  ok(ab2?.ok === true && frameOn('About this library'), `#6016 about, repaired: the next run draws it (${said(ab2)})`);
   // A set on a former page, Image under its old page (#4113).
   const old = mkPage(false) as ShimPage; old.name = '↳ Image Placeholder'; old.parent = root; (root.children as unknown[]).push(old);
   const built = await send({ type: 'build-components', def: 'image' }, ['component-result']);
