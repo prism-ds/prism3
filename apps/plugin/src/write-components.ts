@@ -2928,7 +2928,7 @@ const writeComponentSet = async (
       if (c.glyphInset) insets.push([c, kid]);
       // Written straight rather than bound: a brand does not get to theme a label under a spinner to
       // half-visible. `visible:false` would yield the cell and collapse the button.
-      if (c.zeroOpacity && !(ex && kid === cand && during?.theirs(kid))) { if (ex) during?.wrote(kid); kid.opacity = 0; }
+      if (c.zeroOpacity && !(ex && kid === cand && during?.theirs(kid))) kid.opacity = 0;
       // CROSS-AXIS CHILD FILL (#1503). Applied by the PARENT — like `layoutPositioning` below, `layoutAlign`
       // is a fact about the child's relationship to this auto-layout frame, and applying it HERE (rather than
       // in `claimDefaults`) is what reaches a nested INSTANCE: `claimDefaults` returns early on an INSTANCE so
