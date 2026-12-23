@@ -121,6 +121,9 @@
  *                  ships, the lowest taken. The grounds are typed here (`SEEN_OVER`), not read from the engine's list, and
  *                  the blend is this file's own arithmetic, so an engine that measured the opaque fill, or left out the
  *                  card, disagrees by name. It also holds the surface to the fill role and opacity it names.
+ *   J. PRESSED LABEL — an outline or text control's pressed label and icon clear their minimum on the neutral or tinted
+ *                  wash pressed paints, over the mode's page or inverse band (#4159, owner A on both), or a warning
+ *                  names that wash. Dark and high contrast; light keeps the owner's exemption (#1387), pinned in test.ts.
  *
  * ── `against: 'self'` COVERS TWO CASES, AND THIS GATE CHECKS NEITHER (#1045) ────────────────────
  *
@@ -244,7 +247,8 @@ const OVERRIDE_CASES = (): Array<{ label: string; ground: string; input: BrandIn
  * `icon: true` marks the icons that follow their text unless the brand declares `iconContrast: '3:1'`, WCAG 1.4.11's bar
  * for non-text. That is the brand's input, not something the derivation writes on the role.
  */
-type Floor = { what: string; roles: RegExp; standard: number; hc: number; icon?: true };
+/** `dark` is dark's own number where the owner set one below `standard`. */
+type Floor = { what: string; roles: RegExp; standard: number; hc: number; icon?: true; dark?: number };
 const FLOORS: readonly Floor[] = [
   { what: 'the strongest ink', roles: /^(inverse\.)?((text|icon)\.primary|field\.caret)$/, standard: 7, hc: 15 },
   { what: 'body text', roles: /^(inverse\.)?text\.(secondary|brand|success|warning|danger|info|link\.\w+)$/, standard: 4.5, hc: 7 },
@@ -255,7 +259,9 @@ const FLOORS: readonly Floor[] = [
   { what: 'control text and icons', roles: /^(inverse\.)?interactive\.\w+\.(text|icon)\.\w+$/, standard: 4.5, hc: 7 },
   { what: 'ink over a control wash', roles: /^(inverse\.)?interactive\.\w+\.(overlay\.\w+|subtle-fill\.hover)$/, standard: 4.5, hc: 7 },
   { what: 'control edges and marks', roles: /^(inverse\.)?interactive\.\w+\.(border|indicator)\.\w+$/, standard: 3, hc: 4.5 },
-  { what: 'a solid control fill on the page', roles: /^interactive\.(primary|destructive)\.fill\.\w+$/, standard: 3, hc: 7 },
+  { what: 'a solid control fill on the page', roles: /^interactive\.(primary|destructive)\.fill\.(rest|focused|selected)$/, standard: 3, hc: 7 },
+  // 2:1 in dark alone (#5792, owner Q5792.8 B): the fill gets darker under a white label, and the label carries the control.
+  { what: 'a hovered or pressed solid control fill on the page', roles: /^interactive\.(primary|destructive)\.fill\.(hover|pressed)$/, standard: 3, dark: 2, hc: 7 },
   { what: 'a solid control fill on the inverse surface', roles: /^inverse\.interactive\.\w+\.fill\.\w+$/, standard: 3, hc: 4.5 },
   { what: 'a solid status fill', roles: /^(inverse\.)?foreground\.(brand|success|warning|danger|info)$/, standard: 3, hc: 7 },
   { what: 'disabled ink and edges', roles: /^(inverse\.)?disabled\.(on-fill|text|icon|border)$/, standard: 3, hc: 4.5 },
@@ -283,6 +289,8 @@ const HELD_PAIRS: ReadonlyArray<{ roles: RegExp; partner?: string; standard: num
   { roles: /^(inverse\.)?icon\.(brand|success|warning|danger|info)$/, partner: '$1foreground.$2-subtle', standard: 4.5, hc: 7, icon: true },
   { roles: /^((?:inverse\.)?interactive\.\w+)\.(?:text|icon)\.(hover|pressed)$/, partner: '$1.hover-fill.$2', standard: 4.5, hc: 7 },
   { roles: /^inverse\.foreground\.tertiary$/, partner: 'inverse.text.primary', standard: 4.5, hc: 4.5 },
+  // The label's minimum covers hover and pressed on the page (#5792, owner Q5792.9 B).
+  { roles: /^(interactive\.\w+)\.fill\.(?:hover|pressed)$/, partner: '$1.on-fill', standard: 4.5, hc: 4.5 },
   { roles: /^track\.fill$/, partner: 'interactive.neutral.indicator.rest', standard: 3, hc: 3 },
   // No partner named: the engine picks the lowest of five grounds, and which one that is moves with the brand.
   { roles: /^border\.tertiary$/, standard: 3, hc: 4.5 },
@@ -294,7 +302,7 @@ const STANDARD_MODES = ['light', 'dark'], HC_MODES = ['hc-light', 'hc-dark'];
 const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonText: boolean, used: Set<object>): string[] => {
   const hc = HC_MODES.includes(mode);
   if (!hc && !STANDARD_MODES.includes(mode)) return [`FLOOR: mode '${mode}' is neither a standard nor a high contrast mode this arm knows, so no minimum was checked in it`];
-  const least = (f: { standard: number; hc: number; icon?: true }): number => f.icon && iconAtNonText ? (hc ? 4.5 : 3) : hc ? f.hc : f.standard;
+  const least = (f: { standard: number; hc: number; icon?: true; dark?: number }): number => f.icon && iconAtNonText ? (hc ? 4.5 : 3) : hc ? f.hc : mode === 'dark' && f.dark !== undefined ? f.dark : f.standard;
   const out: string[] = [];
   for (const [key, r] of Object.entries(roles)) {
     const floors = FLOORS.filter((f) => f.roles.test(key)), none = NO_FLOOR.filter((f) => f.roles.test(key));
@@ -321,6 +329,9 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
 /** ARM I — the grounds a see-through status background sits on, typed here from the decision (#5792): the page, its second
  *  tier (the contrast floor), a card and the raised panel. */
 const SEEN_OVER = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'];
+/** ARM J's minimums, typed from the decision: 4.5:1 in dark, 7:1 in high contrast, an icon at its brand's own bar. */
+const PRESSED = { standard: 4.5, hc: 7 } as const;
+let pressedOnWash = 0;
 let seenThrough = 0, shortPastPage = 0, shortOnCard = 0;
 
 const failures: string[] = [];
@@ -403,6 +414,24 @@ const sweep = (label: string, theme: ReturnType<typeof brandTheme>, ctx?: Overri
     for (const f of judgeFloors(m.mode, roles, theme.iconContrast === '3:1', floorRowsUsed)) failures.push(`${label}/${m.mode}: ${f}`);
     const warned = new Set((m.warnings ?? []).filter((w) => w.against == null).map((w) => w.role));
     const warnedAlso = new Set((m.warnings ?? []).filter((w) => w.against != null).map((w) => `${w.role} @ ${w.against}`));
+    // ARM J — see the header. The blend is written out here, at the alpha that ships.
+    if (m.mode !== 'light') for (const [key, r] of Object.entries(roles)) {
+      const at = /^(inverse\.)?(interactive\.[\w-]+)\.(text|icon)\.pressed$/.exec(key);
+      if (!at) continue;
+      const column = `${at[1] ?? ''}${at[2]}`, page = roles[`${at[1] ?? ''}background.primary`];
+      for (const washKey of [`${column}.overlay.pressed`, `${column}.subtle-fill.pressed`]) {
+        const wash = roles[washKey];
+        if (!wash) continue;
+        pressedOnWash++;
+        const a = theme.colorFormat === 'hex' ? Math.round(wash.alpha! * 255) / 255 : Math.round(wash.alpha! * 100) / 100;
+        const u = hexToRgb(page.hex), t = hexToRgb(wash.hex);
+        const got = contrast(hexToRgb(r.hex), { r: u.r + (t.r - u.r) * a, g: u.g + (t.g - u.g) * a, b: u.b + (t.b - u.b) * a });
+        const hc = m.mode.includes('hc'), quietIcon = at[3] === 'icon' && theme.iconContrast === '3:1';
+        const want = quietIcon ? (hc ? 4.5 : 3) : hc ? PRESSED.hc : PRESSED.standard;
+        if (got < want && !warnedAlso.has(`${key} @ ${washKey}`))
+          failures.push(`${label}/${m.mode}: PRESSED: '${key}' measures ${got.toFixed(2)} on '${washKey}', below ${want}:1, and no warning names that wash (#4159)`);
+      }
+    }
     for (const [key, r] of Object.entries(roles)) {
       // ARM F — a role's SECOND contracted pair (`alsoAgainst`, #1745): the partner resolves, and a pair
       // below its bar is confessed by a warning naming that partner. Measured from the two emitted hex
@@ -664,6 +693,9 @@ if (committedOnStep === 0)
 // agree with this arm. Five statuses, text and icon, in every corpus brand's dark mode.
 if (seenThrough < 10 * corpus().length || !shortPastPage || !shortOnCard)
   failures.push(`SEE-THROUGH: arm I measured ${seenThrough} pair(s) on a see-through background (at least ${10 * corpus().length} are expected), ${shortPastPage} short though they clear over the page (at least one is) and ${shortOnCard} short on the card alone (at least one is) — either the dark status backgrounds stopped being see-through, or a CASES row that comes up short stopped doing so: pick its step again.`);
+
+// FLOOR 8 — arm J must see both kinds of wash: three columns, label and icon, page and band, in dark and both high contrasts.
+if (pressedOnWash < 36 * 8) failures.push(`PRESSED: arm J measured only ${pressedOnWash} label(s) on a pressed wash (at least ${36 * 8} are expected), so the washes moved or were renamed`);
 
 if (confessions === 0)
   failures.push(`arm B never fired: no case produced a role below its minimum, so "complies or confesses" was never tested. CASES needs a ground the ramp genuinely cannot serve (a mid-grey base is the reliable one).`);

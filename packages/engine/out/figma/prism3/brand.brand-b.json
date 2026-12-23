@@ -5312,14 +5312,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/fill/hover in dark",
       "value": {
-        "r": 0.5411764979362488,
-        "g": 0.5254902243614197,
-        "b": 0.8235294222831726,
+        "r": 0.3686274588108063,
+        "g": 0.29411765933036804,
+        "b": 0.7647058963775635,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/brand-b-primary/400"
+        "name": "pds3/core/palette/brand-b-primary/550"
       },
       "hiddenFromPublishing": true
     },
@@ -5329,14 +5329,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/primary/fill/pressed in dark",
       "value": {
-        "r": 0.6392157077789307,
-        "g": 0.6352941393852234,
-        "b": 0.8549019694328308,
+        "r": 0.32156863808631897,
+        "g": 0.2549019753932953,
+        "b": 0.686274528503418,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/brand-b-primary/300"
+        "name": "pds3/core/palette/brand-b-primary/600"
       },
       "hiddenFromPublishing": true
     },
@@ -5618,14 +5618,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/hover in dark",
       "value": {
-        "r": 0.8784313797950745,
-        "g": 0.4117647111415863,
-        "b": 0.3686274588108063,
+        "r": 0.7098039388656616,
+        "g": 0.2549019753932953,
+        "b": 0.22745098173618317,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/400"
+        "name": "pds3/core/palette/danger/550"
       },
       "hiddenFromPublishing": true
     },
@@ -5635,14 +5635,14 @@
       "scopes": [],
       "description": "Each brand's value for color/interactive/destructive/fill/pressed in dark",
       "value": {
-        "r": 0.9019607901573181,
-        "g": 0.5647059082984924,
-        "b": 0.5254902243614197,
+        "r": 0.6313725709915161,
+        "g": 0.21568627655506134,
+        "b": 0.1921568661928177,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/danger/300"
+        "name": "pds3/core/palette/danger/600"
       },
       "hiddenFromPublishing": true
     },

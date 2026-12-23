@@ -1141,6 +1141,11 @@
                 "$type": "color",
                 "$value": "{refds.core.palette.white}",
                 "$description": "neutral interactive ink on an inverse surface — rest (outline / text on the inverse band)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{refds.core.palette.neutral.150}",
+                "$description": "neutral interactive ink on an inverse surface — pressed (outline / text on the inverse band)"
               }
             },
             "icon": {
@@ -1148,6 +1153,11 @@
                 "$type": "color",
                 "$value": "{refds.core.palette.white}",
                 "$description": "neutral interactive icon ink on an inverse surface — rest (the glyph in an outline / ghost / text control on the inverse band)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{refds.core.palette.neutral.150}",
+                "$description": "neutral interactive icon ink on an inverse surface — pressed (the glyph in an outline / ghost / text control on the inverse band)"
               }
             },
             "border": {
@@ -1155,6 +1165,11 @@
                 "$type": "color",
                 "$value": "{refds.core.palette.white}",
                 "$description": "neutral interactive border on an inverse surface — rest (the outline edge; follows the ink)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{refds.core.palette.neutral.150}",
+                "$description": "neutral interactive border on an inverse surface — pressed (the outline edge; follows the ink)"
               }
             },
             "indicator": {
@@ -1162,6 +1177,11 @@
                 "$type": "color",
                 "$value": "{refds.core.palette.white}",
                 "$description": "neutral interactive indicator on an inverse surface — rest (the selection mark; matches the label)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{refds.core.palette.neutral.150}",
+                "$description": "neutral interactive indicator on an inverse surface — pressed (the selection mark; matches the label)"
               }
             },
             "hover-fill": {

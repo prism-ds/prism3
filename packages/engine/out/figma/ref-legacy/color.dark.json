@@ -1624,16 +1624,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary fill, hover — 3:1 on background/secondary",
+      "description": "Primary fill, hover — 2:1 on background/secondary",
       "value": {
-        "r": 0.8705882430076599,
-        "g": 0.42352941632270813,
-        "b": 0.4117647111415863,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/400"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-fill-hover)"
@@ -1646,16 +1646,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary fill, pressed — 3:1 on background/secondary",
+      "description": "Primary fill, pressed — 2:1 on background/secondary",
       "value": {
-        "r": 0.8980392217636108,
-        "g": 0.5686274766921997,
-        "b": 0.5529412031173706,
+        "r": 0.7215686440467834,
+        "g": 0,
+        "b": 0.1411764770746231,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/300"
+        "name": "refds/core/palette/red/600"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-primary-fill-pressed)"
@@ -2154,16 +2154,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, hover — 3:1 on background/secondary",
+      "description": "Destructive fill, hover — 2:1 on background/secondary",
       "value": {
-        "r": 0.8705882430076599,
-        "g": 0.42352941632270813,
-        "b": 0.4117647111415863,
+        "r": 0.8117647171020508,
+        "g": 0.04313725605607033,
+        "b": 0.1725490242242813,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/400"
+        "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-destructive-fill-hover)"
@@ -2176,16 +2176,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, pressed — 3:1 on background/secondary",
+      "description": "Destructive fill, pressed — 2:1 on background/secondary",
       "value": {
-        "r": 0.8980392217636108,
-        "g": 0.5686274766921997,
-        "b": 0.5529412031173706,
+        "r": 0.7215686440467834,
+        "g": 0,
+        "b": 0.1411764770746231,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/300"
+        "name": "refds/core/palette/red/600"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-interactive-destructive-fill-pressed)"

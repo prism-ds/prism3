@@ -992,11 +992,11 @@
     "interactive.primary.fill.hover": {
       "$description": "primary interactive fill — hover, clears 3:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled primary interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.primary.on-fill`, which is gated against `interactive.primary.fill.rest` only; on this fill it drops below 4.5:1 in dark mode.",
+      "when_to_use": "The fill of a filled primary interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.primary.on-fill`, which clears 4.5:1 on this fill too.",
       "avoid_when": "Do not use for another intent (use `interactive.neutral.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.primary.text.*` or `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.650}",
-        "dark": "{refds.core.palette.red.400}",
+        "dark": "{refds.core.palette.red.550}",
         "hc-light": "{refds.core.palette.red.800}",
         "hc-dark": "{refds.core.palette.red.150}"
       },
@@ -1005,18 +1005,24 @@
           "token": "background.secondary",
           "min": "3:1",
           "ratio": 6.81,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "interactive.primary.on-fill",
+          "min": "4.5:1",
+          "ratio": 8.28,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.on-fill` in every mode."
         }
       ]
     },
     "interactive.primary.fill.pressed": {
       "$description": "primary interactive fill — pressed, clears 3:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled primary interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.primary.on-fill`, which is gated against `interactive.primary.fill.rest` only; on this fill it drops below 4.5:1 in dark mode.",
+      "when_to_use": "The fill of a filled primary interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.primary.on-fill`, which clears 4.5:1 on this fill too.",
       "avoid_when": "Do not use for another intent (use `interactive.neutral.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.primary.text.*` or `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.750}",
-        "dark": "{refds.core.palette.red.300}",
+        "dark": "{refds.core.palette.red.600}",
         "hc-light": "{refds.core.palette.red.900}",
         "hc-dark": "{refds.core.palette.red.050}"
       },
@@ -1025,7 +1031,13 @@
           "token": "background.secondary",
           "min": "3:1",
           "ratio": 9.93,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "interactive.primary.on-fill",
+          "min": "4.5:1",
+          "ratio": 12.08,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.on-fill` in every mode."
         }
       ]
     },
@@ -1089,6 +1101,18 @@
           "min": "4.5:1",
           "ratio": 5.61,
           "requirement": "MUST clear 4.5:1 against `interactive.primary.fill.rest` in every mode."
+        },
+        {
+          "token": "interactive.primary.fill.hover",
+          "min": "4.5:1",
+          "ratio": 8.28,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.fill.hover` in every mode."
+        },
+        {
+          "token": "interactive.primary.fill.pressed",
+          "min": "4.5:1",
+          "ratio": 12.08,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.fill.pressed` in every mode."
         }
       ]
     },
@@ -1462,11 +1486,11 @@
     "interactive.destructive.fill.hover": {
       "$description": "destructive interactive fill — hover, clears 3:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled destructive interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.destructive.on-fill`, which is gated against `interactive.destructive.fill.rest` only; on this fill it drops below 4.5:1 in dark mode.",
+      "when_to_use": "The fill of a filled destructive interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.destructive.on-fill`, which clears 4.5:1 on this fill too.",
       "avoid_when": "Do not use for a non-destructive intent (use `interactive.primary.*` or `interactive.neutral.*`), or for outline/text appearances (use `interactive.destructive.text.*` or `interactive.destructive.border.*`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.650}",
-        "dark": "{refds.core.palette.red.400}",
+        "dark": "{refds.core.palette.red.550}",
         "hc-light": "{refds.core.palette.red.800}",
         "hc-dark": "{refds.core.palette.red.150}"
       },
@@ -1475,18 +1499,24 @@
           "token": "background.secondary",
           "min": "3:1",
           "ratio": 6.81,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "interactive.destructive.on-fill",
+          "min": "4.5:1",
+          "ratio": 8.28,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.on-fill` in every mode."
         }
       ]
     },
     "interactive.destructive.fill.pressed": {
       "$description": "destructive interactive fill — pressed, clears 3:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled destructive interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.destructive.on-fill`, which is gated against `interactive.destructive.fill.rest` only; on this fill it drops below 4.5:1 in dark mode.",
+      "when_to_use": "The fill of a filled destructive interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.destructive.on-fill`, which clears 4.5:1 on this fill too.",
       "avoid_when": "Do not use for a non-destructive intent (use `interactive.primary.*` or `interactive.neutral.*`), or for outline/text appearances (use `interactive.destructive.text.*` or `interactive.destructive.border.*`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.750}",
-        "dark": "{refds.core.palette.red.300}",
+        "dark": "{refds.core.palette.red.600}",
         "hc-light": "{refds.core.palette.red.900}",
         "hc-dark": "{refds.core.palette.red.050}"
       },
@@ -1495,7 +1525,13 @@
           "token": "background.secondary",
           "min": "3:1",
           "ratio": 9.93,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "interactive.destructive.on-fill",
+          "min": "4.5:1",
+          "ratio": 12.08,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.on-fill` in every mode."
         }
       ]
     },
@@ -1559,6 +1595,18 @@
           "min": "4.5:1",
           "ratio": 5.61,
           "requirement": "MUST clear 4.5:1 against `interactive.destructive.fill.rest` in every mode."
+        },
+        {
+          "token": "interactive.destructive.fill.hover",
+          "min": "4.5:1",
+          "ratio": 8.28,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.fill.hover` in every mode."
+        },
+        {
+          "token": "interactive.destructive.fill.pressed",
+          "min": "4.5:1",
+          "ratio": 12.08,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.fill.pressed` in every mode."
         }
       ]
     },
@@ -1926,26 +1974,42 @@
     "interactive.neutral.fill.hover": {
       "$description": "neutral interactive fill — hover, clears 0:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled neutral interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.neutral.on-fill`, which is gated against `interactive.neutral.fill.rest` only.",
+      "when_to_use": "The fill of a filled neutral interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.neutral.on-fill`, which clears 4.5:1 on this fill too.",
       "avoid_when": "Do not use for another intent (use `interactive.primary.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.neutral.text.*` or `interactive.neutral.border.*`).",
       "mode_overrides": {
         "light": "{refds.core.palette.neutral.250}",
         "dark": "{refds.core.palette.neutral.700}",
         "hc-light": "{refds.core.palette.neutral.250}",
         "hc-dark": "{refds.core.palette.neutral.700}"
-      }
+      },
+      "contrast_with": [
+        {
+          "token": "interactive.neutral.on-fill",
+          "min": "4.5:1",
+          "ratio": 9.34,
+          "requirement": "MUST clear 4.5:1 against `interactive.neutral.on-fill` in every mode."
+        }
+      ]
     },
     "interactive.neutral.fill.pressed": {
       "$description": "neutral interactive fill — pressed, clears 0:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled neutral interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.neutral.on-fill`, which is gated against `interactive.neutral.fill.rest` only.",
+      "when_to_use": "The fill of a filled neutral interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.neutral.on-fill`, which clears 4.5:1 on this fill too.",
       "avoid_when": "Do not use for another intent (use `interactive.primary.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.neutral.text.*` or `interactive.neutral.border.*`).",
       "mode_overrides": {
         "light": "{refds.core.palette.neutral.350}",
         "dark": "{refds.core.palette.neutral.600}",
         "hc-light": "{refds.core.palette.neutral.350}",
         "hc-dark": "{refds.core.palette.neutral.600}"
-      }
+      },
+      "contrast_with": [
+        {
+          "token": "interactive.neutral.on-fill",
+          "min": "4.5:1",
+          "ratio": 6.93,
+          "requirement": "MUST clear 4.5:1 against `interactive.neutral.on-fill` in every mode."
+        }
+      ]
     },
     "interactive.neutral.fill.focused": {
       "$description": "neutral interactive fill — focused, clears 0:1 on `background.secondary`",
@@ -1991,6 +2055,18 @@
           "min": "4.5:1",
           "ratio": 12.32,
           "requirement": "MUST clear 4.5:1 against `interactive.neutral.fill.rest` in every mode."
+        },
+        {
+          "token": "interactive.neutral.fill.hover",
+          "min": "4.5:1",
+          "ratio": 9.34,
+          "requirement": "MUST clear 4.5:1 against `interactive.neutral.fill.hover` in every mode."
+        },
+        {
+          "token": "interactive.neutral.fill.pressed",
+          "min": "4.5:1",
+          "ratio": 6.93,
+          "requirement": "MUST clear 4.5:1 against `interactive.neutral.fill.pressed` in every mode."
         }
       ]
     },
@@ -2127,7 +2203,7 @@
         "light": "{refds.core.palette.neutral.750}",
         "dark": "{refds.core.palette.neutral.150}",
         "hc-light": "{refds.core.palette.neutral.750}",
-        "hc-dark": "{refds.core.palette.neutral.200}"
+        "hc-dark": "{refds.core.palette.neutral.150}"
       },
       "sits_on": [
         "background.primary",
@@ -2161,7 +2237,7 @@
         "light": "{refds.core.palette.neutral.750}",
         "dark": "{refds.core.palette.neutral.150}",
         "hc-light": "{refds.core.palette.neutral.750}",
-        "hc-dark": "{refds.core.palette.neutral.200}"
+        "hc-dark": "{refds.core.palette.neutral.150}"
       },
       "sits_on": [
         "background.primary",
@@ -2247,7 +2323,7 @@
         "light": "{refds.core.palette.neutral.750}",
         "dark": "{refds.core.palette.neutral.150}",
         "hc-light": "{refds.core.palette.neutral.750}",
-        "hc-dark": "{refds.core.palette.neutral.200}"
+        "hc-dark": "{refds.core.palette.neutral.150}"
       },
       "sits_on": [
         "background.primary"
@@ -2331,7 +2407,7 @@
         "light": "{refds.core.palette.neutral.750}",
         "dark": "{refds.core.palette.neutral.150}",
         "hc-light": "{refds.core.palette.neutral.750}",
-        "hc-dark": "{refds.core.palette.neutral.200}"
+        "hc-dark": "{refds.core.palette.neutral.150}"
       },
       "sits_on": [
         "background.primary"
@@ -3420,7 +3496,7 @@
       "mode_overrides": {
         "light": "{refds.core.palette.neutral.200}",
         "dark": "{refds.core.palette.neutral.750}",
-        "hc-light": "{refds.core.palette.neutral.200}",
+        "hc-light": "{refds.core.palette.neutral.150}",
         "hc-dark": "{refds.core.palette.neutral.750}"
       },
       "sits_on": [
@@ -3454,7 +3530,7 @@
       "mode_overrides": {
         "light": "{refds.core.palette.neutral.200}",
         "dark": "{refds.core.palette.neutral.750}",
-        "hc-light": "{refds.core.palette.neutral.200}",
+        "hc-light": "{refds.core.palette.neutral.150}",
         "hc-dark": "{refds.core.palette.neutral.750}"
       },
       "sits_on": [
@@ -3666,7 +3742,7 @@
       "mode_overrides": {
         "light": "{refds.core.palette.neutral.200}",
         "dark": "{refds.core.palette.neutral.750}",
-        "hc-light": "{refds.core.palette.neutral.200}",
+        "hc-light": "{refds.core.palette.neutral.150}",
         "hc-dark": "{refds.core.palette.neutral.750}"
       },
       "sits_on": [
@@ -3744,7 +3820,7 @@
       "mode_overrides": {
         "light": "{refds.core.palette.neutral.200}",
         "dark": "{refds.core.palette.neutral.750}",
-        "hc-light": "{refds.core.palette.neutral.200}",
+        "hc-light": "{refds.core.palette.neutral.150}",
         "hc-dark": "{refds.core.palette.neutral.750}"
       },
       "sits_on": [
@@ -11388,8 +11464,6 @@
       "aliased_by": [
         "color.icon.brand",
         "color.icon.danger",
-        "color.interactive.destructive.fill.pressed",
-        "color.interactive.primary.fill.pressed",
         "color.inverse.icon.brand",
         "color.inverse.icon.danger",
         "color.inverse.interactive.destructive.border.hover",
@@ -11458,8 +11532,6 @@
       "aliased_by": [
         "color.border.brand",
         "color.border.danger",
-        "color.interactive.destructive.fill.hover",
-        "color.interactive.primary.fill.hover",
         "color.inverse.interactive.destructive.border.rest",
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
@@ -11536,10 +11608,12 @@
         "color.icon.link.default",
         "color.icon.link.focused",
         "color.interactive.destructive.fill.focused",
+        "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.fill.rest",
         "color.interactive.destructive.fill.selected",
         "color.interactive.primary.border.rest",
         "color.interactive.primary.fill.focused",
+        "color.interactive.primary.fill.hover",
         "color.interactive.primary.fill.rest",
         "color.interactive.primary.fill.selected",
         "color.interactive.primary.icon.rest",
@@ -11573,9 +11647,11 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.interactive.destructive.border.rest",
+        "color.interactive.destructive.fill.pressed",
         "color.interactive.destructive.icon.rest",
         "color.interactive.destructive.indicator.rest",
         "color.interactive.destructive.text.rest",
+        "color.interactive.primary.fill.pressed",
         "color.inverse.icon.brand",
         "color.inverse.icon.danger",
         "color.inverse.interactive.destructive.border.rest",
@@ -12307,7 +12383,11 @@
         "color.interactive.neutral.icon.pressed",
         "color.interactive.neutral.indicator.pressed",
         "color.interactive.neutral.text.pressed",
-        "color.inverse.foreground.tertiary"
+        "color.inverse.foreground.tertiary",
+        "color.inverse.interactive.neutral.border.pressed",
+        "color.inverse.interactive.neutral.icon.pressed",
+        "color.inverse.interactive.neutral.indicator.pressed",
+        "color.inverse.interactive.neutral.text.pressed"
       ]
     },
     "core.palette.neutral.200": {
@@ -12318,10 +12398,6 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.disabled.fill",
-        "color.interactive.neutral.border.pressed",
-        "color.interactive.neutral.icon.pressed",
-        "color.interactive.neutral.indicator.pressed",
-        "color.interactive.neutral.text.pressed",
         "color.inverse.border.primary",
         "color.inverse.interactive.destructive.fill.pressed",
         "color.inverse.interactive.destructive.fill.selected",

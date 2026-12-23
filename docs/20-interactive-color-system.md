@@ -69,6 +69,19 @@ destructiveAnchorStep?: number;  // optional fill-step override for the built-in
 
 *Forward note (2026-09-29, #1626 / #1763): `fill.focused` and `fill.selected` resolve to the `fill.rest` step in every mode; only `hover` and `pressed` walk. On the inverse band, the brand `on-fill` is picked to clear 4.5:1 on all five state fills, not on rest alone. See `docs/00-progress.md`.*
 
+#### Decided (2026-12-22, #5792): in dark, a solid button's hover and pressed fills move away from its label
+
+Q5792.7 B, .8 B, .9 B and .10 A. Under a white label, hover is the next darker step a person can see (ΔE00 4) and pressed the
+one after; under a dark label both keep stepping lighter. Hover and pressed in `dark` hold 2:1 on the page, the control floor
+and a dialog; `rest`, `focused` and `selected` hold 3:1. On the page, `on-fill` clears 4.5:1 on hover and pressed too, in
+every mode, which replaces the #1456 and #1626 exemption there. The inverse band keeps it. Gray buttons don't change.
+
+#### Decided (2026-12-22, #4159): a pressed label clears its minimum on the wash under it
+
+A on both questions. In dark and high contrast, an outline or text control's pressed label is measured on the neutral or
+tinted wash over one background per mode, the page's or the inverse band's. A miss moves the label along its own ramp, never
+the wash. Light keeps the owner's earlier exemption (#1387).
+
 **Naming.** `name` (or the palette name it defaults to) must be a single lowercase slug and must be **unique** and **must not collide** with a built-in column (`primary`/`neutral`/`destructive`) — the engine throws a clear error otherwise, mirroring the `actionPalette`/`brandColors` validation. The `palette` must be a **defined palette** (validated like `actionPalette`); an undefined palette throws.
 
 **Placement.** By default a column's rest fill anchors at the palette's pinned step (a `brandColors` accent → its own lightness step; `primary` → the primary anchor; an unanchored neutral/status palette → the 500 mid pivot), then the engine nudges to clear the fill's contrast floor. `anchorStep` overrides that placement per column. The built-in primary/destructive columns take the same override via `actionAnchorStep` / `destructiveAnchorStep`.
