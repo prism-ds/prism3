@@ -88,7 +88,7 @@ export const editedPanels = async (api: Pick<PanelApi, 'root'>, nodes: readonly 
     const tag = n.removed ? null : kind.read(n);
     if (!tag) continue;
     const aside = tag.state === 'kept';
-    if (aside || (kind.recorded(n) && !(await kind.unedited(api, n)))) out.push({ node: String(n.id ?? ''), name: String(n.name ?? ''), id: tag.def, ...(aside ? { aside: true as const } : {}) });
+    if (aside || (kind.recorded(n) && !(await kind.unedited(api, n)))) out.push({ layer: String(n.id ?? ''), name: String(n.name ?? ''), id: tag.def, ...(aside ? { aside: true as const } : {}) });
     await tick();
   }
   return out;

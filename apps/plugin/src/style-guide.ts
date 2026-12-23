@@ -2515,7 +2515,7 @@ export const editedTables = async (pages: readonly SgPage[], tick: () => Promise
     if (!key) continue;
     const names = readRecord(f, NAME_PRINT_KEY);
     if (aside || (markedOwn(f, MARK_KEY) && ((names && names !== await nameColumnPrint(f)) || hasOwnNames(f) || await touchedOf(f, p) === 'edited')))
-      out.push({ node: String(f.id), name: String(f.name), id: key, ...(aside ? { aside: true as const } : {}) });
+      out.push({ layer: String(f.id), name: String(f.name), id: key, ...(aside ? { aside: true as const } : {}) });
   }
   return out;
 };

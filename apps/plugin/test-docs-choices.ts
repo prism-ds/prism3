@@ -1038,11 +1038,11 @@ for (const def of ['popover', 'menu', 'page-nav']) {
   const mine = specs().badge, panel = usagePanels().divider;
   editWords(mine, 'Mine'); editWords(panel, 'Mine too');
   const s4 = (await state(true)).state;
-  ok(eq(s4.specs.edited, [{ node: String(mine.id), name: String(mine.name), id: 'badge' }]) && eq(s4.usage.edited, [{ node: String(panel.id), name: String(panel.name), id: 'divider' }]), `state: edited: the two somebody wrote in (${JSON.stringify([s4.specs.edited, s4.usage.edited])})`);
+  ok(eq(s4.specs.edited, [{ layer: String(mine.id), name: String(mine.name), id: 'badge' }]) && eq(s4.usage.edited, [{ layer: String(panel.id), name: String(panel.name), id: 'divider' }]), `state: edited: the two somebody wrote in (${JSON.stringify([s4.specs.edited, s4.usage.edited])})`);
   await drawDue();
   await update(['divider']);
   const s5 = (await state(true)).state;
-  ok(eq(s5.specs.edited, [{ node: String(mine.id), name: String(mine.name), id: 'badge', aside: true }]) && String(mine.name).endsWith(' (edited)') && eq(s5.usage.edited.map((x: any) => [x.node, x.aside]), [[String(panel.id), true]]) && !s5.specs.stale.length,
+  ok(eq(s5.specs.edited, [{ layer: String(mine.id), name: String(mine.name), id: 'badge', aside: true }]) && String(mine.name).endsWith(' (edited)') && eq(s5.usage.edited.map((x: any) => [x.layer, x.aside]), [[String(panel.id), true]]) && !s5.specs.stale.length,
     `state: set aside: kept beside the new drawing, and still said (${JSON.stringify([s5.specs.edited, s5.usage.edited])})`);
   // A draw that failed says why until it lands.
   const set = onPages().find((n) => n.type === 'COMPONENT_SET' && n.name === 'tag')! as any, at = { spec: { x: specs().tag.x, y: specs().tag.y }, usage: { x: usagePanels().tag.x, y: usagePanels().tag.y } };

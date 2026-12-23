@@ -337,9 +337,9 @@ export const coverDue = async (
 export const holdsCover = (root: CoverRoot): boolean => { const page = root.children ? coverPage(root) : null; return !!page && !!ownCover(page); };
 
 /** #4882: the cover's own layer, when somebody edited it. */
-export const editedCover = (root: CoverRoot): { node: string; name: string } | null => {
+export const editedCover = (root: CoverRoot): { layer: string; name: string } | null => {
   const page = root.children ? coverPage(root) : null, own = page && ownCover(page);
-  return own && isEdited(own.frame, own.record) ? { node: String((own.frame as { id?: unknown }).id ?? ''), name: String((own.frame as { name?: unknown }).name ?? '') } : null;
+  return own && isEdited(own.frame, own.record) ? { layer: String((own.frame as { id?: unknown }).id ?? ''), name: String((own.frame as { name?: unknown }).name ?? '') } : null;
 };
 
 /** Whether the cover is work for an Update on its own: one to draw (with a brand to draw it for) or to bring current. */

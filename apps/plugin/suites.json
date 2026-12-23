@@ -39,7 +39,7 @@
     { "file": "test-update-description-main.ts", "floor": 6, "shard": 4 },
     { "file": "test-update-record-refused.ts", "floor": 7, "shard": 2 },
     { "file": "test-update-moved-main.ts", "floor": 10, "shard": 3 },
-    { "file": "test-docs-choices.ts", "floor": 334, "shard": 3 },
+    { "file": "test-docs-choices.ts", "floor": 387, "shard": 3 },
     { "file": "test-run-read.ts", "floor": 14, "shard": 4 },
     { "file": "test-as-built-ledger.ts", "floor": 50, "shard": 4 },
     { "file": "test-component-manifest.ts", "floor": 26, "shard": 3 },
@@ -118,6 +118,7 @@
     { "file": "test-main-thread.ts", "floor": 22, "shard": 2 },
     { "file": "test-file-records.ts", "floor": 7, "shard": 2 },
     { "file": "test-docs-parts.ts", "floor": 40, "shard": 4 },
+    { "file": "test-docs-state.ts", "floor": 35, "shard": 4 },
     { "file": "test-style-guide-sheets.ts", "floor": 59, "shard": 4 }
   ],
   "elsewhere": {
