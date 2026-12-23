@@ -19,7 +19,7 @@
  * Compiled under `tsconfig.main.json` (reached through `main.ts`) — no `document`.
  */
 import type { DeclaredModesInput, ReadbackSnapshot, ReadbackVerdict } from '@prism3/engine/figma';
-import { brandInternalModes, verifyFloatReadback, verifyReadback, verifyTypographyReadback } from '@prism3/engine/figma';
+import { brandInternalModes, verifyFloatReadback, verifyMotionReadback, verifyReadback, verifyTypographyReadback } from '@prism3/engine/figma';
 import { brandTheme } from '@prism3/engine';
 import { pendingModeRenames, restoreInput } from './persist-figma';
 import type { SharedDataPort } from './persist-figma';
@@ -41,31 +41,32 @@ export const declaredModesOf = (root: SharedDataPort): DeclaredModesInput => {
   try { const theme = brandTheme(input); const internal = brandInternalModes(theme); return { modes: theme.modes.filter((m) => !internal.has(m)).map(held) }; } catch { return { skipped: SKIP_UNRESOLVED }; }
 };
 
-/** `verifyReadback`'s verdict with the size and font axes' links added (#5713), in the shape `failedChecks` and
+/** `verifyReadback`'s verdict with the size, font and motion axes' links added (#5713, #5736), in the shape `failedChecks` and
  *  `seedSummary` read, so a broken one is reported where a color's is. */
 export type SeedVerdict = ReadbackVerdict & {
-  checks: { sizeAliasesResolve: boolean; fontAliasesResolve: boolean };
-  details: { sizeDanglingAliases: string[]; fontDanglingAliases: string[] };
+  checks: { sizeAliasesResolve: boolean; fontAliasesResolve: boolean; motionAliasesResolve: boolean };
+  details: { sizeDanglingAliases: string[]; fontDanglingAliases: string[]; motionDanglingAliases: string[] };
 };
 
 /**
- * Check a read file at open: the color contract, and every size and font link. Pure: `readFigmaVariables` has already
- * read those rows, so the two added checks make no host call.
+ * Check a read file at open: the color contract, and every size, font and motion link. Pure: `readFigmaVariables` has
+ * already read those rows, so the added checks make no host call.
  *
  * Only the LINKS of the size and font verdicts count here. Their other checks ask whether a file has every collection
  * today's engine writes, which an older, intact file need not. The wireframe argument feeds one of those, so its value
- * does not matter. The two names are DRAFT (#5713). "Size" is every axis `verifyFloatReadback` reads: space, radius,
+ * does not matter. The three names are DRAFT (#5713, #5736). "Size" is every axis `verifyFloatReadback` reads: space, radius,
  * line height and the rest.
  */
 export const verifySeed = (snap: ReadbackSnapshot, declared: DeclaredModesInput): SeedVerdict => {
   const v = verifyReadback(snap, declared);
   const size = verifyFloatReadback(snap, false).details.danglingAliases;
   const font = verifyTypographyReadback(snap).details.danglingAliases;
+  const motion = verifyMotionReadback(snap).details.danglingAliases;
   return {
     ...v,
-    ok: v.ok && !size.length && !font.length,
-    checks: { ...v.checks, sizeAliasesResolve: !size.length, fontAliasesResolve: !font.length },
-    details: { ...v.details, sizeDanglingAliases: size, fontDanglingAliases: font },
+    ok: v.ok && !size.length && !font.length && !motion.length,
+    checks: { ...v.checks, sizeAliasesResolve: !size.length, fontAliasesResolve: !font.length, motionAliasesResolve: !motion.length },
+    details: { ...v.details, sizeDanglingAliases: size, fontDanglingAliases: font, motionDanglingAliases: motion },
   };
 };
 
