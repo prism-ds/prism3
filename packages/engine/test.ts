@@ -13645,7 +13645,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
 // A SLIP INSIDE `{ }` IS REFUSED BY LINE, AND AN APOSTROPHE IS A LETTER (#6101). The expected readings are typed here, as a
 // stock YAML reader gives them.
 // MUTATIONS, each failing here by name: `start &&` dropped from `walkLine`'s quote test → `brief/apostrophe`; the check
-// after `value()` dropped → `brief/slips`; `seen.has` dropped from the flow map → `brief/slips`.
+// after `value()` dropped → `brief/slips`; the end of the line not asked before an item → `brief/slips`; `seen.has` dropped from the flow map → `brief/slips`.
 {
   const read = (line: string): string => { try { return JSON.stringify(parseYamlSubset(line)); } catch (e) { return e instanceof DesignMdError ? `line ${e.frontmatterLine}: ${e.unlocated}` : `not a refusal by line: ${(e as Error).message}`; } };
   const READS: Array<[string, unknown]> = [
@@ -13671,6 +13671,11 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     ['a: { b: 1 c: 2 }', /where a comma or \} belongs/],
     ['a: [1, 2}', /where a comma or \] belongs/],
     ['a: { b, c: 1 }', /'b' has no value/],
+    ['a: {', /the \{ is never closed\. Add the missing \}, and keep the whole value on one line/],
+    ['a: { b: { c: 1 },', /the \{ is never closed\. Add the missing \}, and keep the whole value on one line/],
+    ['a: [1,', /the \[ is never closed\. Add the missing \]/],
+    ['a: { b: 1,, c: 2 }', /", c: 2 \}" starts with a comma that has nothing before it\. Remove the extra comma/],
+    ['a: [1,, 2]', /starts with a comma that has nothing before it/],
   ];
   const past = SLIPS.filter(([line, why]) => { const r = read(`id: x\n${line}`); return !r.startsWith('line 2: ') || !why.test(r); }).map(([line]) => `${line} → ${read(`id: x\n${line}`)}`);
   ok(past.length === 0, `brief/slips: each slip inside { } or [ ] is refused, by line and in words (${past.join('; ') || `all ${SLIPS.length}`})`);

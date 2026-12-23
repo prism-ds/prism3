@@ -155,11 +155,16 @@ const parseFlow = (src: string, line?: number): unknown => {
   const items = (item: () => void): void => {
     const open = src.charAt(i), close = open === '{' ? '}' : ']';
     i++;
+    // Asked before each item too: a value spread over lines ends its first one after the `{` or a comma, and the end of
+    // the line read as a key with no name.
+    const stillOpen = (): void => { if (i >= src.length) refuse(`the ${open} is never closed. Add the missing ${close}, and keep the whole value on one line.`, line); };
     for (ws(); src[i] !== close; ws()) {
+      stillOpen();
+      if (src[i] === ',') refuse(`"${src.slice(i)}" starts with a comma that has nothing before it. Remove the extra comma.`, line);
       item();
       ws();
+      stillOpen();
       if (src[i] === ',') i++;
-      else if (i >= src.length) refuse(`the ${open} is never closed. Add the missing ${close}, and keep the whole value on one line.`, line);
       else if (src[i] !== close) refuse(`"${src.slice(i)}" is where a comma or ${close} belongs. Check the commas and brackets before it.`, line);
     }
     i++;
