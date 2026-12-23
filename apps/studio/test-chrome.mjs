@@ -3564,6 +3564,22 @@ for (const { w, h } of WIDTHS) {
     }
   }
 }
+// #6158 B5: an override that fails while Light stays chosen repaints Light's own chip, not only the bar. The edit goes through
+// the test hook, so nothing else redraws the control. BY-NAME MUTATION: the failing count left out of the chip's repaint key.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1600, h: 900, query: '?p3-test-hooks' });
+  await goPlace(page, 'color-fills');
+  await settleModes(page);
+  const chip = () => page.evaluate(() => { const b = document.querySelector('[data-p3="mode-option"][data-mode="light"]'); return [b?.getAttribute('aria-label'), b?.querySelector('.p3-mode-count')?.textContent ?? null]; });
+  const clean = await chip();
+  await page.evaluate(() => window.__prism3TestEdit('overrides.light', { ...JSON.parse(localStorage.getItem('prism3:brandInput') ?? '{}').input?.overrides?.light, 'icon.secondary': { palette: 'neutral', step: '300' } }));
+  await page.waitForFunction(() => /^1 of /.test(document.querySelector('[data-p3="verdict"]')?.dataset.line ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const missed = await chip();
+  ok(JSON.stringify(clean) === '["Light, all pairs at or above floor",null]' && JSON.stringify(missed) === '["Light, 1 below floor","1"]',
+    `#6158 B5: one failing pair in Light is on Light's chip at once (${JSON.stringify(clean)} → ${JSON.stringify(missed)})`);
+  ok(errors.length === 0, `#6158 B5: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  await ctx.close();
+}
 } // 9
 
 // =============================================================================================
@@ -13200,6 +13216,15 @@ for (const host of ['web', 'figma']) {
     ok((await layoutPersisted(page))?.containerMax === 1400 && w0 !== null && w1 !== null && w1 < w0,
       `T10: the Maximum width slider writes 1400 and moves its own bar, drawn against the widest breakpoint (${w0} → ${w1}px)`);
     ok(!!seen && seen.inView && seen.top > 0, `QA-B9: a Containers edit eases the preview to its Containers section — ${JSON.stringify(seen)}`);
+    // #6158 B8: the narrow slider writes its own key. 720 is the default and 20 its step, so one step left is 700.
+    // BY-NAME MUTATION: the Content container (narrow) slider writing `containerMax`.
+    await page.locator('[data-p3="container-narrow-range"]').focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.layout.containerNarrow === 700; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
+    const narrowed = await layoutPersisted(page);
+    const refusedBar = await page.locator('[data-p3="error-bar"]:visible').count();
+    ok(narrowed?.containerNarrow === 700 && narrowed?.containerMax === 1400 && refusedBar === 0,
+      `#6158 Layout: the narrow container slider writes containerNarrow 700, leaves containerMax at 1400 and raises no error (${JSON.stringify(narrowed)}, ${refusedBar} error bars)`);
     const pick = async (role, bp, value) => {
       await hooks.click(page.locator(`[data-p3="${role}"][data-bp="${bp}"]`));
       await hooks.click(page.locator(`[data-p3="value-picker-value"][data-value="${value}"]`));
@@ -30541,6 +30566,15 @@ for (const w of [1280, 380]) {
     const below = await page.evaluate(() => [...document.querySelectorAll('[data-p3="contrast-tile"]')].map((t) => [t.dataset.role, t.dataset.state]));
     ok(below.length === bar.fail && below.every(([, s]) => s === 'below') && JSON.stringify(below.map(([r]) => r).sort()) === '["icon.secondary","text.secondary"]',
       `#5095 ${where}: Below floor shows the bar's ${bar.fail}, the two the seeded miss moves (${JSON.stringify(below)})`);
+    // #6158 K1: the other three filters, clicked. Near floor is near and never below; Text and Non-text split the bands by kind,
+    // and the kind is read from the role's own name. BY-NAME MUTATION: Near floor listing the pairs below the floor too.
+    const filtered = async (sel) => { await hooks.click(page.locator(sel)); return page.evaluate(() => [...document.querySelectorAll('[data-p3="contrast-tile"]')].map((t) => [t.dataset.role, t.dataset.state])); };
+    const nearTiles = await filtered('[data-p3="contrast-filter-near"]'), textTiles = await filtered('[data-p3="contrast-filter-text"]'), restTiles = await filtered('[data-p3="contrast-filter-nontext"]');
+    ok(nearTiles.length > 0 && nearTiles.every(([, s]) => s === 'near'), `#6158 ${where}: Near floor shows only pairs near their floor, none below it (${nearTiles.length} drawn: ${[...new Set(nearTiles.map(([, s]) => s))].join(', ')})`);
+    const has = (list, role) => list.some(([r]) => r === role);
+    ok(has(textTiles, 'text.secondary') && !has(textTiles, 'icon.secondary') && has(restTiles, 'icon.secondary') && !has(restTiles, 'text.secondary') && textTiles.length + restTiles.length === g.tiles,
+      `#6158 ${where}: Text draws text.secondary and Non-text icon.secondary, neither draws the other's, and together they draw every tile (${textTiles.length} + ${restTiles.length} of ${g.tiles})`);
+    await hooks.click(page.locator('[data-p3="contrast-filter-below"]'));
     step = 'a tile by keyboard';
     const shut = await page.evaluate(() => { const t = document.querySelector('[data-p3="contrast-tile"][data-role="text.secondary"]'); return [t?.getAttribute('aria-expanded'), t?.getAttribute('aria-controls'), t?.hasAttribute('aria-pressed')]; });
     await page.locator('[data-p3="contrast-tile"][data-role="text.secondary"]').focus();

@@ -190,6 +190,15 @@ for (const off of offs) off();
   store.releasePersist();
   store.rebuild();
   ok(writes.length === 2, `#2487 B1 after the release, a rebuild writes at once again, and a second release is a no-op (${writes.length} written)`);
+  // #6158 A2: a drag whose last value the engine refuses, released before the page has put it back: the write is the last good
+  // brand. BY-NAME MUTATION: `releasePersist` writing the live state.
+  writes.length = 0;
+  store.holdPersist();
+  store.setPath(store.brandState, 'radiusScale', 1.2); store.rebuild();
+  store.setPath(store.brandState, 'radiusScale', 9);
+  store.releasePersist();
+  ok(writes.length === 1 && writes[0]!.radiusScale === 1.2, `#6158 a drag let go on a value not yet taken stores the last good one, 1.2 (${writes.length} written, ${writes[0]?.radiusScale})`);
+  store.setPath(store.brandState, 'radiusScale', undefined); store.rebuild();
   store.setPersist(null);
 }
 
