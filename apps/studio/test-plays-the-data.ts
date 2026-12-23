@@ -57,6 +57,10 @@
  * and kinds. Mutations: Before built on the default → `… Compare Before: base side …`; the mark read against the
  * default with Compare off → `… Compare off, after the edit …`; the snapshot kept across visits → `… Motion opened again …`.
  *
+ * THE WALL (#5484): every preset's tile on the settings draws the stage's own scene, so each of its elements is held to the same
+ * emitted timing, in every brand and mode. Mutation: a tile's timing typed (`tileScene` handed another theme's motion) →
+ * `<brand> <mode>: tile '<preset>' …: duration …`.
+ *
  * SHAPES YOU CAN SEE (#5816): each surface the stage draws (the Dialog panel, Toast, Tooltip, Popover, the step specimen's
  * cards) differs from what is behind it, or has a border that does, in every mode Studio offers of all five example brands
  * (the reference brand's brief declares Light alone): a white shape on a white page passes every timing above and shows nothing. Both sides are what Chromium computed, composited
@@ -256,7 +260,7 @@ if (cli.status !== 0) process.exit(1);
  *  Compare default, compiled here. */
 const exampleInput = (id: string): BrandInput => parseDesignMd(readFileSync(join(EXAMPLES, `${id}.design.md`), 'utf8')).input;
 /** The tempo the Before arm moves the fixture to, and the fixture at it, compiled. */
-const MOVED_TEMPO = 'snappy';
+const MOVED_TEMPO = 'relaxed';
 const movedEmission = (): Emitted => {
   const dir = join(fixtureDir, 'moved');
   mkdirSync(dir);
@@ -373,8 +377,10 @@ const showPattern = async (page: Page, e: Emitted, pattern: string): Promise<voi
 const usedByChips = (page: Page) => page.locator('[data-p3="motion-used-by-chip"]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.pattern ?? ''));
 
 const choosePreset = async (page: Page, preset: string): Promise<void> => {
-  await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), preset, { timeout: 15000 });
-  await page.waitForFunction((p) => (document.querySelector('[data-p3="motion-stage-preset"]') as HTMLSelectElement | null)?.value === p, preset, { timeout: 5000 });
+  const tile = page.locator(`[data-p3="motion-tile"][data-preset="${preset}"]`);
+  if (!(await tile.count())) await hooks.click(page.locator('[data-p3="motion-wall-more"]'));
+  await hooks.click(tile, { timeout: 15000 });
+  await page.waitForFunction((p) => (document.querySelector('[data-p3="motion-stage-preset"]') as HTMLElement | null)?.dataset.preset === p, preset, { timeout: 5000 });
 };
 const chooseMode = async (page: Page, mode: string): Promise<void> => {
   const sel = page.locator('[data-p3="mode-select"]');
@@ -726,7 +732,7 @@ try {
           // In an added brand's mode too: the edit is written to all of that brand's modes, so the engine takes it (#5734).
           if (pi === 0 && await motionEdit(page)) {
             edits++;
-            const [played] = await playedOn(page, pattern, [null]);
+            const [played] = await playedOn(page, pattern, ['brand']);
             ok(played > 0, `${b.label} ${mode}: pattern '${pattern}': a Motion edit plays the stage (${played} transitions played)`);
             await checkLoops(page, e, `${b.label} ${mode}`, mode, 'after a Motion edit', false);
             await checkPattern(page, `${b.label} ${mode}`, pattern, tracks, wants, 'after a Motion edit');
@@ -753,6 +759,28 @@ try {
             for (const [m, p] of props) await compare(page, `${b.label} ${mode}: specimen '${preset}' element '${m.element}' ${tag}`, m, p, want);
           }
         }
+
+        // THE WALL (#5484): each tile plays its own preset's emitted timing, in this mode, on the elements it moves.
+        let tilesSeen = 0;
+        for (const preset of presets) {
+          const name = await page.evaluate((p) => document.querySelector<HTMLElement>(`[data-p3="motion-tile"][data-preset="${p}"] [data-pattern]`)?.dataset.pattern ?? null, preset);
+          if (name === null) { ok(false, `${b.label} ${mode}: tile '${preset}' is drawn on the wall`); continue; }
+          const at = `${b.label} ${mode}: tile '${preset}'`;
+          if (name.startsWith('specimen:')) {
+            const want = expectedOf(e, `motion.preset.${preset}`, mode);
+            const moved = await movedOn(page, name, 'tile');
+            ok(name === `specimen:${preset}` && moved.length > 0, `${at}: a preset no component uses moves its own sample (${name})`);
+            for (const m of moved) for (const p of Object.keys(m.entries)) await compare(page, `${at} element '${m.element}'`, m, p, want);
+          } else {
+            const tracks = e.patterns[name]?.tracks ?? [];
+            ok(tracks.some((t) => t.preset === `motion.preset.${preset}`), `${at}: its scene, ${name}, moves something on ${preset}`);
+            const wants = new Map<string, Want>();
+            for (const t of tracks) wants.set(`${t.element}.${t.property}`, await normalize(page, expectedOf(e, t.preset, mode)));
+            await checkPattern(page, `${at}`, name, tracks, wants, 'at rest', 'tile');
+          }
+          tilesSeen++;
+        }
+        ok(tilesSeen === presets.length, `${b.label} ${mode}: the wall draws a tile for every preset (${tilesSeen} of ${presets.length})`);
 
         await checkShapes(page, e, `${b.label} ${mode}`, mode);
 
