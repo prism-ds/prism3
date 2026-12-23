@@ -1902,7 +1902,7 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
-          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
         },
         {
           "class": "right-to-left",
@@ -2834,7 +2834,7 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
-          "description": "the MEDIUM Select's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium select is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The control that opens it, native or custom, is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small select does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+          "description": "the MEDIUM Select's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium select is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The control that opens it, native or custom, is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small select does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
         },
         {
           "class": "right-to-left",
@@ -2855,6 +2855,11 @@
           "class": "platform-owned",
           "disposition": "REFUSED",
           "description": "the OPEN MENU / listbox — the whole option list is the platform's (a native `<select>`'s popup is OS-drawn; a custom one is a separate listbox/popover surface). This def models the CLOSED control only, so there is no `expanded` state and no option-list anatomy. A designer building the open menu reaches for a listbox component (not built yet), not a variant of this one."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "the HIDDEN LABEL (#5577, owner decision 2026-12-22) — `hideLabel` keeps the <label> in the DOM and clips it from view (the visually-hidden technique: a 1px clipped box, never `display: none` or `visibility: hidden`), so the control keeps its accessible name. In Figma the `label` switch removes the nested label from the member, the closest a static member comes; the switch off stands for `hideLabel` in code, never for a field with no label."
         },
         {
           "class": "semantics",
@@ -5230,7 +5235,7 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
-          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
         },
         {
           "class": "responsive-layout",
@@ -5890,6 +5895,7 @@
       ],
       "notes": {
         "contested": [
+          "The nested label's required marker stays in the Figma panel (#4555, owner decision C, 2026-12-22): Figma exposes a nested instance whole, so one setting can't be left out. The marker is off by default, code has no `required` prop, and the guidance says not to use it.",
           "Appearance order: `outline` first, as Q283.4 A spelled it, so the Figma default and the code default are outline, while the wireframe decision made ghost the MVP. If ghost should be what a designer inserts, the order flips (an owner call).",
           "The value in Figma defaults to \"1\", the Oct 9 draft, while the code default is min, which defaults to 0 (Q283.7). A product card usually starts at 1; the two defaults differ on purpose until the owner says otherwise.",
           "TWO NESTS EXPOSING `state` ON ONE HOST are built and exposed on the shim (`test-roundtrip.ts`), but untested on a real host, where Figma lists each exposed instance's properties under its layer name (decrement, increment)."
@@ -6342,7 +6348,7 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
-          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
         },
         {
           "class": "responsive-layout",
@@ -6421,6 +6427,7 @@
         "evolution": [
           "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
           "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
+          "The label is hidden by default (#5577, owner decision 2026-12-22). It was visible by default (owner decision Q514 taking Q?4 A).",
           "Its own style lever (owner decision Q514 taking Q?1 A), rather than a `style` variant on the set (B: 168 members, and style as a code coordinate, which #2721 kept out of every field) or both (C).",
           "Phase 2 (owner decision Q514 taking Q?7 A): suggestions as the user types, on the planned generic combobox (#2899)."
         ],
@@ -6459,7 +6466,7 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
-          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
         },
         {
           "class": "responsive-layout",
@@ -6940,6 +6947,7 @@
           "The nested inputs in Figma show TextField's own label (\"Label\") and its message: a host can set a nested instance's text and swap properties, not a boolean or a property two levels down (#2781); in code the inputs are labeled \"Minimum\" and \"Maximum\" and carry no message."
         ],
         "evolution": [
+          "2026-12-22 (#5577, owner decision): the label is hidden by default, so `hideLabel` defaults to true and the `header` axis leads with `value`. It led with `both`.",
           "2026-10-16 (#2669): owner decision, every call A on the proposal and wireframe. One Slider with a type axis (single, range) × five states = 10 members, one size, header value text, a 2px rail and 4px fill, a 24px ringed thumb nested as Slider.Thumb, optional end labels, inputs and message.",
           "2026-10-22 (#2669): owner decision Q550, A on Q536 a–f. One track thickness in field.border.rest with the selected part and the thumb in neutral ink; the thumb on the track with no ring; a 0px header gap; labeled milestones in place of the end labels, off by default; a size axis (small, medium, large) for 30 members; a halo at hover and press.",
           "2026-11 (#3398): the selected bar follows `interactive.neutral.indicator.rest`, the thumb's selection mark, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`.",
@@ -7162,6 +7170,11 @@
           "class": "platform-owned",
           "disposition": "REFUSED",
           "description": "the password-manager badge — the row keeps clear space after the last cell, so a manager's icon does not cover it."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "the HIDDEN LABEL (#5577, owner decision 2026-12-22) — `hideLabel` keeps the <label> in the DOM and clips it from view (the visually-hidden technique: a 1px clipped box, never `display: none` or `visibility: hidden`), so the input keeps its accessible name. In Figma the `label` switch removes the nested label from the member, the closest a static member comes; the switch off stands for `hideLabel` in code, never for a field with no label."
         },
         {
           "class": "semantics",

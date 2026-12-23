@@ -1260,7 +1260,7 @@ section('legend/… — numbered instances: "Cell 4" for one, "Cells 1–6" for 
   // six."), so the run takes the cell's summary.
   want('code-input', [
     '1  Container — The field: label, the row of cells and the message, as wide as the widest of the three.',
-    '2  Label — The accessible name, composed.',
+    '2  Label (optional) — The accessible name, composed.',
     '3  Cell slot — The cells: a native slot of Cell instances, six by default, four at least and eight at most.',
     '4  Cells 1–6 — One cell of a code input: a box holding one character of the code.',
     '5  Message (optional) — Helper or error text, hidden until the field has something to say; it takes the field\'s status.',
@@ -1735,7 +1735,7 @@ section('parts list/… — each anatomy entry draws its marker\'s disc, and its
   ok(!typed.length, `parts list/typed: each entry disc is ${INK}, ${DISC} across, its numeral ${NUMERAL} and its place in the list`, typed.slice(0, 4).join('; '));
   // REPEATS (#3265, #3292), typed by hand: Tabs reads disc 3 "Tab 1" and disc 4 "Tabs 2–3", one disc each, and Code input's
   // run of six cells is one entry, disc 4 "Cells 1–6". The range is the label's; the disc is the entry's one number.
-  for (const [id, want] of [['tabs', ['1 Container', '2 Tab slot', '3 Tab 1', '4 Tabs 2\u20133', '5 Baseline']], ['code-input', ['1 Container', '2 Label', '3 Cell slot', '4 Cells 1\u20136', '5 Message (optional)']]] as const) {
+  for (const [id, want] of [['tabs', ['1 Container', '2 Tab slot', '3 Tab 1', '4 Tabs 2\u20133', '5 Baseline']], ['code-input', ['1 Container', '2 Label (optional)', '3 Cell slot', '4 Cells 1\u20136', '5 Message (optional)']]] as const) {
     const p = page(`↳ pl repeat ${id}`);
     await drawDocPanel(host([p]), fakeSet(p, id), componentDefs.find((d) => d.id === id)!, { names });
     const got = partEntries(panelsOn(p)[0]).map((e) => `${e.num} ${e.label}`);

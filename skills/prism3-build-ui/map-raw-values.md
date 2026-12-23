@@ -58,7 +58,7 @@ or a gap stays as it was until someone decides.
 | `#f7f7f7` | `.order-card` `background` | a card on the page | `foreground.primary` | exact | `inverse.text.primary` has the same value, and it is ink. `foreground.raised` is for a dialog, sheet, popover or menu, and it is white in this brand. |
 | `#e9e9e9` | `.order-card` `border` | a card outline | `border.primary` | exact | Decorative, so not a 3:1 pair. `background.secondary` has the same value, and it is a surface. |
 | `8px` | `.order-card` `border-radius` | a surface's corners | `radius.xl` | exact | |
-| `16px` | `.order-card` `padding` | padding | `space.200` | exact | At this brand's density. Another density moves the step. |
+| `16px` | `.order-card` `padding` | padding | `space.200` | exact | At this brand's density. Another density moves the step. It keeps the 16px this code had; it isn't a recipe for a new card. |
 | `#0d0d0e` | `h3` `color` | heading text | `text.primary` | exact | `inverse.background.primary` has the same value, and it is a surface. |
 | `18px` | `h3` `font-size` | a heading | `type.title.xs.*` | exact | `type.body.lg.*` and `type.label.lg.*` are 18px too. A heading is a title. |
 | `#67696b` | `.meta` `color` | secondary text | `text.secondary` | exact | `field.placeholder`, `disabled.on-fill` and `inverse.field.border.rest` have the same value. `foreground.primary` is in its `sits_on`. |

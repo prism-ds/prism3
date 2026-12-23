@@ -341,10 +341,10 @@ export const slider: ComponentDef = {
     'A slider picks an approximate value, or a range between two values, by moving a thumb along a track: a price filter, a text size, a volume. It suits a value where the position within the range matters more than the exact number. One thumb sets a single value; two thumbs set a minimum and a maximum. The current value shows as text above the track. For an exact number, turn on the paired inputs, or use TextField.',
 
   props: [
-    { name: 'label', type: 'string | node', required: true, description: 'Names the dimension being set, such as "Price" or "Volume". Shown above the track, and the accessible name of a single thumb.' },
+    { name: 'label', type: 'string | node', required: true, description: 'Names the dimension being set, such as "Price" or "Volume". Required, even when hidden: it is the accessible name of a single thumb. Shown above the track when hideLabel is false.' },
     // Q-CC7 A (#3554): the hidden label is one code prop across Search, Counter and Slider. Figma's `header` axis stands
     // for it with `showValue` (#5441), so code can hide what Figma can.
-    { name: 'hideLabel', type: 'boolean', default: false, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the slider keeps its name. For a slider whose purpose is plain from where it sits. Never display: none.' },
+    { name: 'hideLabel', type: 'boolean', default: true, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the slider keeps its name. On by default: what sits around a slider usually names it. Set it to false to show the label above the track. Never display: none.' },
     { name: 'value', type: 'number | [number, number]', required: false, description: 'The value. A number sets one thumb; a pair of numbers, such as [40, 120], sets a range with two thumbs. Controlled; pair it with onChange.' },
     { name: 'defaultValue', type: 'number | [number, number]', required: false, description: 'The starting value when the slider manages its own state. A pair starts a range.' },
     { name: 'onChange', type: 'function', required: false, description: 'Called on every change while dragging or stepping, for a live preview.' },
@@ -379,8 +379,9 @@ export const slider: ComponentDef = {
   states: ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'],
   // Medium first (Q347, Q550 e): the code default is the first member.
   // The header (owner decision of 2026-12-16, #5441): what shows above the track. Figma only, the projection of
-  // `hideLabel` and `showValue`, as Textarea's `footer` is (#5424). `both` first, the code default.
-  variants: { size: ['medium', 'small', 'large'], type: ['single', 'range'], header: ['both', 'label', 'value', 'none'] },
+  // `hideLabel` and `showValue`, as Textarea's `footer` is (#5424). `value` first, the code default: the label hidden and the value on (#5577, owner
+  // decision 2026-12-22; `both` led before it).
+  variants: { size: ['medium', 'small', 'large'], type: ['single', 'range'], header: ['value', 'both', 'label', 'none'] },
   axisKinds: { size: 'authoring', type: 'authoring', header: 'authoring' },
 
   paintKeys: ['{slot}'],
@@ -724,7 +725,7 @@ export const slider: ComponentDef = {
       '2.5.7 Dragging Movements (a click on the rail, the keys or the paired inputs move a thumb without dragging)',
       '2.5.8 Target Size (Minimum) (24×24 — met on each thumb through a code-side hit area)',
       '2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area on each thumb in code)',
-      '3.3.2 Labels or Instructions (a visible label names the dimension)',
+      '3.3.2 Labels or Instructions (a label names the dimension, shown where nothing around the slider does)',
     ],
     keyboard: 'Right and Up raise one step; Left and Down lower one step; Page Up and Page Down move ten steps; Home and End go to the minimum and maximum, or for a range thumb to the other thumb. Tab moves from the minimum thumb to the maximum thumb. In right-to-left text, Right lowers and Left raises.',
     focus: 'A focus ring around the focused thumb on `:focus-visible`, never around the track.',
@@ -737,9 +738,9 @@ export const slider: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use a slider for an approximate value, or a range, where seeing the position within the bounds helps more than the exact number: a price filter, a text size, a volume. Use two thumbs for a minimum and a maximum. For an exact number the user already knows, use TextField, or turn on the paired inputs. Don\'t use a slider for a few named options (use SegmentedControl or Radio.Group) or for on and off (use Switch.Row).',
+    usage: 'Use a slider for an approximate value, or a range, where seeing the position within the bounds helps more than the exact number: a price filter, a text size, a volume. Use two thumbs for a minimum and a maximum. For an exact number the user already knows, use TextField, or turn on the paired inputs. The label is hidden by default and still names the slider; show it in a form, beside other sliders, or where nothing around it names the dimension. Don\'t use a slider for a few named options (use SegmentedControl or Radio.Group) or for on and off (use Switch.Row).',
     do: [
-      'Name the dimension with a visible label',
+      'Give every slider a label, and show it where nothing around the slider names the dimension',
       'Format the value with its unit or currency, and use the same text for `aria-valuetext`',
       'Turn on the paired inputs when an exact value matters',
     ],
@@ -790,6 +791,7 @@ export const slider: ComponentDef = {
       'The nested inputs in Figma show TextField\'s own label ("Label") and its message: a host can set a nested instance\'s text and swap properties, not a boolean or a property two levels down (#2781); in code the inputs are labeled "Minimum" and "Maximum" and carry no message.',
     ],
     evolution: [
+      '2026-12-22 (#5577, owner decision): the label is hidden by default, so `hideLabel` defaults to true and the `header` axis leads with `value`. It led with `both`.',
       '2026-10-16 (#2669): owner decision, every call A on the proposal and wireframe. One Slider with a type axis (single, range) × five states = 10 members, one size, header value text, a 2px rail and 4px fill, a 24px ringed thumb nested as Slider.Thumb, optional end labels, inputs and message.',
       '2026-10-22 (#2669): owner decision Q550, A on Q536 a–f. One track thickness in field.border.rest with the selected part and the thumb in neutral ink; the thumb on the track with no ring; a 0px header gap; labeled milestones in place of the end labels, off by default; a size axis (small, medium, large) for 30 members; a halo at hover and press.',
       '2026-11 (#3398): the selected bar follows `interactive.neutral.indicator.rest`, the thumb\'s selection mark, so a brand\'s outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`.',
