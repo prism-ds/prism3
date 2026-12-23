@@ -221,7 +221,7 @@ type LiveNode = Record<string, unknown> & {
 /** The main component an instance points at, LIVE: the host's node. `getMainComponentAsync` first: the plugin runs
  *  under `documentAccess: dynamic-page`, where the sync `mainComponent` getter throws. The sync property is the fallback
  *  for the shim, which models it as a plain descriptor. */
-const liveMainOf = async (n: LiveNode): Promise<Record<string, unknown> | null> => {
+export const liveMainOf = async (n: LiveNode): Promise<Record<string, unknown> | null> => {
   let main: unknown = null;
   try { if (typeof n.getMainComponentAsync === 'function') main = await n.getMainComponentAsync(); } catch { main = null; }
   if (!main) { try { main = n.mainComponent; } catch { main = null; } }
@@ -302,7 +302,7 @@ export const resetStyleNames = (): void => styleNames.clear();
  *  field whose binding on the instance differs from the main's, set, rebound or cleared, is the host's, and one the two
  *  share is the main's. Where the main's bindings cannot be read (a library main, a throwing getter), every binding the
  *  instance holds is kept as the host's: a rebind on the main may then read as a hand edit, never the reverse. */
-const ownOverrides = (n: LiveNode, main: Record<string, unknown> | null): string[] | null => {
+export const ownOverrides = (n: LiveNode, main: Record<string, unknown> | null): string[] | null => {
   let list: unknown;
   try { list = n.overrides; } catch { return null; }
   if (!Array.isArray(list)) return null;
