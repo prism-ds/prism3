@@ -6159,6 +6159,12 @@ for (const typing of [false, true]) {
     await page.waitForTimeout(300);
     ok(JSON.stringify(await persisted(page)) === had && (await undo()) === null && (await page.evaluate(() => localStorage.getItem('prism3:undoRemove'))) === null,
       '#4472 brands: Undo load brings it back byte for byte, and nothing stays stored');
+    // It comes back as an edited Prism3, not as the new project it replaced, so the next replacement asks about the right one.
+    // Mutation: `resumeRemoval` giving a carried offer the session's provenance.
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    const q = await page.waitForFunction(() => /Replace the current brand[^]*?anywhere else\./.exec(document.querySelector('[data-p3="brand-menu"]')?.textContent ?? '')?.[0], null, { timeout: 5000 }).then((x) => x.jsonValue(), () => null);
+    ok(!!q && q.includes('Your edits to the Prism3 example'), `#4472 brands: the brand that comes back keeps its own origin, so the next question names it (${JSON.stringify(q)})`);
     ok(errors.length === 0, `#4472 started over: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
   } catch (e) {
     ok(false, `#4472 started over: the case stopped at a step that threw — ${stopped(e)}`);
