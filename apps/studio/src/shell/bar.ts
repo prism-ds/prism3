@@ -171,11 +171,19 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   undoWord.setAttribute('aria-hidden', 'true');
   reset.btn.insertBefore(undoWord, reset.tip);
   let undoes: boolean | null = null;
+  // One gesture does one thing, and only what the button said when it began. A press takes focus before it clicks, so a
+  // field's uncommitted value commits in between and can turn Undo into Reset, or a disabled Reset on; a key held on
+  // Enter clicks again at every repeat; and a double-click's second click lands on whichever of the two the first left.
+  let pressed: string | null = null;
+  const says = (): string => (reset.btn.getAttribute('aria-disabled') === 'true' ? 'off' : String(undoes));
+  reset.btn.addEventListener('pointerdown', () => { pressed = says(); });
+  reset.btn.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
   reset.btn.onclick = (e) => {
-    if (reset.btn.getAttribute('aria-disabled') === 'true') return;
-    if (!undoes) act.reset();
-    // The second click of a double-click on Reset lands on Undo: it is not a choice to undo.
-    else if (e.detail < 2) act.undoLoad();
+    const said = e.detail ? pressed : null;
+    pressed = null;
+    if (says() === 'off' || e.detail > 1 || (said !== null && said !== says())) return;
+    if (undoes) act.undoLoad();
+    else act.reset();
   };
   const paintReset = (v: BarView): void => {
     const undoing = v.undo?.by === 'reset' ? v.undo : null;

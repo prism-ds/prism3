@@ -32111,7 +32111,7 @@ for (const host of ['figma', 'web']) for (const theme of ['light', 'dark']) for 
       step = 'a double-click';
       await hooks.dblclick(page.locator('[data-p3="bar-reset"]'));
       const e = await read();
-      // MUTATION: the second click taken (`e.detail < 2` dropped) → this arm, by name.
+      // MUTATION: the second click taken (`e.detail > 1` dropped) → this arm, by name.
       ok(e.hook === 'undo-reset', `${where}: a double-click resets, and its second click does not undo (${e.hook})`);
     } else if (small) {
       step = 'a run';
@@ -32125,6 +32125,77 @@ for (const host of ['figma', 'web']) for (const theme of ['light', 'dark']) for 
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #5866 (the review of #5949): ONE GESTURE DOES ONE THING, and only what the button said when the gesture began. Both hosts,
+// at 1280 and at 380: a press on a Reset that is off, Enter held on Reset and on Undo reset, a double-click on Undo reset,
+// and a press on Undo reset while a typed hex is still uncommitted. EXPECTED is typed here; ACTUAL is the drawn DOM.
+for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 420]]) {
+  const where = `#5866 ${host} ${w}, Reset`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w, h });
+  let step = 'at rest';
+  const button = () => page.locator('[data-p3="bar-main"] > :is([data-p3="bar-reset"], [data-p3="undo-reset"])');
+  const field = page.locator('[data-p3="primary-hex"]');
+  const read = async () => {
+    await settle(page);
+    return page.evaluate(() => {
+      const b = document.querySelector('[data-p3="bar-main"] > :is([data-p3="bar-reset"], [data-p3="undo-reset"])');
+      return { says: b.dataset.p3, off: b.getAttribute('aria-disabled') === 'true', hex: document.querySelector('[data-p3="primary-hex"]').value };
+    });
+  };
+  const is = (r, says, hex) => r.says === says && !r.off && r.hex === hex;
+  const answer = async () => {
+    if (host === 'figma') await postMsg(page, { type: 'saved-input', input: null });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+  };
+  const reset = async () => { await hooks.click(page.locator('[data-p3="bar-reset"]'), WAIT); await answer(); };
+  const held = async (first) => {
+    await button().focus();
+    await page.keyboard.down('Enter');
+    if (first) await first();
+    // Each further `down` of a key already down is a repeat, as a held key sends.
+    for (let i = 0; i < 5; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+  };
+  // The end of the button that stays put when its words come or go: the right by Updates, the left by the brand.
+  const end = async () => {
+    const r = await button().boundingBox();
+    return { x: host === 'figma' ? r.width - 10 : 10, y: r.height / 2 };
+  };
+  try {
+    await goPlace(page, 'color-palettes');
+    const start = await field.inputValue();
+    step = 'a press on a Reset that is off';
+    const a = await read();
+    await hooks.fill(field, '#2244aa');
+    await hooks.click(button(), { force: true });
+    const b = await read();
+    // MUTATION: what the button said at the press forgotten (`said !== says()` dropped) → this arm and the uncommitted-hex arm, by name.
+    ok(a.off && is(b, 'bar-reset', '#2244aa'), `${where}: a press on a Reset that is off commits the typed hex and resets nothing (${JSON.stringify([a, b])})`);
+    step = 'Enter held on Reset';
+    await held(answer);
+    const c = await read();
+    // MUTATION: a repeating Enter taken (the `keydown` listener dropped) → this arm and the next, by name.
+    ok(is(c, 'undo-reset', start), `${where}: Enter held on Reset resets once, and does not undo (${JSON.stringify(c)})`);
+    step = 'Enter held on Undo reset';
+    await held();
+    const d = await read();
+    ok(is(d, 'bar-reset', '#2244aa'), `${where}: Enter held on Undo reset undoes once, and does not reset again (${JSON.stringify(d)})`);
+    step = 'a double-click on Undo reset';
+    await reset();
+    await hooks.dblclick(button(), { position: await end() });
+    const e = await read();
+    // MUTATION: the second click taken (`e.detail > 1` dropped) → this arm, by name, and the web's double-click on Reset.
+    ok(is(e, 'bar-reset', '#2244aa'), `${where}: a double-click on Undo reset undoes once, and does not reset again (${JSON.stringify(e)})`);
+    step = 'a press on Undo reset with a hex not yet committed';
+    await reset();
+    await hooks.fill(field, '#aa4422');
+    await hooks.click(button(), { position: await end() });
+    const f = await read();
+    ok(is(f, 'bar-reset', '#aa4422'), `${where}: a press on Undo reset that commits a typed hex keeps that edit and resets nothing (${JSON.stringify(f)})`);
+    ok(errors.length === 0, `${where}, one gesture: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (err) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(err)}`);
   } finally { await ctx.close(); }
 }
 } // 5866-reset
