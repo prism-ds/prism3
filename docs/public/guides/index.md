@@ -21,6 +21,7 @@ New to Prism3? Begin with the first guide. Each of the others covers one task. T
 6. [Build components](build-components.md): choose sets in the Components area, and add them with Update file.
 7. [Build style guides](style-guides.md): set them up in Docs, and draw them with Update file.
 8. [Export tokens](export-tokens.md): from Studio, from the plugin, and from any Figma file with TokenPress.
-9. [Use the agent link](agent-link.md): let an AI agent drive the open plugin, and how it stays off by default.
+9. [Use the tokens in an app](use-tokens-in-an-app.md): in shadcn/ui, Tailwind, plain CSS, or your own build.
+10. [Use the agent link](agent-link.md): let an AI agent drive the open plugin, and how it stays off by default.
 
 For a side-by-side list of what each surface can do, see the [feature reference](features.md).

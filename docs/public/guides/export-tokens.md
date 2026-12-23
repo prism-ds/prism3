@@ -63,3 +63,5 @@ When TokenPress exports a file Prism3 themed, Prism3's automated tests check tha
 | The tokens a Figma file holds now, including hand changes or non-Prism3 collections | TokenPress |
 | The brand settings, to rebuild or share the brand | **Export** › **Brand brief** |
 | Each component's props, states, parts and tokens, for building it in code | **Export** › **Component specs** <!-- src: apps/studio/src/export-settings.ts@"label: 'Component specs" --> |
+
+To put the files to work in code, see [Use the tokens in an app](use-tokens-in-an-app.md).
