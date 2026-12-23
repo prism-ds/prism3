@@ -128,7 +128,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
     const refusal = hook(h('div'), 'pin-refusal');
     const rowsEl = h('div', 'p3-list');
     const label = leverOf('primaryPins')!.label;   // DRAFT (#5534): "Add a color"
-    const add = hook(h('button', 'p3-btn p3-addrow'), 'pin-add');
+    const add = hook(h('button', 'p3-btn p3-btn-ghost p3-addquiet'), 'pin-add');
     add.type = 'button';
     add.append(glyph('plus'), h('span', 'p3-btn-label', label));
     add.onclick = () => edit(key, () => { addPin(palette); }, palette);

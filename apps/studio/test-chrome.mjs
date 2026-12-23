@@ -5109,6 +5109,14 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
     const rowsN = () => pins.locator('[data-p3="pin-row"]').count();
     const addBtn = pins.locator('[data-p3="pin-add"]');
     ok(await rowsN() === 0 && await addBtn.isEnabled(), '#5534 add: a brand with no extra pins shows no pin row and an enabled Add a color');
+    // Q5484.5 A: every Add a color is text alone, at the start of the line under its color, and Add brand color is the only
+    // add in a box. MUTATION: `p3-addrow` back on the button (`color-palettes.ts`) → this arm, by name.
+    const adds = await page.evaluate(() => [...document.querySelectorAll('[data-p3="pin-add"], [data-p3="brand-color-add"]')].filter((b) => b.checkVisibility()).map((b) => {
+      const cs = getComputedStyle(b), r = b.getBoundingClientRect(), line = b.parentElement.getBoundingClientRect(), clear = 'rgba(0, 0, 0, 0)';
+      return { role: b.getAttribute('data-p3'), text: b.textContent, boxed: cs.borderTopColor !== clear || cs.backgroundColor !== clear, start: Math.round(r.left - line.left), whole: r.width >= line.width };
+    }));
+    ok(adds.filter((a) => a.role === 'pin-add').length > 1 && adds.every((a) => a.role === 'pin-add' ? a.text === 'Add a color' && !a.boxed && a.start === 0 && !a.whole : a.boxed) && adds.some((a) => a.role === 'brand-color-add'),
+      `#5484 every Add a color is a text button under its color, and Add brand color is the only boxed one (${JSON.stringify(adds)})`);
     await hooks.click(addBtn);
     await page.waitForFunction(() => document.querySelectorAll('[data-p3="lever-primary-pins"] [data-p3="pin-row"]').length === 1, null, { timeout: 5000 }).catch(() => {});
     const step1 = await pins.locator('[data-p3="pin-row"] .p3-colorfield-meta').first().textContent();
