@@ -514,7 +514,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
       ['an unreadable set', `⚠ 1 misses (set -> definitions UNREADABLE on the combine-time handle (${fd(e)}) and READABLE on a freshly-resolved one)`],
       ['the slot carry', unkeptLine('Card', { kind: 'rows', bytes: 0, refused: fd(e) })],
       ['the marking', `✗ write failed — ${partialWriteItem({ loose: 2, parked: 0, frame: null, intoExistingSet: 0, markError: fd(e) })}`],
-      ['the contrast note', `The saved brand did not resolve (${fd(e)}), so the contrast column reads "—"`],
+      ['the contrast note', `The saved brand did not resolve (${fd(e)}), so contrast reads "—"`],
       ['the restore', `Saved brand not restored — ${fd(e)}`],
       // #4690 review: an animation entry the host refused, in the shape `write-animation-styles.ts` pushes it.
       ['an animation entry', `Animation styles: 59 (+59); 1 value not written: Dialog/enter/panel/default: the scale entry ('Scale') was not added, Figma refused the write (${fd(e)})`],

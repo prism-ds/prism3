@@ -64,6 +64,8 @@ import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText
 import { ensureFileComponents } from './file-components';
 import { ensureStyleGuideCells } from './style-guide-cells';
 import type { CellsApi } from './style-guide-cells';
+import { ensureDocsParts } from './docs-parts';
+import type { DocsPartsApi, DocsPartsPage, DocsPartsResult } from './docs-parts';
 import { runStyleGuide, removeRetiredTables, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
@@ -2820,16 +2822,16 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
  * file setup placed. `style-guide.ts` holds the plan and the executor; this reads the saved brand for the
  * contrast column's grounds and floors (the engine's own contract, `resolveAllModes`), and reports.
  *
- * NO SAVED BRAND IS NOT A FAILURE: the tables are drawn and the contrast column reads "—", said once in the
+ * NO SAVED BRAND IS NOT A FAILURE: the tables are drawn and contrast reads "—", said once in the
  * summary. A brand that no longer resolves is the same, with its reason.
  */
-/** The saved brand's contrast contract, or null with the reason it did not resolve. */
-const savedContract = (): { contract: SgContract | null; note: string } => {
+/** The saved brand's name and contrast contract, or null with the reason it did not resolve. */
+const savedContract = (): { contract: SgContract | null; note: string; brand?: string } => {
   try {
     const input = restoreInput(figma.root);
-    return { contract: input ? contractAsHeld(resolveAllModes(brandTheme(input)), pendingModeRenames(figma.root)) : null, note: '' };
+    return { contract: input ? contractAsHeld(resolveAllModes(brandTheme(input)), pendingModeRenames(figma.root)) : null, note: '', brand: input?.name };
   } catch (e) {
-    return { contract: null, note: `The saved brand did not resolve (${failureDetail(e)}), so the contrast column reads "—"` };
+    return { contract: null, note: `The saved brand did not resolve (${failureDetail(e)}), so contrast reads "—"` };
   }
 };
 
@@ -2840,7 +2842,7 @@ let styleGuideStop = false;
 const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise<void> => {
   styleGuideStop = false;
   try {
-    const { contract, note: contractNote } = savedContract();
+    const { contract, note: contractNote, brand } = savedContract();
     // The page's per-table list (S11.2) is the PANEL's: an agent's sink would take each of these as a verdict.
     const panel = sink === uiSink;
     // One table at a time, yielding to the host between them and within a big one (#1778). Each reading goes to
@@ -2851,6 +2853,7 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
     const hand = handBack();
     await loadPagesYielding(undefined, hand.every);
     let cells = null as Awaited<ReturnType<typeof ensureStyleGuideCells>> | null;
+    let docsParts = null as DocsPartsResult | null;
     const result = await runStyleGuide(figma, contract, options, {
       yieldTo: hand,
       // A NAMED VERSION BEFORE THE FIRST WRITE (#2828); a host that refuses ends the run in the catch below.
@@ -2860,6 +2863,12 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
         const page = fileComponentsPageOf(figma as unknown as Parameters<typeof fileComponentsPageOf>[0]);
         if (page) cells = await ensureStyleGuideCells(figma, page as unknown as Parameters<typeof ensureStyleGuideCells>[1]);
       },
+      // #4488: the shared parts the color sheets are drawn from, the same way.
+      parts: async (want) => {
+        const page = fileComponentsPageOf(figma as unknown as Parameters<typeof fileComponentsPageOf>[0]);
+        return page ? (docsParts = await ensureDocsParts(figma as unknown as DocsPartsApi, page as unknown as DocsPartsPage, want)) : null;
+      },
+      brand,
       onProgress: (p) => {
         if (p.done > 0) console.log(`[prism3 #1778] style guide: table ${p.done} of ${p.total}, ${p.title}, ${p.tableMs}ms`);
         sink.post({ type: 'style-guide-progress', done: p.done, total: p.total, tableMs: p.tableMs, ...(hand.throttled ? { throttled: true as const } : {}) });
@@ -2873,7 +2882,7 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
     if (!panel && result.stopped) agentStop.took();
     sink.data({ styleGuide: result });
     // The contract note is one more item, joined by `. ` like the rest (#2177), and so are the cells this run built (#5826).
-    const notes = [...(cells?.built.length ? [`Built ${cells.built.join(', ')}${cells.fontMisses.length ? ` (⚠ ${cells.fontMisses.slice(0, 2).join('; ')})` : ''}`] : []), ...(contractNote ? [contractNote] : [])];
+    const notes = [...(docsParts?.built.length ? [`Built ${docsParts.built.join(', ')}`] : []), ...(cells?.built.length ? [`Built ${cells.built.join(', ')}${cells.fontMisses.length ? ` (⚠ ${cells.fontMisses.slice(0, 2).join('; ')})` : ''}`] : []), ...(contractNote ? [contractNote] : [])];
     const summary = [v.summary, ...notes].join('. ');
     const lines = withBuildLine([...v.lines, ...notes]);
     sink.post({ type: 'style-guide-result', ok: v.ok, headline: v.headline, summary: appendBuildNote(summary, BUILD_LABEL), lines, ...(result.stopped ? { stopped: result.stopped } : {}),

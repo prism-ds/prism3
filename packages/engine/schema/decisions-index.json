@@ -985,6 +985,13 @@
       "title": "hover and pressed go the same way when a ramp runs out",
       "doc": "docs/20-interactive-color-system.md",
       "section": null
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 4488,
+      "title": "the semantic colors as sheets",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
     }
   ]
 }
