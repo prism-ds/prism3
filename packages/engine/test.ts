@@ -24067,12 +24067,12 @@ arm: {
 
       // (1) Call 2 A × Q550 e: size [medium, small, large] × type [single, range] × five states = 30 members; Q347: the
       // first member is the code default, medium single at rest. #5441 (owner decision of 2026-12-16): × the header's
-      // four values, both first, for 120. The Thumb: 3 sizes × 5 states = 15.
-      const HEADERS = ['both', 'label', 'value', 'none'];
+      // four values, value first (#5577: the label is hidden by default), for 120. The Thumb: 3 sizes × 5 states = 15.
+      const HEADERS = ['value', 'both', 'label', 'none'];
       const WANT_NAMES = ['single', 'range'].flatMap((t) => HEADERS.flatMap((h) => SIZES.flatMap((z) => STATES5.map((s) => `type=${t}, header=${h}, size=${z}, state=${s}`))));
       const gotNames = sMembers.map(planComponentName);
-      ok(JSON.stringify(gotNames) === JSON.stringify(WANT_NAMES) && gotNames[0] === 'type=single, header=both, size=medium, state=rest',
-        `#2669 call 2 A / Q550 e, #5441 slider: 120 members, type single, range × header both, label, value, none × size medium, small, large × five states, the first type=single, header=both, size=medium, state=rest (${gotNames.length}: ${gotNames.slice(0, 3).join(' | ')} …)`);
+      ok(JSON.stringify(gotNames) === JSON.stringify(WANT_NAMES) && gotNames[0] === 'type=single, header=value, size=medium, state=rest',
+        `#2669 call 2 A / Q550 e, #5441 slider: 120 members, type single, range × header value, both, label, none × size medium, small, large × five states, the first type=single, header=value, size=medium, state=rest (${gotNames.length}: ${gotNames.slice(0, 3).join(' | ')} …)`);
       const WANT_THUMB = SIZES.flatMap((z) => STATES5.map((s) => `size=${z}, state=${s}`));
       ok(JSON.stringify(tMembers.map(planComponentName)) === JSON.stringify(WANT_THUMB),
         `#2669 Q349 / Q550 e Slider.Thumb: 15 members, size medium, small, large × five states (${tMembers.map(planComponentName).slice(0, 3).join(' | ')} …)`);
@@ -46475,8 +46475,49 @@ arm: {
       `#4197: run-suites.ts with a broken countOf fails its own self-test on a plain run, before any suite (exit ${bad.status}: ${bad.out.trim().split('\n').at(-1)})`);
     const good = run(runner);
     ok(good.status === 0, `#4197: the unmutated runner passes over the same empty app (exit ${good.status}: ${good.out.trim().split('\n').at(-1)})`);
+
+    // #6154 — the same app with real suites, so the loop that runs them is held too, not only the parser. Deleting
+    // `failures.push(v)` printed ✗ for a failing suite and then "each at or above its floor", at exit 0. The runner
+    // spawns `npx tsx`, which finds this repo's own copy through the link and installs nothing.
+    symlinkSync(join(resolve(HERE, '..', '..'), 'node_modules'), join(app, 'node_modules'), 'dir');
+    const suite = (name: string, count: number, exit: number) =>
+      writeFileSync(join(app, name), `console.log('ALL PASS — ${count} assertions executed'); process.exitCode = ${exit};\n`);
+    const table = (...files: string[]) =>
+      writeFileSync(join(app, 'suites.json'), JSON.stringify({ suites: files.map((file) => ({ file, floor: 5 })), elsewhere: {} }));
+    const last = (r: { out: string }) => r.out.trim().split('\n').at(-1);
+    suite('test-good.ts', 5, 0);
+    table('test-good.ts');
+    const healthy = run(runner);
+    ok(healthy.status === 0 && healthy.out.includes('✓ 1 suites, each at or above its floor'),
+      `#6154: run-suites.ts passes an app whose one suite exits 0 at its floor (exit ${healthy.status}: ${last(healthy)})`);
+    for (const [name, count, exit, why] of [
+      ['test-exits.ts', 9, 1, 'test-exits.ts: exited 1'],
+      ['test-short.ts', 4, 0, 'test-short.ts: 4 assertions executed, below its floor of 5'],
+    ] as const) {
+      suite(name, count, exit);
+      table('test-good.ts', name);
+      const r = run(runner);
+      ok(r.status === 1 && r.out.includes('✗ 1 suite defect(s)') && r.out.includes(`  - ${why}`) && !r.out.includes('each at or above its floor'),
+        `#6154: run-suites.ts fails the app and names the suite: "${why}" (exit ${r.status}: ${last(r)})`);
+      rmSync(join(app, name));
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// #6154 — verify.ts refuses an argument it does not know, run as a person runs it: its own self-check holds
+// `selectGates`, and this holds that the program obeys it. `--list` is beside the unknown flag so a runner that ignores
+// the flag again prints the list and exits, and does not start every gate from inside this suite.
+{
+  const repo = resolve(HERE, '..', '..');
+  for (const [args, said] of [
+    [['--nope', '--list'], 'unknown flag(s): --nope'],
+    [['tokenpress'], 'unknown gate id(s): tokenpress'],
+  ] as const) {
+    const r = spawnSync(process.execPath, [...process.execArgv, join(repo, 'verify.ts'), ...args], { cwd: repo, encoding: 'utf8' });
+    ok(r.status === 1 && r.stderr.includes(said) && !r.stdout.trim(),
+      `#6154: \`verify.ts ${args.join(' ')}\` is refused by name and runs nothing (exit ${r.status}: ${`${r.stdout}${r.stderr}`.trim().split('\n').at(-1)})`);
   }
 }
 
@@ -46545,6 +46586,12 @@ arm: {
     const ntOff = renamesDangling(pa, nt('check icon'));
     ok(renamesDangling(pa, nt('label')).length === 0 && ntOff.length === 1 && ntOff[0].includes("writes 'check icon', which the set does not declare as TEXT") && renamesDangling(pa, [{ def: 'gone', kind: 'nest-text', nest: 'link', from: 'label', to: 'label', issue: 5094 }]).some((b) => b.includes('projects no set')),
       `#5094 renames lint: a nest-text entry writing a TEXT property on the set passes; one writing a BOOLEAN, or naming no set, is refused (${ntOff.join('; ')})`);
+    // #5577 — a keep entry names a BOOLEAN on the set, or a value its axis has. Mutation: the `keep` branch of
+    // `danglingTargets` reduced to its `continue` → this arm.
+    const keepOk: ComponentRename[] = [{ def: 'chip', kind: 'keep', property: 'check icon', value: true, issue: 5577 }, { def: 'chip', kind: 'keep', axis: 'size', value: 'small', issue: 5577 }];
+    const keepOff = renamesDangling(pa, [{ def: 'chip', kind: 'keep', property: 'label', value: true, issue: 5577 }, { def: 'chip', kind: 'keep', axis: 'size', value: 'huge', issue: 5577 }]);
+    ok(renamesDangling(pa, keepOk).length === 0 && keepOff.length === 2 && keepOff[0].includes("names 'label', which the set does not declare as BOOLEAN") && keepOff[1].includes('keep entry size=huge'),
+      `#5577 renames lint: a keep entry on a BOOLEAN or a projected axis value passes; one on a TEXT, or on a value the axis lacks, is refused (${keepOff.join('; ')})`);
     ok(renameProperty('chip', 'A', [{ def: 'chip', kind: 'property-rename', from: 'A', to: 'B', issue: 1 }, { def: 'chip', kind: 'property-rename', from: 'B', to: 'c', issue: 2 }]) === 'c' && renameProperty('chip', 'label', PL) === null,
       '#2759 renameProperty: a chain resolves to its end, and an unrenamed name to null');
     let threw = false;
@@ -47986,8 +48033,8 @@ arm: {
     // default, and with both off nothing shows under the box.
     'textarea.footer': { prop: 'showMessage', map: { undefined: 'none', false: 'none' }, reason: 'the footer projects showMessage and showCount, both off by default, so nothing shows under the box: none' },
     // #5441 (owner decision, 2026-12-16): the header is the Figma projection of `hideLabel` and `showValue`, the label
-    // shown and the value on by default, so both show above the track.
-    'slider.header': { prop: 'showValue', map: { undefined: 'both', true: 'both' }, reason: 'the header projects hideLabel and showValue, the label shown and the value on by default, so the header draws both' },
+    // hidden (#5577, 2026-12-22) and the value on by default, so the value shows alone above the track.
+    'slider.header': { prop: 'showValue', map: { undefined: 'value', true: 'value' }, reason: 'the header projects hideLabel and showValue, the label hidden (#5577) and the value on by default, so the header draws the value alone' },
     // #5475 (owner decision Q5475.2 A, 2026-12-16): the title axis is the Figma projection of `hideTitle` and
     // `description`, the title shown and no description by default, so the title box draws the title alone.
     'dialog.title': { prop: 'hideTitle', map: { undefined: 'title', false: 'title' }, reason: 'the title axis projects hideTitle and description, the title shown and no description by default, so the title box draws the title alone: title' },
@@ -51478,11 +51525,11 @@ arm: {
 
 // Q-CC5 A and Q-CC7 A (#3554): the field label, nested and hidden alike across the field hosts. Q-CC7: Search, Counter
 // and Slider hide their label through one code prop, `hideLabel`, each default typed here from its decision (Search
-// Q?4 A visible, Counter Q283.9 B hidden, Slider visible); none declares a code `showLabel`, and each Figma `label`
+// and Slider hidden and Select and Code input shown, #5577; Counter hidden, Q283.9 B); none declares a code `showLabel`, and each Figma `label`
 // switch is Figma-only. Q-CC5: Slider nests FieldLabel as the fields do (Q399 A): exposed emphasis and weight, starting
 // primary and regular, following the slider's size and dimming with it. ACTUAL is the def and its projected plan.
 {
-  const HIDE: Record<string, boolean> = { 'search-field': false, counter: true, slider: false };
+  const HIDE: Record<string, boolean> = { 'search-field': true, counter: true, slider: true, select: false, 'code-input': false };
   for (const [id, dflt] of Object.entries(HIDE)) {
     const d = componentDefs.find((x) => x.id === id)!;
     const h = d.props.find((p) => p.name === 'hideLabel');
@@ -51494,6 +51541,16 @@ arm: {
     ok(h?.type === 'boolean' && h.default === dflt && !d.props.some((p) => p.name === 'showLabel') && figmaOk,
       `Q-CC7 ${id}: hides its label through the code prop hideLabel (default ${String(dflt)}), declares no code showLabel, and its Figma label switch is Figma-only (got ${h ? String(h.default) : 'no hideLabel'}, switch ${JSON.stringify(sw)})`);
   }
+  // #5577 (owner decision, 2026-12-22): a field the user types a form entry into always shows its label, so it has no way to
+  // hide it in code or in Figma. And no other def hides one unlisted: the hosts above are every def with a `hideLabel`.
+  const TYPED = ['text-field', 'textarea', 'password-field', 'card-number-field'];
+  const typedBad = TYPED.filter((id) => {
+    const d = componentDefs.find((x) => x.id === id)!;
+    return d.props.some((p) => p.name === 'hideLabel') || Object.values(d.figmaProperties?.booleans ?? {}).some((b) => (b as { part?: string }).part === 'label') || !!d.variants?.header;
+  });
+  const hosts = componentDefs.filter((d) => d.props.some((p) => p.name === 'hideLabel')).map((d) => d.id).sort();
+  ok(typedBad.length === 0 && JSON.stringify(hosts) === JSON.stringify(Object.keys(HIDE).sort()),
+    `#5577 label visibility: Text, Textarea, Password and Card number field always show their label (can hide it: ${typedBad.join(', ') || 'none'}), and hideLabel is on exactly ${Object.keys(HIDE).sort().join(', ')} (got ${hosts.join(', ')})`);
   const sl = componentDefs.find((x) => x.id === 'slider')!;
   const n = (sl.anatomy!.parts.label as { nesting?: { kind?: string; variant?: Record<string, string>; expose?: readonly string[]; follow?: readonly string[] } }).nesting;
   ok(n?.kind === 'nest-exposed' && JSON.stringify(n.variant) === JSON.stringify({ size: 'medium', emphasis: 'primary', weight: 'regular', state: 'rest' })
@@ -51568,13 +51625,13 @@ arm: {
   const props = planSetProperties(sfPlans).map((p: any) => `${p.name}:${p.type}:${p.default ?? p.swapTarget}`);
   // Since #5476 (Q5476.3 A) the label switch, which has no children, follows the two icon groups.
   const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'entered text:TEXT:Entered text', 'leading icon:BOOLEAN:true',
-    '↳ swap leading icon:INSTANCE_SWAP:icon/search', 'trailing icon:BOOLEAN:false', '↳ swap trailing icon:INSTANCE_SWAP:icon/clear', 'label:BOOLEAN:true', 'message:BOOLEAN:false'];
+    '↳ swap leading icon:INSTANCE_SWAP:icon/search', 'trailing icon:BOOLEAN:false', '↳ swap trailing icon:INSTANCE_SWAP:icon/clear', 'label:BOOLEAN:false', 'message:BOOLEAN:false'];
   ok(JSON.stringify(props) === JSON.stringify(WANT_PROPS),
-    `#2888 search-field panel: the label switch on, the search glyph shown, the clear glyph clear and hidden, the message off (#2926) (got ${JSON.stringify(props)})`);
+    `#2888 search-field panel: the label switch off (#5577), the search glyph shown, the clear glyph clear and hidden, the message off (#2926) (got ${JSON.stringify(props)})`);
   const showLabel = sf.figmaProperties?.booleans?.showLabel;
   ok(typeof showLabel === 'object' && showLabel.figmaOnly === true && !sf.props.some((p) => p.name === 'showLabel')
-    && sf.props.find((p) => p.name === 'hideLabel')?.default === false,
-    '#2888 Q?4 A: the Figma `label` switch is Figma-only; the code prop is `hideLabel`, default false (visible)');
+    && sf.props.find((p) => p.name === 'hideLabel')?.default === true,
+    '#2888 #5577: the Figma `label` switch is Figma-only; the code prop is `hideLabel`, default true (hidden, owner decision 2026-12-22)');
 
   // ON EVERY MEMBER (Q?3 A, Q?5 A): the search glyph built visible, the clear glyph built hidden, the label switchable, and
   // nothing in the box but the value row and the clear slot (no submit button, and no ring since #3399).
@@ -57203,6 +57260,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ...admit('pagination-item', RESERVE, /^A zero-height frame that clips a copy of the number in the emphasis weight/, /^A zero-height frame that clips a copy of the number, so the underline/),
     ...admit('field-label', VISUALLY_HIDDEN, /label that exists in the DOM and is clipped from view/),
     ...admit('search-field', VISUALLY_HIDDEN, /`hideLabel` keeps the <label> in the DOM and clips it from view \(the visually-hidden technique: a 1px clipped box/),
+    ...['select', 'code-input'].flatMap((id) => admit(id, VISUALLY_HIDDEN, /`hideLabel` keeps the <label> in the DOM and clips it from view \(the visually-hidden technique: a 1px clipped box/)),
     ...admit('dialog', VISUALLY_HIDDEN, /^With `hideTitle` the `<h2>` stays in the DOM, visually hidden \(a 1px clipped box/),
     ...admit('dialog', 'the page behind an open dialog stops scrolling; no text is cut', /^scroll lock — the page behind does not scroll while the dialog is open \(`html:has\(dialog\[open\]\) \{ overflow: hidden \}`/),
     ...admit('badge', 'the host of an overlaid badge, which the wrapper keeps from clipping the badge', /so a host with overflow hidden does not clip it/),
