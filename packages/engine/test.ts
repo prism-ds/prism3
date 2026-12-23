@@ -57721,7 +57721,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5248, `componentSizes: the catalog projects 5,248 members (the plan's 5,203, plus Nav item's 16, Title's 28 and Spinner's 18px size) — got ${base}`);
+  ok(base === 5252, `componentSizes: the catalog projects 5,252 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size and Provider logo's four white marks) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
   ok(members(narrowed(largeOff)) - base === -1524, `componentSizes: large off everywhere removes 1,524 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.
