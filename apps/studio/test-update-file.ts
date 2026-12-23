@@ -604,7 +604,7 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
   ok(cleanItemsOf({ groups: null, panels: { removable: 4 }, tables: [], setName: String }).length === 0
     && cleanItemsOf({ groups: null, panels: { removable: 0, sets: [] }, tables: [], setName: String }).length === 0,
     '#5198 s4 rows: no panel rows without the sets the host names, nor with nothing to remove');
-  ok(UPDATE_COPY.cleanHeld === 'Kept · stays for a later clean-up' && UPDATE_COPY.cleanMaster === 'Remove' && UPDATE_COPY.cleanMasterOf(18, 20) === '(18 of 20)'
+  ok(UPDATE_COPY.cleanHeld === 'Kept · stays for a later clean-up' && UPDATE_COPY.cleanMaster === 'Remove' && UPDATE_COPY.countOf(18, 20) === '18 of 20'
     && UPDATE_COPY.cleanFoot(18, 20) === 'Removing 18 of 20 items' && UPDATE_COPY.remove(18) === 'Remove 18 items' && UPDATE_COPY.cleanSlideSum(7) === '7 stale variables'
     && UPDATE_COPY.cleanSlideNote === 'A collection is removed as a whole. Keep it with its checkbox.',
     '#5198 s4 copy: the held line, the master, the foot and the slide-over, as the board draws them');
@@ -676,9 +676,10 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     '#5198 status word: hand edits name the row first, Hand-edited, whatever made it due');
   ok(masterOf(3, 3) === 'on' && masterOf(2, 3) === 'mixed' && masterOf(0, 3) === 'off' && masterOf(0, 0) === 'off',
     '#5198 master: on with every row in, mixed between, off with none (and with no row)');
-  ok(UPDATE_COPY.inUpdate(12, 15) === 'In this update (12 of 15)' && UPDATE_COPY.updatingOf(12, 15) === 'Updating 12 of 15 changes'
+  ok(UPDATE_COPY.inUpdate === 'In this update' && UPDATE_COPY.countOf(12, 15) === '12 of 15' && UPDATE_COPY.updatingOf(12, 15) === 'Updating 12 of 15 changes'
+    && UPDATE_COPY.updatingOf(5, 7, 1) === 'Updating 5 of 7 changes · 1 can’t update' && UPDATE_COPY.saves === 'Saves a version first.'
     && UPDATE_COPY.held === 'Held · stays for a later update' && UPDATE_COPY.removeFromQueue === 'Remove from queue',
-    '#5198 words: the master, the foot, the held line and the menu item read as approved on the Q4 board');
+    '#5198, #5867 words: the master, the foot, the held line and the menu item read as approved');
 }
 
 // #5198 slice 2 (owner decisions 2026-12-10): the Theme slide-over's state. The summary is the board's form, typed by hand;
