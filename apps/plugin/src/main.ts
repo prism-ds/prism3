@@ -58,7 +58,7 @@ import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from 
 import { rereadAfter } from './run-read';
 import { saveBeforeBuild, saveVersion } from './version-title';
 import { applyUpdate, applyVerdict, otherMisses, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
-import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
+import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageFor, fileComponentsPageOf } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
 import { ensureStyleGuideCells } from './style-guide-cells';
@@ -75,6 +75,10 @@ import { ensureFurnitureTemplates } from './furniture-templates';
 import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, LISTED_WAIT_MS, type DocBlockApi, type DocBlockResult } from './doc-block';
 import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
+import { readFacts, targetOf, type FactsHost } from './component-facts';
+import { coordinate } from './component-facts-model';
+import { readRecords } from './component-records';
+import { drawSheet, type SheetApi } from './component-sheet';
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
@@ -2673,6 +2677,65 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
   }
 };
 
+/** #4365 PR 3: the plans the panel owes, by the read each answers. */
+const sheetPlans = new Map<number, (m: Extract<UiToMain, { type: 'sheet-plan' }>) => void>();
+let sheetReads = 0;
+/** How long the panel has to plan a sheet. It answers in about a second; this is for a panel that never does. */
+const SHEET_PLAN_MS = 60_000;
+/**
+ * DRAW ONE SHEET FOR THE SELECTED COMPONENT (#4365 PR 3, Q4365.3 A), whoever made it, in the file that is open. The selection
+ * may be the component, a layer in it, or a copy of it from a library. This reads (`component-facts.ts`,
+ * `component-records.ts`), the panel plans, and this draws (`component-sheet.ts`). DRAFT wording. No line names the component
+ * or its layers: someone else's names are private, and a run's result can be copied into a report.
+ */
+const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
+  const sink: ActionSink = { post: (m) => activityLog.asSpecs(() => outer.post(m)), data: (d) => outer.data(d) };
+  const no = (why: string): void => postVerdict({ type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: why, lines: [why], causes: [{ ...runCause('✗ no sheet drawn', ''), reasons: [why] }] }, sink);
+  try {
+    const page = figma.currentPage, picked = page.selection;
+    if (picked.length !== 1) return no(picked.length ? 'Select one component, then draw its sheet.' : 'Select a component, or a copy of one, then draw its sheet.');
+    const target = await targetOf(picked[0]);
+    if (typeof target === 'string') return no(`${target}.`);
+    const pause = handBack(), facts = await readFacts(target.target, figma as unknown as FactsHost, { from: target.from, pause });
+    if (!facts.members.length) return no('Figma gives no variants for this component.');
+    let brand: BrandInput | null | undefined;
+    try { brand = restoreInput(figma.root); } catch { brand = undefined; }
+    const materialize = brand === undefined ? null : materializerFor(brand);
+    const records = await readRecords(target.target, (id) => (materialize ? figmaAnatomySet(materialize(componentDefs.find((d) => d.id === id)!), { swapTarget: SWAP_TARGET }) : null), pause);
+    const id = ++sheetReads;
+    const answer = await new Promise<Extract<UiToMain, { type: 'sheet-plan' }> | null>((resolve) => {
+      sheetPlans.set(id, resolve);
+      setTimeout(() => resolve(null), SHEET_PLAN_MS);
+      postToUi({ type: 'sheet-facts', id, facts, records, ...(brand === undefined ? {} : { brand }) });
+    });
+    sheetPlans.delete(id);
+    if (!answer?.plan) return no('The panel could not lay the sheet out.');
+    await saveVersion(figma, { run: 'specs', sets: [{ set: facts.name, name: facts.name }] });
+    const parts = fileComponentsPageFor(figma as unknown as Parameters<typeof fileComponentsPageFor>[0]);
+    await (parts.page as { loadAsync?(): Promise<void> }).loadAsync?.();
+    const want = target.target as { type: string; children?: readonly SceneNode[] }, same = (a: Record<string, string>, b: Record<string, string>): boolean => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => b[k] === v);
+    const o = await drawSheet(figma as unknown as SheetApi, page as never, parts.page as never, answer.plan, {
+      member: (name) => (want.type === 'COMPONENT' ? want : want.children?.find((c) => same(coordinate(c.name), coordinate(name)))) as never,
+      variable: async (v) => (await figma.variables.getVariableByIdAsync(v)) as never, pause,
+    });
+    if (o.sheet) { page.selection = [o.sheet as unknown as SceneNode]; figma.viewport.scrollAndZoomIntoView([o.sheet as unknown as SceneNode]); }
+    // A file with no brand lacks every color and style the parts bind: one fact, said once.
+    const bare = o.misses.includes('color/background/primary'), lacks = o.misses.filter((m) => !(bare && /^color\/| text style$/.test(m)));
+    const items = [
+      ...(o.kept ? ['An earlier sheet was edited by hand, so it is kept as it is.'] : []),
+      ...(o.undrawn ? [`${o.undrawn} of its values or measurements could not be drawn.`] : []),
+      ...(parts.created ? [`Added the page "${parts.page.name}" for the parts sheets are made from.`] : []),
+      ...(bare ? ['This file holds no Prism3 brand, so the sheet is in plain colors and type.'] : []),
+      ...(lacks.length ? [`Drawn without ${lacks.slice(0, 3).join(', ')}${lacks.length > 3 ? ` and ${lacks.length - 3} more` : ''}.`] : []),
+    ];
+    const said = o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
+    postVerdict({ type: 'component-update-result', ok: !items.length, completed: true, headline, summary: [said, ...items].join(' '), lines: [said, ...items], causes: items.length ? [{ ...runCause(headline, ''), reasons: items }] : [] }, sink);
+  } catch (e) {
+    const why = failureDetail(e);
+    postVerdict({ type: 'component-update-result', ok: false, headline: '✗ sheet failed', summary: why, lines: [why], causes: [runCause('✗ sheet failed', why)] }, sink);
+  }
+};
+
 /**
  * FILE SETUP (#1554) — scaffold the file's PAGE structure, then build the two template assets.
  *
@@ -3324,6 +3387,8 @@ const layerEdits = async (_cmd: NodeWriteCmd, run: () => Promise<NodeWriteResult
   postToUi(v);
 };
 
+const drawSheetGuarded = guarded('build-components', drawSelectedSheet);
+
 export const ACTIONS: AgentActions = {
   applyTheme: guarded('apply-theme', thenRestamp(applyTheme)),
   buildComponents: thenTellSet(guarded('build-components', thenRestamp(buildComponents))),
@@ -3642,6 +3707,13 @@ onUiMessage((msg: UiToMain) => {
     case 'saved-input-request':
       // #4808: Reset, back to the last Apply: the brand the file holds now. A read; never guarded.
       postToUi(savedInputReply(figma.root));
+      return;
+    case 'draw-sheet':
+      // #4365 PR 3: Docs › Specs, one sheet for the selected component, under the same hold as Draw specs.
+      void drawSheetGuarded(uiSink);
+      return;
+    case 'sheet-plan':
+      sheetPlans.get(msg.id)?.(msg);
       return;
     case 'draw-specs':
       // #2830 Q2830.3 A: Documentation › Specs, the panel's Draw specs, for the sets on the current page. The agent's

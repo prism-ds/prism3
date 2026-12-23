@@ -49,20 +49,20 @@ const SIDE_KEYS = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight',
 const PAINT_BINDINGS = new Set(['fills', 'strokes', 'effects', 'layoutGrids', 'componentProperties', 'textRangeFills']);
 
 /** The component or set a selected node stands for, from any file. A string says why there is none. */
-export const targetOf = async (node: unknown): Promise<{ node: unknown; from?: ComponentFacts['from'] } | string> => {
+export const targetOf = async (node: unknown): Promise<{ target: unknown; from?: ComponentFacts['from'] } | string> => {
   const owner = (n: unknown): unknown => (str(get(get(n, 'parent'), 'type')) === 'COMPONENT_SET' ? get(n, 'parent') : n);
   const type = str(get(node, 'type'));
-  if (type === 'COMPONENT_SET') return { node };
-  if (type === 'COMPONENT') { const o = owner(node); return o === node ? { node } : { node: o, from: 'variant' }; }
+  if (type === 'COMPONENT_SET') return { target: node };
+  if (type === 'COMPONENT') { const o = owner(node); return o === node ? { target: node } : { target: o, from: 'variant' }; }
   if (type === 'INSTANCE') {
     const main = await liveMainOf(node as never);
-    return main ? { node: owner(main), from: 'instance' } : 'Figma gives no main component for this instance';
+    return main ? { target: owner(main), from: 'instance' } : 'Figma gives no main component for this instance';
   }
   for (let p = get(node, 'parent'); p; p = get(p, 'parent')) {
     const t = str(get(p, 'type'));
     if (t === 'INSTANCE') return targetOf(p);
-    if (t === 'COMPONENT') return { node: owner(p), from: 'layer' };
-    if (t === 'COMPONENT_SET') return { node: p, from: 'layer' };
+    if (t === 'COMPONENT') return { target: owner(p), from: 'layer' };
+    if (t === 'COMPONENT_SET') return { target: p, from: 'layer' };
   }
   return 'The selection is not a component, an instance of one, or a layer inside one';
 };

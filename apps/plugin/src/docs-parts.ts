@@ -107,7 +107,7 @@ export interface DocsPartsResult {
 }
 
 /** What a part is built with: the file's variables and styles, bound, and the few shapes the parts share. */
-const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: string) => void) => {
+export const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: string) => void) => {
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
   const styles = ((await api.getLocalTextStylesAsync?.()) ?? []) as readonly Style[];
   const load = async (f: { family: string; style: string }): Promise<boolean> => { try { await api.loadFontAsync(f); return true; } catch { miss(`${f.family} ${f.style}`); return false; } };
@@ -184,7 +184,7 @@ const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: string) =
   };
   return { paint, text, frame, component, wide, ruled, rounded, words, set };
 };
-type Kit = Awaited<ReturnType<typeof kitOf>>;
+export type Kit = Awaited<ReturnType<typeof kitOf>>;
 /** One of the seven: its name, and how it is built where the page lacks it. */
 export interface PartDef { readonly part: DocsPart; build(k: Kit): Promise<PartNode> }
 

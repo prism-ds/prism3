@@ -54,7 +54,8 @@ export interface ReadSpec {
   members: number;
   axes: ReadAxis[];
   /** Combinations of the axes' values with no variant. `null` where the list of variants may be cut short. */
-  missing: { count: number; some: Record<string, string>[] } | null;
+  /** `pairs`: two values no variant has together, with how many combinations that leaves out; `some`, others by name. */
+  missing: { count: number; pairs: { where: Record<string, string>; count: number }[]; some: Record<string, string>[] } | null;
   anatomy: ReadPart[];
   redlineKey: string[]; redlines: ReadRow<{ part: string; values: Record<string, ReadValue> }>[];
   typeKey: string[]; type: ReadRow<{ part: string; type: ReadValue }>[];
@@ -122,6 +123,8 @@ const FOUR: readonly (readonly [string, readonly string[]])[] = [
 const TYPE_BOUND = new Set(['fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'letterSpacing', 'lineHeight', 'paragraphSpacing', 'paragraphIndent', 'characters', 'visible']);
 
 type Node = FactNode & { path: ReadPart['path']; glyph: boolean; hiddenAt: boolean };
+/** A part's layers as a person reads them, a repeated name with its place. */
+export const layerPath = (path: ReadPart['path']): string => path.map((p) => `${p.name}${p.n > 1 ? ` [${p.n}]` : ''}`).join(' / ');
 /** One variant's parts by path: its layers, but a drawing's outlines are not parts. */
 export const partsHeld = (root: FactNode): Map<string, Node> => {
   const nodes = new Map<string, Node>();
@@ -177,7 +180,7 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
       if (!lost.length) complete++;
       else unread.push(`"${m.name}" has no value for ${lost.join(', ')}`);
       const nodes = partsHeld(m.root);
-      for (const n of nodes.values()) for (const u of n.unread ?? []) unread.push(`${n.path.length ? n.path.map((p) => p.name).join(' / ') : ROOT}, ${u}`);
+      for (const n of nodes.values()) for (const u of n.unread ?? []) unread.push(`${n.path.length ? layerPath(n.path) : ROOT}, ${u}`);
       return [{ coord, nodes }];
     });
 
@@ -185,14 +188,19 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
   const total = axes.reduce((n, a) => n * a.values.length, 1);
   let missing: ReadSpec['missing'] = null;
   if (f.whole) {
-    const some: Record<string, string>[] = [];
+    const some: Record<string, string>[] = [], pairs: NonNullable<ReadSpec['missing']>['pairs'] = [];
+    // Two values that never meet, said once: with three properties or more, that is a rule and not one missing variant.
+    if (axes.length > 2 && f.kind === 'set') for (const [i, a] of axes.entries()) for (const b of axes.slice(i + 1)) {
+      const met = new Set(members.map((m) => JSON.stringify([m.coord[a.name], m.coord[b.name]])));
+      for (const x of a.values) for (const y of b.values) if (!met.has(JSON.stringify([x, y]))) pairs.push({ where: { [a.name]: x, [b.name]: y }, count: total / a.values.length / b.values.length });
+    }
     if (total <= MISSING_WALK) for (let i = 0; i < total && some.length < MISSING_NAMED; i++) {
       let r = i;
       const c: Record<string, string> = {};
       for (const a of [...axes].reverse()) { c[a.name] = a.values[r % a.values.length]; r = Math.floor(r / a.values.length); }
-      if (!held.has(JSON.stringify(all.map((a) => c[a])))) some.push(Object.fromEntries(all.map((a) => [a, c[a]])));
+      if (!held.has(JSON.stringify(all.map((a) => c[a]))) && !pairs.some((p) => Object.entries(p.where).every(([a, v]) => c[a] === v))) some.push(Object.fromEntries(all.map((a) => [a, c[a]])));
     }
-    missing = { count: f.kind === 'set' ? total - complete : 0, some: f.kind === 'set' ? some : [] };
+    missing = { count: f.kind === 'set' ? total - complete : 0, pairs, some: f.kind === 'set' ? some : [] };
   }
 
   // PARTS.

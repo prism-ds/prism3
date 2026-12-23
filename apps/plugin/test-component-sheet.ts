@@ -1,0 +1,146 @@
+/**
+ * A COMPONENT'S SHEET (#4365 PR 3): what it says, how it is drawn, and the way from the selection to the canvas through the
+ * REAL `main.ts` and the panel's own planner. Expected words and values are typed by hand. The host is `docs-shim.ts`, which
+ * refuses what Figma refuses; it lays nothing out, so the measurements' places are not checked here.
+ *
+ *   npx tsx apps/plugin/test-component-sheet.ts
+ *
+ * Mutations, each failing the line named:
+ *   leave out `add('unread', …)`                             → `plan/nothing left out`
+ *   leave out the limit's line                                → `plan/the limit`
+ *   drop the rows a later table lacks                         → `plan/a later table`
+ *   remove the earlier sheet without asking `printMatches`    → `redraw/an edited sheet`
+ *   place the sheet at 0,0                                    → `draw/clear of the page`
+ *   leave the made layers on a failure                        → `draw/a draw that fails`
+ *   match sheets by id only                                   → `redraw/the same component from another file`
+ */
+import './fast-yield';
+import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+import { DocsHost } from './docs-shim';
+import { hostOf } from './read-compare';
+import { foreignChip } from './sheet-fixture';
+import { buildSet, plansFor } from './sheet-harness';
+import { readFacts } from './src/component-facts';
+import { readRecords } from './src/component-records';
+import { SHEET_KEY, breakName, drawSheet, type SheetResult } from './src/component-sheet';
+import type { SheetPlan } from './src/component-sheet-model';
+import { CELL_LIMIT } from './src/component-sheet-plan';
+import { outOfDate, fingerprintOf, STATUS_WORDS } from './src/component-status';
+import { specOfFacts } from './src/component-read';
+import { planFor } from './src/ui/component-sheet';
+
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+let failed = 0, count = 0;
+const ok = (cond: boolean, label: string): void => { count++; if (cond) console.log(`  ✓ #4365 ${label}`); else { failed++; console.error(`  ✗ #4365 ${label}`); } };
+const is = (got: unknown, want: unknown, label: string): void => { const g = JSON.stringify(got), w = JSON.stringify(want); ok(g === w, g === w ? label : `${label}\n      want ${w}\n      got  ${String(g).slice(0, 900)}`); };
+const section = (p: SheetPlan, id: string) => p.sections.find((s) => s.id === id);
+const row = (p: SheetPlan, id: string, name: string, table = 0): string[] | undefined => section(p, id)?.tables[table]?.rows.find((r) => r.name === name)?.cells.map((c) => c.text);
+const rows = (p: SheetPlan, id: string): string[][] => section(p, id)?.tables.flatMap((t) => t.rows.map((r) => [r.name, r.cells[0].text])) ?? [];
+
+console.log("what a sheet says: a component Prism3 didn't make\n");
+const chip = foreignChip(), facts = await readFacts(chip.set, chip.host), records = await readRecords(chip.set, () => null);
+const theirs = planFor({ type: 'sheet-facts', id: 1, facts, records, brand: null });
+is([theirs.title, theirs.path, theirs.column[0]], ['Chip', 'Components /', { title: 'Status', text: STATUS_WORDS.none }], 'plan/its name, no brand it doesn\'t have, and its status');
+is(rows(theirs, 'properties'), [['Size', 'S · L, default S'], ['State', 'Rest · Hover, default Rest'], ['Label', 'Text, default Chip'], ['Icon', 'A component, default Star, 1 preferred'], ['Show icon', 'On or off, default off'], ['Mark', 'A component, default not readable']], 'plan/properties, one of them with a default Figma can\'t find');
+is([row(theirs, 'spacing', 'Whole component, padding right'), row(theirs, 'spacing', 'Whole component, padding left')], [['10 · raw', '14 · raw'], ['Space 2.5/x · 10', 'Space 2.5/x · 10']], 'plan/sizes as columns, a raw number marked raw and a variable by its own name');
+is([row(theirs, 'color', 'Whole component, fill'), row(theirs, 'color', 'Whole component, fill 2'), row(theirs, 'color', 'label, ink')], [['Brand/Main', 'Brand/Hover'], ['#000000 8% · raw', 'None'], ['#FFFFFF · raw', 'Same as Rest']], 'plan/states as columns, both paints of one fill, and a state that changes nothing');
+is(row(theirs, 'color', 'a/b, fill'), ['Not readable', 'Not readable'], 'plan/a color Figma can\'t name is not readable, never its raw color');
+is(rows(theirs, 'missing'), [['Size S, State Hover', 'No variant']], 'plan/the combination with no variant');
+is(rows(theirs, 'absent').map((r) => r[1]), ['Needs an author', 'Needs an author', 'Needs an author', 'Needs an author'], 'plan/a fact nobody has written keeps its heading (Q4365.4, DRAFT)');
+is(rows(theirs, 'unread').map((r) => r[1]), ['label [2], fills: more than one in one text', '1 variable has no name Figma will give'], 'plan/nothing left out: each thing that couldn\'t be read is listed');
+ok(rows(theirs, 'limits').length === 11, `plan/what a file can't show is on the sheet (${rows(theirs, 'limits').length} lines)`);
+is(outOfDate(theirs.print, fingerprintOf(specOfFacts(facts))), [], 'plan/the sheet keeps the print it was drawn from');
+const library = planFor({ type: 'sheet-facts', id: 1, facts: { ...facts, remote: true, whole: false }, records: { ...records, remote: true }, brand: null });
+ok(!section(library, 'missing') && rows(library, 'unread').some((r) => r[1].startsWith('Which variants are missing')) && library.column.some((c) => c.title === 'Where it was read') && library.column[0].text.startsWith(STATUS_WORDS.unknown), 'plan/from a library: missing variants are not claimed, and it says why');
+
+console.log('\none of ours, under its brand\n');
+const AURORA = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).aurora;
+const btn = await buildSet('button', AURORA), bf = await readFacts(btn.set, await hostOf(btn.shim)), br = await readRecords(btn.set, (d) => plansFor(d, AURORA));
+const ours = planFor({ type: 'sheet-facts', id: 2, facts: bf, records: br, brand: AURORA });
+is([ours.title, ours.path, ours.column[0].text, ours.column[2].title], ['Button', 'Aurora / Components /', STATUS_WORDS.matches, 'Names'], 'plan/Button, its brand, that it matches, and the root its names leave off');
+is(row(ours, 'spacing', 'Whole component, min width'), ['104 · derived', '88 · derived', '128 · derived'], 'plan/a number Prism3 calculates says derived, not raw');
+const spacing = section(ours, 'spacing')!.tables;
+is([spacing[0].rows.length > 8, spacing[1].title, spacing[1].rows.map((r) => r.name)], [true, 'Inset default, leading icon true, trailing icon false', ['Whole component, padding left', 'leadingVisual, height', 'leadingVisual, width']], 'plan/a later table lists only the rows that differ from the first');
+const flush = spacing.find((t) => t.title === 'Inset flush, leading icon false, trailing icon false')!;
+is(flush.rows.find((r) => r.name.endsWith('min width'))?.cells.map((c) => c.text), ['None', 'None', 'None'], 'plan/a later table says None for a row the first has and it lacks');
+is(rows(ours, 'missing'), [['appearance filled, inset flush', 'None of these 144 combinations'], ['appearance outline, inset flush', 'None of these 144 combinations']], 'plan/288 missing combinations are two rules');
+ok(rows(ours, 'definition').some((r) => r[0] === 'States in code only' && r[1] === 'inactive') && rows(ours, 'absent').every((r) => r[1] === 'On its usage panel'), 'plan/what only the definition knows is there, and nothing asks for an author');
+{
+  const f = JSON.parse(JSON.stringify(facts)) as typeof facts, kid = f.members[0].root.kids![1];
+  for (const m of f.members) m.root.kids = Array.from({ length: 4500 }, (_, i) => ({ ...kid, name: `t${i}`, n: undefined, fills: [{ raw: '#111111' }] }));
+  const big = planFor({ type: 'sheet-facts', id: 3, facts: f, records, brand: null });
+  const all = big.sections.flatMap((s) => s.tables), cells = all.reduce((n, t) => n + t.rows.length * Math.max(1, t.head.length), 0);
+  const cut = all.flatMap((t) => t.rows).filter((r) => r.name === 'Not drawn').map((r) => r.cells[0].text);
+  ok(cells <= CELL_LIMIT + 100 && cut.length > 0 && /^\d+ more rows not drawn/.test(cut[0]) && rows(big, 'limits').length === 11, `plan/the limit: a sheet stops at about ${CELL_LIMIT} cells and counts what it left (${cells} cells; ${cut[0]})`);
+}
+is(breakName('color/inverse/interactive/primary/fill/rest', 177), 'color/inverse/\ninteractive/primary/\nfill/rest', 'draw/a long name breaks after a slash');
+
+console.log('\ndrawing it, in a file with no component in it\n');
+const text = (n: Any): string[] => [...(n.type === 'TEXT' && n.visible !== false ? [String(n.characters)] : []), ...(n.visible === false ? [] : n.type === 'TEXT' ? [] : n.children.flatMap(text))];
+const file = (): { host: DocsHost; specs: Any; parts: Any; draw: (p?: SheetPlan) => Promise<SheetResult> } => {
+  const host = new DocsHost(), specs = host.page('Specs'), parts = host.page('↳ File Components');
+  return { host, specs, parts, draw: (p = theirs) => drawSheet(host.api, specs, parts, p, { member: () => { const c = host.node('COMPONENT'); c.name = 'x'; return c; }, variable: async () => null, pause: async () => undefined }) };
+};
+const f = file(), note = f.host.node('FRAME');
+note.name = "a designer's note"; note.x = 100; note.y = 40; note.resize(500, 300); f.specs.appendChild(note);
+const r = await f.draw(), sheet = r.sheet as Any;
+ok(r.drawn && !r.replaced && f.specs.children.length === 2 && sheet.width === 2200, `draw/one frame, 2200 wide, on a page with no component set (${f.specs.children.map((n: Any) => n.name).join(', ')})`);
+ok(sheet.x >= 600 && sheet.y === 40, `draw/clear of the page: right of what is there (${sheet.x}, ${sheet.y})`);
+const said = text(sheet).join('\n');
+const every = [theirs.title, ...theirs.column.flatMap((c) => [c.title, c.text]), ...theirs.sections.flatMap((s) => [s.title, s.line, ...s.tables.flatMap((t) => [...t.head, ...t.rows.flatMap((x) => [x.name, ...x.cells.map((c) => c.text)])])])];
+const unsaid = every.filter((w) => !said.replace(/\/\n/g, '/').includes(w));
+is(unsaid, [], `draw/every word of the plan is on the canvas (${every.length})`);
+ok(f.host.pages[1].children.length === 5, `draw/the parts go on their own page (${f.host.pages[1].children.map((n: Any) => n.name).join(', ')})`);
+is(JSON.parse(sheet.getSharedPluginData('prism3', SHEET_KEY)), { id: 'COMPONENT_SET:Chip', name: 'Chip', key: 'k' }, 'draw/it keeps the component by key and id, never by place');
+
+console.log('\ndrawing it again\n');
+sheet.x = 5000; sheet.y = 700;
+const second = await f.draw();
+ok(second.replaced && !second.kept && f.specs.children.length === 2 && (second.sheet as Any).x === 5000 && (second.sheet as Any).y === 700, 'redraw/an unedited sheet is replaced where it was moved to');
+const away = await f.draw({ ...theirs, component: { id: 'another:id', name: 'Chip', key: 'k' } });
+ok(away.replaced && f.specs.children.length === 2, 'redraw/the same component from another file is the same sheet: its key says so');
+const mine = (away.sheet as Any).findAll((n: Any) => n.type === 'TEXT' && n.characters === 'Star' || n.characters === 'Raised')[0] ?? (away.sheet as Any).findAll((n: Any) => n.type === 'TEXT')[3];
+f.host.loaded.add('Inter|Regular'); mine.characters = 'my own words';
+const third = await f.draw();
+ok(!third.replaced && third.kept === 1 && f.specs.children.length === 3 && text(f.specs).includes('my own words'), 'redraw/an edited sheet is kept as it is, and named');
+const other = await f.draw({ ...theirs, component: { id: 'z', name: 'Other', key: 'z' } });
+ok(!other.replaced && f.specs.children.length === 4, 'redraw/another component\'s sheet touches none of them');
+{
+  const g = file(); await g.draw(); const before = g.specs.children.map((n: Any) => n.id);
+  g.host.failInstance = 9;
+  let threw = false; try { await g.draw(); } catch { threw = true; }
+  is([threw, g.specs.children.map((n: Any) => n.id)], [true, before], 'draw/a draw that fails leaves the sheet that was there, and nothing else');
+}
+
+console.log('\nfrom the selection, through main.ts\n');
+{
+  const h = new DocsHost(), page = h.page('Specs'), posts: Any[] = [], versions: string[] = [];
+  const mk = (name: string): Any => { const c = h.api.createComponent(); c.name = name; Object.assign(c._own, { layoutMode: 'HORIZONTAL', paddingLeft: 12, layoutSizingHorizontal: 'HUG', layoutSizingVertical: 'HUG' }); return c; };
+  const set = h.api.combineAsVariants([mk('Size=S'), mk('Size=L')], page); set.name = 'Card';
+  const store: Record<string, string> = {}, data = { getSharedPluginData: (n: string, k: string) => store[`${n}/${k}`] ?? '', setSharedPluginData: (n: string, k: string, v: string) => { store[`${n}/${k}`] = v; }, getPluginData: () => '', setPluginData: () => undefined };
+  const api = h.api;
+  const cur = new Proxy(page, { get: (t, k) => (k === 'selection' ? sel : t[k]), set: (t, k, v) => { if (k === 'selection') sel = v; else t[k] = v; return true; } });
+  let sel: Any[] = [];
+  const fig: Any = { ...api, currentPage: cur, viewport: { scrollAndZoomIntoView: () => undefined }, showUI: () => undefined, on: () => undefined, off: () => undefined, notify: () => undefined,
+    root: { ...data, name: 'f', get children() { return h.pages; }, appendChild: () => undefined, insertChild: (i: number, p: Any) => { h.pages.splice(h.pages.indexOf(p), 1); h.pages.splice(i, 0, p); }, findAllWithCriteria: api.root.findAllWithCriteria },
+    createPage: () => h.page('Page'), clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
+    saveVersionHistoryAsync: async (t: string) => { versions.push(t); return { id: 'v' }; }, getStyleByIdAsync: async () => null, getNodeByIdAsync: async () => null,
+    variables: { ...api.variables, getVariableByIdAsync: async () => null, getVariableCollectionByIdAsync: async () => null },
+    ui: { postMessage: (m: Any) => { posts.push(m); if (m.type === 'sheet-facts') queueMicrotask(() => fig.ui.onmessage({ type: 'sheet-plan', id: m.id, plan: planFor(m) })); }, resize: () => undefined, on: () => undefined } };
+  (globalThis as Any).figma = fig; (globalThis as Any).__html__ = ''; (globalThis as Any).PRISM3_BUILD = 'test'; (globalThis as Any).PRISM3_DEV = false; (globalThis as Any).PRISM3_NETWORK = false;
+  await import('./src/main');
+  const run = async (): Promise<Any> => { posts.length = 0; fig.ui.onmessage({ type: 'draw-sheet' }); for (let i = 0; i < 4000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x)); return posts.find((p) => p.type === 'component-update-result'); };
+  const none = await run();
+  is([none?.ok, none?.summary, versions.length], [false, 'Select a component, or a copy of one, then draw its sheet.', 0], 'main/nothing selected: it says what to do, and writes nothing');
+  sel = [set.children[0].createInstance()];
+  const v = await run(), drawn = page.children.find((n: Any) => n.name === 'Card specs');
+  ok(v?.completed === true && !!drawn && versions.length === 1, `main/a copy of a component selected: its sheet is drawn after a version is saved (${v?.headline}: ${String(v?.summary).slice(0, 160)})`);
+  ok(!JSON.stringify(posts.filter((p) => p.type === 'component-update-result')).includes('Card'), 'main/the result never names someone\'s component');
+  ok(posts.find((p) => p.type === 'sheet-facts')?.facts.members.length === 2 && text(drawn).includes('S · L'), 'main/both variants were read through the copy');
+  ok(String(v?.summary).includes('Added the page "↳ File Components"'), 'main/a page made for the parts is said');
+  sel = [page.children[0], page.children[1]];
+  ok((await run())?.summary === 'Select one component, then draw its sheet.', 'main/two things selected is refused');
+}
+
+console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);
+process.exit(failed ? 1 : 0);

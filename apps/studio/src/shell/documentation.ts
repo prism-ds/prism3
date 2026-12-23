@@ -58,6 +58,8 @@ export type DocumentationLend = {
       /** #5416: how many components the page holds, kept or not: `sets` names the kept ones, which are what it draws. */ readonly here: number };
     readonly ask: () => void;
     readonly draw: () => void;
+    /** #4365 PR 3: one sheet for the component selected in Figma, whoever made it. */
+    readonly drawSheet: () => void;
   };
   /** #4469: Export manifest: its last state, and the request, which the host answers with the file's manifest. */
   readonly manifest: {
@@ -111,6 +113,10 @@ export const DOCS_COPY = {
   specsNotKept: 'The components on this page aren’t among the ones you chose above.',
   specsDraw: 'Draw specs',
   specsBusy: 'Drawing specs',
+  /** #4365 PR 3, DRAFT for the owner: the sheet for any one component, under Draw specs. */
+  sheetDesc: 'Or select any component in Figma, even one Prism3 didn’t make, and draw one sheet with its status, properties and specs.',
+  sheetDraw: 'Draw sheet for selection',
+  sheetBusy: 'Drawing the sheet',
   /** #4881 (owner decision A). DRAFT, for owner approval. Beside Draw specs: on a page with no lead set, where to go; on
    *  a component page, what will be drawn. Up to three names in full; past three, the first two and how many more. */
   specsNoPage: 'Open a component page to draw its specs.',
@@ -363,7 +369,12 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     const result = hook(h('p', 'p3-upd-summary', ''), 'docs-specs-result');
     result.setAttribute('aria-live', 'polite');
     const pick = chooser('specs', DOCS_COPY.specs, () => (lend.read() ? known().specs ?? null : null), (specs, a) => saveWith({ specs }, a));
-    card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.specs), h('p', 'p3-sub', DOCS_COPY.specsDesc), ...pick.nodes, draw, where, result);
+    // #4365 PR 3: any one component, by the selection. Its result is this card's one result line, as Draw specs' is.
+    const sheet = hook(h('button', 'p3-btn p3-btn-page'), 'docs-sheet-draw');
+    sheet.type = 'button';
+    sheet.append(pendingLabel(DOCS_COPY.sheetDraw, DOCS_COPY.sheetBusy));
+    sheet.onclick = () => { if (sheet.getAttribute('aria-disabled') !== 'true') lend.specs.drawSheet(); };
+    card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.specs), h('p', 'p3-sub', DOCS_COPY.specsDesc), ...pick.nodes, draw, where, h('p', 'p3-sub', DOCS_COPY.sheetDesc), sheet, result);
     // #4469: Export manifest, a read of the file, so never held by another write.
     const mCard = hook(h('section', 'p3-docs-card'), 'docs-manifest');
     const mGo = hook(h('button', 'p3-btn p3-btn-page'), 'docs-manifest-export');
@@ -387,6 +398,8 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       if (!pending && (busy || off || nothing)) draw.setAttribute('aria-disabled', 'true');
       else draw.removeAttribute('aria-disabled');
       draw.title = off ?? '';
+      setBusy(sheet, pending);
+      if (!pending && busy) sheet.setAttribute('aria-disabled', 'true'); else sheet.removeAttribute('aria-disabled');
       const v = state && state !== 'pending' ? state : null;
       const said = v ? `${v.headline}. ${v.summary}` : '';
       if (result.dataset.said !== said) { result.dataset.said = said; result.replaceChildren(...marked(said)); }   // unchanged words are not announced again

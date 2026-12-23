@@ -20,7 +20,7 @@ export interface DocsStyle { id: string; name: string; description: string; font
 const faceKey = (f: Any): string => `${f?.family}|${f?.style}`;
 /** The properties a node starts with. Every other write is kept as written. */
 const START = (type: string): Record<string, unknown> => ({
-  name: '', visible: true, x: 0, y: 0, width: 100, height: 100, fills: type === 'FRAME' ? [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 1, b: 1 } }] : [], strokes: [], effects: [],
+  name: '', visible: true, x: 0, y: 0, width: 100, height: 100, fills: type === 'FRAME' || type === 'TEXT' ? [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: type === 'TEXT' ? { r: 0, g: 0, b: 0 } : { r: 1, g: 1, b: 1 } }] : [], strokes: [], effects: [],
   ...(type === 'TEXT' ? { characters: '', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 12, textAutoResize: 'WIDTH_AND_HEIGHT', textStyleId: '' } : { layoutMode: 'NONE', clipsContent: type === 'FRAME' }),
 });
 

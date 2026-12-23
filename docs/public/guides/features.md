@@ -35,6 +35,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 | [Draw style guides](style-guides.md) | – | ✓ Docs, then Updates › Style guides <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#aed5e5ff --> | ✓ `style-guide` | – |
 | [Remove what the brand no longer uses](update-a-file-safely.md#remove-what-the-brand-no-longer-uses), with a preview | – | ✓ Updates › Clean up | ✓ `prune` | – |
 | Draw specs | – | ✓ Docs › Specs <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#aed5e5ff --> | ✓ `draw-specs`, `docs-select`, `update-file` | – |
+| Draw one sheet for any component you select in Figma, even one Prism3 didn't make | – | ✓ Docs › Specs | – | – |
 | Read the file back | – | ✓ when the plugin opens | ✓ `readback`, `status` | – |
 
 <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."status: { queued: 'To" --> <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS" -->

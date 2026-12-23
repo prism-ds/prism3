@@ -3721,7 +3721,7 @@ const recordPosts = (page) => page.evaluate(() => {
   window.__writes = [];
   window.addEventListener('message', (e) => {
     const m = e.data?.pluginMessage;
-    if (m && ['apply-theme', 'prune', 'file-setup', 'build-components', 'style-guide', 'agent-link', 'minimize-ui', 'draw-specs'].includes(m.type)) window.__writes.push(JSON.parse(JSON.stringify(m)));
+    if (m && ['apply-theme', 'prune', 'file-setup', 'build-components', 'style-guide', 'agent-link', 'minimize-ui', 'draw-specs', 'draw-sheet'].includes(m.type)) window.__writes.push(JSON.parse(JSON.stringify(m)));
   });
 });
 /** #533 (Q110 A): record every `run-ended` the panel posts toward the main thread, its line, from now (`window.__runEnded`);
@@ -4808,6 +4808,20 @@ for (const host of ['web', 'figma']) {
         const spVC = spVD.ops['components'];
         ok(spVC?.verdict !== 'drew 2 spec panels' && spVC?.state !== 'running',
           `${where}: #2830 Q713 A: Draw specs' verdict does not land on the Build set row (row ${JSON.stringify(spVC ?? null)})`);
+        // #4365 PR 3: Draw sheet for selection posts draw-sheet alone, and its result is the card's one result line. It is on
+        // where Draw specs is off, since the component may be anyone's. Mutation: its click posts draw-specs → `sheet/posts`.
+        await specPageIs([], 'true');
+        const shOn = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null }; });
+        await settleWrites(page);
+        await hooks.click(page.locator('[data-p3="docs-sheet-draw"]'), WAIT);
+        const shW = await takeWrites(page);
+        ok(shOn.off === null && shOn.label === 'Draw sheet for selection' && shW.length === 1 && canon(shW[0]) === canon({ type: 'draw-sheet' }),
+          `${where}: #4365 sheet/posts: on a page with no component of ours, Draw sheet is on and posts draw-sheet alone (${JSON.stringify(shOn)}, posted ${JSON.stringify(shW)})`);
+        await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'Select a component.', lines: ['Select a component.'] });
+        await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-result"]')?.textContent?.includes('no sheet drawn'), null, { timeout: 5000 }).catch(() => {});
+        const shR = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-specs-result"]')?.textContent?.trim() ?? null, busy: document.querySelector('[data-p3="docs-sheet-draw"]')?.getAttribute('aria-busy') ?? null }));
+        ok(shR.line === 'no sheet drawn. Select a component.' && shR.busy === null, `${where}: #4365 sheet/result: the host's answer ends it and is the card's result line (${JSON.stringify(shR)})`);
+        await specPageIs(['button'], null);
         // The review of #3034 (C2, C4): with an agent's components run out, Draw specs reads unavailable and a click posts
         // nothing; with the control's attribute stripped, as a stale paint would leave it, the draw's own guard still posts
         // nothing. Clicks are activated in the page, as above.

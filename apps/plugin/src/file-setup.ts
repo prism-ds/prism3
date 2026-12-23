@@ -92,6 +92,14 @@ export const fileComponentsPageOf = (api: Pick<PagesApi, 'root'>, taxonomy: Taxo
   return null;
 };
 
+/** #4365 PR 3: the same page, made at the end of a file that was never set up (a specs file), where a sheet's parts go. */
+export const fileComponentsPageFor = (api: PagesApi): { page: PageLike; created: boolean } => {
+  const there = fileComponentsPageOf(api);
+  if (there) return { page: there, created: false };
+  for (const section of TAXONOMY.sections) for (const leaf of section.leaves) if (leaf.fileComponents) return ensureNamed(api, leafPageName(leaf));
+  throw new Error('no page for the Docs parts');
+};
+
 /** Find-or-create a named page. A created page is appended at the end (Figma's `createPage` semantics);
  *  positioning is the caller's job via `placeAfter`. (The field is `page`, not `node`, so the bundled
  *  main thread carries no `node:`-prefixed token — `build.mjs`'s sandbox scan rejects that substring.) */
