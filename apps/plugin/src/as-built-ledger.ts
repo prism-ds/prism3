@@ -66,6 +66,7 @@ import { componentDescription, type AnatomyPlan, type FigmaNodePlan, type Compon
 import { ENGINE_VERSION, formerDefIds } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { reaches } from './executor-reach';
+import { stampBuild } from './build-stamp';
 import { ownCopy, setOwnCopy, sharedCopy, writeRecord, type RecordNode } from './file-record';
 
 /** The root plugin-data key. */
@@ -83,7 +84,7 @@ export type Facet = typeof FACETS[number];
  *  chunk per facet in `FACETS` order, plus `set` for the plans' own fields (names, coordinates, axes), and only words
  *  the reason. */
 export type PlanPrint = { readonly plan: string; readonly parts: Readonly<Record<string, string>>; readonly set: string };
-/** `panel` (#3205): the usage-panel format (`PANEL_FORMAT`) the set's panel was last checked at, on a family's lead set
+/** `panel` (#3205): the usage-panel format (`PANEL_FORMAT`; 0 while its last draw did not land, #5898) the set's panel was last checked at, on a family's lead set
  *  while Documentation has the panels on. Absent on any other set, and on an entry from before it. */
 /** `held` (#3421, owner decision Q39 A): the update that wrote the entry kept hand edits the plan would also have changed,
  *  so the set holds its edits in place of those changes: how many members, and each change kept out, as the verdict
@@ -307,6 +308,7 @@ export const recordSets = (root: DataRoot, entries: Ledger): void => {
   for (let i = 1; i < before; i++) setOwnCopy(root, partKey(i), '');
   setOwnCopy(root, LEDGER_KEY, '');
   setOwnCopy(root, MOVED_KEY, '1');
+  stampBuild(root, Object.keys(entries).map((id) => `set:${id}`)); // #6013
 };
 
 /** What moved between two prints, for the reason line: each part whose facets moved, each part added or dropped, and

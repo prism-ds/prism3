@@ -29451,10 +29451,6 @@
             "row": {
               "members": 15,
               "where": {}
-            },
-            "trailCell": {
-              "members": 15,
-              "where": {}
             }
           }
         },

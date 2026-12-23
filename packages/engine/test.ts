@@ -11518,6 +11518,30 @@ arm: {
   ok(satRedDanger!.steps.every((s, i) => s.hex === satRedPrimary.steps[i].hex), 'M-05: the red-seeded danger ramp duplicates the primary ramp step-for-step (danger ≈ primary while shared)');
   ok(satRedDanger!.steps !== satRedPrimary.steps && satRedDanger!.steps[0] !== satRedPrimary.steps[0], 'M-05: the danger ramp is a deep copy, not the same Step objects (editing one never mutates the other)');
   ok(greige.notes.includes('danger: the primary (hue 30) is reddish, but its chroma 0.03 is below the 0.08 floor for danger — a separate red at hue 27 carries destructive actions.'), 'M-05: the greige carve reason is surfaced in the decisions log');
+  // #5976 (owner Q-R10.12, 2026-12-23): THE NOTES NAME A BRAND COLOR THAT EQUALS A STATUS COLOR, AND WEIGHTS A READER CAN'T
+  // USE. Colors and sentences are typed here. A brand clear of every status says nothing, or the note would mean nothing.
+  // MUTATIONS: the `< 10` in `theme-brand.ts` at 0 → (a) and (b) fail; at 100 → (c); the red-primary skip dropped → (d);
+  // `w.value < roles[i - 1]` turned to `>` → (e); `body < 300` at 100 → (f); the per-mode rows dropped → (g); `max` put back in the order → (h).
+  {
+    const notesOf = (more: object): string[] => brandTheme({ id: 'n5976', primary: { l: 0.5, c: 0.15, h: 320 }, neutral: { hue: 320, chroma: 0.008 }, ...more } as unknown as BrandInput).notes;
+    const same = (more: object): string[] => notesOf(more).filter((n) => n.includes('looks the same as'));
+    const wt = (weightRoles: object, more: object = {}): string[] => notesOf({ typography: { weightRoles }, ...more }).filter((n) => /out of order|under 300/.test(n));
+    const hit = [[145, 'success'], [75, 'warning'], [245, 'info']].map(([h, r]) => [r, same({ primary: { l: 0.55, c: 0.15, h } })] as const);
+    ok(hit.every(([r, n]) => n.length === 1 && n[0]!.startsWith(`${r}: the brand color looks the same as the ${r} color, so a main button can be taken for a status.`) && n[0]!.endsWith(`or set status.${r} to another hue.`)),
+      `#5976 notes (a): a brand color at hue 145, 75 or 245 is named as the same as success, warning or info (got ${JSON.stringify(hit)})`);
+    const leaf = same({ brandColors: [{ name: 'leaf', oklch: { l: 0.55, c: 0.15, h: 145 } }], actionPalette: 'leaf' });
+    ok(leaf.length === 1 && leaf[0]!.startsWith("success: the action color 'leaf' looks the same as the success color,"), `#5976 notes (b): an action color on success is named by its palette (got ${JSON.stringify(leaf)})`);
+    ok(same({}).length === 0, `#5976 notes (c): a purple brand, clear of every status, gets no such line (got ${JSON.stringify(same({}))})`);
+    ok(same({ primary: { l: 0.55, c: 0.2, h: 27 } }).length === 0, '#5976 notes (d): a red brand, whose danger is its own ramp, keeps the one line it had');
+    const order = wt({ emphasis: 700, strong: 600 });
+    ok(order.length === 1 && order[0]!.includes('strong (600) is lighter than emphasis (700)'), `#5976 notes (e): strong at 600 under emphasis at 700 is named as out of order (got ${JSON.stringify(order)})`);
+    const thin = wt({ subtle: 100, default: 299 });
+    ok(thin.length === 1 && thin[0]!.startsWith('typography: body text is weight 299, under 300.') && wt({ subtle: 300, default: 300 }).length === 0 && wt({}).length === 0,
+      `#5976 notes (f): body text at 299 is named, and 300 or the engine's own weights are not (got ${JSON.stringify(thin)})`);
+    const dark = wt({}, { customModes: [{ name: 'promo', base: 'dark' }], modeLevers: { promo: { weights: { subtle: 100, default: 200 } }, dark: { weights: { subtle: 100, default: 200 } } } });
+    ok(dark.length === 1 && dark[0]!.startsWith('typography: body text is weight 200 in promo, dark, promo-light, promo-hc-light, promo-hc-dark, under 300.'), `#5976 notes (g): thin body text in several modes is one line naming each (got ${JSON.stringify(dark)})`);
+    ok(wt({ max: 400 }).length === 0, `#5976 notes (h): a heading-only weight below strong, as a one-weight heading face needs, is not out of order (got ${JSON.stringify(wt({ max: 400 }))})`);
+  }
 }
 
 // M-06: a non-primary actionPalette anchors the action role at the brand's PINNED accent step
@@ -38405,14 +38429,18 @@ arm: {
   try { mem = themesOf(lit); } catch (e) { threw = (e as Error).message; }
   ok(paths.every((p) => mem.has(p)), `#5978 light only: both web themes project in memory (${threw || [...mem.keys()].join(', ')})`);
   const rootBlock = (css: string) => css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
+  // Under `.dark` a light-only theme may only point its two text colors back at the project's own (#6079); it sets no color.
+  const POINTERS = { 'text-color-primary-value': 'var(--primary)', 'text-color-destructive-value': 'var(--destructive)' };
+  const darkBlock = (css: string) => /^\.dark \{\n([^}]*)\}/m.exec(css)?.[1] ?? '';
   const both = themesOf({ ...lit, modes: ['light', 'dark'] } as BrandInput);
   for (const p of [paths[0]!, paths[2]!]) {
     const css = mem.get(p) ?? '';
-    ok(css.includes('--primary: oklch(') && !/^\.dark/m.test(css) && css.includes('/* Light only: this brand has no Dark mode'), `#5978 light only: ${p} sets light colors, has no .dark block and says why`);
+    ok(css.includes('--primary: oklch(') && darkBlock(css) === (p.startsWith('tailwind/') ? Object.entries(POINTERS).map(([k, v]) => `  --${k}: ${v};\n`).join('') : '') && css.includes('/* Light only: this brand has no Dark mode'), `#5978 light only: ${p} sets light colors, no dark color of its own, and says why (${JSON.stringify(darkBlock(css))})`);
     ok(css !== '' && rootBlock(css) === rootBlock(both.get(p)!) && /^\.dark \{/m.test(both.get(p)!) && !both.get(p)!.includes('Light only'), `#5978 light only: ${p} has the same :root as the brand with Dark on, which has its .dark block and no such line`);
   }
-  const item = JSON.parse(mem.get(paths[1]!) ?? '{}') as { cssVars?: Record<string, unknown>; docs?: string };
-  ok(Object.keys(item.cssVars ?? {}).join(',') === 'theme,light' && /Light only: this brand has no Dark mode/.test(item.docs ?? ''), `#5978 light only: the registry item carries no dark variables, and its docs say why (${Object.keys(item.cssVars ?? {}).join(',')})`);
+  const item = JSON.parse(mem.get(paths[1]!) ?? '{}') as { cssVars?: Record<string, unknown>; css?: Record<string, unknown>; docs?: string };
+  ok(!!item.css && !JSON.stringify(item.css).includes('.dark .bg-destructive'), '#5978 light only: the registry item has no dark hover rule');
+  ok(JSON.stringify(item.cssVars?.dark) === JSON.stringify(POINTERS) && /Light only: this brand has no Dark mode/.test(item.docs ?? ''), `#5978 light only: the registry item sets no dark color of its own, and its docs say why (${JSON.stringify(item.cssVars?.dark)})`);
   const wrote = new Map<string, string>();
   const res = callTool('export_theme', { brand: lit, outDir: './lo', include: ['shadcn', 'tailwind'] }, undefined, { mkdir: () => {}, writeFile: (q: string, c: string) => { wrote.set(q.replace(/^\.\/lo\//, ''), c); } });
   const note = (res.structuredContent as { note?: string } | undefined)?.note ?? '';
@@ -42252,7 +42280,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
   const CENTRE_OK: Record<string, string> = {
     // #4007: the shortcut is one short line that never wraps; centered in the 20px trailing cell, it sits on the chevron's
     // middle, which the top-aligned row keeps on the label's first line.
-    'menu-item.trailCell': 'a one-line shortcut beside a 20px chevron, inside a top-aligned row',
+    'menu-item.trailCell': 'a one-line shortcut in a cell at least 20px tall, inside a top-aligned row beside a 20px chevron',
     'button.container': buttonCentreReason,
     // #1223 split the semantic intents into sibling components that share Button's exact anatomy, so the
     // same design fact exempts them — a Destructive or Neutral button label is the same short action phrase.
@@ -43030,12 +43058,75 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     'scrim',
     // #4420: Popover arrived after the move with its two focus rules in docs.do; they ship as implementation now.
     'popover',
+    // #6035, #6034: the shared build rules (`shared-rules.ts`) reach these pages for the first time.
+    'badge', 'menu', 'progress', 'tag-group', 'toast', 'tooltip',
     // #2456: Title's build rules (the element, the text alignment) ship as implementation from the start.
     'title'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
   ok(JSON.stringify(got) === JSON.stringify([...WITH].sort()), `#2778 the defs carrying docs.implementation are the ${WITH.length} the move named (got ${got.length}: ${JSON.stringify(got.filter((x) => !WITH.includes(x)))} extra, ${JSON.stringify(WITH.filter((x) => !got.includes(x)))} missing)`);
   const both = componentDefs.flatMap((d) => (d.docs.implementation ?? []).filter((l) => (d.docs.do ?? []).includes(l)).map((l) => `${d.id}: ${l.slice(0, 50)}`));
   ok(both.length === 0, `#2778 no line is in both docs.do and docs.implementation (${JSON.stringify(both)})`);
+}
+
+// ---- #6035, #6034, #6038: THE NOTES THAT LED A DEVELOPER TO SHUT PEOPLE OUT --------------------------------------------------
+// Each row is a rule a reader has to find on a component's page and in `components.ai.json`, typed here as literals and
+// never read from a def or from `shared-rules.ts`. The rows with several ids are the shared rules: every page that needs
+// one shows it, in the same words. `GONE` holds the sentences whose plain reading built the fault.
+// Mutation: drop `ESCAPE_INNERMOST` from Tooltip's list → `#6035 escape-innermost: … tooltip` fails by name.
+{
+  const RULES: [rule: string, ids: string[], phrase: string][] = [
+    ['#6035 short-window', ['dialog'], 'Keep the focused field in view on a short window. At 400% zoom a 1280×800 screen is 320×200 CSS px'],
+    ['#6035 modal-live-region', ['banner', 'dialog', 'toast'], 'Keep a live region inside the dialog, empty when it opens, and write messages into it'],
+    ['#6035 escape-innermost', ['menu', 'search-field', 'text-field', 'tooltip'], 'Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call preventDefault() on that keydown'],
+    ['#6035 escape-already-used', ['dialog', 'popover'], 'ignore a keydown whose defaultPrevented is true'],
+    ['#6035 unavailable-does-not-act', ['tooltip'], "It blocks nothing by itself: cancel the click with event.preventDefault() and don't run the action"],
+    ['#6035 disabled-item-does-not-act', ['menu-item'], 'cancel the click with event.preventDefault(), so an href does not open, and do not call onSelect'],
+    ['#6035 disabled-item-not-selected', ['menu-item'], 'Not called while disabled'],
+    ['#6035 escape-read-only', ['search-field'], 'Escape empties the field, unless it is read-only'],
+    ['#6035 toast-focus', ['toast'], 'When a toast closes with focus inside it, focus goes back to where it was before F6'],
+    ['#6035 submenu', ['menu'], 'In a submenu, Escape or Arrow Left (Arrow Right in right-to-left text) closes the submenu alone and returns focus to its parent item'],
+    ['#6035 space-acts', ['menu', 'menu-item'], 'Enter and Space act on the item'],
+    ['#6035 veil-each-mode', ['veil'], 'the veil is the same in light and dark, but text colors flip'],
+    ['#6035 heading-takes-focus', ['banner', 'dialog'], 'given tabindex="-1"'],
+    ['#6035 highlight-contrast', ['menu-item'], 'on the highlight a destructive label, the description and the shortcut can fall below it'],
+    ['#6035 #6034 long-words', ['badge', 'banner', 'dialog', 'progress', 'slider', 'tag', 'toast', 'tooltip'], 'Set overflow-wrap: anywhere on the text'],
+    ['#6034 group-holds-focus', ['tag-group'], 'The group takes tabindex="-1" so it can hold that focus, and shows the focus ring while it does'],
+    ['#6034 disabled-tag', ['tag', 'tag-group'], 'give a disabled tag aria-disabled="true", not the native disabled attribute'],
+    ['#6034 tag-grows', ['tag'], 'Set the height as a minimum, so the tag grows when its label wraps'],
+    ['#6034 remove-area', ['tag'], 'only as far as half the gap to the next tag on each side'],
+    ['#6034 milestone-label', ['progress'], 'each milestone starts with the label'],
+    ['#6034 fast-failure', ['progress'], 'If it fails first, the bar and its error show at once'],
+    ['#6034 status-outside-busy', ['skeleton'], 'Keep one polite role="status" region outside that element'],
+    ['#6038 backdrop-press', ['dialog'], 'Close on the backdrop only when the press started there'],
+    ['#6038 opener-gone', ['dialog'], 'or to the nearest one that makes sense if it is gone'],
+    ['#6038 scroll-lock', ['dialog'], 'Stop the page behind from scrolling while the dialog is open'],
+    ['#6038 panel-edge', ['dialog', 'toast', 'tooltip'], 'Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px'],
+    ['#6038 bar-in-contrast-themes', ['progress', 'slider'], 'Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText'],
+    ['#6038 badge-edge', ['badge'], 'Give a bold badge or a dot a transparent edge'],
+    ['#6038 tooltip-arrow', ['tooltip'], 'Under @media (forced-colors: active), fill the arrow with CanvasText'],
+    ['#6038 tooltip-top-layer', ['tooltip'], 'Keep the tooltip beside its control in the page and show it in the top layer'],
+    ['#6038 toast-hit-areas', ['toast'], 'stop each halfway across the gap between them'],
+    ['#6038 menu-height', ['menu'], 'Never let the menu grow taller than the window'],
+    ['#6038 context-menu-key', ['menu'], 'Open a right-click menu from the contextmenu event, which Shift+F10 also sends'],
+    ['#6038 popover-announced', ['popover'], 'When it only shows information, write that into a polite live region'],
+    ['#6038 thumb-capture', ['_slider-thumb'], 'Capture the pointer when a drag starts'],
+    ['#6038 tag-type', ['tag'], 'Set type="button" on every button in it'],
+  ];
+  const GONE: [id: string, phrase: string][] = [
+    ['dialog', 'the only part that scrolls'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'clear 4.5:1 on the panel and on the highlight'],
+    ['tag', 'fixed height'], ['tag-group', 'the group itself draws none'], ['progress', 'If the work finishes first'], ['skeleton', 'owns one polite status message'],
+  ];
+  const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
+  const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
+  const entries = Object.values(ai.components);
+  const inAi = (id: string) => plain(JSON.stringify(entries.find((c) => c.id === id) ?? ''));
+  const inPage = (id: string) => plain(readFileSync(resolve(HERE, `./out/components/${id}.md`), 'utf8'));
+  for (const [rule, ids, phrase] of RULES) {
+    const missing = ids.flatMap((id) => [...(inPage(id).includes(phrase) ? [] : [`${id} page`]), ...(inAi(id).includes(phrase) ? [] : [`${id} .ai.json`])]);
+    ok(missing.length === 0, `${rule}: ${ids.join(', ')} each say "${phrase.slice(0, 60)}…" (missing: ${missing.join(', ') || 'none'})`);
+  }
+  const back = GONE.filter(([id, phrase]) => inPage(id).includes(phrase) || inAi(id).includes(phrase));
+  ok(back.length === 0, `#6035 #6034 no page brings back a sentence that built a fault (${back.map(([id, p]) => `${id}: "${p}"`).join('; ') || 'none'})`);
 }
 
 // ---- #2814 (owner, 2026-11-18, A): CODE INPUT'S CELLS SET LINING FIGURES ---------------------------------------------
@@ -53195,7 +53286,7 @@ arm: {
   const { shadcnCss, dimensionValue, toOklchCss, readHandoff, handoffBrands, shadcnRegistryItem } = await import('./emit-shadcn');
   const { tailwindThemeCss, shadowCss } = await import('./emit-tailwind');
   const { SHADCN_COLOR_VARS, SHADCN_DIMENSION_VARS, SHADCN_THEME_VARS } = await import('./projections/shadcn');
-  const { TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MOTION, TAILWIND_SHADOWS } = await import('./projections/tailwind');
+  const { TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MOTION, TAILWIND_SHADOWS, TAILWIND_TEXT_COLORS } = await import('./projections/tailwind');
   const { durationCss, cubicBezierCss, motionValue } = await import('./web-themes');
   const put = (tree: Record<string, any>, path: string, tok: unknown) => {
     const ks = path.split('.'); let n = tree;
@@ -53209,7 +53300,7 @@ arm: {
     const dim = (v: number, u: string) => (objects ? { value: v, unit: u } : `${v}${u}`);
     put(base, 'z.ink', { $type: 'color', $value: opaque });
     put(base, 'z.veil', { $type: 'color', $value: translucent });
-    Object.values(SHADCN_COLOR_VARS).forEach((role, i) => put(base, role, { $type: 'color', $value: i % 3 === 0 ? '{q.z.ink}' : i % 3 === 1 ? translucent : opaque }));
+    [...Object.values(SHADCN_COLOR_VARS), ...Object.values(TAILWIND_TEXT_COLORS)].forEach((role, i) => put(base, role, { $type: 'color', $value: i % 3 === 0 ? '{q.z.ink}' : i % 3 === 1 ? translucent : opaque }));
     for (const role of [...Object.values(SHADCN_DIMENSION_VARS), ...Object.values(TAILWIND_DIMENSIONS), ...Object.entries(SHADCN_THEME_VARS).filter(([k]) => !k.startsWith('font-') && !(k in TAILWIND_MOTION)).map(([, r]) => r)])
       put(base, role, { $type: 'dimension', $value: dim(0.5, 'rem') });
     for (const role of Object.values(TAILWIND_MOTION))
@@ -56036,8 +56127,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(fell.verdict === 'failing' && fell.note.includes('BELOW ACCEPTED 3.77'),
     `#2997 the fixture's pair below its accepted 3.77 fails by name (got ${fell.verdict}${fell.note})`);
   ok(judgeBelowFloor('ref-legacy light: muted-foreground on card', 3.9).verdict === 'failing', '#2997 a pair with no entry fails');
-  const k = judgeBelowFloor('prism3 dark: primary on background', 1.19);
-  ok(k.verdict === 'failing' && k.note.includes('BELOW ACCEPTED 3.93'), `#2997 a KNOWN pair below its accepted floor fails by name (got ${k.verdict}${k.note})`);
+  const k = judgeBelowFloor('ref-legacy dark: muted-foreground on input/30 over background', 1.19);
+  ok(k.verdict === 'failing' && k.note.includes('BELOW ACCEPTED 4.48'), `#2997 a KNOWN pair below its accepted floor fails by name (got ${k.verdict}${k.note})`);
 }
 
 // #4587 (owner decision 2026-11-27): an accepted floor is compared with the same entry's floor at the base. Edited down,
@@ -58206,6 +58297,38 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!radioOff.length, `#6032 radio group: native radios with no tabindex, and a custom radio's Tab stop skips disabled options (off: ${radioOff.join(', ') || 'none'})`);
 }
 
+// ONE CSS NAME FOR EACH TOKEN (#6102). A custom property is its token's path joined with hyphens, as stock Style Dictionary
+// writes it, and a brand's names may hold hyphens. Every name below is typed here.
+// MUTATIONS, each failing here by name: `refuseSharedNames` not called → `one css name/refused`; `cssNameOf` a plain
+// `join('-')` → `one css name/figma` and `one css name/refused` (the `a--b` row).
+{
+  const at = (h: number) => ({ l: 0.6, c: 0.2, h });
+  const base = { id: 'names', primary: { l: 0.5, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.008 }, brandColors: [{ name: 'accent', oklch: at(30) }, { name: 'accent-subtle', oklch: at(130) }] };
+  const build = (edit: object) => buildTree(brandTheme({ ...base, ...edit } as unknown as BrandInput)).tree;
+  const said = (edit: object): string | null => { try { build(edit); return null; } catch (e) { return (e as Error).message; } };
+  const CLASH: Array<[string, object, string, string, string]> = [
+    ['a column beside a built-in', { interactivePalettes: [{ palette: 'accent', name: 'primary-subtle' }] },
+      '--prism-color-interactive-primary-subtle-fill-selected', 'prism.color.interactive.primary.subtle-fill.selected', 'prism.color.interactive.primary-subtle.fill.selected'],
+    ['a color promoted under its own name', { brandColors: [{ name: 'primary-subtle', oklch: at(30) }], interactivePalettes: [{ palette: 'primary-subtle' }] },
+      '--prism-color-interactive-primary-subtle-fill-selected', 'prism.color.interactive.primary.subtle-fill.selected', 'prism.color.interactive.primary-subtle.fill.selected'],
+    ['a curve beside an easing role', { motionPersonality: { curves: { 'role-enter': [0, 0, 0.2, 1] } } },
+      '--prism-motion-easing-role-enter', 'prism.motion.easing.role-enter', 'prism.motion.easing-role.enter'],
+    ['two colors a doubled hyphen apart', { brandColors: [{ name: 'a-b', oklch: at(30) }, { name: 'a--b', oklch: at(130) }] },
+      '--prism-core-palette-a-b-', 'prism.core.palette.a-b.', 'prism.core.palette.a--b.'],
+  ];
+  const missed = CLASH.filter(([, edit, ...names]) => { const m = said(edit) ?? ''; return !m.startsWith('two tokens would share one CSS name') || names.some((n) => !m.includes(n)); }).map(([what, edit]) => `${what}: ${said(edit)}`);
+  ok(missed.length === 0, `one css name/refused: a brand whose names give two tokens one custom property is refused, naming the property and both tokens (${missed.join('; ') || `all ${CLASH.length}`})`);
+  const fine = [{}, { interactivePalettes: [{ palette: 'accent' }, { palette: 'accent-subtle' }] }, { root: 'my--ds' }, { root: 'acme-' }, { brandColors: [{ name: 'a--b', oklch: at(30) }] },
+    { motionPersonality: { curves: { 'a-': [0.4, 0, 0.2, 1] }, brandOnly: { 'swipe--fast': { kind: 'gesture' } } } }].filter((e) => said(e) !== null);
+  ok(fine.length === 0, `one css name/taken: hyphens that make no clash still build, a doubled or a last one included (refused: ${fine.map((e) => said(e)).join('; ') || 'none'})`);
+  // Figma's code syntax spells such a name as the stylesheet does.
+  const odd = { root: 'my--ds', brandColors: [{ name: 'a-', oklch: at(30) }] };
+  const built = buildFigmaColor(brandTheme({ ...base, ...odd } as unknown as BrandInput));
+  const web = new Map([built.palette, ...built.color].flatMap((f) => f.variables).map((v) => [v.name, (v as any).codeSyntax?.WEB]));
+  const syntax = [web.get('my--ds/core/palette/a-/500'), web.get('my--ds/color/text/primary')];
+  ok(syntax.join(' ') === 'var(--my-ds-core-palette-a-500) var(--my-ds-color-text-primary)', `one css name/figma: a doubled hyphen is written once in Figma's code syntax, as the stylesheet has it (got ${JSON.stringify(syntax)})`);
+}
+
 // WHAT CAN BE A FONT NAME, and what a gradient and a description can put in an export (`font-name.ts`, `theme-gradient.ts`,
 // `tree.ts`). Real names, typed here, all build; `mcp-test.ts` reads each back out of the built CSS. The characters no
 // font name uses are refused wherever a brand sets one, and the engine and the published schema refuse the same ones.
@@ -58247,37 +58370,55 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(built.includes('ends * / here') && !built.includes('*/'), `descriptions/closed: no description in the tree can end the CSS comment it is written in (kept in words: ${built.includes('ends * / here')})`);
 }
 
-// ONE CSS NAME FOR EACH TOKEN (#6102). A custom property is its token's path joined with hyphens, as stock Style Dictionary
-// writes it, and a brand's names may hold hyphens. Every name below is typed here.
-// MUTATIONS, each failing here by name: `refuseSharedNames` not called → `one css name/refused`; `cssNameOf` a plain
-// `join('-')` → `one css name/figma` and `one css name/refused` (the `a--b` row).
+// ── #5976 — HOVER AND PRESSED GO THE SAME WAY (owner Q-R10.11 B, 2026-12-23) ──
+// A near-black button got darker on hover and then much lighter when pressed. Where the ramp has no room for both states
+// one way, both go the other. Steps and settings are typed here; nothing is read from `statePair`.
+//   (a) The navy and near-black buttons, fill and label, take the steps typed below. MUTATION: `statePair` returns `own` →
+//       `navy light fill 850,950,650`.
+//   (b) Over hard brands in every mode, no button's two states sit on opposite sides of rest or on one color.
+//       MUTATION: the same → named.
+//   (c) A default never overrides the brand: each setting below still decides its color. MUTATIONS, one each:
+//       `actionAnchorStep` not passed on, `destructiveAnchorStep` not passed on, `actionPalette` or `roleColors` ignored, a
+//       brand's danger built on the standard red, an authored hover dropped → that setting is named.
 {
-  const at = (h: number) => ({ l: 0.6, c: 0.2, h });
-  const base = { id: 'names', primary: { l: 0.5, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.008 }, brandColors: [{ name: 'accent', oklch: at(30) }, { name: 'accent-subtle', oklch: at(130) }] };
-  const build = (edit: object) => buildTree(brandTheme({ ...base, ...edit } as unknown as BrandInput)).tree;
-  const said = (edit: object): string | null => { try { build(edit); return null; } catch (e) { return (e as Error).message; } };
-  const CLASH: Array<[string, object, string, string, string]> = [
-    ['a column beside a built-in', { interactivePalettes: [{ palette: 'accent', name: 'primary-subtle' }] },
-      '--prism-color-interactive-primary-subtle-fill-selected', 'prism.color.interactive.primary.subtle-fill.selected', 'prism.color.interactive.primary-subtle.fill.selected'],
-    ['a color promoted under its own name', { brandColors: [{ name: 'primary-subtle', oklch: at(30) }], interactivePalettes: [{ palette: 'primary-subtle' }] },
-      '--prism-color-interactive-primary-subtle-fill-selected', 'prism.color.interactive.primary.subtle-fill.selected', 'prism.color.interactive.primary-subtle.fill.selected'],
-    ['a curve beside an easing role', { motionPersonality: { curves: { 'role-enter': [0, 0, 0.2, 1] } } },
-      '--prism-motion-easing-role-enter', 'prism.motion.easing.role-enter', 'prism.motion.easing-role.enter'],
-    ['two colors a doubled hyphen apart', { brandColors: [{ name: 'a-b', oklch: at(30) }, { name: 'a--b', oklch: at(130) }] },
-      '--prism-core-palette-a-b-', 'prism.core.palette.a-b.', 'prism.core.palette.a--b.'],
+  const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5976${id}`, primary, neutral: { hue: 260, chroma: 0.006 }, ...extra } as unknown as BrandInput) });
+  const NAVY = { l: 0.25, c: 0.08, h: 262 }, INK = { l: 0.25, c: 0.005, h: 260 }, BLUE = { l: 0.55, c: 0.17, h: 260 };
+  const navy = made('navy', NAVY), ink = made('near-black', INK), strong = made('strong-gray', BLUE, { neutralEmphasis: 'strong' });
+  const steps = (theme: Theme, mode: string, col: string) => { const R = resolveAllModes(theme).find((m) => m.mode === mode)!.roles; return ['rest', 'hover', 'pressed'].map((st) => Number(R[`${col}.${st}`]!.path.split('.').pop())); };
+  const TYPED: Array<[string, Theme, string, string, string]> = [
+    ['navy light fill', navy.theme, 'light', 'interactive.primary.fill', '850,750,650'], ['navy light label', navy.theme, 'light', 'interactive.primary.text', '850,750,650'],
+    ['near-black light fill', ink.theme, 'light', 'interactive.primary.fill', '850,750,650'],
+    ['strong gray light fill', strong.theme, 'light', 'interactive.neutral.fill', '800,700,600'], ['strong gray dark fill', strong.theme, 'dark', 'interactive.neutral.fill', '150,250,350'],
   ];
-  const missed = CLASH.filter(([, edit, ...names]) => { const m = said(edit) ?? ''; return !m.startsWith('two tokens would share one CSS name') || names.some((n) => !m.includes(n)); }).map(([what, edit]) => `${what}: ${said(edit)}`);
-  ok(missed.length === 0, `one css name/refused: a brand whose names give two tokens one custom property is refused, naming the property and both tokens (${missed.join('; ') || `all ${CLASH.length}`})`);
-  const fine = [{}, { interactivePalettes: [{ palette: 'accent' }, { palette: 'accent-subtle' }] }, { root: 'my--ds' }, { root: 'acme-' }, { brandColors: [{ name: 'a--b', oklch: at(30) }] },
-    { motionPersonality: { curves: { 'a-': [0.4, 0, 0.2, 1] }, brandOnly: { 'swipe--fast': { kind: 'gesture' } } } }].filter((e) => said(e) !== null);
-  ok(fine.length === 0, `one css name/taken: hyphens that make no clash still build, a doubled or a last one included (refused: ${fine.map((e) => said(e)).join('; ') || 'none'})`);
-  // Figma's code syntax spells such a name as the stylesheet does.
-  const odd = { root: 'my--ds', brandColors: [{ name: 'a-', oklch: at(30) }] };
-  const built = buildFigmaColor(brandTheme({ ...base, ...odd } as unknown as BrandInput));
-  const web = new Map([built.palette, ...built.color].flatMap((f) => f.variables).map((v) => [v.name, (v as any).codeSyntax?.WEB]));
-  const syntax = [web.get('my--ds/core/palette/a-/500'), web.get('my--ds/color/text/primary')];
-  ok(syntax.join(' ') === 'var(--my-ds-core-palette-a-500) var(--my-ds-color-text-primary)', `one css name/figma: a doubled hyphen is written once in Figma's code syntax, as the stylesheet has it (got ${JSON.stringify(syntax)})`);
+  const off = TYPED.map(([name, t, mode, col, want]) => [name, steps(t, mode, col).join(), want]).filter(([, got, want]) => got !== want);
+  ok(TYPED.length === 5 && off.length === 0, `#5976 hover and pressed (a): both states take the typed steps on one side of rest (off: ${off.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+
+  const hard = [navy, ink, strong, made('neon-lime', { l: 0.9, c: 0.23, h: 128 }), made('neon-cyan', { l: 0.9, c: 0.15, h: 195 }), made('off-white', { l: 0.9, c: 0.008, h: 90 }), made('blue', BLUE), made('strong-near-black', INK, { neutralEmphasis: 'strong' })];
+  const split: string[] = []; let pairs = 0;
+  for (const { id, theme } of hard) for (const m of resolveAllModes(theme)) for (const c of ['primary', 'neutral', 'destructive']) for (const part of ['fill', 'text']) {
+    const [r, h, p] = steps(theme, m.mode, `interactive.${c}.${part}`);
+    if (![r, h, p].every(Number.isFinite)) continue; // a pure black or white rest is on no ramp
+    pairs++;
+    if ((h - r) * (p - r) <= 0 || h === p) split.push(`${id} ${m.mode} ${c}.${part} ${r},${h},${p}`);
+  }
+  ok(pairs >= 150 && split.length === 0, `#5976 hover and pressed (b): on one side of rest and never one color, ${pairs} pairs over ${hard.length} hard brands (off: ${split.slice(0, 5).join('; ') || 'none'})`);
+
+  const light = (extra: object) => resolveAllModes(made('own', NAVY, extra).theme).find((m) => m.mode === 'light')!.roles;
+  const GREEN = [{ name: 'green', oklch: { l: 0.5, c: 0.14, h: 150 } }];
+  const at = (R: ReturnType<typeof light>, k: string) => R[k]!.path.split('.').slice(-2).join('.');
+  const OWN: Array<[string, string, string]> = [
+    ['actionAnchorStep', at(light({ actionAnchorStep: 900 }), 'interactive.primary.fill.rest'), 'primary.900'],
+    ['destructiveAnchorStep', at(light({ destructiveAnchorStep: 900 }), 'interactive.destructive.fill.rest'), 'danger.900'],
+    ['actionPalette', at(light({ actionPalette: 'neutral' }), 'interactive.primary.fill.rest').split('.')[0]!, 'neutral'],
+    ['roleColors.action', at(light({ brandColors: GREEN, roleColors: { action: 'green' } }), 'interactive.primary.fill.rest').split('.')[0]!, 'green'],
+    ['roleColors.danger', at(light({ brandColors: GREEN, roleColors: { danger: 'green' } }), 'interactive.destructive.fill.rest').split('.')[0]!, 'green'],
+    ['status.danger', String(Math.round(rgbToOklch(hexToRgb(light({ status: { danger: { l: 0.5, c: 0.15, h: 350, chroma: 0.15 } } })['interactive.destructive.fill.rest']!.hex)).h!)), '350'],
+    ['an authored hover', at(light({ overrides: { light: { 'interactive.primary.fill.hover': { palette: 'primary', step: '950' } } } }), 'interactive.primary.fill.hover'), 'primary.950'],
+  ];
+  const lost = OWN.filter(([, got, want]) => got !== want);
+  ok(OWN.length === 7 && lost.length === 0, `#5976 hover and pressed (c): a color the brand sets itself wins over the default (lost: ${lost.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
 }
+
 
 // ------------------------------------------------------------------- report
 // LAST, after every arm (#3960, #4333). It sat ~640 lines up, so a late arm that failed printed
