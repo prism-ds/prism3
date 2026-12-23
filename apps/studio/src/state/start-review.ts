@@ -216,6 +216,13 @@ export const reviewOfReport = (report: unknown, fileName: string | null = null):
   }
 };
 
+/** Whether kept choices are choices about this review (Q5976.4.5): the same form, over the same proposals. A build that
+ *  reads the scan another way proposes other values, and its review can't hold them. */
+export const samePicks = (fresh: Review, kept: Review): boolean => {
+  const form = (r: Review): string => JSON.stringify([r?.format, r?.seedRule, Object.entries(r?.picks ?? {}).map(([k, p]) => [k, p?.proposed ?? null])]);
+  return form(fresh) === form(kept);
+};
+
 /** Every font family the scan saw (usage and text styles), most-used first, for the families' list (Q-SR9 A). */
 const fontCounts = (r: FileFactsReport): Map<string, number> => {
   const n = new Map<string, number>();

@@ -132,6 +132,9 @@ Two smaller traps worth inheriting rather than rediscovering:
   downloads them as Blobs.
 - ✅ **Saving** (`src/saving.ts`, #6055, #6060): the one place that opens the browser's storage. It knows whether the last
   write was kept, and stops when another tab has saved since, until someone picks a brand. The error strip says both.
+- ✅ **Work kept when the plugin closes** (`src/state/kept-work.ts`, Q5976.4.5): the plugin's side of the same promise.
+  `main.ts` sends unsaved edits, a pasted brief and a review's choices to `apps/plugin/src/kept-edits.ts` as the person
+  works, and the strip offers them the next time the file is opened. The web build drops this code (`PRISM3_HOST`).
 - ⏭ **Next:** a browser-safe schema validator. Import validation still relies on `brandTheme`
   refusing, because the full validator runs only under Node (`src/state/start-input.ts`).
 

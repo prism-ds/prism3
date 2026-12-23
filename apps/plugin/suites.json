@@ -80,6 +80,7 @@
     { "file": "test-agent-link.ts", "floor": 355, "shard": 4 },
     { "file": "test-agent-link-kept.ts", "floor": 13, "shard": 4 },
     { "file": "test-history-kept.ts", "floor": 15, "shard": 2 },
+    { "file": "test-kept-edits.ts", "floor": 16, "shard": 2 },
     { "file": "test-panel-actions-command.ts", "floor": 26, "shard": 2 },
     { "file": "test-activity-parity.ts", "floor": 19, "shard": 3 },
     { "file": "test-agent-bridge.ts", "floor": 308, "shard": 4 },

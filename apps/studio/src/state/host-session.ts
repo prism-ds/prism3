@@ -562,7 +562,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // #4881: the same list again (a write's re-post on an unchanged page) is no change.
       return s.specPage && s.specPage.join('\n') === m.defs.join('\n') && s.specLeads.length === m.leads.length ? s : { ...s, specPage: m.defs, specLeads: m.leads };
     // #4808: Reset's read is the brand session's, not the host's (`main.ts` resets with it), so the session is unchanged.
-    case 'saved-input':
+    // Q5976.4.5: the work kept on this computer is `main.ts`'s to offer.
+    case 'saved-input': case 'kept-edits': case 'edits-kept':
       return s;
     case 'doc-settings':
       return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, ...(m.specs ? { specs: m.specs } : {}), ...(m.usage ? { usage: m.usage } : {}), error: m.error } };
@@ -671,6 +672,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'doc-settings': return ['host:docs'];
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
     case 'spec-page': return next === prev ? [] : ['host'];   // #4881: the same painter, which names the page's sets
+    case 'kept-edits': case 'edits-kept': return [];
     case 'saved-input': return [];   // #4808: the reset `main.ts` runs with it tells the store's own topics
     case 'file-sets': return ['host:update', 'host:components'];
     case 'file-due': return next === prev ? [] : JSON.stringify(next.addQueue) === JSON.stringify(prev.addQueue) ? ['host:update'] : ['host:update', 'host:components'];

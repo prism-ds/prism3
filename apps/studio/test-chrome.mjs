@@ -33285,6 +33285,105 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok(false, `#6061: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// Q5976.4.5 (owner decision A, 2026-12-23): the plugin's unsaved work is sent to be kept as the person works, and offered
+// the next time the file is opened, never applied by itself. Each `launch` is one opening of the panel, its host's side
+// typed here: the file's brand, then what the last opening left. EXPECTED is typed here. MUTATIONS: `keepWork` sending
+// before the kept work is heard → `… nothing is sent …`; the offer opened without asking → `… is offered …`; Discard
+// keeping it → `… Discard …`; `lastApplied` not read in `unsavedWork` → `… Update file …`; Bring back without Undo load → `… Bring back …`.
+for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
+  const where = `Q5976.4.5 figma ${theme} ${w}`;
+  const ctxs = [];
+  const launch = async (sets, { input = BOOT_INPUT, file = 'Shop' } = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: theme });
+    ctxs.push(ctx);
+    const page = await ctx.newPage();
+    await hooks.watch(page);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await page.evaluate(() => { window.__sent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'keep-edits') window.__sent.push(m.sets); }); });
+    await postMsg(page, { type: 'restore-input', input });
+    await hooks.need(page, '[data-p3="brand-switcher"]');
+    if (sets) await postMsg(page, { type: 'kept-edits', file, sets });
+    return { page, errors };
+  };
+  const sent = (page) => page.evaluate(() => window.__sent);
+  const until = (page, f, x) => page.waitForFunction(f, x, WAIT).then(() => true, () => false);
+  const strip = (page) => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? { line: e.querySelector('.p3-errstrip-text')?.textContent.replace(/\u202f/g, ' '), acts: [...e.querySelectorAll('button')].map((b) => b.textContent) } : null; });
+  const name = (page) => page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim());
+  const rename = async (page, n) => { await hooks.click(page.locator('[data-p3="rail-theme"]')); if (await page.locator('[data-p3="tab-brand"]').isVisible()) await hooks.click(page.locator('[data-p3="tab-brand"]')); else await hooks.selectOption(page.locator('[data-p3="tab-select"]'), { label: 'Brand' }); await hooks.need(page, '[data-p3="brand-name"]'); await hooks.fill(page.locator('[data-p3="brand-name"]'), n); };
+  let step = 'an edit';
+  try {
+    const a = await launch(null);
+    await rename(a.page, 'Kept Name');
+    await a.page.waitForTimeout(600);
+    const early = (await sent(a.page)).length;
+    await postMsg(a.page, { type: 'kept-edits', file: 'Shop', sets: [] });
+    await rename(a.page, 'Kept Name Two');
+    await hooks.click(a.page.locator('[data-p3="rail-start"]'));
+    await hooks.fill(a.page.locator('[data-p3="start-paste"]'), '---\nname: Pasted\n---\n');
+    const both = await until(a.page, () => { const s = window.__sent.at(-1)?.[0]; return s?.brand?.input.name === 'Kept Name Two' && s.start?.paste === '---\nname: Pasted\n---\n'; });
+    ok(early === 0 && both, `${where}: nothing is sent until the kept work is heard, then an edit and a pasted brief are, with no button pressed (${JSON.stringify([early, both])})`);
+    const kept = (await sent(a.page)).at(-1).map((s) => ({ ...s, sure: true }));
+    step = 'the offer';
+    const b = await launch(kept);
+    await hooks.need(b.page, '[data-p3="kept-open"]');
+    const s1 = await strip(b.page), n1 = await name(b.page);
+    ok(/^Theme edits and a pasted design\.md from .+ are kept on this computer and not in this file\.$/.test(s1?.line ?? '') && JSON.stringify(s1.acts) === '["Bring back","Discard"]' && n1 === BOOT_INPUT.name,
+      `${where}: the next opening is offered the work, and the file's own theme stays on screen (${JSON.stringify([s1, n1])})`);
+    // MUTATION: the two-button rule under `[data-w="narrow"]` dropped (chrome.css) → this arm at 380, by name.
+    const room = await b.page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'), t = e.querySelector('.p3-errstrip-text').getBoundingClientRect(); return { cut: e.scrollHeight - e.clientHeight, text: Math.round(t.width) }; });
+    ok(room.cut <= 0 && room.text > 200, `${where}: the line and both buttons show without scrolling (${JSON.stringify(room)})`);
+    step = 'Discard, then Undo';
+    await hooks.click(b.page.locator('[data-p3="kept-drop"]'));
+    const s2 = await strip(b.page), gone = await until(b.page, () => window.__sent.at(-1)?.length === 0);
+    await hooks.click(b.page.locator('[data-p3="kept-undo"]'));
+    const back = await until(b.page, () => window.__sent.at(-1)?.length === 1);
+    ok(/^Discarded /.test(s2?.line ?? '') && gone && back && (await strip(b.page))?.line === s1.line, `${where}: Discard says so and forgets it, and Undo offers it again (${JSON.stringify([s2, gone, back])})`);
+    step = 'Bring back';
+    await hooks.click(b.page.locator('[data-p3="kept-open"]'));
+    const n2 = await name(b.page), s3 = await strip(b.page), still = await until(b.page, () => window.__sent.at(-1)?.[0]?.brand?.input.name === 'Kept Name Two');
+    const undo = await b.page.locator('[data-p3="undo-load"]').count();
+    await hooks.click(b.page.locator('[data-p3="rail-start"]'));
+    const paste = await b.page.locator('[data-p3="start-paste"]').inputValue();
+    ok(n2 === 'Kept Name Two' && s3 === null && still && undo > 0 && paste === '---\nname: Pasted\n---\n', `${where}: Bring back opens the edits and refills Start, still kept, with Undo load for the file's theme (${JSON.stringify([n2, s3, still, undo, paste])})`);
+    // The Theme step lands, so the file holds the edits; the brief is still nowhere else.
+    step = 'Update file';
+    await updatesOpen(b.page);
+    await postMsg(b.page, { type: 'file-sets', present: [], setUp: true });
+    await tickTheme(b.page, { present: [], setUp: true });
+    await hooks.click(b.page.locator('[data-p3="update-go"]'), WAIT);
+    await postMsg(b.page, { type: 'apply-result', ok: true, headline: 'Applied', summary: 'Applied' });
+    const left = await until(b.page, () => { const s = window.__sent.at(-1); return s.length === 1 && !s[0].brand && !!s[0].start?.paste; });
+    ok(left, `${where}: once Update file has written the edits, only the pasted brief is kept (${JSON.stringify((await sent(b.page)).at(-1).map((s) => Object.keys(s)))})`);
+    step = 'another file, and a changed one';
+    const c = await launch(kept.map((s) => ({ ...s, sure: false })), { file: 'Shop (Copy)' });
+    await hooks.need(c.page, '[data-p3="kept-open"]');
+    const s4 = await strip(c.page);
+    await hooks.click(c.page.locator('[data-p3="kept-drop"]'));
+    await rename(c.page, 'Copy edit');
+    const two = await until(c.page, () => window.__sent.at(-1)?.length === 2);
+    ok(/ Made in “Shop”\.$/.test(s4?.line ?? '') && s4.acts[1] === 'Not now' && two, `${where}: work from another file says which, and Not now keeps it beside this file's own (${JSON.stringify([s4, two])})`);
+    const d = await launch(kept, { input: { ...BOOT_INPUT, name: 'Someone else' } });
+    await hooks.need(d.page, '[data-p3="kept-open"]');
+    ok(/ The file’s theme has changed since\.$/.test((await strip(d.page))?.line ?? ''), `${where}: a file whose theme has changed since says so (${JSON.stringify(await strip(d.page))})`);
+    step = 'not kept';
+    const e = await launch([]);
+    await rename(e.page, 'Unkept');
+    await until(e.page, () => window.__sent.length > 0);
+    await postMsg(e.page, { type: 'edits-kept', kept: 'none' });
+    const s5 = await until(e.page, () => /isn’t keeping your unsaved work/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''));
+    await postMsg(e.page, { type: 'edits-kept', kept: 'all' });
+    await until(e.page, () => document.querySelector('[data-p3="error-bar"]')?.hidden);
+    ok(s5 && await strip(e.page) === null, `${where}: storage that refuses is said while there is unsaved work, and no longer once it keeps (${JSON.stringify([s5, await strip(e.page)])})`);
+    const errs = [a, b, c, d, e].flatMap((x) => x.errors);
+    ok(errs.length === 0, `${where}: 0 console errors${errs.length ? ` — ${errs.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { for (const c of ctxs) await c.close(); }
+}
 // #5345 1b: a saved brand the engine refuses boots to Start, with the notice at the top of its page (#1989 held it inside
 // the start dialog until then). EXPECTED: typed here, the notice is on screen, inside the menu page Start draws in.
 for (const w of [1280, 380]) {

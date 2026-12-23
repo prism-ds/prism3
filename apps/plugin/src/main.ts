@@ -103,6 +103,7 @@ import type { DepHost } from './build-deps';
 import { createAgentLink } from './agent-link';
 import { createAgentStop, STOPPABLE } from './agent-stop';
 import { createActivityLog, type ActivityProblem } from './activity-log';
+import { createKeptEdits } from './kept-edits';
 import { HISTORY_KEY, keepRun, readHistory, runnerName, type KeptRun } from './history-record';
 import { runNotice } from './run-notice';
 import { showAddNotice, type AddKind } from './add-notice';
@@ -252,6 +253,13 @@ const fileId = (make: boolean): string | null => {
     return id;
   } catch { return null; }
 };
+/** Q5976.4.5: the panel's unsaved work, kept on this computer for this file (`kept-edits.ts`). A session that has written
+ *  nothing to the file makes no id for it (#4720), so the work is then kept under the file's name. */
+const keptEdits = createKeptEdits({
+  getAsync: (k) => figma.clientStorage.getAsync(k), setAsync: (k, v) => figma.clientStorage.setAsync(k, v),
+  deleteAsync: (k) => figma.clientStorage.deleteAsync(k), keysAsync: () => figma.clientStorage.keysAsync(),
+}, { id: () => fileId(guard.ran()), name: () => figma.root.name, now: () => Date.now() });
+let keptSaid: 'all' | 'no-review' | 'none' = 'all';
 const isPoint = (v: unknown): v is Point =>
   !!v && typeof v === 'object' && Number.isFinite((v as Point).x) && Number.isFinite((v as Point).y);
 let stripSpot: Point | null = null;
@@ -3570,6 +3578,7 @@ onUiMessage((msg: UiToMain) => {
           }).catch(() => {/* storage unavailable: off */});
       }
       void sendThemePref();
+      void keptEdits.read().then(({ sets, ok }) => { postToUi({ type: 'kept-edits', file: figma.root.name, sets: ok ? sets : null }); });
       sendHistory();
       if (typeof PRISM3_NETWORK !== 'boolean' || PRISM3_NETWORK) void sendBridgeToken();
       postToUi({ type: 'doc-settings', settings: docSettingsNow() });
@@ -3683,6 +3692,10 @@ onUiMessage((msg: UiToMain) => {
       // #4881: which lead sets are on the current page, for Docs › Specs' line beside Draw specs. A read; never guarded.
       watchPage();
       postSpecPage();
+      return;
+    case 'keep-edits':
+      // Q5976.4.5: the panel's unsaved work, as it changes. Kept per person and per computer, never in the file.
+      if (Array.isArray(msg.sets)) void keptEdits.keep(msg.sets).then((kept) => { if (kept !== keptSaid) { keptSaid = kept; postToUi({ type: 'edits-kept', kept }); } });
       return;
     case 'saved-input-request':
       // #4808: Reset, back to the last Apply: the brand the file holds now. A read; never guarded.
