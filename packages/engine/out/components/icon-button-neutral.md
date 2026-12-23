@@ -105,7 +105,7 @@ The accessible name is a verb naming the action ("Close", "More actions"), never
 | `icon` | slot | — | yes | The single icon. Rendered aria-hidden — the IconButton owns the name. |
 | `aria-label` | string | — | one of `aria-label` or `aria-labelledby` | The accessible name when no Tooltip names the button, a verb naming the action ("Close", "More actions"). There is no visible text, so a name is required: this or aria-labelledby, never both. Enforced at the type level as a union, so a missing name is a compile error, not a runtime warning; that requirement is the reason IconButton is a separate component. |
 | `aria-labelledby` | string | — | one of `aria-label` or `aria-labelledby` | The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both. |
-| `onClick` | function | — | no | Action handler. Suppressed while isPending or isInactive. |
+| `onClick` | function | — | no | Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit. |
 | `type` | enum: 'button' \| 'submit' \| 'reset' | `button` | no | Defaults to 'button', as Button does — the platform default is 'submit', so an icon button inside a form (a clear-field ×, a row delete) would submit it. Set 'submit' explicitly. |
 | `appearance` | enum: 'filled' \| 'outline' \| 'ghost' | `ghost` | no | Default ghost — icon-only actions usually sit in toolbars, not as filled calls to action. The third appearance is ghost (a borderless, fill-less icon action) because an icon-only control has no text; Button keeps text. Emphasis is the appearance axis; the color is the component (IconButton / IconButton.Destructive / IconButton.Neutral). |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Square control; height drives both dimensions. |
@@ -118,6 +118,8 @@ The accessible name is a verb naming the action ("Close", "More actions"), never
 ## Specs
 
 Generated from the plan that builds the design-file component: 216 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

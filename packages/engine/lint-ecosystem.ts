@@ -57,6 +57,10 @@
  *             and the dark theme. The PAIRS are authored here; the VALUES are read from the page's `:root`
  *             blocks, and the dark block written twice (for `prefers-color-scheme` and for the toggle) must be
  *             the same both times.
+ *   NETWORK   What the desktop bridge's purpose says about each plugin build is what that build's manifest allows (#6005):
+ *             `manifest.json` lists the bridge's `ws://localhost` address, so its name stands in the sentence that says the
+ *             plugin opens the socket; `manifest-offline.json` lists none, so its name stands in the one that says it doesn't.
+ *             No line in the data says a release build has no network access.
  *   DOCS      The /docs pages' shared stylesheet (`docs/public/docs.css`, #3176) uses the ecosystem page's colors and
  *             no pair the CONTRAST arm does not check:
  *               · each token in each of its three `:root` blocks equals the ecosystem page's value in the same
@@ -114,7 +118,10 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bri
   // 'style-guide-cancel' on a style guide's; no feature of its own.
   'agent-stop',
   // #2069: Report a problem's link, opened in the browser like `open-docs`; the report itself is panel chrome.
-  'open-issue'];
+  'open-issue',
+  // #5563: the scan a remap will read, and a scan's stop. No screen sends either yet: the Remap area's PR moves
+  // `layer-scan` to that feature's figma lane.
+  'layer-scan', 'scan-stop'];
 
 const LANES = ['web', 'figma', 'agent'] as const;
 type LaneId = (typeof LANES)[number];
@@ -422,6 +429,30 @@ for (const f of data.features) {
 const skillsLs = spawnSync('git', ['-C', repo, 'ls-files', 'skills'], { encoding: 'utf8' });
 if (skillsLs.status !== 0) fail('MEMBERS', `git ls-files skills failed — the skills oracle gave no answer, which is not a pass`);
 const skills = [...new Set(skillsLs.stdout.split('\n').map((l) => /^skills\/([^/]+)\/SKILL\.md$/.exec(l)?.[1]).filter((s): s is string => !!s))];
+
+// ── NETWORK ─────────────────────────────────────────────────────────────────────
+{
+  type Manifest = { name: string; networkAccess: { allowedDomains: string[] } };
+  const builds = ['apps/plugin/manifest.json', 'apps/plugin/manifest-offline.json'].map((p) => JSON.parse(read(p)) as Manifest);
+  // The longer name first, and each name is taken out once read: one build's name opens the other's.
+  const claims = (data.connections.find((c) => c.id === 'desktop-bridge')?.purpose ?? '').split(/(?<=\.)\s+/);
+  const reaches = new Map<string, boolean[]>();
+  for (const line of claims) {
+    let rest = line;
+    for (const b of [...builds].sort((x, y) => y.name.length - x.name.length)) {
+      if (!rest.includes(b.name)) continue;
+      rest = rest.split(b.name).join('');
+      reaches.set(b.name, [...(reaches.get(b.name) ?? []), !/\b(?:never|no|not|can't|doesn't)\b/i.test(line)]);
+    }
+  }
+  if (builds.map((b) => b.networkAccess.allowedDomains.some((d) => d.startsWith('ws://localhost'))).join() !== 'true,false') fail('NETWORK', 'the two plugin manifests no longer differ on the bridge\'s address, so this arm has nothing to hold');
+  for (const b of builds) {
+    const allowed = b.networkAccess.allowedDomains.some((d) => d.startsWith('ws://localhost')), said = reaches.get(b.name);
+    if (!said) fail('NETWORK', `desktop-bridge does not say whether '${b.name}' reaches the bridge, and its manifest ${allowed ? 'allows' : 'refuses'} it`);
+    else if (said.some((x) => x !== allowed)) fail('NETWORK', `desktop-bridge says '${b.name}' ${allowed ? 'does not reach' : 'reaches'} the bridge, and its manifest ${allowed ? 'allows' : 'refuses'} it`);
+  }
+  for (const m of JSON.stringify(data).matchAll(/[^".]*release build[^".]*no network[^".]*/gi)) fail('NETWORK', `the data says "${m[0].trim()}", and the release manifest lists ${builds[0].networkAccess.allowedDomains.length} addresses`);
+}
 
 const holder = (id: string) => data.nodes.find((n) => n.id === id) ?? data.connections.find((c) => c.id === id) ?? data.features.find((f) => f.id === id);
 const SURFACES: { id: string; what: string; code: string[]; floor: number }[] = [

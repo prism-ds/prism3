@@ -1822,6 +1822,63 @@ section('held — two paired instances, one bridge (#3297)');
     await untilAsync(async () => (await call('figma_status')).value?.connected === false);
     polite.sock.destroy(); forged.sock.destroy();
   }
+  // #6011: A SECOND FILE WAITS WHILE A COMMAND RUNS IN THE FIRST. Two plugin sessions by hand, named apart as two files
+  // are. The first is sent a command; the second's link goes on. EXPECTED, typed here: the second is closed with 4409 and
+  // sent nothing, the first keeps its socket, and the call gets the one answer the first file gives, naming that file.
+  // MUTATIONS: `mustWait` answering false → `second-file/waits` and `second-file/one-answer`; its `plugin !== null` half
+  // dropped → `second-file/same-file-window`; its `!sameFile` half dropped → `second-file/dropped`; the grace's same-file
+  // exception dropped → `second-file/reloaded`; the bridge not filling in the name → `second-file/one-answer`.
+  {
+    const as = (session: string, fileName: string) => ({ state: { ...state(), session, fileName } });
+    const enter = async (session: string, fileName: string, extra: Record<string, unknown> = {}) => { const c = await openClient(); await c.hello({ ...as(session, fileName), ...extra }); return c; };
+    type Client = Awaited<ReturnType<typeof openClient>>;
+    const isIn = (c: Client) => until(() => c.texts().some((m) => m.type === 'welcome'));
+    const kept = (c: Client) => until(() => c.closeCode() === 4409);
+    const sent = (c: Client) => c.texts().filter((m) => m.type === 'command');
+    const answer = (c: Client) => { const m = sent(c).pop().command; c.sendJson({ type: 'result', result: { v: 1, id: m.id, cmd: m.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } } }); };
+    const gone = async (...cs: Client[]) => { for (const c of cs) c.sock.destroy(); await untilAsync(async () => (await call('figma_status')).value?.connected === false); };
+
+    const a = await enter('sA', 'File A');
+    await isIn(a);
+    const run = callLater('figma_run', { cmd: 'build-components', timeoutMs: 15000 });
+    await until(() => sent(a).length === 1);
+    const b = await enter('sB', 'File B');
+    ok(await kept(b) && !a.closed() && a.closeCode() === null && !b.texts().some((m) => m.type === 'welcome'),
+      `#6011 second-file/waits: with a command running in File A, File B's link is closed with 4409 and File A keeps the bridge (B ${b.closeCode()}, A ${a.closeCode()})`);
+    const twin = await enter('sA2', 'File A');
+    ok(await kept(twin) && a.closeCode() === null, `#6011 second-file/same-file-window: a second window on File A waits too (${twin.closeCode()})`);
+    answer(a);
+    const r = await run();
+    ok(!r.isError && r.value?.ok === true && r.value?.fileName === 'File A' && sent(b).length === 0 && replyCount.get(run.rpcId) === 1,
+      `#6011 second-file/one-answer: the call gets File A's answer, once, and it names File A (${JSON.stringify({ ok: r.value?.ok, fileName: r.value?.fileName, error: r.value?.error })})`);
+    const lines = ((await call('figma_logs', { since: 0, limit: 5000 })).value?.entries ?? []).map((e: { line: string }) => e.line);
+    ok(lines.includes('the agent link is on in a second file (File B): it waits, because a command is running in File A'), '#6011 second-file/logged: figma_logs says which file waits, and for which');
+
+    // The run is over: a file that has not waited yet takes the bridge, as before, and its results name it.
+    const c = await enter('sB', 'File B');
+    ok(await isIn(c) && await until(() => a.closeCode() === 4409), '#6011 second-file/idle: with nothing running, the newest file takes the bridge, as before');
+    // Its socket drops mid-run. Another file waits through the grace; the same session coming back is let in with its run.
+    const drop = callLater('figma_run', { cmd: 'file-setup', timeoutMs: 15000 });
+    await until(() => sent(c).length === 1);
+    const id: string = sent(c)[0].command.id;
+    await gone(c);
+    const other = await enter('sA', 'File A', { yield: true });
+    ok(await kept(other), `#6011 second-file/dropped: while File B is away mid-run, File A waits (${other.closeCode()})`);
+    const back = await enter('sB', 'File B', { held: [id] });
+    const held = await isIn(back);
+    back.sendJson({ type: 'result', result: { v: 1, id, cmd: 'file-setup', ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } } });
+    const d = await drop();
+    ok(held && d.value?.ok === true && d.value?.fileName === 'File B', `#6011 second-file/returned: File B comes back with its run, and the answer names File B (${JSON.stringify(d.value).slice(0, 160)})`);
+    // The plugin reloaded in the same file, with a new session: its command is gone, so it is let in and the run fails.
+    const lost = callLater('figma_run', { cmd: 'file-setup', timeoutMs: 15000 });
+    await until(() => sent(back).length === 1);
+    await gone(back);
+    const reloaded = await enter('sB2', 'File B');
+    const l = await lost();
+    ok(await isIn(reloaded) && l.isError && /the plugin was reloaded/.test(l.value?.error) && l.value?.fileName === 'File B',
+      `#6011 second-file/reloaded: the plugin reloaded in the same file is let in, and the lost run says so and names the file (${JSON.stringify(l.value)})`);
+    await gone(reloaded, a, b, twin, other);
+  }
   const connects = async () => ((await call('figma_logs', { since: 0, limit: 5000 })).value?.entries ?? [])
     .filter((e: { line: string }) => e.line === 'plugin connected').length;
 
