@@ -7170,7 +7170,7 @@ arm: {
     `#1729 prism3 has brand-b's light and dark after the four built-in modes, then its generated high contrast (#4472) (${JSON.stringify(theme.modes)})`);
   ok(!!bb && !!bbDark, '#1729 resolveAllModes resolves prism3\'s brand-b-light and brand-b-dark modes');
   ok(JSON.stringify(theme.customModes) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},'
-    + '{"name":"brand-b-hc-light","base":"hc-light","brand":"brand-b","surfaces":"brand-b-light"},{"name":"brand-b-hc-dark","base":"hc-dark","brand":"brand-b","surfaces":"brand-b-dark"}]',
+    + '{"name":"brand-b-hc-light","base":"hc-light","brand":"brand-b","surfaces":"brand-b-light","generated":true},{"name":"brand-b-hc-dark","base":"hc-dark","brand":"brand-b","surfaces":"brand-b-dark","generated":true}]',
     `#4472 prism3's Brand B is a brand: each mode carries the record brand-b, one per appearance, high contrast included (${JSON.stringify(theme.customModes)})`);
 
   // (a) EVERY contrast contract passes in brand-b — each gated role, each second tier, each second pair — and no
@@ -7753,11 +7753,13 @@ arm: {
     const ph = brandTheme(addBrandAsModes(prism3, harbor).input).motion.motionByMode?.['harbor-light']?.duration;
     ok(ph?.normal === 300 && ph?.slower === 1100 && ph?.long === 1100,
       `#4472 prism3 + harbor: harbor's normal is 300ms and its slower and long are 1100ms in the file (${JSON.stringify(ph)})`);
-    // The control: a custom mode no added brand owns keeps its exact ramp (the snap is the brand layer's alone).
+    // A mode with no record is its own brand (#5642), so its durations snap too. Typed from the two files: harbor is relaxed,
+    // so standard's 200ms `normal` lands on harbor's 260 and its 1100ms `longer` on 1040. The control: Dark at its own tempo keeps its exact ramp.
     const plainMode = { ...harbor, customModes: [{ name: 'calm', base: 'light' }], modeLevers: { calm: { tempo: 'standard' } } } as unknown as BrandInput;
-    ok(brandTheme(plainMode).motion.motionByMode?.['calm']?.duration.normal === brandTheme({ ...harbor, motionPersonality: { ...harbor.motionPersonality, tempo: 'standard' } } as BrandInput).motion.duration.normal
-      && brandTheme(plainMode).motion.motionByMode?.['calm']?.duration.normal !== undefined,
-      '#4472 a custom mode no added brand owns keeps its exact durations');
+    const calm = brandTheme(plainMode).motion.motionByMode?.['calm']?.duration, exact = brandTheme({ ...harbor, motionPersonality: { ...harbor.motionPersonality, tempo: 'standard' } } as BrandInput).motion.duration;
+    const inDark = brandTheme({ ...harbor, modeLevers: { dark: { tempo: 'standard' } } } as BrandInput).motion.motionByMode?.['dark']?.duration;
+    ok(exact.normal === 200 && exact.longer === 1100 && calm?.normal === 260 && calm.longer === 1040 && JSON.stringify(inDark) === JSON.stringify(exact),
+      `#5642 a custom mode with no record is a brand, so its durations are the file's own steps, and Dark's own tempo is exact (${JSON.stringify(calm)})`);
   }
 
   // (j) A palette the designer pointed a brand's mode at is the file's, not the brand's: a re-import never names it
@@ -8274,7 +8276,7 @@ arm: {
   ok(bgOf(ownSurf, 'promo') === bgOf(own, 'dark') && bgOf(ownSurf, 'dark') !== bgOf(ownSurf, 'promo'),
     `#1946: a custom mode's own surfaces.<name> sets its page (${bgOf(ownSurf, 'promo')})`);
   // Provenance: `base` survives the build and the design.md round trip, with every copied per-mode key.
-  ok(JSON.stringify(brandTheme(darkOff).customModes) === '[{"name":"promo","base":"dark"}]', '#1946: the custom mode keeps the record of the mode it started from');
+  ok(JSON.stringify(brandTheme(darkOff).customModes) === '[{"name":"promo","base":"dark","brand":"promo"},{"name":"promo-light","base":"light","brand":"promo","generated":true}]', '#1946: the custom mode keeps the record of the mode it started from');
   const rt = parseDesignMd(toDesignMd(snap)).input;
   ok(JSON.stringify(rt.customModes) === JSON.stringify(snap.customModes)
     && ['overrides', 'modeAnchors', 'modeLevers', 'surfaces'].every((k) => JSON.stringify((rt as any)[k]?.promo) === JSON.stringify((snap as any)[k].promo))
@@ -8615,7 +8617,7 @@ arm: {
   const figFamPromo = promoFile?.variables.find((v) => v.name === `${root}/core/font/family/display`);
   const figWrPromo = promoFile?.variables.find((v) => v.name === `${root}/core/font/weight-role/strong`);
   const defWr = fontFiles.find((f) => f.$mode === 'Default')?.variables.find((v) => v.name === `${root}/core/font/weight-role/strong`);
-  ok(fontFiles.length === 2 && !!promoFile, `D-typo(e): buildFigmaFont emits Default + promo \`core\` files (${fontFiles.map((f) => f.$mode).join(',')})`);
+  ok(fontFiles.map((f) => f.$mode).join() === 'Default,promo,promo-dark' && !!promoFile, `D-typo(e): buildFigmaFont builds Default, promo and its generated dark, which the brand layer moves off \`core\` (${fontFiles.map((f) => f.$mode).join(',')})`);
   ok(figFamPromo?.value === 'Georgia', `D-typo(e): promo core/font/family/display bound to Georgia (${figFamPromo?.value})`);
   ok(figWrPromo?.value === 500 && figWrPromo?.alias?.name === `${root}/core/font/weight/500`, `D-typo(e): promo core/font/weight-role/strong → core/font/weight/500 (value ${figWrPromo?.value})`);
   ok(defWr?.value === 700 && defWr?.alias?.name === `${root}/core/font/weight/700`, `D-typo(e): Default (light) core/font/weight-role/strong stays 700 (${defWr?.value})`);
@@ -8676,11 +8678,91 @@ arm: {
   ok(dark.includes('--prism-core-font-family-display: var(--prism-core-font-typeface-georgia);') && dark.includes('--prism-core-font-weight-role-strong: var(--prism-core-font-weight-500);')
     && light.includes('--prism-core-font-family-display: var(--prism-core-font-typeface-inter);') && light.includes('--prism-core-font-weight-role-strong: var(--prism-core-font-weight-700);'),
     `#5642(b) the shipped CSS keeps Dark's own type: Georgia and 500 in the Dark block, Inter and 700 in the light one (${JSON.stringify([/--prism-core-font-family-display:[^;]*/.exec(dark)?.[0], /--prism-core-font-weight-role-strong:[^;]*/.exec(dark)?.[0]])})`);
-  // (c) CONTROLS: a plain custom mode still gets its `core` mode, beside a Dark that gets none; no own type, no note.
+  // (c) CONTROLS: a custom mode's own family is its brand's, so it gives `core` no mode either (Q1 A, below); no own type, no note.
   const both = brandTheme({ ...base, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { dark: { weights: { strong: 500 } }, promo: { families: { display: 'Georgia' } } } } as unknown as BrandInput);
-  ok(coreModes(both) === 'Default,promo', `#5642(c) control: a plain custom mode with its own family still gets a core mode, and Dark beside it gets none (${coreModes(both)})`);
+  ok(coreModes(both) === 'Default', `#5642(c) a custom mode with its own family gives core no mode, and nor does Dark beside it (${coreModes(both)})`);
   ok(!darkHasOwnType(brandTheme(base)) && !darkHasOwnType(brandTheme({ ...base, modeLevers: { dark: { families: { display: 'Inter' }, radius: 0.5 } } } as unknown as BrandInput)),
     "#5642(c) control: Dark with Light's own family, or only its own radius, has no type of its own");
+}
+
+// EVERY ADDED MODE IS A BRAND (#5642, owner decision Q1 A, docs/47 §4.6). A custom mode with no `brand` record resolves as
+// its own brand, with every appearance the file has on. The inputs, names and modes are typed here (docs/34).
+// Mutations, each by name: `modesAsBrands` handing the modes back → 5642-1; the missing light or dark not generated →
+// 5642-2; a generated dark given a light shadow → 5642-2; a generated name that doesn't step aside, or a recorded brand's
+// high-contrast names not reserved first → 5642-4; the file's slug taken from the id alone → 5642-6; the added brand not
+// refused, or judged against the file without its own modes → 5642-7.
+{
+  const base = { id: 'home', root: 'home', modes: ['light', 'dark', 'hc-light', 'hc-dark'], primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 },
+    brandColors: [{ name: 'second', oklch: { l: 0.5, c: 0.12, h: 190 } }], typography: { families: { display: 'Inter', body: 'Inter' } } } as unknown as BrandInput;
+  const light = (name: string, brand?: string) => ({ name, base: 'light' as const, ...(brand ? { brand } : {}) }), dark = (name: string, brand?: string) => ({ name, base: 'dark' as const, ...(brand ? { brand } : {}) });
+  const threw = (f: () => unknown): string => { try { f(); return ''; } catch (e) { return (e as Error).message; } };
+  const listOf = (i: BrandInput): string => (brandTheme(i).customModes ?? []).map((c) => `${c.name}=${c.brand}/${c.base}${c.generated ? '*' : ''}`).join(' ');
+  const type = { families: { display: 'Georgia' } };
+  // 1. NO INPUT GIVES `core` A SECOND MODE, nor `color` one that isn't an appearance: each way a mode could, tried.
+  const TRIED: Record<string, Partial<BrandInput>> = {
+    'its own family': { customModes: [light('promo')], modeLevers: { promo: type } as never },
+    'its own weight': { customModes: [light('promo')], modeLevers: { promo: { weights: { strong: 500 } } } as never },
+    'its own italic': { customModes: [light('promo')], modeLevers: { promo: { italicDefault: ['display'] } } as never },
+    'a dark start': { customModes: [dark('night')], modeLevers: { night: type } as never },
+    'two of them': { customModes: [light('promo'), dark('night')], modeLevers: { promo: type, night: { weights: { strong: 500 } } } as never },
+    'beside a recorded brand': { customModes: [light('two-light', 'two'), dark('two-dark', 'two'), light('promo')], modeLevers: { promo: type } as never },
+    'beside a Dark with its own type': { customModes: [light('promo')], modeLevers: { promo: type, dark: type } as never },
+    'its own corners and tempo': { customModes: [light('promo')], modeLevers: { promo: { radius: 2, tempo: 'relaxed' } } as never },
+    'with Dark off': { modes: ['light'], customModes: [dark('night')], modeLevers: { night: type } as never },
+  };
+  const extra = Object.entries(TRIED).flatMap(([what, over]) => {
+    const files = figmaArtifacts(brandTheme({ ...base, ...over } as BrandInput)).artifacts.filter((a) => a.path.endsWith('.json')).map((a) => JSON.parse(a.content)).filter((f) => f.$collection && f.$collection !== 'brand' && f.$mode);
+    return files.filter((f) => ['core', 'color', 'radius', 'motion'].includes(f.$collection) && !(f.$collection === 'color' ? ['light', 'dark', 'hc-light', 'hc-dark'] : ['Default']).includes(f.$mode)).map((f) => `${what}: ${f.$collection}/${f.$mode}`);
+  });
+  ok(!extra.length, `5642-1 no added mode is a mode of core, color, radius or motion in Figma (${extra.slice(0, 4).join('; ') || `${Object.keys(TRIED).length} inputs`})`);
+  // 2. WHAT IT GENERATES is what the same brand gets with its dark written out: same colors, and the same non-color values.
+  const swap = { primary: 'second' }, lev = { radius: 2, ...type, shadow: { softness: 0.9 } };
+  const plain = { ...base, customModes: [light('promo')], modePalettes: { promo: swap }, modeLevers: { promo: lev }, surfaces: { promo: { base: 100 } }, overrides: { promo: { 'text.link.default': { palette: 'primary', step: '750' } } } } as unknown as BrandInput;
+  const written = { ...plain, customModes: [light('promo', 'promo'), dark('promo-dark', 'promo')], modePalettes: { promo: swap, 'promo-dark': swap }, modeLevers: { promo: lev, 'promo-dark': lev } } as unknown as BrandInput;
+  const four = ['promo', 'promo-dark', 'promo-hc-light', 'promo-hc-dark'];
+  const inMode = (i: BrandInput, m: string): string => JSON.stringify(resolveAllModes(brandTheme(i)).find((r) => r.mode === m)?.roles ?? null);
+  const apart = four.filter((m) => inMode(plain, m) === 'null' || inMode(plain, m) !== inMode(written, m));
+  ok(listOf(plain) === 'promo=promo/light promo-dark=promo/dark* promo-hc-light=promo/hc-light* promo-hc-dark=promo/hc-dark*' && !apart.length,
+    `5642-2 a mode with no record gets a dark and high contrast, the ones it would have with its dark written out (${listOf(plain)}; differ: ${apart.join(', ') || 'none'})`);
+  const values = (i: BrandInput) => { const t = brandTheme(i); return JSON.stringify([t.dims.radiusByMode?.['promo-dark'], t.typography.familiesByMode?.['promo-dark'], t.shadow.shadowByMode?.['promo-dark']]); };
+  ok(values(plain) === values(written) && values(plain).includes('Georgia') && inMode(plain, 'promo-dark') !== inMode(plain, 'dark'),
+    '5642-2 its dark has its own colors, type and corners, not the file\'s Dark\'s');
+  ok(listOf({ ...base, customModes: [dark('night')] } as BrandInput) === 'night=night/dark night-light=night/light* night-hc-light=night/hc-light* night-hc-dark=night/hc-dark*'
+    && listOf({ ...base, modes: ['light', 'dark'], customModes: [light('promo')] } as BrandInput) === 'promo=promo/light promo-dark=promo/dark*'
+    && listOf({ ...base, modes: ['light'], customModes: [light('promo')] } as BrandInput) === 'promo=promo/light',
+    '5642-2 one started from dark gets a light, and none gets an appearance the file has off');
+  // 3. Contrast: every role with a floor passes in each generated mode.
+  const short = four.slice(1).flatMap((m) => { const gated = Object.entries(resolveAllModes(brandTheme(plain)).find((x) => x.mode === m)?.roles ?? {}).filter(([, x]) => x.min > 0); return [...(gated.length > 200 ? [] : [`${m}: ${gated.length} gated`]), ...gated.filter(([, x]) => x.ratio < x.min).map(([k]) => `${m} ${k}`)]; });
+  ok(!short.length, `5642-3 every role with a contrast floor passes in what is generated (${short.slice(0, 3).join('; ') || 'three modes'})`);
+  // 4. NAMES. A file that compiled before still compiles: a brand's name and a generated one step aside, and are noted.
+  const crowded = { ...base, customModes: [light('two-light', 'two'), light('promo'), dark('promo-dark'), light('home'), light('two'), light('a--b'), light('hc')] } as BrandInput;
+  const refused = threw(() => brandTheme(crowded)), got = refused || listOf(crowded);
+  ok(['promo=promo/light ', 'promo-dark-2=promo/dark*', 'promo-dark=promo-dark/dark ', 'home=home-2/light ', 'two=two-2/light ', 'two-dark=two/dark*', 'a--b=a-b/light ', 'hc=hc/light ', 'hc-dark-2=hc/dark*'].every((x) => `${got} `.includes(x)),
+    `5642-4 a taken name steps aside with the next number, and a recorded brand keeps its own (${got})`);
+  const notes = (refused ? [] : brandTheme(crowded).notes).filter((n) => /is the brand/.test(n));
+  ok(notes.length === 1 && ['home is the brand home-2', 'two is the brand two-2', 'a--b is the brand a-b'].every((x) => notes[0]!.includes(x)) && !notes[0]!.includes('promo is'), `5642-4 each brand named apart from its mode is noted (${notes.join()})`);
+  const off = brandTheme({ ...base, modes: ['light'], customModes: [dark('night'), dark('two-dark', 'two')] } as BrandInput).notes.filter((n) => /Dark off/.test(n));
+  ok(off.length === 1 && off[0]!.startsWith('custom modes: night —'), `5642-4 a mode started from dark in a file with Dark off is noted, since Figma has no Dark to show it in (${off.join()})`);
+  // A custom mode listed BEFORE the recorded brand whose high-contrast name its own dark would take.
+  const early = brandTheme({ ...base, customModes: [light('two-hc'), light('two-light', 'two'), dark('two-dark', 'two')] } as BrandInput).customModes ?? [];
+  const names = early.map((c) => c.name), owner = (n: string): string => early.find((c) => c.name === n)?.brand ?? 'none';
+  ok(new Set(names).size === names.length && owner('two-hc-dark') === 'two' && owner('two-hc-dark-2') === 'two-hc',
+    `5642-4 a mode listed before a recorded brand steps aside from that brand's high contrast, so no two share a name (${names.join(' ')})`);
+  // 4b. ADDING A BRAND a custom mode is already named as would move that mode's frames to it, so it is refused.
+  const two = { id: 'two', primary: { l: 0.5, c: 0.12, h: 30 }, neutral: { hue: 30, chroma: 0.01 } } as unknown as BrandInput;
+  const onto = (name: string): string => threw(() => addBrandAsModes({ ...base, customModes: [light(name)] } as BrandInput, { ...two, id: name === 'two' ? 'two' : 'a-b' }));
+  ok(onto('two').includes("already has a mode named 'two'") && onto('a--b').includes("already has a mode named 'a--b', which is the brand 'a-b'"),
+    `5642-7 a brand named as a custom mode's own brand is not added, and the mode is named (${onto('two') || 'added'}; ${onto('a--b') || 'added'})`);
+  // A re-import beside a mode of the brand's own name: that mode is already `two-2`, so nothing moves and it isn't refused.
+  const beside = addBrandAsModes(base, two).input;
+  const again = threw(() => addBrandAsModes({ ...beside, customModes: [...beside.customModes!, light('two')] }, two));
+  ok(again === '', `5642-7 a brand the file already holds is imported again beside a mode of its name (${again || 'imported'})`);
+  // 5. Nothing is stored, and no setting may name what is generated.
+  const set = { overrides: { 'text.link.default': { palette: 'primary', step: '700' } }, modeAnchors: { primary: 700 }, modeLevers: { radius: 0 }, modePalettes: { primary: 'second' }, surfaces: { base: 100 } };
+  const took = Object.entries(set).filter(([k, v]) => !threw(() => brandTheme({ ...plain, [k]: { ...(plain as any)[k], 'promo-dark': v } } as BrandInput)).includes('promo-dark')).map(([k]) => k);
+  ok(!took.length && JSON.stringify(plain.customModes) === '[{"name":"promo","base":"light"}]', `5642-5 no per-mode setting may name a generated dark, and the input is left as given (accepted: ${took.join() || 'none'})`);
+  // 6. An id with no Latin letter names the file's brand by its namespace, so such a file with a custom mode still opens.
+  ok(threw(() => figmaArtifacts(brandTheme({ ...base, id: '日本', customModes: [light('promo')] } as BrandInput))) === '', '5642-6 a file whose id has no letter to make a slug from still takes a custom mode');
 }
 
 // PER-MODE LINE HEIGHT / LETTER SPACING (Phase D) — a mode re-anchors any named leading/tracking step.
@@ -38091,8 +38173,9 @@ arm: {
     'figmaArtifacts: a non-wireframe brand emits ONE radius.json (pre-Pillar-1b byte shape)');
 
   const perModeFont = pathsOf({ ...base, families: { body: 'Inter', display: 'Inter' }, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { body: 'Georgia' } } } });
-  ok(perModeFont.filter((p) => /^core\.font\./.test(p)).sort().join() === 'core.font.Default.json,core.font.promo.json',
-    'figmaArtifacts: a per-mode FAMILY override switches core.font to per-mode filenames');
+  ok(perModeFont.filter((p) => /^core\.font\./.test(p)).sort().join() === 'core.font.json'
+    && perModeFont.filter((p) => /^brand\./.test(p)).length === 2,
+    `figmaArtifacts: a custom mode's own FAMILY is its brand's: one core.font.json, and a brand file for each of the two brands (#5642) (${perModeFont.filter((p) => /^(core\.font|brand)\./.test(p)).join()})`);
 
   const wire = pathsOf({ ...base, modes: ['light', 'dark', 'wireframe'] });
   ok(wire.filter((p) => /^radius\./.test(p)).sort().join() === 'radius.Default.json,radius.wireframe.json',
