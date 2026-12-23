@@ -29,6 +29,7 @@
 import { resolveWeightIntent } from '@prism3/engine/components';
 import { autoLayout, isTemplateSet, placeClear, solid, stackVariants } from './file-components';
 import type { DNode, DocBlockApi } from './doc-block';
+import { fontLoader, tailFinder } from './host-lookups';
 import type { TemplatesPage } from './furniture-templates';
 
 export const DOCS_PARTS = { header: '_Docs-header', section: '_Docs-section', stage: '_Docs-stage', example: '_Docs-example', row: '_Docs-row', badge: '_Docs-badge', text: '_Docs-text' } as const;
@@ -64,8 +65,6 @@ export interface PartNode extends DNode {
 }
 export type DocsPartsApi = DocBlockApi;
 export interface DocsPartsPage extends TemplatesPage { findAllWithCriteria?(c: { types: ('COMPONENT' | 'COMPONENT_SET')[] }): readonly unknown[] }
-
-const byTail = <T extends { name: string }>(all: readonly T[], tail: string): T | undefined => all.find((v) => v.name === tail || v.name.endsWith(`/${tail}`));
 
 /** The roles the parts bind, by name tail. */
 const INKS = {
@@ -109,11 +108,13 @@ export interface DocsPartsResult {
 /** What a part is built with: the file's variables and styles, bound, and the few shapes the parts share. */
 const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: string) => void) => {
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
+  const variableAt = tailFinder(vars);
+  const loadFont = fontLoader(api);
   const styles = ((await api.getLocalTextStylesAsync?.()) ?? []) as readonly Style[];
-  const load = async (f: { family: string; style: string }): Promise<boolean> => { try { await api.loadFontAsync(f); return true; } catch { miss(`${f.family} ${f.style}`); return false; } };
+  const load = async (f: { family: string; style: string }): Promise<boolean> => { try { await loadFont(f); return true; } catch { miss(`${f.family} ${f.style}`); return false; } };
   /** `n`'s fill (or line) bound to a role. A file without it keeps the plain one the layer was made with. */
   const paint = (n: PartNode, ink: DocsInk, as: 'fills' | 'strokes' = 'fills'): PartNode => {
-    const v = byTail(vars, INKS[ink]);
+    const v = variableAt(INKS[ink]);
     if (v && api.variables) n[as] = [api.variables.setBoundVariableForPaint(solid('#000000')[0] as never, 'color', v as never)]; else miss(INKS[ink]);
     return n;
   };
@@ -163,7 +164,7 @@ const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: string) =
     return n;
   };
   const rounded = (n: PartNode): PartNode => {
-    const v = byTail(vars, 'radius/md');
+    const v = variableAt('radius/md');
     n.cornerRadius = 8;
     if (v) for (const k of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius']) try { n.setBoundVariable?.(k, v); } catch { /* the plain 8 stays */ }
     return n;

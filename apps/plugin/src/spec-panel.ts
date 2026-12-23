@@ -55,6 +55,7 @@
  * table (Q2830.8, Q2830.9), and every sentence this file writes (DRAFT wording, Q2830.7).
  */
 import { facade } from './host-facade';
+import { fontLoader, tailFinder } from './host-lookups';
 import { componentSpec, partsBuiltHidden, specMaterialize, type ComponentSpec, type SpecValue, docSections, type ComponentDef, componentDefs, figmaTextStyleName, figmaVarName } from '@prism3/engine/components';
 import { fnv } from './style-guide';
 import { readTag } from './canvas-furniture';
@@ -429,7 +430,8 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
   for (const p of earlierSpecPanels(api, set, def.id)) (await specPanelUnedited(p) ? unedited : edited).push(p);
 
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
-  const byTail = (tail: string) => vars.find((v) => v.name === tail || v.name.endsWith(`/${tail}`));
+  const byTail = tailFinder(vars);
+  const loadFont = fontLoader(api);
   const paint = (tail: string, miss = true): unknown[] => {
     const v = byTail(tail);
     if (!v || !api.variables) { if (miss) out.misses.push(tail); return []; }
@@ -452,7 +454,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
     if (!n) { out.misses.push(`${DOC_BLOCK_SET} has no ${what} layer`); return false; }
     const f = n.fontName as { family?: unknown; style?: unknown } | undefined;
     if (!f || typeof f.family !== 'string' || typeof f.style !== 'string') { out.misses.push(`${what}: mixed or unreadable font`); return false; }
-    try { await api.loadFontAsync({ family: f.family, style: f.style }); } catch { out.misses.push(`${f.family} ${f.style} unavailable`); return false; }
+    try { await loadFont({ family: f.family, style: f.style }); } catch { out.misses.push(`${f.family} ${f.style} unavailable`); return false; }
     n.characters = text;
     if (type) { try { n.fontSize = type.size; n.letterSpacing = { value: type.tracking, unit: 'PERCENT' }; } catch { out.misses.push(`${what}: size not set`); } }
     return true;
@@ -471,7 +473,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
     return f && typeof f.family === 'string' && typeof f.style === 'string' ? { family: f.family, style: f.style } : undefined;
   })();
   let faceLoaded = false;
-  if (face) { try { await api.loadFontAsync(face); faceLoaded = true; } catch { out.misses.push(`${face.family} ${face.style} unavailable`); } }
+  if (face) { try { await loadFont(face); faceLoaded = true; } catch { out.misses.push(`${face.family} ${face.style} unavailable`); } }
 
   /** The hex cells, filled once the panel is on the page, where the swatch resolves in the panel's mode (Q2830.9 A). */
   const hexes: { text: PNode | undefined; swatch: PNode; tail: string }[] = [];
