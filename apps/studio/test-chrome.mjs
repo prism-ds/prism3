@@ -28820,7 +28820,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // Theme is ticked, and the row says why. The lines are typed here (DRAFT copy).
     // Mutations: `themeFontsLine` answering null, or `themeMatchesOf` blind to `themeFonts` → `… a font still missing: …`.
     const fontRow = () => page.evaluate(() => { const r = document.querySelector('.p3-upd-pick[data-id="theme"]'); return [r?.querySelector('[data-p3="update-theme-current"]')?.textContent ?? null, r?.querySelector('[data-p3="update-theme-state"]')?.textContent ?? null, r?.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') ?? null, r ? r.scrollWidth - r.clientWidth : null]; });
-    for (const [state, m, want] of [['a font still missing', { theme: false, themeFonts: ['Clash Display'] }, [null, 'Some text styles weren’t updated: Clash Display isn’t installed', 'false', 0]],
+    for (const [state, m, want] of [['a font still missing', { theme: false, themeFonts: ['Clash Display'] }, [null, 'Some text styles weren’t updated: Prism3 can’t use Clash Display here. Check that it’s installed', 'false', 0]],
       ['the font is here', { theme: true, themeFonts: ['Clash Display'] }, [null, 'Clash Display is installed now. Update the theme to use it', 'true', 0]]]) {
       step = state;
       await due(m);

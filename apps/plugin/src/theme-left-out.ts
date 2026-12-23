@@ -20,7 +20,9 @@ export const LEFT_OUT_KEY = 'themeFonts';
 
 /** A face the run asked for and this Figma lacks. `stoodIn`: the family's nearest weight was written instead (#4474),
  *  which is a finished result, so the row doesn't name it; it is still due once the weight itself is there. */
-export type MissingFace = { readonly family: string; readonly style: string; readonly stoodIn?: true };
+export type MissingFace = { readonly family: string; readonly style: string; readonly stoodIn?: true;
+  /** The host listed the face and still could not load it, so finding it in the list again is no sign it can be used now. */
+  readonly listed?: true };
 
 /** A refusal Figma gave because a face isn't loaded: `unloaded font "Family Style"` (#680). */
 const FONT_REFUSAL = /unloaded font/i;
@@ -46,9 +48,16 @@ export const leftOutOf = (run: {
   return { unfinished: run.misses > 0 || run.refused.length > (run.unavailable.length ? byFont : 0), fonts: [...fonts.values()] };
 };
 
+/** Whether Theme could write `f` from the host's list: its weight, or, for a style it skipped, one near it. */
+const inList = (f: MissingFace, stylesByFamily: ReadonlyMap<string, readonly string[]> | undefined): boolean => {
+  const has = stylesByFamily?.get(f.family);
+  return !!has && !!(resolveFontStyle(has, f.style) || (!f.stoodIn && nearestWeightStyle(has, f.style)));
+};
+
 /** Keep the faces beside the print they were missed under, or clear the record when there are none. */
-export const stampLeftOut = (root: SharedDataPort, print: string, fonts: readonly MissingFace[]): void =>
-  root.setSharedPluginData(NS, LEFT_OUT_KEY, fonts.length ? JSON.stringify({ v: 1, print, fonts }) : '');
+export const stampLeftOut = (root: SharedDataPort, print: string, fonts: readonly MissingFace[], stylesByFamily: ReadonlyMap<string, readonly string[]> | undefined): void =>
+  root.setSharedPluginData(NS, LEFT_OUT_KEY, fonts.length
+    ? JSON.stringify({ v: 1, print, fonts: fonts.map((f) => (inList(f, stylesByFamily) ? { ...f, listed: true } : f)) }) : '');
 
 /** The faces the file's last whole Theme run missed; none for a record that is not this print's, or does not read. */
 export const readLeftOut = (root: SharedDataPort): MissingFace[] => {
@@ -64,8 +73,7 @@ export const readLeftOut = (root: SharedDataPort): MissingFace[] => {
 export const fontsNow = (faces: readonly MissingFace[], stylesByFamily: ReadonlyMap<string, readonly string[]> | undefined): { back: string[]; missing: string[] } => {
   const back = new Set<string>(), missing = new Set<string>();
   for (const f of faces) {
-    const has = stylesByFamily?.get(f.family);
-    if (has && (resolveFontStyle(has, f.style) || (!f.stoodIn && nearestWeightStyle(has, f.style)))) back.add(f.stoodIn ? `${f.family} ${f.style}` : f.family);
+    if (!f.listed && inList(f, stylesByFamily)) back.add(f.stoodIn ? `${f.family} ${f.style}` : f.family);
     else if (!f.stoodIn) missing.add(f.family);
   }
   return { back: [...back], missing: [...missing] };

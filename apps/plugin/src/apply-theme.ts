@@ -270,7 +270,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       });
       const print = left.unfinished ? '' : emissionOf(plans);
       stampEmission(host.root, print);
-      stampLeftOut(host.root, print, left.fonts);
+      stampLeftOut(host.root, print, left.fonts, stylesByFamily);
       // #5198 slice 2 (Q5198.4 A): and each value it wrote, per collection, so the Updates drawer's Theme slide-over can say
       // what a later Theme would change (`theme-record.ts`). Taken from the plans as built, as the print is.
       if (print) stampRecord(host.root, recordOf(plans), print);

@@ -398,8 +398,8 @@ export const UPDATE_COPY = {
   groupTheme: 'Theme',
   themeRow: 'Variables and styles',
   themeChanged: 'Differs from the brand',
-  /** #6017 (DRAFT): the last Theme run left text styles out for a font this Figma lacks, and, once it is there, that they can be written. */
-  themeFontsMissing: (f: readonly string[]): string => `Some text styles weren’t updated: ${andList([...f])} ${f.length === 1 ? 'isn’t' : 'aren’t'} installed`,
+  /** #6017 (DRAFT): the last Theme run left text styles out for a font it couldn't use (not installed, or no weight name Prism3 reads), and, once it is there, that they can be written. */
+  themeFontsMissing: (f: readonly string[]): string => `Some text styles weren’t updated: Prism3 can’t use ${andList([...f])} here. Check that ${f.length === 1 ? 'it’s' : 'they’re'} installed`,
   themeFontsBack: (f: readonly string[]): string => `${andList([...f])} ${f.length === 1 ? 'is' : 'are'} installed now. Update the theme to use ${f.length === 1 ? 'it' : 'them'}`,
   groupAdded: 'Components · added',
   groupDue: 'Components · out of date',

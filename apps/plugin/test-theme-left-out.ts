@@ -14,7 +14,7 @@
  *
  * Mutations that fail here BY NAME: the size check dropped from `apply-theme.ts` → `#6020 …: nothing written`; `stampLeftOut`
  * dropped → `#6017 missing: …`; `fontsNow` answering no family back → `#6017 back: …`; the print stamped whatever was refused →
- * `#6017 refused: …`; `book` or `roman` dropped from `NORMAL_NAMES` → `#6018 Book …` or `#6018 Roman …`; `book` put before
+ * `#6017 refused: …`; the `listed` mark dropped → `#6017 listed, not loadable`; `rec.print` not compared → `#6017 another run's record`; `book` or `roman` dropped from `NORMAL_NAMES` → `#6018 Book …` or `#6018 Roman …`; `book` put before
  * `roman` → `#6018 both …`; the weight rank dropped from `nearestWeightStyle` → `#6018 nearest …`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -108,8 +108,9 @@ console.log('\n2. #6017: a run that left something out');
   const r = await apply(aurora);
   const skipped = /^✓ applied, (\d+) skipped$/.exec(r?.headline ?? '')?.[1];
   ok(r?.ok === true && Number(skipped) > 0, `#6017 premise: with no Clash Display the run skips text styles (${r?.headline})`);
+  const LINE = 'Some text styles weren’t updated: Prism3 can’t use Clash Display here. Check that it’s installed';
   const missing = await row(aurora);
-  ok(missing.due === false && missing.current === false && missing.line === 'Some text styles weren’t updated: Clash Display isn’t installed',
+  ok(missing.due === false && missing.current === false && missing.line === LINE,
     `#6017 missing: Theme is not due and not "Up to date", and its row names the font (${J(missing)})`);
   const changed = await row({ ...aurora, density: 'spacious' });
   ok(changed.due === true && changed.line === null, `#6017 changed brand: a brand that differs is due for that, with no font line (${J(changed)})`);
@@ -125,6 +126,26 @@ console.log('\n2. #6017: a run that left something out');
   file.faces = all;
   const arrived = await row(aurora);
   ok(near?.headline === '✓ applied' && quiet.due === false && quiet.current === true && arrived.due === true && arrived.line === 'Clash Display Bold is installed now. Update the theme to use it', `#6017 nearest weight: up to date in the nearest weight, due once Bold is there (${near?.headline}, ${J(quiet)}, ${J(arrived)})`);
+  await apply(aurora);
+
+  // A face the host lists and can't load: running Theme again changes nothing, so it is not due for being listed.
+  const load = file.loadFontAsync.bind(file);
+  file.loadFontAsync = async (f: any) => { if (f.family === 'Clash Display') throw new Error('could not be loaded'); return load(f); };
+  const broken = await apply(aurora), stuck = await row(aurora);
+  file.loadFontAsync = load;
+  ok(/skipped$/.test(broken?.headline ?? '') && stuck.due === false && stuck.line === LINE, `#6017 listed, not loadable: named, and not due (${broken?.headline}, ${J(stuck)})`);
+  // Installed under weight names Prism3 doesn't read: still named, still not due.
+  file.faces = [...without, { family: 'Clash Display', style: 'W3' }];
+  await apply(aurora);
+  const odd = await row(aurora);
+  ok(odd.due === false && odd.line === LINE, `#6017 unread weight names: named, and not due (${J(odd)})`);
+  // The record belongs to the run that made it: with another print on the file, as a paste leaves, it says nothing.
+  const rec = file.root.getSharedPluginData('prism3', 'themeFonts');
+  file.faces = all;
+  await apply(aurora);
+  file.root.setSharedPluginData('prism3', 'themeFonts', rec.replace(/"print":"[^"]*"/, '"print":"0000000000000000"'));
+  const stale = await row(aurora);
+  ok(rec !== '' && stale.due === false && stale.current === true, `#6017 another run's record: read as none (${J(stale)})`);
   await apply(aurora);
 
   // A value the host refuses for another reason: still due, whatever is installed.
