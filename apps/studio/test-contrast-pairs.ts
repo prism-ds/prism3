@@ -45,7 +45,7 @@ const seeded: BrandInput = structuredClone(base);
 (seeded as { overrides: Record<string, Record<string, unknown>> }).overrides.light['text.secondary'] = { palette: 'neutral', step: '300' };
 
 for (const [name, input, wantFail] of [['default theme', base, 0], ['text secondary at neutral 300 in Light', seeded, 2]] as const) {
-  const { all, modes, pairs, v, hexOf } = build(input);
+  const { all, modes, pairs, v } = build(input);
   const t = tallyOf(pairs, modes);
   ok(t.below + t.near + t.pass === v.total && t.total === v.total, `#5095 the tiles add up to the verdict's total, ${name} (${t.below} + ${t.near} + ${t.pass}, verdict ${v.total})`);
   ok(t.below === v.fail && v.fail === wantFail, `#5095 below floor is the verdict's fail count, ${name} (${t.below}, verdict ${v.fail}, typed ${wantFail})`);
@@ -59,7 +59,7 @@ for (const [name, input, wantFail] of [['default theme', base, 0], ['text second
   ok(worst.every((w, i) => i === 0 || w >= worst[i - 1]), `#5095 the Roles rows run lowest margin first, ${name}`);
   // Every band of every mode holds each counted pair once, on the ground it is measured against.
   for (const pm of all.filter((x) => modes.includes(x.mode))) {
-    const bands = bandsOf(pairs, pm, hexOf);
+    const bands = bandsOf(pairs, pm);
     const placed = bands.flatMap((b) => b.pairs.map((p) => `${p.role}@${b.ground}`));
     const want = pairs.filter((p) => p.byMode[pm.mode]).map((p) => `${p.role}@${p.byMode[pm.mode]!.against}`);
     ok(placed.length === want.length && new Set(placed).size === placed.length && want.every((w) => placed.includes(w)),
@@ -75,7 +75,7 @@ for (const [name, input, wantFail] of [['default theme', base, 0], ['text second
 
 {
   // One pair by hand: foreground.brand on neutral.050 in Light, the default theme.
-  const { pairs, all, hexOf } = build(base);
+  const { pairs, all } = build(base);
   const p = pairs.find((x) => x.role === 'foreground.brand')!;
   const c = p.byMode.light!;
   const hand = wcag('#026dfd', '#e9e9e9');
@@ -83,7 +83,7 @@ for (const [name, input, wantFail] of [['default theme', base, 0], ['text second
   ok(Math.abs(c.ratio - hand) < 0.01 && Math.floor(hand * 100) / 100 === 3.75, `#5095 by hand: foreground.brand on neutral.050 is ${hand.toFixed(3)}:1, 3.75 shown (cell ${c.ratio.toFixed(3)})`);
   ok(c.min === 3 && c.state === 'pass' && p.kind === 'non-text', `#5095 by hand: a non-text fill, floor 3, a pass (${c.min}, ${c.state}, ${p.kind})`);
   const light = all.find((m) => m.mode === 'light')!;
-  const bands = bandsOf(pairs, light, hexOf);
+  const bands = bandsOf(pairs, light);
   ok(bands[0].kind === 'floor' && bands[0].ground === 'neutral.050' && bands[0].hex === '#e9e9e9' && bands[1].ground === 'background.primary',
     `#5095 the bands open on the contrast floor, then the page (${bands.slice(0, 3).map((b) => `${b.kind} ${b.ground}`).join(', ')})`);
   // The component pairs, by margin, with no floor last.
@@ -97,15 +97,17 @@ for (const [name, input, wantFail] of [['default theme', base, 0], ['text second
 {
   const b = structuredClone(base) as BrandInput;
   (b as { overrides: Record<string, Record<string, unknown>> }).overrides.light['interactive.neutral.text.rest'] = { palette: 'neutral', step: '500' };
-  const { all, modes, pairs, hexOf } = build(b);
+  const { all, modes, pairs } = build(b);
   const own = pairs.find((p) => p.key === 'track.fill'), second = pairs.find((p) => p.key === 'track.fill@second'), c = second?.byMode.light;
   ok(own?.byMode.light?.state === 'pass' && c?.state === 'below' && c.against === 'interactive.neutral.indicator.rest' && c.inkHex === '#747678' && c.groundHex === '#747678',
     `#6057 the slider's track passes on the page and is below floor under its bar, #747678 on #747678 (${own?.byMode.light?.state}, ${c?.state}, ${c?.inkHex} on ${c?.groundHex})`);
   ok(byMargin(pairs, (p) => p.key)[0]?.key === 'track.fill@second', `#6057 that pair leads All pairs (${byMargin(pairs, (p) => p.key)[0]?.key})`);
-  const band = bandsOf(pairs, all.find((m) => m.mode === 'light')!, hexOf).find((x) => x.ground === 'interactive.neutral.indicator.rest');
+  const band = bandsOf(pairs, all.find((m) => m.mode === 'light')!).find((x) => x.ground === 'interactive.neutral.indicator.rest');
   ok(band?.pairs.map((p) => p.key).join() === 'track.fill@second' && tallyOf(pairs, modes).below === 1, `#6057 By ground draws it on the bar's color, and one pair is below floor (${band?.pairs.map((p) => p.key).join()}, ${tallyOf(pairs, modes).below})`);
   // A see-through tint is drawn as it shows, never as its solid color (#5792): Dark's success tint.
   const dark = pairs.find((p) => p.key === 'text.success@second')?.byMode.dark, solid = all.find((m) => m.mode === 'dark')!.roles['foreground.success-subtle']!.hex;
+  const tint = bandsOf(pairs, all.find((m) => m.mode === 'dark')!).find((x) => x.ground === 'foreground.success-subtle');
+  ok(tint?.pairs.length === 2 && !!tint.hex && tint.hex !== solid && tint.pairs.every((p) => wcag(p.byMode.dark!.inkHex, tint.hex!) >= 4.5), `#6057 By ground draws that band in the color it shows as, so its inks read on it (${tint?.hex}, solid ${solid})`);
   ok(!!dark?.groundHex && dark.groundHex !== solid && Math.abs(wcag(dark.inkHex, dark.groundHex) - dark.ratio) < 0.01, `#6057 a see-through ground is drawn as the color its ratio is measured on (${dark?.groundHex}, solid ${solid}, ${dark?.ratio.toFixed(2)})`);
 }
 

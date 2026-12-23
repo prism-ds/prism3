@@ -25,7 +25,7 @@ import { glyph } from '../shell/dom';
 import { chipChoice } from '../ui/lever-kit';
 import {
   CONTRAST_VIEW_COPY as C, NEAR_FLOOR_MARGIN, alsoOf, bandsOf, byMargin, contractRows, contractState, homeOfRole, tallyOf,
-  type Cell, type ContractRow, type GroundHex, type HomePage, type PairMode, type RolePair, type Verdict3,
+  type Cell, type ContractRow, type HomePage, type PairMode, type RolePair, type Verdict3,
 } from '../state/contrast-pairs';
 import type { Verdict } from '../state/verdict';
 
@@ -44,7 +44,6 @@ export type ViewData = {
   readonly modes: readonly string[];
   readonly cur: string;
   readonly pairs: readonly RolePair[];
-  readonly hexOf: GroundHex;
   readonly format: Theme['colorFormat'];
   readonly verdict: Verdict;
   readonly contracts: Parameters<typeof contractRows>[0];
@@ -204,7 +203,7 @@ export const paintGrounds = (host: HTMLElement, d: ViewData, nav: ContrastNav, r
   const mode = d.all.find((m) => m.mode === d.cur);
   if (!mode) { host.replaceChildren(root); return; }
   let any = false;
-  for (const band of bandsOf(d.pairs, mode, d.hexOf)) {
+  for (const band of bandsOf(d.pairs, mode)) {
     const shown = band.pairs.filter((p) => passes(p, d.cur));
     if (!shown.length) continue;
     any = true;

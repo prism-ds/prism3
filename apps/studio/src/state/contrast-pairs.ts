@@ -149,15 +149,16 @@ export const groundKind = (ground: string, isRole: boolean): GroundKind =>
 const KIND_ORDER: readonly GroundKind[] = ['floor', 'page', 'surface', 'inverse', 'inverse-surface', 'fill'];
 
 export type Band = { readonly ground: string; readonly kind: GroundKind; readonly hex: string | null; readonly pairs: readonly RolePair[] };
-/** One mode's bands: each counted role on the ground it is measured against in `mode`. */
-export const bandsOf = (pairs: readonly RolePair[], mode: PairMode, hexOf: GroundHex): Band[] => {
+/** One mode's bands: each pair on the ground it is measured against in `mode`, drawn in the color its first pair is measured
+ *  on: a see-through ground as it shows (#5792), never its solid color. */
+export const bandsOf = (pairs: readonly RolePair[], mode: PairMode): Band[] => {
   const by = new Map<string, RolePair[]>();
   for (const p of pairs) {
     const c = p.byMode[mode.mode];
     if (!c) continue;
     (by.get(c.against) ?? by.set(c.against, []).get(c.against)!).push(p);
   }
-  return [...by].map(([ground, ps]) => ({ ground, kind: groundKind(ground, !!mode.roles[ground]), hex: hexOf(mode, ground), pairs: ps }))
+  return [...by].map(([ground, ps]) => ({ ground, kind: groundKind(ground, !!mode.roles[ground]), hex: ps[0]!.byMode[mode.mode]!.groundHex, pairs: ps }))
     .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || b.pairs.length - a.pairs.length || a.ground.localeCompare(b.ground));
 };
 

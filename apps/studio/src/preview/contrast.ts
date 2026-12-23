@@ -113,7 +113,7 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
     const cur: string = modes.includes(currentMode) ? currentMode : modes[0];
     const hexOf = groundHexer((p, st) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === st)?.hex ?? null);
     const floors = floorSteps(all, modes).map(([m, f]) => [modeLabel(m), f] as const);
-    const d = { all, modes, cur, pairs: rolePairs(all, modes, hexOf, theme.colorFormat), hexOf, format: theme.colorFormat, verdict: verdictOf(theme, rp.modes), contracts: rp.contracts, modeLabel, floors };
+    const d = { all, modes, cur, pairs: rolePairs(all, modes, hexOf, theme.colorFormat), format: theme.colorFormat, verdict: verdictOf(theme, rp.modes), contracts: rp.contracts, modeLabel, floors };
     (view === 'grounds' ? paintGrounds : paintPairs)(body, d, nav, paintView);
   };
   cleanups.push(subscribe('brand', paint), subscribe('mode', paint));
