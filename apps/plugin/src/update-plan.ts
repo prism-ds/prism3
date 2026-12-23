@@ -62,7 +62,7 @@ import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_V, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, plainPaths, readBaseline, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, plainPaths, readBaseline, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -144,6 +144,9 @@ export type HostMember = {
   /** #5389 — the paths of its record `baseline` reads upgraded (`upgradeRecord`): proven as recorded, in an earlier
    *  format. Read so, in memory; a write path stores it (`writeUpgrade`). */
   upgraded?: string[];
+  /** #5556 — a variant with a description or a documentation link of a person's, and one whose record can't show an edit
+   *  (`recordKeeps`). */
+  theirs?: true; unproven?: true;
 };
 
 /** A set as the dry run reads it: plain data, so the comparison below is pure. */
@@ -672,34 +675,26 @@ const logCauses = (set: string, member: string, stored: Baseline, now: Baseline,
   }
 };
 
-/** What a person changed on a member since its record was taken, or null with no record. */
-const editOf = (m: HostMember, now: Baseline): ReturnType<typeof baselineDiff> | null => {
-  let edit = m.baseline ? baselineDiff(m.baseline, now) : null;
-  // A MEMBER AN UPDATE STOPPED PART-WAY THROUGH (#2265 PR 2) differs from its record by the update's own writes.
-  // Only the paths that update kept as hand edits are still hand edits; the rest it will finish on the next run.
-  if (edit && m.updating) {
-    const kept = new Set(m.updating);
-    edit = { changed: edit.changed.filter((p) => kept.has(p)), added: [], removed: [] };
-  }
-  // A DAMAGED MEMBER IS "TO UPDATE" FIRST (#2379 review): it draws other than its variables and frames say, which no
-  // record, matching or not, makes right. Its damaged parts are never kept as hand edits, so the update overwrites
-  // them; a hand edit anywhere else on it is still kept and reported.
-  const damaged = m.drawn ?? [];
-  if (damaged.length && edit) {
-    const parts = damaged.map((f) => f.part);
-    const hit = (p: string): boolean => parts.some((d) => p === d || (d !== '.' && p.startsWith(`${d}/`)));
-    edit = { ...edit, changed: edit.changed.filter((p) => !hit(p)) };
-  }
-  return edit;
-};
-
-/** Why a turned-off variant's own record keeps its size (#5556), or null. */
+/**
+ * WHY A TURNED-OFF VARIANT'S OWN RECORD KEEPS ITS SIZE (#5556), or null. When in doubt it does: one variant too many is a
+ * click to delete, and a person's work is gone. So this is stricter than an update's read of the same record.
+ *   · Any difference from the record counts, one an unfinished update left or on a damaged part included: an update may
+ *     write over those, but which of them is a person's can't be told.
+ *   · So does a record that can't show an edit: taken after the build, over an edit or a variant a person made
+ *     (`UNPROVEN_KEY`: accepted as baseline, captured, adopted), upgraded over what it never held, or with no word on
+ *     links the variant has.
+ *   · And a description or a documentation link: Prism3 writes neither on a set's variants.
+ */
 const recordKeeps = (m: HostMember): string | null => {
-  const e = editOf(m, baselineOf(m.snap));
-  return !e ? RETIRE_COPY.record : e.changed.length + e.added.length + e.removed.length ? RETIRE_COPY.edited : null;
+  const b = m.baseline;
+  if (!b) return RETIRE_COPY.record;
+  const e = baselineDiff(b, baselineOf(m.snap));
+  const differs = e.changed.length + e.added.length + e.removed.length;
+  return m.theirs || (differs && !m.updating) ? RETIRE_COPY.edited
+    : differs || m.unproven || b.unproven?.length || (m.snap.reactions?.length && b.reactions === undefined) ? RETIRE_COPY.early : null;
 };
 /** The same, read afresh off the live variant: the removal asks again, as the check asked. */
-export const recordKeepsNow = async (c: unknown, name: string, drawVars: ReadonlyMap<string, DrawVar>): Promise<string | null> => recordKeeps(await readMember(c, name, undefined, drawVars));
+export const recordKeepsNow = async (c: unknown, name: string): Promise<string | null> => recordKeeps(await readMember(c, name));
 
 export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView, setlessPorts: ReadPorts, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): SetPreview => {
   const ports = withSetSlots(setlessPorts, read.definitions);
@@ -841,8 +836,22 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     const { m } = l;
     if (!m.stamp) { states.push({ member: m.name, state: 'unstamped' }); continue; }
     const now = baselineOf(m.snap);
+    let edit = m.baseline ? baselineDiff(m.baseline, now) : null;
+    // A MEMBER AN UPDATE STOPPED PART-WAY THROUGH (#2265 PR 2) differs from its record by the update's own writes.
+    // Only the paths that update kept as hand edits are still hand edits; the rest it will finish on the next run.
+    if (edit && m.updating) {
+      const kept = new Set(m.updating);
+      edit = { changed: edit.changed.filter((p) => kept.has(p)), added: [], removed: [] };
+    }
+    // A DAMAGED MEMBER IS "TO UPDATE" FIRST (#2379 review): it draws other than its variables and frames say, which no
+    // record, matching or not, makes right. Its damaged parts are never kept as hand edits, so the update overwrites
+    // them; a hand edit anywhere else on it is still kept and reported.
     const damaged = m.drawn ?? [];
-    let edit = editOf(m, now);
+    if (damaged.length && edit) {
+      const parts = damaged.map((f) => f.part);
+      const hit = (p: string): boolean => parts.some((d) => p === d || (d !== '.' && p.startsWith(`${d}/`)));
+      edit = { ...edit, changed: edit.changed.filter((p) => !hit(p)) };
+    }
     // ITS REACTIONS (#2466). A DANGLING destination (a sibling replaced since they were written) is damage, as a drawn
     // fault is: never a hand edit, never current, and the update writes them again from the plan.
     const rx = memberReactions(plannedRx, plan, m);
@@ -1188,7 +1197,7 @@ const pageOf = (n: unknown): string => {
 /** One member as plain data: its stamp, record, in-progress marker and snapshot, each host read guarded. `name` is
  *  its coordinate; `nodeName`, the node's own name where that differs (#2296). */
 const readMember = async (raw: unknown, name: string, nodeName?: string, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostMember> => {
-  const c = raw as { id?: unknown; getSharedPluginData?: (ns: string, k: string) => string };
+  const c = raw as { id?: unknown; description?: unknown; documentationLinks?: readonly unknown[]; parent?: { type?: string } | null; getSharedPluginData?: (ns: string, k: string) => string };
   let stamp = '';
   try { stamp = c.getSharedPluginData?.(NS, STAMP_KEY) ?? ''; } catch { stamp = ''; }
   let updating: string[] | null = null;
@@ -1203,7 +1212,9 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
   const up = stored ? upgradeRecord(stored, snap) : null;
   return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(nodeName ? { nodeName } : {}),
     ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
-    ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}) };
+    ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
+    ...(c.parent?.type === 'COMPONENT_SET' && (ownDescription(String(c.description ?? '')).trim() || c.documentationLinks?.length) ? { theirs: true } : {}),
+    ...(c.getSharedPluginData?.(NS, UNPROVEN_KEY) || planHalf(stamp) === ADOPTED ? { unproven: true } : {}) };
 };
 
 export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostSetView> => {
@@ -1348,6 +1359,7 @@ export const adoptSet = async (
     // By node id, not by position (#2301).
     const node = liveNode(set, m);
     if (!node) { skipped.push({ member: m.name, reason: MOVED }); continue; }
+    markUnproven(node); // a person drew it, so its record holds their work as built (#5556)
     await writeBaseline(node);
     node.setSharedPluginData?.(NS, STAMP_KEY, `${ENGINE_VERSION}|${ADOPTED}|${rev}`);
     adopted++;

@@ -123,14 +123,26 @@ A brand can turn off the sizes a component doesn't need. The setting has no cont
 4. Open **Updates**. **Variables and styles** is checked, because the file's brand changed, and each component you listed is out of date. The sizes that can go are under **Sizes turned off**.
 5. Check **Remove sizes turned off**, then choose **Update file**. The row opens unchecked each time, and checking every row at once doesn't check it.
 
-The update saves a version and writes the sets first. Then it reads each size again and removes it only if nothing in this file uses any of its variants and none was edited or added since the update began. A size goes whole or stays whole. One that stays is marked deprecated, and the result says why: <!-- src: apps/plugin/src/size-removal.ts@"/** One size read whole".."export const readSizes"#40be3fe5 --> <!-- src: apps/plugin/src/update-apply.ts@"const removeSizes = async".."return touched;"#e49d6814 -->
+The update saves a version and writes the sets first. Then it reads each size again and removes it only if nothing in this file uses any of its variants and none was edited or added since the update began. A size goes whole or stays whole. One that stays is marked deprecated, and the result says why: <!-- src: apps/plugin/src/size-removal.ts@"/** One size read whole".."export const readSizes"#40be3fe5 --> <!-- src: apps/plugin/src/update-apply.ts@"const removeSizes = async".."return touched;"#c0ce2bea -->
 
 - an instance of it is on any page, or inside a component or another instance, with where they are;
 - a component property starts on one of its variants or lists it as a preferred value;
-- one of its variants was edited by hand, has no record of how Prism3 built it, or couldn't be counted;
+- one of its variants was edited by hand, has a description or a documentation link, has no record of how Prism3 built it, or couldn't be counted;
+- the record of one of its variants can't show whether it was edited: an edit was accepted as baseline, you built the variant and Prism3 adopted it, it was recorded only after it was built or by an early version, or an update that didn't finish was writing it;
 - you added a variant of that size yourself, or one with a name Prism3 can't read;
 - a component's properties couldn't be read, so one of them might name it;
 - one of its variants changed while the update was reading it.
+
+Some changes leave no trace in that record. The row names the likeliest, and a variant with nothing but these is removed with its size, so look through the sizes before you check the row: <!-- src: apps/studio/src/state/update-file.ts@"dropSizesUnseen: 'Prism3 can"#9b8ebee8 -->
+
+- **Place and shape:** a layer moved, resized, rotated, masked or locked, its corner smoothing, its scrolling, its layout guides, or how its layers stack.
+- **Color and stroke:** a blend mode, the opacity of a color bound to a variable, a gradient's angle, a color style with the same colors, or a stroke's dashes, caps or joins.
+- **Text:** a link, truncation, or, on text with no text style, its case, underline, paragraph spacing or list.
+- **Inside a nested component:** a change made on one of its layers, such as text typed there, rather than through its properties.
+- **Prototype:** a link on a layer inside the variant, or the timing or web address of the variant's own link.
+- **Notes and handoff:** an annotation, a dev status, a dev resource, an export setting, a comment, or another plugin's data.
+- **Variables:** a variable mode set on the variant or a layer, or a variable bound to visibility, text or a font.
+- **Earlier choices:** an edit accepted as baseline, or a variant adopted and then updated, before the plugin started marking them.
 
 A prototype link isn't counted: if a layer's own interaction changes to a variant of a size you turned off, and nothing else uses that size, it is removed and the link points at nothing. Check those links first.
 

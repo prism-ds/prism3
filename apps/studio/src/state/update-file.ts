@@ -526,6 +526,8 @@ export const UPDATE_COPY = {
   dropSizes: 'Remove sizes turned off',
   dropSizesLine: (name: string, sizes: readonly string[], variants: number): string => `${name}: ${sizes.join(', ')} (${variants} variant${variants === 1 ? '' : 's'}) · removed by the Sizes setting`,
   dropSizesRule: 'Each size is counted again after the update, and removed only if nothing in this file uses it.',
+  /** What a variant's record can't show, as `retireLimit` says for an icon (Q5 A). The guide has the whole list. */
+  dropSizesUnseen: 'Prism3 can’t tell if a layer in one was only moved, resized, rotated, masked or locked, or given a blend mode, an annotation or a dev status. Look through these sizes before you remove them.',
   dropSizesLimit: 'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.',
   guides: 'Style guides',
   /** #4876, #5417: the Specs row (owner decision 2026-12-04, item 11: the name is "Specs"). Its count, DRAFT. */

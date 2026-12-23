@@ -1451,7 +1451,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       list.append(pickRow({ role: 'update-row-sizes', id: 'sizes', tile: { comp: sizeOffer[0]?.def ?? 'button' }, name: UPDATE_COPY.dropSizes, word: null,
         line: null,
         extra: [...sizeOffer.map((x) => line('update-sizes-set', UPDATE_COPY.dropSizesLine(nameOf(x.def), x.sizes, x.variants))),
-          ...(sizeKey ? [line('update-sizes-rule', UPDATE_COPY.dropSizesRule), line('update-sizes-limit', UPDATE_COPY.dropSizesLimit)] : []), ...sizes.kept.map((x) => line('update-sizes-kept', x))],
+          ...(sizeKey ? [line('update-sizes-rule', UPDATE_COPY.dropSizesRule), line('update-sizes-unseen', UPDATE_COPY.dropSizesUnseen), line('update-sizes-limit', UPDATE_COPY.dropSizesLimit)] : []), ...sizes.kept.map((x) => line('update-sizes-kept', x))],
         box: sizeKey ? pick('update-pick', 'sizes', UPDATE_COPY.dropSizes, sizesOn, () => { sizesFor = sizesOn ? null : sizeKey; }, 'sizes') : null }));
       body.push(grp);
     }

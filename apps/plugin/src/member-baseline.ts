@@ -128,10 +128,11 @@ export const BASELINE_KEY = 'memberAsBuilt';
  *  member's other differences from its record as the update's own writes, not as hand edits, so a run that
  *  stopped part-way finishes when it is run again instead of keeping its own changes. */
 export const UPDATING_KEY = 'memberUpdating';
-/** AN ICON WHOSE RECORD PROVES NOTHING (#4100): Prism3 recorded it as it stood, so the record can hold a person's edit as
- *  built. Written before that record is: by `capture-baseline`, and by an update of the icons (`holdUnproven`). A key of
- *  its own, never in the record, because the executor writes a new record on each member it updates. Only the icon delete
- *  reads it, and nothing takes it off. */
+/** A MEMBER WHOSE RECORD PROVES NOTHING (#4100): Prism3 recorded it as it stood, so the record can hold a person's edit as
+ *  built. Written before that record is: by `capture-baseline`, by an update of the icons (`holdUnproven`), and, for the
+ *  sizes a brand turns off (#5556), by an update that accepts a hand edit as baseline and by Adopt. A key of its own, never
+ *  in the record, because the executor writes a new record on each member it updates. Only the two deletes read it, the
+ *  icons' and the sizes', and nothing takes it off. */
 export const UNPROVEN_KEY = 'memberUnproven';
 export const markUnproven = (node: unknown): void => {
   const n = node as DataNode;
@@ -386,14 +387,15 @@ export const snapshotMember = async (root: unknown): Promise<SnapNode> => {
 
 /** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
  *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
-export const faceOf = (node: unknown, inside?: ReadonlySet<string>, root = true): string => {
+export const faceOf = (node: unknown, inside?: Set<string>, root = true): string => {
   const n = node as LiveNode;
-  // `inside` (#5556): into instances too, each layer by id, so a text typed in one or a nested swap shows. A reference to a
-  // property id it holds is passed over, and so is where `node` itself sits, which the record does not count.
+  // `inside` (#5556): into instances too, each layer by id, so a text typed in one or a nested swap shows. A reference it
+  // holds, as `layer|field|property id`, is passed over ONCE and taken out of it, since the build wires one layer of a name.
+  // So is where `node` itself sits, which the record does not count.
   const at = (k: string): unknown => {
     try {
       const v = plain(n[k]);
-      return inside && k === 'componentPropertyReferences' ? Object.entries((v ?? {}) as object).filter(([, id]) => !inside.has(String(id))).sort() : v;
+      return inside && k === 'componentPropertyReferences' ? Object.entries((v ?? {}) as object).filter(([f, id]) => !inside.delete(`${layerPart(n)}|${f}|${id}`)).sort() : v;
     } catch { return undefined; }
   };
   let kids: readonly unknown[] = [];

@@ -48,13 +48,13 @@
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
 import { failureDetail, missesLine } from './apply-summary';
-import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
+import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetLayout, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
 import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceOf, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
-import { drawnFaults, faultAt, faultLine, varsById, type DrawVar } from './drawn';
+import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceOf, markUnproven, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
+import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
 import { unplacedMiss } from './style-guide';
@@ -775,7 +775,6 @@ const retire = (live: LiveSet, names: readonly string[], coordOf: (name: string)
  */
 const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: SetOutcome }[], host: ApplyHost, root: Root, liveOf: (t: UpdateTarget, p: SetPreview) => Promise<LiveSet | undefined>, asked: ReadonlySet<string>, breathe?: () => Promise<void>, stop?: () => boolean): Promise<LiveSet[]> => {
   const tick = breathe && pacer(breathe), touched: LiveSet[] = [];
-  const vars = sets.some(({ t }) => asked.has(t.def)) ? await varsById(host as unknown as Parameters<typeof varsById>[0]) : new Map<string, DrawVar>();
   for (const { t, p, o } of [...sets].reverse()) {
     const live = await liveOf(t, p);
     if (!live) continue;
@@ -794,7 +793,7 @@ const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: S
       const was = l.map((s) => faceOf(kids.get(s.id)));
       try {
         // A reason the run opened with keeps the size already, so its records are not read again.
-        if (!l.some((s) => s.why)) for (const s of l) { s.why = await recordKeepsNow(kids.get(s.id), s.member, vars) ?? undefined; await tick?.(); }
+        if (!l.some((s) => s.why)) for (const s of l) { s.why = await recordKeepsNow(kids.get(s.id), s.member) ?? undefined; await tick?.(); }
         await readSize(l, kids, root, () => seenIn(root), undefined, true);
       } catch (e) { l[0].why ??= RETIRE_COPY.unread(failureDetail(e)); }
       // Nothing is awaited from here to the last `remove()`.
@@ -879,6 +878,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
         const coord = toCoord(String(c.name ?? ''));
         const entry = work.members.get(movedTo.get(coord) ?? coord);
         if (entry) c.setSharedPluginData?.(NS, UPDATING_KEY, JSON.stringify([...entry.keep]));
+        // #5556: from here its record holds a person's edit as built, so only this says it is there.
+        if (entry?.accept && entry.keep.size) markUnproven(c);
       }
     } catch (err) {
       out.stopped = failureDetail(err);
@@ -902,15 +903,15 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // ── TURNED-OFF VARIANTS STILL AS RECORDED (#5556). A property renamed, removed, retyped or added on the set changes their
   // layers too, and the build never records them, so each would read as edited by hand. Each one as recorded now is recorded
   // again after the build. NEVER one a person changed: it is compared whole (`faceOf`, inside instances) across every wait.
-  const NONE: ReadonlySet<string> = new Set();
+  const NONE = new Set<string>();
   let clean: { c: LiveNode; was: string }[] = [];
   if (p.sizesOff) {
-    const vars = await varsById(host as unknown as Parameters<typeof varsById>[0]), off = new Map(p.sizesOff.map((s) => [s.id, s] as const));
+    const off = new Map(p.sizesOff.map((s) => [s.id, s] as const));
     for (const c of kidsOf(live)) {
       const s = off.get(idOf(c));
       if (!s) continue;
       const was = faceOf(c, NONE);
-      if (!await recordKeepsNow(c, s.member, vars)) clean.push({ c, was });
+      if (!await recordKeepsNow(c, s.member)) clean.push({ c, was });
     }
     clean = clean.filter((x) => faceOf(x.c, NONE) === x.was);
   }
@@ -1024,9 +1025,11 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const recordAgain = async (): Promise<void> => {
     // Only the names this update adds or retypes (review of #5862 @ bfe0e379): anyone else's is a person's edit.
     const ours = new Set([...p.properties.add, ...p.properties.retype].map((x) => x.name));
-    const added = new Set(propsNow().filter((k) => !had.has(k) && ours.has(k.replace(/#[^#]*$/, ''))));
+    const added = new Map(propsNow().filter((k) => !had.has(k)).map((k) => [k.replace(/#[^#]*$/, ''), k] as const).filter(([name]) => ours.has(name)));
+    // And only where the build wires them, on the first layer of that name: the same one on another layer is a person's.
+    const wired = added.size ? planSetLayout(t.plans, 'recordAgain').refs.flatMap((r) => (added.has(r.prop) ? [`${r.part}|${r.field}|${added.get(r.prop)}`] : [])) : [];
     for (const { c, was, now } of written) {
-      if (faceOf(c, added) !== now) continue;
+      if (faceOf(c, new Set(wired)) !== now) continue;
       const full = faceOf(c, NONE);
       if (full === was) continue;
       const d = c as LiveNode & { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void };
