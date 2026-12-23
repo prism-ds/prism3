@@ -144,6 +144,9 @@ export const DOCS_HREF = '/docs/';
 
 export type ViewId = (typeof VIEWS)[number][0];
 
+/** Brand's Languages section, which Type's link opens scrolled to. */
+export const LANGUAGES_TITLE = 'Languages';
+
 /** One row of the levers panel: its control, the manifest keys it edits, and the schema inputs it edits
  *  that are not manifest levers. `drive` names the preview part the row drives (Q4, deferred). */
 export type Row = { readonly ctl: string; readonly keys?: readonly string[]; readonly schemaOnly?: readonly string[]; readonly drive?: string; readonly advanced?: boolean };
@@ -170,11 +173,14 @@ export type Domain = PageData | { readonly id: string; readonly label: string; r
 
 export const DOMAINS = [
   {
-    id: 'brand', label: 'Brand', home: 'guide', intro: 'The brand’s name, token namespace, personality and modes.',
+    id: 'brand', label: 'Brand', home: 'guide', intro: 'The brand’s name, token namespace, personality, modes and languages.',
     sections: [
       { title: 'Identity', rows: [{ ctl: 'identity', schemaOnly: ['name', 'root'] }] },
       { title: 'Personality', desc: 'Each word fills in the settings you haven’t set.', rows: [{ ctl: 'personality', schemaOnly: ['personality'] }] },
       { title: 'Modes', rows: [{ ctl: 'modes', schemaOnly: ['modes', 'customModes'] }] },
+      // #5510 (owner decision 2026-12-22, A): right-to-left settings live here. The description gains "and form components"
+      // with the component list (PR 11b).
+      { title: LANGUAGES_TITLE, desc: 'Type for languages beside the brand’s own.', rows: [{ ctl: 'languages', schemaOnly: ['typography.scripts'] }] },
     ],
     // S3: moved. Its levers are `domains/brand.ts`, its preview `preview/brand.ts` (the Style guide, lent).
     status: 'new',

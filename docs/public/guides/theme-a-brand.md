@@ -30,7 +30,7 @@ A lever is one brand setting, such as the primary color, the type scale or the c
 
 | Tab | What it holds |
 |---|---|
-| **Brand** | The brand's name and namespace (**Identity**), **Personality** and **Modes**. <!-- src: apps/studio/src/shell/pages.ts@"id: 'brand', label: ".."{ title: 'Modes', rows" --> |
+| **Brand** | The brand's name and namespace (**Identity**), **Personality**, **Modes** and **Languages**. <!-- src: apps/studio/src/shell/pages.ts@"id: 'brand', label: ".."{ title: LANGUAGES_TITLE" --> |
 | **Color** › **Palettes** | **Primary**, **Brand colors**, **Neutrals** and **Status colors**: the ramps every color role draws from. <!-- src: apps/studio/src/shell/pages.ts@"id: 'palettes', label".."title: 'Status colors" --> |
 | **Color** › **Surfaces & fills** | Background and foreground fills, scrim, glass, text, borders, icons, fields and gradients. <!-- src: apps/studio/src/shell/pages.ts@"id: 'fills', label: " --> |
 | **Color** › **Interactive** | How actions and links draw from the palettes. <!-- src: apps/studio/src/shell/pages.ts@"id: 'interactive', label" --> |
@@ -48,13 +48,21 @@ Some sections start folded. Open them with the "Show N advanced settings" button
 Picking a word turns its opposite off: soft and sharp, dense and generous, calm and energetic, bold and restrained. Where two words fill the same setting, the first one picked wins. <!-- src: packages/engine/vocabulary.ts@"export const TRAIT_OPPOSITES".."];"#26cbcd4d --> <!-- src: apps/studio/src/state/brand-input.ts@"export const oppositeOf".."else delete authored().personality;\n};"#5e35eb13 -->
 On **Palettes**, your colors are pinned as anchors on their ramps and never shifted. <!-- src: apps/studio/src/shell/pages.ts@"id: 'palettes', label" -->
 
+## Add Arabic type
+
+Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
+Arabic starts with Noto Sans Arabic, and **Arabic font** changes it. A font that isn't installed is saved with a warning. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
+
+Sizes, line heights and weights come from Prism3. To change one, set it under `typography.scripts.arabic` in the brand's `design.md`; Studio keeps it and says how many are set. Turning Arabic off removes its settings, and asks first if any came from `design.md`. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
+The preview doesn't show Arabic text yet. <!-- src: apps/studio/src/preview/brand.ts@"export const mountBrandPreview".."lend.styleGuide(card, paint);"#96d5995d -->
+
 ## Read the preview
 
 Each tab shows its levers on one side and a preview on the other. <!-- src: apps/studio/src/shell/frame.ts@"* WHAT EACH PAGE SHOWS".."* below), each mounted"#7ed29f7d -->
 
 - The row of mode names in the preview header (Light, Dark, …) switches the preview between the brand's modes. <!-- src: apps/studio/src/shell/preview.ts@"select.setAttribute("#d4f6626b -->
 - The **Palettes** tab always shows Light, and the mode control is off while it is open: "Shown in Light. The shades are the same in every mode." <!-- src: apps/studio/src/preview/palettes.ts@"/** Why the mode control is held on Palettes".."export const PALETTES_LIGHT_NOTE " -->
-- A derived mode, such as a high-contrast one, is shown but not edited. Studio says "is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit." <!-- src: apps/studio/src/shell/frame.ts@"export const DERIVED_READONLY_NOTE" -->
+- A derived mode, such as a high-contrast one, is shown but not edited. Studio says "is auto-derived and can't be edited here" and names the mode to switch to. A custom mode's Dark is one, when the mode started from Light. <!-- src: apps/studio/src/shell/frame.ts@"export const DERIVED_READONLY_NOTE" -->
 - **Contrast**, under **Color**, shows each pair against its floor in every mode, and the verdict in the preview header opens it. <!-- src: apps/studio/src/shell/pages.ts@"id: 'color', label: 'Color'".."id: 'contrast', label: 'Contrast'" --> <!-- src: apps/studio/src/shell/preview.ts@"export const VERDICT_NAME" -->
 - **Tokens**, in the rail, lists every token the brand exports, with its value in each mode. <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'tokens', label: 'Tokens'" --> <!-- src: apps/studio/src/shell/frame.ts@"export const TOKENS_COPY" -->
 

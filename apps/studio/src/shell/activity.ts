@@ -318,8 +318,9 @@ const KIND_GLYPH = { ok: 'check', warn: 'warn', bad: 'error' } as const;
 
 /** #4992 S4 (B12): what History holds that the Updates button says until it is seen. `running`: writes out now other than
  *  Update file's run, which the button says itself (an agent's, Draw specs); `unseen`: the worst result that landed while
- *  History was not showing, or null. */
-export type HistoryState = { readonly running: number; readonly unseen: Kind | null };
+ *  History was not showing, or null; `word`: the same for the button's "Done" or "Failed" (#5866), without a clean
+ *  read-back: the plugin makes one at every opening, and it ran nothing. */
+export type HistoryState = { readonly running: number; readonly unseen: Kind | null; readonly word: Kind | null };
 export type Activity = {
   /** History's rows, one node for the session: the agent link's line, the rows and the note. The Updates drawer moves it
    *  into its History tab while that shows. */
@@ -473,6 +474,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
    *  replaces its older one, which is history by then. */
   const unseenBy = new Map<RowKey, Kind>();
   const unseenNow = (): Kind | null => [...unseenBy.values()].reduce<Kind | null>((a, k) => worse(a, k), null);
+  const wordNow = (): Kind | null => [...unseenBy].reduce<Kind | null>((a, [k, kind]) => (k === 'readback' && kind === 'ok' ? a : worse(a, kind)), null);
   const watchers = new Set<() => void>();
   let last = read();
   /** Whether the status line holds a run's words (its start, or a declined request) rather than a finish (Q194). */
@@ -1122,11 +1124,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     if (said.length) { live.textContent = said.join(' '); liveRunning = false; }
     else if (!stillRunning && liveRunning) { live.textContent = ''; liveRunning = false; }
     // #4992 S4 (B12): a result that lands while History is not showing is unseen until it shows.
-    const was = unseenNow();
+    const was = unseenNow(), wasWord = wordNow();
     if (!showing) for (const [k, kind] of landed) unseenBy.set(k, kind);
     if (reveal && recs.has(reveal)) { const at = newestOf(reveal); if (at) openKey = at.key; }
     paint();
-    if (unseenNow() !== was || runningNow(cur) !== ran) tell();
+    if (unseenNow() !== was || wordNow() !== wasWord || runningNow(cur) !== ran) tell();
     // The request is answered: clear it, so the same pill asks again next time. `closeDetail` tells `host`
     // and `host:detail`, so `onHost` runs inside it and finds nothing to act on.
     if (cur.detail !== null) closeDetail();
@@ -1160,7 +1162,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   seed();
   return {
     history: body, live,
-    state: () => ({ running: runningNow(last), unseen: unseenNow() }),
+    state: () => ({ running: runningNow(last), unseen: unseenNow(), word: wordNow() }),
     watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
     // A row opened by its toggle keeps its enter mark until its next repaint; History shown again draws it as it was, so
     // the mark goes as the tab shows (#3150: a redraw does not replay an expand).

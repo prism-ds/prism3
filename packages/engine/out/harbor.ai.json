@@ -52,7 +52,7 @@
       "avoid_when": "Do not use for surfaces placed on the page (use `foreground.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.050}",
-        "dark": "{hds.core.palette.neutral.950}",
+        "dark": "{hds.core.palette.neutral.900}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
       },
@@ -71,7 +71,7 @@
       "avoid_when": "Do not use for surfaces placed on the page (use `foreground.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.100}",
-        "dark": "{hds.core.palette.neutral.900}",
+        "dark": "{hds.core.palette.neutral.850}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
       },
@@ -90,7 +90,7 @@
       "avoid_when": "Do not use for surfaces placed on the page (use `foreground.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.150}",
-        "dark": "{hds.core.palette.neutral.850}",
+        "dark": "{hds.core.palette.neutral.800}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
       },
@@ -289,7 +289,7 @@
       "avoid_when": "Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.100}",
-        "dark": "{hds.core.palette.neutral.900}",
+        "dark": "{hds.core.palette.neutral.850}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
       },
@@ -307,7 +307,7 @@
       "avoid_when": "Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.150}",
-        "dark": "{hds.core.palette.neutral.850}",
+        "dark": "{hds.core.palette.neutral.800}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
       },
@@ -325,7 +325,7 @@
       "avoid_when": "Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.200}",
-        "dark": "{hds.core.palette.neutral.800}",
+        "dark": "{hds.core.palette.neutral.750}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
       },
@@ -351,7 +351,7 @@
       "avoid_when": "Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.white}",
-        "dark": "{hds.core.palette.neutral.900}",
+        "dark": "{hds.core.palette.neutral.850}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
       },
@@ -438,7 +438,7 @@
       "avoid_when": "Do not use for brand ink (use `text.brand`) or as a subtle tint (use `foreground.brand-subtle`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.550}",
+        "dark": "{hds.core.palette.primary.500}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.300}"
       },
@@ -1543,7 +1543,7 @@
       "avoid_when": "Do not use on a filled destructive control (use `interactive.destructive.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.650}",
-        "dark": "{hds.core.palette.danger.400}",
+        "dark": "{hds.core.palette.danger.350}",
         "hc-light": "{hds.core.palette.danger.650}",
         "hc-dark": "{hds.core.palette.danger.350}"
       },
@@ -1570,7 +1570,7 @@
       "avoid_when": "Do not use on a filled destructive control (use `interactive.destructive.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.650}",
-        "dark": "{hds.core.palette.danger.400}",
+        "dark": "{hds.core.palette.danger.350}",
         "hc-light": "{hds.core.palette.danger.650}",
         "hc-dark": "{hds.core.palette.danger.350}"
       },
@@ -1597,7 +1597,7 @@
       "avoid_when": "Do not use on a filled destructive control (use `interactive.destructive.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.750}",
-        "dark": "{hds.core.palette.danger.300}",
+        "dark": "{hds.core.palette.danger.250}",
         "hc-light": "{hds.core.palette.danger.750}",
         "hc-dark": "{hds.core.palette.danger.250}"
       },
@@ -1625,7 +1625,7 @@
       "avoid_when": "Do not use on a filled destructive control (use `interactive.destructive.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.750}",
-        "dark": "{hds.core.palette.danger.300}",
+        "dark": "{hds.core.palette.danger.250}",
         "hc-light": "{hds.core.palette.danger.750}",
         "hc-dark": "{hds.core.palette.danger.250}"
       },
@@ -1653,7 +1653,7 @@
       "avoid_when": "Do not use on a filled destructive control (use `interactive.destructive.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.850}",
-        "dark": "{hds.core.palette.danger.200}",
+        "dark": "{hds.core.palette.danger.150}",
         "hc-light": "{hds.core.palette.danger.850}",
         "hc-dark": "{hds.core.palette.danger.150}"
       },
@@ -1681,7 +1681,7 @@
       "avoid_when": "Do not use on a filled destructive control (use `interactive.destructive.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.850}",
-        "dark": "{hds.core.palette.danger.200}",
+        "dark": "{hds.core.palette.danger.150}",
         "hc-light": "{hds.core.palette.danger.850}",
         "hc-dark": "{hds.core.palette.danger.150}"
       },
@@ -1709,7 +1709,7 @@
       "avoid_when": "Do not use as ink (use `interactive.destructive.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.650}",
-        "dark": "{hds.core.palette.danger.400}",
+        "dark": "{hds.core.palette.danger.350}",
         "hc-light": "{hds.core.palette.danger.650}",
         "hc-dark": "{hds.core.palette.danger.350}"
       },
@@ -1735,7 +1735,7 @@
       "avoid_when": "Do not use as ink (use `interactive.destructive.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.750}",
-        "dark": "{hds.core.palette.danger.300}",
+        "dark": "{hds.core.palette.danger.250}",
         "hc-light": "{hds.core.palette.danger.750}",
         "hc-dark": "{hds.core.palette.danger.250}"
       },
@@ -1761,7 +1761,7 @@
       "avoid_when": "Do not use as ink (use `interactive.destructive.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.850}",
-        "dark": "{hds.core.palette.danger.200}",
+        "dark": "{hds.core.palette.danger.150}",
         "hc-light": "{hds.core.palette.danger.850}",
         "hc-dark": "{hds.core.palette.danger.150}"
       },
@@ -1787,7 +1787,7 @@
       "avoid_when": "Do not use as ink (use `interactive.destructive.text.*`) or as an outline control's edge (use `interactive.destructive.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.650}",
-        "dark": "{hds.core.palette.danger.400}",
+        "dark": "{hds.core.palette.danger.350}",
         "hc-light": "{hds.core.palette.danger.650}",
         "hc-dark": "{hds.core.palette.danger.350}"
       },
@@ -1813,7 +1813,7 @@
       "avoid_when": "Do not use as ink (use `interactive.destructive.text.*`) or as an outline control's edge (use `interactive.destructive.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.750}",
-        "dark": "{hds.core.palette.danger.300}",
+        "dark": "{hds.core.palette.danger.250}",
         "hc-light": "{hds.core.palette.danger.750}",
         "hc-dark": "{hds.core.palette.danger.250}"
       },
@@ -1839,7 +1839,7 @@
       "avoid_when": "Do not use as ink (use `interactive.destructive.text.*`) or as an outline control's edge (use `interactive.destructive.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.850}",
-        "dark": "{hds.core.palette.danger.200}",
+        "dark": "{hds.core.palette.danger.150}",
         "hc-light": "{hds.core.palette.danger.850}",
         "hc-dark": "{hds.core.palette.danger.150}"
       },
@@ -1865,7 +1865,7 @@
       "avoid_when": "Do not use for another intent (use `interactive.primary.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.neutral.text.*` or `interactive.neutral.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.150}",
-        "dark": "{hds.core.palette.neutral.850}",
+        "dark": "{hds.core.palette.neutral.800}",
         "hc-light": "{hds.core.palette.neutral.150}",
         "hc-dark": "{hds.core.palette.neutral.850}"
       },
@@ -1880,7 +1880,7 @@
       "avoid_when": "Do not use for another intent (use `interactive.primary.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.neutral.text.*` or `interactive.neutral.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.250}",
-        "dark": "{hds.core.palette.neutral.750}",
+        "dark": "{hds.core.palette.neutral.700}",
         "hc-light": "{hds.core.palette.neutral.250}",
         "hc-dark": "{hds.core.palette.neutral.750}"
       }
@@ -1892,7 +1892,7 @@
       "avoid_when": "Do not use for another intent (use `interactive.primary.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.neutral.text.*` or `interactive.neutral.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.350}",
-        "dark": "{hds.core.palette.neutral.650}",
+        "dark": "{hds.core.palette.neutral.600}",
         "hc-light": "{hds.core.palette.neutral.350}",
         "hc-dark": "{hds.core.palette.neutral.650}"
       }
@@ -1904,7 +1904,7 @@
       "avoid_when": "Do not use for another intent (use `interactive.primary.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.neutral.text.*` or `interactive.neutral.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.150}",
-        "dark": "{hds.core.palette.neutral.850}",
+        "dark": "{hds.core.palette.neutral.800}",
         "hc-light": "{hds.core.palette.neutral.150}",
         "hc-dark": "{hds.core.palette.neutral.850}"
       }
@@ -1916,7 +1916,7 @@
       "avoid_when": "Do not use for another intent (use `interactive.primary.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.neutral.text.*` or `interactive.neutral.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.150}",
-        "dark": "{hds.core.palette.neutral.850}",
+        "dark": "{hds.core.palette.neutral.800}",
         "hc-light": "{hds.core.palette.neutral.150}",
         "hc-dark": "{hds.core.palette.neutral.850}"
       }
@@ -1951,7 +1951,7 @@
       "avoid_when": "Do not use on a filled neutral control (use `interactive.neutral.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.950}",
-        "dark": "{hds.core.palette.neutral.025}",
+        "dark": "{hds.core.palette.neutral.050}",
         "hc-light": "{hds.core.palette.black}",
         "hc-dark": "{hds.core.palette.white}"
       },
@@ -1979,7 +1979,7 @@
       "avoid_when": "Do not use on a filled neutral control (use `interactive.neutral.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.950}",
-        "dark": "{hds.core.palette.neutral.025}",
+        "dark": "{hds.core.palette.neutral.050}",
         "hc-light": "{hds.core.palette.black}",
         "hc-dark": "{hds.core.palette.white}"
       },
@@ -2063,7 +2063,7 @@
       "avoid_when": "Do not use on a filled neutral control (use `interactive.neutral.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.750}",
-        "dark": "{hds.core.palette.neutral.200}",
+        "dark": "{hds.core.palette.neutral.150}",
         "hc-light": "{hds.core.palette.neutral.750}",
         "hc-dark": "{hds.core.palette.neutral.200}"
       },
@@ -2091,7 +2091,7 @@
       "avoid_when": "Do not use on a filled neutral control (use `interactive.neutral.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.750}",
-        "dark": "{hds.core.palette.neutral.200}",
+        "dark": "{hds.core.palette.neutral.150}",
         "hc-light": "{hds.core.palette.neutral.750}",
         "hc-dark": "{hds.core.palette.neutral.200}"
       },
@@ -2119,7 +2119,7 @@
       "avoid_when": "Do not use as ink (use `interactive.neutral.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.950}",
-        "dark": "{hds.core.palette.neutral.025}",
+        "dark": "{hds.core.palette.neutral.050}",
         "hc-light": "{hds.core.palette.black}",
         "hc-dark": "{hds.core.palette.white}"
       },
@@ -2171,7 +2171,7 @@
       "avoid_when": "Do not use as ink (use `interactive.neutral.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.750}",
-        "dark": "{hds.core.palette.neutral.200}",
+        "dark": "{hds.core.palette.neutral.150}",
         "hc-light": "{hds.core.palette.neutral.750}",
         "hc-dark": "{hds.core.palette.neutral.200}"
       },
@@ -2197,7 +2197,7 @@
       "avoid_when": "Do not use as ink (use `interactive.neutral.text.*`) or as an outline control's edge (use `interactive.neutral.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.950}",
-        "dark": "{hds.core.palette.neutral.025}",
+        "dark": "{hds.core.palette.neutral.050}",
         "hc-light": "{hds.core.palette.black}",
         "hc-dark": "{hds.core.palette.white}"
       },
@@ -2255,7 +2255,7 @@
       "avoid_when": "Do not use as ink (use `interactive.neutral.text.*`) or as an outline control's edge (use `interactive.neutral.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.750}",
-        "dark": "{hds.core.palette.neutral.200}",
+        "dark": "{hds.core.palette.neutral.150}",
         "hc-light": "{hds.core.palette.neutral.750}",
         "hc-dark": "{hds.core.palette.neutral.200}"
       },
@@ -4055,7 +4055,7 @@
       "avoid_when": "Do not use for enabled controls (use `interactive.*` fills or `foreground.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.200}",
-        "dark": "{hds.core.palette.neutral.750}",
+        "dark": "{hds.core.palette.neutral.700}",
         "hc-light": "{hds.core.palette.neutral.200}",
         "hc-dark": "{hds.core.palette.neutral.750}"
       },
@@ -4070,7 +4070,7 @@
       "avoid_when": "Do not use on an enabled fill (use `interactive.*` on-fill inks) or on the page (use `disabled.text`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.550}",
-        "dark": "{hds.core.palette.neutral.450}",
+        "dark": "{hds.core.palette.neutral.350}",
         "hc-light": "{hds.core.palette.neutral.650}",
         "hc-dark": "{hds.core.palette.neutral.300}"
       },
@@ -4093,7 +4093,7 @@
       "avoid_when": "Do not use for active content (use `text.primary` or `text.secondary`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.500}",
-        "dark": "{hds.core.palette.neutral.550}",
+        "dark": "{hds.core.palette.neutral.500}",
         "hc-light": "{hds.core.palette.neutral.600}",
         "hc-dark": "{hds.core.palette.neutral.450}"
       },
@@ -4118,7 +4118,7 @@
       "avoid_when": "Do not use for active icons (use `icon.primary` or `icon.secondary`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.500}",
-        "dark": "{hds.core.palette.neutral.550}",
+        "dark": "{hds.core.palette.neutral.500}",
         "hc-light": "{hds.core.palette.neutral.600}",
         "hc-dark": "{hds.core.palette.neutral.450}"
       },
@@ -4143,7 +4143,7 @@
       "avoid_when": "Do not use as a page divider (use `border.primary`) or on an enabled control (use `interactive.*` borders).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.500}",
-        "dark": "{hds.core.palette.neutral.550}",
+        "dark": "{hds.core.palette.neutral.500}",
         "hc-light": "{hds.core.palette.neutral.600}",
         "hc-dark": "{hds.core.palette.neutral.450}"
       },
@@ -4294,7 +4294,7 @@
       "avoid_when": "Do not use for the focus ring (use `border.focus`) or a validation state (use an intent border such as `border.danger`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.500}",
-        "dark": "{hds.core.palette.neutral.550}",
+        "dark": "{hds.core.palette.neutral.500}",
         "hc-light": "{hds.core.palette.neutral.500}",
         "hc-dark": "{hds.core.palette.neutral.500}"
       },
@@ -4322,7 +4322,7 @@
       "avoid_when": "Do not use as the resting border (use `field.border.rest`), the focus ring (use `border.focus`), or a validation state (use an intent border such as `border.danger`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.700}",
-        "dark": "{hds.core.palette.neutral.350}",
+        "dark": "{hds.core.palette.neutral.300}",
         "hc-light": "{hds.core.palette.neutral.700}",
         "hc-dark": "{hds.core.palette.neutral.300}"
       },
@@ -4353,7 +4353,7 @@
       "avoid_when": "Do not use as a label (placeholder text disappears on input, so the field loses its name) or for the entered value (use `text.primary`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.600}",
-        "dark": "{hds.core.palette.neutral.450}",
+        "dark": "{hds.core.palette.neutral.300}",
         "hc-light": "{hds.core.palette.neutral.700}",
         "hc-dark": "{hds.core.palette.neutral.300}"
       },
@@ -4377,7 +4377,7 @@
     "track.fill": {
       "$description": "Control track — 3:1 on page surfaces and under its ink",
       "meaning": "Control rail chrome",
-      "when_to_use": "A slider's rail. Hover and pressed thumbs carry no floor on it. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
+      "when_to_use": "A slider's rail. Hover and pressed thumbs carry no floor on it. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 3:1 on `foreground.tertiary` in at least one mode.",
       "avoid_when": "Not for a progress track (use `foreground.secondary`), a border, or text.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.550}",
@@ -4514,7 +4514,7 @@
       "avoid_when": "Do not use on solid or vivid fills. Use the `text.on-*` ink paired with the fill.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.950}",
-        "dark": "{hds.core.palette.neutral.025}",
+        "dark": "{hds.core.palette.neutral.050}",
         "hc-light": "{hds.core.palette.black}",
         "hc-dark": "{hds.core.palette.white}"
       },
@@ -4542,7 +4542,7 @@
       "avoid_when": "Do not use on solid or vivid fills. Use the `text.on-*` ink paired with the fill. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.600}",
-        "dark": "{hds.core.palette.neutral.450}",
+        "dark": "{hds.core.palette.neutral.300}",
         "hc-light": "{hds.core.palette.neutral.700}",
         "hc-dark": "{hds.core.palette.neutral.300}"
       },
@@ -4567,7 +4567,7 @@
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.secondary` (4.5:1). Do not use on solid or vivid fills. Use the `text.on-*` ink paired with the fill. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.500}",
-        "dark": "{hds.core.palette.neutral.550}",
+        "dark": "{hds.core.palette.neutral.500}",
         "hc-light": "{hds.core.palette.neutral.600}",
         "hc-dark": "{hds.core.palette.neutral.450}"
       },
@@ -4606,7 +4606,7 @@
       "avoid_when": "Do not use on a solid brand fill. Use `text.on-brand` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.400}",
+        "dark": "{hds.core.palette.primary.300}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.300}"
       },
@@ -4761,7 +4761,7 @@
       "avoid_when": "Do not use on standard surfaces — use `text.primary` or `text.secondary`.",
       "mode_overrides": {
         "light": "{hds.core.palette.white}",
-        "dark": "{hds.core.palette.neutral.025}",
+        "dark": "{hds.core.palette.white}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
       },
@@ -5010,7 +5010,7 @@
       "avoid_when": "Do not use on solid or vivid fills. Use the `icon.on-*` ink paired with the fill.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.950}",
-        "dark": "{hds.core.palette.neutral.025}",
+        "dark": "{hds.core.palette.neutral.050}",
         "hc-light": "{hds.core.palette.black}",
         "hc-dark": "{hds.core.palette.white}"
       },
@@ -5038,7 +5038,7 @@
       "avoid_when": "Do not use on solid or vivid fills. Use the `icon.on-*` ink paired with the fill. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.600}",
-        "dark": "{hds.core.palette.neutral.450}",
+        "dark": "{hds.core.palette.neutral.300}",
         "hc-light": "{hds.core.palette.neutral.700}",
         "hc-dark": "{hds.core.palette.neutral.300}"
       },
@@ -5063,7 +5063,7 @@
       "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.secondary` (4.5:1). Do not use on solid or vivid fills. Use the `icon.on-*` ink paired with the fill. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.500}",
-        "dark": "{hds.core.palette.neutral.550}",
+        "dark": "{hds.core.palette.neutral.500}",
         "hc-light": "{hds.core.palette.neutral.600}",
         "hc-dark": "{hds.core.palette.neutral.450}"
       },
@@ -5102,7 +5102,7 @@
       "avoid_when": "Do not use on a solid brand fill. Use `icon.on-brand` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.400}",
+        "dark": "{hds.core.palette.primary.300}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.300}"
       },
@@ -5257,7 +5257,7 @@
       "avoid_when": "Do not use on standard surfaces — use `icon.primary` or `icon.secondary`.",
       "mode_overrides": {
         "light": "{hds.core.palette.white}",
-        "dark": "{hds.core.palette.neutral.025}",
+        "dark": "{hds.core.palette.white}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
       },
@@ -6274,7 +6274,7 @@
       "avoid_when": "Do not use for the entered value (use `text.primary`) or an icon (use `icon.primary`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.950}",
-        "dark": "{hds.core.palette.neutral.025}",
+        "dark": "{hds.core.palette.neutral.050}",
         "hc-light": "{hds.core.palette.black}",
         "hc-dark": "{hds.core.palette.white}"
       },
@@ -6336,7 +6336,7 @@
       "avoid_when": "Do not use where 3:1 non-text contrast is required. `border.tertiary` clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary` — use it, or `field.border.rest` for an input.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.200}",
-        "dark": "{hds.core.palette.neutral.750}",
+        "dark": "{hds.core.palette.neutral.700}",
         "hc-light": "{hds.core.palette.neutral.500}",
         "hc-dark": "{hds.core.palette.neutral.500}"
       }
@@ -6360,7 +6360,7 @@
       "avoid_when": "Do not use as a hairline (use `border.primary`) or as a focus ring (use `border.focus`) — the ring has its own hue so focus reads apart from every resting border.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.550}",
-        "dark": "{hds.core.palette.neutral.500}",
+        "dark": "{hds.core.palette.neutral.450}",
         "hc-light": "{hds.core.palette.neutral.950}",
         "hc-dark": "{hds.core.palette.neutral.025}"
       },
@@ -6418,7 +6418,7 @@
       "avoid_when": "Do not use as success ink or fill — use `text.success` or `foreground.success`.",
       "mode_overrides": {
         "light": "{hds.core.palette.success.500}",
-        "dark": "{hds.core.palette.success.550}",
+        "dark": "{hds.core.palette.success.500}",
         "hc-light": "{hds.core.palette.success.600}",
         "hc-dark": "{hds.core.palette.success.450}"
       },
@@ -6438,7 +6438,7 @@
       "avoid_when": "Do not use as warning ink or fill — use `text.warning` or `foreground.warning`.",
       "mode_overrides": {
         "light": "{hds.core.palette.warning.500}",
-        "dark": "{hds.core.palette.warning.550}",
+        "dark": "{hds.core.palette.warning.500}",
         "hc-light": "{hds.core.palette.warning.600}",
         "hc-dark": "{hds.core.palette.warning.450}"
       },
@@ -6458,7 +6458,7 @@
       "avoid_when": "Do not use as danger ink or fill — use `text.danger` or `foreground.danger`.",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.500}",
-        "dark": "{hds.core.palette.danger.550}",
+        "dark": "{hds.core.palette.danger.500}",
         "hc-light": "{hds.core.palette.danger.600}",
         "hc-dark": "{hds.core.palette.danger.450}"
       },
@@ -6478,7 +6478,7 @@
       "avoid_when": "Do not use as info ink or fill — use `text.info` or `foreground.info`.",
       "mode_overrides": {
         "light": "{hds.core.palette.info.500}",
-        "dark": "{hds.core.palette.info.550}",
+        "dark": "{hds.core.palette.info.500}",
         "hc-light": "{hds.core.palette.info.600}",
         "hc-dark": "{hds.core.palette.info.450}"
       },
@@ -10062,9 +10062,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.brand",
-        "color.interactive.primary.fill.hover",
-        "color.text.brand"
+        "color.interactive.primary.fill.hover"
       ]
     },
     "core.palette.primary.450": {
@@ -10096,6 +10094,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.brand",
+        "color.foreground.brand",
         "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.rest",
         "color.interactive.primary.fill.selected",
@@ -10109,7 +10108,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.brand",
         "color.inverse.foreground.brand"
       ]
     },
@@ -10362,9 +10360,13 @@
       "aliased_by": [
         "color.background.tertiary",
         "color.foreground.secondary",
+        "color.interactive.neutral.border.pressed",
         "color.interactive.neutral.fill.focused",
         "color.interactive.neutral.fill.rest",
         "color.interactive.neutral.fill.selected",
+        "color.interactive.neutral.icon.pressed",
+        "color.interactive.neutral.indicator.pressed",
+        "color.interactive.neutral.text.pressed",
         "color.inverse.foreground.tertiary"
       ]
     },
@@ -10431,7 +10433,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.field.border.hover",
+        "color.disabled.on-fill",
         "color.interactive.neutral.fill.pressed",
         "color.inverse.border.tertiary",
         "color.inverse.disabled.on-fill",
@@ -10458,12 +10460,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.tertiary",
         "color.disabled.border",
         "color.disabled.icon",
-        "color.disabled.on-fill",
         "color.disabled.text",
-        "color.field.placeholder",
-        "color.icon.secondary",
         "color.icon.tertiary",
         "color.inverse.disabled.border",
         "color.inverse.disabled.icon",
@@ -10474,7 +10474,6 @@
         "color.inverse.icon.tertiary",
         "color.inverse.text.secondary",
         "color.inverse.text.tertiary",
-        "color.text.secondary",
         "color.text.tertiary"
       ]
     },
@@ -10486,7 +10485,6 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.primary",
-        "color.border.tertiary",
         "color.disabled.border",
         "color.disabled.icon",
         "color.disabled.text",
@@ -10513,12 +10511,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.tertiary",
-        "color.disabled.border",
-        "color.disabled.icon",
         "color.disabled.on-fill",
-        "color.disabled.text",
-        "color.field.border.rest",
-        "color.icon.tertiary",
         "color.inverse.disabled.border",
         "color.inverse.disabled.icon",
         "color.inverse.disabled.text",
@@ -10528,7 +10521,6 @@
         "color.inverse.icon.tertiary",
         "color.inverse.text.secondary",
         "color.inverse.text.tertiary",
-        "color.text.tertiary",
         "color.track.fill"
       ]
     },
@@ -10545,6 +10537,7 @@
         "color.field.placeholder",
         "color.icon.secondary",
         "color.icon.tertiary",
+        "color.interactive.neutral.fill.pressed",
         "color.inverse.border.secondary",
         "color.inverse.disabled.on-fill",
         "color.text.secondary",
@@ -10575,10 +10568,13 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.primary",
         "color.border.secondary",
+        "color.disabled.fill",
         "color.field.border.hover",
         "color.field.placeholder",
         "color.icon.secondary",
+        "color.interactive.neutral.fill.hover",
         "color.inverse.border.secondary",
         "color.inverse.border.tertiary",
         "color.inverse.disabled.on-fill",
@@ -10593,8 +10589,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.primary",
         "color.disabled.fill",
+        "color.foreground.tertiary",
         "color.interactive.neutral.border.pressed",
         "color.interactive.neutral.fill.hover",
         "color.interactive.neutral.icon.pressed",
@@ -10613,7 +10609,11 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.tertiary",
+        "color.background.tertiary",
+        "color.foreground.secondary",
+        "color.interactive.neutral.fill.focused",
+        "color.interactive.neutral.fill.rest",
+        "color.interactive.neutral.fill.selected",
         "color.inverse.border.primary",
         "color.inverse.disabled.fill",
         "color.inverse.foreground.tertiary",
@@ -10632,8 +10632,9 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.background.tertiary",
-        "color.foreground.secondary",
+        "color.background.secondary",
+        "color.foreground.primary",
+        "color.foreground.raised",
         "color.interactive.neutral.border.hover",
         "color.interactive.neutral.fill.focused",
         "color.interactive.neutral.fill.rest",
@@ -10656,9 +10657,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.background.secondary",
-        "color.foreground.primary",
-        "color.foreground.raised",
+        "color.background.primary",
         "color.inverse.background.secondary",
         "color.inverse.foreground.primary",
         "color.inverse.interactive.destructive.fill.focused",
@@ -10676,7 +10675,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.background.primary",
         "color.border.tertiary",
         "color.field.caret",
         "color.icon.primary",
@@ -10706,14 +10704,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.tertiary",
-        "color.field.caret",
-        "color.icon.on-brand",
-        "color.icon.primary",
-        "color.interactive.neutral.border.rest",
-        "color.interactive.neutral.icon.rest",
-        "color.interactive.neutral.indicator.rest",
         "color.interactive.neutral.on-fill",
-        "color.interactive.neutral.text.rest",
         "color.inverse.background.primary",
         "color.inverse.border.tertiary",
         "color.inverse.field.caret",
@@ -10723,9 +10714,7 @@
         "color.inverse.interactive.neutral.indicator.rest",
         "color.inverse.interactive.neutral.on-fill",
         "color.inverse.interactive.neutral.text.rest",
-        "color.inverse.text.primary",
-        "color.text.on-brand",
-        "color.text.primary"
+        "color.inverse.text.primary"
       ]
     },
     "core.palette.neutral.050": {
@@ -10736,8 +10725,15 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.background.primary",
+        "color.field.caret",
+        "color.icon.primary",
+        "color.interactive.neutral.border.rest",
+        "color.interactive.neutral.icon.rest",
+        "color.interactive.neutral.indicator.rest",
+        "color.interactive.neutral.text.rest",
         "color.inverse.background.secondary",
-        "color.inverse.foreground.primary"
+        "color.inverse.foreground.primary",
+        "color.text.primary"
       ]
     },
     "core.palette.success.100": {
@@ -10833,10 +10829,7 @@
       "meaning": "success ramp — raw step 550",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
-      "aliased_by": [
-        "color.border.success"
-      ]
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
     },
     "core.palette.success.600": {
       "$description": "success status 600 — Mid-Tone band (mid tones, steps 400–600)",
@@ -11024,10 +11017,7 @@
       "meaning": "warning ramp — raw step 550",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
-      "aliased_by": [
-        "color.border.warning"
-      ]
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
     },
     "core.palette.warning.600": {
       "$description": "warning status 600 — Mid-Tone band (mid tones, steps 400–600)",
@@ -11213,10 +11203,7 @@
       "meaning": "info ramp — raw step 550",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
-      "aliased_by": [
-        "color.border.info"
-      ]
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
     },
     "core.palette.info.600": {
       "$description": "info status 600 — Mid-Tone band (mid tones, steps 400–600)",
@@ -11345,11 +11332,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.interactive.destructive.border.pressed",
         "color.interactive.destructive.fill.hover",
-        "color.interactive.destructive.icon.pressed",
-        "color.interactive.destructive.indicator.pressed",
-        "color.interactive.destructive.text.pressed",
         "color.inverse.interactive.destructive.border.pressed",
         "color.inverse.interactive.destructive.icon.pressed",
         "color.inverse.interactive.destructive.indicator.pressed",
@@ -11382,14 +11365,10 @@
       "aliased_by": [
         "color.foreground.danger",
         "color.icon.danger",
-        "color.interactive.destructive.border.hover",
         "color.interactive.destructive.fill.focused",
         "color.interactive.destructive.fill.pressed",
         "color.interactive.destructive.fill.rest",
         "color.interactive.destructive.fill.selected",
-        "color.interactive.destructive.icon.hover",
-        "color.interactive.destructive.indicator.hover",
-        "color.interactive.destructive.text.hover",
         "color.inverse.icon.danger",
         "color.inverse.interactive.destructive.border.hover",
         "color.inverse.interactive.destructive.icon.hover",
@@ -11425,11 +11404,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.interactive.destructive.border.rest",
         "color.interactive.destructive.fill.hover",
-        "color.interactive.destructive.icon.rest",
-        "color.interactive.destructive.indicator.rest",
-        "color.interactive.destructive.text.rest",
         "color.inverse.interactive.destructive.border.rest",
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
@@ -11471,7 +11446,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.danger",
         "color.interactive.destructive.fill.focused",
         "color.interactive.destructive.fill.rest",
         "color.interactive.destructive.fill.selected"
