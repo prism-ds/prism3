@@ -538,7 +538,7 @@
           "color": "{hds.color.foreground.brand}",
           "opacity": "{hds.opacity.20}"
         },
-        "hc-light": "{hds.core.palette.primary.100}",
+        "hc-light": "{hds.core.palette.primary.025}",
         "hc-dark": "{hds.core.palette.primary.850}"
       },
       "carries": [
@@ -583,7 +583,7 @@
           "color": "{hds.color.foreground.success}",
           "opacity": "{hds.opacity.20}"
         },
-        "hc-light": "{hds.core.palette.success.100}",
+        "hc-light": "{hds.core.palette.success.025}",
         "hc-dark": "{hds.core.palette.success.850}"
       },
       "carries": [
@@ -628,7 +628,7 @@
           "color": "{hds.color.foreground.warning}",
           "opacity": "{hds.opacity.20}"
         },
-        "hc-light": "{hds.core.palette.warning.100}",
+        "hc-light": "{hds.core.palette.warning.025}",
         "hc-dark": "{hds.core.palette.warning.850}"
       },
       "carries": [
@@ -673,7 +673,7 @@
           "color": "{hds.color.foreground.danger}",
           "opacity": "{hds.opacity.20}"
         },
-        "hc-light": "{hds.core.palette.danger.100}",
+        "hc-light": "{hds.core.palette.danger.025}",
         "hc-dark": "{hds.core.palette.danger.850}"
       },
       "carries": [
@@ -718,7 +718,7 @@
           "color": "{hds.color.foreground.info}",
           "opacity": "{hds.opacity.20}"
         },
-        "hc-light": "{hds.core.palette.info.100}",
+        "hc-light": "{hds.core.palette.info.025}",
         "hc-dark": "{hds.core.palette.info.850}"
       },
       "carries": [
@@ -10522,6 +10522,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.foreground.brand-subtle",
         "color.icon.link.visited",
         "color.text.link.visited"
       ]
@@ -11143,7 +11144,10 @@
       "meaning": "success ramp — raw step 025",
       "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.success-subtle"
+      ]
     },
     "core.palette.success.050": {
       "$description": "success status 050 — Highlight band (near-white tints, steps 025–050)",
@@ -11337,7 +11341,10 @@
       "meaning": "warning ramp — raw step 025",
       "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.warning-subtle"
+      ]
     },
     "core.palette.warning.050": {
       "$description": "warning status 050 — Highlight band (near-white tints, steps 025–050)",
@@ -11531,7 +11538,10 @@
       "meaning": "info ramp — raw step 025",
       "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.info-subtle"
+      ]
     },
     "core.palette.info.050": {
       "$description": "info status 050 — Highlight band (near-white tints, steps 025–050)",
@@ -11836,7 +11846,10 @@
       "meaning": "danger ramp — raw step 025",
       "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.danger-subtle"
+      ]
     },
     "core.palette.danger.050": {
       "$description": "danger status (brand-supplied) 050 — Highlight band (near-white tints, steps 025–050)",
