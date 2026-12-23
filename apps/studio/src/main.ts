@@ -874,7 +874,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
     const canShort = s.ns.length === 1;
     const cols = s.hasModes ? modeLabels : ['Value'];
     // The primitive blurb used to assert "one value, no modes" unconditionally — true of 9 of the 10
-    // primitive categories and FALSE of shadow, whose 7 leaves each carry a reduced dark variant and
+    // primitive categories and FALSE of shadow, whose 7 leaves each carry a dark variant and
     // which renders per-mode columns directly beneath that sentence. It now reads `hasModes`, like
     // the semantic blurb below it already did.
     const sec = palSection(s.cat.charAt(0).toUpperCase() + s.cat.slice(1),

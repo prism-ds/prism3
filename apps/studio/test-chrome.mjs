@@ -7572,8 +7572,8 @@ if (runs('18-s4f')) {
           // Elsewhere there is no committed emission to read, and the tooltip stands in, as before.
           // The surface controls edit Light and Dark only; any other mode shows, read-only, the surfaces of the mode it is
           // drawn from (`SURFACE_MODES`, Q22), so the floor row in HC light describes Light's floor. Restated here, not
-          // read from the studio. HC dark is measured on its own step (#5792), so its row describes that.
-          const SURFACE_SOURCE = { 'hc-light': 'light' };
+          // read from the studio: HC light is drawn from Light, HC dark from Dark, and prism3's share their floor's step.
+          const SURFACE_SOURCE = { 'hc-light': 'light', 'hc-dark': 'dark' };
           const emitted = brand === 'prism3' ? EMITTED_FLOOR[SURFACE_SOURCE[mode] ?? mode] : undefined;
           const follows = emitted ? emitted.step === emitted.secondary : floor.title === `Auto · follows background.secondary (${step})`;
           if (emitted && follows) followedSeen++;
@@ -11844,7 +11844,7 @@ const EXPECT_MOTION_SPECIMENS = ['Motion'];
 /** The APPROVED copy (owner, 2026-10-04), literal. */
 const DEPTH_COPY = {
   intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, approved on #4829 (2026-12-03) (Shape & depth's)
-  Elevation: 'How soft the shadows are. Dark modes get lighter shadows automatically.',
+  Elevation: 'How soft the shadows are. Dark modes get stronger shadows automatically.',   // DRAFT (#5792): approved as "lighter"
   Motion: 'How fast things move, and the curve each kind of motion follows.',
   tint: 'Shifts the shadow color off pure black, toward a hue.',
   note: 'Shadows use this color at 10–14% opacity, so the hue looks subtler than the swatch.',
@@ -30315,7 +30315,7 @@ for (const w of [1280, 380]) {
       `#5095 ${where}: the detail gives every mode, Light below floor (${JSON.stringify(det.modes)})`);
     ok(det.why.some((t) => /^Below its floor in Light/.test(t)) && det.why.some((t) => /picked by hand/.test(t)),
       `#5095 ${where}: the detail says why: below in Light, a step picked by hand (${JSON.stringify(det.why)})`);
-    ok(JSON.stringify(det.pages) === '["fills","contrast"]' && JSON.stringify(det.tokens) === '["text.secondary","neutral.050","neutral.850","neutral.900"]',
+    ok(JSON.stringify(det.pages) === '["fills","contrast"]' && JSON.stringify(det.tokens) === '["text.secondary","neutral.050","neutral.850"]',
       `#5095 ${where}: the detail links to Surfaces & fills and Contrast, and to its tokens, each mode's ground among them (${JSON.stringify([det.pages, det.tokens])})`);
     await page.keyboard.press('Escape');
     await settle(page);
@@ -30371,7 +30371,7 @@ for (const w of [1280, 380]) {
       const d = document.getElementById(b?.getAttribute('aria-controls') ?? '');
       return { exp: b?.getAttribute('aria-expanded'), inRow: !!d?.closest('[data-p3="contrast-detail-row"]'), links: [...(d?.querySelectorAll('[data-p3="contrast-links"] button') ?? [])].map((x) => x.textContent) };
     });
-    ok(row.exp === 'true' && row.inRow && row.links.join() === 'Set on Surfaces & fills,Set on Contrast,text.secondary in Tokens,neutral.050 in Tokens,neutral.850 in Tokens,neutral.900 in Tokens', `#5095 ${where}: a row opens to say why, in a row of its own, with its links (${JSON.stringify(row)})`);
+    ok(row.exp === 'true' && row.inRow && row.links.join() === 'Set on Surfaces & fills,Set on Contrast,text.secondary in Tokens,neutral.050 in Tokens,neutral.850 in Tokens', `#5095 ${where}: a row opens to say why, in a row of its own, with its links (${JSON.stringify(row)})`);
     await hooks.click(page.locator('[data-p3="contrast-tab-components"]'));
     const comp = await page.evaluate(() => ({ sel: document.querySelector('[data-p3="contrast-tab-components"]')?.getAttribute('aria-selected'), rows: document.querySelectorAll('[data-p3="contrast-component-row"]').length }));
     ok(comp.sel === 'true' && comp.rows > 0, `#5095 ${where}: Component pairs lists the component pairs (${JSON.stringify(comp)})`);

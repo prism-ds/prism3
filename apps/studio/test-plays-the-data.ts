@@ -57,8 +57,8 @@
  * (the reference brand's brief declares Light alone): a white shape on a white page passes every timing above and shows nothing. Both sides are what Chromium computed, composited
  * here with this file's own contrast math; no role, token or paint helper is read, so moving a color cannot move the
  * expectation. A shadow never counts: it is drawn black, and says nothing on a dark page. Toast filled with the panel's white
- * again fails `#5816 prism3 light: 'toast/enter' toast can be seen …`. The one case that can't pass, the Dialog in high contrast
- * dark, is listed in `UNSEEN` with its issue, and fails there once it can be seen.
+ * again fails `#5816 prism3 light: 'toast/enter' toast can be seen …`. In high contrast dark the page
+ * and the scrim are black, and the Dialog's neutral 850 panel is what can be seen (#5792, #4689); black again fails there.
  *
  * ── independence (docs/34) ────────────────────────────────────────────────────────────────────────
  *
@@ -482,8 +482,6 @@ const SURFACES: Record<string, { element: string; shadow: boolean }> = {
 /** The least a fill or a border differs from what is behind it. 1.1 sits over the panel's gray on a white page (1.07) and
  *  under the faintest pair the brands mean to show, the Dialog on its scrim in dark (1.14); a hairline is thin, so more. */
 const FILL_FLOOR = 1.1, BORDER_FLOOR = 1.5;
-/** What can't be seen, with why: page, scrim and panel are all black, and a Dialog has no border (#3103). #4689 has it. */
-const UNSEEN = (component: string, mode: string): boolean => component === 'dialog' && mode.endsWith('hc-dark');
 type Rgba = [number, number, number, number];
 const rgbaOf = (v: string): Rgba => {
   const m = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(v);
@@ -513,15 +511,14 @@ const shapesOf = (page: Page, sel: string) => page.evaluate((q) => {
   });
 }, sel) as Promise<Shape[]>;
 /** One shape can be seen: its fill, or all four of its borders, against what is behind it. */
-const checkShape = (at: string, x: Shape, unseen: boolean): void => {
+const checkShape = (at: string, x: Shape): void => {
   const under = x.behind.map(rgbaOf).reduce((below, layer) => over(layer, below), [255, 255, 255, 1]);
   const fill = over(rgbaOf(x.fill), under);
   const byFill = contrastOf(fill, under);
   const byBorder = Math.min(...x.borders.map((b) => (b.width > 0 ? contrastOf(over(rgbaOf(b.color), fill), under) : 1)));
   const seen = byFill >= FILL_FLOOR || byBorder >= BORDER_FLOOR;
   const said = `fill ${byFill.toFixed(2)}:1, border ${byBorder.toFixed(2)}:1 against what is behind it`;
-  if (unseen) ok(!seen, `#5816 ${at} still can't be seen, as #4689 records; drop it from UNSEEN once it can (${said})`);
-  else ok(seen, `#5816 ${at} can be seen: its fill differs from what is behind it, or its border does (${said})`);
+  ok(seen, `#5816 ${at} can be seen: its fill differs from what is behind it, or its border does (${said})`);
 };
 /** Every surface the stage draws, at rest in the mode in view: each pattern of the four components, and the cards. */
 const checkShapes = async (page: Page, e: Emitted, at: string, mode: string): Promise<void> => {
@@ -534,7 +531,7 @@ const checkShapes = async (page: Page, e: Emitted, at: string, mode: string): Pr
     ok(got.length === 1, `${at}: '${pattern}' draws one ${want.element} (${got.length})`);
     for (const x of got) {
       seen.add(component);
-      checkShape(`${at}: '${pattern}' ${want.element}`, x, UNSEEN(component, mode));
+      checkShape(`${at}: '${pattern}' ${want.element}`, x);
       ok((x.shadow !== 'none') === want.shadow, `${at}: '${pattern}' ${want.element} ${want.shadow ? 'has its component\'s shadow' : 'has no shadow, as its component'} (${x.shadow})`);
     }
   }
@@ -542,7 +539,7 @@ const checkShapes = async (page: Page, e: Emitted, at: string, mode: string): Pr
   await choosePreset(page, 'step');
   const cards = await shapesOf(page, '.mo-card');
   ok(cards.length === 4, `${at}: the step specimen draws four cards (${cards.length})`);
-  for (const [i, x] of cards.entries()) checkShape(`${at}: step card ${i + 1}`, x, false);
+  for (const [i, x] of cards.entries()) checkShape(`${at}: step card ${i + 1}`, x);
 };
 /** A reduced pattern's tracks against their reduced timings and kinds (the agent file's), as the stage computes them now. */
 const checkReduced = async (page: Page, at: string, pattern: string, tracks: Track[], wants: Map<string, Want>, when: string, side = 'brand'): Promise<void> => {
