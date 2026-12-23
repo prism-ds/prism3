@@ -33304,8 +33304,8 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
     await watchStalls(page);
     await page.evaluate(() => { window.__sent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'keep-edits') window.__sent.push(m.sets); }); });
-    await postMsg(page, { type: 'restore-input', input });
-    await hooks.need(page, '[data-p3="brand-switcher"]');
+    await postMsg(page, input ? { type: 'restore-input', input } : { type: 'restore-input-empty' });
+    await hooks.need(page, input ? '[data-p3="brand-switcher"]' : '[data-p3="start-paste"]');
     if (sets) await postMsg(page, { type: 'kept-edits', file, sets });
     return { page, errors };
   };
@@ -33378,7 +33378,25 @@ for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
     await postMsg(e.page, { type: 'edits-kept', kept: 'all' });
     await until(e.page, () => document.querySelector('[data-p3="error-bar"]')?.hidden);
     ok(s5 && await strip(e.page) === null, `${where}: storage that refuses is said while there is unsaved work, and no longer once it keeps (${JSON.stringify([s5, await strip(e.page)])})`);
-    const errs = [a, b, c, d, e].flatMap((x) => x.errors);
+    // A file review with a choice in it, in a file that holds no theme: kept with its scan, and drawn again as it was left.
+    // MUTATION: `putStart` leaving the kept picks out (start-area.ts) → this arm, by name.
+    step = 'a file review';
+    const picks = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"]')].map((r) => [r.dataset.pick, r.dataset.state ?? r.textContent]));
+    const f = await launch([], { input: null });
+    await hooks.click(f.page.locator('[data-p3="review-from-file"]'));
+    await postMsg(f.page, { type: 'scan-result', report: JSON.parse(FIXTURE_2075 ?? '{}'), fileName: 'Checkout' });
+    await hooks.need(f.page, '[data-p3="review-pick"]');
+    await hooks.click(f.page.locator('[data-pick="density"] [data-p3="review-density"]').filter({ hasText: 'Spacious' }));
+    const held = await until(f.page, () => !!window.__sent.at(-1)?.[0]?.start?.review);
+    const left6 = JSON.stringify(await picks(f.page)), set6 = (await sent(f.page)).at(-1).map((s) => ({ ...s, sure: true }));
+    const g = await launch(set6, { input: null });
+    await hooks.need(g.page, '[data-p3="kept-open"]');
+    const s6 = await strip(g.page);
+    await hooks.click(g.page.locator('[data-p3="kept-open"]'));
+    await hooks.need(g.page, '[data-p3="review-pick"]');
+    const same6 = JSON.stringify(await picks(g.page)) === left6;
+    ok(held && /^A file review’s choices from /.test(s6?.line ?? '') && same6 && /changed/i.test(left6), `${where}: a file review comes back with its choices as they were left (${JSON.stringify([held, s6, same6])})`);
+    const errs = [a, b, c, d, e, f, g].flatMap((x) => x.errors);
     ok(errs.length === 0, `${where}: 0 console errors${errs.length ? ` — ${errs.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
