@@ -157,6 +157,7 @@ npx tsx apps/plugin/lint-executor-revision.ts
 npx tsx apps/plugin/lint-executor-reach.ts
 npx tsx apps/plugin/lint-older-file-due.ts
 npx tsx apps/plugin/lint-bundle-prose.ts
+npx tsx apps/plugin/lint-bundle-prose.ts --web
 npx tsx apps/plugin/lint-release-bundle.ts
 npx tsx apps/plugin/lint-network-reach.ts
 npm run -w @prism3/tokenpress test
@@ -174,6 +175,7 @@ sh tools/claude-md-freshness/mutations.sh
 bash .github/scripts/test-docs-only.sh
 bash .github/scripts/test-all-gates.sh
 bash .github/scripts/test-queue-exit.sh
+bash .github/scripts/test-push-relies.sh
 npx tsx .github/scripts/test-deploy-freshness.ts
 npx tsx .github/scripts/test-registry-served.ts
 bash .github/scripts/test-install-chromium.sh

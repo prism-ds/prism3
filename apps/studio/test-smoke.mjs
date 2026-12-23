@@ -2135,7 +2135,7 @@ const firstFace = (css) => (css ?? '').split(',')[0].trim().replace(/^["']|["']$
 const readTypeSample = (page, hostSel) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} [data-sg-section="type-sample"] [data-p3="type-sample-line"]`)].map((r) => {
   const t = r.querySelector('.tsm-text');
   const cs = t ? getComputedStyle(t) : null;
-  return { token: r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', family: cs?.fontFamily ?? '', size: cs?.fontSize ?? '' };
+  return { token: r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', family: cs?.fontFamily ?? '', size: cs?.fontSize ?? '', note: r.querySelector('[data-p3="type-sample-size"]')?.textContent ?? '' };
 }), hostSel);
 /** Hold one drawn type sample to the emission: its lines' text types in order, the display line's style, and each
  *  line's FIRST computed face against the face the emission binds that line's own text type to in `mode`. */
@@ -2153,7 +2153,9 @@ const checkTypeSample = (where, lines, oracle, mode) => {
     const got = firstFace(l.family);
     ok(!!want && got === want, `type sample: ${where}: ${g} line is set in ${want} (core.font.family.${g})${got === want ? '' : ` — drew ${got}`}`);
     const px = oracle.styles.find((x) => x.path === l.token)?.px;
-    ok(px !== undefined && l.size === `${px}px`, `type sample: ${where}: ${l.token} is set at its emitted ${px}px${l.size === `${px}px` ? '' : ` — drew ${l.size}`}`);
+    // Q5484.3 A: the display line is one line, so it may be drawn smaller to fit; it then says its emitted size under it.
+    const fitted = g === 'display' && parseFloat(l.size) < px && l.note === `Shown at ${parseFloat(l.size)}px to fit. Its size is ${px}px.`;
+    ok(px !== undefined && (l.size === `${px}px` || fitted), `type sample: ${where}: ${l.token} is set at its emitted ${px}px${l.size === `${px}px` ? '' : ` — drew ${l.size}, saying ${JSON.stringify(l.note)}`}`);
   }
 };
 const SG_FILLS = '[data-p3="preview-body"] [data-p3="surfaces-style-guide"]';
@@ -2202,7 +2204,7 @@ const checkSwatches = (where, got, emission, mode, modes) => {
 const floor2 = (r) => Math.floor(r * 100) / 100;
 let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0, washCards = 0;
 /** #5585 (owner, 2026-12-22): at each `[window width, tier]`, every graded line in a three-column card holds its primitive, hex and ratio on one
- *  line, the hex at 10px and the text around it at `tier`. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
+ *  line, the hex at 10px and the text around it at `tier`. Q5484.3 A widened the card, so 1280 holds the larger tier and 1120 the smaller one. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
 const checkThreeColumnFit = async (page, where, widths) => {
   const wasSize = page.viewportSize();
   for (const [w, tier] of widths) {
@@ -2409,7 +2411,7 @@ for (const brand of BRANDS) {
     }
     // #5585 (owner, 2026-12-22): from a 1280 window up, a three-column card keeps the ratio on the hex's own line. The hex holds its 10px,
     // and only the text around it drops to 8px, at 1280 and 1366, where 9px would wrap. Five-column cards and phones may wrap.
-    await checkThreeColumnFit(page, where, [[1280, '8px'], [1366, '8px'], [1440, '9px']]);
+    await checkThreeColumnFit(page, where, [[1120, '8px'], [1280, '9px'], [1440, '9px']]);
     const offPill = offPills(got.pillButtons, emission);
     ok(got.pillButtons.length >= 30 && offPill.length === 0, `${where}: every token pill is a button that copies its full, emitted token path (${got.pillButtons.length})${offPill.length ? ` — ${offPill.slice(0, 3).join(' | ')}` : ''}`);
     // #5585: Background, the grounds the owner tunes, carries the line too, with no ratio (#1971). The six planes, by name.
@@ -2490,7 +2492,7 @@ for (const brand of BRANDS) {
       const where = `${brand} / Surfaces & fills / light, scrollbars drawn`;
       const bar = await page.evaluate((sel) => { let w = 0; for (let n = document.querySelector(sel); n; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowY)) w = Math.max(w, n.offsetWidth - n.clientWidth); return w; }, SG_FILLS);
       ok(bar >= 15, `#5585 ${where}: a scrollbar takes at least 15px beside the preview — ${bar}px`);
-      await checkThreeColumnFit(page, where, [[1280, '8px'], [1366, '8px'], [1440, '9px']]);
+      await checkThreeColumnFit(page, where, [[1120, '8px'], [1280, '9px'], [1440, '9px']]);
       await ctx.close();
     }
   } finally { await barred.close(); }
@@ -5835,15 +5837,15 @@ await hooks.arm('smoke arm 31 of 42', async () => {
 
 // F — RESET TO LAST SAVE (#4808, owner decisions 2026-12-02 and 2026-12-03). On the web the last save is the last load.
 // Reset is an icon tile on the bar, immediately right of the brand switcher (placement B), drawing Tabler's Restore, named
-// and tooltipped "Reset to last save"; it is not in the brand menu. It is always drawn, `aria-disabled` while nothing
+// and tooltipped "Reset to last save", in a box since #5866; it is not in the brand menu. It is always drawn, `aria-disabled` while nothing
 // differs, and next after the switcher in the tab order. It puts the levers back at once, with no confirm, leaves nothing
-// unsaved (the leave prompt disarms, the tile disables), keeps the page and mode in view, and offers one Undo that brings
+// unsaved (the leave prompt disarms, the button turns to Undo reset until the next edit, #5866), keeps the page and mode in view, and offers one Undo that brings
 // the edit back, also on the page in view. EXPECTED typed here: the Shape & depth radius the example opened on, read off
 // the page before the edit, and the value it moved to; the page (Shape & depth) and the mode (the second option) chosen
 // before the reset; Restore's first path as Tabler ships it. Mutations run, each failing here BY NAME: the tile left out of the bar's order
 // → `#4808 web: Reset is a tile on the bar…` (+3); the tile never disabled (`off` always null in `paintBrand`) →
-// `#4808 web: Reset is off on an untouched brand`, `… off again once nothing differs`; its state never written on an
-// edit (the `paintBrand` sync skipped) → the same two; the tile's click a no-op → `#4808 web: Reset puts the lever back`
+// `#4808 web: Reset is off on an untouched brand`; its state never written on an
+// edit (the `paintBrand` sync skipped) → `… puts the lever back`; the tile's click a no-op → `#4808 web: Reset puts the lever back`
 // (+3); a reset that returns to the first page (`keepView` ignored for the page in `restoreInput`) → `#4808 web: Reset
 // keeps the page and mode in view`; Undo reset without `keepView` (`undoBy === 'reset'` dropped in `undoLastLoad`) →
 // `#4808 web: Undo reset keeps the page in view`; the glyph not Restore (`reset: 'plus'` in `dom.ts`) → `#4808 web: Reset
@@ -5854,7 +5856,7 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const { ctx, page, drain } = await openBrand(atRisk);
   const leaveAsks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
   const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
-  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const undo = '[data-p3="bar-main"] > [data-p3="undo-reset"]';   // #5866: the same button, turned
   const off = () => page.locator(reset).getAttribute('aria-disabled').then((a) => a === 'true').catch(() => null);
   const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
   const view = () => page.evaluate(() => ({
@@ -5913,9 +5915,8 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const back = await page.locator(SLIDER).first().inputValue();
   ok(onAfterEdit && back === orig, `#4808 web: Reset puts the lever back to the last load (on after the edit: ${onAfterEdit}; radius ${edited} → ${back}, loaded ${orig})`);
   ok(await leaveAsks() === false, '#4808 web: after Reset nothing is unsaved, so leaving no longer asks');
-  ok(await off() === true, `#4808 web: Reset is off again once nothing differs (aria-disabled ${await off()})`);
-  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
-  ok(words === 'Undo reset', `#4808 web: Reset offers one Undo, named for it (${JSON.stringify(words)})`);
+  const words = ((await page.locator(`${undo} > .p3-bar-word`).textContent().catch(() => null)) ?? '').trim();
+  ok(words === 'Undo reset' && await page.locator(reset).count() === 0, `#4808, #5866 web: Reset offers one Undo, named for it, in its own place (${JSON.stringify(words)})`);
   if (await page.locator(undo).count() === 1) await hooks.click(page.locator(undo));
   await page.waitForSelector(undo, { state: 'detached', timeout: 5000 }).catch(() => {});
   const undone = await view();
@@ -5932,7 +5933,7 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const pinned = await page.evaluate(() => document.querySelector('[data-p3="mode-control"] [data-p3="mode-option"][aria-checked="true"]')?.getAttribute('data-mode') ?? null);
   const onPal = await off() === false;
   if (onPal) await hooks.click(page.locator(reset));
-  await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-disabled') === 'true', reset, { timeout: 5000 }).catch(() => {});
+  await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
   const stayed = await page.evaluate(() => !!document.querySelector('[data-p3="palettes-levers"]'));
   await tabClick(page, 'shape');
   await hooks.need(page, SLIDER);
