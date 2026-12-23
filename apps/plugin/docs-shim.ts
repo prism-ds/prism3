@@ -1,0 +1,205 @@
+/**
+ * THE DOCS SHEETS' HOST (#4488): a small in-memory Figma file for the shared Docs parts and the sheets drawn from them,
+ * used by `test-docs-parts.ts` and by the picture tool (`tools/docs-sheets/`). A host only: it imports nothing of the plugin.
+ *
+ * It holds the rules those depend on, and refuses what Figma refuses:
+ *   · an instance takes no new layer, and a layer inside one takes no size (`resize` is dropped, as measured live, #259);
+ *   · `setProperties` takes the property's full key (`Title#4:0`) and throws on any other, and writes every layer that
+ *     refers to it; a text it writes needs its font loaded, as writing `characters` does;
+ *   · a text style needs its font loaded;
+ *   · a layer inside an instance keeps what its component gives it (fills, pinned modes) until it is written;
+ *   · a removed node, and everything in it, throws when it is read.
+ * It counts host calls and property writes (`writes`), so a test can say what one row costs. It lays nothing out: the
+ * picture tool hands that to a browser, and a test reads the sizing asked for.
+ */
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+export interface DocsVar { id: string; name: string; variableCollectionId: string; resolvedType: string; description: string; valuesByMode: Record<string, unknown>; scopes?: string[] }
+export interface DocsCol { id: string; name: string; modes: { modeId: string; name: string }[]; defaultModeId: string }
+export interface DocsStyle { id: string; name: string; description: string; fontName: { family: string; style: string }; fontSize: number; lineHeight: { unit: string; value?: number }; letterSpacing: { unit: string; value: number }; boundVariables: Record<string, { type: string; id: string }> }
+
+const faceKey = (f: Any): string => `${f?.family}|${f?.style}`;
+/** The properties a node starts with. Every other write is kept as written. */
+const START = (type: string): Record<string, unknown> => ({
+  name: '', visible: true, x: 0, y: 0, width: 100, height: 100, fills: type === 'FRAME' ? [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 1, b: 1 } }] : [], strokes: [], effects: [],
+  ...(type === 'TEXT' ? { characters: '', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 12, textAutoResize: 'WIDTH_AND_HEIGHT', textStyleId: '' } : { layoutMode: 'NONE', clipsContent: type === 'FRAME' }),
+});
+
+export class DocsHost {
+  pages: Any[] = [];
+  loaded = new Set<string>();
+  /** Fonts `loadFontAsync` refuses, as `family|style`. */
+  refuse = new Set<string>();
+  versions = 0;
+  writes = 0;
+  /** Set to throw at the nth `createInstance` from now, for a draw that fails partway. */
+  failInstance = Infinity;
+  private seq = 0;
+  constructor(readonly cols: DocsCol[] = [], readonly vars: DocsVar[] = [], readonly styles: DocsStyle[] = []) {}
+
+  node(type: string): Any {
+    const host = this;
+    const own: Record<string, unknown> = START(type);
+    const data: Record<string, string> = {};
+    const kids: Any[] = [];
+    let modes: Record<string, string> = {};
+    const raw: Any = {
+      id: `${++this.seq}:1`, type, parent: null, removed: false,
+      get children() { return type === 'TEXT' ? undefined : kids; },
+      get explicitVariableModes() { return { ...modes }; },
+      componentPropertyDefinitions: undefined, componentProperties: undefined, mainComponent: null,
+      _data: data, _kids: kids, _own: own,
+      setSharedPluginData: (ns: string, k: string, v: string) => { host.writes++; if (v === '') delete data[`${ns}/${k}`]; else data[`${ns}/${k}`] = v; },
+      getSharedPluginData: (ns: string, k: string) => data[`${ns}/${k}`] ?? '',
+      setPluginData: () => undefined,
+      getPluginData: () => '',
+      appendChild: (c: Any) => raw.insertChild(kids.length, c),
+      insertChild: (i: number, c: Any) => {
+        if (type === 'TEXT') throw new Error('in appendChild: a text has no children');
+        if (host.instanceAbove(self, true)) throw new Error('in appendChild: Cannot move node. New parent is an instance or is inside of an instance');
+        host.writes++;
+        const at = c.parent?._kids.indexOf(c) ?? -1;
+        if (at >= 0) c.parent._kids.splice(at, 1);
+        kids.splice(Math.min(i - (at >= 0 && c.parent === self && at < i ? 1 : 0), kids.length), 0, c);
+        c._setParent(self);
+      },
+      _setParent: (p: Any) => { raw.parent = p; },
+      remove: () => {
+        if (host.instanceAbove(raw.parent, true)) throw new Error('in remove: Removing this node is not allowed');
+        host.writes++;
+        const at = raw.parent?._kids.indexOf(self) ?? -1;
+        if (at >= 0) raw.parent._kids.splice(at, 1);
+        const dead = (n: Any): void => { for (const k of n._kids) dead(k); n._kill(); };
+        dead(self);
+      },
+      _kill: () => { raw.removed = true; },
+      resize: (w: number, h: number) => {
+        if (!Number.isFinite(w) || !Number.isFinite(h) || w < 0.01 || h < 0.01) throw new Error('in resize: Expected a size of at least 0.01');
+        host.writes++;
+        if (host.instanceAbove(raw.parent, true)) return; // dropped, as Figma drops it
+        own.width = w; own.height = h;
+      },
+      findAll: (p: (n: Any) => boolean) => { const o: Any[] = []; const walk = (n: Any): void => { for (const k of n._kids) { if (p(k)) o.push(k); walk(k); } }; walk(self); return o; },
+      findOne: (p: (n: Any) => boolean) => raw.findAll(p)[0] ?? null,
+      findAllWithCriteria: (c: { types: string[] }) => raw.findAll((n: Any) => c.types.includes(n.type)),
+      setExplicitVariableModeForCollection: (c: Any, mode: string) => {
+        if (!c || typeof c !== 'object' || !c.id) throw new Error('in setExplicitVariableModeForCollection: Expected a collection');
+        if (!host.cols.find((x) => x.id === c.id)?.modes.some((m) => m.modeId === mode)) throw new Error(`in setExplicitVariableModeForCollection: no mode ${mode}`);
+        host.writes++; modes = { ...modes, [c.id]: mode };
+      },
+      setBoundVariable: (f: string, v: Any) => { host.writes++; own.boundVariables = { ...((own.boundVariables ?? {}) as object), [f]: { type: 'VARIABLE_ALIAS', id: v.id } }; },
+      setTextStyleIdAsync: async (id: string) => {
+        const s = host.styles.find((x) => x.id === id);
+        if (!s) throw new Error(`in setTextStyleIdAsync: no style ${id}`);
+        if (!host.loaded.has(faceKey(s.fontName))) throw new Error(`in setTextStyleIdAsync: unloaded font "${s.fontName.family} ${s.fontName.style}"`);
+        host.writes++;
+        Object.assign(own, { textStyleId: id, fontName: { ...s.fontName }, fontSize: s.fontSize, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing });
+      },
+      getStyledTextSegments: () => [{ fontName: own.fontName, start: 0, end: String(own.characters).length }],
+      getMainComponentAsync: async () => raw.mainComponent,
+      // The grid the old tables are drawn in: a cell's place, and nothing of its tracks' widths.
+      appendChildAt: (c: Any, r: number, col: number) => { raw.appendChild(c); c.gridRowAnchorIndex = r; c.gridColumnAnchorIndex = col; },
+      setGridChildPosition: (r: number, col: number) => { host.writes++; own.gridRowAnchorIndex = r; own.gridColumnAnchorIndex = col; },
+      addComponentProperty: (name: string, t: string, v: unknown) => {
+        if (type !== 'COMPONENT' && type !== 'COMPONENT_SET') throw new Error('in addComponentProperty: not a component');
+        const id = `${name}#${++host.seq}:0`;
+        raw.componentPropertyDefinitions = { ...(raw.componentPropertyDefinitions ?? {}), [id]: { type: t, defaultValue: v } };
+        return id;
+      },
+      createInstance: () => {
+        if (type !== 'COMPONENT') throw new Error('in createInstance: not a component');
+        if (--host.failInstance < 0) throw new Error('in createInstance: the host refused');
+        host.writes++;
+        const copy = (n: Any, top: boolean): Any => {
+          const c = host.node(top ? 'INSTANCE' : n.type);
+          c._from(n);
+          for (const k of n._kids) { const kc = copy(k, false); c._kids.push(kc); kc._setParent(c); }
+          return c;
+        };
+        const inst = copy(self, true);
+        const defs = (raw.parent?.type === 'COMPONENT_SET' ? raw.parent : raw).componentPropertyDefinitions ?? {};
+        inst._asInstance(self, Object.fromEntries(Object.entries(defs).map(([k, d]: Any) => [k, { type: d.type, value: d.defaultValue }])));
+        host.current?._kids.push(inst);
+        inst._setParent(host.current ?? null);
+        return inst;
+      },
+      _from: (n: Any) => { Object.assign(own, n._own); modes = { ...n.explicitVariableModes }; },
+      _asInstance: (main: Any, props: Any) => { raw.mainComponent = main; raw.componentProperties = props; },
+      detachInstance: () => { if (type !== 'INSTANCE') throw new Error('in detachInstance: not an instance'); raw.type = 'FRAME'; raw.mainComponent = null; raw.componentProperties = undefined; return self; },
+      setProperties: (p: Record<string, unknown>) => {
+        host.writes++;
+        for (const k of Object.keys(p)) if (!raw.componentProperties?.[k]) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
+        for (const n of [self, ...raw.findAll(() => true)]) {
+          const ref = (n._own.componentPropertyReferences ?? {}) as Record<string, string>;
+          if (ref.characters && ref.characters in p) { host.needFont(n._own.fontName, 'setProperties'); n._own.characters = p[ref.characters]; }
+          if (ref.visible && ref.visible in p) n._own.visible = p[ref.visible];
+        }
+        raw.componentProperties = Object.fromEntries(Object.entries(raw.componentProperties).map(([k, d]: Any) => [k, k in p ? { ...d, value: p[k] } : d]));
+      },
+    };
+    const self: Any = new Proxy(raw, {
+      get(t, k) {
+        if (typeof k === 'string' && raw.removed && !['id', 'removed', '_kids', '_kill'].includes(k)) throw new Error(`in get_${k}: The node with id "${raw.id}" does not exist`);
+        return k in t ? t[k] : (own as Any)[k];
+      },
+      set(t, k, v) {
+        if (raw.removed) throw new Error(`in set_${String(k)}: The node with id "${raw.id}" does not exist`);
+        host.writes++;
+        if ((k === 'x' || k === 'y') && !Number.isFinite(v)) throw new Error(`in set_${k}: Expected number, received ${String(v)}`);
+        if (k === 'characters') host.needFont(own.fontName, 'set_characters');
+        if (k === 'fontName' ) host.needFont(v, 'set_fontName');
+        if (/^layoutSizing/.test(String(k)) && v === 'FILL' && !['HORIZONTAL', 'VERTICAL', 'GRID'].includes(raw.parent?.layoutMode)) throw new Error('in set_layoutSizing: FILL can only be set on children of auto-layout frames');
+        if (/^layoutSizing/.test(String(k)) && v === 'HUG' && type !== 'TEXT' && !['HORIZONTAL', 'VERTICAL', 'GRID'].includes(String(own.layoutMode))) throw new Error('in set_layoutSizing: HUG can only be set on auto-layout frames');
+        if (k in t && !['parent'].includes(String(k))) throw new Error(`in set_${String(k)}: no setter for property`);
+        (own as Any)[k] = v;
+        return true;
+      },
+    });
+    return self;
+  }
+  needFont(f: Any, where: string): void { if (!this.loaded.has(faceKey(f))) throw new Error(`in ${where}: Cannot write to node with unloaded font "${f?.family} ${f?.style}"`); }
+  instanceAbove(n: Any, self: boolean): boolean { for (let p = self ? n : n?.parent; p; p = p.parent) if (p.type === 'INSTANCE') return true; return false; }
+  /** The page new nodes land on, as Figma's current page. */
+  current: Any = null;
+  page(name: string): Any { const p = this.node('PAGE'); p.name = name; this.pages.push(p); this.current ??= p; return p; }
+  private fresh(type: string): Any { this.writes++; const n = this.node(type); if (this.current) { this.current._kids.push(n); n._setParent(this.current); } return n; }
+
+  /** The slice of `figma` the parts and the sheets use. */
+  get api(): Any {
+    const host = this;
+    return {
+      root: { get children() { return host.pages; }, findAllWithCriteria: (c: { types: string[] }) => host.pages.flatMap((p) => p.findAllWithCriteria(c)) },
+      loadAllPagesAsync: async () => undefined,
+      loadFontAsync: async (f: Any) => { if (host.refuse.has(faceKey(f))) throw new Error('no font'); host.loaded.add(faceKey(f)); },
+      createFrame: () => host.fresh('FRAME'), createText: () => host.fresh('TEXT'), createComponent: () => host.fresh('COMPONENT'),
+      combineAsVariants: (ns: Any[], parent: Any) => { const s = host.fresh('COMPONENT_SET'); for (const n of ns) s.appendChild(n); parent.appendChild(s); return s; },
+      getLocalTextStylesAsync: async () => host.styles,
+      variables: {
+        getLocalVariableCollectionsAsync: async () => host.cols,
+        getLocalVariablesAsync: async (t?: string) => host.vars.filter((v) => !t || v.resolvedType === t),
+        setBoundVariableForPaint: (paint: object, field: string, v: { id: string }) => ({ ...paint, boundVariables: { [field]: { type: 'VARIABLE_ALIAS', id: v.id } } }),
+      },
+    };
+  }
+}
+
+/** One brand's committed Figma emission as a file holds it: its palette, its color roles in `modes`, its radii and its text
+ *  styles. `readJson` reads `<brand>/<file>` under `packages/engine/out/figma`. */
+export const brandFile = (readJson: (file: string) => Any, modes: readonly string[] = ['light', 'dark', 'hc-light', 'hc-dark']): DocsHost => {
+  const col = (id: string, ms: readonly string[]): DocsCol => ({ id: `VariableCollectionId:${id}`, name: id, modes: ms.map((name, i) => ({ modeId: `${id}:${i}`, name })), defaultModeId: `${id}:0` });
+  const cols = [col('core', ['Default']), col('color', modes), col('radius', ['Default'])];
+  const vars: DocsVar[] = [], ids = new Map<string, string>();
+  const add = (c: DocsCol, i: number, v: Any, valuesByMode: Record<string, unknown>): void => { const id = `VariableID:${c.name}:${i}`; ids.set(v.name, id); vars.push({ id, name: v.name, variableCollectionId: c.id, resolvedType: v.resolvedType, description: v.description, valuesByMode, scopes: v.scopes }); };
+  // A see-through tint names the solid step it starts from, so its own value is what a file paints.
+  const val = (v: Any): unknown => (v.alias && !(v.value?.a < 1) && ids.has(v.alias.name) ? { type: 'VARIABLE_ALIAS', id: ids.get(v.alias.name) } : v.value);
+  (readJson('core.palette.json').variables as Any[]).forEach((v, i) => add(cols[0], i, v, { 'core:0': v.value }));
+  const files = modes.map((m) => new Map((readJson(`color.${m}.json`).variables as Any[]).map((v) => [v.name, v])));
+  [...files[0].values()].forEach((v, i) => add(cols[1], i, v, Object.fromEntries(files.map((f, m) => [`color:${m}`, val(f.get(v.name))]))));
+  (readJson('radius.json').variables as Any[]).forEach((v, i) => add(cols[2], i, v, { 'radius:0': v.value }));
+  // A text style's values, each read through the variable it names: its family and face from the fonts, its size on desktop.
+  const named = new Map<string, unknown>(['core.font.json', 'type-sets.desktop.json'].flatMap((f) => (readJson(f).variables as Any[]).map((v): [string, unknown] => [v.name, v.value])));
+  const styles = (readJson('text-styles.json').styles as Any[]).map((s, i): DocsStyle => {
+    const of = (k: string): Any => (s.properties[k].bound ? named.get(s.properties[k].variable) : s.properties[k].value);
+    return { id: `S:text${i}`, name: s.name, description: s.description, fontName: { family: String(of('fontFamily')), style: String(of('fontStyle')) }, fontSize: Number(of('fontSize')), lineHeight: of('lineHeight'), letterSpacing: of('letterSpacing'), boundVariables: {} };
+  });
+  return new DocsHost(cols, vars, styles);
+};

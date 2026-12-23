@@ -414,6 +414,40 @@ resolves an alias into another collection. The reference is kept in
 
 A library alias that doesn't reach a value keeps the reference as its `$value`.
 
+### Bound Font Styles → Weight and Style Name
+
+A text style whose font style is bound to a variable exports the exact style
+name beside its weight, because a weight can't say "Condensed". The name and
+the variable it is bound to are in `$extensions.figma.fontStyle`, whether or
+not Figma extensions are on:
+
+```json
+{
+  "$type": "typography",
+  "$value": { "fontWeight": "{font.style.display.subtle}", "…": "…" },
+  "$extensions": {
+    "figma": {
+      "fontStyle": { "value": "Light Condensed", "reference": "{font.style.display.subtle}" }
+    }
+  }
+}
+```
+
+The variable's own token keeps its name in each mode, so a style that changes
+by mode comes back in every mode:
+
+```json
+{ "$type": "fontWeight", "$value": 300, "$extensions": { "figma": { "fontStyle": { "value": "Light Condensed" } } } }
+```
+
+- On the text style, `value`, the weight and `fontStyle: "italic"` are the
+  default mode's.
+- The name is the variable's, even if the font has no such style.
+- A variable with no font scope exports as text, so its `$value` is the name.
+  The text style's weight doesn't point at it.
+- When a weight variable is bound too, `fontWeight` points at that one.
+- A file that binds no font style exports as before.
+
 ### Gradient Paint Styles → Gradient Tokens
 
 A paint style whose one visible paint is a gradient exports as a DTCG
