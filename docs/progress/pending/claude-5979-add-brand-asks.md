@@ -11,4 +11,4 @@
 - `test-start-screen.mjs` held "New project… with no edits loads at once" over the file's own brand. That arm was the defect written down; it now asserts the question and the way back.
 - Undo load keeps the reason the writes were off beside the brand (`undoFailure`). A file brand that did not open can now be replaced and undone, and without that reason Update file came back on holding the demo's theme.
 - With an untouched blank or example open, the offer that stands belongs to the brand before it (`standingUndo`). The question names that brand, so two replacements in a row on the add page still go back to an import.
-- Two limits stay, on #5979: the file's own brand arriving late offers no Undo load (#1037's rule), and a web reload ends the offer.
+- Two limits stay, filed as #6141: the file's own brand arriving late offers no Undo load (#1037's rule), and a web reload ends the offer.
