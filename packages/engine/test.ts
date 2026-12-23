@@ -7729,7 +7729,7 @@ arm: {
         if (sh) return before.has(`style:${sh[1] === 'light' ? 'shadow' : `shadow-${sh[1]}`}/${sh[2]}`);
         return !!m && bare.has(`${m[1]}/${m[2]}`);
       };
-      const outside = added.filter((n) => !new RegExp(`^core:[^/]+/core/palette/${slug}-(?:[a-z0-9-]+/[0-9]+|off-white/(?:primary|secondary|tertiary))$`).test(n)
+      const outside = added.filter((n) => !new RegExp(`^core:[^/]+/core/palette/${slug}-[a-z0-9-]+/[0-9]+$`).test(n)
         && !/^core:[^/]+\/core\/font\/(weight\/[0-9]+|typeface\/[a-z0-9-]+)$/.test(n) && !feedsExisting(n));
       ok(added.length > 0 && outside.length === 0,
         `#4472 ${hostId} + ${incId} adds no variable outside the shared scales, motion durations included, but its own palettes, font weights and typefaces (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
@@ -16465,7 +16465,7 @@ arm: {
   const corpus5185: Record<string, Record<string, Record<string, { path: string } | undefined>>> = { 'ref-legacy': ex('ref-legacy'), prism3: p3 as any, aurora: ex('aurora'), harbor: ex('harbor') };
   const key = (b: string, m: string, r: string) => corpus5185[b]?.[m]?.[r]?.path.split('.').slice(-1)[0];
   const LADDER: [string, string, string][] = [['ref-legacy', 'light', '025/050/100'], ['aurora', 'light', '025/050/100'], ['prism3', 'light', '025/050/100'],
-    ['ref-legacy', 'dark', '850/800/750'], ['aurora', 'dark', '850/800/750'], ['harbor', 'light', 'white/primary/tertiary'], ['harbor', 'dark', '850/800/750']];
+    ['ref-legacy', 'dark', '850/800/750'], ['aurora', 'dark', '850/800/750'], ['harbor', 'light', 'white/025/100'], ['harbor', 'dark', '850/800/750']];
   for (const [b, m, want] of LADDER) {
     const got = ['primary', 'secondary', 'tertiary'].map((t) => key(b, m, `foreground.${t}`)).join('/');
     ok(got === want, `#5185 rule 1: ${b} ${m} foreground.primary/secondary/tertiary is ${want}, the first three steps past the page (got ${got})`);
