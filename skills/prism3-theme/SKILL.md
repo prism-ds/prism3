@@ -158,8 +158,8 @@ modeLevers: { promo: { radius: 2, tempo: snappy } }
 
 - **Give only what differs.** `base` is `light` or `dark`. The engine generates the appearances you don't give, for each
   one the brand has on: here `promo-dark`, `promo-hc-light` and `promo-hc-dark`. Generated ones can't be customized.
-- `modeLevers` takes `radius` (0 to 2), `tempo`, `density`, `families`, `weights`, `shadow` and the other per-mode levers
-  in the schema. The type scale stays brand-wide.
+- `modeLevers` takes `radius` (0 to 2), `tempo`, `density`, `families`, `weights`, `shadow` (its `softness` as a
+  number, 0 to 2) and the other per-mode levers in the schema. The type scale stays brand-wide.
 - To give a brand its own dark too, add a second mode with `base: dark`, and the same `brand: <slug>` on both.
 - In code, each is a `[data-theme]` value and an overlay file (`<id>.promo.overlay.tokens.json`). In Figma, the `brand`
   collection gains a mode for it, and light or dark stays a mode of `color`.
@@ -182,7 +182,7 @@ modeLevers: { promo: { radius: 2, tempo: snappy } }
    color, or give it its own palette in `brandColors`. Nothing is moved for you.
 2. **Choose the neutral cast.** `neutral: { hue, chroma }` derives a gray with a hint of
    the brand (low chroma — 0.004–0.01). Both take words too: `hue` is `warm` or `cool`; `chroma` is `pure`,
-   `subtle`, `tinted` or `saturated`. `auto: true` keeps the hue on the primary's. If the brand ships a *specific* gray, pin it with
+   `subtle`, `tinted` or `saturated`. `auto: true` keeps the hue on the primary's; `hue` is still required. If the brand ships a *specific* gray, pin it with
    `neutral: { hue, chroma, anchor: {l,c,h} }`. `hue` and `chroma` are still required; the
    anchor overrides them, so set them to the anchor's own hue and chroma. More than one
    brand gray goes in `neutral.pins` (up to three more beside the anchor). Warm and cool grays
@@ -257,7 +257,7 @@ platform.
 
 ## Getting the brand into Figma
 
-- **By hand:** the owner opens Start in Studio or the plugin, uses **Import a design.md**, then runs Update file with
+- **By hand:** the owner opens Start in the plugin, uses **Import a design.md**, then runs Update file with
   Theme ticked.
 - **By the agent link**, with the plugin open and the link on: `theme_from_brief` returns `derivedBrandInput`; send it as
   `apply-theme`'s `input`. A refused apply names each collision with its key: ask the owner which to skip or rename, and
