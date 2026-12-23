@@ -834,6 +834,8 @@ const DISABLED_APPEARANCE = (o) => {
   if (['p3-btn-primary', 'p3-next', 'p3-btn-danger'].some((k) => c.has(k))) return 'filled';
   // #4808: a bar tile draws no edge at rest (the bar's Reset to last save, the one tile that disables), so it takes the
   // text skin, by the same rule as the segments above: the skin of what it draws at rest.
+  // #5866: Reset to last save is a tile for its tooltip and a box for its look, so its disabled skin is the outline button's.
+  if (c.has('p3-bar-reset')) return 'outline';
   if (['p3-btn-ghost', 'p3-check', 'p3-tile'].some((k) => c.has(k))) return 'text';
   return 'outline';
 };
@@ -31899,7 +31901,7 @@ if (runs('5866-reset')) {
 console.log(`\n#5866 — Reset by Updates\n${'='.repeat(78)}`);
 const RESET_READ = () => {
   const q = (p) => document.querySelector(`[data-p3="${p}"]`), shown = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden';
-  const b = q('bar-reset') ?? q('undo-reset'), kids = [...q('bar-main').children].filter((n) => !n.classList.contains('p3-spacer')).map((n) => n.dataset.p3 ?? n.querySelector('[data-p3]')?.dataset.p3);
+  const b = q('bar-reset') ?? q('undo-reset'), kids = [...q('bar-main').children].filter((n) => !n.classList.contains('p3-spacer')).map((n) => n.dataset.p3 ?? n.querySelector('button')?.dataset.p3);
   const r = b.getBoundingClientRect(), sw = q('brand-switcher').getBoundingClientRect(), up = q('update-file')?.getBoundingClientRect(), cs = getComputedStyle(b), nm = q('brand-switcher').querySelector('.p3-brand-name');
   const mid = (x) => Math.round(x.top + x.height / 2);
   return { order: kids, hook: b.dataset.p3, off: b.getAttribute('aria-disabled') === 'true', name: b.getAttribute('aria-label'), focus: document.activeElement === b,
