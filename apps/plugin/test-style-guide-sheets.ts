@@ -202,6 +202,18 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   await run(g, { tables: ['Interactive'] });
   eq(blocks().map((b) => words(b.children[0])[0]), ['Interactive, primary', 'Danger actions', 'Interactive, neutral'], '3: and when that group comes back');
 
+  // A mode added after a sheet was drawn: the text it never needed is added, once, and a deleted one is not put back.
+  const h = file('harbor', ['light', 'dark']), titles = (): string[] => words(named(h.sem, 'Text')).filter((_, i) => i % 2 === 0);
+  await run(h, { tables: ['Text'] });
+  const two = titles(), hc = h.host.cols.find((c) => c.name === 'color')!;
+  hc.modes.push({ modeId: 'color:2', name: 'hc-light' });
+  for (const v of h.host.vars) if (v.variableCollectionId === hc.id) v.valuesByMode['color:2'] = v.valuesByMode['color:0'];
+  await run(h, { tables: ['Text'] });
+  const three = titles();
+  named(h.sem, 'Text').children[1].remove();
+  await run(h, { tables: ['Text'] });
+  eq([two, three, titles()], [['How to read it', 'Names'], ['How to read it', 'Names', 'Other modes'], ['How to read it', 'Other modes']], '3: a mode added later brings the text on other modes, and a deleted text stays deleted');
+
   // Light and Dark renamed after a run: the text names what the sheet shows.
   const color = g.host.cols.find((c) => c.name === 'color')!;
   color.modes[0].name = 'day'; color.modes[1].name = 'night';
