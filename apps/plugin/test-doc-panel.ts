@@ -599,8 +599,43 @@ const blockInstance = (type: string): N => {
   i.setExplicitVariableModeForCollection = (_c: unknown, modeId: string) => { i.pinned = modeId; };
   const out = liveInstances ? live(i) : i;
   if (styledTexts) for (const q of walk(i)) if (q.type === 'TEXT') styleText(q, q.name === 'heading' ? 'S:title/md/strong' : 'S:body/md/default');
+  if (blockMains) followMain(out, type);
   return out;
 };
+/**
+ * EACH BLOCK'S MAIN COMPONENT, AND WHAT AN INSTANCE SHOWS OF IT (#4513), on for the arms that set it. The main is one
+ * component per block type, kept across draws. An instance's layer is named as Figma names one, `I<instance>;<layer>`, or
+ * `I<instance>;<nested>;<layer>` inside a nested instance, which the main holds as `I<nested>;<layer>`. A bold or italic set
+ * in the main shows on every instance's layer until one is set there. Written from Figma's documented ids, never read off
+ * the panel's own check.
+ */
+let blockMains: Map<string, N> | undefined;
+function followMain(inst: N, type: string): void {
+  const mains = blockMains!;
+  if (!mains.has(type)) {
+    blockMains = undefined;
+    const made = blockInstance(type);
+    blockMains = mains;
+    let k = 0;
+    const name = (n: N, nested: string): void => {
+      for (const c of n.children) { const own = `${type}:${++k}`, path = nested ? `${nested};${own}` : own; c.id = nested ? `I${path}` : own; name(c, c.type === 'INSTANCE' ? path : nested); }
+    };
+    name(made, '');
+    made.type = 'COMPONENT';
+    (made as Record<string, unknown>).findOne = (p: (n: N) => boolean) => made.children.flatMap(walk).find(p) ?? null;
+    mains.set(type, made);
+  }
+  const main = mains.get(type)!;
+  (inst as Record<string, unknown>).getMainComponentAsync = async () => main;
+  const pair = (a: N, b: N): void => a.children.forEach((c, i) => {
+    const twin = b.children[i];
+    c.id = `I${inst.id};${String(twin.id).replace(/^I/, '')}`;
+    let own: unknown;
+    if (c.type === 'TEXT') Object.defineProperty(c, '_emphasis', { configurable: true, enumerable: true, get: () => own ?? twin._emphasis, set: (v: unknown) => { own = v; } });
+    pair(c, twin);
+  });
+  pair(inst, main);
+}
 /**
  * A TEXT IN A TEXT STYLE, AS THE HOST KEEPS ONE (#4470). The `_Doc-block` template draws each text in a style
  * (`doc-block.ts`, `setTextStyleIdAsync`), and the file's styles bind their family to a font variable, so a theme that
@@ -2625,8 +2660,8 @@ section('theme font/… — Update redraws a panel nobody touched in place after
   // host lists the override (`_emphasis`). The worst host for it: no field of the line newly overridden, so the print
   // reads as drawn. Kept aside on both hosts and in each older form, its emphasis intact, and Clean up leaves it. The
   // draw's own links list overrides too, and are not one. Mutations: `emphasized` always false → every `#4513 …` arm but
-  // the control; it reading any override → `#4513 links`; the older forms not read with it (`!emphasized(n)` dropped from
-  // `printMatches`) → `#4513 recorded again` and `#4513 spec panel`.
+  // the control and `#4513 inherited …`; it reading any override → `#4513 links`; the older forms not read with it (`emphasized`
+  // dropped from `printMatches`) → `#4513 recorded again` and `#4513 spec panel`.
   for (const [face, listed] of [['Bold', true], ['Bold', false], ['Italic', true], ['Italic', false]] as const) {
     const m = await run(`emphasis ${face} ${listed}`, listed, { theme: false, edit: (old) => { line(old)._emphasis = face; } });
     ok(m.kept.length === 1 && m.kept[0] === m.old && m.live.length === 1 && line(m.old)._emphasis === face && line(m.old).textStyleId !== '',
@@ -2683,6 +2718,90 @@ section('theme font/… — Update redraws a panel nobody touched in place after
   const f = await run('v4 themed', false, { age: v4 });
   ok(f.all.length === 2 && f.kept.length === 1 && f.kept[0] === f.old, `theme font/v4 themed: a fourth-form panel whose fonts the theme moved is kept, as before #4470 (the stated limit)`,
     `panels ${f.all.map((n) => n.name).join(' | ')}`);
+}
+
+/* ── #4513: a bold or italic is a person's only when a person set it on the panel ───────────────────────────────── */
+section('#4513 … — a bold a panel inherits from a component is not a hand edit, and one set on the panel is, whatever its record');
+{
+  // Tag's panel, its blocks following their main components (`followMain`), redrawn three times: the review of #5925 found a
+  // copy at every redraw once List item's label, or a text of `_Doc-block`, was bold in the component itself. The oldest
+  // record (no form, #2968) is read by its words, so its panel's set is rebuilt first, and its bold rests on this check alone.
+  // Mutations: the main component not read → every `#4513 inherited …`; an emphasis of any kind in the main excusing the
+  // text → `#4513 own (italic over …)`; `emphasized` dropped from `panelUnedited` → `#4513 own (no form)`; the specimen
+  // read → `#4513 specimen`.
+  type Change = (old: N) => unknown;
+  const d = componentDefs.find((x) => x.id === 'tag')!;
+  const redraw = async (o: { listed?: boolean; codeStyle?: boolean; age?: (n: N) => Promise<string>; rebuilt?: boolean; theme?: boolean }, change: Change) => {
+    liveInstances = o.listed !== false; styledTexts = true; blockMains = new Map();
+    for (const k of Object.keys(THEME_FONTS)) delete THEME_FONTS[k];
+    try {
+      const p = page('\u21b3 #4513'), set = fakeSet(p, 'tag'), api = host([p], { codeStyle: o.codeStyle });
+      await drawDocPanel(api, set, d, { names });
+      const old = panelsOn(p)[0];
+      if (o.age) old.setSharedPluginData!('prism3', 'docPanelPrint', await o.age(old));
+      if (o.rebuilt) for (const sp of walk(old).filter((c) => c.name === 'specimen')) { const m = planMember(planCache.get('tag')![0] as never); m.children[0].children.push(mk('FRAME', 'added in the rebuild')); sp.children.splice(0); instanceOf(sp, m); sp.swapped = m.id; }
+      if (o.theme) for (const s of ['S:title/md/strong', 'S:body/md/default']) THEME_FONTS[s] = { family: 'Display Serif', style: 'Regular' };
+      const changed = change(old);
+      let kept = 0;
+      for (let k = 0; k < 3; k++) kept += (await drawDocPanel(api, set, d, { names })).kept.length;
+      const all = panelsOn(p), live = all.filter((n) => tagOf(n).state === 'live');
+      return { old, all, kept, changed, shown: live.flatMap(walk).filter((q) => q.type === 'TEXT' && q._emphasis).length };
+    } finally { styledTexts = false; liveInstances = false; blockMains = undefined; for (const k of Object.keys(THEME_FONTS)) delete THEME_FONTS[k]; }
+  };
+  const nested = (n: N) => walk(n).filter((q) => q.type === 'INSTANCE' && q !== n && q.name !== 'specimen').flatMap(walk).filter((q) => q.type === 'TEXT');
+  /** List item's label made `face` in its own component, as every block that nests one shows it. */
+  const inItem = (face: string) => { for (const t of nested(blockMains!.get('Do-Dont')!)) t._emphasis = face; };
+  /** `_Doc-block`'s own texts made `face`, its nested instances' left as they are. */
+  const inBlock = (face: string) => { for (const m of blockMains!.values()) { const inner = new Set(nested(m)); for (const t of walk(m)) if (t.type === 'TEXT' && !inner.has(t)) t._emphasis = face; } };
+  const both: Change = () => { inItem('Bold'); inBlock('Bold'); };
+  const noForm = (n: N) => fingerprintOf(n as never);
+  for (const [what, o, change] of [
+    ['List item, overrides listed', {}, () => inItem('Bold')],
+    ['List item, no overrides', { listed: false }, () => inItem('Bold')],
+    ['_Doc-block, overrides listed', {}, () => inBlock('Bold')],
+    ['_Doc-block in italic, no overrides', { listed: false }, () => inBlock('Italic')],
+    ['third form', { age: printV3 }, both],
+    ['fourth form', { age: printV4 }, both],
+    ['no form', { listed: false, age: noForm, rebuilt: true }, both],
+    ['a brand whose theme moved its fonts', { theme: true }, both],
+    ['a brand with no code style', { codeStyle: false }, both],
+  ] as [string, Parameters<typeof redraw>[0], Change][]) {
+    const m = await redraw(o, change);
+    ok(m.old.removed === true && m.all.length === 1 && m.kept === 0 && m.shown > 0, `#4513 inherited (${what}): redrawn three times, one panel and no copy, ${m.shown} of its texts showing the component's own`,
+      `kept ${m.kept}; panels ${m.all.map((n) => n.name).join(' | ')}`);
+  }
+  const line = (old: N) => walk(old).find((c) => c.type === 'TEXT' && c.name === 'text' && String(c.characters).length > 20 && typeof c.textStyleId === 'string')!;
+  const item = (old: N) => walk(old).filter((q) => /^item\d$/.test(String(q.name))).flatMap(walk).find((q) => q.type === 'TEXT' && typeof q.textStyleId === 'string')!;
+  const setOn = (t: N, face: string): N => { t._emphasis = face; return t; };
+  for (const [what, o, change] of [
+    ['beside an inherited bold', {}, (old) => { inItem('Bold'); return setOn(line(old), 'Bold'); }],
+    ['on an item, `_Doc-block` bold', {}, (old) => { inBlock('Bold'); return setOn(item(old), 'Bold'); }],
+    ['italic over an inherited bold', {}, (old) => { inItem('Bold'); return setOn(item(old), 'Italic'); }],
+    ['no form', { listed: false, age: noForm, rebuilt: true }, (old) => setOn(line(old), 'Bold')],
+    ['no form, italic', { listed: false, age: noForm, rebuilt: true }, (old) => setOn(line(old), 'Italic')],
+  ] as [string, Parameters<typeof redraw>[0], (old: N) => N][]) {
+    const m = await redraw(o, change);
+    ok(m.kept === 1 && m.all.length === 2 && m.all.includes(m.old) && tagOf(m.old).state === 'kept' && !!(m.changed as N)._emphasis,
+      `#4513 own (${what}): set by hand, it keeps the panel aside once, "${m.old.name}"`, `kept ${m.kept}; panels ${m.all.map((n) => n.name).join(' | ')}`);
+  }
+  // The template's own words, bold in part there: the panel shows the same part, and the whole line bold is a person's.
+  // Mutation: where an emphasis sits not read → `#4513 part`.
+  {
+    liveInstances = styledTexts = true; blockMains = new Map();
+    const p = page('\u21b3 #4513 part'), set = fakeSet(p, 'tag'), api = host([p]);
+    await drawDocPanel(api, set, d, { names });
+    const find = (n: N) => walk(n).find((q) => q.type === 'TEXT' && q.name === 'heading')!;
+    const t = find(panelsOn(p)[0]), twin = find(blockMains.get('Do-Dont')!);
+    liveInstances = styledTexts = false; blockMains = undefined;
+    const bold = (n: N, end: number) => { n.getStyledTextSegments = () => [{ start: 0, end, textStyleOverrides: [{ type: 'SEMANTIC_WEIGHT' }] }, { start: end, end: 7, textStyleOverrides: [] }]; };
+    bold(twin, 2); bold(t, 2);
+    const same = await panelUnedited(api, panelsOn(p)[0]);
+    bold(t, 7);
+    ok(t.characters === twin.characters && same && !(await panelUnedited(api, panelsOn(p)[0])), `#4513 part: a word bold in the template is not an edit, and the whole line made bold is`);
+  }
+  let labels = 0;
+  const m = await redraw({}, (old) => { for (const t of walk(old).filter((q) => q.name === 'specimen').flatMap(walk)) if (t.type === 'TEXT') { styleText(t, 'S:body/md/default'); t._emphasis = 'Bold'; labels++; } });
+  ok(labels > 0 && m.old.removed === true && m.all.length === 1 && m.kept === 0, `#4513 specimen: ${labels} bold labels in the example components are the set's, and leave no copy`, `kept ${m.kept}`);
 }
 
 /* ── format due: a panel behind PANEL_FORMAT on a set otherwise current (#3205) ───────────────────────────── */

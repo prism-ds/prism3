@@ -920,22 +920,44 @@ export const printV4 = async (n: PNode): Promise<string> => `${PRINT_V4}${await 
  */
 const PRINT_V5 = '5:';
 export const panelPrint = async (n: PNode): Promise<string> => `${PRINT_V5}${await fingerprintOf(ownView(n as unknown as SgNode, specimenView), { bindings: true })}`;
+/** The bold and italic `n`'s runs list over their text style, each with where it sits when `at`. Links and underlines are
+ *  left out: the draw sets those itself. Empty on a host that cannot list them. */
+const emphasisOf = (n: PNode, at?: boolean): string[] => {
+  let runs: unknown;
+  try { runs = (n as unknown as SgNode).getStyledTextSegments?.(['textStyleOverrides']); } catch { /* read as none */ }
+  return (Array.isArray(runs) ? runs as { start: number; end: number; textStyleOverrides?: { type: string }[] }[] : [])
+    .flatMap((r) => (r.textStyleOverrides ?? []).filter((o) => o.type.startsWith('SEMANTIC')).map((o) => (at ? `${o.type} ${r.start}-${r.end}` : o.type)));
+};
 /**
- * A BOLD OR ITALIC SET OVER A TEXT STYLE (#4513). Cmd+B or Cmd+I over a whole styled line can keep the line's text style
+ * A BOLD OR ITALIC A PERSON SET ON THE PANEL (#4513). Cmd+B or Cmd+I over a whole styled line can keep the line's text style
  * and list the change as an override of it (`textStyleOverrides`), so the fifth form, which reads a styled text as its
- * style, does not see it. Neither draw, this file's or the spec panel's, writes a weight or an italic over a style, so one
- * is always a person's: it is read off the panel itself, whatever form its print is in, which covers every panel already
- * in a file. A link's own overrides (`HYPERLINK`, `TEXT_DECORATION`) are the draw's, and are not read. Nor is a specimen,
- * which is the documented set's. A host that cannot list overrides is read by the print alone, as before.
+ * style, does not see it. Neither draw, this file's or the spec panel's, writes a weight or an italic over a style, so it
+ * is read off the panel itself, whatever form its print is in, which covers every panel already in a file. A specimen is
+ * the documented set's, and is not read.
+ *
+ * ONE THE PANEL INHERITS IS NOT ONE. A text in a block shows what the block's component holds, so a label made bold in
+ * `_Doc-block` or in List item is bold on every panel, a fresh one included, and would leave a copy at every redraw. So
+ * each is read against the same layer in the block's main component: Figma names an instance's layer `I<instance>;<layer>`,
+ * and one nested deeper `I<instance>;<nested>;<layer>`, which the main holds as `I<nested>;<layer>`. Only a kind that layer
+ * lacks is a person's; while the two hold the same words, where it sits counts too. A layer that cannot be found leaves
+ * nothing to inherit from, so its bold is a person's: the safe direction.
  */
-const emphasized = (n: PNode): boolean => {
-  if (n.type === 'INSTANCE' && n.name === 'specimen') return false;
-  if (n.type === 'TEXT') {
-    let segs: unknown;
-    try { segs = (n as unknown as SgNode).getStyledTextSegments?.(['textStyleOverrides']); } catch { return false; }
-    return Array.isArray(segs) && segs.some((s) => ((s as { textStyleOverrides?: { type?: string }[] }).textStyleOverrides ?? []).some((o) => o.type === 'SEMANTIC_WEIGHT' || o.type === 'SEMANTIC_ITALIC'));
+const emphasized = async (panel: PNode): Promise<boolean> => {
+  const found: { t: PNode; block?: PNode }[] = [];
+  const walk = (n: PNode, block?: PNode): void => {
+    if (n.type === 'INSTANCE' && n.name === 'specimen') return;
+    if (n.type === 'TEXT' && emphasisOf(n).length) found.push({ t: n, block });
+    for (const c of n.children ?? []) walk(c, block ?? (n.type === 'INSTANCE' ? n : undefined));
+  };
+  walk(panel);
+  for (const { t, block } of found) {
+    const layer = String(t.id).slice(`I${block?.id};`.length), id = layer.includes(';') ? `I${layer}` : layer;
+    let twin: PNode | null | undefined;
+    try { twin = (await (block as unknown as { getMainComponentAsync(): Promise<{ findOne(p: (n: PNode) => boolean): PNode | null } | null> }).getMainComponentAsync())?.findOne((n) => n.id === id); } catch { /* nothing to inherit from */ }
+    const at = twin?.characters === t.characters, theirs = twin ? emphasisOf(twin, at) : [];
+    if (emphasisOf(t, at).some((e) => !theirs.includes(e))) return true;
   }
-  return (n.children ?? []).some(emphasized);
+  return false;
 };
 /**
  * Whether `n` still prints as `print`, read in the form it was recorded in. A print in the fourth form (#4070) is compared
@@ -946,7 +968,7 @@ const emphasized = (n: PNode): boolean => {
  * rebuild from a hand edit, so nothing a designer did is drawn over. Once redrawn, a panel carries this form.
  */
 export const printMatches = async (n: PNode, print: string): Promise<boolean> =>
-  !!print && !emphasized(n) && (print.startsWith(PRINT_V5) ? (await panelPrint(n)) === print : print.startsWith(PRINT_V4) ? (await printV4(n)) === print : print.startsWith(PRINT_V3) ? (await printV3(n)) === print : print.startsWith(PRINT_V2) ? (await printV2(n)) === print : false);
+  !!print && !(await emphasized(n)) && (print.startsWith(PRINT_V5) ? (await panelPrint(n)) === print : print.startsWith(PRINT_V4) ? (await printV4(n)) === print : print.startsWith(PRINT_V3) ? (await printV3(n)) === print : print.startsWith(PRINT_V2) ? (await printV2(n)) === print : false);
 /**
  * A PANEL THAT READS UNEDITED, RECORDED AGAIN IN THE CURRENT FORM (#4097, owner decision Q4097 A). A print written in
  * the second, third or fourth form is compared in that form (`printMatches`), so a panel drawn before #4470 reads as
@@ -1050,7 +1072,7 @@ const legacyUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode, print: stri
  *  print recorded before `printView` is read as `legacyUnedited` reads it. */
 export const panelUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode): Promise<boolean> => {
   const print = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT) ?? '';
-  if (!print || emphasized(n)) return false;
+  if (!print || await emphasized(n)) return false;
   return print.startsWith(PRINT_V5) || print.startsWith(PRINT_V4) || print.startsWith(PRINT_V3) || print.startsWith(PRINT_V2) ? printMatches(n, print) : legacyUnedited(api, n, print);
 };
 
