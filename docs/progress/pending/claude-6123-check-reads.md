@@ -12,3 +12,8 @@ from 1,300,000 to 350,000 to hold it. A build in a file of 60 loaded pages goes 
 **What stays live.** A variable still resolves for the live layer, since the answer depends on the layer's modes. An instance's
 vectors are still read off the file. The set a build made is asked for as it is now, and one that is gone or renamed falls back to
 the full search, so the panel is never told of a set that isn't there.
+
+**A page's mode, found in review.** The read kept from open holds the colors of the mode the page stood in, and Figma reports no change
+on a set when the page above it is switched. Taking the paints from that read then set light colors against dark values, and every
+colored layer read as damaged. A kept read is now used only while its set stands in the modes it was read in. The sizes in a kept
+read had the same fault before this change, with nothing to show it.

@@ -17,6 +17,9 @@
  *                       that page is searched for it. Mutation: `rereadAfter` returning at once → `run/reread`.
  *     run/types         #6123: however many sets a check looks up, each component is asked what it is once. Mutation:
  *                       `typeOf` keeping nothing → `run/types`.
+ *     kept/page mode    (the review of #6238) a set read before its page is switched from light to dark: the check answers
+ *                       as a fresh read does, and finds nothing damaged. Mutation: the kept read used whatever mode the set
+ *                       stands in (`readIn.get(before) === modesOf(s.set)` → `true`) → `kept/page mode`.
  *     run/order, run/new-page, run/pass-through   pages reordered answer in their new order; a page made by the run
  *                       is searched when first asked for; a lookup the read does not cover is the file's own.
  *
@@ -37,7 +40,7 @@ import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { NS } from './src/persist-figma';
 import { SWAP_TARGET } from './src/build-deps';
 import { makeShim, type Node } from './component-shim';
-import { previewUpdate } from './src/update-plan';
+import { previewUpdate, readSetView } from './src/update-plan';
 import { applyUpdate, previewHashOf, type ApplyHost } from './src/update-apply';
 import { readRun, rereadAfter, withRoot, type Criteria } from './src/run-read';
 
@@ -268,6 +271,40 @@ const world = async (paged: boolean, more: N[] = []) => {
   // after its furniture: 3 + 3 + 3 + 3 = 12 on its page, 3 + 3 on the other.
   ok(JSON.stringify(Object.fromEntries(w.searched)) === JSON.stringify({ Tags: 12, Notes: 6 }),
     `apply/reread: the set's page is read again after its write and after its furniture, the other page never (${JSON.stringify(Object.fromEntries(w.searched))})`);
+}
+
+// A PAGE SWITCHED FROM LIGHT TO DARK between the read at open and the check: Figma redraws every bound color, a variable
+// resolves to its dark value, and no change is reported on the set.
+{
+  const w = await world(true);
+  const targets = [{ def: TAG, plans: w.plans }];
+  const set = (w.host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as Node[])[0] as Node & { resolvedVariableModes?: unknown };
+  Object.defineProperty(set, 'resolvedVariableModes', { configurable: true, enumerable: false, writable: true, value: { color: 'light' } });
+  const light = await readSetView(set as never);
+  const keptAs = { view: () => light, under: async () => undefined };
+  const inLight = await previewUpdate(w.host, targets, breathe, undefined, keptAs);
+  // Dark is each color's inverse: what the variables resolve to, and what the file then stores under each binding.
+  type Paint = { type?: string; color?: { r: number; g: number; b: number }; boundVariables?: { color?: unknown } };
+  const dark = (c: { r: number; g: number; b: number }) => ({ ...c, r: 1 - c.r, g: 1 - c.g, b: 1 - c.b });
+  const all = await (w.host.variables as { getLocalVariablesAsync(): Promise<{ resolveForConsumer(n: unknown): { value: unknown } }[]> }).getLocalVariablesAsync();
+  const inDark = all.map((v) => Object.create(v, { resolveForConsumer: { value: (n: unknown) => { const got = v.resolveForConsumer(n).value as { r?: number }; return { value: typeof got?.r === 'number' ? dark(got as { r: number; g: number; b: number }) : got }; } } }) as typeof v);
+  const host = { ...w.host, root: w.host.root, variables: { ...(w.host.variables as object), getLocalVariablesAsync: async () => inDark } } as unknown as ApplyHost;
+  let moved = 0;
+  const redraw = (n: Node): void => {
+    for (const k of ['fills', 'strokes'] as const) {
+      const ps = n[k] as Paint[] | undefined;
+      if (Array.isArray(ps) && ps.some((p) => p.boundVariables?.color && p.color)) { moved++; n[k] = ps.map((p) => (p.boundVariables?.color && p.color ? { ...p, color: dark(p.color) } : p)); }
+    }
+    // An instance's own layers are reached as the check reaches them, by a search of it.
+    const inside = n.type === 'INSTANCE' ? (n.findAll as ((f: (x: Node) => boolean) => Node[]) | undefined)?.call(n, (x) => x.type === 'VECTOR') : undefined;
+    for (const c of inside ?? (n.children as Node[] | undefined) ?? []) redraw(c);
+  };
+  redraw(set);
+  set.resolvedVariableModes = { color: 'dark' };
+  const kept = await previewUpdate(host, targets, breathe, undefined, keptAs);
+  const fresh = await previewUpdate(host, targets, breathe);
+  ok(moved > 40 && inLight.sets[0]?.counts.update === 0 && fresh.sets[0]?.counts.update === 0 && JSON.stringify(kept) === JSON.stringify(fresh),
+    `kept/page mode: a set read in light and checked in dark answers as a fresh read does, with nothing to update (${moved} paints redrawn; ${kept.sets[0]?.counts.update} to update, ${fresh.sets[0]?.counts.update} on a fresh read, ${inLight.sets[0]?.counts.update} in light)`);
 }
 
 // A set on its former page (#2989) moves to the page the taxonomy names now, which the file lacks, so the run makes it.
