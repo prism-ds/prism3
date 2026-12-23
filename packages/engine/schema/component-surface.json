@@ -489,7 +489,7 @@
     },
     "radio-control": {
       "members": 60,
-      "sha256": "2a4342f9e373f3af64f2cec4936986638fa334bd6062692f49aa8dfdd60cb768",
+      "sha256": "0c78661c9a1c3b49a2ccaa5f1f33342a3d13cab0c919ee77c08261a8552da6f7",
       "properties": []
     },
     "radio-row": {
@@ -850,7 +850,7 @@
     },
     "progress": {
       "members": 12,
-      "sha256": "b45acb2d8fefc855ddd8ca3a23cdf8e31c9f4af89e57c89ad3a3256b978c6f92",
+      "sha256": "1d96643d7f55fe488b44fac85264d4b69412a6e1e008175c92d5100bdcdc64e3",
       "properties": [
         "label text:TEXT",
         "message:BOOLEAN",
@@ -908,7 +908,7 @@
     },
     "slider": {
       "members": 120,
-      "sha256": "f3889554535e0f48d6b927446ff20d2a15caa8c6b016ba6280f4bbcad7973f64",
+      "sha256": "1bec24265ac5080be8175c8981be67a7507e5ff74f1f6d68d7e4b2270b6e06b1",
       "properties": [
         "inputs:BOOLEAN",
         "message:BOOLEAN",

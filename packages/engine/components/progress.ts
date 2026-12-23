@@ -161,7 +161,9 @@ export const progress: ComponentDef = {
       label: {
         kind: 'text',
         type: 'label-type',
-        note: 'What is in progress, with an active verb. It is also the accessible name.',
+        // Fills what the value leaves and wraps there, as Slider's label does, so a long one never runs over the value (#5483).
+        wrap: true,
+        note: 'What is in progress, with an active verb. It fills the room the value leaves and wraps when it is long. It is also the accessible name.',
       },
       value: {
         kind: 'text',
