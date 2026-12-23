@@ -1301,6 +1301,12 @@ export const makeShim = (opts: ShimOpts = {}) => {
             bv[side] = { id: v.id, value: v.value };
           return;
         }
+        // HOST TRUTH (#6185): a text layer lists a bound text field as an ARRAY of aliases (`VariableAlias[]` in the
+        // typings, one per run), never the single alias a frame's padding or radius reads back as.
+        if (type === 'TEXT' && ['fontFamily', 'fontStyle', 'fontWeight', 'fontSize', 'lineHeight', 'letterSpacing', 'paragraphSpacing', 'paragraphIndent'].includes(prop)) {
+          bv[prop] = [{ type: 'VARIABLE_ALIAS', id: v.id }];
+          return;
+        }
         bv[prop] = { id: v.id, value: v.value };
         } finally { if (was) scaleKids(node, was[0], was[1]); }
       },
