@@ -59,7 +59,9 @@ const ok = (cond: boolean, label: string, detail = ''): void => {
 };
 
 const server = createServer((req, res) => {
-  if (!serveDocs(req, res)) { res.writeHead(418); res.end('not a docs path'); }
+  // A throw here would end the dev server. It is answered 599 instead, so the case that caused it fails by its own name.
+  try { if (!serveDocs(req, res)) { res.writeHead(418); res.end('not a docs path'); } }
+  catch (e) { res.writeHead(599, { 'content-type': `threw ${(e as Error).name}` }); res.end(); }
 });
 await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
 const { port } = server.address() as { port: number };
@@ -113,6 +115,18 @@ try {
 
   const miss = await get('/docs/no-such-file.txt');
   ok(miss.status === 404, 'GET /docs/no-such-file.txt answers 404', `got ${miss.status}`);
+  // An address that can't be decoded, or that decodes to one no file can have, is answered 400, and the server still
+  // answers the next one. Mutation: the `readable` check dropped from `serveDocs` → `GET /docs/%zz answers 400`.
+  for (const path of ['/docs/%zz', '/docs/%', '/docs/guides/%E0%A4%A.html', '/docs/%ff', '/docs/%00', '/docs/a%00.html', '/docs/%zz?q=1']) {
+    const r = await get(path).catch((e: Error) => ({ status: 0, type: e.message }));
+    ok(r.status === 400, `GET ${path} answers 400`, `got ${r.status} ${r.type}`);
+  }
+  for (const path of ['/docs/guides/no-such-guide.html', '/docs/no/such/file', '/docs/?q=%zz']) {
+    const r = await get(path).catch((e: Error) => ({ status: 0, type: e.message }));
+    ok(r.status === (path.includes('?') ? 200 : 404), `GET ${path} answers ${path.includes('?') ? 200 : 404}`, `got ${r.status} ${r.type}`);
+  }
+  ok((await get('/docs/llms.txt')).status === 200, 'and the server still answers /docs/llms.txt after them');
+
   for (const path of ['/docs/%2e%2e/%2e%2e/package.json', '/docs/../../package.json']) {
     const escape = await get(path);
     ok(escape.status === 404, `GET ${path} is refused`, `got ${escape.status}`);

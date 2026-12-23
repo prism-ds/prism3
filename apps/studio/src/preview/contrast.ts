@@ -35,7 +35,7 @@ import { h, hook } from '../shell/dom';
 import { FOREGROUND_FILLS_DESC, pageOf, placeOfPage } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import type { PageLends } from './brand';
-import { choice } from '../ui/lever-kit';
+import { choice, redrawKept } from '../ui/lever-kit';
 import { CONTRAST_VIEW_COPY, floorSteps, groundHexer, rolePairs, type PairMode } from '../state/contrast-pairs';
 import { paintGrounds, paintPairs, showRoles, type ContrastNav } from './contrast-views';
 import { disabledSection, foregroundSection, interactiveSection } from './sections/index';
@@ -107,7 +107,8 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
     themeBadgeMarks(card);
   };
   /** By ground or All pairs (#5095 S1), from the same resolve the verdict reads (one per edit, #4234). */
-  const paintView = (): void => {
+  const paintView = (): void => redrawKept(body, drawView);
+  const drawView = (): void => {
     const all = resolvedModes(theme) as unknown as readonly PairMode[];
     const modes = rp.modes.filter((m) => all.some((x) => x.mode === m));
     const cur: string = modes.includes(currentMode) ? currentMode : modes[0];
