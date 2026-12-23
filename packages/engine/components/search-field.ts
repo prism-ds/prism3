@@ -241,4 +241,4 @@ const built: ComponentDef = makeTextField({
 /** The message is off by default (owner decision on #2926, item 1). #2929 moved the factory's `showMessage` boolean and
  *  the message note to off for every field, so this field takes both from the factory and states neither itself. */
 // #3986: in right-to-left text the row mirrors and the search glyph is not flipped (the def's right-to-left entry).
-export const searchField: ComponentDef = withMirrors(built, { content: 'reverses', leadingVisual: 'never' });
+export const searchField: ComponentDef = withMirrors(built, { control: 'reverses', content: 'reverses', leadingVisual: 'never' });
