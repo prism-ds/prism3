@@ -1383,6 +1383,19 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
     'e2e/routes: build-components reached ACTIONS.buildComponents and returned its verdict');
   const unk = await call('figma_run', { cmd: 'paint-it-blue', timeoutMs: 8000 });
   ok((unk.value as AgentResult).error?.code === 'unknown-command', 'e2e: an unknown command comes back as a failed result, not silence');
+  // #6012: a key figma_run doesn't take is refused here, before anything is sent. It was dropped, so a `def` beside `args`
+  // built Button. EXPECTED: the words typed here, and no result envelope. MUTATION: `prepareRun` not calling
+  // `runCallRefusal` → `e2e/stray-key` fails by name.
+  for (const [what, call6012, says] of [
+    ['def beside args', { cmd: 'build-components', def: 'dialog' }, /^build-components did not run: def was sent beside args\. Put it inside, as args: \{ def: … \}\.$/],
+    ['a wrong name beside args', { cmd: 'build-components', component: 'dialog' }, /component was sent beside args\. Put it inside, as args: \{ def: … \}/],
+    ['its own key mistyped', { cmd: 'status', timeout: 5 }, /^figma_run takes no timeout, so nothing ran\. Did you mean timeoutMs\?/],
+    ['a key nothing takes', { cmd: 'status', color: 'red' }, /^figma_run takes no color, so nothing ran\. It takes cmd, args, timeoutMs, saveTo, overwrite, codeFile; a command's own arguments go inside args\.$/],
+    ['timeoutMs as text', { cmd: 'status', timeoutMs: '5' }, /^figma_run takes timeoutMs: a number/],
+  ] as Array<[string, Record<string, unknown>, RegExp]>) {
+    const x = await call('figma_run', call6012);
+    ok(x.isError && says.test(String(x.value?.error)) && x.value?.cmd === undefined, `#6012 e2e/stray-key (${what}): refused by name, and nothing is sent (${JSON.stringify(x.value).slice(0, 220)})`);
+  }
 
   // #4656 review, should-fix 3: A LONG APPLY THEME OVER THE AGENT LINK IS NOT CUT OFF. The bridge times out a run it hears
   // nothing from for the call's timeoutMs plus its grace (here 300 + GRACE_MS), so an agent's Apply Theme reports its
