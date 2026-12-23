@@ -17,7 +17,7 @@
  *   · `cantTell` dropped from `ownWork` → `accepted/kept`, `adopted/kept`, `old links/kept`; its `reactions` part alone → `old links/kept`;
  *   · `unlikeTwin` always empty → `accepted earlier/kept`;
  *   · how a stopped update left it read, not its record → `stopped earlier/kept`;
- *   · `face` not compared → `overwrite/edited since`; left out of the check → `overwrite/noted since`;
+ *   · `face` not compared → `overwrite/edited since`; left out of the preview hash → `overwrite/noted since`;
  *   · `faceOf` without the fields `attachedTo` reads → `during/attached`;
  *   · the `UPDATING_KEY` branch dropped (`editsOn` alone) → `part-way/kept`;
  *   · the read before the write dropped (the check's `own` trusted) → `late/kept`;
@@ -219,11 +219,11 @@ console.log('the other choices');
 }
 {
   const { member } = await fresh();
-  const small = member(SMALL); red(small);
+  const small = member(SMALL); small.annotations = [{ label: 'Ask' }];
   const check = await send({ type: 'update-check-request', defs: ['nav-item'] }, ['update-check']);
   small.annotations = [{ label: 'Ask first' }];
   const res = await send({ type: 'update-sets', defs: ['nav-item'], previewHash: check.previewHash, handEdits: 'overwrite' }, ['component-update-result']);
-  ok(!small.removed && setOf().children.includes(small) && String(res?.headline).startsWith('✗'), `overwrite/noted since: annotated between the check and the click, the update is refused and asks for a new check (${res?.headline})`);
+  ok(!small.removed && setOf().children.includes(small) && String(res?.headline).startsWith('✗'), `overwrite/noted since: its note rewritten between the check and the click, the update is refused and asks for a new check (${res?.headline}; ${res?.lines?.[0]})`);
 }
 {
   const { member } = await fresh();
@@ -292,8 +292,9 @@ for (const [row, stamp] of [['accepted', null], ['adopted', '0.1.0|adopted|1']] 
   // Accept as an earlier Prism3 did it: the record is taken again, and nothing marks it. And an update that stopped part-way.
   const note = (m: any): void => { const f = shim.createFrame(); f.name = 'my note'; m.appendChild(f); };
   const accepted: string[] = [], stopped: string[] = [];
-  for (const [name, edit] of [['a red fill', red], ['a layer', note], ['red text', (m: any) => red(below(m).find((n) => n.type === 'TEXT'))], ['half opacity', (m: any) => { m.opacity = 0.5; }]] as [string, (m: any) => void][]) {
+  for (const [name, edit] of [['a red fill', red], ['a layer', note], ['red text', (m: any) => red(below(m).find((n) => n.type === 'TEXT'))], ['half opacity', (m: any) => { m.opacity = 0.5; }], ['a new corner', (m: any) => { m.cornerRadius = 21; }]] as [string, (m: any) => void][]) {
     for (const how of ['accepted', 'stopped']) {
+      if (how === 'accepted' && name === 'a new corner') continue; // sizes can differ in it, so only a record shows it
       const { member } = await fresh();
       const small = member(SMALL);
       edit(small);
@@ -303,7 +304,7 @@ for (const [row, stamp] of [['accepted', null], ['adopted', '0.1.0|adopted|1']] 
     }
   }
   ok(!accepted.length, `accepted earlier/kept: each of 4 edits accepted with no mark left is seen beside the variant it merges into, and kept (lost: ${accepted.join(', ') || 'none'})`);
-  ok(!stopped.length, `stopped earlier/kept: each of 4 on a variant an update stopped on is kept (lost: ${stopped.join(', ') || 'none'})`);
+  ok(!stopped.length, `stopped earlier/kept: each of 5 on a variant an update stopped on is kept (lost: ${stopped.join(', ') || 'none'})`);
 }
 {
   // A prototype link, over a record from before links were recorded.
