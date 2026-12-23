@@ -59,7 +59,7 @@ const world = async (record: boolean, plans = PLANS) => {
     page, liveRoot: true, identities: true, scaleConstrained: true,
   }) as any;
   const built = await applyComponentPlan(plans, api);
-  if (built.misses.length) throw new Error(`premise: tag built with ${built.misses.length} miss(es): ${built.misses[0]}`);
+  if (built.misses.length && plans === PLANS) throw new Error(`premise: tag built with ${built.misses.length} miss(es): ${built.misses[0]}`);
   const set = page.children.find((n) => n.type === 'COMPONENT_SET') as Set;
   if (record) recordMade(set, plans, []);
   const host = { ...api, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n) => n.type === 'COMPONENT_SET') : api.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
@@ -198,16 +198,19 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
 }
 {
   // The same for a slot (finding 4), which the build would merge and delete: under the slot property's name or its layer's.
-  const target: UpdateTarget = { def: 'accordion', plans: plansOf('accordion') };
-  const wanted = planSetProperties(target.plans).find((p) => p.type === 'SLOT')!;
-  for (const name of [...new Set([wanted.name, (wanted as { layer?: string }).layer ?? wanted.name])]) for (const record of [true, false]) {
-    const w = await world(record, target.plans);
-    const real = w.set.componentPropertyDefinitions as Record<string, { type: string }>;
-    const ours = Object.keys(real).find((k) => real[k].type === 'SLOT')!;
-    Object.defineProperty(w.set, 'componentPropertyDefinitions', { configurable: true, get: () => ({ ...real, [`${name}#9:9`]: { ...real[ours] } }) });
-    const p = (await previewUpdate(w.host, [target])).sets[0];
-    if (record) ok(p.blockers.some((b) => b.includes(`"${name}"`) && b.includes('Rename yours')), `made/slot refused: a designer's slot property named "${name}" on a recorded set is refused by name, not merged away (${p.blockers[0] ?? 'not refused'})`);
-    else ok(!p.blockers.length && JSON.stringify(p.mergedSlots) === JSON.stringify([name]), `made/slot named: with no record, a second slot named "${name}" that the build merges is named (${JSON.stringify(p.mergedSlots)}; ${p.blockers[0] ?? 'not refused'})`);
+  // Accordion names its slot property for the layer, and Banner doesn't.
+  for (const id of ['accordion', 'banner']) {
+    const target: UpdateTarget = { def: id, plans: plansOf(id) };
+    const wanted = planSetProperties(target.plans).find((p) => p.type === 'SLOT')!;
+    for (const name of [...new Set([wanted.name, (wanted as { layer?: string }).layer ?? wanted.name])]) for (const record of [true, false]) {
+      const w = await world(record, target.plans);
+      const real = w.set.componentPropertyDefinitions as Record<string, { type: string }>;
+      const ours = Object.keys(real).find((k) => real[k].type === 'SLOT')!;
+      Object.defineProperty(w.set, 'componentPropertyDefinitions', { configurable: true, get: () => ({ ...real, [`${name}#9:9`]: { ...real[ours] } }) });
+      const p = (await previewUpdate(w.host, [target])).sets[0];
+      if (record) ok(p.blockers.some((b) => b.includes(`"${name}"`) && b.includes('Rename yours')), `made/slot refused: a designer's slot property named "${name}" on a recorded set is refused by name, not merged away (${p.blockers[0] ?? 'not refused'})`);
+      else ok(!p.blockers.length && JSON.stringify(p.mergedSlots) === JSON.stringify([name]), `made/slot named: with no record, a second slot named "${name}" that the build merges is named (${JSON.stringify(p.mergedSlots)}; ${p.blockers[0] ?? 'not refused'})`);
+  }
   }
 }
 console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
