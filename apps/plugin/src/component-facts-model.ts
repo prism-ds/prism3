@@ -3,10 +3,14 @@
 
 /** A paint as it is held: a variable, a raw color, a gradient's stops, or another kind of paint by Figma's name for it. */
 export type FactPaint =
-  | { var: string }
+  /** `opacity`: the layer's own, below 1, where it isn't the one the variable's color has. */
+  | { var: string; opacity?: number }
   | { raw: string }
-  | { gradient: string; stops: ({ var: string } | { raw: string })[] }
+  /** `turn`: which way it runs, in words where it is square to the layer, else Figma's own transform. `opacity`: the whole paint's. */
+  | { gradient: string; stops: (({ var: string } | { raw: string }) & { at: number })[]; turn?: string; opacity?: number }
   | { other: string };
+/** A shadow or a blur as it is held, and the variable each of its fields is bound to, if any. */
+export type FactEffect = { text: string; bound?: Record<string, string> };
 export type FactMain = { component: string; set?: string; remote: boolean; variant: Record<string, string> };
 export interface FactNode {
   name: string;
@@ -23,7 +27,9 @@ export interface FactNode {
   text?: string; effect?: string; fillStyle?: string; strokeStyle?: string;
   /** Type set on the layer itself, where it has no text style. */
   font?: string;
-  effects?: string[];
+  effects?: FactEffect[];
+  /** A stroke's dashes, in px. */
+  dash?: string;
   fills?: FactPaint[]; strokes?: FactPaint[];
   /** On an instance: the color this component sets inside it, and every other field it sets on layers inside, by layer. */
   inner?: FactPaint[]; inside?: string[];

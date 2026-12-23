@@ -117,7 +117,7 @@ export type HostMessage =
   | { kind: 'font-list'; families: string[]; styles: number[]; styleNames?: string[][] }
   // #2909 — the file's Documentation settings (`apps/plugin/src/doc-settings.ts`): the usage-panel and cover switches,
   // and the Style guides tab's choices as the panel last saved them (`null` until it has). `error` when a save was refused.
-  | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; error: string | null }
+  | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; sheetLeaveOut?: boolean; error: string | null }
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
   | { kind: 'component-manifest'; text: string | null; error: string | null }
@@ -810,7 +810,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const x = (m.settings ?? {}) as Record<string, unknown>;
     const sg = x.styleGuide && typeof x.styleGuide === 'object' && !Array.isArray(x.styleGuide) ? x.styleGuide as Record<string, unknown> : null;
     const specs = outputChoiceOf(x.specs), usage = outputChoiceOf(x.usage);
-    return { kind: 'doc-settings', ...(specs ? { specs } : {}), ...(usage ? { usage } : {}), panels: x.panels === true, cover: typeof x.cover === 'boolean' ? x.cover : null, styleGuide: sg, error: str(m.error) && m.error ? m.error : null };
+    return { kind: 'doc-settings', ...(specs ? { specs } : {}), ...(usage ? { usage } : {}), ...(x.sheetLeaveOut === true ? { sheetLeaveOut: true } : {}), panels: x.panels === true, cover: typeof x.cover === 'boolean' ? x.cover : null, styleGuide: sg, error: str(m.error) && m.error ? m.error : null };
   },
   // #4469. A text that is not a string reads as no manifest.
   'component-manifest': (m) => ({ kind: 'component-manifest', text: str(m.text) && m.text ? m.text : null, error: str(m.error) && m.error ? m.error : null }),

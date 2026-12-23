@@ -107,6 +107,6 @@ for (const b of ['aurora']) {
 // A component Prism3 didn't make, in a file with no brand.
 {
   const { set, host: names } = foreignChip(), facts = await readFacts(set, names), host = new DocsHost();
-  await shoot('someone-elses', host, { type: 'sheet-facts', id: 2, facts, records: await readRecords(set, () => null), brand: null }, [copyInto(host, (set.children as Any[])[1], () => undefined, new Map())], () => undefined, new Map(), [['light', null]]);
+  await shoot('someone-elses', host, { type: 'sheet-facts', id: 2, facts, records: await readRecords(set, () => null), brand: null, written: [] }, [copyInto(host, (set.children as Any[])[1], () => undefined, new Map())], () => undefined, new Map(), [['light', null]]);
 }
 await browser.close();

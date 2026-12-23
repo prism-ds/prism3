@@ -16,13 +16,13 @@
  * reads differently now is out of date, for any component, with no definition. Ids and where the component was read from
  * are left out, so a sheet in another file agrees with the library's own reading.
  *
- * THE WORDS ARE DRAFT (Q4365.6, unanswered) and only here: `STATUS_WORDS`.
+ * THE WORDS are only here: `STATUS_WORDS`. The five statuses are the owner's (Q4365.6 A); the reasons are DRAFT.
  */
 import { figmaTextStyleName, figmaVarName, type ComponentSpec } from '@prism3/engine/components';
-import type { ComponentFacts } from './component-facts-model';
 import { coordinate } from './component-facts-model';
+import { trimNum } from './format-px';
 import type { RecordFacts } from './component-records-model';
-import { ROOT, partsHeld, type ReadPaint, type ReadSpec, type ReadValue } from './component-read';
+import { ROOT, type ReadPaint, type ReadSpec, type ReadValue } from './component-read';
 
 /** One value that isn't the definition's. `got` is empty where the file has nothing there. */
 export interface Difference { part: string; what: string; want: string; got: string; members: number }
@@ -37,13 +37,14 @@ export type Status =
  *  it is false, a library component with no record says "can't tell", never "no definition". */
 export const RECORDS_TRAVEL = false;
 
-/** DRAFT (Q4365.6). Every word a status shows, in one place. */
+/** Every word a status shows, in one place. The five statuses are approved (Q4365.6 A). */
 export const STATUS_WORDS = {
   matches: 'Matches the definition',
   edited: 'Edited by hand: these parts differ',
   older: 'Older than the definition',
   none: 'No definition',
   unknown: "Can't tell from this file",
+  /** DRAFT. */
   why: {
     library: 'The brand settings it was built with are in the library file.',
     unnamed: 'It comes from a library and carries no Prism3 record here.',
@@ -57,8 +58,10 @@ export const STATUS_WORDS = {
 } as const;
 
 const same = (file: string, token: string): boolean => file === token || file.endsWith(`/${token}`);
-export const valueText = (v: ReadValue | ReadPaint | undefined): string => (v === undefined ? '' : 'variable' in v ? v.variable : 'style' in v ? v.style
-  : 'raw' in v ? v.raw : 'gradient' in v ? v.stops.map(valueText).join(' → ') : 'not readable');
+/** What a paint's own opacity adds to its name. */
+export const seeThrough = (o: number | undefined): string => (o === undefined ? '' : ` at ${trimNum(o * 100, 0)}%`);
+export const valueText = (v: ReadValue | ReadPaint | undefined): string => (v === undefined ? '' : 'variable' in v ? v.variable + seeThrough(v.opacity) : 'style' in v ? v.style
+  : 'raw' in v ? v.raw : 'held' in v ? v.held : 'gradient' in v ? v.stops.map((s) => valueText(s.color)).join(' → ') + seeThrough(v.opacity) : 'not readable');
 /** A definition's path below its root, as the reader writes it. */
 const below = (path: string): string => path.split('/').slice(1).join('/') || ROOT;
 
@@ -69,7 +72,7 @@ const below = (path: string): string => path.split('/').slice(1).join('/') || RO
  * one a person added. A rule's number is compared; a number Prism3 works out in the file is not, since the definition
  * holds only its rule.
  */
-export const compareToDefinition = (spec: ComponentSpec, read: ReadSpec, facts: ComponentFacts): Difference[] => {
+export const compareToDefinition = (spec: ComponentSpec, read: ReadSpec): Difference[] => {
   const out = new Map<string, Difference>();
   const add = (part: string, what: string, want: string, got: string): void => {
     const k = JSON.stringify([part, what, want, got]), was = out.get(k);
@@ -78,11 +81,11 @@ export const compareToDefinition = (spec: ComponentSpec, read: ReadSpec, facts: 
   const code = new Map(spec.axes.map((a) => [a.figmaName, a.name]));
   const covers = (where: Record<string, string>, c: Record<string, string>): boolean => Object.entries(where).every(([a, v]) => c[a] === v);
   const known = new Set(spec.anatomy.map((p) => below(p.part)));
-  const lone = spec.axes[0]?.name, value = facts.name.split('/').slice(1).join('/');
-  for (const m of facts.members) {
-    const file = facts.kind === 'set' ? coordinate(m.name) : {};
-    const def: Record<string, string> = facts.kind === 'set' ? Object.fromEntries(Object.entries(file).map(([k, v]) => [code.get(k) ?? k, v])) : lone ? { [lone]: value } : {};
-    const has = new Set(partsHeld(m.root).keys()), got = new Map<string, ReadValue | ReadPaint | undefined>();
+  const lone = spec.axes[0]?.name, value = read.name.split('/').slice(1).join('/');
+  for (const m of read.variants) {
+    const file = read.kind === 'set' ? coordinate(m.name) : {};
+    const def: Record<string, string> = read.kind === 'set' ? Object.fromEntries(Object.entries(file).map(([k, v]) => [code.get(k) ?? k, v])) : lone ? { [lone]: value } : {};
+    const has = new Set(m.parts), got = new Map<string, ReadValue | ReadPaint | undefined>();
     for (const r of read.redlines) if (covers(r.where, file)) for (const p of r.parts) for (const [k, v] of Object.entries(p.values)) got.set(`${p.part}|${k}`, v);
     for (const r of read.type) if (covers(r.where, file)) for (const p of r.parts) got.set(`${p.part}|type`, p.type);
     for (const r of read.colors) if (covers(r.where, file)) for (const p of r.parts) for (const [k, v] of Object.entries(p.roles)) got.set(`${p.part}|${k}`, v[0]);
@@ -92,7 +95,7 @@ export const compareToDefinition = (spec: ComponentSpec, read: ReadSpec, facts: 
       const v = got.get(`${part}|${key}`);
       if (!v || !ok(v)) add(part, what, want, valueText(v));
     };
-    const token = (path: string, what: string, t: string): void => ask(path, what, figmaVarName(t), (v) => 'variable' in v && same(v.variable, figmaVarName(t)));
+    const token = (path: string, what: string, t: string): void => ask(path, what, figmaVarName(t), (v) => 'variable' in v && v.opacity === undefined && same(v.variable, figmaVarName(t)));
     for (const r of spec.redlines) if (covers(r.where, def)) for (const p of r.parts) for (const [k, v] of Object.entries(p.values)) {
       if ('token' in v) token(p.part, k, v.token);
       else if ('px' in v) ask(p.part, k, String(v.px), (x) => 'raw' in x && x.px === v.px, k === 'buildWidth' ? 'width' : k === 'buildHeight' ? 'height' : k);
@@ -101,7 +104,7 @@ export const compareToDefinition = (spec: ComponentSpec, read: ReadSpec, facts: 
     for (const r of spec.colors) if (covers(r.where, def)) for (const p of r.parts) {
       for (const k of ['fill', 'stroke', 'ink', 'icon'] as const) if (p[k]) token(p.part, k, p[k]!);
       const g = p.gradient?.map(figmaVarName);
-      if (g) ask(p.part, 'fill', g.join(' → '), (v) => 'gradient' in v && v.stops.length === g.length && v.stops.every((s, i) => 'variable' in s && same(s.variable, g[i])));
+      if (g) ask(p.part, 'fill', g.join(' → '), (v) => 'gradient' in v && v.opacity === undefined && v.stops.length === g.length && v.stops.every((s, i) => 'variable' in s.color && same(s.color.variable, g[i])));
     }
     for (const p of spec.anatomy) if (p.members === spec.members && !has.has(below(p.part))) add(below(p.part), 'part', 'present', '');
     for (const p of has) if (!known.has(p)) add(p, 'part', 'not there', 'present');
@@ -122,7 +125,7 @@ export const compareToDefinition = (spec: ComponentSpec, read: ReadSpec, facts: 
 };
 
 /** A record's layer path as the reader writes one: `.` is the root, `a#2` the second `a`. */
-const partOf = (path: string): string => (path === '.' ? ROOT : path.replace(/#(\d+)(?=\/|$)/g, ' [$1]'));
+const partOf = (path: string): string => (path === '.' ? ROOT : path.replace(/[\\[(]/g, '\\$&').replace(/#(\d+)(?=\/|$)/g, ' [$1]'));
 
 /** What a component's status is. `differences` null where the definition could not be laid against it. */
 export const statusOf = (r: RecordFacts, differences: Difference[] | null): Status[] => {
@@ -149,7 +152,7 @@ export const statusOf = (r: RecordFacts, differences: Difference[] | null): Stat
   return out.length ? out : [{ is: 'matches' }];
 };
 
-/** A status as the lines a sheet shows: the words, then what they are about. DRAFT. */
+/** A status as the lines a sheet shows: the words, then what they are about. */
 export const statusLines = (s: Status, of: number): string[] => {
   const count = (n: number): string => `${n} of ${of} variant${of === 1 ? '' : 's'}`;
   const changed = (d: Difference): string => `${d.part === ROOT ? '' : `${d.part} `}${d.what}: ${d.want} → ${d.got || 'nothing'}`;

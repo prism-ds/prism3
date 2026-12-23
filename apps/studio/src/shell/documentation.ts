@@ -44,7 +44,7 @@ export type DocumentationLend = {
   /** Keep the whole record in the file. #4864: `add` marks a Docs add (the tables' or the panels'), `new` when it changes
    *  the queue and `again` when the queue already holds it, which the plugin confirms with its add notice; a setting
    *  changed is not one. */
-  readonly save: (next: { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice }, add?: AddKind) => void;
+  readonly save: (next: { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice; readonly sheetLeaveOut?: boolean }, add?: AddKind) => void;
   /** #5410: every component a usage panel or a spec can be drawn for, by the name Components shows. */
   readonly leads: () => readonly { readonly id: string; readonly name: string }[];
   /** The style-guides page's reads and writes (`shell/style-guides.ts`), without its `settings`, which this adds. */
@@ -117,6 +117,9 @@ export const DOCS_COPY = {
   sheetDesc: 'Or select any component in Figma, even one Prism3 didn’t make, and draw one sheet with its status, properties and specs.',
   sheetDraw: 'Draw sheet for selection',
   sheetBusy: 'Drawing the sheet',
+  /** #4365, Q4365.4 A: on by default. DRAFT wording. */
+  sheetUnwritten: 'Show sections that need an author',
+  sheetUnwrittenDesc: 'Turned off, the sheet says how many it leaves out. Anything somebody wrote stays.',
   /** #4881 (owner decision A). DRAFT, for owner approval. Beside Draw specs: on a page with no lead set, where to go; on
    *  a component page, what will be drawn. Up to three names in full; past three, the first two and how many more. */
   specsNoPage: 'Open a component page to draw its specs.',
@@ -180,14 +183,14 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
   /** The last record this page saved, while the host has yet to answer every save (#2995, nit 6). Each save is
    *  answered once (`doc-settings`); until the last answer lands, the record is built and painted from this, not the
    *  host's echo of an earlier save, so a second switch flipped before the first is answered keeps the first. */
-  type DocRecord = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice };
+  type DocRecord = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice; readonly sheetLeaveOut?: boolean };
   let pending: { record: DocRecord; unanswered: number } | null = null;
   cleanups.push(subscribe('host:docs', () => { if (pending && --pending.unanswered <= 0) pending = null; }));
   /** The record as this page last knew it: its own unanswered save, else what the host last said. */
   const known = (): DocRecord => {
     if (pending) return pending.record;
     const d = lend.read();
-    return { panels: d?.panels ?? false, cover: d?.cover ?? null, styleGuide: d?.styleGuide ?? null, ...(d?.specs ? { specs: d.specs } : {}), ...(d?.usage ? { usage: d.usage } : {}) };
+    return { panels: d?.panels ?? false, cover: d?.cover ?? null, styleGuide: d?.styleGuide ?? null, ...(d?.specs ? { specs: d.specs } : {}), ...(d?.usage ? { usage: d.usage } : {}), ...(d?.sheetLeaveOut ? { sheetLeaveOut: true } : {}) };
   };
 
   /** The whole record, with one field changed. The choices, the cover's answer and the style guides' settings (#5817) are sent
@@ -196,7 +199,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
   const saveWith = (patch: Partial<DocRecord>, add?: AddKind, sent: unknown = patch.styleGuide): void => {
     const record = { ...known(), ...patch };
     pending = { record, unanswered: (pending?.unanswered ?? 0) + 1 };
-    lend.save({ panels: record.panels, cover: patch.cover ?? null, styleGuide: sent ?? null, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}) }, add);
+    lend.save({ panels: record.panels, cover: patch.cover ?? null, styleGuide: sent ?? null, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}), ...(patch.sheetLeaveOut === undefined ? {} : { sheetLeaveOut: patch.sheetLeaveOut }) }, add);
   };
 
   /** A switch card: its title and switch on one row, its description, the line for off, and the add that turns it on:
@@ -374,7 +377,11 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     sheet.type = 'button';
     sheet.append(pendingLabel(DOCS_COPY.sheetDraw, DOCS_COPY.sheetBusy));
     sheet.onclick = () => { if (sheet.getAttribute('aria-disabled') !== 'true') lend.specs.drawSheet(); };
-    card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.specs), h('p', 'p3-sub', DOCS_COPY.specsDesc), ...pick.nodes, draw, where, h('p', 'p3-sub', DOCS_COPY.sheetDesc), sheet, result);
+    // Q4365.4 A: whether a sheet shows the sections nobody has written. Kept in the file, as every choice on this page is.
+    const gapsRow = h('div', 'p3-docs-cardrow');
+    const gaps = switchEl('docs-sheet-unwritten', DOCS_COPY.sheetUnwritten, (on) => { saveWith({ sheetLeaveOut: !on }); paint(); });
+    gapsRow.append(h('p', 'p3-sub', DOCS_COPY.sheetUnwritten), gaps.el);
+    card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.specs), h('p', 'p3-sub', DOCS_COPY.specsDesc), ...pick.nodes, draw, where, h('p', 'p3-sub', DOCS_COPY.sheetDesc), gapsRow, h('p', 'p3-sub', DOCS_COPY.sheetUnwrittenDesc), sheet, result);
     // #4469: Export manifest, a read of the file, so never held by another write.
     const mCard = hook(h('section', 'p3-docs-card'), 'docs-manifest');
     const mGo = hook(h('button', 'p3-btn p3-btn-page'), 'docs-manifest-export');
@@ -399,6 +406,10 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       else draw.removeAttribute('aria-disabled');
       draw.title = off ?? '';
       setBusy(sheet, pending);
+      gaps.set(!known().sheetLeaveOut);
+      const held = lend.off();   // a save writes to the file, so it waits as the page's other switches do
+      gaps.el.disabled = lend.read() === null || held !== null;
+      if (held) gaps.el.title = held; else gaps.el.removeAttribute('title');
       if (!pending && busy) sheet.setAttribute('aria-disabled', 'true'); else sheet.removeAttribute('aria-disabled');
       const v = state && state !== 'pending' ? state : null;
       const said = v ? `${v.headline}. ${v.summary}` : '';

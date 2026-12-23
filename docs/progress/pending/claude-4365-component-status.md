@@ -15,4 +15,4 @@
 - A missing variant can be one a person deleted or one a newer definition added. It is "can't tell" unless other variants are older.
 - Variable and node ids differ between a library and a file that uses it, so the fingerprint leaves them out.
 
-**The words are DRAFT** (Q4365.6) and only in `STATUS_WORDS`.
+**The words** are only in `STATUS_WORDS`. The five statuses are approved (Q4365.6 A); the reasons under "Can't tell" are DRAFT.

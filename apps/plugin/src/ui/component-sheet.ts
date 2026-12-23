@@ -16,7 +16,7 @@ export const planFor = (m: Extract<MainToUi, { type: 'sheet-facts' }>): SheetPla
   const { facts, records } = m, def = componentDefs.find((d) => d.id === records.def);
   const spec = def && !records.remote && m.brand !== undefined ? componentSpec(def, { def: materializerFor(m.brand)(def) }) : null;
   const read = specOfFacts(facts, spec ? definitionOrder(spec.axes) : undefined), ours = !!def && records.stamped > 0;
-  return planSheet(read, facts.key, { status: statusOf(records, spec && compareToDefinition(spec, read, facts)), spec: ours ? spec : null, ours, ...(m.brand?.name && !facts.remote ? { brand: m.brand.name } : {}) });
+  return planSheet(read, facts.key, { status: statusOf(records, spec && compareToDefinition(spec, read)), spec: ours ? spec : null, ours, written: m.written, ...(m.leaveOut ? { leaveOut: true } : {}), ...(m.brand?.name && !facts.remote ? { brand: m.brand.name } : {}) });
 };
 
 if (typeof window !== 'undefined') window.addEventListener('message', (e: MessageEvent) => {

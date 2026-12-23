@@ -18,7 +18,7 @@ export const solid = (r: number, g: number, b: number, more: N = {}) => ({ type:
 export const boundPaint = (id: string) => solid(1, 1, 1, { boundVariables: { color: varOf(id) } });
 
 // Someone else's file: names with spaces, a dot and a slash, a variable from a library, and one that is gone.
-const VARS: Record<string, unknown> = {
+export const VARS: Record<string, unknown> = {
   v1: { name: 'Space 2.5/x', variableCollectionId: 'c1', remote: false },
   v2: { name: 'Brand/Main', variableCollectionId: 'c2', remote: true },
   v3: { name: 'Brand/Hover', variableCollectionId: 'c2', remote: true },

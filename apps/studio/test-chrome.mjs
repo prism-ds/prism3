@@ -4821,6 +4821,20 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-result"]')?.textContent?.includes('no sheet drawn'), null, { timeout: 5000 }).catch(() => {});
         const shR = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-specs-result"]')?.textContent?.trim() ?? null, busy: document.querySelector('[data-p3="docs-sheet-draw"]')?.getAttribute('aria-busy') ?? null }));
         ok(shR.line === 'no sheet drawn. Select a component.' && shR.busy === null, `${where}: #4365 sheet/result: the host's answer ends it and is the card's result line (${JSON.stringify(shR)})`);
+        // Q4365.4 A: its switch is on by default, and turned off it saves that one choice in the file and draws nothing.
+        // Mutation: the switch saves `on` for `!on` → `sheet/unwritten`.
+        const gaps = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-unwritten"]'); return { on: b?.getAttribute('aria-checked') ?? null, name: b?.getAttribute('aria-label') ?? null, off: b?.disabled ?? null }; });
+        const gOn = await gaps();
+        await settleWrites(page);
+        await page.evaluate(() => { window.__gq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type === 'doc-settings-save') window.__gq.push(JSON.parse(JSON.stringify(m))); }); });
+        await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'), WAIT);
+        await page.waitForFunction(() => window.__gq.length > 0, null, { timeout: 5000 }).catch(() => {});
+        const gOff = await gaps(), gSaid = await page.evaluate(() => window.__gq), gDrew = await takeWrites(page);
+        ok(gOn.on === 'true' && gOn.name === 'Show sections that need an author' && gOn.off === false && gOff.on === 'false' && gSaid.length === 1 && gSaid[0].settings.sheetLeaveOut === true && !('specs' in gSaid[0].settings) && gDrew.length === 0,
+          `${where}: #4365 sheet/unwritten: the switch is on by default, and off is saved in the file with no draw (${JSON.stringify(gOn)}, ${JSON.stringify(gOff)}, saved ${JSON.stringify(gSaid)})`);
+        await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'), WAIT);
+        await page.waitForFunction(() => window.__gq.length > 1, null, { timeout: 5000 }).catch(() => {});
+        ok((await gaps()).on === 'true' && (await page.evaluate(() => window.__gq[1]?.settings.sheetLeaveOut)) === false, `${where}: #4365 sheet/unwritten: and on again is saved too`);
         await specPageIs(['button'], null);
         // The review of #3034 (C2, C4): with an agent's components run out, Draw specs reads unavailable and a click posts
         // nothing; with the control's attribute stripped, as a stale paint would leave it, the draw's own guard still posts

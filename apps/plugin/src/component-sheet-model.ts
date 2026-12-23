@@ -8,11 +8,13 @@ export interface SheetCell {
   text: string;
   /** A second, quieter line. For a variable's color it is the hex, which only the file can resolve, so the drawing adds it. */
   note?: string;
-  paint?: { var: string } | { hex: string } | { style: string };
+  paint?: { var: string; opacity?: number } | { hex: string } | { style: string };
 }
 export interface SheetTable { title?: string; /** The columns after the name; empty for one plain column. */ head: string[]; rows: { name: string; cells: SheetCell[] }[] }
 export interface SheetSection {
   id: string; title: string; line: string;
+  /** A section people write (Q4365.5 A): which one, and what its frame says until somebody has. */
+  author?: { id: string; mark: string };
   /** One variant, by its layer name, with its measurements drawn over it. */
   example?: { member: string; caption: string; marks: RedlineMark[] };
   tables: SheetTable[];

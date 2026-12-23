@@ -15,6 +15,11 @@
 - An instance hands its main component's bindings on as if they were its own. Only what `InstanceNode.overrides` lists is kept, by the as-built record's own rule (`ownOverrides`). The stand-in lists none, so the hand-typed suite is the one that holds it.
 - Two variables Figma can't name must not read as equal, or two rows fold into one. An unread value keeps its id.
 - Opacity moves on the icon toggles in a pending Button. Keyed with the colors it multiplied the color rows by four, so it sits with the effects.
+- One name can be two things. A layer that is text in one variant and a component in another is read as two parts. Read as one, the component was lost.
+- Layers of one name whose count changes between variants can't be told apart by order, so they are marked `unsure`.
+- Figma writes a variable's own alpha as the paint's opacity. The reader keeps an opacity only where it isn't the variable's.
+- A shadow or a font with some fields bound is not raw. It is `held`, with a variable for each bound field.
+- A gradient's direction is given in words only where it is square to the layer. Anything else is Figma's own transform, because an angle depends on the layer's shape.
 - `importComponentSetByKeyAsync` adds to the file, so the reader never calls it. A library's set is read through the instance's main, and says nothing about missing variants until the live check on #4365 says whether Figma gives the whole list.
 
 **`test-roundtrip.ts` now yields through `fast-yield.ts`** (#6153), which pays for the arm it gained.

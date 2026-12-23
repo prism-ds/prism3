@@ -52,7 +52,7 @@ type Read = { records: RecordFacts; status: Status[]; facts: ComponentFacts };
 const say = async (b: Built, m: (d: ComponentDef) => ComponentDef, set: unknown = b.set): Promise<Read> => {
   const facts = await readFacts(set, await hostOf(b.shim)), records = await readRecords(set, (id) => plansOf(id, m));
   const def = records.def && !records.remote ? defOf(records.def) : null;
-  return { facts, records, status: statusOf(records, def ? compareToDefinition(componentSpec(def, { def: m(def) }), specOfFacts(facts), facts) : null) };
+  return { facts, records, status: statusOf(records, def ? compareToDefinition(componentSpec(def, { def: m(def) }), specOfFacts(facts)) : null) };
 };
 const member = (b: Built, name: string): Node => (b.set.children as Node[]).find((c) => c.name === name)!;
 /** The same set as a file that only uses the library sees it, with or without Prism3's records. */
@@ -69,7 +69,7 @@ const btn = await build('button', house);
 const clean = await say(btn, house);
 is(clean.status, [{ is: 'matches' }], 'brand/an unedited Button under the house brand matches, compared with the house brand\'s settings');
 is([clean.records.members, clean.records.stamped, clean.records.recorded], [576, 576, 576], 'brand/all 576 variants carry a stamp and a record');
-const wrongBrand = compareToDefinition(componentSpec(defOf('button'), { def: plain(defOf('button')) }), specOfFacts(clean.facts), clean.facts);
+const wrongBrand = compareToDefinition(componentSpec(defOf('button'), { def: plain(defOf('button')) }), specOfFacts(clean.facts));
 ok(wrongBrand.length > 0, `brand/against the plain definition the same Button differs (${wrongBrand.length} values), so a comparison with no brand would be false`);
 
 // TWO EDITS ON ONE VARIANT, as in the spike: a padding and a label's color.
@@ -85,6 +85,20 @@ is([e.members, e.parts], [1, [{ part: 'root', members: 1 }, { part: 'label', mem
 is(e.values.map((d) => [d.part, d.what, d.got, d.members]), [['root', 'paddingLeft', '30', 1], ['label', 'ink', '#FF0000', 1]], 'edited/each value now');
 is(e.values.map((d) => d.want), ['space/200', 'color/interactive/primary/on-fill'], 'edited/and what the definition says each was');
 is(statusLines(e, 576).slice(0, 3), [STATUS_WORDS.edited, 'root, 1 of 576 variants', 'label, 1 of 576 variants'], 'edited/the lines a sheet shows');
+
+// A color the layer sees through is not the definition's, though the variable is; and an added layer keeps its own name.
+bound.paddingLeft = keepBound; v.paddingLeft = keepPad;
+const held = (keepFills as { boundVariables: unknown }[])[0];
+label.fills = keepFills; label.fills = [{ ...held, opacity: 0.5 }]; label.name = 'label (old)';
+const seen = await say(btn, house), seenEdit = seen.status[0] as Extract<Status, { is: 'edited' }>;
+is([seenEdit.parts.map((p) => p.part).sort(), seenEdit.parts.every((p) => p.part === 'root' || p.part === 'label' || specOfFacts(seen.facts).anatomy.some((a) => a.part === p.part))],
+  [['label', 'label \\(old)', 'root'], true], 'edited/a layer with a bracket in its name is named as the reader names it');
+label.name = 'label';
+const faded = await say(btn, house), f = faded.status[0] as Extract<Status, { is: 'unknown' }>;
+is([kinds(faded), f.values.map((d) => [d.part, d.what, d.want, d.got.split('/').slice(1).join('/')])],
+  [['unknown differs'], [['label', 'ink', 'color/interactive/primary/on-fill', 'color/interactive/primary/on-fill at 50%']]], 'differs/the right variable at half strength is not the definition\'s color, and its record leaves a paint\'s opacity out');
+delete bound.paddingLeft; v.paddingLeft = 30;
+label.fills = [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 0, b: 0 } }];
 
 // FROM ANOTHER FILE. This file's brand is not the library's, so it is never asked.
 const away = async (set: unknown): Promise<Read> => say(btn, plain, set);
@@ -126,7 +140,7 @@ is(await spare((b) => { b.set.name = 'My badge'; }), ['unknown renamed'], 'renam
 {
   // An edit an update accepted: the stamp and the record both say nothing is wrong, and the value isn't the definition's.
   const b = await build('badge', plain), r = await say(b, plain);
-  const d = compareToDefinition(componentSpec(defOf('badge'), { def: later(defOf('badge')) }), specOfFacts(r.facts), r.facts);
+  const d = compareToDefinition(componentSpec(defOf('badge'), { def: later(defOf('badge')) }), specOfFacts(r.facts));
   const s = statusOf(r.records, d);
   ok(s.length === 1 && s[0].is === 'unknown' && s[0].why === 'differs' && s[0].values.length === d.length, `unexplained/a value that differs with no record saying why is not put down to anyone (${s.map((x) => x.is)})`);
   is(statusOf(r.records, null).map((x) => x.is === 'unknown' && x.why), ['notCompared'], 'notCompared/no brand to compare with is no match');
@@ -136,7 +150,7 @@ is(await spare((b) => { b.set.name = 'My badge'; }), ['unknown renamed'], 'renam
 const theirs = { ...clean.records, def: null, stamped: 0, recorded: 0 };
 is(statusOf(theirs, null), [{ is: 'none' }], 'none/a component of this file that Prism3 didn\'t make has no definition');
 is(statusOf({ ...theirs, remote: true }, null).map((x) => x.is === 'unknown' && x.why), ['unnamed'], 'library/no record and no name of ours: still can\'t tell, since nobody has measured whether records travel');
-is(Object.keys(STATUS_WORDS).length + Object.keys(STATUS_WORDS.why).length, 14, 'the DRAFT words are all in one place: five statuses and eight reasons');
+is(Object.keys(STATUS_WORDS).length + Object.keys(STATUS_WORDS.why).length, 14, 'the words are all in one place: five statuses and eight reasons');
 
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);
 process.exit(failed ? 1 : 0);

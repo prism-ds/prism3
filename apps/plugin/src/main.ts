@@ -78,7 +78,7 @@ import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi,
 import { readFacts, targetOf, type FactsHost } from './component-facts';
 import { coordinate } from './component-facts-model';
 import { readRecords } from './component-records';
-import { drawSheet, type SheetApi } from './component-sheet';
+import { drawSheet, writtenFor, type SheetApi } from './component-sheet';
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
@@ -2702,11 +2702,12 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     try { brand = restoreInput(figma.root); } catch { brand = undefined; }
     const materialize = brand === undefined ? null : materializerFor(brand);
     const records = await readRecords(target.target, (id) => (materialize ? figmaAnatomySet(materialize(componentDefs.find((d) => d.id === id)!), { swapTarget: SWAP_TARGET }) : null), pause);
+    const written = await writtenFor(page as never, { id: facts.id, name: facts.name, ...(facts.key ? { key: facts.key } : {}) });
     const id = ++sheetReads;
     const answer = await new Promise<Extract<UiToMain, { type: 'sheet-plan' }> | null>((resolve) => {
       sheetPlans.set(id, resolve);
       setTimeout(() => resolve(null), SHEET_PLAN_MS);
-      postToUi({ type: 'sheet-facts', id, facts, records, ...(brand === undefined ? {} : { brand }) });
+      postToUi({ type: 'sheet-facts', id, facts, records, written, ...(readDocSettings(figma.root).sheetLeaveOut ? { leaveOut: true } : {}), ...(brand === undefined ? {} : { brand }) });
     });
     sheetPlans.delete(id);
     if (!answer?.plan) return no('The panel could not lay the sheet out.');
@@ -2728,8 +2729,8 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
       ...(bare ? ['This file holds no Prism3 brand, so the sheet is in plain colors and type.'] : []),
       ...(lacks.length ? [`Drawn without ${lacks.slice(0, 3).join(', ')}${lacks.length > 3 ? ` and ${lacks.length - 3} more` : ''}.`] : []),
     ];
-    const said = o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
-    postVerdict({ type: 'component-update-result', ok: !items.length, completed: true, headline, summary: [said, ...items].join(' '), lines: [said, ...items], causes: items.length ? [{ ...runCause(headline, ''), reasons: items }] : [] }, sink);
+    const said = o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', carried = o.written ? [`${o.written} section${o.written === 1 ? '' : 's'} somebody wrote ${o.written === 1 ? 'is' : 'are'} on it as written.`] : [], headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
+    postVerdict({ type: 'component-update-result', ok: !items.length, completed: true, headline, summary: [said, ...carried, ...items].join(' '), lines: [said, ...carried, ...items], causes: items.length ? [{ ...runCause(headline, ''), reasons: items }] : [] }, sink);
   } catch (e) {
     const why = failureDetail(e);
     postVerdict({ type: 'component-update-result', ok: false, headline: '✗ sheet failed', summary: why, lines: [why], causes: [runCause('✗ sheet failed', why)] }, sink);

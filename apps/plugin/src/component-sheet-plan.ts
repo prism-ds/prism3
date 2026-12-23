@@ -7,13 +7,17 @@
  * NOTHING IS LEFT OUT SILENTLY. What the file can't say, what this component has no definition for, what a read leaves
  * out, and any row past the limit are each on the sheet in words. A value that couldn't be read says so in its own cell.
  *
- * DRAFTS, FOR THE OWNER: every word (`SHEET_WORDS`), and Q4365.4's recommendation, that a fact nobody has written shows its
- * heading and "Needs an author". Q4365.5 needs nothing yet: this sheet holds no author's writing.
+ * WHAT PEOPLE WRITE (owner decisions Q4365.4 A and Q4365.5 A). A section nobody has written shows its heading, marked "Needs an
+ * author", with a frame to write in that no redraw touches (`component-sheet.ts`). A file can leave the unwritten ones off,
+ * and the sheet then says in one line how many. One somebody has written in is always on the sheet.
+ *
+ * DRAFT, FOR THE OWNER: every other word (`SHEET_WORDS`, `AUTHORED`).
  */
 import type { ComponentSpec } from '@prism3/engine/components';
-import { CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
+import { CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
 import type { RedlineMark, SheetCell, SheetPlan, SheetSection, SheetTable } from './component-sheet-model';
-import { fingerprintOf, printText, statusLines, type Status } from './component-status';
+import { trimNum } from './format-px';
+import { fingerprintOf, printText, seeThrough, statusLines, type Status } from './component-status';
 
 /** The most columns a table has room for, and the most cells a sheet draws; rows past that are counted on it. */
 export const COLUMNS = 6;
@@ -34,10 +38,16 @@ export const SHEET_WORDS = {
   author: 'Needs an author',
   status: 'Status',
   names: (p: string): string => `Variable names leave off ${p}/, which every one here starts with.`,
+  left: (n: number): string => `${n} section${n === 1 ? '' : 's'} nobody has written ${n === 1 ? 'is' : 'are'} left out.`,
   more: (n: number): string => `${n} more row${n === 1 ? '' : 's'} not drawn: this sheet is at its limit.`,
 } as const;
-/** What a definition or a person writes, never a file. DRAFT. */
-const AUTHORED = ['Purpose', 'When to use it, and when not to', 'Accessibility', 'Writing'] as const;
+/** What a definition or a person writes, never a file. An `id` is kept on the frame somebody writes in, so never change one. DRAFT. */
+export const AUTHORED = [
+  { id: 'purpose', title: 'Purpose', line: 'What this component is for.' },
+  { id: 'use', title: 'When to use it, and when not to', line: 'And what to use in its place.' },
+  { id: 'accessibility', title: 'Accessibility', line: 'What it owes people who use a keyboard or a screen reader.' },
+  { id: 'writing', title: 'Writing', line: 'The words inside it.' },
+] as const;
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** `paddingLeft` → `padding left`. */
@@ -54,8 +64,9 @@ const sharedRoot = (r: ReadSpec): string => {
 };
 const cellOf = (v: ReadPaint, w: Words, color: boolean): SheetCell => {
   if ('unread' in v) return { text: SHEET_WORDS.unread, note: v.unread };
-  if ('gradient' in v) return { text: `${cap(v.gradient)} gradient`, note: v.stops.map((s) => cellOf(s, w, false).text).join(' → ') };
-  if ('variable' in v) return { text: `${w.name(v.variable)}${v.px === undefined ? '' : ` · ${v.px}`}`, ...(color ? { paint: { var: v.id } } : {}) };
+  if ('gradient' in v) return { text: `${cap(v.gradient)} gradient${v.turn ? `, ${v.turn}` : ''}${seeThrough(v.opacity)}`, note: v.stops.map((s) => `${cellOf(s.color, w, false).text} (${Number(trimNum(s.at * 100, 0))}%)`).join(' → ') };
+  if ('held' in v) return { text: v.held, note: Object.entries(v.variables).map(([k, x]) => `${words(k)} ${cellOf(x, w, false).text}`).join(', ') };
+  if ('variable' in v) return { text: `${w.name(v.variable)}${seeThrough(v.opacity)}${v.px === undefined ? '' : ` · ${v.px}`}`, ...(color ? { paint: { var: v.id, ...(v.opacity === undefined ? {} : { opacity: v.opacity }) } } : {}) };
   if ('style' in v) return { text: v.style, ...(color ? { paint: { style: v.id } } : {}) };
   return { text: `${v.raw} · ${SHEET_WORDS.raw}`, ...(color && v.raw.startsWith('#') ? { paint: { hex: v.raw } } : {}) };
 };
@@ -107,6 +118,10 @@ export interface SheetContext {
   spec?: ComponentSpec | null;
   /** Prism3 built it: its guidance is written, though maybe not in this file. */
   ours: boolean;
+  /** The sections somebody has written in on this page's sheets of it, by id. */
+  written: readonly string[];
+  /** The file leaves off the sections nobody has written (Q4365.4 A). */
+  leaveOut?: boolean;
   /** The brand's name, for the path. */
   brand?: string;
 }
@@ -117,6 +132,9 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   const partName = (part: string): string => (part === ROOT ? SHEET_WORDS.whole : paths.get(part) ?? part.split('/').join(' / '));
   const sections: SheetSection[] = [];
   const add = (id: string, title: string, line: string, t: SheetTable[], example?: SheetSection['example']): void => { if (t.length || example) sections.push({ id, title, line, tables: t, ...(example ? { example } : {}) }); };
+  /** The properties a layer follows, each with how many of its variants do where that isn't all of them. */
+  const by = (f: readonly Followed[], of: number): string => f.map((x) => `${x.property}${x.members < of ? ` (${x.members} of ${of} variants)` : ''}`).join(' and ');
+  const membersOf = new Map(r.anatomy.map((p) => [p.part, p.members]));
   const plain = (rows: [string, string][]): SheetTable[] => (rows.length ? [{ head: [], rows: rows.map(([name, text]) => ({ name, cells: [{ text }] })) }] : []);
   const several = (t: SheetTable[]): string => (t.filter((x) => x.head.length).length > 1 ? ` ${SHEET_WORDS.first}` : '');
 
@@ -137,7 +155,8 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   const KIND = { frame: 'Frame', text: 'Text', swap: 'Swappable component', instance: 'Component', glyph: 'Icon', slot: 'Slot', shape: 'Shape' } as const;
   add('anatomy', 'Parts', `${r.members} variant${r.members === 1 ? '' : 's'}. Each part is named by its layers.`, plain(r.anatomy.map((p) => [partName(p.part),
     [KIND[p.kind], p.members === r.members ? '' : p.when ? `when ${Object.entries(p.when).map(([a, v]) => `${a} is ${v.join(' or ')}`).join(', ')}` : `in ${p.members} of ${r.members} variants`,
-      p.shownBy ? `shown by ${p.shownBy}` : '', p.hidden ? `hidden in ${p.hidden === p.members ? 'every variant' : `${p.hidden} variants`}` : ''].filter(Boolean).join(', ')])));
+      p.shownBy ? `shown by ${by(p.shownBy, p.members)}` : '', p.filledBy ? `words from ${by(p.filledBy, p.members)}` : '', p.hidden ? `hidden in ${p.hidden === p.members ? 'every variant' : `${p.hidden} variants`}` : '',
+      p.unsure ? 'which layer this is in each variant can\'t be told' : ''].filter(Boolean).join(', ')])));
 
   // MEASUREMENTS: the default variant, with today's redlines over it.
   const where = Object.fromEntries(r.axes.map((a) => [a.name, a.default ?? a.values[0]]));
@@ -149,7 +168,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
     if (path.some((s) => s.n > 1) || (path.length && !['paddingLeft', 'paddingRight', 'paddingTop'].some((k) => p.values[k]))) return [];
     return (['paddingLeft', 'paddingRight', 'paddingTop', 'gap', 'height', 'minHeight', 'minWidth', 'width'] as const).flatMap((k): RedlineMark[] => {
       const v = p.values[k];
-      if (!v || 'unread' in v || 'style' in v) return [];
+      if (!v || 'unread' in v || 'style' in v || 'held' in v) return [];
       const prop = k === 'width' ? 'buildWidth' : k;
       return 'variable' in v ? [{ path: path.map((s) => s.name), prop, label: `${k.startsWith('min') ? `${words(k)} ` : ''}${w.name(v.variable)}` }]
         : v.px ? [{ path: path.map((s) => s.name), prop, label: `${words(k)} ${v.px} · ${rules(p.part, k, v.px) ? 'derived' : SHEET_WORDS.raw}`, px: v.px }] : [];
@@ -174,10 +193,10 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
 
   // BUILT FROM.
   add('nesting', 'Built from', 'Components inside this one.', plain(r.nesting.map((n) => {
-    if (n.kind === 'slot') return [partName(n.part), `A slot${n.property ? `, property ${n.property}` : ''}`];
+    if (n.kind === 'slot') return [partName(n.part), `A slot${n.properties.length ? `, property ${by(n.properties, membersOf.get(n.part)!)}` : ''}`];
     const names = n.components.map((c) => `${c.name}${c.remote && !r.remote ? ' (library)' : ''}`).join(' or ') || SHEET_WORDS.unread;
     const inside = n.inside.length ? `. Sets inside it: ${n.inside.join('; ')}` : '';
-    if (n.kind === 'swap') return [partName(n.part), `Swappable, property ${n.property}${n.shownBy ? `, shown by ${n.shownBy}` : ''}. Holds ${names}${inside}`];
+    if (n.kind === 'swap') return [partName(n.part), `Swappable, property ${by(n.properties, membersOf.get(n.part)!)}${n.shownBy ? `, shown by ${by(n.shownBy, membersOf.get(n.part)!)}` : ''}. Holds ${names}${inside}`];
     const moves = n.rows.length > 1 ? `. Changes with ${n.key.join(', ')}` : '';
     return [partName(n.part), `${names}${Object.keys(n.variant).length ? ` at ${list(n.variant)}` : ''}${moves}${n.exposed ? '. Its properties show on this component' : ''}${inside}`];
   })));
@@ -192,7 +211,11 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
     ...Object.entries(spec.motion ?? {}).map(([k, v]): [string, string] => [`Motion, ${words(k.replace(/^motion\./, ''))}`, v]),
     ...(spec.focusRing ?? []).map((f): [string, string] => ['Focus ring, gap', f.offset]),
   ]));
-  add('absent', 'Not on this sheet', ctx.ours ? 'Prism3\'s definition has these.' : 'A file can\'t say these, and nobody has written them.', plain(AUTHORED.map((a) => [a, ctx.ours ? 'On its usage panel' : SHEET_WORDS.author])));
+  // WHAT PEOPLE WRITE. Ours is on its usage panel, so nothing asks for it here; what somebody wrote on a sheet stays on it.
+  const blank = AUTHORED.filter((a) => !ctx.written.includes(a.id));
+  for (const a of AUTHORED) if (!blank.includes(a) || !(ctx.ours || ctx.leaveOut)) sections.push({ id: `author-${a.id}`, title: a.title, line: a.line, tables: [], author: { id: a.id, mark: SHEET_WORDS.author } });
+  if (ctx.ours) add('absent', 'Not on this sheet', 'Prism3\'s definition has these.', plain(blank.map((a) => [a.title, 'On its usage panel'])));
+  else if (ctx.leaveOut && blank.length) sections.push({ id: 'absent', title: 'Not on this sheet', line: SHEET_WORDS.left(blank.length), tables: [] });
   const unread = [...r.unread, ...(r.missing ? [] : ['Which variants are missing: Figma may not give a library\'s whole list here'])];
   add('unread', 'Couldn\'t be read', 'Left blank rather than guessed.', plain([...unread.slice(0, UNREAD_LISTED).map((u, i): [string, string] => [String(i + 1), u]), ...(unread.length > UNREAD_LISTED ? [['And more', `${unread.length - UNREAD_LISTED} others like these`] as [string, string]] : [])]));
   add('limits', 'What a file can\'t show', 'True of every sheet read from a design file.', plain([

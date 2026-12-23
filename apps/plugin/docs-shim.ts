@@ -124,6 +124,14 @@ export class DocsHost {
       },
       _from: (n: Any) => { Object.assign(own, n._own); modes = { ...n.explicitVariableModes }; },
       _asInstance: (main: Any, props: Any) => { raw.mainComponent = main; raw.componentProperties = props; },
+      /** A copy beside the original, with what it holds and its shared plugin data, as Figma's `clone` keeps them. */
+      clone: () => {
+        const copy = (n: Any): Any => { const c = host.node(n.type); c._from(n); Object.assign(c._data, n._data); for (const k of n._kids) { const kc = copy(k); c._kids.push(kc); kc._setParent(c); } return c; };
+        host.writes++;
+        const c = copy(self);
+        raw.parent?._kids.push(c); c._setParent(raw.parent);
+        return c;
+      },
       detachInstance: () => { if (type !== 'INSTANCE') throw new Error('in detachInstance: not an instance'); raw.type = 'FRAME'; raw.mainComponent = null; raw.componentProperties = undefined; return self; },
       setProperties: (p: Record<string, unknown>) => {
         host.writes++;

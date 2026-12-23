@@ -498,8 +498,9 @@ export type Cause = {
 /** Messages the main thread sends TO the UI iframe. */
 export type MainToUi =
   /** #4365 PR 3: what was read of the selected component, for the panel to plan its sheet from. `brand` is absent where the
-   *  file's own can't be read, and null where it holds none. */
-  | { type: 'sheet-facts'; id: number; facts: ComponentFacts; records: RecordFacts; brand?: BrandInput | null }
+   *  file's own can't be read, and null where it holds none. `written`: the sections somebody has written in on this page's
+   *  sheets of it. `leaveOut`: the file leaves the ones nobody has written off (Q4365.4 A). */
+  | { type: 'sheet-facts'; id: number; facts: ComponentFacts; records: RecordFacts; brand?: BrandInput | null; written: string[]; leaveOut?: boolean }
   /** Result of an `apply-theme` write: ok + a human summary (counts / any misses) for the UI.
    *
    *  `headline` is a ≤24-char verdict for the status pill; `summary` is the full detail behind it. Two
