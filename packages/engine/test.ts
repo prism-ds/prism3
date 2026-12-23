@@ -16550,7 +16550,8 @@ arm: {
   // second tier, a card and a dialog, whose white is the one ground lighter than the page.
   // MUTATIONS: the light condition in `quietFill` back to dark only → (a), (c); the opacity at 20 → (a), (c); a white page
   // washed too → (b); `subtleTintShown` measured on the page alone → (d); the `ovRgb` guard dropped → (e); the Figma row's tint
-  // read past the mode's own entry, as it was → the emitter throws (a crash, not a named catch).
+  // read past the mode's own entry, as it was → the emitter throws (a crash, not a named catch); `painted` dropped from
+  // `subtleTintShown` → (g).
   {
     const ALL = ['brand', 'success', 'warning', 'danger', 'info'];
     const of = (base: unknown, more: object = {}) => brandTheme({ id: 'quiet5976', primary: { l: 0.52, c: 0.17, h: 262 }, neutral: { hue: 70, chroma: 0.02 }, ...(base === undefined ? {} : { surfaces: { light: { base } } }), ...more } as unknown as BrandInput);
@@ -16582,6 +16583,11 @@ arm: {
       `#5976 quiet status in light (e): a brand's own background stays solid, and over its own fill the wash is that fill (got ${own['foreground.danger-subtle']!.path}, ${own['foreground.success-subtle']!.path})`);
     const added = lightOf(of(undefined, { customModes: [{ name: 'two-light', base: 'light', brand: 'two' }], surfaces: { 'two-light': { base: 100 } } }), 'two-light')['foreground.info-subtle']!;
     ok(added.alpha === 0.1, `#5976 quiet status in light (f): an added brand's own gray page takes the wash (got ${added.path} at ${added.alpha ?? 1})`);
+    // (g) The pick and the check read one blend. These three picked an ink on an exact blend that the painted one put a hair
+    // under 4.5:1 (4.4997, 4.4999, and 4.481 in dark, which predates light's wash), and the brand was refused.
+    const NEAR: [string, string, object, unknown][] = [['light', 'brand', { l: 0.5, c: 0.053, h: 215 }, 50], ['light', 'danger', { l: 0.45, c: 0.142, h: 35 }, 100], ['dark', 'brand', { l: 0.73, c: 0.049, h: 336 }, undefined]];
+    const near = NEAR.map(([mode, st, primary, page]) => { const R = lightOf(of(page, { primary, neutral: { hue: (primary as { h: number }).h, chroma: 0.008 } }), mode); return `${mode} text.${st} ${onSeen(R[`text.${st}`]!.hex, R, `foreground.${st}-subtle`).toFixed(4)}`; });
+    ok(near.every((x) => parseFloat(x.split(' ')[2]!) >= 4.5), `#5976 quiet status in light (g): three brands whose status or brand text sat a hair under its bar on the painted blend clear 4.5:1 (${near.join('; ')})`);
   }
   const BORDER: [string, string, string, string][] = [
     // (9a) the floor, non-field
