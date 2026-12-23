@@ -59,7 +59,7 @@ Use a Toast to confirm something the user did, when the page already shows the c
 ## Accessibility
 
 - **Keyboard:** F6 moves focus into the notifications region, to the newest toast's first control. Tab moves between the action and the close button. Escape or Shift+F6 returns focus to where it was. Enter and Space act on the focused button.
-- **Focus:** Showing a toast never moves focus. Focus enters only by F6, and Escape returns it.
+- **Focus:** Showing a toast never moves focus. Focus enters only by F6, and Escape returns it. When a toast closes with focus inside it, focus goes back to where it was before F6, unless the action moves it. If that control is gone, it goes to the main region, given `tabindex="-1"`.
 - **Screen readers:** The toast sits in one shared `role="status"` live region (polite, `aria-atomic="true"`), inside a landmark labeled "Notifications". The toast itself takes no role and never takes focus.
 
   The live region is role="status" with aria-atomic="true", present and empty from app start. The success glyph is aria-hidden. The close button's accessible name is "Dismiss" and the region's label is "Notifications"; both are translatable. Nothing mirrors in motion.
@@ -107,6 +107,11 @@ Write to the length given; past it, the last column says what the component does
   - a timed message with no pause
 
 ## Building it in code
+
+- While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it
+- Extend the action and the close button toward 44×44px, and stop each halfway across the gap between them, so a tap on one never presses the other
+- Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
 
 ### Props
 

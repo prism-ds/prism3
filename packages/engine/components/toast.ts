@@ -46,6 +46,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { LONG_WORDS_BREAK, MODAL_LIVE_REGION, PANEL_EDGE } from '../shared-rules';
 
 export const toast: ComponentDef = {
   id: 'toast',
@@ -314,7 +315,7 @@ export const toast: ComponentDef = {
       '2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area; the action\'s code-side hit area is at least 44 wide and never less than 24 tall, and the two areas never overlap)',
     ],
     keyboard: 'F6 moves focus into the notifications region, to the newest toast\'s first control. Tab moves between the action and the close button. Escape or Shift+F6 returns focus to where it was. Enter and Space act on the focused button.',
-    focus: 'Showing a toast never moves focus. Focus enters only by F6, and Escape returns it.',
+    focus: 'Showing a toast never moves focus. Focus enters only by F6, and Escape returns it. When a toast closes with focus inside it, focus goes back to where it was before F6, unless the action moves it. If that control is gone, it goes to the main region, given `tabindex="-1"`.',
     aria: 'The live region is role="status" with aria-atomic="true", present and empty from app start. The success glyph is aria-hidden. The close button\'s accessible name is "Dismiss" and the region\'s label is "Notifications"; both are translatable. Nothing mirrors in motion.',
   },
 
@@ -336,6 +337,12 @@ export const toast: ComponentDef = {
       'Keep the close button',
       'Make the action also available elsewhere on the page',
       'Raise the duration for a long or translated message',
+    ],
+    implementation: [
+      MODAL_LIVE_REGION,
+      'Extend the action and the close button toward 44×44px, and stop each halfway across the gap between them, so a tap on one never presses the other',
+      PANEL_EDGE,
+      LONG_WORDS_BREAK,
     ],
     dont: [
       'Show an error or a warning in a toast. Use a banner.',

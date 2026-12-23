@@ -43030,12 +43030,75 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     'scrim',
     // #4420: Popover arrived after the move with its two focus rules in docs.do; they ship as implementation now.
     'popover',
+    // #6035, #6034: the shared build rules (`shared-rules.ts`) reach these pages for the first time.
+    'badge', 'menu', 'progress', 'tag-group', 'toast', 'tooltip',
     // #2456: Title's build rules (the element, the text alignment) ship as implementation from the start.
     'title'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
   ok(JSON.stringify(got) === JSON.stringify([...WITH].sort()), `#2778 the defs carrying docs.implementation are the ${WITH.length} the move named (got ${got.length}: ${JSON.stringify(got.filter((x) => !WITH.includes(x)))} extra, ${JSON.stringify(WITH.filter((x) => !got.includes(x)))} missing)`);
   const both = componentDefs.flatMap((d) => (d.docs.implementation ?? []).filter((l) => (d.docs.do ?? []).includes(l)).map((l) => `${d.id}: ${l.slice(0, 50)}`));
   ok(both.length === 0, `#2778 no line is in both docs.do and docs.implementation (${JSON.stringify(both)})`);
+}
+
+// ---- #6035, #6034, #6038: THE NOTES THAT LED A DEVELOPER TO SHUT PEOPLE OUT --------------------------------------------------
+// Each row is a rule a reader has to find on a component's page and in `components.ai.json`, typed here as literals and
+// never read from a def or from `shared-rules.ts`. The rows with several ids are the shared rules: every page that needs
+// one shows it, in the same words. `GONE` holds the sentences whose plain reading built the fault.
+// Mutation: drop `ESCAPE_INNERMOST` from Tooltip's list → `#6035 escape-innermost: … tooltip` fails by name.
+{
+  const RULES: [rule: string, ids: string[], phrase: string][] = [
+    ['#6035 short-window', ['dialog'], 'Keep the focused field in view on a short window. At 400% zoom a 1280×800 screen is 320×200 CSS px'],
+    ['#6035 modal-live-region', ['banner', 'dialog', 'toast'], 'Keep a live region inside the dialog, empty when it opens, and write messages into it'],
+    ['#6035 escape-innermost', ['menu', 'search-field', 'text-field', 'tooltip'], 'Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call preventDefault() on that keydown'],
+    ['#6035 escape-already-used', ['dialog', 'popover'], 'ignore a keydown whose defaultPrevented is true'],
+    ['#6035 unavailable-does-not-act', ['tooltip'], "It blocks nothing by itself: cancel the click with event.preventDefault() and don't run the action"],
+    ['#6035 disabled-item-does-not-act', ['menu-item'], 'cancel the click with event.preventDefault(), so an href does not open, and do not call onSelect'],
+    ['#6035 disabled-item-not-selected', ['menu-item'], 'Not called while disabled'],
+    ['#6035 escape-read-only', ['search-field'], 'Escape empties the field, unless it is read-only'],
+    ['#6035 toast-focus', ['toast'], 'When a toast closes with focus inside it, focus goes back to where it was before F6'],
+    ['#6035 submenu', ['menu'], 'In a submenu, Escape or Arrow Left (Arrow Right in right-to-left text) closes the submenu alone and returns focus to its parent item'],
+    ['#6035 space-acts', ['menu', 'menu-item'], 'Enter and Space act on the item'],
+    ['#6035 veil-each-mode', ['veil'], 'the veil is the same in light and dark, but text colors flip'],
+    ['#6035 heading-takes-focus', ['banner', 'dialog'], 'given tabindex="-1"'],
+    ['#6035 highlight-contrast', ['menu-item'], 'on the highlight a destructive label, the description and the shortcut can fall below it'],
+    ['#6035 #6034 long-words', ['badge', 'banner', 'dialog', 'progress', 'slider', 'tag', 'toast', 'tooltip'], 'Set overflow-wrap: anywhere on the text'],
+    ['#6034 group-holds-focus', ['tag-group'], 'The group takes tabindex="-1" so it can hold that focus, and shows the focus ring while it does'],
+    ['#6034 disabled-tag', ['tag', 'tag-group'], 'give a disabled tag aria-disabled="true", not the native disabled attribute'],
+    ['#6034 tag-grows', ['tag'], 'Set the height as a minimum, so the tag grows when its label wraps'],
+    ['#6034 remove-area', ['tag'], 'only as far as half the gap to the next tag on each side'],
+    ['#6034 milestone-label', ['progress'], 'each milestone starts with the label'],
+    ['#6034 fast-failure', ['progress'], 'If it fails first, the bar and its error show at once'],
+    ['#6034 status-outside-busy', ['skeleton'], 'Keep one polite role="status" region outside that element'],
+    ['#6038 backdrop-press', ['dialog'], 'Close on the backdrop only when the press started there'],
+    ['#6038 opener-gone', ['dialog'], 'or to the nearest one that makes sense if it is gone'],
+    ['#6038 scroll-lock', ['dialog'], 'Stop the page behind from scrolling while the dialog is open'],
+    ['#6038 panel-edge', ['dialog', 'toast', 'tooltip'], 'Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px'],
+    ['#6038 bar-in-contrast-themes', ['progress', 'slider'], 'Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText'],
+    ['#6038 badge-edge', ['badge'], 'Give a bold badge or a dot a transparent edge'],
+    ['#6038 tooltip-arrow', ['tooltip'], 'Under @media (forced-colors: active), fill the arrow with CanvasText'],
+    ['#6038 tooltip-top-layer', ['tooltip'], 'Keep the tooltip beside its control in the page and show it in the top layer'],
+    ['#6038 toast-hit-areas', ['toast'], 'stop each halfway across the gap between them'],
+    ['#6038 menu-height', ['menu'], 'Never let the menu grow taller than the window'],
+    ['#6038 context-menu-key', ['menu'], 'Open a right-click menu from the contextmenu event, which Shift+F10 also sends'],
+    ['#6038 popover-announced', ['popover'], 'When it only shows information, write that into a polite live region'],
+    ['#6038 thumb-capture', ['_slider-thumb'], 'Capture the pointer when a drag starts'],
+    ['#6038 tag-type', ['tag'], 'Set type="button" on every button in it'],
+  ];
+  const GONE: [id: string, phrase: string][] = [
+    ['dialog', 'the only part that scrolls'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'clear 4.5:1 on the panel and on the highlight'],
+    ['tag', 'fixed height'], ['tag-group', 'the group itself draws none'], ['progress', 'If the work finishes first'], ['skeleton', 'owns one polite status message'],
+  ];
+  const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
+  const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
+  const entries = Object.values(ai.components);
+  const inAi = (id: string) => plain(JSON.stringify(entries.find((c) => c.id === id) ?? ''));
+  const inPage = (id: string) => plain(readFileSync(resolve(HERE, `./out/components/${id}.md`), 'utf8'));
+  for (const [rule, ids, phrase] of RULES) {
+    const missing = ids.flatMap((id) => [...(inPage(id).includes(phrase) ? [] : [`${id} page`]), ...(inAi(id).includes(phrase) ? [] : [`${id} .ai.json`])]);
+    ok(missing.length === 0, `${rule}: ${ids.join(', ')} each say "${phrase.slice(0, 60)}…" (missing: ${missing.join(', ') || 'none'})`);
+  }
+  const back = GONE.filter(([id, phrase]) => inPage(id).includes(phrase) || inAi(id).includes(phrase));
+  ok(back.length === 0, `#6035 #6034 no page brings back a sentence that built a fault (${back.map(([id, p]) => `${id}: "${p}"`).join('; ') || 'none'})`);
 }
 
 // ---- #2814 (owner, 2026-11-18, A): CODE INPUT'S CELLS SET LINING FIGURES ---------------------------------------------

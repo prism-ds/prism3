@@ -42,6 +42,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { ESCAPE_INNERMOST, LONG_WORDS_BREAK, PANEL_EDGE } from '../shared-rules';
 
 export const tooltip: ComponentDef = {
   id: 'tooltip',
@@ -253,9 +254,9 @@ export const tooltip: ComponentDef = {
       '2.5.3 Label in Name (in label mode the tooltip is the control\'s name, so the visible words and the name match)',
       '4.1.2 Name, Role, Value (in label mode the control takes its name from the tooltip)',
     ],
-    keyboard: 'Tab to the control shows the tooltip at once. Escape hides it and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.',
+    keyboard: 'Tab to the control shows the tooltip at once. Escape hides it, closes nothing else and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.',
     focus: 'Focus stays on the control. The tooltip never takes focus and holds nothing focusable.',
-    aria: 'role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an unavailable control use aria-disabled="true", never the native disabled attribute. The text is translatable; start and end swap sides in right-to-left text.',
+    aria: 'role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an unavailable control use aria-disabled="true", never the native disabled attribute. It blocks nothing by itself: cancel the click with event.preventDefault() and don\'t run the action. The text is translatable; start and end swap sides in right-to-left text.',
   },
 
   content: {
@@ -269,6 +270,13 @@ export const tooltip: ComponentDef = {
       'Keep it to a few words of plain text',
       'Keep the words the same as the control\'s accessible name',
       'Use `aria-disabled="true"` on an unavailable control that has a tooltip',
+    ],
+    implementation: [
+      'Keep the tooltip beside its control in the page and show it in the top layer (`popover="manual"`), so nothing clips it. Moved to the end of the page, it is inert under a modal dialog, and an icon-only control there loses its name',
+      ESCAPE_INNERMOST,
+      PANEL_EDGE,
+      'Under @media (forced-colors: active), fill the arrow with CanvasText, so it still shows',
+      LONG_WORDS_BREAK,
     ],
     dont: [
       'Put a link, a button or anything focusable in a tooltip. Use a popover.',

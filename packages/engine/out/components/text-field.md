@@ -114,6 +114,7 @@ Write to the length given; past it, the last column says what the component does
 
 - Emit a real `<input name>` so it works uncontrolled, in a native form, with Server Actions
 - Follow the error-timing contract: validate on blur, re-validate on input after the first error, move focus to the first invalid field on submit, and show an error summary on a long form (the form library runs it; the field renders it)
+- Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough
 
 ### Props
 

@@ -34,6 +34,7 @@
 import { ComponentDef, PartDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { ESCAPE_INNERMOST } from '../shared-rules';
 
 // ── Menu.Item ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -53,13 +54,13 @@ export const menuItem: ComponentDef = {
     { name: 'type', type: "enum: 'action' | 'checkbox' | 'radio' | 'submenu'", values: ['action', 'checkbox', 'radio', 'submenu'], default: 'action', required: false, description: 'action runs something; checkbox turns an option on or off; radio picks one option of a group; submenu opens a further menu.' },
     { name: 'intent', type: "enum: 'default' | 'destructive'", values: ['default', 'destructive'], default: 'default', required: false, description: 'destructive for an action that deletes or cannot be undone. Actions only.' },
     { name: 'checked', type: 'boolean', default: false, required: false, description: 'Whether a checkbox or radio item is on. Checkbox and radio items only.' },
-    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Dims the item and stops it acting. It stays in the keyboard order, so a person can still find it.' },
+    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Dims the item and stops it acting: cancel the click with event.preventDefault(), so an href does not open, and do not call onSelect. It stays in the keyboard order, so a person can still find it.' },
     { name: 'leadingIcon', type: 'slot', required: false, description: 'An icon before the label. Decorative: the label carries the meaning.' },
     { name: 'description', type: 'string', required: false, description: 'A short second line under the label that says more about the action.' },
     { name: 'shortcut', type: 'string', required: false, description: 'A keyboard shortcut shown at the end, as a hint. The app owns the binding itself.' },
     { name: 'href', type: 'string', required: false, description: 'For an action that goes to a page: the address it opens.' },
     { name: 'textValue', type: 'string', required: false, description: 'The text typing a letter matches, when the label is not plain text. Defaults to the label.' },
-    { name: 'onSelect', type: 'function', required: false, description: 'Called when the item is chosen: a press, Enter, or Space on a checkbox or radio item.' },
+    { name: 'onSelect', type: 'function', required: false, description: 'Called when the item is chosen: a press, Enter or Space. Not called while disabled.' },
     { name: 'closeOnSelect', type: 'boolean', required: false, description: 'Whether choosing the item closes the menu. True for an action; checkbox and radio items keep the menu open.' },
   ],
 
@@ -317,14 +318,14 @@ export const menuItem: ComponentDef = {
   accessibility: {
     role: '`role="menuitem"`, `role="menuitemcheckbox"` or `role="menuitemradio"`, inside a `role="menu"`.',
     wcag: [
-      '1.4.3 Contrast (the label and secondary text clear 4.5:1 on the panel and on the highlight)',
+      '1.4.3 Contrast (the label, description and shortcut clear 4.5:1 on the panel; on the highlight a destructive label, the description and the shortcut can fall below it)',
       '1.4.11 Non-text Contrast (the check, icon and chevron clear 3:1; the keyboard-focused item adds the focus ring, because the highlight alone does not)',
-      '2.1.1 Keyboard (every item is reachable with the arrow keys and acts on Enter)',
+      '2.1.1 Keyboard (every item is reachable with the arrow keys and acts on Enter or Space)',
       '2.4.7 Focus Visible (the focused item shows the highlight and the shared focus ring)',
       '2.5.8 Target Size (Minimum) (the whole row is the target, well above 24px)',
       '4.1.2 Name, Role, Value (the role, the checked state and a submenu\'s expanded state are set)',
     ],
-    keyboard: 'Set by the menu: Arrow Up and Down move between items, Enter acts, Space toggles a checkbox or radio item, Arrow Right opens a submenu (Arrow Left in right-to-left text).',
+    keyboard: 'Set by the menu: Arrow Up and Down move between items, Enter and Space act on the item, or toggle a checkbox or radio item, and Arrow Right opens a submenu (Arrow Left in right-to-left text).',
     focus: 'Roving focus: the focused item has `tabindex="0"`, the rest -1. A disabled item stays focusable. The focused item shows the highlight and the focus ring.',
     aria: 'aria-checked on a checkbox or radio item; aria-haspopup="menu" and aria-expanded on a submenu item; aria-disabled="true" on a disabled item; aria-keyshortcuts for a real shortcut. The check, chevron, icon and visible shortcut text are aria-hidden.',
   },
@@ -727,8 +728,8 @@ export const menu: ComponentDef = {
       '2.4.7 Focus Visible (the focused item shows the highlight and the shared focus ring)',
       '4.1.2 Name, Role, Value (the trigger states its popup and whether it is expanded)',
     ],
-    keyboard: 'Enter, Space or Arrow Down on the trigger opens the menu. Arrow Up and Down move, Home and End jump, Enter acts, Space toggles, typing a letter jumps to an item, Escape closes and returns focus to the trigger, and Tab closes the menu and moves on.',
-    focus: 'Moves to the first item on open (the last, from Arrow Up) and returns to the trigger when the menu closes by Escape or an action.',
+    keyboard: 'Enter, Space or Arrow Down on the trigger opens the menu. Arrow Up and Down move, Home and End jump, Enter and Space act on the item, typing a letter jumps to an item, Escape closes and returns focus to the trigger, and Tab closes the menu and moves on. In a submenu, Escape or Arrow Left (Arrow Right in right-to-left text) closes the submenu alone and returns focus to its parent item.',
+    focus: 'Moves to the first item on open (the last, from Arrow Up) and returns to the trigger when the menu closes by Escape or an action. When a submenu closes, it returns to the parent item.',
     aria: 'On the trigger: aria-haspopup="menu", aria-expanded, and aria-controls pointing at the menu. The menu: aria-labelledby pointing at the trigger.',
   },
 
@@ -749,6 +750,11 @@ export const menu: ComponentDef = {
       'Group related items, with a heading or a divider',
       'Put a destructive action last, after a divider',
       'Keep it to one level of submenu',
+    ],
+    implementation: [
+      'Never let the menu grow taller than the window: cap its height and scroll the items',
+      'Open a right-click menu from the contextmenu event, which Shift+F10 also sends, so it opens from the keyboard too',
+      ESCAPE_INNERMOST,
     ],
     dont: [
       'Use a menu for site navigation. Use links.',
