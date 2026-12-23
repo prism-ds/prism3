@@ -134,6 +134,7 @@ export const motionWall = (o: WallOpts, say: (t: string) => void): { el: HTMLEle
     b.dataset.preset = name;
     const frame = h('span', 'p3-mo-tile-scene');
     frame.setAttribute('aria-hidden', 'true');
+    frame.dataset.content = '';
     frame.append(scene);
     const title = h('span', 'p3-mo-tile-name');
     title.append(h('b', undefined, name));
@@ -142,6 +143,7 @@ export const motionWall = (o: WallOpts, say: (t: string) => void): { el: HTMLEle
     const bar = h('span', 'p3-mo-tile-bar');
     bar.setAttribute('aria-hidden', 'true');
     const fill = h('i');
+    fill.dataset.content = '';
     fill.style.width = `${Math.max(4, Math.min(100, (ms / BAR_MS) * 100))}%`;
     bar.append(fill);
     time.append(bar, h('span', 'p3-mo-tile-ms', `${ms}ms`));
