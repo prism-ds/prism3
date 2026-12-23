@@ -51,7 +51,7 @@
  * `fitBar`.
  */
 import { currentMode, firstRun, page, rp, searchHits, searchQuery, setCurrentMode, setPage, setSearch, subscribe } from '../state/store';
-import { isDerived } from '../state/verdict';
+import { editableInstead, isDerived } from '../state/verdict';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
 import { glyph, h, hook, linkTile, menuButton, tile } from './dom';
 import { mountRail } from './rail';
@@ -132,7 +132,7 @@ export const TOKENS_COPY = { title: 'Tokens', intro: 'Every token this brand exp
 
 /** The levers panel's one line while the preview shows a derived mode (N-3 A, #1984). APPROVED (owner, RO1 A,
  *  2026-10-07). `m` is the mode's name as the mode control shows it (`modeLabel`). */
-export const DERIVED_READONLY_NOTE = (m: string): string => `${m} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`;
+export const DERIVED_READONLY_NOTE = (m: string, instead: string): string => `${m} is auto-derived and can't be edited here. Switch the preview to ${instead} to edit.`;
 
 /** RX1 A (owner, 2026-10-07): what stays usable in a derived mode's read-only levers panel, because it edits nothing:
  *  the ⓘ help buttons, the Show advanced folds (each names its body `p3-advb-…`), the Jump to links, the "way to" links
@@ -628,7 +628,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     if (on) {
       holdSettings();
       leversHold.observe(leversRegion, HOLD_WATCH);
-      leversNoteText.textContent = DERIVED_READONLY_NOTE(modeLabel(currentMode));
+      leversNoteText.textContent = DERIVED_READONLY_NOTE(modeLabel(currentMode), editableInstead(currentMode));
       if (leversNote.parentNode !== levers || levers.firstChild !== leversNote) levers.prepend(leversNote);
     } else {
       leversHold.disconnect();
