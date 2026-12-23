@@ -27,6 +27,7 @@
  * the master file is that probe, as it was for `slot-migration.ts`.
  */
 import type { ComponentRename } from '@prism3/engine'; import { layerPart } from '@prism3/engine/components'; import { failureDetail } from './host-detail';   // #4253
+import { changedLine, refusedLine, type LoadFaces } from './slot-carry';
 
 type SlotTextEntry = Extract<ComponentRename, { kind: 'slot-text' }>;
 type Val = string | boolean;
@@ -45,7 +46,10 @@ export type SlotTextCase =
   | { kind: 'move'; characters: string }
   | { kind: 'rich'; layers: string[] }
   | { kind: 'empty' };
-export type SlotTextCapture = { id: string; name: string; page: string; member: string; case: SlotTextCase; nested?: true };
+export type SlotTextCapture = { id: string; name: string; page: string; member: string; case: SlotTextCase; nested?: true;
+  /** #5893: read back from an unfinished run, and its text property has been typed into since. Read each time. */ changed?: true;
+  /** #5893: read back from an unfinished run, and its slot has been edited since, so `case` is what it holds now and this
+   *  is what was saved. Read each time. */ was?: SlotTextCase };
 export type SlotTextMigration = { slot: string; property: string; show: string; hide: string; instances: SlotTextCapture[] };
 
 const pageOf = (n: TextMigNode): string => {
@@ -125,12 +129,33 @@ export const keptTextLive = async (set: TextMigNode, kept: readonly SlotTextCapt
   return out;
 };
 
+const valueOf = (inst: TextMigNode, name: string): unknown => Object.entries(inst.componentProperties ?? {}).find(([k]) => k.split('#')[0] === name)?.[1]?.value;
+/**
+ * #5893: WHAT A SAVED INSTANCE'S SLOT HOLDS NOW, where that isn't what was saved. Its old text can still be in the slot,
+ * and `show` puts the slot back on the canvas, so a person may have worked there since. What they left is carried, as a
+ * first read carries it: a lone body text by its words, and anything else, or any content they have shown, in place. An
+ * empty slot is the update's own doing, so the saved case stands, as it does once the property holds the saved text: that
+ * fill ran, and the slot is the person's. `names`: the slot's layer name, now and before.
+ */
+export const slotSince = (inst: TextMigNode, entry: SlotTextEntry, names: readonly string[], saved: SlotTextCase): SlotTextCase | undefined => {
+  const slot = names.map((x) => slotOf(inst, x)).find(Boolean);
+  const kids = [...(slot?.children ?? [])];
+  if (!kids.length || (saved.kind === 'move' && valueOf(inst, entry.property) === saved.characters)) return undefined;
+  const text = kids.length === 1 && kids[0].type === 'TEXT' && kids[0].name === entry.text ? String(kids[0].characters ?? '') : undefined;
+  if (text !== undefined && valueOf(inst, entry.show) !== true) return saved.kind === 'move' && saved.characters === text ? undefined : { kind: 'move', characters: text };
+  return { kind: 'rich', layers: text !== undefined ? [text] : kids.map((k) => String(k.name ?? k.type ?? '')) };
+};
+
 // ---- the words (DRAFT, for the owner: #3225) -------------------------------------------------------------------
+
+/** What an instance's body held, as a line names it. DRAFT. */
+const savedBody = (k: SlotTextCase): string => k.kind === 'move' ? JSON.stringify(k.characters) : k.kind === 'rich' ? `its own content (${k.layers.join(', ')})` : 'an empty body';
 
 /** One instance's line: what the update does with its body. DRAFT. */
 export const slotTextLine = (set: string, entry: Pick<SlotTextMigration, 'property' | 'show' | 'hide'>, c: SlotTextCapture): string => {
   const where = `${set} instance "${c.name}"${c.page ? ` on ${c.page}` : ''}`;
   if (c.nested) return `${where}: inside another instance, so it follows the component that holds it and is not changed here.`;
+  if (c.changed || c.was) return changedLine(where, savedBody(c.was ?? c.case));
   if (c.case.kind === 'move') return `${where}: its text moves into "${entry.property}" (${JSON.stringify(c.case.characters)}).`;
   if (c.case.kind === 'rich') return `${where}: its content stays in the slot, which is shown ("${entry.show}" on, "${entry.hide}" off): ${c.case.layers.join(', ')}.`;
   return `${where}: its body was emptied, so "${entry.hide}" is turned off and it stays empty.`;
@@ -145,17 +170,18 @@ export const slotTextLines = (set: string, m: SlotTextMigration): string[] => {
 
 // ---- the fill -------------------------------------------------------------------------------------------------
 
-/** `pending` (#3761): the instances the fill could not write yet, the set's properties not there, whose capture stays
- *  kept on the set for the next run. */
-export type SlotTextOutcome = { instances: number; moved: number; rich: number; emptied: number; misses: string[]; pending: string[] };
+/** `pending`: the instances the fill could not write, whose capture stays kept on the set for the next run: the set's
+ *  properties not there yet (#3761), or a value Figma refused (#5892), each a line in `refused`. `left` (#5893): a line for
+ *  each instance typed into since. */
+export type SlotTextOutcome = { instances: number; moved: number; rich: number; emptied: number; misses: string[]; pending: string[]; refused: string[]; left: string[] };
 
 /**
  * Write each captured instance's properties, after the set was updated. `live` is the capture's own node references;
  * `slotNow` is the slot's layer name after the update (its part may be renamed in the same update). Each instance is
  * read back after its write; a difference is a miss naming it.
  */
-export const fillSlotText = async (setName: string, entry: SlotTextEntry, slotNow: string, live: Map<string, TextMigNode>, captured: SlotTextMigration, breathe?: () => Promise<void>): Promise<SlotTextOutcome> => {
-  const out: SlotTextOutcome = { instances: 0, moved: 0, rich: 0, emptied: 0, misses: [], pending: [] };
+export const fillSlotText = async (setName: string, entry: SlotTextEntry, slotNow: string, live: Map<string, TextMigNode>, captured: SlotTextMigration, breathe?: () => Promise<void>, faces?: LoadFaces): Promise<SlotTextOutcome> => {
+  const out: SlotTextOutcome = { instances: 0, moved: 0, rich: 0, emptied: 0, misses: [], pending: [], refused: [], left: [] };
   let k = 0;
   for (const c of captured.instances) {
     if (c.nested) continue;
@@ -163,6 +189,10 @@ export const fillSlotText = async (setName: string, entry: SlotTextEntry, slotNo
     const inst = live.get(c.id);
     const where = `${setName} instance "${c.name}"`;
     if (!inst) { out.misses.push(`${where}: no longer in the file`); continue; }
+    const on = c.page ? `${where} on ${c.page}` : where;
+    if (c.changed || c.was) out.left.push(changedLine(on, savedBody(c.was ?? c.case)));
+    if (c.changed) continue;
+    const refused = (): void => { if (!out.pending.includes(c.id)) out.pending.push(c.id); out.refused.push(refusedLine(on, savedBody(c.case))); };
     const keys = Object.keys(inst.componentProperties ?? {});
     const keyOf = (bare: string): string | undefined => keys.find((x) => x.split('#')[0] === bare);
     // #3697 H1: a set that stopped part-way is filled too, with no instance skipped. The properties are the SET's, added
@@ -178,16 +208,21 @@ export const fillSlotText = async (setName: string, entry: SlotTextEntry, slotNo
     else need(entry.hide, false);
     if (lacking) out.pending.push(c.id);
     if (!Object.keys(want).length) continue;
-    try { inst.setProperties?.(want); } catch (err) { out.misses.push(`${where}: values -> REFUSED (${failureDetail(err)})`); continue; }
-    // A moved body's old text, if the update left it in the (now hidden) slot, goes: the property holds it now.
-    if (c.case.kind === 'move') {
-      const slot = slotOf(inst, slotNow);
-      for (const x of [...(slot?.children ?? [])]) { try { x.remove?.(); } catch (err) { out.misses.push(`${where}: the old text in the slot could not be cleared (${failureDetail(err)})`); } }
-    }
-    // READ BACK every value written.
+    await faces?.(inst);
+    try { inst.setProperties?.(want); } catch (err) { out.misses.push(`${where}: values -> REFUSED (${failureDetail(err)})`); refused(); continue; }
+    // READ BACK every value written, before the old text goes: until the property holds it, the slot has the only other copy.
+    const missed = out.misses.length;
     for (const [key, v] of Object.entries(want)) {
       const got = inst.componentProperties?.[key]?.value;
       if (got !== v) out.misses.push(`${where}: ${key.split('#')[0]} reads ${JSON.stringify(got)}, expected ${JSON.stringify(v)}`);
+    }
+    if (out.misses.length > missed) { refused(); continue; }
+    // A moved body's old text, if the update left it in the (now hidden) slot, goes: the property holds it now. Only that
+    // text, in a slot no one has shown: anything else there isn't what was carried, so it stays (#5893).
+    if (c.case.kind === 'move' && valueOf(inst, entry.show) !== true) {
+      const slot = slotOf(inst, slotNow);
+      const { characters } = c.case;
+      for (const x of [...(slot?.children ?? [])].filter((k) => k.type === 'TEXT' && k.name === entry.text && k.characters === characters)) { try { x.remove?.(); } catch (err) { out.misses.push(`${where}: the old text in the slot could not be cleared (${failureDetail(err)})`); } }
     }
     out.instances++;
     if (c.case.kind === 'move') out.moved++; else if (c.case.kind === 'rich') out.rich++; else out.emptied++;
