@@ -456,7 +456,9 @@ export const buildFigmaColor = (theme: Theme): { palette: FigmaCollectionFile; c
       const ext = leaf.$extensions?.prism3 ?? {};
       const modeVal = mode === 'light' ? leaf.$value : ext.modes?.[mode]?.$value ?? leaf.$value;
       // A wash's two sources, as the tree names them for THIS mode: the fill role and the `opacity.<n>` token.
-      const tint = (mode === 'light' ? ext.tint : ext.modes?.[mode]?.tint ?? ext.tint) as { color: string; opacity: string } | undefined;
+      // A mode with its own entry says for itself whether it is a wash: a quiet status fill is one in light on a gray page
+      // and a solid step in high contrast (Q-R10.7).
+      const tint = (mode === 'light' ? ext.tint : (ext.modes?.[mode] ?? ext).tint) as { color: string; opacity: string } | undefined;
       if (tint) {
         const fillDotted = tint.color.replace(/^\{|\}$/g, '');
         const opacityDotted = tint.opacity.replace(/^\{|\}$/g, '');
