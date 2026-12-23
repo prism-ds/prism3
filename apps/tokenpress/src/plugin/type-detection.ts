@@ -159,6 +159,17 @@ export class TokenTypeDetector {
   }
 
   /**
+   * Determines if a text variable's name holds an easing word anywhere, even run into another word:
+   * `motion/easeincubic`, and also `copy/release`. For a value that can only be a curve (prism3 #5938).
+   *
+   * @param variableName Name of the variable to check
+   * @returns True if an easing word appears in the name
+   */
+  mentionsEasing(variableName: string): boolean {
+    return /ease|easing|timing|curve|bezier/i.test(variableName);
+  }
+
+  /**
    * Determines if a variable is a font family, by its path. Matches a `font` segment followed by
    * `family` (`font/family/body`) or `typeface` (`font/typeface/inter`, prism3 #5642), or a single
    * `font-family` / `fontFamily` / `font_family` segment.

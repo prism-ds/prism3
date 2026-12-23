@@ -68,10 +68,23 @@ describe('a text variable is an easing curve by a whole word of its name, and by
   });
 
   test('an easing named by any of its words is still a curve', () => {
-    const names = ['motion/ease', 'motion/ease-in', 'motion/easeOut', 'motion/easeinout', 'motion/easing/standard', 'motion/timingFunction', 'motion/timing-fn', 'motion/curves/a', 'motion/cubic-bezier/a', 'EASE/A'];
+    const names = ['motion/ease', 'motion/ease-in', 'motion/easeOut', 'motion/easeinout', 'motion/easing/standard', 'motion/timingFunction', 'motion/timing-fn', 'motion/curves/a', 'motion/cubic-bezier/a', 'motion/easeInOutQuad', 'motion/standardEasing', 'EASE/A'];
     const curve = 'cubic-bezier(0.2, 0, 0, 1)';
     expect(exported(names.map(n => [n, curve]))).toEqual(names.map(() => ['cubicBezier', [0.2, 0, 0, 1]]));
+    // `linear` could be copy, so here the words alone decide, humps included.
+    expect(exported([['motion/standardEasing', 'linear'], ['motion/myEaseCurve', 'ease']])).toEqual([['cubicBezier', LINEAR], ['cubicBezier', [0.25, 0.1, 0.25, 1]]]);
     expect(exported([['motion/easing/linear', 'linear']])).toEqual([['cubicBezier', LINEAR]]);
+  });
+
+  test('an easing word run into another word is a curve when the value can only be one', () => {
+    const names = ['motion/easeincubic', 'motion/easeoutback', 'motion/standardeasing', 'motion/easingdefault', 'motion/motioncurve', 'motion/transitiontiming'];
+    expect(exported(names.map(n => [n, 'cubic-bezier(0.2, 0, 0, 1)']))).toEqual(names.map(() => ['cubicBezier', [0.2, 0, 0, 1]]));
+    expect(exported([['motion/easeoutsoft', 'ease-out']])).toEqual([['cubicBezier', [0, 0, 0.58, 1]]]);
+  });
+
+  test('an alias to a variable the export does not hold goes by its name', () => {
+    const gone = { type: 'VARIABLE_ALIAS', id: 'gone' };
+    expect(exported([['motion/easing/away', gone], ['copy/release', gone]]).map(([type]) => type)).toEqual(['cubicBezier', 'string']);
   });
 
   test('an easing alias is a curve alias, and one to text is a text alias', () => {
