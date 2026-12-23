@@ -2204,7 +2204,7 @@ const checkSwatches = (where, got, emission, mode, modes) => {
 const floor2 = (r) => Math.floor(r * 100) / 100;
 let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0, washCards = 0;
 /** #5585 (owner, 2026-12-22): at each `[window width, tier]`, every graded line in a three-column card holds its primitive, hex and ratio on one
- *  line, the hex at 10px and the text around it at `tier`. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
+ *  line, the hex at 10px and the text around it at `tier`. Q5484.3 A widened the card, so 1280 holds the larger tier and 1120 the smaller one. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
 const checkThreeColumnFit = async (page, where, widths) => {
   const wasSize = page.viewportSize();
   for (const [w, tier] of widths) {
@@ -2411,7 +2411,7 @@ for (const brand of BRANDS) {
     }
     // #5585 (owner, 2026-12-22): from a 1280 window up, a three-column card keeps the ratio on the hex's own line. The hex holds its 10px,
     // and only the text around it drops to 8px, at 1280 and 1366, where 9px would wrap. Five-column cards and phones may wrap.
-    await checkThreeColumnFit(page, where, [[1088, '8px'], [1280, '9px'], [1440, '9px']]);
+    await checkThreeColumnFit(page, where, [[1120, '8px'], [1280, '9px'], [1440, '9px']]);
     const offPill = offPills(got.pillButtons, emission);
     ok(got.pillButtons.length >= 30 && offPill.length === 0, `${where}: every token pill is a button that copies its full, emitted token path (${got.pillButtons.length})${offPill.length ? ` — ${offPill.slice(0, 3).join(' | ')}` : ''}`);
     // #5585: Background, the grounds the owner tunes, carries the line too, with no ratio (#1971). The six planes, by name.
@@ -2492,7 +2492,7 @@ for (const brand of BRANDS) {
       const where = `${brand} / Surfaces & fills / light, scrollbars drawn`;
       const bar = await page.evaluate((sel) => { let w = 0; for (let n = document.querySelector(sel); n; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowY)) w = Math.max(w, n.offsetWidth - n.clientWidth); return w; }, SG_FILLS);
       ok(bar >= 15, `#5585 ${where}: a scrollbar takes at least 15px beside the preview — ${bar}px`);
-      await checkThreeColumnFit(page, where, [[1088, '8px'], [1280, '9px'], [1440, '9px']]);
+      await checkThreeColumnFit(page, where, [[1120, '8px'], [1280, '9px'], [1440, '9px']]);
       await ctx.close();
     }
   } finally { await barred.close(); }
