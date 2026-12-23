@@ -24,6 +24,7 @@
  *   · a set with an unfinished member refused over it → `made/slot unfinished`;
  *   · someone's own under a name the plan needs taken for Prism3's (the `keep` in the loop over `wanted`) →
  *     `made/default kept, TEXT`, `BOOLEAN` and `INSTANCE_SWAP`; the swap's default written all the same (`theirs`) → the last;
+ *   · the build's DRIFTED line left on a kept default → `made/default no failure`;
  *   · a property the ledger renames no longer Prism3's (`ours.add(to)`) → `made/default after a rename`;
  *   · a second property under one of Prism3's names not refused → `made/twin refused`, `made/slot refused`.
  */
@@ -77,7 +78,7 @@ const run = async (w: Awaited<ReturnType<typeof world>>, next: AnatomyPlan[]) =>
   const target: UpdateTarget = { def: 'tag', plans: next };
   const pre = await previewUpdate(w.host, [target]);
   const res = await applyUpdate(w.host, w.api, [target], previewHashOf(pre));
-  return { pre, row: checkedSetOf(pre.sets[0], 'tag'), check: previewVerdict(pre).lines, lines: applyVerdict(res).lines, after: (await previewUpdate(w.host, [target])).sets[0] };
+  return { pre, row: checkedSetOf(pre.sets[0], 'tag'), check: previewVerdict(pre).lines, lines: applyVerdict(res).lines, headline: applyVerdict(res).headline, misses: res.outcomes[0]?.misses ?? [], after: (await previewUpdate(w.host, [target])).sets[0] };
 };
 
 console.log('The properties an update removes, and the ones it keeps (#5895)');
@@ -243,6 +244,7 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
     const line = `1 property kept, as Prism3 has no record of adding it: "${name}"`;
     ok(was !== want && def(key) === want && keysOf(w.set).filter((k) => k.split('#')[0] === name).length === 1, `made/default kept, ${type}: a designer's "${name}" in place of Prism3's keeps its default (${String(was)} → ${String(def(key))}, theirs ${String(want)})`);
     ok(r.check.some((l) => l.includes(line)) && r.lines.some((l) => l.includes(line)) && !readMade(w.set)!.includes(key) && r.after.keptProperties?.join() === name && !r.after.properties.edit.length, `made/default named, ${type}: the check, the result and the next check name it, and it isn't recorded as Prism3's (${r.check.find((l) => l.includes('kept'))}; ${r.lines[0]}; ${JSON.stringify(r.after.keptProperties)})`);
+    ok(r.headline.startsWith('✓') && !r.misses.length, `made/default no failure, ${type}: a default left as theirs isn't reported as something Prism3 couldn't make (${r.headline}; ${r.misses[0] ?? 'no miss'})`);
   }
   // One Prism3 made has its default set back, as before, by its own name and by one the ledger renames.
   for (const renamed of [false, true]) {

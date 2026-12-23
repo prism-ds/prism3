@@ -13,3 +13,6 @@ properties are Prism3's, the default now stays, and the check and the result nam
   compare with the plan. The build uses the property either way, so naming it is true for all three types.
 - **The apply reads the check's answer** (`keptProperties`), not the record again. Read by key, the record doesn't hold a
   property the ledger has just renamed, so Prism3's own swap would have kept an old default.
+- **The build reports a kept text default as DRIFTED** (review of #5975), since it isn't the plan's. That made every such
+  update "1 to check", so `update-apply.ts` takes that miss out, as it does a kept property's ORPHAN. The first tests
+  read the result's lines and never its headline.
