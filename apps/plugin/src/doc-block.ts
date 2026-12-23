@@ -283,6 +283,17 @@ export const headingStyle = (styles: readonly { name: string }[], size: DocBlock
 
 /** #3308 (Q3308.3 A): the def ids `_Doc-block` is built from, in the order a build makes them first. */
 export const DOC_BLOCK_DEFS: readonly string[] = [...new Set(Object.values(BLOCK_PARTS).map((p) => p.set))];
+/** THE FILE AS AN UPDATE THAT DRAWS USAGE PANELS WILL LEAVE IT (#5826), for what plans them: `api`, or, while it has no
+ *  `_Doc-block` but every set that is made from, a root that answers with one more set of that name. The update builds the
+ *  template before its first panel (`furnish`, `main.ts`), so a panel is due and has its room kept before the template is
+ *  there, and the run saves its version first. `draws`: the update has a panel to draw; without one nothing is kept. */
+export const withDocBlock = <T extends { root: { findAllWithCriteria(c: never): readonly unknown[] } }>(api: T, draws: boolean): T => {
+  const search = (c: unknown): readonly unknown[] => api.root.findAllWithCriteria(c as never);
+  const names = draws ? (search({ types: ['COMPONENT_SET'] }) as readonly DNode[]).filter((n) => n.type === 'COMPONENT_SET' && !(n as { removed?: unknown }).removed).map((n) => n.name) : [];
+  if (!DOC_BLOCK_DEFS.every((id) => names.includes(id)) || names.some((n) => isTemplateSet(n, DOC_BLOCK_SET))) return api;
+  const due = { type: 'COMPONENT_SET', name: DOC_BLOCK_SET, children: [] };
+  return { root: { findAllWithCriteria: (c: { types?: readonly string[] }) => (c.types?.includes('COMPONENT_SET') ? [...search(c), due] : search(c)) } } as unknown as T;
+};
 /** Whether the file holds the theme `_Doc-block` binds (its primary text color), the one need besides its sets. */
 export const docBlockThemed = async (api: Pick<DocBlockApi, 'variables'>): Promise<boolean> =>
   !!byTail(api.variables ? await api.variables.getLocalVariablesAsync() : [], BLOCK_COLORS.primary);
@@ -290,8 +301,9 @@ export const docBlockThemed = async (api: Pick<DocBlockApi, 'variables'>): Promi
 /**
  * Build `_Doc-block` on `page` unless it is there already, from the file's Badge, Tag, List.Item and Divider sets and
  * its semantic variables. Never throws for a missing piece: what the build needs and the file lacks is returned.
+ * `build` off (#5826: Docs keeps no usage panel and no spec), one already there is still repaired, and none is built.
  */
-export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Promise<DocBlockResult> => {
+export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage, build = true): Promise<DocBlockResult> => {
   const out: DocBlockResult = { status: 'skipped', missing: [], misses: [] };
   const has = page.findOne?.((node) => {
     const n = node as { type?: unknown; name?: unknown };
@@ -302,6 +314,7 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
     const repaired = repairDocBlock(has, api, misses);
     return { ...out, status: 'present', repaired, misses: [...new Set(misses)] };
   }
+  if (!build) return out;
   const sets = api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly DNode[];
   const setOf = (name: string) => sets.find((s) => s.type === 'COMPONENT_SET' && s.name === name);
   const parts = Object.fromEntries(Object.entries(BLOCK_PARTS).map(([k, p]) => [k, setOf(p.set)])) as Record<keyof typeof BLOCK_PARTS, DNode | undefined>;
@@ -501,6 +514,7 @@ export const builtDocBlockItem = (r: DocBlockResult | null): string =>
 export const docBlockNote = (r: DocBlockResult): string => {
   if (r.status === 'present') return r.misses.length ? `, ${DOC_BLOCK_SET} kept (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : '';
   if (r.status === 'built') return `, built ${DOC_BLOCK_SET}${r.misses.length ? ` (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : ''}`;
+  if (!r.missing.length) return '';   // #5826: nothing in Docs needs it
   const sets = r.missing.filter((m) => m !== 'theme');
   const needs = [...(r.missing.includes('theme') ? ['run Update file with Theme ticked'] : []), ...(sets.length ? [`build ${sets.join(', ')}`] : [])];
   return `, ${DOC_BLOCK_SET} not built: usage panels need it. ${needs.join(' and ').replace(/^./, (c) => c.toUpperCase())}, then run Set up file again`;

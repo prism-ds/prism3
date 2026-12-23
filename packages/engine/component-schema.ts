@@ -4330,7 +4330,7 @@ export type State = (typeof STATES)[number];
  *
  * ── `header`: THE THIRTY-FIFTH NAME, FOR SLIDER (#5441, owner decision of 2026-12-16; the name is a DRAFT reading) ──
  *
- * `header` (`both | label | value | none`) is WHAT A CONTROL DRAWS IN THE ROW ABOVE IT: Slider's label, its value text,
+ * `header` (`value | both | label | none`) is WHAT A CONTROL DRAWS IN THE ROW ABOVE IT: Slider's label, its value text,
  * both on one line, or no row. Two switches could not give that on the host: a frame whose children are all hidden
  * keeps its size, so the slider kept an empty band above the track with both off (#5441, as Textarea's footer did in
  * #5424). It clears the bar with the nearest defeated: `footer` is what sits UNDER a part (a dialog's actions, a

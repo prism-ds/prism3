@@ -658,7 +658,7 @@
       "category": "foundations",
       "status": "draft",
       "summary": "Keyboard-focus ring nested by focusable components. Don't place it alone.",
-      "description": "The shared keyboard-focus indicator: a stroke drawn outside its host's bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control's own border and the ring; 0 at the field offset, where the host's own border supplies the separation). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.",
+      "description": "The shared keyboard-focus indicator: a stroke drawn outside its host's bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control's own border and the ring; 0 at the field offset, where the ring sits on the host's own edge, as on an accordion header or a navigation item). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.",
       "props": [
         {
           "name": "surface",
@@ -680,7 +680,7 @@
             "control",
             "field"
           ],
-          "description": "How far outside the host the ring sits. control is the standard gap of about 2px; field is 0, because an input's own border already supplies the separation and a gap there reads as a double border. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field)."
+          "description": "How far outside the host the ring sits. control is the standard gap of about 2px; field is 0: the ring sits on the host's own edge, as on an accordion header or a navigation item. A form field nests no ring at either offset; its border is its focus edge. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field)."
         }
       ],
       "states": [],
@@ -725,7 +725,7 @@
         ],
         "implementation": [
           "Nest the shared ring rather than re-authoring a focus treatment per component",
-          "Pick the field offset for inputs, whose own border already supplies the separation",
+          "Pick the field offset for a host whose edge other content would clip a ring outside, such as an accordion header or a navigation item",
           "Keep the ring outside the host's bounds and the host un-clipped, so the ring is never cut off (2.4.7)"
         ],
         "contentGuidelines": "The ring carries no text of its own. The accessible name and any message shown on focus belong to the control it surrounds."
@@ -836,7 +836,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Suppressed while isPending or isInactive."
+          "description": "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit and a link doesn't open."
         },
         {
           "name": "appearance",
@@ -1190,7 +1190,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Suppressed while isPending or isInactive."
+          "description": "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit and a link doesn't open."
         },
         {
           "name": "appearance",
@@ -1543,7 +1543,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Suppressed while isPending or isInactive."
+          "description": "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit and a link doesn't open."
         },
         {
           "name": "appearance",
@@ -2149,7 +2149,7 @@
           "name": "onClick",
           "type": "(event: MouseEvent) => void",
           "required": false,
-          "description": "Called before the provider's sign-in starts, for analytics or to set isPending. The sign-in itself is the provider's. Not called while isPending or disabled."
+          "description": "Called before the provider's sign-in starts, for analytics or to set isPending. The sign-in itself is the provider's. isPending sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and don't start the sign-in again."
         },
         {
           "name": "isPending",
@@ -2368,7 +2368,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Suppressed while isPending or isInactive."
+          "description": "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
         },
         {
           "name": "type",
@@ -2636,7 +2636,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Suppressed while isPending or isInactive."
+          "description": "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
         },
         {
           "name": "type",
@@ -2905,7 +2905,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Suppressed while isPending or isInactive."
+          "description": "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
         },
         {
           "name": "type",
@@ -3174,7 +3174,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Not called while disabled or inactive."
+          "description": "Action handler, not called while disabled or inactive. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
         },
         {
           "name": "type",
@@ -3414,7 +3414,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Not called while disabled or inactive."
+          "description": "Action handler, not called while disabled or inactive. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
         },
         {
           "name": "type",
@@ -3655,7 +3655,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Not called while disabled or inactive."
+          "description": "Action handler, not called while disabled or inactive. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
         },
         {
           "name": "type",
@@ -3898,7 +3898,7 @@
           "name": "onSelectedChange",
           "type": "function",
           "required": false,
-          "description": "Called with the new value when the toggle is pressed. A controlled toggle without it never changes."
+          "description": "Called with the new value when the toggle is pressed. A controlled toggle without it never changes. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and leave the value as it is."
         },
         {
           "name": "appearance",
@@ -4165,7 +4165,7 @@
           "name": "onSelectedChange",
           "type": "function",
           "required": false,
-          "description": "Called with the new value when the toggle is pressed. A controlled toggle without it never changes."
+          "description": "Called with the new value when the toggle is pressed. A controlled toggle without it never changes. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and leave the value as it is."
         },
         {
           "name": "appearance",
@@ -4449,10 +4449,10 @@
         "role": "none (native `<label>` element)",
         "wcag": [
           "1.3.1 Info and Relationships (native <label for> ties the name to the control)",
-          "3.3.2 Labels or Instructions (every field has a visible, programmatic label)",
+          "3.3.2 Labels or Instructions (every field has a programmatic label, and a field the user types into always shows it)",
           "1.4.3 Contrast (both emphasis inks, text.primary and text.secondary, are gated at 4.5:1; the disabled ink is contrast-exempt and held at 3:1)"
         ],
-        "aria": "Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, so the state is not marker-only."
+        "aria": "Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, so the state is not marker-only."
       },
       "content": {
         "labelPattern": "Noun or noun phrase, sentence case, concise, ≤3 words, no trailing colon. Not an instruction — that belongs in helper text."
@@ -4470,9 +4470,9 @@
         }
       },
       "docs": {
-        "usage": "Place above every field as its accessible name. Wire `htmlFor` to the field id. Set required per field (on shows the marker, off hides it), consistently across a form. Reuse the same component above every field control so the label-is-always-present contract holds family-wide. The label reads in full-strength ink by default, so it leads and the placeholder in the field reads as the quieter hint; secondary steps it back where a label should not lead. In code the marker flows inline after the name, and the name wraps at the field's width.",
+        "usage": "Place above every field as its accessible name. A field the user types a form entry into always shows it, because the placeholder is gone once they type. Search field, Counter and Slider hide it by default, and Select, Code input and Segmented control can; a hidden label stays in the DOM as the name. Wire `htmlFor` to the field id. Set required per field (on shows the marker, off hides it), consistently across a form. Reuse the same component above every field control so the label-is-always-present contract holds family-wide. The label reads in full-strength ink by default, so it leads and the placeholder in the field reads as the quieter hint; secondary steps it back where a label should not lead. In code the marker flows inline after the name, and the name wraps at the field's width.",
         "do": [
-          "Always render a label, even for search (visually-hidden, still in the DOM)",
+          "Always render a label, and always show it on a field the user types a form entry into",
           "Keep it a short noun phrase in sentence case, no trailing colon",
           "Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, \"required\" in the thumb's accessible name — never the marker alone"
         ],
@@ -6344,13 +6344,13 @@
         }
       },
       "accessibility": {
-        "role": "The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and roving-tabindex keyboard model to Radio.Group. A standalone use must supply role and name itself.",
+        "role": "The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and keyboard model to Radio.Group. A standalone use must supply role and name itself.",
         "wcag": [
           "1.4.11 Non-text Contrast (the ring border, and the inner dot against the page)",
           "2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 — circular for this round host, as intent)",
           "4.1.2 Name, Role, Value (carried by the host; this atom is presentational when nested)"
         ],
-        "keyboard": "None of its own — the atom is not a tab stop. Focus, Space-to-select and the group's roving tabindex / arrow navigation belong to the host input and Radio.Group; the ring here renders the host's :focus-visible state.",
+        "keyboard": "None of its own — the atom is not a tab stop. Focus, Space-to-select and the group's single Tab stop and arrow keys belong to the host input and Radio.Group; the ring here renders the host's :focus-visible state.",
         "focus": "The nested focus ring surrounds the circle on :focus-visible, offset so an unbroken sliver of background separates the ring from the control's own border (WCAG 1.4.11). Circular, because the host is full-round. Keyboard traversal only.",
         "aria": "When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. The role is radio; a lone radio announces \"radio button, 1 of N\" with no indication of what is being chosen, which is why the group label is mandatory and lives on Radio.Group, not here. The danger ring at status=error comes from the group and is never the only signal: aria-invalid and the error message belong to the group, announced once."
       },
@@ -6539,9 +6539,9 @@
           "1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (control boundary and focus indicator, as intent)",
           "2.5.8 Target Size (Minimum) (as intent: the whole row is the target, as in Checkbox.Row. The row's minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density)"
         ],
-        "keyboard": "The keyboard model is the opposite of Checkbox.Row's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends, with Home/End jumping to first/last. Space selects the focused option. Implement with roving `tabindex` — one radio at `tabindex=\"0\"` (the checked one, or the first if none), siblings at `-1`, with arrow handling moving focus, the `0`, and calling `.focus()` — rather than `aria-activedescendant`, which is more verbose and prone to synchronization bugs. Making each radio its own tab stop is the most common radio accessibility failure. Native inputs sharing a name give the grouping, the exclusivity, the single tab stop and the arrow keys for free; native radios do not handle Home/End, so that jump is added in script.",
+        "keyboard": "The keyboard model is the opposite of Checkbox.Row's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends. Space selects the focused option. Use native radios that share a name and add no `tabindex`: the browser gives the one Tab stop and the arrow keys, and skips disabled options. Add only Home and End, which focus and select the first and last option that is not disabled. A custom radio puts `tabindex=\"0\"` on the checked option, or on the first one that is not disabled when nothing is checked or the checked option is disabled. Making each radio its own tab stop is the most common radio accessibility failure.",
         "focus": "`:focus-visible` ring on the control, offset, at least 3:1, keyboard traversal only — and circular, because the control is full-round and the ring is derived concentrically from it. The ring must appear instantly — fading it lags rapid arrow navigation. Selection follows focus by default: arrowing moves focus and selects, which is native `<input type=\"radio\">` behavior and the APG default, and the catalog keeps native semantics rather than reimplementing them. The known cost is that a screen-reader user exploring the options fires `onChange` at every step; the answer is to keep radio `onChange` cheap — a radio selection must never trigger navigation or expensive work — and to decouple selection from focus only as a deliberate, documented exception. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option.",
-        "aria": "Prefer the styled native input — appearance: none plus a pseudo-element or SVG keeps role, checked state, exclusivity and the single-tab-stop arrow-key model for free (Home/End is added in script; native radios ignore it). For the container, role=\"radiogroup\" plus aria-labelledby is the default over fieldset/legend, for the same CSS-layout reason as Checkbox.Row. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\" with no indication of what is being chosen. Group error and required associate to the group and announce once; an option never owns its own error — its status is the group's, passed down, and the danger ring it draws is never the only signal. On mobile (Jetpack Compose) put the click target on the row rather than the dot — selectableGroup() on the parent, selectable(role = Role.RadioButton) on the row, and onClick = null on the RadioButton itself — or the control double-fires and assistive tech announces twice."
+        "aria": "Prefer the styled native input — appearance: none plus a pseudo-element or SVG keeps role, checked state, exclusivity and the single-tab-stop arrow-key model for free. For the container, role=\"radiogroup\" plus aria-labelledby is the default over fieldset/legend, for the same CSS-layout reason as Checkbox.Row. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\" with no indication of what is being chosen. Group error and required associate to the group and announce once; an option never owns its own error — its status is the group's, passed down, and the danger ring it draws is never the only signal. On mobile (Jetpack Compose) put the click target on the row rather than the dot — selectableGroup() on the parent, selectable(role = Role.RadioButton) on the row, and onClick = null on the RadioButton itself — or the control double-fires and assistive tech announces twice."
       },
       "content": {
         "labelPattern": "Parallel, mutually exclusive, scannable — the same grammatical shape across the set, brief, sentence case, no terminal punctuation, and no overlap that would let two options both apply. Long labels wrap rather than ellipsis-truncate, with the control centered within the first line-box so it stays on the first line rather than floating mid-paragraph. The group label names the decision or asks the question (\"Shipping method\", \"How should we contact you?\") and may be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.",
@@ -6793,9 +6793,9 @@
           "2.4.13 Focus Appearance (as intent) / 1.4.11 Non-text Contrast (the control boundary and focus indicator, on each option)",
           "2.5.8 Target Size (Minimum) (each row is its own target — the group does not change that)"
         ],
-        "keyboard": "The keyboard model is the opposite of Checkbox.Group's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends, with Home/End jumping to first/last. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native <input type=\"radio\"> behavior and the APG default). Implement with roving tabindex — one radio at tabindex=\"0\" (the checked one, or the first if none), siblings at -1, arrow handling moving focus and calling .focus() — not aria-activedescendant. Making each option its own tab stop is the most common radio accessibility failure. Never override Enter (it submits the enclosing form).",
+        "keyboard": "The keyboard model is the opposite of Checkbox.Group's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native <input type=\"radio\"> behavior and the APG default). Use native radios that share a name and add no tabindex: the browser gives the one Tab stop and the arrow keys, and skips disabled options. Add only Home and End, which focus and select the first and last option that is not disabled. A custom radio puts tabindex=\"0\" on the checked option, or on the first one that is not disabled when nothing is checked or the checked option is disabled. Making each option its own tab stop is the most common radio accessibility failure. Never override Enter (it submits the enclosing form).",
         "focus": "Focus lands on one option at a time (roving), not on every option in turn. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option. The group container is not itself focusable. Keep the :focus-visible ring instant (a fade lags rapid arrow navigation) and circular (the control is full-round).",
-        "aria": "Prefer role=\"radiogroup\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"radiogroup\" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's message joins its aria-describedby; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Native inputs sharing a name give the grouping, the exclusivity and the single-tab-stop arrow-key model for free; native radios do not handle Home/End, so that jump is added in script. Do not double-label: the rows carry their short labels, the group carries the decision."
+        "aria": "Prefer role=\"radiogroup\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"radiogroup\" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's message joins its aria-describedby; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
       },
       "content": {
         "labelPattern": "The group label names the decision or asks the question (\"Shipping method\", \"How should we contact you?\"), abstracting the shared word up so its rows read the short remainder (\"Standard\", \"Express\", \"Overnight\"). Sentence case, no trailing colon — FieldLabel's rules. May be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.",
@@ -7385,7 +7385,14 @@
           "name": "label",
           "type": "string | node",
           "required": true,
-          "description": "The visible, persistent label, rendered as the nested FieldLabel. Required — a select always carries a programmatic name. Never the placeholder."
+          "description": "The persistent label, rendered as the nested FieldLabel. Required, even when hidden: a select always carries a programmatic name. Never the placeholder."
+        },
+        {
+          "name": "hideLabel",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Hides the label visually and keeps it in the accessibility tree, so the select keeps its name. For a select whose purpose is plain from where it sits, such as a sort order above a list. Never display: none."
         },
         {
           "name": "value",
@@ -7474,7 +7481,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Distinct from disabled: focusable, submitted with the form, and at full contrast, with the value shown and not changeable. Native <select> has no readonly attribute, only disabled, so a read-only select is the custom control with aria-readonly, or a hidden input mirroring the value beside a non-interactive display."
+          "description": "Distinct from disabled: focusable, submitted with the form, and at full contrast, with the value shown and not changeable. Native <select> has no readonly attribute, only disabled, so a read-only select is the <button type=\"button\" role=\"combobox\"> with aria-readonly=\"true\", which takes focus and never opens, and a hidden input that submits the value."
         },
         {
           "name": "autoComplete",
@@ -7551,7 +7558,7 @@
         }
       },
       "accessibility": {
-        "role": "Trigger: a native `<select>`, or a custom button or `role=\"combobox\"` (ARIA 1.2) with `aria-haspopup=\"listbox\"`, `aria-expanded` and `aria-controls`. Popup: `role=\"listbox\"` with `role=\"option\"` children carrying `aria-selected` — the platform's or a listbox component's, not modeled here.",
+        "role": "Trigger: a native `<select>`, or a `<button type=\"button\" role=\"combobox\">` with `aria-haspopup=\"listbox\"`, `aria-expanded` and `aria-controls`. Never a plain button: its `<label for>` replaces its text, so the chosen value is lost. Popup: `role=\"listbox\"` with `role=\"option\"` children carrying `aria-selected` — the platform's or a listbox component's, not modeled here.",
         "wcag": [
           "1.3.5 Identify Input Purpose (autocomplete on a select collecting user information, such as a country)",
           "1.3.1 Info and Relationships (label + describedby association)",
@@ -7583,9 +7590,9 @@
         }
       },
       "docs": {
-        "usage": "Use to choose one value from a known, bounded set where the options are not worth showing all at once. Always render a visible label (the nested FieldLabel); show the constraint in helper text before failure; drive the nested FieldMessage's status from the validation state. The open menu is the platform's — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one that lines up with small Buttons. Use medium for touch: small is under the 44px target and does not grow there. On a touch screen the small control's text renders at 16px, because smaller text makes iOS zoom the page on focus.",
+        "usage": "Use to choose one value from a known, bounded set where the options are not worth showing all at once. Keep the label (the nested FieldLabel) visible in a form; hide it only where the select's purpose is plain from where it sits, such as a sort order above a list, and it still names the select. Show the constraint in helper text before failure; drive the nested FieldMessage's status from the validation state. The open menu is the platform's — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one that lines up with small Buttons. Use medium for touch: small is under the 44px target and does not grow there. On a touch screen the small control's text renders at 16px, because smaller text makes iOS zoom the page on focus.",
         "do": [
-          "Render a visible, associated label (FieldLabel) above the control",
+          "Keep a label on every select, visually hidden only where the context makes its purpose plain",
           "Show a muted placeholder as a prompt, never as the label or a real option",
           "Drive validation through the status axis so the border and the nested message agree"
         ],
@@ -7665,6 +7672,10 @@
         },
         {
           "class": "platform-owned",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "semantics",
           "disposition": "REFUSED"
         },
         {
@@ -13524,13 +13535,14 @@
         }
       },
       "docs": {
-        "usage": "Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.",
+        "usage": "Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. The label is hidden by default and still names the value; show it in a form, or where nothing around the counter says what it counts. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.",
         "do": [
           "Set max when stock or a per-order limit exists, and state the limit in the message",
           "Name the buttons for the item in a list of line items (\"Increase quantity, Trail runner\")",
           "Show a button at its limit as inactive rather than hiding it, so the row does not move"
         ],
         "dont": [
+          "Turn on the label's required marker; a counter always holds a value, so it can't be left empty",
           "Use it for a large or precise number, such as a price or a measurement; use a number input",
           "Use it for a count shown on another element, such as unread messages; use Badge",
           "Put the minus and plus buttons in the Tab order; the arrow keys already step the value",
@@ -14512,9 +14524,9 @@
         {
           "name": "hideLabel",
           "type": "boolean",
-          "default": false,
+          "default": true,
           "required": false,
-          "description": "Hides the label visually and keeps it in the accessibility tree, so the field keeps its name. For a search whose purpose is plain from where it sits, such as a site header. Never display: none."
+          "description": "Hides the label visually and keeps it in the accessibility tree, so the field keeps its name. On by default: the search glyph and the place it sits usually say what it is. Set it to false to show the label above the field. Never display: none."
         },
         {
           "name": "value",
@@ -14721,9 +14733,9 @@
         }
       },
       "docs": {
-        "usage": "Use for a query that finds or filters: a site search, a search within a section, a filter over a long list. The field nests FieldLabel above the box and FieldMessage below it; the box starts with the search glyph and ends with a clear button while it holds a value. Wrap a site or section search in a search landmark. Keep the label visible in a form; hide it only where the field's purpose is plain from where it sits, and it still names the field. In a site header, as an example and not a separate component: on a wide screen a small field sits inline in the header with its label hidden; on a narrow screen an Icon button named \"Search\" opens a search row under the header with a Cancel button, focus moves into the field, and Cancel closes the row and returns focus to the Search button.",
+        "usage": "Use for a query that finds or filters: a site search, a search within a section, a filter over a long list. The field nests FieldLabel above the box and FieldMessage below it; the box starts with the search glyph and ends with a clear button while it holds a value. Wrap a site or section search in a search landmark. The label is hidden by default and still names the field; show it where the search sits in a form, where a page has more than one search, or where nothing around it says what it searches. In a site header, as an example and not a separate component: on a wide screen a small field sits inline in the header; on a narrow screen an Icon button named \"Search\" opens a search row under the header with a Cancel button, focus moves into the field, and Cancel closes the row and returns focus to the Search button.",
         "do": [
-          "Keep a label on every search field, visually hidden where the context makes it plain"
+          "Keep a label on every search field, and show it where the context does not say what is searched"
         ],
         "dont": [
           "Use the placeholder as the label",
@@ -14860,7 +14872,7 @@
           "name": "value",
           "type": "string",
           "required": false,
-          "description": "Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange."
+          "description": "Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange. Set dir=\"ltr\" on the input, or a right-to-left page shows the groups in reverse, and text-align: match-parent (-webkit-match-parent in Chrome) to keep the number at the right."
         },
         {
           "name": "defaultValue",
@@ -15217,7 +15229,7 @@
       "category": "feedback",
       "status": "draft",
       "summary": "A persistent message in the page flow about an important state, with an optional action.",
-      "description": "A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button under the text, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone with no glyph for a message that carries no status. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).",
+      "description": "A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button beside the text, or under it when the banner is narrow, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone with no glyph for a message that carries no status. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).",
       "props": [
         {
           "name": "tone",
@@ -15280,13 +15292,13 @@
           "name": "actions",
           "type": "node, never with link",
           "required": false,
-          "description": "One text Button that resolves the message (Button.Neutral when the file has it), under the body. Name it by what it does (\"Retry\", \"Update billing\"). A banner carries one action at most, so a banner with actions takes no link."
+          "description": "One text Button that resolves the message (Button.Neutral when the file has it). It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower. Name it by what it does (\"Retry\", \"Update billing\"). A banner carries one action at most, so a banner with actions takes no link."
         },
         {
           "name": "link",
           "type": "{ label: string; href: string }, never with actions",
           "required": false,
-          "description": "A link at the end of the body sentence, for a one-line message whose action goes somewhere (\"Faster checkout by becoming a member. Join\"). It renders as an inline Link, underlined, appended to the body paragraph, and wraps under the text when the line has no room. A banner carries one action at most, so a banner with a link takes no actions. Name the outcome where it fits (\"Become a member\")."
+          "description": "A link at the end of the body sentence, for a one-line message whose action goes somewhere (\"Faster checkout by becoming a member. Join\"). It renders as an inline Link, underlined, appended to the body paragraph, and wraps with it. The design file shows it on its own line under the body text; in code it follows the last word. A banner carries one action at most, so a banner with a link takes no actions. Name the outcome where it fits (\"Become a member\")."
         },
         {
           "name": "dismissible",
@@ -15355,7 +15367,7 @@
         "errorPattern": "Say what went wrong, whether anything was lost, and how to fix it. Use danger only for an error that blocks the user."
       },
       "docs": {
-        "usage": "Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button under a longer message, or one that does something (\"Retry\"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.",
+        "usage": "Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something (\"Retry\"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.",
         "do": [
           "Match the tone to how serious the message is",
           "Name the issue in the title, and say what to do next in the body",
@@ -15373,7 +15385,8 @@
           "Let a dismissed banner come back on reload"
         ],
         "implementation": [
-          "Move focus to a sensible place after a dismiss"
+          "Move focus to a sensible place after a dismiss",
+          "Put the inline link after the last word of the body. The design file shows it on its own line under the text; code does not."
         ],
         "contentGuidelines": "Titles are short, specific and in sentence case, with no period. The body states the consequence and the fix in one or two sentences; for more, link to the details. Action labels are verbs."
       },
@@ -15449,6 +15462,10 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "responsive-layout",
@@ -15655,14 +15672,14 @@
           "name": "label",
           "type": "string | node",
           "required": true,
-          "description": "Names the dimension being set, such as \"Price\" or \"Volume\". Shown above the track, and the accessible name of a single thumb."
+          "description": "Names the dimension being set, such as \"Price\" or \"Volume\". Required, even when hidden: it is the accessible name of a single thumb. Shown above the track when hideLabel is false."
         },
         {
           "name": "hideLabel",
           "type": "boolean",
-          "default": false,
+          "default": true,
           "required": false,
-          "description": "Hides the label visually and keeps it in the accessibility tree, so the slider keeps its name. For a slider whose purpose is plain from where it sits. Never display: none."
+          "description": "Hides the label visually and keeps it in the accessibility tree, so the slider keeps its name. On by default: what sits around a slider usually names it. Set it to false to show the label above the track. Never display: none."
         },
         {
           "name": "value",
@@ -15867,9 +15884,9 @@
         },
         "header": {
           "values": [
+            "value",
             "both",
             "label",
-            "value",
             "none"
           ],
           "kind": "authoring"
@@ -15886,7 +15903,7 @@
           "2.5.7 Dragging Movements (a click on the rail, the keys or the paired inputs move a thumb without dragging)",
           "2.5.8 Target Size (Minimum) (24×24 — met on each thumb through a code-side hit area)",
           "2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area on each thumb in code)",
-          "3.3.2 Labels or Instructions (a visible label names the dimension)"
+          "3.3.2 Labels or Instructions (a label names the dimension, shown where nothing around the slider does)"
         ],
         "keyboard": "Right and Up raise one step; Left and Down lower one step; Page Up and Page Down move ten steps; Home and End go to the minimum and maximum, or for a range thumb to the other thumb. Tab moves from the minimum thumb to the maximum thumb. In right-to-left text, Right lowers and Left raises.",
         "focus": "A focus ring around the focused thumb on `:focus-visible`, never around the track.",
@@ -15897,9 +15914,9 @@
         "errorPattern": "Say what is wrong and how to fix it, in the field message: \"Enter a maximum of 200 or less.\""
       },
       "docs": {
-        "usage": "Use a slider for an approximate value, or a range, where seeing the position within the bounds helps more than the exact number: a price filter, a text size, a volume. Use two thumbs for a minimum and a maximum. For an exact number the user already knows, use TextField, or turn on the paired inputs. Don't use a slider for a few named options (use SegmentedControl or Radio.Group) or for on and off (use Switch.Row).",
+        "usage": "Use a slider for an approximate value, or a range, where seeing the position within the bounds helps more than the exact number: a price filter, a text size, a volume. Use two thumbs for a minimum and a maximum. For an exact number the user already knows, use TextField, or turn on the paired inputs. The label is hidden by default and still names the slider; show it in a form, beside other sliders, or where nothing around it names the dimension. Don't use a slider for a few named options (use SegmentedControl or Radio.Group) or for on and off (use Switch.Row).",
         "do": [
-          "Name the dimension with a visible label",
+          "Give every slider a label, and show it where nothing around the slider names the dimension",
           "Format the value with its unit or currency, and use the same text for `aria-valuetext`",
           "Turn on the paired inputs when an exact value matters"
         ],
@@ -16246,7 +16263,14 @@
           "name": "label",
           "type": "string | node",
           "required": true,
-          "description": "The visible label (rendered as FieldLabel), such as \"Verification code\". Required."
+          "description": "The label (rendered as FieldLabel), such as \"Verification code\". Required, even when hidden."
+        },
+        {
+          "name": "hideLabel",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Hides the label visually and keeps it in the accessibility tree, so the input keeps its name. For a step whose heading already says what the code is. Never display: none."
         },
         {
           "name": "length",
@@ -16435,7 +16459,7 @@
         "emptyPattern": "The helper text says how many characters and where the code was sent: \"Enter the 6-digit code sent to your phone.\""
       },
       "docs": {
-        "usage": "Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. For a code of variable length, use TextField with `one-time-code` `autocomplete`.",
+        "usage": "Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. Keep the label visible; hide it only where the step's heading already says what the code is, and it still names the field. For a code of variable length, use TextField with `one-time-code` `autocomplete`.",
         "do": [
           "Say which error it is: too few digits, wrong code or expired code",
           "Keep the resend link and any expiry time next to the field"
@@ -16542,6 +16566,10 @@
         },
         {
           "class": "platform-owned",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "semantics",
           "disposition": "REFUSED"
         },
         {

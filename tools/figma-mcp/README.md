@@ -158,7 +158,7 @@ npx tsx tools/figma-mcp/agent-link.ts send swap-instances '{"version":"Before sw
 npx tsx tools/figma-mcp/agent-link.ts send restyle-text '{"version":"Before restyle","mode":"match-style","ids":["12:40","12:41"]}'
 npx tsx tools/figma-mcp/agent-link.ts send rename-layers '{"version":"Before renames","rule":"component-name","ids":["12:34"]}'   # a preview
 npx tsx tools/figma-mcp/agent-link.ts send rename-layers '{"version":"Before renames","rule":"component-name","ids":["12:34"],"confirm":true,"previewHash":"<from the preview>"}'
-npx tsx tools/figma-mcp/agent-link.ts send set-layout '{"version":"Before spacing","edits":[{"id":"12:50","itemSpacing":"space/16","padding":{"top":"space/24"},"sizing":{"h":"FILL"}}]}'
+npx tsx tools/figma-mcp/agent-link.ts send set-layout '{"version":"Before spacing","edits":[{"id":"12:50","itemSpacing":"pds3/space/200","padding":{"top":"pds3/space/300"},"sizing":{"h":"FILL"}}]}'
 npx tsx tools/figma-mcp/agent-link.ts send annotate '{"version":"Before notes","add":[{"id":"12:50","label":"Gap: no divider component"}]}'
 npx tsx tools/figma-mcp/agent-link.ts send set-text '{"version":"Before copy","edits":[{"id":"12:40","characters":"Pay now"}]}'
 npx tsx tools/figma-mcp/agent-link.ts read <id>                          # the result, or where the command is

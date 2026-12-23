@@ -138,7 +138,8 @@ const ADDED: Record<string, number> = {
   // console. The sandbox now posts it with the export result, and the panel's footer names it beside the blur skips.
   // prism3 3.0.3 grows the export-summary test: the solid paint styles (#3884) and the tokens left out of the CSS file
   // (#3886) reach the footer, through the sandbox and the panel, as the layered gradients do.
-  'tests/unit/skipped-gradient-summary.test.ts': 11,
+  // A collection whose file could not be written is named there too, first (3 more).
+  'tests/unit/skipped-gradient-summary.test.ts': 14,
   // prism3 #3884 — a paint style whose visible paints are all solid is named as skipped, not dropped silently.
   'tests/unit/solid-paint-styles.test.ts': 4,
   // prism3 #3886 — the CSS format writes easing as cubic-bezier() and durations in ms, and leaves out (and names)
@@ -155,6 +156,11 @@ const ADDED: Record<string, number> = {
   // prism3 #1489 — a text style's `fontStyle` bound to a STRING variable keeps its exact name ("Light Condensed") and
   // its reference, per mode, where only a weight of 300 came out. A file that binds none exports the same bytes.
   'tests/unit/font-style-binding.test.ts': 19,
+  // Text and mode names in the CSS file: text CSS would misread is a CSS string, a mode name stays in its comment, and
+  // every value that already was one CSS value keeps its bytes.
+  'tests/unit/css-text-values.test.ts': 5,
+  // A token exports whatever its name is: the nesting and the merge read and write an object's own keys only.
+  'tests/unit/any-token-name.test.ts': 4,
   // prism3 #5938 — a text variable is an easing curve only when its name says so and its value is one:
   // "ease" inside `release` or `increase` replaced the text with a straight line.
   'tests/unit/easing-text-by-name.test.ts': 9,
