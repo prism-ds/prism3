@@ -24,7 +24,7 @@
  *   - #4206: a `modeAnchors` column the brand has no interactive column for (ignored before #3873) is dropped.
  *   - #4206: an anchor step off its ramp (read as 500 before #3873) moves to the nearest step, the one the build's refusal names.
  *   - #6028: an outline wash text can't be read on moves to the step the build's refusal names, so a pressed wash of 40
- *     becomes 30 (following #4206's rule; the owner is asked on #6113).
+ *     becomes 30 (owner decision A on #6113, 2026-12-23).
  * Anything else the build refuses is left exactly as stored, so it is still refused, in the build's own words.
  *
  * PURE: the argument is never changed, and it comes back as itself when nothing is repaired. Read defensively, because
