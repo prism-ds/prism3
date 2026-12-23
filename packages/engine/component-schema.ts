@@ -1176,7 +1176,8 @@ export type PartFields = {
    *  so without this the ink would sit as an override on the nested button in every state, and a button the designer sets
    *  to disabled at a limit would keep the resting ink. Number input names `disabled` alone.
    *
-   *  Refused without `hostInk`, when empty, and when it names a state the def does not declare. */
+   *  Refused without `hostInk`, when empty, when it names a state the def does not declare, and when the part is drawn
+   *  at none of them. */
   hostInkStates?: readonly string[];
   /** READS THE DEF'S LITERAL RECORD (#2343 PR 5, `ComponentDef.literal`). `surface` on a `box`: its fills are the
    *  entry's `fill` with the entry's `wash` for the member's state laid over it, and its stroke is `edge`, drawn
@@ -6547,6 +6548,11 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' declares an empty 'hostInkStates' — an ink pushed at no state is no ink; drop 'hostInk' (#2606)`);
       for (const s of p.hostInkStates.filter((x) => !statesOf(def).includes(x)))
         e.push(`anatomy part '${n}' declares hostInkStates '${s}', which is not one of the def's states (#2606)`);
+      // A state no member is built at, or one the part's own state rule leaves out, never reaches the projector.
+      const built = def.figmaProperties?.stateAxis?.values ?? ['rest'];
+      const gate = p.presentWhen?.[STATE_GATE];
+      if (p.hostInkStates.length && !p.hostInkStates.some((s) => built.includes(s) && (!gate || gate.includes(s))))
+        e.push(`anatomy part '${n}' declares hostInkStates [${p.hostInkStates.join(', ')}], none of which is a state the part is drawn at — the ink would never be pushed (#2606)`);
     }
     if (p.fixedPaint !== undefined) {
       if (p.kind !== 'slot' && p.kind !== 'overlay' && p.kind !== 'nest')

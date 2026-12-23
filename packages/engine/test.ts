@@ -56887,6 +56887,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(/outside them stays as typed, with an error/.test(shipped) && /`tabindex="-1"`/.test(shipped) && /The arrow keys work with the buttons turned off/.test(shipped) && /formatted when the field is left, never while the user types/.test(shipped)
     && /gives 0, or the limit nearest 0/.test(code) && /400ms with a mouse or 600ms by touch, then every 60ms/.test(code) && /never changes on a mouse wheel/.test(code) && /nothing is blocked, moved into range or rounded/.test(code),
   '#2606 number-input rules: a typed number is kept, the buttons are no Tab stops, no wheel, 0 first, holding repeats, separators on leaving');
+  ok(/`dir="ltr"` on the input/.test(code) && /`text-align: -webkit-match-parent` and then `text-align: match-parent`/.test(code),
+    '#2606 number-input right to left: the number is set left to right and keeps the row\'s alignment');
 
   // THE SCHEMA'S TWO NEW RULES. A switch may sit on a part a state leaves out while the resting member keeps it.
   const withPart = (n: string, patch: Record<string, unknown>): ComponentDef => ({ ...def, anatomy: { ...def.anatomy!, parts: { ...def.anatomy!.parts, [n]: { ...def.anatomy!.parts[n]!, ...patch } } } }) as unknown as ComponentDef;
@@ -56897,6 +56899,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ['hostInkStates without hostInk', withPart('decrement', { hostInk: undefined }), /'decrement' declares 'hostInkStates' without 'hostInk'/],
     ['an empty hostInkStates', withPart('decrement', { hostInkStates: [] }), /'decrement' declares an empty 'hostInkStates'/],
     ['a hostInkStates state the def does not declare', withPart('decrement', { hostInkStates: ['pressed'] }), /'decrement' declares hostInkStates 'pressed', which is not one of the def's states/],
+    ['a hostInkStates list of a state no member is built at', withPart('decrement', { hostInkStates: ['pending'] }), /'decrement' declares hostInkStates \[pending\], none of which is a state the part is drawn at/],
+    ['a hostInkStates list the part\'s own state rule leaves out', withPart('decrement', { presentWhen: { state: ['hover'] }, hostInkStates: ['disabled'] }), /'decrement' declares hostInkStates \[disabled\], none of which is a state the part is drawn at/],
   ] as const) ok(want.test(errs(d)), `#2606 schema refuses ${why} (${errs(d) || 'no error'})`);
 }
 

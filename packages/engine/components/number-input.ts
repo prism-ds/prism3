@@ -197,7 +197,7 @@ export const numberInput: ComponentDef = withMirrors(makeTextField({
       class: 'right-to-left',
       disposition: 'unsupported',
       description:
-        'RTL — logical properties mirror the row: the leading icon and the prefix sit at the right, the suffix and the buttons at the left, with plus at the edge. An icon in the leading slot flips only if it points a direction, such as an arrow. The number itself reads left to right, and the minus and plus glyphs are not mirrored.',
+        'RTL — logical properties mirror the row: the leading icon and the prefix sit at the right, the suffix and the buttons at the left, with plus at the edge. An icon in the leading slot flips only if it points a direction, such as an arrow. The number itself reads left to right (`dir="ltr"` on the input), so a minus sign stays before the digits. It sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the input (Chrome reads the first). The minus and plus glyphs are not mirrored.',
     },
   ],
 

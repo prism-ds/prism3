@@ -887,7 +887,7 @@
     },
     "number-input": {
       "members": 84,
-      "sha256": "28e97c797222e8e31d8a2b92453f078e533666f194319f7a0f28e9d1d1f18af4",
+      "sha256": "6fe2852a00856203536630f9c63dff3ca0016fe4c9ee6c1d01ab01871a963edf",
       "properties": [
         "entered text:TEXT",
         "leading icon:BOOLEAN",
