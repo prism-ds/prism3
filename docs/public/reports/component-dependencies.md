@@ -251,9 +251,9 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | select | message | nest | field-message | nest-fixed | status=default | status | — |
 | sign-in-button | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
 | sign-in-button | mark | nest | provider-logo | nest-fixed | name=provider/apple | — | — |
-| slider | inputMax | nest | text-field | nest-fixed | size=medium, status=default, state=filled | — | — |
-| slider | inputMin | nest | text-field | nest-fixed | size=medium, status=default, state=filled | — | — |
-| slider | inputSingle | nest | text-field | nest-fixed | size=medium, status=default, state=filled | — | — |
+| slider | inputMax | nest | text-field | nest-fixed | size=medium, status=default, state=filled | size | — |
+| slider | inputMin | nest | text-field | nest-fixed | size=medium, status=default, state=filled | size | — |
+| slider | inputSingle | nest | text-field | nest-fixed | size=medium, status=default, state=filled | size | — |
 | slider | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=regular, state=rest | size | emphasis, weight |
 | slider | message | nest | field-message | nest-fixed | status=default | — | — |
 | slider | thumb | nest | _slider-thumb | nest-fixed | size=medium, state=rest | size | — |

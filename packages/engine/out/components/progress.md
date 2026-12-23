@@ -21,7 +21,7 @@ Shown on the default member: shape `linear`, type `determinate`, status `active`
 
 1. **Container** — The column: the label and value, the track, and the message at complete and error. A linear bar fills the width it is placed in.
 2. **Header** — The label at the start and the value at the end, on one baseline, above the track and never inside it. A floor holds it one height whether or not a value shows, so a determinate and an indeterminate bar measure the same.
-3. **Label** — What is in progress, with an active verb. It is also the accessible name.
+3. **Label** — What is in progress, with an active verb. It fills the room the value leaves and wraps when it is long. It is also the accessible name.
 4. **Value** (optional) — The amount, end-aligned: a percentage, or a concrete amount such as "45 MB of 100 MB". The same text a screen reader gets as the value.
 5. **Value complete** (optional) — The amount at complete, "100%", end-aligned. Its own text, so it does not share the running bar's "50%".
 6. **Track** — The pale 4px track, the full length of the work. It is close to the page color, so the stop dot at its end marks where the work finishes.
@@ -134,6 +134,8 @@ Label: what is happening, with an active verb ("Uploading photo.jpg"), one label
 ## Specs
 
 Generated from the plan that builds the design-file component: 12 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
