@@ -37,7 +37,7 @@ import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_D
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, supersededBrandModesItem, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
+import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
 import { darkHasOwnType, isRefusal, rootOf } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
@@ -758,7 +758,11 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     // The plans, exactly as `applyTheme` builds them (`themePlans`) — the plan is what defines "stale". No write. Since
     // #4472 the same call, so a two-brand file's `brand` collection and its regrouped modes are planned here too: built
     // apart, a brand's internal modes would read as planned and the layer as stranded.
-    const { colorFiles, colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan, textPlan, stylesPlan, gridPlan } = themePlans(held);
+    const { theme, colorFiles, colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan, textPlan, stylesPlan, gridPlan } = themePlans(held);
+    const cols = await figma.variables.getLocalVariableCollectionsAsync();
+    const styles = await localStyles();
+    // #5642: a mode an earlier version wrote on `color` is still the file's only copy until Theme moves it into `brand`.
+    const unmoved = withOldNames(unmovedModesOf(theme, cols.find((c) => c.name === brandPlan[0]?.name)?.modes.map((m) => m.name) ?? []), renames);
     // `motion` (#2412) — out of the FLOAT plan, so it must be named here or Prune reads the collection as stranded.
     const varPlans = [...fontPlan, ...motionPlan, ...brandPlan];
     const plannedVariables = plannedVariableNamesOf({ colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan });
@@ -774,7 +778,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     // "stale" means the same thing for a grid style as it does for a variable.
     const plannedStyles = {
       text: textPlan.map((r) => r.name),
-      effect: withOldNames(stylesPlan.effects.map((r) => r.name), renames),
+      effect: [...withOldNames(stylesPlan.effects.map((r) => r.name), renames), ...styles.effect.map((s) => (typeof s === 'string' ? s : s.name)).filter((n) => unmoved.some((m) => n.startsWith(`shadow-${m}/`)))],
       paint: stylesPlan.paints.map((r) => r.name),
       grid: gridPlan.map((r) => r.name),
     };
@@ -788,12 +792,11 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
       ...[...new Set(colorFiles.color.map((c) => c.$collection))].map((collection) => ({ collection, modes: wp.color.modes })),
       ...floatPlan.map((p) => ({ collection: p.name, modes: p.modes })),
       ...varPlans.map((p) => ({ collection: p.name, modes: p.modes })),
-    ].map((p) => ({ ...p, modes: withOldNames(p.modes, renames) }));
+    ].map((p) => ({ ...p, modes: [...withOldNames(p.modes, renames), ...unmoved] }));
     // The brand root every emitted variable carries — read positionally off any planned name (#1097), so
     // no prefix is spelled here. Empty (no planned vars) disables the namespace guard, which prunes nothing.
     const root = rootOf(plannedVariables[0] ?? '');
 
-    const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const vars = await figma.variables.getLocalVariablesAsync();
     const namesByCollectionId = new Map<string, string[]>();
     for (const c of cols) namesByCollectionId.set(c.id, []);
@@ -813,7 +816,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
       // `description` as well as `name` (#1577): the engine writes one on every style it emits, so it is
       // what recognizes a style a designer RENAMED out of the plan's group. Reduced to plain data here
       // rather than passed as live nodes, so `computePrunePlan` stays pure over a snapshot.
-      styles: await localStyles(),
+      styles,
       plannedVariables,
       plannedCollections,
       plannedStyles,
@@ -824,7 +827,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     // decision 2026-12-14): a mode the plan would offer is kept, named, while a layer still pins it, since removing it
     // drops the pin. The plan is read once with no pins to find the modes it offers; only those are looked for, so a
     // file with no stale mode reads no pins. Pages load first so the pins (and the furniture below) are read file-wide.
-    const brands = brandPlan[0]?.modes.slice(1) ?? [];
+    const brands = oldModeNamesOf(theme, brandPlan[0]?.modes.slice(1) ?? []);
     const first = computePrunePlan({ ...snapshot, brands });
     const idOf = new Map(cols.map((c) => [c.name, c.id] as const));
     const wanted = first.modes.flatMap((g) => g.modes.map((m) => ({ collection: g.collection, collectionId: idOf.get(g.collection) ?? '', modeId: m.modeId })));

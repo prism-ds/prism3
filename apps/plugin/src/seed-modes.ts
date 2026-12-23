@@ -21,7 +21,7 @@
 import type { DeclaredModesInput, ReadbackSnapshot, ReadbackVerdict } from '@prism3/engine/figma';
 import { brandInternalModes, verifyFloatReadback, verifyMotionReadback, verifyReadback, verifyTypographyReadback } from '@prism3/engine/figma';
 import { brandTheme } from '@prism3/engine';
-import { pendingModeRenames, restoreInput } from './persist-figma';
+import { restoreInput } from './persist-figma';
 import type { SharedDataPort } from './persist-figma';
 
 /** The skip reasons, as they read in the seed pill. Exported so the test spells the same outcome by name. */
@@ -34,11 +34,10 @@ export const declaredModesOf = (root: SharedDataPort): DeclaredModesInput => {
   let input;
   try { input = restoreInput(root); } catch { return { skipped: SKIP_UNREADABLE }; }
   if (!input) return { skipped: SKIP_NO_BRAND };
-  // An added brand's internal modes (#4472, `harbor-light`) are never Figma modes: they live in the `brand` layer, so a
-  // file that holds the brand correctly holds none of them, and declaring them would fail every two-brand file.
-  // Q-HC2: a custom mode renamed at load keeps its old name in Figma until the next Theme write, so that name is declared.
-  const held = (m: string): string => pendingModeRenames(root).find((r) => r.to === m)?.from ?? m;
-  try { const theme = brandTheme(input); const internal = brandInternalModes(theme); return { modes: theme.modes.filter((m) => !internal.has(m)).map(held) }; } catch { return { skipped: SKIP_UNRESOLVED }; }
+  // An added brand's internal modes (#4472, `harbor-light`), every added mode's since #5642, are never Figma modes: they
+  // live in the `brand` layer, so a file that holds the brand correctly holds none of them, and declaring them would fail
+  // every two-brand file.
+  try { const theme = brandTheme(input); const internal = brandInternalModes(theme); return { modes: theme.modes.filter((m) => !internal.has(m)) }; } catch { return { skipped: SKIP_UNRESOLVED }; }
 };
 
 /** `verifyReadback`'s verdict with the size, font and motion axes' links added (#5713, #5736), in the shape `failedChecks` and
