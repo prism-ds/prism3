@@ -11,6 +11,7 @@
  *     Each must build and clear EVERY mode contract — the real robustness test.
  * Exits non-zero on any failure.
  */
+import { fontNameError } from './font-name';
 import { rgbToOklch, oklchToRgb, hex, hexToRgb, contrast, luminance, maxChroma, inGamut, deltaE2000, dualContrastWindow, composite, RGB, storedOklch, formatRatio, floorRatio, lstar } from './color';
 import { generateRamp, autoPlaceStep, STEP_NUMS, placePins, snapStep, PinRefusalError } from './ramp';
 import { radiusScale, ICON_SIZES, ICON_PAIRED, sizeRefPx, componentSizes, controlSizes, dimensionGrid, spaceScale, densitySpace, SPACE_BASE, GRID_BASE, MIN_TARGET_PX, AAA_TARGET_PX, STROKE_WEIGHT_PX } from './scale';
@@ -55101,7 +55102,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const gaps: string[] = [];
   for (const { at, node } of patterned) {
     const re = new RegExp(node.pattern);
-    const bad = ['Not Valid!', '   ', '', 'a/b'].find((v) => !re.test(v));
+    const bad = ['Not Valid!', '   ', '', 'a/b', 'a;b'].find((v) => !re.test(v));
     if (bad === undefined) { gaps.push(`${at}: no sample value misses /${node.pattern}/`); continue; }
     const msgs = validateSchemaNode(bad, { type: 'string', ...node }, at, at);
     const msg = msgs.join(' | ');
@@ -57522,6 +57523,47 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#5792 dark shadows (c): an added mode started from dark keeps the tint set on it, in its high contrast too; a recorded brand's tint, or one set on a mode started from light, leaves dark black (own ${night}, its high contrast ${nightHc}, recorded ${recorded}, from light ${fromLight})`);
   const wash = resolveAllModes(brands.find((b) => b.id === 'prism3')!.theme).map((m) => `${m.roles['interactive.neutral.subtle-fill.hover']?.alpha}/${m.roles['interactive.neutral.subtle-fill.pressed']?.alpha}`);
   ok(new Set(wash).size === 1 && wash[0] === '0.5/0.6', `#5792 raised in high contrast dark (d): prism3's gray wash is still opacity 50 and 60 in every mode (got ${[...new Set(wash)].join(', ')})`);
+}
+
+// WHAT CAN BE A FONT NAME, and what a gradient and a description can put in an export (`font-name.ts`, `theme-gradient.ts`,
+// `tree.ts`). Real names, typed here, all build; `mcp-test.ts` reads each back out of the built CSS. The characters no
+// font name uses are refused wherever a brand sets one, and the engine and the published schema refuse the same ones.
+// MUTATIONS, each failing here by name: `;` dropped from `NOT_IN_A_FONT_NAME` → `font names/refused` and `font names/schema`;
+// `*` refused → `font names/taken`; the face pins left out of `fontNames` → `font names/everywhere`; the gradient check
+// dropped → `gradient/listed`; `closeNoComment` not called → `descriptions/closed`.
+{
+  const base = { id: 'names', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const said = (edit: object): string | null => { try { brandTheme({ ...base, ...edit } as unknown as BrandInput); return null; } catch (e) { return (e as Error).message; } };
+  const REAL = ['Inter', 'Exo 2', '3270', '0xProto', 'Söhne', 'Neue Haas Grotesk Display Pro', "D'Nealian", "L'Engle Sans", 'Hoefler & Frere-Jones', 'A&S Speedway', 'Gotham+', 'Jost*', 'Bodoni* 11',
+    'M PLUS 1p', 'Press Start 2P', '.SF NS', '@MS Gothic', 'Noto Sans JP', 'ヒラギノ角ゴ ProN', '微软雅黑', 'Ｍ Ｓ ゴシック', 'Вид', 'ITC Avant Garde Gothic (OTF)', 'Univers 55/56', 'Yikes!', 'Señor Saloon', 'Çelebi', 'Łódź Sans'];
+  const takes = REAL.map((n) => [n, said({ typography: { families: { body: n } } })]).filter(([, e]) => e !== null);
+  ok(REAL.length >= 25 && takes.length === 0, `font names/taken: every real name builds, ${REAL.length} of them (refused: ${takes.map(([n, e]) => `${n}: ${e}`).join('; ') || 'none'})`);
+  const NOT = ['"', '\\', '{', '}', ';', '<', '>', '/*', '*/', '\n', '\r', '\t', '\u0000', '\u007f', '\u2028'];
+  const let1 = NOT.filter((c) => !/can't be a font name/.test(said({ typography: { families: { body: `A${c}b` } } }) ?? ''));
+  ok(let1.length === 0, `font names/refused: each character no font name uses is refused in words (let through: ${let1.map((c) => JSON.stringify(c)).join(' ') || 'none'})`);
+  const bad = 'A;b';
+  const PLACES: Array<[string, object]> = [
+    ['typography.families.title', { typography: { families: { title: bad } } }], ['typography.families.title', { typography: { families: { title: ['Inter', bad] } } }],
+    ['modeLevers.dark.families.body', { modeLevers: { dark: { families: { body: bad } } } }], ['typography.typefaceLibrary', { typography: { typefaceLibrary: [bad] } }],
+    ['typography.scripts.arabic.font', { typography: { scripts: { arabic: { font: bad } } } }],
+    ['typography.faces.body.default.style', { typography: { faces: { body: { default: { family: 'Inter', style: bad } } } } }],
+  ];
+  const missed = PLACES.filter(([at, edit]) => !(said(edit) ?? '').startsWith(`${at}: "A;b" can't be a font name`)).map(([at, edit]) => `${at} (${said(edit)})`);
+  ok(missed.length === 0, `font names/everywhere: a bad name is refused at each place a brand sets one, naming the place (missed: ${missed.join('; ') || 'none'})`);
+  const pattern = new RegExp(JSON.parse(readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8')).$defs.fontName.pattern);
+  const apart: string[] = [];
+  for (let c = 0; c < 0x3000; c++) { const n = `A${String.fromCharCode(c)}b`; if (pattern.test(n) !== (fontNameError(n) === null)) apart.push(c.toString(16)); }
+  for (const n of [...REAL, 'A/*b', 'A*/b', 'A*b', 'A/b']) if (pattern.test(n) !== (fontNameError(n) === null)) apart.push(n);
+  ok(apart.length === 0, `font names/schema: the engine and the schema refuse the same names, over 12,288 characters (apart: ${apart.slice(0, 5).join(', ') || 'none'})`);
+
+  const grad = (extra: object) => ({ gradients: [{ name: 'glow', stops: [{ palette: 'primary', step: 600, position: 0 }, { palette: 'primary', step: 350, position: 1 }], ...extra }] });
+  const listed = [{ kind: 'linear' }, { kind: 'radial', shape: 'circle' }, { kind: 'radial', shape: 'ellipse', interpolation: 'srgb' }, { interpolation: 'oklch' }].filter((g) => said(grad(g)) !== null);
+  const unlisted = ['kind', 'shape', 'interpolation'].filter((f) => !(said(grad({ [f]: 'other' })) ?? '').startsWith(`gradient 'glow': ${f} "other" is invalid`));
+  ok(listed.length === 0 && unlisted.length === 0, `gradient/listed: kind, shape and interpolation take their listed values and nothing else (listed and refused: ${JSON.stringify(listed)}; unlisted and taken: ${unlisted.join(', ') || 'none'})`);
+
+  const theme = brandTheme(base as unknown as BrandInput);
+  const built = JSON.stringify(buildTree({ ...theme, palettes: theme.palettes.map((p) => ({ ...p, description: 'ends */ here' })) }).tree);
+  ok(built.includes('ends * / here') && !built.includes('*/'), `descriptions/closed: no description in the tree can end the CSS comment it is written in (kept in words: ${built.includes('ends * / here')})`);
 }
 
 // ------------------------------------------------------------------- report
