@@ -164,17 +164,28 @@ Specs work the same way: while Docs › Specs is set to **None**, the tab lists 
 
 Before it removes a usage panel or a spec, the tab saves a named version. <!-- src: apps/plugin/src/main.ts@"await saveVersion(figma, { run: 'panels', specs });"#23178d8f --> A copy of one that you placed elsewhere stays: Prism3 removes and redraws only the frame it drew. <!-- src: apps/plugin/src/spec-tag.ts@"export const tagIsOwn"#754acc1f -->
 
+### When a custom mode becomes a brand
+
+Every custom mode is a brand of its own. In a file an earlier version wrote, a custom mode was one of the modes of `color`. The next Update file with **Theme** adds it to the `brand` collection, under the mode's own name, with every appearance the file has on. <!-- src: packages/engine/brand-mode.ts@"export const modesAsBrands".."return { ...c, brand };\n  });\n};" -->
+The old mode stays where it was, with the values it had, and frames set to it look as they did. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#ffc2b3a2 -->
+The run log names it. <!-- src: apps/plugin/src/prune-figma.ts@"export const supersededBrandModesItem".."offers to remove"#4d0064d5 -->
+
+To move a frame, set its `brand` mode to the brand and its `color` mode to Light or Dark. Then remove the old mode in **Clean up**.
+
+A mode that started from Dark, in a file with Dark off, is different. Its `brand` mode shows light colors, and the old mode holds the only dark ones, so **Clean up** does not list it. <!-- src: apps/plugin/src/prune-figma.ts@"export const unmovedModesOf".."!theme.modes.includes(c.base)" -->
+
 ### When a mode is renamed
 
 With one exception, below, Prism3 never renames a mode in a file, and that includes a custom mode renamed in **Custom mode name**. <!-- src: apps/studio/src/domains/brand.ts@"const nm = textField" -->
-The renamed mode arrives as a new mode beside the old one. The old mode keeps the values it last had, and frames set to it still show them. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#ffc2b3a2 -->
+The renamed mode arrives as a new brand, a mode of the `brand` collection. <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
+The old mode stays, with the values it last had, and frames set to it still show them. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#ffc2b3a2 -->
 
-The exception is an older file with a custom mode named like an added brand's generated high contrast. Prism3 gives that mode a new name as the file opens, the old one with a number after it, and a note says so. Update file then renames the mode in the file, so frames set to it stay on it. <!-- src: apps/plugin/src/rename-modes.ts@"export const modeMovesOf".."}));"#8a89dc6a --> <!-- src: packages/engine/mode-clash.ts@"export const renameClashingModes".."return { from, to, brand };"#16dc7fb2 -->
+The exception is an older file with a custom mode named like an added brand's generated high contrast. Prism3 gives that mode a new name as the file opens, the old one with a number after it, and a note says so. Update file then renames the mode in the file, so frames set to it stay on it. It also becomes a brand, as below. <!-- src: apps/plugin/src/rename-modes.ts@"export const modeMovesOf".."}));"#6483cf04 --> <!-- src: packages/engine/mode-clash.ts@"export const renameClashingModes".."return { from, to, brand };"#16dc7fb2 -->
 
 Removing a mode removes its values from every variable in the collection, so move the frames first: <!-- src: apps/plugin/src/prune-figma.ts@"*   • MODES of a plan".."*     guarantees a survivor, since Figma refuses to remove a collection's last mode.\n *"#979f9c19 -->
 
-1. Choose **Updates**, with **Theme** in the Queue, and choose **Update file**. The file gets the new mode.
-2. Select each frame set to the old mode. In Figma's right sidebar, change the frame's mode for that collection to the new mode.
+1. Choose **Updates**, with **Theme** in the Queue, and choose **Update file**. The `brand` collection gets the new mode.
+2. Select each frame set to the old mode. In Figma's right sidebar, change the frame's mode for the `brand` collection to the new mode.
 3. Choose **Updates**, then the **Clean up** tab. It lists the old mode by name, in **Modes**. Choose **Remove *N* items**.
 
 ## What refuses, and why

@@ -77,14 +77,15 @@ import { serializeBrandInput, deserializeBrandInput, PERSIST_VERSION, Unrecogniz
 import { rtlNote, withMirrors } from './rtl-mirror';
 import { glyphInkBox } from './icon-map';
 import { standaloneComponentNames } from './anatomy-figma';
-import { mirrorPath, mirrorPlan, rtlAnatomySets, type RtlNodePlan, type RtlPlan } from './rtl-plan';
+import { mirrorPath, mirrorPlan, rtlSets, unstatedParts, type RtlNodePlan, type RtlPlan, type RtlSet } from './rtl-plan';
+import { RTL_CHOICES, rtlComponentsErrors } from './rtl-components';
 import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, REMOVED_ICON_NAMES, iconSuccessor } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
 import { renderMarkdown } from './emit-component-docs';
 import { titleRow } from './title-row';
-import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, EDGE_ADDS_NO_SIZE, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
+import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, standaloneComponentName, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, EDGE_ADDS_NO_SIZE, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
 // One of the two imports this suite makes ACROSS the engine/plugin boundary, and the parity gate (#487 step 5)
@@ -7169,7 +7170,7 @@ arm: {
     `#1729 prism3 has brand-b's light and dark after the four built-in modes, then its generated high contrast (#4472) (${JSON.stringify(theme.modes)})`);
   ok(!!bb && !!bbDark, '#1729 resolveAllModes resolves prism3\'s brand-b-light and brand-b-dark modes');
   ok(JSON.stringify(theme.customModes) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},'
-    + '{"name":"brand-b-hc-light","base":"hc-light","brand":"brand-b","surfaces":"brand-b-light"},{"name":"brand-b-hc-dark","base":"hc-dark","brand":"brand-b","surfaces":"brand-b-dark"}]',
+    + '{"name":"brand-b-hc-light","base":"hc-light","brand":"brand-b","surfaces":"brand-b-light","generated":true},{"name":"brand-b-hc-dark","base":"hc-dark","brand":"brand-b","surfaces":"brand-b-dark","generated":true}]',
     `#4472 prism3's Brand B is a brand: each mode carries the record brand-b, one per appearance, high contrast included (${JSON.stringify(theme.customModes)})`);
 
   // (a) EVERY contrast contract passes in brand-b — each gated role, each second tier, each second pair — and no
@@ -7752,11 +7753,13 @@ arm: {
     const ph = brandTheme(addBrandAsModes(prism3, harbor).input).motion.motionByMode?.['harbor-light']?.duration;
     ok(ph?.normal === 300 && ph?.slower === 1100 && ph?.long === 1100,
       `#4472 prism3 + harbor: harbor's normal is 300ms and its slower and long are 1100ms in the file (${JSON.stringify(ph)})`);
-    // The control: a custom mode no added brand owns keeps its exact ramp (the snap is the brand layer's alone).
+    // A mode with no record is its own brand (#5642), so its durations snap too. Typed from the two files: harbor is relaxed,
+    // so standard's 200ms `normal` lands on harbor's 260 and its 1100ms `longer` on 1040. The control: Dark at its own tempo keeps its exact ramp.
     const plainMode = { ...harbor, customModes: [{ name: 'calm', base: 'light' }], modeLevers: { calm: { tempo: 'standard' } } } as unknown as BrandInput;
-    ok(brandTheme(plainMode).motion.motionByMode?.['calm']?.duration.normal === brandTheme({ ...harbor, motionPersonality: { ...harbor.motionPersonality, tempo: 'standard' } } as BrandInput).motion.duration.normal
-      && brandTheme(plainMode).motion.motionByMode?.['calm']?.duration.normal !== undefined,
-      '#4472 a custom mode no added brand owns keeps its exact durations');
+    const calm = brandTheme(plainMode).motion.motionByMode?.['calm']?.duration, exact = brandTheme({ ...harbor, motionPersonality: { ...harbor.motionPersonality, tempo: 'standard' } } as BrandInput).motion.duration;
+    const inDark = brandTheme({ ...harbor, modeLevers: { dark: { tempo: 'standard' } } } as BrandInput).motion.motionByMode?.['dark']?.duration;
+    ok(exact.normal === 200 && exact.longer === 1100 && calm?.normal === 260 && calm.longer === 1040 && JSON.stringify(inDark) === JSON.stringify(exact),
+      `#5642 a custom mode with no record is a brand, so its durations are the file's own steps, and Dark's own tempo is exact (${JSON.stringify(calm)})`);
   }
 
   // (j) A palette the designer pointed a brand's mode at is the file's, not the brand's: a re-import never names it
@@ -8273,7 +8276,7 @@ arm: {
   ok(bgOf(ownSurf, 'promo') === bgOf(own, 'dark') && bgOf(ownSurf, 'dark') !== bgOf(ownSurf, 'promo'),
     `#1946: a custom mode's own surfaces.<name> sets its page (${bgOf(ownSurf, 'promo')})`);
   // Provenance: `base` survives the build and the design.md round trip, with every copied per-mode key.
-  ok(JSON.stringify(brandTheme(darkOff).customModes) === '[{"name":"promo","base":"dark"}]', '#1946: the custom mode keeps the record of the mode it started from');
+  ok(JSON.stringify(brandTheme(darkOff).customModes) === '[{"name":"promo","base":"dark","brand":"promo"},{"name":"promo-light","base":"light","brand":"promo","generated":true}]', '#1946: the custom mode keeps the record of the mode it started from');
   const rt = parseDesignMd(toDesignMd(snap)).input;
   ok(JSON.stringify(rt.customModes) === JSON.stringify(snap.customModes)
     && ['overrides', 'modeAnchors', 'modeLevers', 'surfaces'].every((k) => JSON.stringify((rt as any)[k]?.promo) === JSON.stringify((snap as any)[k].promo))
@@ -8614,7 +8617,7 @@ arm: {
   const figFamPromo = promoFile?.variables.find((v) => v.name === `${root}/core/font/family/display`);
   const figWrPromo = promoFile?.variables.find((v) => v.name === `${root}/core/font/weight-role/strong`);
   const defWr = fontFiles.find((f) => f.$mode === 'Default')?.variables.find((v) => v.name === `${root}/core/font/weight-role/strong`);
-  ok(fontFiles.length === 2 && !!promoFile, `D-typo(e): buildFigmaFont emits Default + promo \`core\` files (${fontFiles.map((f) => f.$mode).join(',')})`);
+  ok(fontFiles.map((f) => f.$mode).join() === 'Default,promo,promo-dark' && !!promoFile, `D-typo(e): buildFigmaFont builds Default, promo and its generated dark, which the brand layer moves off \`core\` (${fontFiles.map((f) => f.$mode).join(',')})`);
   ok(figFamPromo?.value === 'Georgia', `D-typo(e): promo core/font/family/display bound to Georgia (${figFamPromo?.value})`);
   ok(figWrPromo?.value === 500 && figWrPromo?.alias?.name === `${root}/core/font/weight/500`, `D-typo(e): promo core/font/weight-role/strong → core/font/weight/500 (value ${figWrPromo?.value})`);
   ok(defWr?.value === 700 && defWr?.alias?.name === `${root}/core/font/weight/700`, `D-typo(e): Default (light) core/font/weight-role/strong stays 700 (${defWr?.value})`);
@@ -8675,11 +8678,91 @@ arm: {
   ok(dark.includes('--prism-core-font-family-display: var(--prism-core-font-typeface-georgia);') && dark.includes('--prism-core-font-weight-role-strong: var(--prism-core-font-weight-500);')
     && light.includes('--prism-core-font-family-display: var(--prism-core-font-typeface-inter);') && light.includes('--prism-core-font-weight-role-strong: var(--prism-core-font-weight-700);'),
     `#5642(b) the shipped CSS keeps Dark's own type: Georgia and 500 in the Dark block, Inter and 700 in the light one (${JSON.stringify([/--prism-core-font-family-display:[^;]*/.exec(dark)?.[0], /--prism-core-font-weight-role-strong:[^;]*/.exec(dark)?.[0]])})`);
-  // (c) CONTROLS: a plain custom mode still gets its `core` mode, beside a Dark that gets none; no own type, no note.
+  // (c) CONTROLS: a custom mode's own family is its brand's, so it gives `core` no mode either (Q1 A, below); no own type, no note.
   const both = brandTheme({ ...base, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { dark: { weights: { strong: 500 } }, promo: { families: { display: 'Georgia' } } } } as unknown as BrandInput);
-  ok(coreModes(both) === 'Default,promo', `#5642(c) control: a plain custom mode with its own family still gets a core mode, and Dark beside it gets none (${coreModes(both)})`);
+  ok(coreModes(both) === 'Default', `#5642(c) a custom mode with its own family gives core no mode, and nor does Dark beside it (${coreModes(both)})`);
   ok(!darkHasOwnType(brandTheme(base)) && !darkHasOwnType(brandTheme({ ...base, modeLevers: { dark: { families: { display: 'Inter' }, radius: 0.5 } } } as unknown as BrandInput)),
     "#5642(c) control: Dark with Light's own family, or only its own radius, has no type of its own");
+}
+
+// EVERY ADDED MODE IS A BRAND (#5642, owner decision Q1 A, docs/47 §4.6). A custom mode with no `brand` record resolves as
+// its own brand, with every appearance the file has on. The inputs, names and modes are typed here (docs/34).
+// Mutations, each by name: `modesAsBrands` handing the modes back → 5642-1; the missing light or dark not generated →
+// 5642-2; a generated dark given a light shadow → 5642-2; a generated name that doesn't step aside, or a recorded brand's
+// high-contrast names not reserved first → 5642-4; the file's slug taken from the id alone → 5642-6; the added brand not
+// refused, or judged against the file without its own modes → 5642-7.
+{
+  const base = { id: 'home', root: 'home', modes: ['light', 'dark', 'hc-light', 'hc-dark'], primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 },
+    brandColors: [{ name: 'second', oklch: { l: 0.5, c: 0.12, h: 190 } }], typography: { families: { display: 'Inter', body: 'Inter' } } } as unknown as BrandInput;
+  const light = (name: string, brand?: string) => ({ name, base: 'light' as const, ...(brand ? { brand } : {}) }), dark = (name: string, brand?: string) => ({ name, base: 'dark' as const, ...(brand ? { brand } : {}) });
+  const threw = (f: () => unknown): string => { try { f(); return ''; } catch (e) { return (e as Error).message; } };
+  const listOf = (i: BrandInput): string => (brandTheme(i).customModes ?? []).map((c) => `${c.name}=${c.brand}/${c.base}${c.generated ? '*' : ''}`).join(' ');
+  const type = { families: { display: 'Georgia' } };
+  // 1. NO INPUT GIVES `core` A SECOND MODE, nor `color` one that isn't an appearance: each way a mode could, tried.
+  const TRIED: Record<string, Partial<BrandInput>> = {
+    'its own family': { customModes: [light('promo')], modeLevers: { promo: type } as never },
+    'its own weight': { customModes: [light('promo')], modeLevers: { promo: { weights: { strong: 500 } } } as never },
+    'its own italic': { customModes: [light('promo')], modeLevers: { promo: { italicDefault: ['display'] } } as never },
+    'a dark start': { customModes: [dark('night')], modeLevers: { night: type } as never },
+    'two of them': { customModes: [light('promo'), dark('night')], modeLevers: { promo: type, night: { weights: { strong: 500 } } } as never },
+    'beside a recorded brand': { customModes: [light('two-light', 'two'), dark('two-dark', 'two'), light('promo')], modeLevers: { promo: type } as never },
+    'beside a Dark with its own type': { customModes: [light('promo')], modeLevers: { promo: type, dark: type } as never },
+    'its own corners and tempo': { customModes: [light('promo')], modeLevers: { promo: { radius: 2, tempo: 'relaxed' } } as never },
+    'with Dark off': { modes: ['light'], customModes: [dark('night')], modeLevers: { night: type } as never },
+  };
+  const extra = Object.entries(TRIED).flatMap(([what, over]) => {
+    const files = figmaArtifacts(brandTheme({ ...base, ...over } as BrandInput)).artifacts.filter((a) => a.path.endsWith('.json')).map((a) => JSON.parse(a.content)).filter((f) => f.$collection && f.$collection !== 'brand' && f.$mode);
+    return files.filter((f) => ['core', 'color', 'radius', 'motion'].includes(f.$collection) && !(f.$collection === 'color' ? ['light', 'dark', 'hc-light', 'hc-dark'] : ['Default']).includes(f.$mode)).map((f) => `${what}: ${f.$collection}/${f.$mode}`);
+  });
+  ok(!extra.length, `5642-1 no added mode is a mode of core, color, radius or motion in Figma (${extra.slice(0, 4).join('; ') || `${Object.keys(TRIED).length} inputs`})`);
+  // 2. WHAT IT GENERATES is what the same brand gets with its dark written out: same colors, and the same non-color values.
+  const swap = { primary: 'second' }, lev = { radius: 2, ...type, shadow: { softness: 0.9 } };
+  const plain = { ...base, customModes: [light('promo')], modePalettes: { promo: swap }, modeLevers: { promo: lev }, surfaces: { promo: { base: 100 } }, overrides: { promo: { 'text.link.default': { palette: 'primary', step: '750' } } } } as unknown as BrandInput;
+  const written = { ...plain, customModes: [light('promo', 'promo'), dark('promo-dark', 'promo')], modePalettes: { promo: swap, 'promo-dark': swap }, modeLevers: { promo: lev, 'promo-dark': lev } } as unknown as BrandInput;
+  const four = ['promo', 'promo-dark', 'promo-hc-light', 'promo-hc-dark'];
+  const inMode = (i: BrandInput, m: string): string => JSON.stringify(resolveAllModes(brandTheme(i)).find((r) => r.mode === m)?.roles ?? null);
+  const apart = four.filter((m) => inMode(plain, m) === 'null' || inMode(plain, m) !== inMode(written, m));
+  ok(listOf(plain) === 'promo=promo/light promo-dark=promo/dark* promo-hc-light=promo/hc-light* promo-hc-dark=promo/hc-dark*' && !apart.length,
+    `5642-2 a mode with no record gets a dark and high contrast, the ones it would have with its dark written out (${listOf(plain)}; differ: ${apart.join(', ') || 'none'})`);
+  const values = (i: BrandInput) => { const t = brandTheme(i); return JSON.stringify([t.dims.radiusByMode?.['promo-dark'], t.typography.familiesByMode?.['promo-dark'], t.shadow.shadowByMode?.['promo-dark']]); };
+  ok(values(plain) === values(written) && values(plain).includes('Georgia') && inMode(plain, 'promo-dark') !== inMode(plain, 'dark'),
+    '5642-2 its dark has its own colors, type and corners, not the file\'s Dark\'s');
+  ok(listOf({ ...base, customModes: [dark('night')] } as BrandInput) === 'night=night/dark night-light=night/light* night-hc-light=night/hc-light* night-hc-dark=night/hc-dark*'
+    && listOf({ ...base, modes: ['light', 'dark'], customModes: [light('promo')] } as BrandInput) === 'promo=promo/light promo-dark=promo/dark*'
+    && listOf({ ...base, modes: ['light'], customModes: [light('promo')] } as BrandInput) === 'promo=promo/light',
+    '5642-2 one started from dark gets a light, and none gets an appearance the file has off');
+  // 3. Contrast: every role with a floor passes in each generated mode.
+  const short = four.slice(1).flatMap((m) => { const gated = Object.entries(resolveAllModes(brandTheme(plain)).find((x) => x.mode === m)?.roles ?? {}).filter(([, x]) => x.min > 0); return [...(gated.length > 200 ? [] : [`${m}: ${gated.length} gated`]), ...gated.filter(([, x]) => x.ratio < x.min).map(([k]) => `${m} ${k}`)]; });
+  ok(!short.length, `5642-3 every role with a contrast floor passes in what is generated (${short.slice(0, 3).join('; ') || 'three modes'})`);
+  // 4. NAMES. A file that compiled before still compiles: a brand's name and a generated one step aside, and are noted.
+  const crowded = { ...base, customModes: [light('two-light', 'two'), light('promo'), dark('promo-dark'), light('home'), light('two'), light('a--b'), light('hc')] } as BrandInput;
+  const refused = threw(() => brandTheme(crowded)), got = refused || listOf(crowded);
+  ok(['promo=promo/light ', 'promo-dark-2=promo/dark*', 'promo-dark=promo-dark/dark ', 'home=home-2/light ', 'two=two-2/light ', 'two-dark=two/dark*', 'a--b=a-b/light ', 'hc=hc/light ', 'hc-dark-2=hc/dark*'].every((x) => `${got} `.includes(x)),
+    `5642-4 a taken name steps aside with the next number, and a recorded brand keeps its own (${got})`);
+  const notes = (refused ? [] : brandTheme(crowded).notes).filter((n) => /is the brand/.test(n));
+  ok(notes.length === 1 && ['home is the brand home-2', 'two is the brand two-2', 'a--b is the brand a-b'].every((x) => notes[0]!.includes(x)) && !notes[0]!.includes('promo is'), `5642-4 each brand named apart from its mode is noted (${notes.join()})`);
+  const off = brandTheme({ ...base, modes: ['light'], customModes: [dark('night'), dark('two-dark', 'two')] } as BrandInput).notes.filter((n) => /Dark off/.test(n));
+  ok(off.length === 1 && off[0]!.startsWith('custom modes: night —'), `5642-4 a mode started from dark in a file with Dark off is noted, since Figma has no Dark to show it in (${off.join()})`);
+  // A custom mode listed BEFORE the recorded brand whose high-contrast name its own dark would take.
+  const early = brandTheme({ ...base, customModes: [light('two-hc'), light('two-light', 'two'), dark('two-dark', 'two')] } as BrandInput).customModes ?? [];
+  const names = early.map((c) => c.name), owner = (n: string): string => early.find((c) => c.name === n)?.brand ?? 'none';
+  ok(new Set(names).size === names.length && owner('two-hc-dark') === 'two' && owner('two-hc-dark-2') === 'two-hc',
+    `5642-4 a mode listed before a recorded brand steps aside from that brand's high contrast, so no two share a name (${names.join(' ')})`);
+  // 4b. ADDING A BRAND a custom mode is already named as would move that mode's frames to it, so it is refused.
+  const two = { id: 'two', primary: { l: 0.5, c: 0.12, h: 30 }, neutral: { hue: 30, chroma: 0.01 } } as unknown as BrandInput;
+  const onto = (name: string): string => threw(() => addBrandAsModes({ ...base, customModes: [light(name)] } as BrandInput, { ...two, id: name === 'two' ? 'two' : 'a-b' }));
+  ok(onto('two').includes("already has a mode named 'two'") && onto('a--b').includes("already has a mode named 'a--b', which is the brand 'a-b'"),
+    `5642-7 a brand named as a custom mode's own brand is not added, and the mode is named (${onto('two') || 'added'}; ${onto('a--b') || 'added'})`);
+  // A re-import beside a mode of the brand's own name: that mode is already `two-2`, so nothing moves and it isn't refused.
+  const beside = addBrandAsModes(base, two).input;
+  const again = threw(() => addBrandAsModes({ ...beside, customModes: [...beside.customModes!, light('two')] }, two));
+  ok(again === '', `5642-7 a brand the file already holds is imported again beside a mode of its name (${again || 'imported'})`);
+  // 5. Nothing is stored, and no setting may name what is generated.
+  const set = { overrides: { 'text.link.default': { palette: 'primary', step: '700' } }, modeAnchors: { primary: 700 }, modeLevers: { radius: 0 }, modePalettes: { primary: 'second' }, surfaces: { base: 100 } };
+  const took = Object.entries(set).filter(([k, v]) => !threw(() => brandTheme({ ...plain, [k]: { ...(plain as any)[k], 'promo-dark': v } } as BrandInput)).includes('promo-dark')).map(([k]) => k);
+  ok(!took.length && JSON.stringify(plain.customModes) === '[{"name":"promo","base":"light"}]', `5642-5 no per-mode setting may name a generated dark, and the input is left as given (accepted: ${took.join() || 'none'})`);
+  // 6. An id with no Latin letter names the file's brand by its namespace, so such a file with a custom mode still opens.
+  ok(threw(() => figmaArtifacts(brandTheme({ ...base, id: '日本', customModes: [light('promo')] } as BrandInput))) === '', '5642-6 a file whose id has no letter to make a slug from still takes a custom mode');
 }
 
 // PER-MODE LINE HEIGHT / LETTER SPACING (Phase D) — a mode re-anchors any named leading/tracking step.
@@ -38090,8 +38173,9 @@ arm: {
     'figmaArtifacts: a non-wireframe brand emits ONE radius.json (pre-Pillar-1b byte shape)');
 
   const perModeFont = pathsOf({ ...base, families: { body: 'Inter', display: 'Inter' }, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { body: 'Georgia' } } } });
-  ok(perModeFont.filter((p) => /^core\.font\./.test(p)).sort().join() === 'core.font.Default.json,core.font.promo.json',
-    'figmaArtifacts: a per-mode FAMILY override switches core.font to per-mode filenames');
+  ok(perModeFont.filter((p) => /^core\.font\./.test(p)).sort().join() === 'core.font.json'
+    && perModeFont.filter((p) => /^brand\./.test(p)).length === 2,
+    `figmaArtifacts: a custom mode's own FAMILY is its brand's: one core.font.json, and a brand file for each of the two brands (#5642) (${perModeFont.filter((p) => /^(core\.font|brand)\./.test(p)).join()})`);
 
   const wire = pathsOf({ ...base, modes: ['light', 'dark', 'wireframe'] });
   ok(wire.filter((p) => /^radius\./.test(p)).sort().join() === 'radius.Default.json,radius.wireframe.json',
@@ -49533,7 +49617,9 @@ arm: {
     if (hit.length !== 1) throw new Error(`#5510: ${hit.length} members at ${parts.join(', ')}`);
     return hit[0];
   };
-  const rtlSet = (d: ComponentDef): RtlPlan[] => rtlAnatomySets([d]).get(d.id)!;
+  // Any def, listed or not, mirrored at the states a right-to-left set keeps. The sets themselves (`rtlSets`) are held below.
+  const ltrSet = (d: ComponentDef): AnatomyPlan[] => figmaAnatomySet(d).filter((p) => p.coord.state === undefined || ['rest', 'filled', 'disabled'].includes(p.coord.state));
+  const rtlSet = (d: ComponentDef): RtlPlan[] => ltrSet(d).map((p) => mirrorPlan(d, p));
   // What a designer would see move, one line a node: layout and alignment, left|right padding, its corner, what it holds.
   const drawn = (n: N, depth = 0): string[] => [
     `${'  '.repeat(depth)}${n.name}`
@@ -49627,7 +49713,7 @@ arm: {
   expectTree('Checkbox group', memberOf(rtlSet(defOf('checkbox-group')), 'size=medium', 'status=default'), [
     'container column MIN/MAX pad space/0|space/0',
     '  label -> field-label',
-    '  items column MIN/MIN',
+    '  items column MIN/MAX',
     '    row1 -> checkbox-row',
     '    row2 -> checkbox-row',
     '    row3 -> checkbox-row',
@@ -49635,7 +49721,7 @@ arm: {
   expectTree('Radio group at error', memberOf(rtlSet(defOf('radio-group')), 'size=medium', 'status=error'), [
     'container column MIN/MAX pad space/0|space/0',
     '  label -> field-label',
-    '  items column MIN/MIN',
+    '  items column MIN/MAX',
     '    row1 -> radio-row',
     '    row2 -> radio-row',
     '    row3 -> radio-row',
@@ -49762,53 +49848,162 @@ arm: {
   ok(unturned.length === 0 && turned >= 1000, `#5510 every row that says reverses is reversed (${turned})${few(unturned)}`);
   ok(strayed.length === 0, `#5510 a part that does not say reverses keeps its order, alignment and sides${few(strayed)}`);
 
-  // ---- the cut-down set holds everything it nests
-  const statesOf5510 = (plans: readonly RtlPlan[]): string => [...new Set(plans.map((p) => p.coord.state ?? 'none'))].sort().join();
-  const alone = componentDefs.map((d) => [d.id, statesOf5510(rtlSet(d))] as const).filter(([, s]) => !['disabled,rest', 'rest', 'none'].includes(s));
-  const rtlSets = rtlAnatomySets(componentDefs);
-  // Built together, the one state a nested instance needs past those two: Slider's inputs are Text fields holding a value.
-  const extra = [...rtlSets].map(([id, plans]) => [id, statesOf5510(plans)] as const).filter(([, s]) => !['disabled,rest', 'rest', 'none'].includes(s)).map(([id, s]) => `${id}:${s}`);
-  const sizes = [btn.length, rtlSet(textField).length, rtlSet(defOf('dialog')).length].join();
-  ok(alone.length === 0 && sizes === '192,24,64', `#5510 a right-to-left set carries default and disabled only (Button, Text field, Dialog: ${sizes})${alone.length ? ` — ${alone.join(' | ')}` : ''}`);
-  ok(extra.join() === 'text-field:disabled,filled,rest', `#5510 built together, only Text field keeps a third state, the filled one Slider nests (${extra.join(' | ') || 'none'})`);
-  const standalone = new Set(componentDefs.flatMap(standaloneComponentNames));
-  const namesOf = new Map([...rtlSets].map(([id, plans]) => [id, plans.map((p) => planComponentName(p as AnatomyPlan))]));
-  const resolves = (target: string, variant: Record<string, string> | undefined): boolean =>
-    standalone.has(target) || nestVariantMatch(variant ?? {}, namesOf.get(target) ?? []) !== null;
-  const unresolved = new Set<string>();
-  let nested = 0;
-  for (const [id, plans] of rtlSets) for (const p of plans) for (const [, n] of walk(p.root)) {
-    const need = (t: string | undefined, v?: Record<string, string>) => { if (t === undefined) return; nested++; if (!resolves(t, v)) unresolved.add(`${id}.${n.name} -> ${t} ${JSON.stringify(v ?? {})}`); };
-    need(n.nestTarget, n.nestVariant); need(n.nestPrefer, n.nestVariant); need(n.swapTarget);
-    for (const i of n.nestItemPrefer ?? []) need(i.prefer, i.variant);
-    for (const o of n.nestOverrides ?? []) if (o.type === 'INSTANCE_SWAP') need(o.value);
+  // ---- #5510 PR 5: THE SETS A BRAND GETS, `rtlSets`, from its `rtlComponents` setting. EXPECTED is typed: the build plan's
+  // table (Q2 A, 197 variants), what each set nests, and the refusals. ACTUAL is built from the brand's own definitions.
+  // Mutations, each failing by name: a nested name left as it was (`nameOf` returns `id`) → `#5510(i)`; `filled` out of
+  // `RTL_STATES`, or Textarea's `cut` dropped → `#5510(h)`; `textAlignHorizontal` not set → `#5510(k)`; the incomplete check removed → `#5510(m)`;
+  // any of `unstatedParts`' edge, stretched-row or slot clauses dropped → `#5510(m)`; `mirror` off a group's `items` → that group's tree and `#5510(m)`.
+  {
+    const ALL = ['text-field', 'select', 'textarea', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group'];
+    const SWAP = { swapTarget: 'icon/placeholder' };
+    const full = rtlSets(ALL, componentDefs, SWAP);
+    const byName = new Map(full.map((x) => [x.name, x]));
+    // (h) names and sizes
+    const TABLE: Record<string, number> = { 'rtl/text-field': 36, 'rtl/select': 36, 'rtl/textarea': 72, 'rtl/checkbox-row': 6, 'rtl/radio-row': 6, 'rtl/checkbox-group': 6,
+      'rtl/radio-group': 6, '_rtl/field-label': 24, '_rtl/field-message': 4, '_rtl/icon/resize-grip': 1 };
+    const counts = Object.fromEntries(full.map((x) => [x.name, x.plans.length]));
+    const line = (r: Record<string, number>): string => Object.entries(r).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, v]) => `${k} ${v}`).join(', ');
+    ok(line(counts) === line(TABLE) && full.reduce((n, x) => n + x.plans.length, 0) === 197, `#5510(h) the seven components and their parts are the build plan's 197 variants (${line(counts)})`);
+    const on = (name: string, axis: string): string => [...new Set(byName.get(name)!.plans.map((p) => p.coord[axis]))].join();
+    ok(on('rtl/text-field', 'state') === 'rest,filled,disabled' && on('rtl/textarea', 'footer') === 'none,both' && on('_rtl/field-label', 'state') === 'rest,disabled',
+      `#5510(h) fields are built at rest, filled and disabled, and Textarea with no footer or both (${on('rtl/text-field', 'state')} | ${on('rtl/textarea', 'footer')} | ${on('_rtl/field-label', 'state')})`);
+    const grip = byName.get('_rtl/icon/resize-grip');
+    const hidden = full.filter((x) => x.hidden).map((x) => x.name), off = full.filter((x) => x.hidden !== x.name.startsWith('_') || x.plans.some((p) => p.component !== (x.source === 'icon' ? '_rtl/icon' : x.name)));
+    ok(hidden.length === 3 && !off.length && !!grip && standaloneComponentName(grip.plans[0]!.component, 'resize-grip') === '_rtl/icon/resize-grip',
+      `#5510(h) only the three parts are hidden by a leading underscore, and every member is named for its own set (${hidden.join(', ')}${off.length ? ` — off: ${off.map((x) => x.name).join(', ')}` : ''})`);
+    // Parts come along by themselves, and nothing a list doesn't need is built. Order is a build order.
+    const names = (ids: string[]): string => rtlSets(ids, componentDefs).map((x) => x.name).join();
+    ok(names(['checkbox-group']) === '_rtl/field-label,rtl/checkbox-row,_rtl/field-message,rtl/checkbox-group' && names(['radio-row']) === 'rtl/radio-row' && names([]) === '' && rtlSets(undefined, componentDefs).length === 0,
+      `#5510(h) a listed component brings what it nests, first, and nothing else (${names(['checkbox-group'])} | ${names(['radio-row'])} | ${names([]) || 'none'})`);
+
+    // (i) what each set nests, by name
+    const nestsOf = (x: RtlSet): string => [...new Set(x.plans.flatMap((p) => walk(p.root)).flatMap(([, n]) => [n.nestTarget, n.nestPrefer, ...(n.slotPreferred ?? []), ...(n.slotPreferredWhenBuilt ?? [])]).filter((t): t is string => !!t))].sort().join(' ');
+    const NESTS: Record<string, string> = {
+      'rtl/text-field': '_rtl/field-label _rtl/field-message', 'rtl/select': '_rtl/field-label _rtl/field-message icon/chevron-down',
+      'rtl/textarea': '_rtl/field-label _rtl/field-message _rtl/icon/resize-grip', 'rtl/checkbox-row': 'checkbox-control', 'rtl/radio-row': 'radio-control',
+      'rtl/checkbox-group': '_rtl/field-label _rtl/field-message rtl/checkbox-row', 'rtl/radio-group': '_rtl/field-label _rtl/field-message rtl/radio-row',
+      '_rtl/field-label': '', '_rtl/icon/resize-grip': '' };
+    const wrongNests = Object.entries(NESTS).map(([k, v]) => [k, byName.has(k) ? nestsOf(byName.get(k)!) : 'no such set', v] as const).filter(([, got, v]) => got !== v).map(([k, got]) => `${k}: ${got}`);
+    ok(!wrongNests.length, `#5510(i) each set holds the right-to-left version of what it nests, and the same Checkbox control, Radio control and icons as before${few(wrongNests)}`);
+    // What is reused as it is has nothing to mirror.
+    const reused = ['checkbox-control', 'radio-control'].filter((id) => figmaAnatomySet(defOf(id)).some((p) => JSON.stringify(mirrorPlan(defOf(id), p)) !== JSON.stringify(p)));
+    ok(!reused.length, `#5510(i) Checkbox control and Radio control look the same from either side${few(reused)}`);
+
+    // (j) every nested name resolves to exactly one variant, and (l) undoing the names and the mirror gives the brand's own
+    // left-to-right member back, whatever the brand sets. So no size, icon or color here can be anything but the original's.
+    const examples = ['prism3', 'aurora', 'harbor'].map((b) => [b, readExampleBrand(`./examples/${b}.design.md`)] as const);
+    const own = examples[0]![1];
+    const BRANDS: [string, BrandInput][] = [...examples,
+      ['underline, spacious', { ...own, fieldStyle: 'underline', density: 'spacious' } as BrandInput], ['pill, compact', { ...own, controlShape: 'pill', density: 'compact' } as BrandInput],
+      ['fewer sizes', { ...own, componentSizes: { 'text-field': ['medium'], textarea: ['medium'], select: ['medium', 'large'], 'checkbox-row': ['medium'], 'checkbox-group': ['medium'], 'checkbox-control': ['medium'] } } as BrandInput],
+      ['own icons', { ...own, icons: { map: { 'resize-grip': 'corner' }, glyphs: { corner: { path: 'M20 20H10L20 10Z' } } } } as BrandInput]];
+    const PREFIX = /^_?rtl\//, bare = (t: string): string => t.replace(PREFIX, '');
+    const undo = (n: RtlNodePlan): RtlNodePlan => {
+      const { textAlignHorizontal: _t, ...r } = n;
+      return { ...r, ...(n.nestTarget ? { nestTarget: bare(n.nestTarget) } : {}), ...(n.nestPrefer ? { nestPrefer: bare(n.nestPrefer) } : {}), ...(n.slotPreferred ? { slotPreferred: n.slotPreferred.map(bare) } : {}),
+        ...(n.slotPreferredWhenBuilt ? { slotPreferredWhenBuilt: n.slotPreferredWhenBuilt.map(bare) } : {}), children: n.children.map(undo) };
+    };
+    const astray: string[] = [], moved: string[] = [], sizesOf: Record<string, number> = {};
+    let nested = 0, compared = 0;
+    for (const [brand, input] of BRANDS) {
+      const defs = componentDefs.map(brandMaterializer(input)), built = rtlSets(ALL, defs, SWAP);
+      sizesOf[brand] = built.reduce((n, x) => n + x.plans.length, 0);
+      const alone = new Set([...defs.flatMap(standaloneComponentNames), ...built.filter((x) => x.source === 'icon').map((x) => x.name)]);
+      const members = new Map<string, string[]>(built.filter((x) => x.source !== 'icon').map((x) => [x.name, x.plans.map((p) => planComponentName(p as AnatomyPlan))]));
+      const membersOf = (t: string): string[] => { if (!members.has(t)) { const d = defs.find((y) => y.id === t); members.set(t, d ? figmaAnatomySet(d, SWAP).map(planComponentName) : []); } return members.get(t)!; };
+      for (const x of built) {
+        for (const [, n] of x.plans.flatMap((p) => walk(p.root))) for (const t of [n.nestTarget, n.nestPrefer, n.swapTarget]) {
+          if (!t) continue;
+          nested++;
+          const want = Object.entries(n.nestVariant ?? {}).map(([k, v]) => `${k}=${v}`);
+          const hits = alone.has(t) ? 1 : t === n.swapTarget ? 0 : membersOf(t).filter((m) => want.every((w) => m.split(', ').includes(w))).length;
+          if (hits !== 1) astray.push(`${brand}: ${x.name}.${n.name} -> ${t} ${want.join(', ')} (${hits})`);
+        }
+        const d = defs.find((y) => y.id === x.source)!, ltr = new Map(figmaAnatomySet(d, SWAP).map((p) => [planComponentName(p), JSON.stringify(p)]));
+        if (x.source !== 'icon') for (const p of x.plans) { compared++; if (JSON.stringify(mirrorPlan(d, { ...p, propertyOrder: undefined, component: d.id, root: undo(p.root) })) !== ltr.get(planComponentName(p as AnatomyPlan))) moved.push(`${brand}: ${x.name} ${planComponentName(p as AnatomyPlan)}`); }
+      }
+      if (brand === 'own icons') {
+        const g = built.find((x) => x.source === 'icon'), path = g && / d="([^"]*)"/.exec(svgOf(g.plans[0]!.root)!)![1];
+        ok(g?.name === '_rtl/icon/corner' && path === 'M4 20H14L4 10Z', `#5510(j) a brand's own resize grip is the one drawn mirrored (${g?.name ?? 'none built'}: ${path})`);
+      }
+    }
+    ok(!astray.length && nested >= 2000, `#5510(j) every nested name resolves to exactly one variant, over ${BRANDS.length} brands (${nested})${few(astray)}`);
+    ok(!moved.length && compared >= 1000, `#5510(l) every member is the brand's own left-to-right one, mirrored and renamed, and nothing else (${compared})${few(moved)}`);
+    ok(sizesOf['fewer sizes']! < 197 && sizesOf.prism3 === 197, `#5510(l) a size a brand turns off is off right to left too (${JSON.stringify(sizesOf)})`);
+
+    // (k) text starts at the right
+    const texts = full.flatMap((x) => x.plans.flatMap((p) => walk(p.root)).filter(([, n]) => n.type === 'TEXT').map(([, n]) => [x.name, n] as const));
+    const left = texts.filter(([, n]) => n.textAlignHorizontal !== 'RIGHT').map(([name, n]) => `${name}.${n.name}`);
+    ok(!left.length && texts.length >= 250, `#5510(k) every text of a right-to-left set aligns right (${texts.length})${few(left)}`);
+
+    // (o) EACH PLAN SAYS THE LEFT-TO-RIGHT PROPERTY ORDER (owner, 2026-12-22, Q-RC1 A), with the names the set has. The
+    // executors read it in the next step. Mutation: the order taken from the mirrored plans in `rtlSets` → `#5510(o)`.
+    const FIELD = 'placeholder | entered text | leading icon | ↳ swap leading icon | trailing icon | ↳ swap trailing icon | message';
+    const orderOf = (x: RtlSet): string => [...new Set(x.plans.map((p) => (p.propertyOrder ?? []).join(' | ')))].join(' / ');
+    const namesIn = (plans: readonly RtlPlan[]): string => planSetProperties(plans as AnatomyPlan[]).map((x) => x.name).sort().join();
+    const partial = full.filter((x) => x.source !== 'icon' && [...x.plans[0]!.propertyOrder ?? []].sort().join() !== namesIn(x.plans)).map((x) => x.name);
+    ok(orderOf(byName.get('rtl/text-field')!) === FIELD && !partial.length, `#5510(o) each plan lists its set's properties in the left-to-right order, leading icon first (${orderOf(byName.get('rtl/text-field')!)})${few(partial)}`);
+
+    // (m) refused by name
+    const defsWithout = (id: string, part: string): ComponentDef[] => componentDefs.map((d) => {
+      if (d.id !== id) return d;
+      const { mirror: _m, ...rest } = d.anatomy!.parts[part] as { mirror?: unknown };
+      return { ...d, anatomy: { ...d.anatomy!, parts: { ...d.anatomy!.parts, [part]: rest } } } as ComponentDef;
+    });
+    const says = (f: () => unknown): string => { try { f(); return 'no refusal'; } catch (e) { return (e as Error).message; } };
+    const arabic = { arabic: { font: 'Noto Sans Arabic' } };
+    const withRtl = (rtlComponents: unknown, scripts?: unknown): BrandInput => ({ ...own, rtlComponents, typography: { ...own.typography, ...(scripts ? { scripts } : {}) } }) as BrandInput;
+    const REFUSED: [string, () => unknown, string][] = [
+      ['no script', () => brandTheme(withRtl(['text-field'])), 'rtlComponents: needs a right-to-left script; set typography.scripts.arabic first'],
+      ['an unknown component', () => brandTheme(withRtl(['text-feild'], arabic)), 'rtlComponents: "text-feild" has no right-to-left version; choose from text-field, select, textarea,'],
+      ['one with no version', () => brandTheme(withRtl(['button'], arabic)), 'rtlComponents: "button" has no right-to-left version'],
+      ['a part', () => brandTheme(withRtl(['field-label'], arabic)), 'rtlComponents: "field-label" has no right-to-left version'],
+      ['an inherited key', () => brandTheme(withRtl(['constructor'], arabic)), 'rtlComponents: "constructor" has no right-to-left version'],
+      ['one listed twice', () => brandTheme(withRtl(['select', 'select'], arabic)), "rtlComponents: lists 'select' twice"],
+      ['a bare name', () => brandTheme(withRtl('select', arabic)), 'rtlComponents: must be a list of components'],
+      ['incomplete mirror data', () => rtlSets(['checkbox-row'], defsWithout('checkbox-row', 'content')), "'checkbox-row' can't be built right to left yet; its content doesn't say how to mirror"],
+      ['incomplete data in what it nests', () => rtlSets(['checkbox-group'], defsWithout('checkbox-row', 'textStack')), "'checkbox-row' can't be built right to left yet; its textStack"],
+      ['a grip that says nothing', () => rtlSets(['textarea'], defsWithout('textarea', 'gripGlyph')), "'textarea' can't be built right to left yet; its gripGlyph"],
+      // Nothing in these moves at the size they are drawn at. A wider parent, or an added row, shows it.
+      ['a box with a child at a corner', () => rtlSets(['textarea'], defsWithout('textarea', 'control')), "'textarea' can't be built right to left yet; its control"],
+      ['a row a group stretches', () => rtlSets(['checkbox-row'], defsWithout('checkbox-row', 'row')), "'checkbox-row' can't be built right to left yet; its row"],
+      ['a radio row a group stretches', () => rtlSets(['radio-row'], defsWithout('radio-row', 'row')), "'radio-row' can't be built right to left yet; its row"],
+      ['a slot a designer adds to', () => rtlSets(['checkbox-group'], defsWithout('checkbox-group', 'items')), "'checkbox-group' can't be built right to left yet; its items"],
+    ];
+    const slipped = REFUSED.map(([what, f, want]) => [what, says(f), want] as const).filter(([, got, want]) => !got.includes(want)).map(([what, got]) => `${what}: ${got.slice(0, 120)}`);
+    ok(!slipped.length, `#5510(m) each wrong rtlComponents setting is refused by name (${REFUSED.length})${few(slipped)}`);
+    const complete = Object.keys(RTL_CHOICES).filter((id) => says(() => rtlSets([id], componentDefs)) !== 'no refusal');
+    const enumOf = (JSON.parse(readFileSync(new URL('./schema/theme-schema.json', import.meta.url), 'utf8')) as any).properties.rtlComponents.items.enum as string[];
+    ok(!complete.length && [Object.keys(RTL_CHOICES), enumOf].every((x) => [...x].sort().join() === [...ALL].sort().join()), `#5510(m) the engine and the schema offer the seven components, and each has complete mirror data (${Object.keys(RTL_CHOICES).join(', ')} | ${enumOf.join(', ')})${few(complete)}`);
+
+    // (n) IT ADDS SETS AND NOTHING ELSE: no token, variable or style moves, and no left-to-right definition does.
+    const emitted = (b: BrandInput): string => JSON.stringify([buildTree(brandTheme(b)).tree, figmaArtifacts(brandTheme(b)).artifacts.map((x) => [x.path, x.content])]);
+    const onBrand = withRtl(ALL, arabic), offBrand = withRtl(undefined, arabic);
+    const defsSame = JSON.stringify(componentDefs.map(brandMaterializer(onBrand))) === JSON.stringify(componentDefs.map(brandMaterializer(offBrand)));
+    ok(emitted(onBrand) === emitted(offBrand) && defsSame && emitted(withRtl([])) === emitted(own), '#5510(n) the setting moves no token, variable, style or left-to-right component, and an empty list is off');
+    const back = parseDesignMd(toDesignMd(onBrand)).input;
+    ok(JSON.stringify(back.rtlComponents) === JSON.stringify(ALL) && validateBrandInput(onBrand).length === 0 && validateBrandInput(withRtl(['button'], arabic)).length > 0, `#5510(n) design.md writes the list and reads it back, and the schema holds it (${JSON.stringify(back.rtlComponents)})`);
+    const added = addBrandAsModes(offBrand, { ...examples[2]![1], rtlComponents: ['select'], typography: { ...examples[2]![1].typography, scripts: arabic } } as BrandInput);
+    ok(added.dropped.some((d) => d.field === 'rtlComponents') && added.input.rtlComponents === undefined, `#5510(n) an added brand's own list is named as not kept (${added.dropped.map((d) => d.field).filter((f) => /rtl/.test(f)).join() || 'not named'})`);
   }
-  ok(unresolved.size === 0 && nested >= 1000, `#5510 every nested instance resolves inside the right-to-left sets, by its left-to-right name (${nested})${few([...unresolved])}`);
 
   // ---- where the contract says nothing and the member comes out wrong
   // Each of these parts holds something that sits at a start or an end, and its def states no `mirror` for it, so the
   // mirrored member leaves it as drawn. Typed here, so a new one fails, and so does one that has since been stated.
   const RTL_UNSTATED = [
-    'accordion.titleRow', 'banner.bodyRow', 'banner.content', 'breadcrumbs.container', 'card-number-field.control',
-    'code-input.container', 'counter.container', 'list-item.markerBox',
-    'nav-item.labelBox', 'pagination.items', 'pagination.simpleRow', 'password-field.content', 'progress.container',
-    'progress.ringRow', 'search-field.control', 'slider.bar', 'slider.header',
-    'slider.inputs', 'slider.milestones', 'switch-row.textStack', 'tag.content', 'tag.labelCheck',
-    'toast.content', 'toast.controls', 'tooltip.container',
+    'accordion.content', 'accordion.titleRow', 'banner.body content', 'banner.bodyRow', 'banner.content', 'breadcrumbs.container',
+    'card-number-field.control', 'code-input.container', 'counter.container', 'dialog.body', 'list-item.markerBox',
+    'list.items', 'menu-group.items', 'menu.items', 'nav-item.labelBox', 'page-nav.container', 'pagination.items',
+    'pagination.simpleRow', 'password-field.content', 'popover.body', 'progress.container', 'progress.ringRow',
+    'search-field.control', 'slider.bar', 'slider.header', 'slider.inputs', 'slider.milestones', 'steps.container',
+    'switch-row.textStack', 'tag.content', 'tag.labelCheck', 'toast.content', 'toast.controls', 'tooltip.container',
   ];
   const unstated = new Set<string>();
-  for (const d of componentDefs) for (const p of rtlSets.get(d.id) ?? []) for (const [, n] of walk(p.root)) {
-    const says = d.anatomy?.parts[n.name]?.mirror;
-    const flow = n.children.filter((c) => flowOf(n).includes(c.name));
-    // A left stroke as wide as its box fills it (Step item's vertical line), so it has no side.
-    const uneven = [n.bound, n.paddingPx ?? {}].some((r: Record<string, unknown>) => Object.keys(r).some((k) => k.includes('Left') && r[k] !== r[k.replace('Left', 'Right')] && !(k === 'strokeLeftWeight' && r[k] === r.width)));
-    const row = n.layoutMode === 'HORIZONTAL' && (flow.length > 1
-      || (flow.length === 1 && n.primaryAxisAlignItems !== 'CENTER' && n.primaryAxisSizingMode === 'FIXED' && !flow[0].layoutGrow));
-    const column = n.layoutMode === 'VERTICAL' && n.counterAxisAlignItems !== 'CENTER' && flow.some((c) => c.layoutAlign !== 'STRETCH')
-      && (n.counterAxisSizingMode === 'FIXED' || flow.length > 1);
-    // An icon whose drawing mirrors, held by a part that does not say so, or the reverse.
-    const glyph = n.nestTarget?.startsWith('icon/') && (DIRECTIONAL.includes(n.nestTarget.slice(5)) !== (says === 'mirrors') || (!!n.cornerInset && says === undefined));
-    if (glyph || (says === undefined && (uneven || row || column))) unstated.add(`${d.id}.${n.name}`);
+  for (const d of componentDefs) {
+    const plans = ltrSet(d);
+    for (const name of unstatedParts(d, plans)) unstated.add(`${d.id}.${name}`);
+    // The reverse: a part that says it flips and nests an icon whose drawing has no direction.
+    for (const [, n] of plans.flatMap((p) => walk(p.root))) if (d.anatomy?.parts[n.name]?.mirror === 'mirrors' && n.nestTarget?.startsWith('icon/') && !DIRECTIONAL.includes(n.nestTarget.slice(5))) unstated.add(`${d.id}.${n.name}`);
   }
   const found = [...unstated].sort();
   const fresh = found.filter((x) => !RTL_UNSTATED.includes(x)), stale = RTL_UNSTATED.filter((x) => !unstated.has(x));
@@ -55625,6 +55820,43 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const treeModes = brands.flatMap((b) => overlayModes(JSON.parse(readFileSync(resolve(OUT, `${b}.tokens.json`), 'utf8'))));
   ok(treeModes.length > 0 && !treeModes.some((m) => /reduced|media/.test(m)),
     `[#4146] no brand's canonical tree lists reduced motion as a theme mode, so no tree-driven reader writes or reads it as one`);
+}
+
+// #5744: the README's motion and layout sections said what the engine once emitted (reduced motion to 0, three springs, a
+// `transition.*` group, a 1280 cap). The subject is the README's prose; the oracle is the committed tree of the default
+// brand, read off disk, so neither is derived from the other.
+// BY-NAME MUTATIONS: drop `effects` from the README's spring list → "lists every spring"; write 1280px for the cap →
+// "container.max"; write 0ms for the 100ms cap → "reduced motion".
+{
+  const readme = readFileSync(resolve(HERE, 'README.md'), 'utf8');
+  const section = (head: string): string => (readme.split(`\n## ${head}`)[1] ?? '').split('\n## ')[0]!.replace(/\s+/g, ' ');
+  const motionText = section('Motion axis'), layoutText = section('Layout axis');
+  type N = Record<string, any>;
+  const tree = JSON.parse(readFileSync(resolve(HERE, 'out/prism3.tokens.json'), 'utf8')) as N;
+  const root = Object.keys(tree).find((k) => !k.startsWith('$'))!;
+  const motion = tree[root].motion as N, names = (g: N): string[] => Object.keys(g).filter((k) => !k.startsWith('$'));
+  const ms = (g: string, role: string): number => Number(/\.(\d+)\}$/.exec(String(motion[g][role].$value))?.[1]);
+  ok(motionText.length > 500 && layoutText.length > 500, `#5744 the README has a Motion axis and a Layout axis section (${motionText.length}, ${layoutText.length} characters)`);
+  const bullet = (label: string): string => (motionText.split(`- **${label}`)[1] ?? '').split(' - **')[0]!;
+  const unnamed = (group: string, text: string): string[] => names(motion[group]).filter((n) => !text.includes(`\`${n}\``));
+  // The list in parentheses, not the whole bullet: `effects` is named again in the sentence after it.
+  const springs = [...(/\(([^)]*)\)/.exec(bullet('Springs'))?.[1] ?? '').matchAll(/`([\w-]+)`/g)].map((m) => m[1]!);
+  ok(names(motion.spring).length >= 4 && [...springs].sort().join() === names(motion.spring).sort().join(), `#5744 the README lists every spring the engine emits, and no other (README: ${springs.join(', ')}; engine: ${names(motion.spring).join(', ')})`);
+  const easing = [...unnamed('easing', bullet('Easing')), ...unnamed('easing-role', bullet('Easing'))];
+  ok(names(motion.easing).length >= 6 && !easing.length, `#5744 the README names every curve and easing role the engine emits${easing.map((n) => `; missing ${n}`).join('')}`);
+  const LOOPS = ['spin', 'sweep'];
+  const steps = names(motion.duration).filter((n) => !LOOPS.includes(n));
+  const cap = Math.max(...steps.map((n) => ms('duration-reduced', n))), loops = [...new Set(LOOPS.map((n) => ms('duration-reduced', n)))];
+  const reduced = bullet('Reduced motion');
+  ok(steps.length === 9 && motionText.includes('nine steps') && steps.every((n) => ms('duration-reduced', n) === Math.min(ms('duration', n), cap))
+    && reduced.includes(`the shorter of its full value and ${cap}ms, never 0`) && loops.length === 1 && reduced.includes(`two loops slow to ${loops[0]}ms`),
+  `#5744 the README's reduced motion is the engine's: the shorter of the full value and ${cap}ms, never 0, and the loops at ${loops.join(' / ')}ms (README: "${reduced.slice(0, 160)}…")`);
+  const claimed = [...motionText.matchAll(/`((?:motion|transition)\.[\w.<>*-]+)`/g)].map((m) => m[1]!);
+  const gone = claimed.filter((c) => !c.replace(/<name>/g, 'fade').replace(/\.\*$/, '').split('.').reduce<any>((n, k) => n?.[k], tree[root]));
+  ok(claimed.length >= 3 && !gone.length, `#5744 every motion token the README names resolves in the tree (${claimed.join(', ')}${gone.length ? `; no such token: ${gone.join(', ')}` : ''})`);
+  const c = tree[root].container as N;
+  ok(layoutText.includes(`\`container.max\` cap (${c.max.$value} by default`) && layoutText.includes(`\`narrow\` reading container (${c.narrow.$value})`) && layoutText.includes(`\`min\` floor (${c.min.$value})`),
+    `#5744 the README gives container.max, narrow and min as the engine emits them (${c.max.$value}, ${c.narrow.$value}, ${c.min.$value})`);
 }
 
 // ------------------------------------------------- THE CONTENT MODEL (#822, owner decision 2026-12-06: shape C)
