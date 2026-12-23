@@ -64,6 +64,7 @@
     { "file": "test-slot-migration.ts", "floor": 125, "shard": 4 },
     { "file": "test-slot-constraints.ts", "floor": 30, "shard": 4 },
     { "file": "test-style-guide.ts", "floor": 598, "shard": 1 },
+    { "file": "test-remap-match.ts", "floor": 58, "shard": 1 },
     { "file": "test-style-guide-page.ts", "floor": 15, "shard": 3 },
     { "file": "test-throttle.ts", "floor": 14, "shard": 4 },
     { "file": "test-mcp-paste.ts", "floor": 164, "shard": 2 },
@@ -114,6 +115,7 @@
     { "file": "test-docs-parts.ts", "floor": 40, "shard": 4 }
   ],
   "elsewhere": {
+    "test-start-here.ts": "its own CI step, test:start, after the plugin build: it drives the built panel in a browser (#5982)",
     "test-roundtrip.ts": "its own CI step, test:roundtrip (#874)",
     "test-readback-parity.ts": "its own CI step, test:readback-parity, after the TokenPress build (#2351)"
   }
