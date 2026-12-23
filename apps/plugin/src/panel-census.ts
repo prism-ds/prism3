@@ -86,7 +86,8 @@ export const removeUneditedPanels = async (api: Pick<PanelApi, 'root'>, hold: Re
   const misses: string[] = [];
   for (const { node, tag } of kind.live(api.root)) {
     if (hold.has(tag.set)) { held++; continue; }
-    if (!(await kind.unedited(api, node))) { kept++; continue; }
+    // #6015: one that can't be read is a miss of its own, so a throw here never hides the ones already removed.
+    try { if (!(await kind.unedited(api, node))) { kept++; continue; } } catch (e) { misses.push(`${tag.def}: ${(e as Error)?.message ?? String(e)}`); continue; }
     try { node.remove?.(); removed++; } catch (e) { misses.push(`${tag.def}: ${(e as Error)?.message ?? String(e)}`); }
   }
   return { removed, kept, held, misses };

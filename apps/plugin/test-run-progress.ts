@@ -436,6 +436,20 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
     `stop/before: Stop during the check writes nothing and saves no version (${v?.headline}; ${(shim._versions as string[]).length - versions} versions)`);
 }
 
+// ── #6014: a Stop sent before the run's first reading ── (mutation: `updateStopAsked = false` back beside `const panel` in
+// `updateComponents` → `#6014 stop/early`). The run's first waits read the sets' defs; the Stop lands in them.
+{
+  outOfDate();
+  const hash = await hashFor();
+  const before = Object.fromEntries(SETS.map((id) => [id, snapshot(id)]));
+  const sent = send({ type: 'update-sets', defs: SETS, previewHash: hash, handEdits: 'keep' }, ['component-update-result']);
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-stop' });
+  const early = !posted.some((m) => m?.type === 'run-progress');
+  const v = await sent;
+  ok(early && v?.headline === '⚠ stopped before writing: nothing updated' && SETS.every((id) => snapshot(id) === before[id]),
+    `#6014 stop/early: a Stop that lands before the run's first reading writes nothing (before it: ${early}; ${v?.headline})`);
+}
+
 // ── a Stop with nothing running stops nothing later ──
 {
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-stop' });

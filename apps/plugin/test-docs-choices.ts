@@ -306,6 +306,68 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   ok(names(usagePanels()) === 'badge,tag' && usagePanels().tag === edited, `usage: and drawn, with the edited panel still there (${names(usagePanels())})`);
 }
 
+/* -- 5a2. a clean-up that fails says so, and never as a count of none (#6015) -- */
+{
+  // Badge's panel is unchanged and Tag's is edited. Mutations, each failing by name: the catch answering with zero counts and no
+  // `uncounted` → `#6015 whole`; `failed` dropped → `#6015 one refused`; the read inside `removeUneditedPanels` not caught
+  // → `#6015 one unread`.
+  await agent('docs-select', { output: 'usage-panels', choice: 'none' });
+  const page = pages.find((p) => p.children.some((c) => (c as { name?: string }).name === (usagePanels().badge as { name?: string }).name))!;
+  const search = (page as any).findAllWithCriteria, own = Object.prototype.hasOwnProperty.call(page, 'findAllWithCriteria');
+  const failing = async (confirm: boolean): Promise<any> => {
+    (page as any).findAllWithCriteria = () => { throw new Error('the page could not be read'); };
+    const got = await send({ type: 'panels-clean', confirm }, ['panels-clean-result']);
+    if (own) (page as any).findAllWithCriteria = search; else delete (page as any).findAllWithCriteria;
+    return got;
+  };
+  const whole = await failing(true), counting = await failing(false);
+  ok(whole?.ok === false && whole.applied === true && whole.uncounted === true && whole.removed === 0 && /could not be read/.test(whole.error) && names(usagePanels()) === 'badge,tag',
+    `#6015 whole: a removal that fails says why, and that its counts are no reading (${JSON.stringify(whole)})`);
+  ok(counting?.ok === false && counting.applied === false && counting.uncounted === true && /could not be read/.test(counting.error), `#6015 count: so does a count (${JSON.stringify(counting)})`);
+  const badge = usagePanels().badge as any, realRemove = badge.remove;
+  badge.remove = () => { throw new Error('in remove: refused'); };
+  const one = await send({ type: 'panels-clean', confirm: true }, ['panels-clean-result']);
+  badge.remove = realRemove;
+  ok(one?.ok === false && one.removed === 0 && one.failed === 1 && one.removable === 1 && !one.uncounted && /refused/.test(one.error), `#6015 one refused: a panel Figma won't remove is counted and still listed (${JSON.stringify(one)})`);
+  // "Turn off updates" asked while a write runs: refused, and answered, since the Queue waits for the answer.
+  const run = send({ type: 'panels-clean', confirm: true }, ['panels-clean-result']);
+  const at = posted.length;
+  (shim.ui as unknown as { onmessage: (m: unknown) => void }).onmessage({ type: 'updates-off', def: 'badge', off: true });
+  await run;   // the refusal; the clean-up answers, then lets go of the file
+  while (!posted.some((m: any) => m?.type === 'panels-clean-result')) await new Promise((res) => realTimeout(res, 5));
+  await new Promise((res) => realTimeout(res, 20));
+  const said6015 = posted.slice(at).filter((m: any) => m?.type === 'refused' || m?.type === 'updates-off') as any[];
+  ok(eq(said6015.map((m: any) => m.type), ['refused', 'updates-off']) && said6015[1].ok === false && said6015[1].error === 'Clean up is already running. Try again when it finishes',
+    `#6015 updates off: refused behind a write, it still answers with why (${JSON.stringify(said6015)})`);
+  await agent('docs-select', { output: 'usage-panels', choice: 'chosen' });
+  await update(['badge']);
+  ok(names(usagePanels()) === 'badge,tag', `fixture: Badge's panel is drawn again (${names(usagePanels())})`);
+}
+
+/* -- 5a3. canvas labels Figma refused (#6016) -- */
+{
+  // Mutations, each failing by name: `refused` left off `furnishSet`'s catch → `#6016 build`; `markUndrawn` not called after a
+  // build → `#6016 build, still due`; not called after an update → `#6016 update, still due`; the `labels` reason dropped from `dueOf` → both.
+  // The labels are instances put on the set's own parent, which refuses them.
+  const set = shim.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }).find((n: any) => n.name === 'badge') as any, home = set.parent, put = home.appendChild;
+  const labelsOf = (): number => onPages().filter((n: any) => n.type === 'INSTANCE' && /"def":"badge"/.test(n.getSharedPluginData?.('prism3', 'furniture') ?? '')).length;
+  const refuse = (on: boolean): void => { home.appendChild = on ? (c: Node) => { if (c.type === 'INSTANCE') throw new Error('in appendChild: refused'); return put.call(home, c); } : put; };
+  const drawn = labelsOf();
+  refuse(true);
+  const b = await send({ type: 'build-components', def: 'badge' }, ['component-result']);
+  ok(drawn > 0 && b?.ok === false && b.completed === true && String(b.headline).startsWith('⚠') && (b.causes ?? []).some((c: any) => c.subject === 'badge' && /Figma refused the write/.test(c.reasons.join())),
+    `#6016 build: a set built with its labels refused is a warning that says why (${drawn} labels before; ${said(b)}, ${JSON.stringify(b?.causes)})`);
+  const due1 = (await fileRead())?.due?.badge;
+  ok(eq(due1, { state: 'due', reason: 'labels' }), `#6016 build, still due: Update file lists the set again (${JSON.stringify(due1)})`);
+  const u1 = await update(['badge']);
+  const due2 = (await fileRead())?.due?.badge;
+  ok(u1?.ok === false && eq(due2, { state: 'due', reason: 'labels' }), `#6016 update, still due: an update whose labels are refused leaves it due too (${said(u1)}, ${JSON.stringify(due2)})`);
+  refuse(false);
+  const u2 = await update(['badge']);
+  const due3 = (await fileRead())?.due?.badge;
+  ok(u2?.ok === true && labelsOf() === drawn && due3?.state === 'current', `#6016 repaired: the next update draws them and the set is current (${said(u2)}, ${labelsOf()} labels, ${JSON.stringify(due3)})`);
+}
+
 /* -- 5b. a panel that has not heard the last change saves something else (#5799 review, the same fault here) -- */
 {
   // Another panel opened while nothing was kept, or while panels were added, and then changes the cover: its save names no

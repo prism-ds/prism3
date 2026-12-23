@@ -1221,7 +1221,7 @@ const finishAbout = async (host: ApplyHost, api: ComponentsApi, preview: UpdateP
     try {
       res.cover = await drawCover(api as unknown as CoverApi, host.root as CoverRoot);
     } catch (e) {
-      res.cover = { did: 'none', skipped: `not updated, Figma refused the write (${failureDetail(e)})`, fontMisses: [] };
+      res.cover = { did: 'none', skipped: `not updated, Figma refused the write (${failureDetail(e)})`, fontMisses: [], refused: true };
     }
   }
   // A run whose only work is the cover (#2859) leaves a current About frame as it is: no set changed, so its date and
@@ -1231,7 +1231,7 @@ const finishAbout = async (host: ApplyHost, api: ComponentsApi, preview: UpdateP
     try {
       res.about = await drawAbout(api as unknown as AboutApi, host.root as AboutRoot, { updated: today ?? new Date().toISOString().slice(0, 10) });
     } catch (e) {
-      res.about = { drawn: false, skipped: `Figma refused the write (${failureDetail(e)})`, fontMisses: [] };
+      res.about = { drawn: false, skipped: `Figma refused the write (${failureDetail(e)})`, fontMisses: [], refused: true };
     }
   }
   // With no version, no set changed: the library has nothing new to publish, and the description has no title.
@@ -1855,6 +1855,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   // #2859: the library cover, kept current before it.
   if (r.cover && coverLine(r.cover)) lines.push(coverLine(r.cover));
   if (r.about) lines.push(aboutLine(r.about));
+  // #6016: either one refused is a warning with its cause, never a ✓ over an empty Cover page. DRAFT clause.
+  const refusedFrames = [...(r.cover?.refused ? [[COVER_NAME, coverLine(r.cover)]] : []), ...(r.about?.refused ? [[ABOUT_NAME, aboutLine(r.about)]] : [])];
+  for (const [, line] of refusedFrames) causes.push(cause('warn', null, CAUSE_WHAT.updated, [line]));
   // #4067 (DRAFT wording for the owner): the sets to check, by name, so the headline's count names what it counts.
   const completedRun = !stopped && !r.halted && !refused;
   if (completedRun && failed.length) lines.push(`To check: ${failed.map((o) => o.set).join(', ')}. The lines above say what differs on each.`);
@@ -1914,11 +1917,14 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   }
   // #4954 review B2: a completed run with a set left to draw is not `ok`, as a run with a set to check is not (#3711):
   // its `⚠` headline reads as a warning, and the run goes on (`completed`).
-  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw && !notPlaced && !iconFaults.length;
+  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw && !notPlaced && !iconFaults.length && !refusedFrames.length;
   // #5144: a table left unplaced is never a bare ✓: the mark turns ⚠ and the clause says how many.
   const unplacedClause = notPlaced ? ` · ${n(r.unplacedTables!.length, 'table')} not placed` : '';
-  const headMark = notPlaced || iconFaults.length ? headline.replace(/^✓/u, '⚠') : headline;
+  const headMark = notPlaced || iconFaults.length || refusedFrames.length ? headline.replace(/^✓/u, '⚠') : headline;
+  const framesClause = refusedFrames.length ? `${refusedFrames.map(([name]) => name).join(' and ')} not drawn` : '';
+  // With nothing else done, the refused frame is the whole headline: "already up to date" would say more than happened.
+  const head = !framesClause ? headMark : /^⚠ (already up to date|No changes found)$/u.test(headMark) ? `⚠ ${framesClause}` : `${headMark} · ${framesClause}`;
   // #4100: icons removed beside other work are never left out of the headline.
   const iconClause = icons?.removed.length && !headline.includes(RETIRE_COPY.head(icons.removed.length)) ? ` · ${RETIRE_COPY.head(icons.removed.length)}` : '';
-  return { ok, completed, headline: `${headMark}${unplacedClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breakingClause(r.outcomes)}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written };
+  return { ok, completed, headline: `${head}${unplacedClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breakingClause(r.outcomes)}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written };
 };
