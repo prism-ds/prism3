@@ -54,7 +54,7 @@ export const tab: ComponentDef = {
     { name: 'leadingIcon', type: 'slot', required: false, description: 'An icon before the label. Decorative when a label is present.' },
     { name: 'count', type: 'number', required: false, description: 'A count after the label, drawn as a count badge and read as part of the tab name, such as "Reviews, 12".' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Tab height, padding and label type. Medium clears 44px on comfortable and spacious density.' },
-    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Dims the tab and skips it during arrow-key movement.' },
+    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Dims the tab and skips it during arrow-key movement. A click on it selects nothing, with aria-disabled too, which blocks nothing by itself.' },
   ],
 
   states: ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'],
@@ -310,7 +310,7 @@ export const tab: ComponentDef = {
     ],
     keyboard: 'Owned by the tab list: arrow keys move between tabs, Home and End go to the first and last, and Tab moves on into the panel.',
     focus: 'The focus ring marks the focused tab, which can differ from the selected tab when activation is manual.',
-    aria: 'aria-selected="true" or "false" on every tab, and aria-controls pointing at its panel. An icon-only tab needs an aria-label and a tooltip. A count is part of the accessible name.',
+    aria: 'aria-selected="true" or "false" on every tab, and aria-controls pointing at its panel. An icon-only tab needs a Tooltip in label mode, which names it. A count is part of the accessible name.',
   },
 
   content: {
@@ -326,7 +326,7 @@ export const tab: ComponentDef = {
   docs: {
     usage: 'Use inside Tabs only. A tab names one panel of related content; selecting it shows that panel in place.',
     do: ['Keep labels short, parallel nouns', 'Use nouns, not verbs ("Activity", not "View activity")'],
-    implementation: ['Let the tab list set selected from its value'],
+    implementation: ['Let the tab list set selected from its value', 'Set the height as a minimum, so a label that wraps is not cut off'],
     dont: ['Use a tab to go to another page; that is a link in PageNav', 'Set selected on a tab inside a list by hand', 'Wrap a label onto a second line to make room; shorten it, or reconsider how many tabs the list needs'],
     contentGuidelines: 'One or two words, a noun, sentence case.',
   },

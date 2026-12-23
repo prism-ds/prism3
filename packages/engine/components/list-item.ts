@@ -266,6 +266,7 @@ export const listItem: ComponentDef = {
 
   docs: {
     usage: 'Use inside a List only. Each item is one short phrase or sentence after its marker. For several sentences, write a paragraph instead.',
+    implementation: ['Size the marker column in rem, wide enough for the list\'s longest number, so "10." never runs into the text when text is at 200%', 'Draw the bullet with a border, not a background, which a contrast theme removes'],
     do: ['Keep items short and parallel', 'Put the words a reader scans for at the start of each item', 'Let the List set every item\'s type and size'],
     dont: ['Mix types within one list', 'Put the meaning of an item in its icon alone', 'Make an item a link or a button; a list of links is a navigation, and a list of commands is a menu'],
     contentGuidelines: 'One phrase or sentence per item, sentence case, parallel with the items around it.',

@@ -183,6 +183,9 @@ export const list: ComponentDef = {
       'Put each item\'s state in its text when an icon shows it',
       'Use a native text list inside running text a writer edits',
     ],
+    implementation: [
+      'Set each item\'s number in code. A grid or flex `<li>` has no marker, so nothing shows start, reversed or an item\'s value for you',
+    ],
     dont: [
       'Type numbers or bullet characters into the item text',
       'Use a List for choices the user picks from; use Select',

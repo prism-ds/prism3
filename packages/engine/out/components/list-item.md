@@ -94,6 +94,9 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- Size the marker column in rem, wide enough for the list's longest number, so "10." never runs into the text when text is at 200%
+- Draw the bullet with a border, not a background, which a contrast theme removes
+
 ### Props
 
 | Name | Type | Default | Required | Description |

@@ -44,6 +44,7 @@ Use Steps for a fixed sequence a person moves through in order, such as a checko
 - Keep step names short, so the row fits
 - Link complete steps only when going back keeps the person's work
 - Turn the line off on the last step
+- Leave the step a person is on as current even when it has an error, and show the error on the page
 
 ### Don't
 
@@ -91,6 +92,8 @@ Step names are short noun phrases in sentence case, matching each step's page he
   - steps not reached yet rendered as links
 
 ## Building it in code
+
+- Where one line replaces the row, keep a way back to the earlier steps, and name any step with an error. Otherwise both are lost on a small screen and at 400% zoom
 
 ### Props
 

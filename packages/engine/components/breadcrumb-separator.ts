@@ -106,7 +106,7 @@ export const breadcrumbSeparator: ComponentDef = {
       '1.3.1 Info and Relationships (the trail\'s order is the list\'s, not the separator\'s)',
     ],
     focus: 'None. The mark takes no focus.',
-    aria: 'None. The mark is CSS generated content, never announced.',
+    aria: 'None. The mark is CSS generated content with empty alternative text (content: "/" / ""), so it is never announced.',
   },
 
   content: {
