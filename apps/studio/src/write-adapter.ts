@@ -279,6 +279,8 @@ export interface HostCommit {
   /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
    *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
   requestSavedInput(): void;
+  /** #6009: tell the host the panel shows a brand it sent (`brand-taken`), as sent. Figma only; inert on the web. */
+  postBrandTaken(input: unknown): void;
   /** #2909: keep Documentation's settings in the file (`doc-settings-save`). Figma only; inert on the web. #4864: `add`
    *  marks a Docs add, `new` or a re-add (`again`), which the plugin confirms with its add notice. */
   saveDocSettings(settings: unknown, add?: 'new' | 'again'): void;
@@ -986,6 +988,9 @@ const figmaCommit = (): HostCommit => ({
   requestSavedInput() {
     post({ type: 'saved-input-request' });
   },
+  postBrandTaken(input) {
+    post({ type: 'brand-taken', input: input as ApplyTheme['input'] });
+  },
   onHostMessage(cb) {
     window.addEventListener('message', (e: MessageEvent) => {
       const msg = toHostMessage(e.data);
@@ -1019,6 +1024,7 @@ const webCommit = (): HostCommit => ({
   requestManifest() {/* no file on web (#4469) */},
   requestSpecPage() {/* no file on web (#4881) */},
   requestSavedInput() {/* no file on web: Reset returns to the last load or import (#4808) */},
+  postBrandTaken() {/* no file on web (#6009) */},
   requestFileSets() {/* no file on web (#2909) */},
   requestDue() {/* no file on web (#3081) */},
   requestHandEdits() {/* no file on web (#2909) */},

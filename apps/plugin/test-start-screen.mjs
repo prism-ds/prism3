@@ -896,12 +896,15 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   await page.waitForSelector(DLG, { timeout: 4000 }).catch(() => {});
   const un = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} .p3-bardlg-foot button`)].map((b) => b.textContent), DLG);
   const still = await page.locator(SLIDER).first().inputValue().catch(() => null);
-  ok(JSON.stringify(un) === JSON.stringify(['Cancel', 'Replace it']) && still === v1, `#6009 panel: an unreadable brand loads nothing, and the choice stays without Load (${JSON.stringify(un)}, slider ${v1} → ${still})`);
+  const tookNone = (await posts('brand-taken')).length;
+  ok(JSON.stringify(un) === JSON.stringify(['Cancel', 'Replace it']) && still === v1 && tookNone === 0, `#6009 panel: an unreadable brand loads nothing, and the choice stays without Load (${JSON.stringify(un)}, slider ${v1} → ${still}, ${tookNone} taken)`);
   if (un.length) await hooks.click(page.locator('[data-p3="brand-moved-cancel"]'));
   await post(page, REFUSED);
   await hooks.click(page.locator('[data-p3="brand-moved-load"]'));
   await post(page, { type: 'saved-input', input: TEAM });
   const loaded = await reads('teammate-brand');
+  const took = await posts('brand-taken');
+  ok(took.length === 1 && took[0].input?.id === 'teammate-brand', `#6009 panel: once the file's brand is on screen, the host is told so (${JSON.stringify(took.map((m) => m.input?.id))})`);
   const undo = page.locator('[data-p3="bar-main"] [data-p3="undo-load"]');
   await undo.waitFor({ timeout: 4000 }).catch(() => {});
   const offered = await undo.count();
@@ -922,8 +925,22 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
     const e = document.querySelector('[data-p3="error-bar"]');
     return [document.querySelector(sel)?.value === String(to), e?.checkVisibility() ? e.textContent : ''];
   }, [SLIDER, { type: 'restore-input', input: TEAM }]);
-  ok(v3 && /Load the file's brand/.test(strip) && !(await reads('teammate-brand')), `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, strip "${strip}")`);
+  ok(v3 && /Load the file's brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 1, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, strip "${strip}")`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+{
+  // An imported brand, unedited, in a file that holds none: the person's work, so the recount calls it unsaved.
+  // MUTATION: the `import` clause dropped from the recount → this arm, by name.
+  const { page } = await openPanel();
+  await page.evaluate(() => { window.__due6009 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request') window.__due6009.push(m.unsaved); }); });
+  await post(page, { type: 'restore-input-empty' });
+  await waitStart(page, true);
+  await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), resolve(REPO, 'packages/engine/examples/harbor.design.md'));
+  await waitStart(page, false);
+  await page.waitForFunction(() => window.__due6009.length > 0, null, { timeout: 5000 }).catch(() => {});
+  const said = await page.evaluate(() => window.__due6009);
+  ok(said.length > 0 && said.at(-1) === true, `#6009 panel: an imported brand the file doesn't hold is unsaved (${JSON.stringify(said)})`);
   await page.close();
 }
 

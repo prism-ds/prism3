@@ -436,7 +436,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
     const saved = savedFrom(m.input), load = loadAsked;
     resetAsked = loadAsked = false;
     // #6009: "Load the file's brand", when this build can't take it: the choice again, without Load. Never the last load.
-    if (load && !saved) { setHost({ brandMoved: { loadable: false } }); hostChanged(); } else resetWith(saved);
+    if (load && !saved) { setHost({ brandMoved: { loadable: false } }); hostChanged(); } else { resetWith(saved); if (saved && !lastError) commit.postBrandTaken(m.input); }
   }
   // #2700: a set's result while a multi-set run is out posts the next set, before this message's topics fire.
   if (m.kind === 'component-result' && prev.componentState === 'pending') runAfterResult(m, prev.componentDef);
@@ -474,6 +474,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // instead (`heldRestore`), and the strip offers to load it. Only the boot read is held: a restore the host sends later
   // (#3394's override sync, which it sends only while the panel's brand is the one it wrote) still loads.
   // #6009: and held too, when it lands on an edit the host has not heard of yet (its recount is still waiting to go).
+  const afterOpen = bootRestoreSeen;
   const late = effect === 'loadBrand' && m.kind === 'restore-input' && (bootRestoreSeen ? dueTimer !== null && canReset(brandState, provenance, lastApplied) : userActed());
   if (m.kind === 'restore-input' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-error' || m.kind === 'restore-input-library') bootRestoreSeen = true;
   // #4808: before any Apply in this session, the last save is the brand the file already stores (the owner's decision:
@@ -481,10 +482,11 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // brand the engine refuses is no last save and Reset falls back to the last load. Held or loaded, it is the file's.
   // The bar's Reset tile is drawn all the time (owner decision B), so a seed repaints it: a held read changes no brand.
   if (m.kind === 'restore-input' && (effect === 'loadBrand' || late)) { lastApplied = savedFrom(m.input); barChanged(); }
-  if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; syncErrorBar(); }
+  if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; heldSent = afterOpen && raw.kind === 'restore-input' ? raw.input : null; syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
     loadBrand(storedInput(m.input), { kind: 'file' });
+    if (afterOpen && !lastError && raw.kind === 'restore-input') commit.postBrandTaken(raw.input);   // #6009
     if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
     else if (migrated) { migratedNote = migrated; syncErrorBar(); }
   }
@@ -1996,6 +1998,8 @@ let bootRestoreSeen = false;
 let heldRestore: BrandInput | null = null;
 /** #4206: the migration note for the held brand, shown once it loads; and the note for the brand on screen. */
 let heldMigrated: string | null = null;
+/** #6009: the held brand as the host sent it after open, which it is told of once the brand loads; null for the boot read. */
+let heldSent: unknown = null;
 let migratedNote: string | null = null;
 const closeMigratedNote = (): void => { migratedNote = null; syncErrorBar(); };
 /** #5068: the web's boot shows the note for a brand migrated from the browser's storage (`entry.ts`). */
@@ -2023,7 +2027,11 @@ const takeHeldRestore = (): void => {
 const heldRestoreLoaded = (): void => {
   heldRestore = null;
   if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
-  else if (heldMigrated) migratedNote = heldMigrated;
+  else {
+    if (heldMigrated) migratedNote = heldMigrated;
+    if (heldSent) commit.postBrandTaken(heldSent);
+  }
+  heldSent = null;
   heldMigrated = null;
   syncErrorBar();
 };
@@ -2446,7 +2454,9 @@ const recountDue = (): void => {
   dueTimer = setTimeout(() => {
     dueTimer = null;
     if (!liveShown()) return;
-    commit.requestDue(posted(), ++dueSeq, canReset(brandState, provenance, lastApplied));
+    commit.requestDue(posted(), ++dueSeq,
+      // #6009: an imported brand in a file that holds none is the person's work too, edited or not.
+      canReset(brandState, provenance, lastApplied) || (!lastApplied && provenance.origin.kind === 'import'));
   }, DUE_DEBOUNCE_MS);
 };
 subscribe('brand', recountDue);

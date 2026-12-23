@@ -10,6 +10,10 @@
 
 **An edit made in the last quarter second.** The recount waits 250 ms, so the main thread may not have heard of an edit when an agent's brand lands. The panel then holds the file's brand and offers it in the strip, as a late boot read is held (#3697 R9).
 
-**Trap for tests.** A `due-request` with no `unsaved` counts as unsaved edits, so a suite that drives an agent's `apply-theme` after one says `unsaved: false`.
+**Known when it is on screen, not when it is sent.** The panel answers `brand-taken` once a brand the host sent after open is loaded. A brand its engine refuses, or holds behind a fresh edit, isn't known, so the next Theme write asks again.
+
+**An imported brand counts as unsaved** in a file that holds none, edited or not, so an agent's theme can't replace it on screen.
+
+**Trap for tests.** A `due-request` with no `unsaved` counts as unsaved edits, so a suite that drives an agent's `apply-theme` after one says `unsaved: false`. A suite that writes a second brand straight into the file posts `brand-taken` before the panel's next apply.
 
 **Not covered.** Two windows writing at the same moment is #5966's.

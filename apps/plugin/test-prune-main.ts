@@ -121,6 +121,7 @@ const send = async (msg: unknown, kinds: readonly string[], ms = 120_000): Promi
   return null;
 };
 
+const toUi = (m: unknown): void => (file as unknown as { ui: { onmessage: (m: unknown) => void } }).ui.onmessage(m);
 // The brand, applied by main.ts itself.
 const applied = await send({ type: 'apply-theme', input }, ['apply-result']);
 if (applied?.type !== 'apply-result' || !applied.ok) throw new Error(`premise: Apply Theme did not run clean (${JSON.stringify(applied)?.slice(0, 400)})`);
@@ -486,6 +487,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
     }
   }
   await writeOld(OLD, file);   // as the plugin before #5642 did
+  toUi({ type: 'brand-taken', input: OLD });   // the panel has the file's brand on screen (#6009)
   const colOf = (name: string): any => file.collections.find((c: any) => c.name === name);
   const modeOf = (name: string, mode: string): string | undefined => colOf(name)?.modes.find((m: any) => m.name === mode)?.modeId;
   if (!modeOf('color', 'brand-b') || !modeOf('core', 'brand-b')) throw new Error('premise: the old prism3 writes brand-b on color and core');
@@ -583,6 +585,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
 
   clear();
   await writeOld(WITH_PROMO, file);
+  toUi({ type: 'brand-taken', input: WITH_PROMO });   // the panel has the file's brand on screen (#6009)
   // Before the update, the file's `promo` modes are its only copy of that brand: `brand` doesn't hold it yet (#5642).
   const staleOf = async (): Promise<string[]> => {
     const p = await send({ type: 'prune', input: WITH_PROMO, confirm: false }, ['prune-result']);
@@ -607,6 +610,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
 
   clear();
   await writeOld(OLD, file);
+  toUi({ type: 'brand-taken', input: OLD });   // the panel has the file's brand on screen (#6009)
   if (JSON.stringify(modes()) !== '["Default","brand-b","promo"]') throw new Error(`premise: the old prism3 with promo writes both on core (${JSON.stringify(modes())})`);
   const r2 = await apply(P);
   const coreLines = about(r2).filter((l) => l.includes('core'));
@@ -628,6 +632,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
     if (!file.faces.some((x) => x.family === fc.family && x.style === fc.style)) file.faces.push(fc);
   }
   await writeOld(NIGHT, file);
+  toUi({ type: 'brand-taken', input: NIGHT });   // the panel has the file's brand on screen (#6009)
   const holds = (): string => file.collections.filter((c: any) => c.modes.some((m: any) => m.name === 'night')).map((c: any) => c.name).sort().join(' ');
   if (holds() !== 'color core') throw new Error(`premise: an older plugin's dark-started mode with its own family is on color and core (${holds()})`);
   const r4 = await apply(NIGHT);

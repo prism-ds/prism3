@@ -187,6 +187,9 @@ export type UiToMain =
    *  brand the file holds, as the last Apply Theme stored it (`persist-figma.ts`), read now rather than at boot: an Apply
    *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
   | { type: 'saved-input-request' }
+  /** #6009: the panel put on screen a brand the host sent it after open (`saved-input`, `restore-input`), as sent. Only then
+   *  is that the brand the panel knows: one it refused, or held behind a fresh edit, it doesn't, so the next Theme write asks. */
+  | { type: 'brand-taken'; input: BrandInput }
   /** Update file's checklist opening (#2909): which sets the file holds, whether it is set up, and which are due by the
    *  as-built ledger (Q2909.8 A). Answered with one `file-sets`. A read; never refused by the run guard. Sent after load
    *  too, so the panel knows what is due at rest. `input` is the brand the panel holds, which the due read measures

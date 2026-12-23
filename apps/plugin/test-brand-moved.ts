@@ -22,7 +22,9 @@
  *   · the panel's brand compared in place of the file's last-read one → `#6009 import/written`;
  *   · `replace` not reading the brand the panel was told about → `#6009 replace/moved again`;
  *   · the unsaved-edits check dropped → `#6009 agent/refused over unsaved edits`;
- *   · the `restore-input` after an agent's write dropped → `#6009 agent/panel is sent the brand`.
+ *   · the `restore-input` after an agent's write dropped → `#6009 agent/panel is sent the brand`;
+ *   · the brand marked known when it is sent, not when the panel takes it → `#6009 load/not taken`, `#6009 agent/not taken`;
+ *   · a file that already holds the brand being written stopped too → `#6009 same brand/written`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
@@ -133,9 +135,18 @@ ok(r5?.ok === true && hueIn(held()) === 100, `#6009 import/written: a brand unli
 await teammate(withHue(310));
 const r6 = await send({ type: 'apply-theme', input: withHue(100) }, 'apply-result');
 const loaded = await send({ type: 'saved-input-request' }, 'saved-input');
+// The panel's engine refused it: nothing says it was taken, so the next write is stopped again.
+const r7a = await send({ type: 'apply-theme', input: withHue(311) }, 'apply-result');
+ok(r7a?.ok === false && hueIn(held()) === 310, `#6009 load/not taken: a brand sent but never put on screen is not one the panel knows (${r7a?.ok}, hue ${hueIn(held())})`);
+toMain({ type: 'brand-taken', input: loaded?.input });
 const r7 = await send({ type: 'apply-theme', input: withHue(311) }, 'apply-result');
 ok(r6?.ok === false && hueIn(loaded?.input) === 310 && r7?.ok === true && hueIn(held()) === 311,
   `#6009 load/then written: after the panel loads the file's brand, an edit to it applies (${r6?.ok}, loaded ${hueIn(loaded?.input)}, ${r7?.ok}, hue ${hueIn(held())})`);
+
+/* ── someone wrote the very brand the panel writes ── */
+await teammate(withHue(305));
+const rs = await send({ type: 'apply-theme', input: withHue(305) }, 'apply-result');
+ok(rs?.ok === true && !rs?.brandMoved, `#6009 same brand/written: a file that already holds the brand being written has nothing to lose (${rs?.ok}, ${JSON.stringify(rs?.brandMoved)})`);
 
 /* ── the change lands while the version saves ── */
 onVersion = () => teammate(withHue(40));
@@ -147,7 +158,7 @@ ok(r8?.ok === false && !!r8?.brandMoved && hueIn(held()) === 40,
 const good = file.root.getSharedPluginData(NS, 'brandInput');
 file.root.setSharedPluginData(NS, 'brandInput', JSON.stringify({ v: 9999, input: { from: 'a newer build' } }));
 const r9 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
-ok(r9?.ok === false && r9?.brandMoved?.loadable === false, `#6009 unreadable/not loadable: a changed brand this build can't read stops too, with no offer to load it (${r9?.ok}, ${JSON.stringify(r9?.brandMoved)})`);
+ok(r9?.ok === false && r9?.brandMoved?.loadable === false && !/Load the file/.test(r9.summary), `#6009 unreadable/not loadable: a changed brand this build can't read stops too, with no offer to load it (${r9?.ok}, ${JSON.stringify(r9?.brandMoved)})`);
 file.root.setSharedPluginData(NS, 'brandInput', '');
 const r10 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
 ok(good !== '' && r10?.ok === true && hueIn(held()) === 312, `#6009 no brand/written: a file whose brand is gone holds nothing to replace, so the panel's applies (${r10?.ok}, hue ${hueIn(held())})`);
@@ -168,6 +179,9 @@ const a1 = await agent(withHue(50));
 const sent = posted.filter((m) => m.type === 'restore-input');
 ok(a1?.ok === true && hueIn(held()) === 50, `premise: with nothing unsaved in the panel, the agent's brand is written (${a1?.ok}, ${JSON.stringify(a1?.error)}, hue ${hueIn(held())})`);
 ok(sent.length === 1 && hueIn(sent[0].input) === 50, `#6009 agent/panel is sent the brand: once, the one the file holds (${sent.length}, hue ${hueIn(sent[0]?.input)})`);
+const r11a = await send({ type: 'apply-theme', input: withHue(51) }, 'apply-result');
+ok(r11a?.ok === false && hueIn(held()) === 50, `#6009 agent/not taken: held behind a fresh edit, the agent's brand is not written over without asking (${r11a?.ok}, hue ${hueIn(held())})`);
+toMain({ type: 'brand-taken', input: sent[0]?.input });
 const r11 = await send({ type: 'apply-theme', input: withHue(51) }, 'apply-result');
 ok(r11?.ok === true && hueIn(held()) === 51, `#6009 agent/then the panel writes: an edit made on the agent's brand applies (${r11?.ok}, hue ${hueIn(held())})`);
 
