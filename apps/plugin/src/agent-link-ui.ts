@@ -1,11 +1,18 @@
 /**
- * THE AGENT LINK'S PANEL CONTROL — UI IFRAME side: the Agent switch in the top bar.
+ * THE AGENT LINK'S PANEL CONTROL — UI IFRAME side: the Agent toggle at the rail's foot.
+ *
+ * IN THE RAIL SINCE #5866 (the owner, 2026-12-22, Q5866.3 A, Q5866.8 A and Q5866.9 A): the switch on the top bar became a rail
+ * tile above the foot's divider, over Minimize: its glyph in an outlined box while the link is off and a solid one while it is
+ * on, with "Agent on" or "Agent off" under it. It is still a `role="switch"` button, `aria-checked` for on or off, with the same
+ * hook (`agent-toggle`), and one press still posts `agent-link`. The pairing prompt opens beside it. While the desktop bridge
+ * waits for its code, a "!" stays on the box, "Not now" pressed or not. "Running" beside the switch (#2368) is gone: its line,
+ * the warning that closing stops the run, is the tooltip and the description. The history below is kept as written.
  *
  * THE SWITCH SINCE #3083 (the owner's Q3083.5 B, Q3083.6 A and Q3083.7 B, 2026-10-28): the tile below became a bare
  * "Agent" and the chrome's switch (`dom.ts` `switchEl`) at a bar-only size, on the bar ground, in the same slot and with
  * the same hook (`agent-toggle`). It is a `role="switch"` button named "Agent", `aria-checked` for on or off, and a click
  * still posts `agent-link`. The tile's green dot and the on mark's fill and edge (Q738 A, Q788 C) are gone: the switch's
- * on state says it. At 380 the label drops and the switch stands alone. The history below is kept as written.
+ * on state says it. At 380 the label drops and the switch stands alone.
  *
  * PLACEMENT SINCE Q731 (the owner, 2026-10-26): the Agent tile is on the top bar again, in the place Minimize held
  * (after the brand, before Update file), and Minimize is at the rail's foot, where #2909 had put the Agent tile. The tile
@@ -69,8 +76,8 @@ import { glyph, h, hook, switchEl, tile } from '../../studio/src/shell/dom';
 import { OP_TITLE, setAgentLinkStatus } from '../../studio/src/shell/activity';
 import { watchUpdateRun } from '../../studio/src/shell/update-file';
 
-/** The frame's stable slot for the tile, by its hook: on the top bar since Q731 (the rail's foot under #2909). */
-const SLOT = '[data-p3="bar-agent"]';
+/** The frame's stable slot for the toggle, by its hook: at the rail's foot since #5866 (on the top bar from Q731 until then). */
+const SLOT = '[data-p3="rail-agent"]';
 /** Q731: Minimize's slot at the rail's foot, where the Agent tile was (on the top bar from #2909 until then). */
 const MIN_SLOT = '[data-p3="rail-minimize"]';
 /** The library home's slot for its switch (#2879), by its hook. */
@@ -205,10 +212,11 @@ export const agentStripText = (s: AgentLinkState | null, running: { readonly cmd
   return { text: `${short.text} · last: ${AGENT_CMD_WORDS[last.cmd] ?? last.cmd} ${agoWords(now - at)}`, error: false };  // #4185 D: the same words and the same age as the status line ("2 min ago"), one format for one fact.
 };
 
-/** The top bar's Agent switch's accessible name (#5149, the owner, 2026-12-07): "Agent link", and while the link is on,
- *  "agent link on" after it, the words the Updates button's name carried until then. Both strings and their
- *  composition, "Agent link, agent link on", are approved (owner, 2026-12-14). Pure. */
-export const agentSwitchName = (on: boolean): string => (on ? 'Agent link, agent link on' : 'Agent link');
+/** The Agent toggle's words (#5866, Q5866.9 A): the label under its box, and its accessible name, so what is seen is what is
+ *  said (WCAG 2.5.3). It replaced "Agent link, agent link on" (#5149). Pure. */
+export const agentSwitchName = (on: boolean): string => (on ? 'Agent on' : 'Agent off');
+/** #5866 (Q5866.8 A): the tooltip and the description while the desktop bridge waits for its code. */
+export const PAIR_NEEDED = 'Agent is on. The desktop bridge still needs its code.';
 
 /** The strip's line while the link is off: the product's name, nothing about the link. */
 export const STRIP_IDLE = 'Prism3';
@@ -247,23 +255,19 @@ export const mountAgentLink = (): void => {
   let shownShort: string | null = null;
   let shownError = false;
 
-  // The Agent switch (#3083, the owner's Q3083.5 B, Q3083.6 A and Q3083.7 B, 2026-10-28): a bare "Agent" and the chrome's
-  // switch, at the bar's own size, on the bar ground. It replaced the Agent tile (T7 A), its green dot and the on mark's
-  // fill and edge (Q738 A, Q788 C). A click switches the link, the same request the tile posted: the main thread is the
-  // authority, so the switch shows only the state it publishes (`set`, in `render`), never its own click. The name is
-  // "Agent link" while off and "Agent link, agent link on" while on (#5149, owner 2026-12-07 and 2026-12-14), and `aria-checked` says on or off; at 380 the label is the agent glyph (#3553 Q-UI10 A).
-  // The label is a `<label>` beside the switch, not inside it, so the switch stays the chrome's one track-and-knob kind
-  // (#2183) and a click on the word turns it too. It is hidden from assistive tech: the switch's own name says "Agent link".
+  // The Agent toggle (#5866): a rail tile that is a switch. A click switches the link: the main thread is the authority, so
+  // the tile shows only the state it publishes (`render`), never its own click. Its tooltip repeats the word only where a
+  // short window has dropped it (`rail.ts` `fit`), and otherwise shows only while it has something to add (`data-says`).
   const wrap = h('div', 'p3-popwrap');
-  const { el: chip, set: setChip } = switchEl('agent-toggle', 'Agent link', () => post({ type: 'agent-link', on: !state?.on }));  // #4184 decision 6 A: "Agent link" on both switches, the top bar's and the library home's (was "Agent" here).
-  chip.classList.add('p3-agent-switch');
-  chip.id = 'p3-agent-switch';
-  // #3553 Q-UI10 A: the word at the wide tier, the agent glyph at the narrow one, so the switch is never a bare toggle at
-  // 380 and the brand switcher keeps its room (the word there trimmed the brand name).
-  const label = h('label', 'p3-agent-switch-label');
-  label.append(glyph('agent'), h('span', 'p3-agent-switch-word', 'Agent link'));
-  label.htmlFor = chip.id;
-  label.setAttribute('aria-hidden', 'true');
+  const { btn: chip, mark: chipMark, tip: chipTip } = tile('agent-toggle', agentSwitchName(false));
+  chip.classList.add('p3-agent-tile');
+  chip.setAttribute('role', 'switch');
+  chip.addEventListener('click', () => post({ type: 'agent-link', on: !state?.on }));
+  const needs = hook(h('span', 'p3-agent-needs', '!'), 'agent-needs');
+  needs.setAttribute('aria-hidden', 'true');
+  needs.hidden = true;
+  chipMark.append(glyph('agent'), needs);
+  const chipWord = chip.querySelector<HTMLElement>('.p3-tile-label')!;
   // #2949 (Q600 A): Minimize, at the rail's foot since Q731, whether the link is on or off. A plain button: the main thread decides.
   // Its icon alone (#3083, the owner, 2026-10-28), as the strip's Restore is: the name and the tooltip say "Minimize".
   const { btn: minBtn, mark: minMark, tip: minTip } = tile('agent-minimize', null);
@@ -273,27 +277,27 @@ export const mountAgentLink = (): void => {
   // The collapse glyph, two arrows in toward the center, the mirror of the strip's Restore (the owner, 2026-10-26; it was a minus).
   minMark.append(glyph('collapse'));
   minBtn.addEventListener('click', () => post({ type: 'minimize-ui', minimized: true }));
-  // #2368 (owner decision A): the busy mark, beside the switch while an agent's command that writes the file runs, until
-  // its result is written (`nextAgentBusy`). The chrome's spinner (shown after its anti-flash wait) and "Running", which
-  // drops at the narrow tier as the switch's word does. Its line, also the start notice's, is its tooltip and the switch's
-  // description, so the warning that closing stops the run is in reach of the bar. Approved 2026-11-18.
-  const busyMark = hook(h('span', 'p3-agent-busy'), 'agent-busy');
-  busyMark.hidden = true;
-  const busyWord = h('span', 'p3-agent-busy-word', 'Running');
-  const busyLine = hook(h('span', 'p3-sr'), 'agent-busy-line');
-  busyLine.id = 'p3-agent-busy-line';
-  busyMark.append(h('span', 'p3-spin'), busyWord, busyLine);
+  // What the toggle has to add to its word: while an agent's command that writes the file runs, until its result is written
+  // (`nextAgentBusy`), the start notice's line, that closing stops it (#2368); else that the bridge still needs its code.
+  // Its tooltip and its description.
+  const says = hook(h('span', 'p3-sr'), 'agent-says');
+  says.id = 'p3-agent-says';
   let busy: AgentBusy = null;
-  const renderBusy = (): void => {
-    busyMark.hidden = !busy;
-    const line = busy ? agentStartLine(busy.cmd) : '';
-    busyLine.textContent = line;
-    if (busy) busyMark.title = line; else busyMark.removeAttribute('title');
-    if (busy) chip.setAttribute('aria-describedby', busyLine.id);
-    else chip.removeAttribute('aria-describedby');
+  /** #5866 (Q5866.8 A): the bridge waits for a code, the prompt dismissed or not. */
+  let codeNeeded = false;
+  const renderSays = (): void => {
+    const word = agentSwitchName(!!state?.on);
+    const needed = codeNeeded && !!state?.on;
+    const line = busy ? agentStartLine(busy.cmd) : needed ? PAIR_NEEDED : '';
+    needs.hidden = !needed;
+    chipWord.textContent = word;
+    chip.setAttribute('aria-label', word);
+    chipTip.textContent = line || word;
+    says.textContent = line;
+    if (line) { chip.dataset.says = 'true'; chip.setAttribute('aria-describedby', says.id); }
+    else { delete chip.dataset.says; chip.removeAttribute('aria-describedby'); }
   };
-  busyWord.setAttribute('aria-hidden', 'true');
-  wrap.append(label, chip, busyMark, minBtn);
+  wrap.append(chip, says);
 
   /** #3204: draws the bridge's pairing prompt; the network build sets it below, with the relay. */
   let renderPair = (): void => undefined;
@@ -373,14 +377,11 @@ export const mountAgentLink = (): void => {
 
   const render = (): void => {
     const on = !!state?.on;
-    setChip(on);
+    chip.setAttribute('aria-checked', String(on));
     homeSwitch.set(on);
     homeStatus.textContent = agentLinkStatusText(state, Date.now(), bridgeHeld);
     renderStrip();
-    // #5149 (the owner, 2026-12-07): the Agent switch's name says "agent link on" while it is. The top-bar decision of
-    // 2026-10-05 put the words on Activity's button, and S4 on the Updates button; the owner moved them here. The library
-    // home's switch keeps its one name.
-    chip.setAttribute('aria-label', agentSwitchName(on));
+    renderSays();
     // The Activity drawer's agent status (#2213): the short status in its bar row, and the full line while the link is
     // on or holds an inbox error.
     const short = agentLinkShortStatus(state);
@@ -409,7 +410,7 @@ export const mountAgentLink = (): void => {
   // origin sat under `devAllowedDomains`, which Figma honours only for a development import.
   let relay: ReturnType<typeof createBridgeRelay> | null = null;
   if (PRISM3_NETWORK) {
-    // #3204 (Q3204.1 A): the desktop bridge's pairing prompt, under the switch, while the relay needs a code. The menu's
+    // #3204 (Q3204.1 A): the desktop bridge's pairing prompt, beside the toggle (#5866), while the relay needs a code. The menu's
     // surface, not a modal: the rest of the panel stays usable, and "Not now" hides it until the link is next switched on.
     // The network build only: the offline build has no bridge to pair with, and carries none of this.
     const pairBox = hook(h('div', 'p3-menu p3-agent-pair'), 'agent-pair');
@@ -445,7 +446,7 @@ export const mountAgentLink = (): void => {
       const show = !!t && !pairDismissed && !!state?.on;
       const wasHidden = pairBox.hidden;
       // #4228: hiding the prompt with focus in it (Not now, or the code accepted) would drop focus to <body>; it goes back
-      // to the Agent switch, the control the prompt sits under.
+      // to the Agent toggle, the control the prompt sits beside.
       const hadFocus = !show && !wasHidden && pairBox.contains(document.activeElement);
       pairBox.hidden = !show;
       if (hadFocus) chip.focus();
@@ -463,7 +464,7 @@ export const mountAgentLink = (): void => {
       post,
       schedule: (fn, ms) => setTimeout(fn, ms),
       cancel: (t) => clearTimeout(t as ReturnType<typeof setTimeout>),
-      onPairing: (p) => { pairState = p; renderPair(); },
+      onPairing: (p) => { pairState = p; codeNeeded = !!pairPromptText(p) && p !== 'pairing'; renderSays(); renderPair(); },
       onHeld: (h) => { bridgeHeld = h; render(); },
     });
     const r = relay;
@@ -488,7 +489,7 @@ export const mountAgentLink = (): void => {
     if (m && m.type === 'ui-minimized') { setMinimized((m as { minimized?: unknown }).minimized === true); return; }
     if (!m || typeof m.type !== 'string' || !m.type.startsWith('agent-')) return;
     const nextBusy = nextAgentBusy(busy, m);
-    if (nextBusy !== busy) { busy = nextBusy; renderBusy(); }
+    if (nextBusy !== busy) { busy = nextBusy; renderSays(); }
     if (m.type === 'agent-link-state' && m.state && typeof m.state === 'object') {
       state = m.state;
       render();

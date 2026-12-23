@@ -745,6 +745,13 @@ export const GATES: Gate[] = [
     cmd: [...TSX, 'apps/plugin/lint-executor-reach.ts'],
   },
   {
+    // A set whose plans moved since the base reads due in a file the base built (#5879): the record is written by the
+    // base's own code and read by the tree's, against the plans each makes. Source only, beside the reach gate.
+    id: 'lint-older-file-due',
+    ciStep: 'A changed plan reaches a file the base built (#5879)',
+    cmd: [...TSX, 'apps/plugin/lint-older-file-due.ts'],
+  },
+  {
     id: 'drift-coverage',
     ciStep: 'Drift gate still covers the full artifact set',
     after: ['drift'],

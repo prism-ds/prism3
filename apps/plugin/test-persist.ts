@@ -172,8 +172,9 @@ ok(JSON.parse(serializeBrandInput(brand)).v === PERSIST_VERSION, `persist: seria
 
 // ---- #4472, Q-HC2 A: a custom mode saved on a name generated high contrast takes since #5779 ------------------------------
 // As #5729: built from under the new name, sent and compared as stored, and no read writes. The file's Figma modes keep the
-// old name until Theme writes, so that is the name the read at open declares, and the style guide and Clean up use.
-// Mutations: `restoreInput` without the rename → `#4472 build`; `declaredModesOf` without `held` → `#4472 declared`;
+// old name until Theme writes, so that is the name the style guide and Clean up use. The read at open declares neither:
+// every added mode is a brand (#5642), so `color` is no longer where the brand says the mode is.
+// Mutations: `restoreInput` without the rename → `#4472 build`;
 // `contractAsHeld` returning the contract → `#4472 contract`; `withOldNames` returning the names → `#4472 clean up`.
 {
   const N = 'brand-b-hc-light', shipped = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
@@ -188,7 +189,7 @@ ok(JSON.parse(serializeBrandInput(brand)).v === PERSIST_VERSION, `persist: seria
   ok(built.customModes?.at(-1)?.name === `${N}-2` && all.length > 0 && JSON.stringify(savedInputReply(file).input) === JSON.stringify(old) && !holdsInput(file, built) && writes === 0,
     `#4472 build: the main thread builds from ${N}-2, the panel is sent the stored name, Theme is due, and nothing is written`);
   const declared = declaredModesOf(file);
-  ok('modes' in declared && JSON.stringify(declared.modes) === JSON.stringify(['light', 'dark', 'hc-light', 'hc-dark', N]), `#4472 declared: the read at open expects the mode under the name the file holds (${JSON.stringify(declared)})`);
+  ok('modes' in declared && JSON.stringify(declared.modes) === JSON.stringify(['light', 'dark', 'hc-light', 'hc-dark']), `#5642 declared: the read at open expects the appearances on color, and the renamed mode in neither name (${JSON.stringify(declared)})`);
   const held = contractAsHeld(all, pending).filter((m) => m.mode === N);
   ok(held.length === 1 && held[0]!.roles === all.find((m) => m.mode === `${N}-2`)?.roles, `#4472 contract: the style guide reads that mode by the custom mode's contrast, not Brand B's high contrast (${held.length})`);
   ok(JSON.stringify(withOldNames(['light', `${N}-2`, `shadow-${N}-2/lg`, 'shadow/lg'], pending)) === JSON.stringify(['light', `${N}-2`, N, `shadow-${N}-2/lg`, `shadow-${N}/lg`, 'shadow/lg'])
