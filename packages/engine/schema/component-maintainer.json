@@ -3493,11 +3493,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -3867,11 +3862,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -5482,11 +5472,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -6319,11 +6304,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -8229,11 +8209,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -8434,11 +8409,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]

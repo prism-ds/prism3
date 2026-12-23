@@ -468,7 +468,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // Draw specs, declined: it gets no verdict, so the host's words are its result.
       const specs = op === 'components' && !m.agent && s.specsState === 'pending' ? { specsState: { ok: false, headline: '✗ not drawn', summary: m.message } } : {};
       const holder = m.held ? AGENT_OP[m.held] : undefined;
-      const next = { ...s, ...specs, refused: { op, ...(holder ? { held: holder } : {}), message: m.message, agent: m.agent, n: (s.refused?.n ?? 0) + 1 } };
+      const next = { ...s, ...specs, refused: { op, ...(holder ? { held: holder } : {}), ...(m.code === 'newer-file' ? { newer: true as const } : {}), message: m.message, agent: m.agent, n: (s.refused?.n ?? 0) + 1 } };
       // The panel's own request, declined: it posted, set `pending`, and will get no verdict. Only a panel request
       // declined behind the panel's own run OF THE SAME operation leaves `pending` to that run's verdict, which fills
       // the same slot. Since #3697 R7 one write holds the whole file, so a request is also declined behind a
@@ -480,7 +480,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // #6015: Clean up's removals run one at a time, so a refused one is the one out, whatever holds the file, and no
       // answer is coming: it ends here with the host's words, and its rows stay.
       const clean = op === 'prune' || op === 'styleguide' ? unclean(op, s, m.message) : {};
-      if (heldOp === op && agentHolds !== op) return { ...next, ...clean };
+      // #6013: a newer build's file refuses the panel's own request with nothing running, so no verdict will fill the slot.
+      if (m.code === 'busy' && heldOp === op && agentHolds !== op) return { ...next, ...clean };
       return { ...next, ...unpend(op, s), ...clean };
     }
     case 'restore-input-error':
@@ -584,7 +585,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // the ledger's a full one. Before, the read after open always landed first; now it yields, so a request can win.
       if (m.atOpen && s.fileSets && !s.fileSets.atOpen) return s;
       if (m.partial && s.fileSets && !s.fileSets.partial) return s;
-      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, due: m.due, ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.retired ? { retired: m.retired } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.specs ? { specs: m.specs } : {}), ...(m.cover ? { cover: m.cover } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
+      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, ...(m.newer ? { newer: true as const } : {}), due: m.due, ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.retired ? { retired: m.retired } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.specs ? { specs: m.specs } : {}), ...(m.cover ? { cover: m.cover } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
         addQueue: m.error ? s.addQueue : m.queued };
     case 'file-due':
       // An answer older than the one held was overtaken by a newer request: the newer answer is the brand on screen.
