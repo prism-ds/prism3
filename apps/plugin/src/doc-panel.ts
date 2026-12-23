@@ -80,7 +80,7 @@ import { NS } from './persist-figma';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { readTag } from './canvas-furniture';
-import { readSpecTag, removeOwn, surelyOwn, tagIsOwn } from './spec-tag';
+import { readSpecTag, nameCopies, removeOwn, surelyOwn, tagIsOwn } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
 import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './doc-block';
 import { contrast, formatRatio, type RGB } from '@prism3/engine';
@@ -1955,6 +1955,7 @@ export const drawDocPanel = async (
     if (overlaps({ ...box(panel), width: (panel.width ?? 0) + SPEC_GAP }, box(sp))) sp.x = (panel.x ?? 0) + (panel.width ?? 0) + SPEC_GAP;
   }
   for (const e of edited) {
+    nameCopies(e, DOC_PANEL_KEY);
     if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? `${def.name} usage`} (edited)`;
     writeTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept', ...family });
     if (e.parent === parent) below(e);

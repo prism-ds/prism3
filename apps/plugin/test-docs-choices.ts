@@ -574,7 +574,10 @@ for (const tags of ['with an id', 'from before'] as const) {
  * no id. EXPECTED typed here: the copy is the same layer, still named as it was. MUTATIONS, each failing by name: `removeOwn`
  * writing no id → `second pass, …` and `rebuilt, …`; `clearOrphanPanels` or `clearOrphanSpecPanels` not asking `ownPanel` /
  * `ownSpec` → `rebuilt, …`; `readSpecs` not filtered → `another page, older plan` and `another page, chosen again`;
- * `panelCensus` not filtered → `another page, chosen again`; `liveUsagePanel` not filtered → `spec beside its set`.
+ * `panelCensus` not filtered → `another page, chosen again`; `liveUsagePanel` not filtered → `spec beside its set`; an edited
+ * panel set aside without naming its copies → `set aside, …`; the
+ * moved-set read not asking `ownPanel` → `a copy beside the set: …`; Clean up not naming an edited panel's copies → `left by
+ * Clean up, …`.
  */
 {
   const KEYS = { docPanel: ['docPanel', 'docPanelPrint', 'docPanelPlan'], specPanel: ['specPanel', 'specPanelPrint', 'specPanelPlan'] } as const;
@@ -657,6 +660,53 @@ for (const tags of ['with an id', 'from before'] as const) {
   await drawDue();
   const at = own('specPanel')[0]?.x, want = Number(mine.x) + Number(mine.width) + 40;
   ok(at === want, `spec beside its set: drawn 40 right of the set's own usage panel, not of the copy's (${at}, not ${9000 + 400 + 40})`);
+
+  // A set drawn before the mark is compared with its live panels' places (#5012), and a copy beside it is not one of them.
+  await start();
+  await beside();
+  set().setSharedPluginData('prism3', 'furniture-at', '');
+  const f3 = await fileRead(), before = JSON.stringify(f3?.due ?? []);
+  ok(f3?.due?.badge?.state === 'current', `a copy beside the set: the set does not read as moved (${before})`);
+
+  // The panel a copy was taken from is edited, so a redraw sets it aside and draws a new one. The copy is then named, and
+  // still stays when the new one is gone from beside the set.
+  const setAside = async (): Promise<{ stay: () => boolean; fresh: Record<Kind, any> }> => {
+    await start();
+    const stay = await beside();
+    for (const kind of ['docPanel', 'specPanel'] as const) { const e = own(kind)[0]; editWords(e, `Our own ${kind} words`); e.setSharedPluginData('prism3', KEYS[kind][2], 'an-older-plan'); }
+    await update(['badge']); await drawDue();
+    return { stay, fresh: { docPanel: own('docPanel')[0], specPanel: own('specPanel')[0] } };
+  };
+  const away = (...ns: any[]): void => { const to = shim.createPage() as ShimPage; to.name = 'Handbook'; for (const n of ns) to.appendChild(n); };
+
+  let s = await setAside();
+  const named = [...copies].map((c) => tagIn(c, c.getSharedPluginData('prism3', 'docPanel') ? 'docPanel' : 'specPanel')?.id);
+  const kept = onPages().filter((n) => String(n.name).endsWith(' (edited)'));
+  ok(kept.length === 2 && named.length === 2 && named.every((id) => kept.some((k) => String(k.id) === id)) && s.stay(), `set aside, redrawn: each copy takes the id of the panel it copies, which is kept as "(edited)" (${JSON.stringify(named)}, ${kept.length} kept)`);
+  s.fresh.docPanel.remove();
+  await update(['badge']);
+  ok(s.stay() && own('docPanel').length === 1, `set aside, new panel deleted: Update file draws another and the copy stays (${s.stay()}, ${own('docPanel').length})`);
+
+  s = await setAside();
+  away(s.fresh.docPanel);
+  await update(['badge']);
+  ok(s.stay() && own('docPanel').length === 1, `set aside, new panel moved away: Update file draws another and the copy stays (${s.stay()}, ${own('docPanel').length})`);
+
+  s = await setAside();
+  away(s.fresh.docPanel, s.fresh.specPanel);
+  await none();
+  const e1 = await clean();
+  ok(eq(e1, [1, 1, 0, 0]) && s.stay(), `set aside, new panel and spec moved away: Clean up takes Prism3's two and the copies stay (${JSON.stringify(e1)}, ${s.stay()})`);
+
+  // Clean up leaves the edited panels where they are: their copies are named then too.
+  await start();
+  const stay = await beside(), edited = [own('docPanel')[0], own('specPanel')[0]];
+  for (const e of edited) editWords(e, 'Our own words');
+  await none();
+  const g1 = await clean();
+  away(...edited);
+  const g2 = await clean();
+  ok(eq(g1, [0, 0, 0, 0]) && eq(g2, [0, 0, 0, 0]) && stay(), `left by Clean up, then moved away: the edited ones' copies stay (${JSON.stringify([g1, g2])}, ${stay()})`);
 }
 
 console.log(failed ? `\n\u274c ${failed} FAILED \u2014 ${executed} assertions executed` : `\n\u2705 ALL PASS \u2014 ${executed} assertions executed`);

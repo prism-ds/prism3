@@ -41,11 +41,12 @@ export const surelyOwn = <N extends Placed>(n: N, tag: { def: string; set: strin
 };
 
 /**
- * REMOVE PRISM3'S OWN PANEL (`key` its tag). A copy beside it with no id would then be the only panel there, and read as
- * Prism3's (`surelyOwn`), so each one is first given the id of the frame it copies. A panel set aside (`kept`) is left as it is.
+ * NAME `n`'S COPIES (`key` its tag), asked while `n` is still beside them: before Prism3 removes its own panel, before it sets
+ * an edited one aside (`kept`), and when Clean up leaves an edited one. A copy with no id would later be the only live panel there, and read as Prism3's
+ * (`surelyOwn`), so each one is given the id of the frame it copies.
  */
-export const removeOwn = (n: unknown, key: string): void => {
-  type Sib = Placed & { setSharedPluginData?(ns: string, k: string, v: string): void; remove?(): void };
+export const nameCopies = (n: unknown, key: string): void => {
+  type Sib = Placed & { setSharedPluginData?(ns: string, k: string, v: string): void };
   const own = n as Sib, tagOf = (c: Sib): Partial<SpecTag> => { try { return JSON.parse(c.getSharedPluginData?.(SPEC_PANEL_NS, key) || '{}') as Partial<SpecTag>; } catch { return {}; } };
   const t = tagOf(own);
   for (const c of (own.parent as { children?: readonly Sib[] } | null | undefined)?.children ?? []) {
@@ -53,8 +54,10 @@ export const removeOwn = (n: unknown, key: string): void => {
     const k = tagOf(c);
     if (k.state === 'live' && k.set === t.set && k.def === t.def && k.id === undefined) c.setSharedPluginData?.(SPEC_PANEL_NS, key, JSON.stringify({ ...k, id: String(own.id) }));
   }
-  own.remove?.();
 };
+
+/** REMOVE PRISM3'S OWN PANEL, its copies named first (`nameCopies`). */
+export const removeOwn = (n: unknown, key: string): void => { nameCopies(n, key); (n as { remove?(): void }).remove?.(); };
 
 export const readSpecTag = (n: unknown): SpecTag | null => {
   try {
