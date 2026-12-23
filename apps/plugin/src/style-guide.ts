@@ -39,10 +39,11 @@
  */
 import { contrast, composite, formatRatio, type RGB } from '@prism3/engine';
 import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, SCRIPT_COLLECTION, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
-import { SECTION_HEADER_SET, isTemplateSet, solid } from './file-components';
+import { HEADINGS_SET, SECTION_HEADER_SET, isTemplateSet, solid } from './file-components';
+import { LABEL_SET } from './furniture-templates';
 import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
-import { findCellSets, pickVariant, SAMPLE_TEXT, SECONDARY_CELL, SPACING_CELL_SET, SWATCH_SET, TEXT_CELL_SET, stretchSwatches } from './style-guide-cells';
+import { CELL_SETS, findCellSets, pickVariant, SAMPLE_TEXT, SECONDARY_CELL, SPACING_CELL_SET, SWATCH_SET, TEXT_CELL_SET, stretchSwatches } from './style-guide-cells';
 import type { CellNode } from './style-guide-cells';
 import { realYield } from './write-components';
 import { FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
@@ -1692,12 +1693,15 @@ export interface StyleGuideRun {
   /** Called once with the table count, after the plan is laid and before anything is written (#2828): the plugin saves its
    *  named version here. A rejection ends the run with nothing written. */
   beforeWrite?: (tables: number) => Promise<void>;
+  /** #5826: builds the cell sets the file lacks, once the version is saved: Set up file builds none, so the first run that
+   *  draws a table does. Called only while a set is missing and a table has its page. */
+  buildCells?: () => Promise<void>;
 }
 
 /** Why a skipped table was not drawn, in the summary's words (`styleGuideSummary`), for the page's table list. The page is
  *  named as the list names it, without the taxonomy's "↳" (review of #2171). */
 const SKIP_REASON = (t: { page: string }, reason: 'no-page' | 'no-cells'): string => reason === 'no-cells'
-  ? 'this file has no style-guide cell sets, and Set up file adds them'
+  ? 'this file has no File Components page for the style-guide cells, and Set up file adds it'
   : `this file has no ${t.page.replace(/^↳\s*/, '')} page, and Set up file adds it`;
 
 /**
@@ -2523,7 +2527,15 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const out: TableOutcome[] = [];
   const skip = (t: SgTable, reason: 'no-page' | 'no-cells'): void => { out.push({ key: t.key, title: t.title, page: t.page, status: 'skipped', reason }); };
 
-  const sets = findCellSets(api.root);
+  let sets = findCellSets(api.root);
+  let saved = false;
+  const pageNames = new Set(api.root.children.map((p) => p.name));
+  if (run.buildCells && CELL_SETS.some((s) => !sets[s]) && plan.tables.some((t) => pageNames.has(t.page))) {
+    await run.beforeWrite?.(plan.tables.length);
+    saved = true;
+    await run.buildCells();
+    sets = findCellSets(api.root);
+  }
   const swatches = sets[SWATCH_SET] as SgNode | undefined;
   const textCells = sets[TEXT_CELL_SET] as SgNode | undefined;
   if (!swatches || !textCells) {
@@ -2534,7 +2546,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // A swatch set Set up file built before its squares stretched is brought up to date (#2268), so a member a designer
   // places at any size grows its square with it. A table's fill swatch no longer shows the square (#2336: the instance
   // paints the color edge to edge), so this is the set's repair, not the table's. A set the owner made is never changed.
-  if (plan.tables.length) await run.beforeWrite?.(plan.tables.length);
+  if (plan.tables.length && !saved) await run.beforeWrite?.(plan.tables.length);
   // A TABLE ON A FORMER PAGE MOVES FIRST (#3171, Q3171.7 A), once the version is saved, so the run finds it on its page and
   // updates it there, never drawing a second.
   /** The layers this run could not place (#5136, `placeAt`), named once in its misses. */
@@ -2547,7 +2559,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const headerSet = allSets.find((n) => n.name === SECTION_HEADER_SET) ?? allSets.find((n) => isTemplateSet(n.name, SECTION_HEADER_SET));
   const headerVariant = headerSet?.children?.find((c) => c.name === HEADER_VARIANT) as SgNode | undefined;
   const spacingSet = sets[SPACING_CELL_SET] as SgNode | undefined;
-  if (!spacingSet && plan.tables.some((t) => t.rows.some((r) => r.specimen?.kind === 'spacing'))) misses.push(`no ${SPACING_CELL_SET} set — dimension rows have no specimen; Set up file adds it`);
+  if (!spacingSet && plan.tables.some((t) => t.rows.some((r) => r.specimen?.kind === 'spacing'))) misses.push(`no ${SPACING_CELL_SET} set — dimension rows have no specimen; it needs the File Components page, which Set up file adds`);
   const styleById = new Map((catalog.textStyles ?? []).map((st) => [st.id, st]));
   const effectById = new Map((catalog.effectStyles ?? []).map((st) => [st.id, st]));
   if (!headerSet) misses.push(`no ${SECTION_HEADER_SET} set — tables have no header; Set up file adds it`);
@@ -3983,7 +3995,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const fix = layers.length > 1 ? `make ${named} hug frames sized by left padding, with the bars positioned absolutely` : `make ${named} a hug frame sized by left padding, with any bars positioned absolutely`;
     misses.push(`${all.length} spacing specimen${plural(all.length, ' is', 's are')} not sized, in ${tables} table${plural(tables, '', 's')}. ${SPACING_CELL_SET}: ${fix}. Figma does not let a plugin resize a layer inside an instance.`);
   }
-  for (const [what, ws] of noSet) { const n = ws.length; misses.push(`${n} ${what} spacing specimen${plural(n, ' is', 's are')} not drawn: this file has no ${SPACING_CELL_SET} set, which Set up file adds (${placesOf(ws)})`); }
+  for (const [what, ws] of noSet) { const n = ws.length; misses.push(`${n} ${what} spacing specimen${plural(n, ' is', 's are')} not drawn: this file has no ${SPACING_CELL_SET} set. It needs the File Components page, which Set up file adds (${placesOf(ws)})`); }
   for (const [what, ws] of noLayer) { const n = ws.length; misses.push(`${n} ${what} specimen${plural(n, ' is', 's are')} not bound: the member has no layer this build can size or bind (a Bar, a first frame, or a layer named *-example), so ${plural(n, 'it shows', 'they show')} the cell component's own value (${placesOf(ws)})`); }
   return { tables: out, stale, replaced, deleted, kept, unbound, notes, misses, unmatched: plan.unmatched, ...(relocated.length ? { relocated } : {}),
     groups: { drawn: groupsDrawn, adopted: groupsAdopted, removed: groupsRemoved, rearranged: groupsRearranged }, retired, ...(stopped ? { stopped } : {}) };
@@ -4089,7 +4101,7 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
     parts.push(`${tables(upd.length)} updated in place — ${changes.length ? changes.join('; ') : 'no token changes'}`);
   }
   const noCells = skipped.filter((t) => t.reason === 'no-cells');
-  if (noCells.length) parts.push(`${tables(noCells.length)} skipped — this file has no style-guide cell sets, and Set up file adds them`);
+  if (noCells.length) parts.push(`${tables(noCells.length)} skipped — this file has no File Components page for the style-guide cells, and Set up file adds it`);
   const noPage = [...new Set(skipped.filter((t) => t.reason === 'no-page').map((t) => t.page))];
   for (const p of noPage) parts.push(`${tables(skipped.filter((t) => t.page === p).length)} skipped — this file has no ${p.replace(/^↳\s*/, '')} page, and Set up file adds it`);
   // Superseded tables: the deleted ones by name, since a deletion names its scope; the kept ones grouped by the
@@ -4143,13 +4155,15 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
 };
 
 // ── The Build style guides page (UI redesign S11.2) ───────────────────────────────────────────────────
-/** Whether Set up file has run, as the run needs it (owner decision P8): the swatch and text cell sets, without which
- *  every table is skipped `no-cells`, and both token pages, without which a table is skipped `no-page`. Read once when
- *  the page asks, after `loadAllPagesAsync`. */
+/** Whether Set up file has run (owner decision P8): both token pages, without which a table is skipped `no-page`, and at least
+ *  one template setup builds after its pages, so a setup that stopped at them still reads as not set up. Any one, because a
+ *  template deleted by hand is offered back instead (`setup-incomplete.ts`). The cell sets count for a file from before #5826
+ *  (owner decision 2026-12-22), since when the first run that draws a table builds them. */
 export const isSetUp = (root: StyleGuideApi['root']): boolean => {
-  const sets = findCellSets(root);
   const pages = new Set(root.children.map((p) => p.name));
-  return !!sets[SWATCH_SET] && !!sets[TEXT_CELL_SET] && pages.has(PRIMITIVE_PAGE) && pages.has(SEMANTIC_PAGE);
+  if (!pages.has(PRIMITIVE_PAGE) || !pages.has(SEMANTIC_PAGE)) return false;
+  const made = [SECTION_HEADER_SET, HEADINGS_SET, LABEL_SET, ...CELL_SETS];
+  return (root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly SgNode[]).some((n) => made.some((name) => isTemplateSet(n.name, name)));
 };
 
 /** Border width and opacity (#2353) are grouped with spacing and size; the effect and gradient styles (#2353 batch 2a)
