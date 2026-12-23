@@ -5,7 +5,8 @@ now two cards: what the scan found, and one list with a row for each pick. The c
 and **Accept all** and **Use these** sit in a bar at the foot of the window. What stops the draft, and the question about
 replacing a brand, open in that bar, above the button that was pressed.
 
-**What a diff cannot show.** No word changed and every earlier review decision holds: weak picks still need confirming, every
+**What a diff cannot show.** No word changed. One earlier decision did, as the approved drawing has
+it: the action palette's three choices are a color square and a name, not the draft's own buttons (Q-SR8 A). The rest hold: weak picks still need confirming, every
 candidate is still listed and read-only, and the preview stays pinned. A pick's value is no longer repeated beside its name,
 because the marked option says it; so a color picked from the rest of the file, or typed, joins the row as the marked option.
 The page scrolls inside its area only while a review is open, which is what keeps the bar from covering a focused control.
