@@ -6,4 +6,4 @@
 
 **What stays open, for the owner.** What Steps becomes on a narrow screen, whether the Tabs focus ring sits inside or outside the tab, and whether each Avatar status gets its own shape. The words say what must stay usable and pick none of them. Breadcrumbs' small-screen link reads the parent page's own title in code; the drawn "Parent page" is unchanged.
 
-**Left to other PRs.** Segmented control's icon-only sentence: #6097 deletes it, because every option needs a label. Tab item's caption still says "fixed-height column": #5727 rewrites that line. The build rule beside it says the height is a minimum. #6036's row 12 is a color finding with no wording to change.
+**Left to another PR.** Segmented control's icon-only sentence: #6097 deletes it, because every option needs a label. #6036's row 12 is a color finding with no wording to change.
