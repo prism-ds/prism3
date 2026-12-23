@@ -21,6 +21,11 @@ and stamp (`run-edits.ts`). `EXECUTOR_REVISION` is 96, with an empty reach entry
   `made`), or it reads as a person's. The last arm of `test-edits-during-run.ts` updates every set with nobody editing, and
   fails on the next one missed. Two more came from Figma and the run itself: a layer Figma gives a new id is found again by
   its path, and a property an earlier set in the run lost isn't an edit on the sets that nest it.
+- **A redrawn glyph is compared by its share of the frame that holds it.** Figma redraws a glyph's vectors to scale when
+  Prism3's writes change that frame's size, so the paths alone would read every such glyph as redrawn. The edit is recorded
+  on the frame, as the as-built record's artwork hash is.
+- **A renamed layer reads as gone and added**, with all it holds, as it does when renamed before a run. Layers put in another
+  order while their variant is being written are still put back (#6204).
 - **A copy of a variant makes the set unreadable**, since it keeps the name. Made before the set's turn, it now refuses that
   set and the run goes on. It used to end the whole run.
 - **The extra reads are paid for in part.** Each font is waited for once a run, and a text style a layer already has is

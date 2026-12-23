@@ -38,6 +38,8 @@ const plansWas = plans.map((p) => {
 });
 /** The same, with another default for its text, so the update changes a property of the set too. */
 const plansOlder = plansWas.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: any): void => { if (n.characters) n.characters = 'Older'; n.children.forEach(walk); }; walk(q.root); return q; });
+/** Any set's plans with no spacing, as an older build of it. */
+const spaced = (l: readonly AnatomyPlan[]): AnatomyPlan[] => l.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: any): void => { for (const k of Object.keys(n.bound ?? {})) if (/^(padding|itemSpacing)/.test(k)) n.bound[k] = 'space/0'; n.children.forEach(walk); }; walk(q.root); return q; });
 const planComps = (n: P): string[] => [...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value), ...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...((n.children ?? []) as P[]).flatMap(planComps)];
 type Layer = Node & { name: string; type: string; id: string; children: Layer[]; strokes: unknown; fills: unknown; opacity: number; rotation: number; removed?: boolean; parent: Layer; remove(): void; appendChild(n: Node): void;
   getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void; boundVariables?: Record<string, unknown> };
@@ -235,6 +237,64 @@ const inside = async (call: 'setTextStyleIdAsync' | 'loadFontAsync' | 'getMainCo
   ok(red(f.m) && red(text(f.m)) && (text(f.m) as any).fontSize === 99 && line(f.lines, LEFT).includes(f.m.name), 'font load/kept: edits made while Figma loads a font stay, on the label it is for and on the variant');
 }
 
+console.log('A renamed layer, an opacity and a redrawn glyph (#5890, review of #6142)');
+/** The label's row, by its part. */
+const row = (m: Layer): Layer => named(m, 'content');
+for (const [when, at] of [['before its turn', 0], ['inside its write', 4], ['after it is written', 1]] as const) {
+  // Mutations: `renamed` always false → `rename/kept`, `rename/named`; `opacity` back in `PLACE` → `opacity/named`.
+  const both = async (edit: (m: Layer) => void) => {
+    if (when === 'inside its write') return inside('setTextStyleIdAsync', edit, undefined, at);
+    const w = await world(), m = w.members[when === 'before its turn' ? 7 : 1];
+    return { ...await run(w, { at: 5, edit: () => edit(m) }), w, m };
+  };
+  const words = (o: { lines: string[]; m: Layer }): boolean => [LEFT, KEPT].some((x) => line(o.lines, x).includes(o.m.name));
+  for (const [what, pick] of [['the label', text], ['the row around it', row]] as const) {
+    let layer!: Layer, own = '';
+    const o = await both((m) => { layer = pick(m); own = layer.name; layer.name = 'my layer'; });
+    const there = (): boolean => !layer.removed && layer.name === 'my layer' && !!named(o.m, 'my layer') && !named(o.m, own);
+    ok(there(), `rename/kept (${what}, ${when}): the layer keeps its new name, and isn't made again under the old one`);
+    ok(words(o) && (await check(o.w)).edited.join() === o.m.name, `rename/named (${what}, ${when}): the result names the variant, and the next check counts it, alone (${line(o.lines, 'while the update')})`);
+    await run(o.w, { t: { ...target, plans: plansOlder } });
+    ok(there(), `rename/next update (${what}, ${when}): and the next update leaves it`);
+  }
+  const o = await both((m) => { row(m).opacity = 0.4; });
+  ok(row(o.m).opacity === 0.4 && words(o) && (await check(o.w)).edited.join() === o.m.name, `opacity/named (${when}): an opacity set on the row stays, the result names it, and the next check counts it (${line(o.lines, 'while the update')})`);
+  await run(o.w, { t: { ...target, plans: plansOlder } });
+  ok(row(o.m).opacity === 0.4, `opacity/next update (${when}): and the next update keeps it`);
+}
+// Three sets whose variants hold a glyph drawn in place.
+const glyph = (n: Layer): Layer => { for (const c of n.children ?? []) { if (c.name.endsWith('Glyph')) return c; const d = c.type === 'INSTANCE' ? undefined : glyph(c); if (d) return d; } return undefined as unknown as Layer; };
+for (const def of ['tooltip', 'image', 'progress'] as const) {
+  const now = figmaAnatomySet(componentDefs.find((d) => d.id === def)!, { swapTarget: SWAP_TARGET }).filter((p) => /Glyph"/.test(JSON.stringify(p))).slice(0, 4);
+  const older = spaced(now), t: UpdateTarget = { def, plans: now };
+  const MINE = [{ windingRule: 'NONZERO', data: 'M 0 0 L 9 0 L 9 9 Z' }];
+  const vector = (m: Layer): any => glyph(m)?.children?.find((c) => c.type === 'VECTOR');
+  const redrawn = (m: Layer): boolean => JSON.stringify(vector(m)?.vectorPaths) === JSON.stringify(MINE);
+  for (const [when, at, i] of [["before the set's turn", 0, 3], ['before its turn', 2, 3], ['after it is written', 4, 0]] as const) {
+    // Mutation: `art` out of the look → `redraw/kept` and `redraw/named`.
+    const w = await world(older, [...now, ...older]), m = w.members[i];
+    for (const x of w.members) x.setSharedPluginData('prism3', 'memberStamp', x.getSharedPluginData('prism3', 'memberStamp').replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
+    const edit = (): void => { vector(m).vectorPaths = MINE; };
+    const { lines, r } = await run(w, { t, ...(at ? { at, edit } : { saving: edit }) });
+    ok(redrawn(m) && !r.outcomes[0].stopped, `redraw/kept (${def}, ${when}): a glyph somebody redraws keeps their drawing`);
+    ok(line(lines, when === 'after it is written' ? KEPT : LEFT).includes(m.name) && (await check(w, t)).edited.join() === m.name, `redraw/named (${def}, ${when}): the result names the variant, and the next check counts it, alone (${line(lines, 'while the update')})`);
+    await run(w, { t });
+    await run(w, { t: { def, plans: older } });
+    ok(redrawn(m), `redraw/next update (${def}, ${when}): and the updates after it keep the drawing`);
+  }
+  // Figma redraws a glyph to scale when its frame changes size, which the stand-in doesn't. Mutation: `sameArt` comparing the
+  // paths alone → this.
+  const w = await world(older, [...now, ...older]), scaled = [w.members[0], w.members[3]];
+  for (const x of w.members) x.setSharedPluginData('prism3', 'memberStamp', x.getSharedPluginData('prism3', 'memberStamp').replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
+  const { r } = await run(w, { t, at: 3, edit: () => { for (const m of scaled) {
+    const f = glyph(m) as any, k = 2 / 3;
+    // As a bound size moves it: `resize` would take the binding off, which nobody did.
+    for (const side of ['width', 'height']) Object.defineProperty(f, side, { configurable: true, writable: true, enumerable: true, value: f[side] * k });
+    for (const v of f.children) v.vectorPaths = v.vectorPaths.map((p: { data: string }) => ({ ...p, data: p.data.replace(/-?\d*\.?\d+/g, (x) => String(Math.fround(Number(x) * k))) }));
+  } } });
+  ok(!r.outcomes[0].meanwhile && r.outcomes[0].updated.length === 4, `redraw/scaled (${def}): one Figma only scales with its frame isn't read as redrawn (${JSON.stringify(r.outcomes[0].meanwhile ?? null)})`);
+}
+
 console.log('The set itself (#5890)');
 /** The set's text property, by the key Figma gave it. */
 const textKey = (w: World): string => Object.entries((w.set as any).componentPropertyDefinitions as Record<string, { type: string }>).find(([, d]) => d.type === 'TEXT')![0];
@@ -341,7 +401,7 @@ console.log('Nobody editing, every set (#5890)');
     if (!d.figmaProperties) continue;
     const all = figmaAnatomySet(d, { swapTarget: SWAP_TARGET }), step = Math.max(1, Math.floor(all.length / 6));
     const now = d.figmaProperties.emitAsComponents ? all.slice(0, 4) : all.filter((_, i) => i % step === 0).slice(0, 6);
-    const older = now.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: any): void => { for (const k of Object.keys(n.bound ?? {})) if (/^(padding|itemSpacing)/.test(k)) n.bound[k] = 'space/0'; n.children.forEach(walk); }; walk(q.root); return q; });
+    const older = spaced(now);
     if (d.figmaProperties.emitAsComponents) continue;
     const w = await world(older, [...now, ...older]);
     for (const m of w.members) m.setSharedPluginData('prism3', 'memberStamp', m.getSharedPluginData('prism3', 'memberStamp').replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));

@@ -23,14 +23,15 @@
  * the record; the build adds one read of a variant before its first write, one after its last, and one of a layer beside
  * each wait.
  */
+import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH } from './reactions';
-import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, nodesByPath, propId, type Baseline, type Edits, type SnapNode } from './member-baseline';
+import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, nodesByPath, propId, type Art, type Baseline, type Edits, type SnapNode } from './member-baseline';
 
 /** One layer as it read. `own` is what it is, `type` what a text or effect style sets, `place` what its parent writes on it,
  *  `links` its component properties, `driven` what one can drive (shown or hidden, a nested instance's values), `moves` a
- *  variant's prototype links. */
-type Layer = { path: string; live: unknown; under: string; kids: string; own: string; type: string; place: string; links: string; driven: string; moves: string };
+ *  variant's prototype links, `art` the drawing of the vectors it holds. */
+type Layer = { name: string; art?: Art; path: string; live: unknown; under: string; kids: string; own: string; type: string; place: string; links: string; driven: string; moves: string };
 export type Look = Map<string, Layer>;
 type Live = { id?: unknown; removed?: unknown; parent?: unknown; children?: readonly unknown[]; type?: unknown; getSharedPluginData?(ns: string, k: string): string };
 
@@ -38,9 +39,10 @@ const idOf = (n: unknown): string => String((n as Live | null | undefined)?.id ?
 const kidsOf = (n: unknown): readonly unknown[] => (n as Live).children ?? [];
 const nameOf = (n: unknown): string => String((n as { name?: unknown }).name ?? '');
 const linksOf = (n: unknown): string => hashOf(linkSig((n as { componentPropertyReferences?: Record<string, string> | null }).componentPropertyReferences));
+const partOf = (n: unknown): string => layerPart(n as { name?: string });
 const layerOf = (n: SnapNode, path: string, under: string): Layer => {
   const s = layerSig(n), at = n.at!;
-  return { path, live: at.live, under, kids: at.kids.join(), own: hashOf(s.own), type: hashOf(s.type), place: hashOf(s.place), links: hashOf(s.links), driven: hashOf(s.driven), moves: at.moves ?? '' };
+  return { name: partOf(at.live), ...(at.art ? { art: at.art } : {}), path, live: at.live, under, kids: at.kids.join(), own: hashOf(s.own), type: hashOf(s.type), place: hashOf(s.place), links: hashOf(s.links), driven: hashOf(s.driven), moves: at.moves ?? '' };
 };
 /** The look a snapshot taken for one holds, with no further read of the host. */
 export const lookOf = (snap: SnapNode): Look => {
@@ -89,7 +91,31 @@ export const changedSince = (was: AsRead, snap: SnapNode, renamed: ReadonlyMap<s
 const none = (): Edits => ({ changed: new Set(), added: new Set(), removed: new Set() });
 export const any = (e: Edits): boolean => e.changed.size + e.added.size + e.removed.size > 0;
 const join = (to: Edits, e: Edits): Edits => { for (const k of ['changed', 'added', 'removed'] as const) for (const p of e[k]) to[k].add(p); return to; };
-const differ = (a: Layer, b: Layer): boolean => a.own !== b.own || a.type !== b.type || a.place !== b.place || a.links !== b.links || a.driven !== b.driven || a.kids !== b.kids;
+/** THE SAME DRAWING. Figma redraws a glyph's vectors to scale when the frame that holds them changes size, which Prism3's own
+ *  writes do, so each point is compared as a share of that frame. */
+const drawing = (a: Art): (string | number)[] => {
+  let i = 0;
+  return (a.paths.match(/[A-Za-z]+|-?\d*\.?\d+(?:e[-+]?\d+)?/g) ?? []).map((t) => (/[A-Za-z]$/.test(t) ? (i = 0, t) : Number(t) / ((i++ % 2 ? a.h : a.w) || 1)));
+};
+const sameArt = (a?: Art, b?: Art): boolean => {
+  if (a?.paths === b?.paths) return true;
+  if (!a || !b || (a.w === b.w && a.h === b.h)) return false;
+  const x = drawing(a), y = drawing(b);
+  return x.length === y.length && x.every((v, i) => (typeof v === 'number' && typeof y[i] === 'number' ? Math.abs(v - (y[i] as number)) < 0.001 : v === y[i]));
+};
+/** Is the layer itself, whatever its parent writes on it, as it was? */
+const same = (a: Layer, b: Layer): boolean => a.own === b.own && sameArt(a.art, b.art);
+const renamed = (a: Layer, b: Layer): boolean => a.path !== '.' && a.name !== b.name;
+/** A layer somebody renamed reads as the as-built record reads one: gone under its old name, and added, with all it holds,
+ *  under the new. `true` where `id` is one, or is inside one. */
+const retitled = (was: Look, now: Look, e: Edits): ((id: string, a: Layer, b: Layer) => boolean) => (id, a, b) => {
+  for (let x: Layer | undefined = a, k = id; x; k = x.under, x = was.get(k)) {
+    const y = now.get(k);
+    if (y && renamed(x, y)) { e.removed.add(a.path); e.added.add(b.path); return true; }
+  }
+  return false;
+};
+const differ = (a: Layer, b: Layer): boolean => !same(a, b) || a.type !== b.type || a.place !== b.place || a.links !== b.links || a.driven !== b.driven || a.kids !== b.kids;
 /** FIGMA GIVES A LAYER A NEW ID when it settles a set (#1473, #1516), and nobody did that. So a layer whose id is gone is
  *  looked for at its own path, among the layers with an id not seen before. */
 const settled = (was: Look, now: Look): ((id: string, a: Layer) => string) => {
@@ -101,12 +127,12 @@ const settled = (was: Look, now: Look): ((id: string, a: Layer) => string) => {
   };
 };
 const between = (was: Look, now: Look): Edits => {
-  const e = none(), at = settled(was, now), met = new Set<string>();
+  const e = none(), at = settled(was, now), met = new Set<string>(), title = retitled(was, now, e);
   for (const [was0, a] of was) {
     const id = at(was0, a), b = now.get(id);
     met.add(id);
     if (!b) e.removed.add(a.path);
-    else { if (differ(a, b)) e.changed.add(b.path); if (a.moves !== b.moves) e.changed.add(REACTIONS_PATH); }
+    else { if (!title(id, a, b) && differ(a, b)) e.changed.add(b.path); if (a.moves !== b.moves) e.changed.add(REACTIONS_PATH); }
   }
   for (const [id, b] of now) if (!met.has(id)) e.added.add(b.path);
   return e;
@@ -119,7 +145,7 @@ export const acrossSetWrites = (was: Look, now: Look, renamed: ReadonlyMap<strin
   const kids = (l: Layer): string => l.kids.split(',').map((k) => renamed.get(k) ?? k).join();
   const bare = (l: Look, other: Look): Look => new Map([...l].map(([id, x]) => {
     const linked = [x, other.get(id)].some((y) => y && y.links !== NO_LINKS);
-    return [id, { ...x, links: '', driven: linked ? '' : x.driven, kids: linked && (x.live as Live).type === 'INSTANCE' ? '' : kids(x) }] as const;
+    return [id, { ...x, name: renamed.get(x.name) ?? x.name, links: '', driven: linked ? '' : x.driven, kids: linked && (x.live as Live).type === 'INSTANCE' ? '' : kids(x) }] as const;
   }));
   const e = between(bare(was, now), bare(now, was));
   return any(e) ? e : null;
@@ -175,13 +201,14 @@ export const createRunEdits = () => {
   /** The edits inside the variant being written. A layer Prism3 has written is compared on what it is alone, since its parent
    *  goes on placing it. */
   const inside = (c: Writing, look: Look): Edits => {
-    const e = none(), at = settled(c.expect, look), met = new Set<string>();
+    const e = none(), at = settled(c.expect, look), met = new Set<string>(), title = retitled(c.expect, look, e);
     for (const [id, a] of c.expect) {
       const now = at(id, a), b = look.get(now);
       met.add(now);
       if (c.mine.has(id) || c.dirty.has(id)) continue;
       if (!b) e.removed.add(a.path);
-      else if (a.own !== b.own || a.driven !== b.driven || (!c.written.has(id) && (a.type !== b.type || a.place !== b.place || a.links !== b.links))) e.changed.add(b.path);
+      else if (title(now, a, b)) continue;
+      else if (!same(a, b) || a.driven !== b.driven || (!c.written.has(id) && (a.type !== b.type || a.place !== b.place || a.links !== b.links))) e.changed.add(b.path);
     }
     for (const [id, b] of look) if (!met.has(id) && !c.mine.has(id)) e.added.add(b.path);
     return e;
@@ -239,8 +266,8 @@ export const createRunEdits = () => {
       const c = cur, id = idOf(node), was = c?.expect.get(id);
       if (!c || !was || c.dirty.has(id) || (c.seen.get(id) ?? 0) === c.waits) return false;
       const b = now(node);
-      const inner = (): boolean => { const l = lookAt(node, false); return [...l].some(([k, x]) => k !== id && c.expect.get(k)?.own !== x.own); };
-      if (was.own === b.own && was.driven === b.driven && (opt.styled || was.type === b.type) && (c.written.has(id) || (was.place === b.place && was.links === b.links && was.kids === b.kids)) && !(opt.whole && inner())) { c.seen.set(id, c.waits); return false; }
+      const inner = (): boolean => { const l = lookAt(node, false); return [...l].some(([k, x]) => { const y = c.expect.get(k); return k !== id && (!y || !same(y, x) || y.name !== x.name); }); };
+      if (same(was, b) && (id === idOf(c.root) || was.name === b.name) && was.driven === b.driven && (opt.styled || was.type === b.type) && (c.written.has(id) || (was.place === b.place && was.links === b.links && was.kids === b.kids)) && !(opt.whole && inner())) { c.seen.set(id, c.waits); return false; }
       c.edits.changed.add(was.path); c.keep.add(was.path); c.short = true;
       return true;
     },
@@ -252,17 +279,17 @@ export const createRunEdits = () => {
       for (const [id, b] of lookAt(node, false)) {
         if (c.mine.has(id) || c.dirty.has(id)) continue;
         const was = c.expect.get(id), at = b.path === '.' ? path : `${path}/${b.path}`;
-        if (!was) e.added.add(at); else if (was.own !== b.own || was.driven !== b.driven || was.type !== b.type) e.changed.add(at);
+        if (!was || was.name !== b.name) e.added.add(at); else if (!same(was, b) || was.driven !== b.driven || was.type !== b.type) e.changed.add(at);
       }
       if (any(e)) { join(c.edits, e); c.short = true; return false; }
       for (const id of lookAt(node, false).keys()) c.mine.add(id);
       return true;
     },
-    /** Did somebody delete the part at `path`, which `parent` held? */
+    /** Did somebody delete the part at `path`, which `parent` held, or rename it? */
     deleted(parent: unknown, path: string): boolean {
       const c = cur, up = idOf(parent);
       const was = c && [...c.expect].find(([id, l]) => l.under === up && l.path === path && !c.mine.has(id))?.[1];
-      if (!was || !isGone(was.live)) return false;
+      if (!was || (!isGone(was.live) && partOf(was.live) === was.name)) return false;
       c!.edits.removed.add(path); c!.short = true;
       return true;
     },
