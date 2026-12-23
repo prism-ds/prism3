@@ -91,7 +91,7 @@ if (badTheme) {
 // role in the committed `out/prism3.tokens.json` is measured against `text.secondary`, so nothing else moves.
 // Its icon twin is pinned: since #1968 a text override carries to `icon.secondary` when icons match text (prism3's
 // default), which would fail that role too. Each pin is the icon's own derived step (neutral.550 in Light at
-// 4.54:1, neutral.450 in Dark at 4.64:1, read once off the engine's resolved record), so it passes as it does
+// 4.54:1, neutral.300 in Dark at 6.62:1 since #5792, read once off the engine's resolved record), so it passes as it does
 // with no override, and the explicit icon override wins over the carry.
 // High contrast light and dark are resolved on their own and carry no override. So: 2 failures, 1 in Light
 // and 1 in Dark, 2 modes failing, out of the same 1696.
@@ -101,7 +101,7 @@ const TWO_MODES_PER = [['light', 1, 212], ['dark', 1, 212], ['hc-light', 0, 212]
 const two = structuredClone(input) as BrandInput;
 two.overrides = {
   light: { 'text.secondary': { palette: 'neutral', step: '100' }, 'icon.secondary': { palette: 'neutral', step: '550' } },
-  dark: { 'text.secondary': { palette: 'neutral', step: '900' }, 'icon.secondary': { palette: 'neutral', step: '450' } },
+  dark: { 'text.secondary': { palette: 'neutral', step: '900' }, 'icon.secondary': { palette: 'neutral', step: '300' } },
 } as BrandInput['overrides'];
 let twoTheme;
 try { twoTheme = brandTheme(two); } catch (e) { twoTheme = null; ok(false, `a two-mode below-floor fixture resolves — threw ${(e as Error).message}`); }

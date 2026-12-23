@@ -245,10 +245,14 @@
  *                  the in-place branch's expose pass skipped → `<group>/exposed`; a group label's starting weight
  *                  moved to regular → `<group>/bold kept`.
  *   stepdown/…     Segmented control, Tab and Tag, built while their glyph sat on the 1:1 rung (20 / 24 / 32), update in
- *                  place to the rung below (16 / 20 / 24, owner Q337 A, #2725): every glyph rebound and resized, every
+ *                  place to 16 / 18 / 20 (owner Q337 A, #2725, then #4017): every glyph rebound and resized, every
  *                  key and id kept, current after. The expected names and px are typed here from the decision.
  *                  Mutation: the executor's bind loop skipping width and height on an existing node →
  *                  `stepdown/<id> rebound`, `stepdown/<id> verdict`.
+ *   label icons/…  the seven controls with a label and an icon, built at 16 / 20 / 24, take 16 / 18 / 20 in place (#4017,
+ *                  owner Q-FG3 A), and the Accordion that nests one of them loses its title's 2px at medium and large. The variants
+ *                  that come due are counted, a hand-sized icon and the text on a placed copy are kept. Mutation: a def's
+ *                  medium back to `icon.size.sm` → `label icons/<id> written`.
  *   stretch/…      an axis the parent stretches (Accordion's indicator, FIXED on the host at medium and large where the
  *                  plan says AUTO): the verify and the dry run accept it alike, and both name a node nothing stretches
  *                  on that axis, or one whose stretch the host lost (#2696). Mutations in the section's own comment.
@@ -327,6 +331,7 @@ import { READBACK_FIELDS as FIELDS } from '@prism3/engine/harness';
 import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, heldOf, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
+import { recordMade } from './src/made-properties';
 import { readFileSync } from 'node:fs';
 import { UPDATE_COPY } from '../studio/src/state/update-file';
 
@@ -358,7 +363,8 @@ const planChild = (n: PlanNode, name: string): PlanNode => n.children!.find((c) 
 type World = { host: ApplyHost; api: Record<string, any>; page: Page; set: () => Node; plans: AnatomyPlan[] };
 /** A fresh file holding one set, built by the executor, with identities on. `extraVars` are variables the file
  *  holds beyond the plans', for a later plan to bind. */
-const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; looseHost?: string; mark?: string } = {}): Promise<World> => {
+const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; looseHost?: string; mark?: string | string[] } = {}): Promise<World> => {
+  const marks = o.mark === undefined ? [] : [o.mark].flat();
   const page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0', ...(o.extraVars ?? [])])],
@@ -366,7 +372,7 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
     effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
     // A name in `fileSets` is in the file as a SET, its members under their own coordinates, so a nested instance
     // resolves by member (#2738); every other component the plans name is a plain one.
-    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...plans.flatMap((p) => planComps(p.root)), ...(o.extraComps ?? [])])].filter((c) => c !== o.mark && !(o.fileSets ?? []).some((x) => x.name === c)),
+    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...plans.flatMap((p) => planComps(p.root)), ...(o.extraComps ?? [])])].filter((c) => !marks.includes(c) && !(o.fileSets ?? []).some((x) => x.name === c)),
     fileNodes: (o.fileSets ?? []).map((x) => ({ ...x, type: 'COMPONENT_SET' as const })),
     page,
     liveRoot: true,
@@ -378,19 +384,21 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
     varPx: o.varPx,
     componentProps: o.componentProps,
     looseHost: o.looseHost,
-    liveComponents: o.mark !== undefined,
+    liveComponents: marks.length > 0,
   }) as any;
   // A provider logo the plans nest is a real 32×20 component: its slot locks to that proportion, which a name alone lacks.
-  if (o.mark !== undefined) {
+  for (const name of marks) {
     const frame = api.createFrame();
     frame.resize(32, 20);
     const mark = api.createComponentFromNode(frame);
-    mark.name = o.mark;
+    mark.name = name;
     if (!page.children.includes(mark)) page.children.push(mark);
   }
   const built = await applyComponentPlan(plans, api);
   if (o.allowMisses) o.allowMisses.push(...built.misses);
   else if (built.misses.length) throw new Error(`premise: ${id} built with ${built.misses.length} miss(es): ${built.misses[0]}`);
+  // As `main.ts` records after a build (#5895): the properties Prism3 made, so an update can remove the ones it drops.
+  for (const n of page.children) if (n.type === 'COMPONENT_SET') recordMade(n, plans, []);
   if (o.unavailableFonts) (api as any)._unavailableAfter = o.unavailableFonts;
   // The update reads SETS as the file holds them (live nodes); the executor's own lookups stay the shim's.
   const host = {
@@ -4550,6 +4558,9 @@ for (const [def, renames] of RENAMES_5577) {
   odd.componentPropertyReferences = { ...refs, slotContentId: refOf(odd)! };
   ok(slotKeys().length === 2 && refOf(odd) !== kept && refOf(odd)?.split('#')[0] === LAYER && layers().length === 10 && layers().filter((n) => refOf(n) === kept).length === 9,
     `premise: ${DEF}: two slot properties, one member's slot on '${LAYER}' and nine on '${TO}' (${slotKeys().join(', ')})`);
+  // The stop records what it added, as every stop does (#5895). Mutation: the layer's name dropped from `recordMade` →
+  // `#5577 slot/second property, merged`.
+  recordMade(w.set(), planned, Object.keys(w.set().componentPropertyDefinitions as object).filter((k) => k !== refOf(odd)));
   const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
   const pr = pre.sets[0].properties, off = pre.sets[0].changes.filter((c) => c.field === 'slotProp');
   ok(!pr.remove.length && !pr.rename.length && !pr.add.length, `#5577 slot/second property, dry run: '${LAYER}' is left for the merge, not removed (${JSON.stringify(pr)})`);
@@ -8018,14 +8029,15 @@ section('spinner sizes — the 16px Spinner is renamed 2x-small in place and an 
   }
 }
 
-section('stepdown — Segmented control, Tab and Tag move their glyph one rung down in place (#2725, owner Q337 A)');
+section('stepdown — Segmented control, Tab and Tag built on the 1:1 rung take 16 / 18 / 20 in place (#2725, #4017)');
 {
+  // The oldest file, two decisions behind: `label icons` below updates the 16 / 20 / 24 one.
   // THE FILE AS A BUILD BEFORE #2725 LEFT IT: each def's glyph on the 1:1 rung. Reconstructed from today's def by
   // putting those three bindings back, so the subject is the real def's projection on both sides (as `accordion` does).
   const OLD_RUNG: Record<string, string> = { 'size.small.icon': 'icon.size.sm', 'size.medium.icon': 'icon.size.md', 'size.large.icon': 'icon.size.lg' };
   // EXPECTED, typed from the decision: the variable each size binds and the px it carries (the shim's `varPx`).
-  const WANT: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/sm', 20], large: ['icon/size/md', 24] };
-  const PX = { 'icon/size/2xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24, 'icon/size/lg': 32 };
+  const WANT: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/xs', 18], large: ['icon/size/sm', 20] };
+  const PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'icon/size/lg': 32 };
   const CASES: Array<{ id: string; parts: string[]; members: number }> = [
     { id: 'segmented-control-segment', parts: ['leadingVisual'], members: 30 },
     { id: 'tab-item', parts: ['leadingVisual'], members: 30 },
@@ -8043,7 +8055,7 @@ section('stepdown — Segmented control, Tab and Tag move their glyph one rung d
     const old = { ...now, tokens: { ...now.tokens, ...OLD_RUNG } } as typeof now;
     const oldPlans = figmaAnatomySet(old, { swapTarget: SWAP_TARGET });
     const newPlans = plansOf(id);
-    const w = await world(id, oldPlans, { extraVars: ['icon/size/2xs'], varPx: PX });
+    const w = await world(id, oldPlans, { extraVars: ['icon/size/2xs', 'icon/size/xs'], varPx: PX });
     const names = new Map(((await w.api.variables.getLocalVariablesAsync()) as { id: string; name: string }[]).map((v) => [v.id, v.name]));
     const boundName = (n: Node, f: 'width' | 'height'): string => {
       const vid = (n.boundVariables as Record<string, { id?: string }> | undefined)?.[f]?.id;
@@ -8067,13 +8079,92 @@ section('stepdown — Segmented control, Tab and Tag move their glyph one rung d
       `stepdown/${id} dry run: members read update, none added or dropped, nothing refused (${JSON.stringify(p.counts)}, ${p.blockers.join('; ') || 'no blockers'})`);
     ok(applyVerdict(res).ok, `stepdown/${id} verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 200)})`);
     const wrong = wrongGlyph(WANT);
-    ok(wrong.length === 0, `stepdown/${id} rebound: every glyph binds icon/size/2xs / sm / md and is 16 / 20 / 24px at small / medium / large (${wrong.slice(0, 3).join('; ') || 'all'})`);
+    ok(wrong.length === 0, `stepdown/${id} rebound: every glyph binds icon/size/2xs / xs / sm and is 16 / 18 / 20px at small / medium / large (${wrong.slice(0, 3).join('; ') || 'all'})`);
     const after = identityOf(w.set());
     const moved = [...before.members].filter(([name, b]) => after.members.get(name)?.key !== b.key || after.members.get(name)?.id !== b.id).map(([n]) => n);
     ok(JSON.stringify(after.set) === JSON.stringify(before.set) && moved.length === 0 && after.members.size === members,
       `stepdown/${id} kept: the set and all ${members} members keep their keys and ids (${moved.slice(0, 2).join('; ') || 'none moved'})`);
     const post = (await previewUpdate(w.host, [{ def: id, plans: newPlans }])).sets[0];
     ok(post.counts.current === members && post.handEdits.length === 0, `stepdown/${id} current: the next dry run reads all ${members} current (${JSON.stringify(post.counts)})`);
+  }
+}
+
+section('label icons — the seven controls built at 16 / 20 / 24 take 16 / 18 / 20 in place (#4017, owner Q-FG3 A)');
+{
+  // THE FILE AS A BUILD BEFORE #4017 LEFT IT, reconstructed from today's def by putting its old bindings back.
+  // EXPECTED, typed from the owner's decision of 2026-12-22: the px per size, and how many variants the question listed as due.
+  const PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'icon/size/lg': 32, 'size/sm/height': 36, 'size/md/height': 44, 'size/lg/height': 56 };
+  const OLD: Record<string, number> = { small: 16, medium: 20, large: 24 }, NEW: Record<string, number> = { small: 16, medium: 18, large: 20 };
+  const CASES: { id: string; parts: string[]; members: number; due: number; key?: string }[] = [
+    { id: 'toggle-button', parts: ['leadingVisual'], members: 120, due: 40 },
+    { id: 'tag', parts: ['leadingVisual', 'checkGlyph', 'closeGlyph'], members: 45, due: 30 },
+    { id: 'tab-item', parts: ['leadingVisual'], members: 30, due: 20 },
+    { id: 'segmented-control-segment', parts: ['leadingVisual'], members: 30, due: 20 },
+    { id: 'pagination-item', parts: ['previousGlyph', 'nextGlyph', 'gapGlyph'], members: 87, due: 42 },
+    { id: '_accordion-indicator', parts: ['.'], members: 12, due: 8 },
+    { id: 'sign-in-button', parts: ['mark'], members: 96, due: 64, key: 'mark' },
+  ];
+  const sizeOf = (m: Node): string => /size=(small|medium|large)/.exec(String(m.name))?.[1] ?? '?';
+  const iconsOf = (m: Node, parts: string[]): Node[] => {
+    if (parts[0] === '.') return [m];
+    const out: Node[] = [];
+    const walk = (n: Node): void => { if (parts.includes(String(n.name))) out.push(n); if (n.type !== 'INSTANCE') for (const c of (n.children as Node[] | undefined) ?? []) walk(c); };
+    walk(m);
+    return out;
+  };
+  for (const { id, parts, members, due, key = 'icon' } of CASES) {
+    const now = componentDefs.find((x) => x.id === id)!;
+    const old = { ...now, tokens: { ...now.tokens, [`size.medium.${key}`]: 'icon.size.sm', [`size.large.${key}`]: 'icon.size.md' } } as typeof now;
+    const newPlans = plansOf(id);
+    const w = await world(id, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), { extraVars: newPlans.flatMap((q) => planBoundVars(q.root)), varPx: PX, ...(key === 'mark' ? { mark: [...new Set(newPlans.flatMap((q) => planComps(q.root)).filter((c) => c.startsWith('provider-logo/')))] } : {}) });
+    const off = (want: Record<string, number>, skip?: Node): string[] => membersOf(w.set()).filter((m) => m !== skip).flatMap((m) => iconsOf(m, parts).filter((g) => g.height !== want[sizeOf(m)]).map((g) => `${String(m.name)} ${String(g.name)} ${String(g.width)}×${String(g.height)}`));
+    const drawn = new Set(membersOf(w.set()).flatMap((m) => iconsOf(m, parts).map((g) => `${parts[0] === '.' ? '.' : String(g.name)}@${sizeOf(m)}`)));
+    ok(membersOf(w.set()).length === members && parts.every((n) => Object.keys(OLD).every((z) => drawn.has(`${n}@${z}`))) && off(OLD).length === 0,
+      `premise: ${id}'s ${members} variants were built at 16 / 20 / 24px, every icon [${parts.join(', ')}] at every size (${off(OLD).slice(0, 2).join('; ') || 'all'})`);
+    // A designer gave one medium variant's icon a size of their own.
+    const edited = parts[0] === '.' ? undefined : membersOf(w.set()).find((m) => sizeOf(m) === 'medium' && iconsOf(m, parts).length)!;
+    const lg = (await w.api.variables.getLocalVariablesAsync()).find((v: { name: string }) => v.name.endsWith('/icon/size/2xs'));
+    if (edited) for (const f of key === 'mark' ? ['height'] : ['width', 'height']) (iconsOf(edited, parts)[0].setBoundVariable as (f: string, v: unknown) => void)(f, lg);
+    const heights = (): string => Object.keys(OLD).map((z) => [...new Set(membersOf(w.set()).filter((m) => sizeOf(m) === z).map((m) => m.height))].sort().join('+')).join(' / ');
+    const before = identityOf(w.set()), was = heights();
+    const { pre, res } = await confirm(w, [{ def: id, plans: newPlans }]);
+    const p = pre.sets[0];
+    ok(p.counts.update + p.counts.handEdited === due && p.counts.handEdited === (edited ? 1 : 0) && p.counts.current === members - due && p.counts.add === 0 && p.counts.drop === 0 && !p.blockers.length && p.replacements.length === 0,
+      `label icons/${id} dry run: ${due} of ${members} variants are due, none added, dropped or replaced (${JSON.stringify(p.counts)}; ${p.blockers.join('; ') || 'no blockers'})`);
+    ok(applyVerdict(res).ok && off(NEW, edited).length === 0, `label icons/${id} written: every icon is 16 / 18 / 20px (${off(NEW, edited).slice(0, 3).join('; ') || 'all'}; ${applyVerdict(res).headline})`);
+    if (edited) ok(iconsOf(edited, parts)[0].height === 16 && p.handEdits.length > 0 && p.handEdits.every((h) => h.member === edited.name),
+      `label icons/${id} hand edit kept: an icon sized by hand stays 16px and is reported (${String(iconsOf(edited, parts)[0].height)}; ${JSON.stringify(p.handEdits.map((h) => h.path))})`);
+    if (id !== '_accordion-indicator') ok(heights() === was, `label icons/${id} heights: no variant's height moves (${was} → ${heights()})`);
+    const after = identityOf(w.set());
+    const moved = [...before.members].filter(([n, b]) => { const a = after.members.get(n); return a?.key !== b.key || a.id !== b.id || [...b.kids].some(([path, kid]) => a.kids.get(path) !== kid); }).map(([n]) => n);
+    ok(JSON.stringify(after.set) === JSON.stringify(before.set) && moved.length === 0 && after.members.size === members,
+      `label icons/${id} kept: the set, every variant and every layer keep their ids (${moved.slice(0, 2).join('; ') || 'none moved'})`);
+  }
+  // TEXT TYPED ON A PLACED COPY, on the one of the seven most often placed alone.
+  {
+    const now = componentDefs.find((x) => x.id === 'toggle-button')!, newPlans = plansOf('toggle-button');
+    const old = { ...now, tokens: { ...now.tokens, 'size.medium.icon': 'icon.size.sm', 'size.large.icon': 'icon.size.md' } } as typeof now;
+    const w = await world('toggle-button', figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), { extraVars: newPlans.flatMap((q) => planBoundVars(q.root)), varPx: PX });
+    const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+    const inst = comps.find((c) => c.name === String(membersOf(w.set()).find((m) => sizeOf(m) === 'medium')!.name))!.createInstance();
+    const label = Object.keys(w.set().componentPropertyDefinitions as Record<string, unknown>).find((k) => k.split('#')[0] === 'label')!;
+    (inst.setProperties as (q: Record<string, string>) => void)({ [label]: 'Follow' });
+    await confirm(w, [{ def: 'toggle-button', plans: newPlans }]);
+    ok((inst.componentProperties as Record<string, { value: unknown }>)[label]?.value === 'Follow', 'label icons/placed copy: it still reads what was typed into it');
+  }
+  // THE ACCORDION: its 32 medium and large variants lose the title's 2px, and nothing else is due.
+  {
+    const now = componentDefs.find((x) => x.id === 'accordion')!, newPlans = plansOf('accordion');
+    const old = { ...now, tokens: { ...now.tokens, 'size.medium.title-offset': 'space.025', 'size.large.title-offset': 'space.025' } } as typeof now;
+    const w = await world('accordion', figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), { extraVars: newPlans.flatMap((q) => planBoundVars(q.root)), varPx: PX });
+    const names = new Map(((await w.api.variables.getLocalVariablesAsync()) as { id: string; name: string }[]).map((v) => [v.id, v.name.split('/').slice(-2).join('/')]));
+    const titlePad = (m: Node): string | undefined => names.get((childNamed(childNamed(childNamed(m, 'header'), 'titleRow'), 'titleBox').boundVariables as Record<string, { id: string } | undefined>).paddingTop?.id ?? '');
+    const titles = (): string => Object.keys(OLD).map((z) => [...new Set(membersOf(w.set()).filter((m) => sizeOf(m) === z).map(titlePad))].join('+')).join(' / ');
+    const was = titles(), before = identityOf(w.set());
+    const { pre, res } = await confirm(w, [{ def: 'accordion', plans: newPlans }]);
+    const c = pre.sets[0].counts;
+    ok(was === 'space/025 / space/025 / space/025' && titles() === 'space/025 / space/0 / space/0' && c.update === 32 && c.current === 16 && applyVerdict(res).ok && JSON.stringify(identityOf(w.set()).set) === JSON.stringify(before.set),
+      `label icons/accordion: 32 of 48 variants are due, and the title's top padding goes ${was} → ${titles()} (${JSON.stringify(c)}; ${applyVerdict(res).headline})`);
   }
 }
 

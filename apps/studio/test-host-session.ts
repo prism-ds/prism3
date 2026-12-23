@@ -271,7 +271,7 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   // #2879: the two new answers act on the brand session only, like the empty one.
   const reading = step(init, { kind: 'restore-input-reading' });
   ok(reading.next === init && reading.effect === 'readFile' && reading.topics.length === 0, 'restore-input-reading: no host state; asks for "Reading this file"');
-  const lib = step(init, { kind: 'restore-input-library', library: { name: 'Product Library', versions: ['0.237.0'], instances: 3, bindings: 0 } });
+  const lib = step(init, { kind: 'restore-input-library', library: { name: 'Product Library', versions: ['0.237.0'], instances: 3, bindings: 0, styles: 0 } });
   ok(lib.next === init && lib.effect === 'libraryHome' && lib.topics.length === 0, 'restore-input-library: no host state; asks for the library home');
   const err = step(init, { kind: 'restore-input-error', message: 'unknown schema 9' });
   ok(err.next.restoreError === 'unknown schema 9' && same(err.topics, ['host']), 'restore-input-error: records the message and invalidates host (the bar)');
@@ -399,7 +399,7 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   ok(ag.next.agentRun?.op === 'layeredits', `layer-edits/run: an agent's set-properties runs the Layer edits operation (op ${ag.next.agentRun?.op})`);
   // #5316 part 2: the other two node writes are the same operation (typed here). Mutation: either dropped from AGENT_OP →
   // `layer-edits/run (<cmd>)`.
-  for (const cmd of ['swap-instances', 'restyle-text']) {
+  for (const cmd of ['swap-instances', 'restyle-text', 'rename-layers', 'set-layout', 'annotate', 'set-text']) {
     const j = step(init, { kind: 'agent-started', id: `l-${cmd}`, cmd, writes: true });
     ok(j.next.agentRun?.op === 'layeredits', `layer-edits/run (${cmd}): an agent's ${cmd} runs the Layer edits operation (op ${j.next.agentRun?.op})`);
   }

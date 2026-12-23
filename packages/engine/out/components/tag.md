@@ -35,7 +35,7 @@ Shown on the default member: type `select`, selection `unselected`, size `medium
 | --- | --- | --- | --- |
 | `type` | `select`, `dismissible` | once, when authored | Which interaction the tag carries. select = toggles on and off, and shows its selected state. dismissible = carries a remove control and has no selected state. This is the component's own prop, not the HTML type attribute, and it is never passed to the element. |
 | `selection` | `unselected`, `selected` | at runtime | Set by `selected`. Whether a select tag is on. A selected tag takes a tint and a 2px outline, and shows a check mark unless showCheck is off, so the state never rests on color alone. Ignored on a dismissible tag. |
-| `size` | `medium`, `small`, `large` | once, when authored | Tag height, padding and label type. Under Tag style Pill the height is Button's: medium clears 44px on comfortable and spacious density, and is 36px at compact. Under Underline the tag hugs its content: 20px, 26px and 32px tall. Under Pill a tag is never narrower than 1.5 times its height, rounded to the nearest 8px (64px for a medium tag on comfortable density); under Underline it has no minimum width. |
+| `size` | `medium`, `small`, `large` | once, when authored | Tag height, padding and label type. Under Tag style Pill the height is Button's: medium clears 44px on comfortable and spacious density, and is 36px at compact. Under Underline the tag hugs its content: 20px tall at small, 24px at medium, and 8px more than its label's line at large (29px in most brands). Under Pill a tag is never narrower than 1.5 times its height, rounded to the nearest 8px (64px for a medium tag on comfortable density); under Underline it has no minimum width. |
 
 ### States
 
@@ -80,7 +80,7 @@ Use a tag for something a user acts on in place. Use a select tag for a lightwei
 - 2.1.1 Keyboard (every tag can be toggled or removed from the keyboard)
 - 2.4.3 Focus Order (after a removal, focus moves to the next tag, the previous one or the group, never to the top of the page)
 - 2.4.7 Focus Visible (a focus ring around the tag on keyboard focus)
-- 2.5.8 Target Size (Minimum) (24×24 — a small tag and its × slot are 36px on comfortable density and 28px at compact; under Tag style Underline a small tag is 20px tall and its × slot 16px wide, and both reach 24px through a code-side hit area)
+- 2.5.8 Target Size (Minimum) (24×24 — a small tag and its × slot are 36px on comfortable density and 28px at compact; under Tag style Underline a small tag is 20px tall and the × slot is 16px, 18px or 20px wide, and each reaches 24px through a code-side hit area)
 - 2.5.5 Target Size (Enhanced) (44×44, as intent — under Tag style Pill a medium tag and its × slot clear 44px on comfortable and spacious density and miss it at compact (36px), and a small tag reaches 44 only at spacious density; elsewhere, and at every size under Underline, a code-side hit area reaches it)
 - 1.1.1 Non-text Content / 4.1.2 Name, Role, Value (the remove control is named "Remove" followed by the label, and a select tag exposes its state)
 
@@ -129,7 +129,7 @@ Write to the length given; past it, the last column says what the component does
 | `onClick` | function | — | no | The toggle a select tag fires. Suppressed while disabled or read-only. |
 | `onRemove` | function | — | no | Called when a dismissible tag's remove control is pressed, or when Delete or Backspace is pressed on the focused tag. |
 | `leadingIcon` | slot | — | no | An icon or avatar before the label, for recognition at a glance. Decorative: the label carries the name. |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Tag height, padding and label type. Under Tag style Pill the height is Button's: medium clears 44px on comfortable and spacious density, and is 36px at compact. Under Underline the tag hugs its content: 20px, 26px and 32px tall. Under Pill a tag is never narrower than 1.5 times its height, rounded to the nearest 8px (64px for a medium tag on comfortable density); under Underline it has no minimum width. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Tag height, padding and label type. Under Tag style Pill the height is Button's: medium clears 44px on comfortable and spacious density, and is 36px at compact. Under Underline the tag hugs its content: 20px tall at small, 24px at medium, and 8px more than its label's line at large (29px in most brands). Under Pill a tag is never narrower than 1.5 times its height, rounded to the nearest 8px (64px for a medium tag on comfortable density); under Underline it has no minimum width. |
 | `disabled` | boolean | `false` | no | Removes the tag from interaction and dims it. Don't disable every tag in a group; hide the group instead. |
 | `readOnly` | boolean | `false` | no | Keeps full visual weight but accepts no interaction, such as a filter the user cannot change. Distinct from disabled, which dims. |
 
@@ -165,7 +165,7 @@ Keyed by `size`, `selection`, `type`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | — | `size.md.height` | — | 64px (derived: height × 1.5, rounded to the nearest 8px) | radius `radius.round`; stroke `border-width.hairline` |
 | `container/content` | `space.0` / `space.150` / `space.0` / `space.150` | `space.100` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/content/labelCheck` | `space.0` | `space.075` | — | — | — | — |
 
 **size=small, selection=unselected, type=select**
@@ -183,7 +183,7 @@ Keyed by `size`, `selection`, `type`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | — | `size.lg.height` | — | 88px (derived: height × 1.5, rounded to the nearest 8px) | radius `radius.round`; stroke `border-width.hairline` |
 | `container/content` | `space.0` / `space.200` / `space.0` / `space.200` | `space.150` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/content/labelCheck` | `space.0` | `space.100` | — | — | — | — |
 
 **size=medium, selection=selected, type=select**
@@ -192,9 +192,9 @@ Keyed by `size`, `selection`, `type`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | 1px (derived: padding + border) | — | `size.md.height` | — | 64px (derived: height × 1.5, rounded to the nearest 8px) | radius `radius.round`; stroke `border-width.thick` |
 | `container/content` | `space.0` / `space.150` / `space.0` / `space.150` | `space.100` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/content/labelCheck` | `space.0` | `space.075` | — | — | — | — |
-| `container/content/labelCheck/checkGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/content/labelCheck/checkGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, selection=selected, type=select**
 
@@ -212,9 +212,9 @@ Keyed by `size`, `selection`, `type`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | 1px (derived: padding + border) | — | `size.lg.height` | — | 88px (derived: height × 1.5, rounded to the nearest 8px) | radius `radius.round`; stroke `border-width.thick` |
 | `container/content` | `space.0` / `space.200` / `space.0` / `space.200` | `space.150` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/content/labelCheck` | `space.0` | `space.100` | — | — | — | — |
-| `container/content/labelCheck/checkGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/content/labelCheck/checkGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=medium, selection=unselected, type=dismissible**
 
@@ -222,10 +222,10 @@ Keyed by `size`, `selection`, `type`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | — | `size.md.height` | — | 64px (derived: height × 1.5, rounded to the nearest 8px) | radius `radius.round`; stroke `border-width.hairline` |
 | `container/content` | `space.0` / `space.0` / `space.0` / `space.150` | `space.050` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/content/labelCheck` | `space.0` / `space.0` / `space.0` / `space.050` | `space.075` | — | — | — | — |
 | `container/dismiss` | — | — | `size.md.height` | `size.md.height` | — | — |
-| `container/dismiss/closeGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/dismiss/closeGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, selection=unselected, type=dismissible**
 
@@ -244,10 +244,10 @@ Keyed by `size`, `selection`, `type`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | — | `size.lg.height` | — | 88px (derived: height × 1.5, rounded to the nearest 8px) | radius `radius.round`; stroke `border-width.hairline` |
 | `container/content` | `space.0` / `space.0` / `space.0` / `space.200` | `space.050` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/content/labelCheck` | `space.0` / `space.0` / `space.0` / `space.050` | `space.100` | — | — | — | — |
 | `container/dismiss` | — | — | `size.lg.height` | `size.lg.height` | — | — |
-| `container/dismiss/closeGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/dismiss/closeGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 ### Type
 

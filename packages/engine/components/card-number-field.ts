@@ -176,7 +176,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
       class: 'right-to-left',
       disposition: 'unsupported',
       description:
-        'RIGHT TO LEFT — the label, the box and the tile\'s position mirror, so the tile sits at the box\'s left end. The digits stay left to right (`dir="ltr"` on the input), and the tile\'s artwork is never flipped. One provider turns off number grouping in right-to-left layouts; the hosted adapter states that limit rather than hiding it.',
+        'RIGHT TO LEFT — the label, the box and the tile\'s position mirror, so the tile sits at the box\'s left end. The digits stay left to right (`dir="ltr"` on the input), and the tile\'s artwork is never flipped. The number sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the input (Chrome reads the first). Eastern Arabic digits are accepted and converted to Western ones, to match the card. A leading icon flips only if it points a direction, such as an arrow. One provider turns off number grouping in right-to-left layouts; the hosted adapter states that limit rather than hiding it.',
     },
     {
       class: 'semantics',
@@ -285,4 +285,4 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
       'In Figma the tile is a swap that starts at the generic payment tile; a designer picks the detected card network\'s tile with the swap card mark property. Its height is bound and its width follows the tile\'s proportion; it takes no ink from the field.',
     ],
   },
-}), { content: 'reverses', value: 'never', cardMark: 'never' });
+}), { control: 'reverses', content: 'reverses', leadingVisual: 'per-glyph', value: 'never', cardMark: 'never' });

@@ -54,6 +54,7 @@
  * HELD FOR THE OWNER: `SPEC_GAP`, the redline geometry, `REDLINE` (the spec magenta, Q from 2026-10-19), the color
  * table (Q2830.8, Q2830.9), and every sentence this file writes (DRAFT wording, Q2830.7).
  */
+import { facade } from './host-facade';
 import { componentSpec, partsBuiltHidden, specMaterialize, type ComponentSpec, type SpecValue, docSections, type ComponentDef, componentDefs, figmaTextStyleName, figmaVarName } from '@prism3/engine/components';
 import { fnv } from './style-guide';
 import { readTag } from './canvas-furniture';
@@ -386,13 +387,24 @@ const memberAt = (set: PNode, where: Record<string, string>, axes: ComponentSpec
  * Draw the spec panel for `def`'s family beside its usage panel, fresh: remove the set's earlier unedited spec panels,
  * keep aside the edited ones, and place a new one unless something sits there. Only the family's lead draws one; for
  * any other member this returns at once. Never throws for a missing template.
+ *
+ * A DRAW THE HOST REFUSES LEAVES NOTHING (#5821). Figma puts each layer a plugin creates on the current page until it is
+ * moved into the panel, and the panel itself there until it is placed. So every layer made here is listed (`made`), and a
+ * throw before the spec is finished takes them all back, then goes on to the caller, who names it.
  */
-export const drawSpecPanel = async (
-  api: SpecApi,
-  set: PNode,
-  def: ComponentDef,
-  opts: { materialize?: (d: ComponentDef) => ComponentDef; sets?: (defId: string) => PNode | undefined } = {},
-): Promise<SpecOutcome> => {
+export const drawSpecPanel = async (host: SpecApi, set: PNode, def: ComponentDef, opts: SpecDrawOptions = {}): Promise<SpecOutcome> => {
+  const made: PNode[] = [];
+  const add = (n: PNode): PNode => { made.push(n); return n; };
+  const api = facade(host, { createFrame: () => add(host.createFrame()), ...(host.createText ? { createText: () => add(host.createText()) } : {}) });
+  try { return await drawSpec(api, set, def, opts, made); }
+  catch (e) {
+    for (const n of made) { try { if (!n.removed) n.remove?.(); } catch { /* gone with the layer that held it */ } }
+    throw e;
+  }
+};
+type SpecDrawOptions = { materialize?: (d: ComponentDef) => ComponentDef; sets?: (defId: string) => PNode | undefined };
+
+const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecDrawOptions, made: PNode[]): Promise<SpecOutcome> => {
   const out: SpecOutcome = { def: def.id, drawn: false, sets: [], replaced: 0, kept: [], skipped: [], misses: [] };
   const fam = panelFamily(def.id);
   if (fam && fam.lead !== def.id) return out;
@@ -443,6 +455,7 @@ export const drawSpecPanel = async (
   const block = (type: DocBlockType, size?: DocBlockSize): PNode | undefined => {
     const i = variant(type, size)?.createInstance?.();
     if (!i) out.misses.push(`${DOC_BLOCK_SET} has no ${docBlockVariant(type, size ?? SIZE)} variant`);
+    else made.push(i);
     return i;
   };
   const setBool = (i: PNode, name: string, value: boolean): void => { const k = propKey(i, name); if (k) i.setProperties?.({ [k]: value }); };
@@ -608,18 +621,15 @@ export const drawSpecPanel = async (
   parent.appendChild(panel);
   panel.x = at.x;
   panel.y = at.y;
-  // A write the host refuses from here on must not leave an untagged half-panel on the canvas.
-  try {
-    // The hex cells, now the swatches resolve in the panel's mode. A variable the file lacks is named once, by `paint`.
-    for (const h of hexes) {
-      const v = byTail(h.tail);
-      const hex = hexFor(v, h.swatch);
-      await write(h.text, hex ?? '', 'hex');
-      if (hex) await fits(hex, COLOR_COLUMNS.value - SWATCH - SWATCH_GAP, 'value');
-      else if (v) out.misses.push(`no value for ${h.tail}`);
-    }
-    out.redlines = await drawRedlines(api, panel, staged, magenta, faceLoaded ? face : undefined, out);
-  } catch (e) { panel.remove?.(); throw e; }
+  // The hex cells, now the swatches resolve in the panel's mode. A variable the file lacks is named once, by `paint`.
+  for (const h of hexes) {
+    const v = byTail(h.tail);
+    const hex = hexFor(v, h.swatch);
+    await write(h.text, hex ?? '', 'hex');
+    if (hex) await fits(hex, COLOR_COLUMNS.value - SWATCH - SWATCH_GAP, 'value');
+    else if (v) out.misses.push(`no value for ${h.tail}`);
+  }
+  out.redlines = await drawRedlines(api, panel, staged, magenta, faceLoaded ? face : undefined, out);
 
   // NOTHING UNDER IT: every node on the parent but the panels this draw replaces or moves and the set's own labels.
   const kids = parent.children as readonly PNode[];
@@ -634,10 +644,12 @@ export const drawSpecPanel = async (
     return out;
   }
 
-  for (const p of unedited) { p.remove?.(); out.replaced++; }
+  // Tagged before the panels it replaces go, so a write refused here leaves the set the spec it had (#5821).
   writeTag(panel, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'live' });
   panel.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PLAN, plan.hash);
   panel.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PRINT, await panelPrint(panel));
+  for (const p of unedited) { p.remove?.(); out.replaced++; }
+  made.length = 0;   // finished: nothing after this takes it back
   out.drawn = true;
 
   const belowAll = (n: PNode): void => {

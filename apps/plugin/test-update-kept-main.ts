@@ -197,6 +197,18 @@ const c1 = await send({ type: 'update-check-request', defs: [...IDS] }, ['update
 ok(!!c1?.previewHash && recheckHolds([...IDS], c0?.sets ?? [], c1?.sets ?? []) && (c1?.sets ?? []).every((c: any) => !c.blocked),
   `main/checked again: after Theme, main.ts reads both sets unblocked under a new hash (${JSON.stringify((c1?.sets ?? []).map((c: any) => [c.def, c.blocked]))})`);
 
+// 2c. #5895: A DESIGNER'S OWN PROPERTIES on tag, a set from before Prism3 recorded which it made: one linked to a layer's
+// visibility on one variant, one linked to nothing. Prism3's own four are typed. Each must outlive the stopped update and
+// the finished one below.
+const tagProps = (): string[] => Object.entries((setOf('tag') as any).componentPropertyDefinitions as Record<string, { type: string }>).filter(([, d]) => d.type !== 'VARIANT').map(([k]) => k.split('#')[0]).sort();
+const madeOnTag = (): string[] => JSON.parse((setOf('tag') as any).getSharedPluginData('prism3', 'madeProperties') || '[]');
+const ownBefore = tagProps();
+const badgeKey = (setOf('tag') as any).addComponentProperty('Show my badge', 'BOOLEAN', true) as string;
+(setOf('tag') as any).addComponentProperty('My note', 'TEXT', 'x');
+const linkedTo = ((setOf('tag').children as Node[])[0].children as Node[])[0] as any;
+linkedTo.componentPropertyReferences = { ...(linkedTo.componentPropertyReferences ?? {}), visible: badgeKey };
+ok(ownBefore.length === 4 && tagProps().length === 6 && !madeOnTag().length, `premise: tag holds Prism3's four properties and a designer's two, with no record (${tagProps().join(', ')})`);
+
 // 2b. #3424 — A RUN THAT STOPS INSIDE A SET: tag alone, and the host throws once on a member's content partway through
 // the build's pass (`unlockAspectRatio` stands for the class of stop, as in `test-update-apply.ts`'s stop section). The
 // set is left part updated, so main.ts must leave its ledger entry as it was: the set still reads due, and Update
@@ -224,6 +236,16 @@ const c1b = await send({ type: 'update-check-request', defs: [...IDS] }, ['updat
 const u = await send({ type: 'update-sets', defs: [...IDS], previewHash: c1b?.previewHash, handEdits: 'keep' }, ['component-update-result']);
 ok(u?.type === 'component-update-result' && u.ok === true && String(u.headline).includes('1 set kept edits over changes'),
   `main/update: the update answers ok, and its headline names the set that kept edits (${JSON.stringify(u?.headline)})`);
+
+// #5895. Mutation: `properties.remove` taking every property the plan lacks (`ours` not asked) → `#5895 main/kept`.
+const KEPT_WORDS = '2 properties kept, as Prism3 has no record of adding them: "Show my badge", "My note"';
+ok(JSON.stringify(tagProps()) === JSON.stringify([...ownBefore, 'My note', 'Show my badge'].sort()) && linkedTo.componentPropertyReferences?.visible === badgeKey,
+  `#5895 main/kept: a designer's two properties outlive the update, and the linked one stays linked (${tagProps().join(', ')}; ${linkedTo.componentPropertyReferences?.visible})`);
+const rowTag = c1b?.sets?.find((c: any) => c.def === 'tag');
+ok(String(rowTag?.rebuilds).includes(KEPT_WORDS) && (u?.lines ?? []).some((l: string) => l.startsWith('tag: ') && l.includes(KEPT_WORDS)),
+  `#5895 main/named: the check's row and the result both name them (${rowTag?.rebuilds}; ${(u?.lines ?? []).find((l: string) => l.startsWith('tag: '))})`);
+// Mutation: `recordMade` dropped from the update → `#5895 main/recorded`.
+ok(JSON.stringify(madeOnTag().map((k) => k.split('#')[0]).sort()) === JSON.stringify(ownBefore), `#5895 main/recorded: the update records Prism3's four as its own, and not the designer's two (${madeOnTag().join(', ')})`);
 
 // 4. What main.ts wrote, and what it reads after: tag current, radio-control kept.
 const ledger = readLedger(root as never) as Record<string, { held?: { members: number; changes: readonly string[] } }>;
@@ -312,6 +334,57 @@ const fOff = await send({ type: 'file-sets-request' }, ['file-sets']);
 // #4809: tag has no panel, so the read lists it for one (`unpaneled`) and it reads current, not due for a panel it lacks.
 ok(tagOff?.panel === undefined && tagOff?.changed === undefined && fOff?.due?.tag?.state === 'current' && (fOff?.unpaneled ?? []).includes('tag'),
   `main/panel read once per run: an update that drew no panel records no panel format, so tag is listed for its panel (${JSON.stringify({ panel: tagOff?.panel, changed: tagOff?.changed, due: fOff?.due?.tag, unpaneled: fOff?.unpaneled })})`);
+
+// 7. #5895: A BUILD RECORDS WHAT IT MADE, so the set's first update already knows. Divider, built by main.ts. Mutation:
+// `recordMade` dropped from the build → `#5895 main/build recorded`.
+await send({ type: 'build-components', def: 'divider' }, ['component-result']);
+const divider = pages.flatMap((p) => p.children).find((n) => n.type === 'COMPONENT_SET' && String(n.name) === 'divider') as any;
+const dividerProps = Object.entries((divider?.componentPropertyDefinitions ?? {}) as Record<string, { type: string }>).filter(([, d]) => d.type !== 'VARIANT').map(([k]) => k).sort();
+const dividerMade = (JSON.parse(divider?.getSharedPluginData('prism3', 'madeProperties') || '[]') as string[]).sort();
+ok(dividerProps.length > 0 && JSON.stringify(dividerMade) === JSON.stringify(dividerProps), `#5895 main/build recorded: main.ts records every property a build made (${dividerMade.join(', ')} of ${dividerProps.join(', ')})`);
+// A Build over that set (#5915 review, finding 2): what it adds back is recorded, and a designer's own under one of
+// Prism3's names is not. Mutations: the keys read after the build → `#5895 main/rebuild recorded`; every property there
+// claimed → `#5895 main/rebuild not claimed`.
+const madeOnDivider = (): string[] => JSON.parse(divider.getSharedPluginData('prism3', 'madeProperties') || '[]');
+const labelKey = (): string => Object.keys(divider.componentPropertyDefinitions).find((k) => k.startsWith('label#'))!;
+const firstLabel = labelKey();
+divider.addComponentProperty('Keep me', 'BOOLEAN', true); divider.deleteComponentProperty(firstLabel);
+divider.setSharedPluginData('prism3', 'madeProperties', JSON.stringify([...madeOnDivider(), `kept${Object.keys(divider.componentPropertyDefinitions).find((k) => k.startsWith('Keep me#'))!.replace(/^[^#]*/, '')}`]));
+await send({ type: 'build-components', def: 'divider' }, ['component-result']);
+ok(labelKey() !== firstLabel && madeOnDivider().includes(labelKey()), `#5895 main/rebuild recorded: a property a Build adds to a set already there is recorded (${labelKey()}; ${madeOnDivider().join(', ')})`);
+divider.deleteComponentProperty(labelKey());
+const theirs = divider.addComponentProperty('label', 'TEXT', 'mine') as string;
+await send({ type: 'build-components', def: 'divider' }, ['component-result']);
+ok(labelKey() === theirs && !madeOnDivider().includes(theirs), `#5895 main/rebuild not claimed: a designer's own property under Prism3's name isn't recorded by a Build (${theirs}; ${madeOnDivider().join(', ')})`);
+// 8. #5891 — EDITS MADE AFTER A STOPPED UPDATE. Tag is made due again (every stamp on another plan), the run stops inside
+// its build pass as in 2b, and a designer then works on two variants it hadn't finished: a red stroke on one, a layer of
+// their own on another. The next check must count both, and Keep must leave both. EXPECTED is typed; ACTUAL is what
+// main.ts posts and the set's own nodes. Mutation: the record of how a stop left each variant dropped (`leaveMembers` a
+// no-op) → `#5891 main/check`, `#5891 main/kept`.
+const tagMembers = (): any[] => setOf('tag').children as any[];
+const stampOf = (m: any): string => m.getSharedPluginData('prism3', 'memberStamp');
+for (const m of tagMembers()) m.setSharedPluginData('prism3', 'memberStamp', stampOf(m).replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
+const cAgain = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
+let left = 0;
+for (const n of below(setOf('tag'))) {
+  const real = (n as any).unlockAspectRatio as (() => void) | undefined;
+  if (real) (n as any).unlockAspectRatio = () => { if (++left === STOP_AT) throw new Error('in unlockAspectRatio: the host stopped'); real.call(n); };
+}
+const uAgain = await send({ type: 'update-sets', defs: ['tag'], previewHash: cAgain?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+const cClean = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
+ok(String(uAgain?.headline) === '✗ update stopped at tag' && cClean?.sets?.[0]?.handEdited === cAgain?.sets?.[0]?.handEdited,
+  `#5891 main/no false edit: after a stop, the check reads none of the update's own writes as a hand edit (${uAgain?.headline}; ${cAgain?.sets?.[0]?.handEdited} before, ${cClean?.sets?.[0]?.handEdited} after)`);
+const unfinished = tagMembers().filter((m) => m.getSharedPluginData('prism3', 'memberUpdating'));
+const [reachedOne, lastOne] = [unfinished[0], unfinished[unfinished.length - 1]];
+reachedOne.strokes = [{ ...RED }];
+const badge = shim.createFrame(); badge.name = 'my badge'; lastOne.appendChild(badge);
+const cEdits = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
+ok(cEdits?.sets?.[0]?.handEdited === (cClean?.sets?.[0]?.handEdited ?? 0) + 2, `#5891 main/check: the next check counts both variants as edited by hand (${cEdits?.sets?.[0]?.handEdited} of ${unfinished.length} unfinished)`);
+const uEdits = await send({ type: 'update-sets', defs: ['tag'], previewHash: cEdits?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+ok(JSON.stringify(reachedOne.strokes).includes('"r":0.8') && (lastOne.children as Node[]).some((c) => c.name === 'my badge'),
+  `#5891 main/kept: with Keep, the next run leaves the red stroke and the added layer (${JSON.stringify(reachedOne.strokes).slice(0, 60)}; ${(lastOne.children as Node[]).map((c) => c.name).join(', ')}; ${uEdits?.lines?.[0]})`);
+ok(tagMembers().filter((m) => m !== lastOne).every((m) => !m.getSharedPluginData('prism3', 'memberUpdating') && !m.getSharedPluginData('prism3', 'memberLeftAt')),
+  '#5891 main/finished: every other variant is finished, with no mark and no record of the stop left on it');
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

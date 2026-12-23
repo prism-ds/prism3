@@ -52,7 +52,8 @@ import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetProper
 import { coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
-import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
+import { pacer } from './pace';
+import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, keepOverLeft, leaveMember, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
@@ -63,11 +64,12 @@ import { rerecordSpecPanels } from './spec-panel';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
+import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { keepShown, keptDefaultLine, showing, type KeepNode, type KeptDefault } from './keep-default';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
+import { madeKeyOf, propertyKeys, readMade, recordMade } from './made-properties';
 import { facesOf, keepCarry, keptCarry, readCarry, savedLine, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
 import { saveVersion } from './version-title';
 import type { Held, Ledger, LedgerEntry } from './as-built-ledger';
@@ -192,6 +194,11 @@ export type SetOutcome = {
   refused?: string;
   updated: string[];
   added: number;
+  /** #5895 — the properties this run removed, and the ones it kept because nothing shows Prism3 made them. Absent when none. */
+  removedProperties?: string[];
+  keptProperties?: string[];
+  renamedProperties?: { name: string; was: string }[];
+  mergedSlots?: string[];
   renamed: number;
   deprecated: string[];
   /** #3392 — members merged into another (an axis the ledger merges): their placed instances swapped onto the
@@ -737,7 +744,13 @@ const toPlanOrder = (set: LiveSet, plan: readonly string[], coordOf: (name: stri
   want.forEach((c, i) => { if (kidsOf(set)[i] !== c) move.call(set, i, c); });
 };
 
-const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[] }): Promise<SetOutcome> => {
+/** #5891: `leaveMember` over a set's marked members, handing the thread back as it goes. */
+const leaveMembers = async (marked: readonly unknown[], breathe?: () => Promise<void>): Promise<void> => {
+  const tick = breathe && pacer(breathe);
+  for (const m of marked) { await leaveMember(m); await tick?.(); }
+};
+
+const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void> }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
   const out: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: opts.handEdits, identity: [], content: [], misses: [] };
   const work = plan(p, opts.handEdits, opts.noBaseline);
@@ -780,7 +793,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       for (const c of kidsOf(live) as (LiveNode & { setSharedPluginData?(ns: string, k: string, v: string): void })[]) {
         const coord = toCoord(String(c.name ?? ''));
         const entry = work.members.get(movedTo.get(coord) ?? coord);
-        if (entry) c.setSharedPluginData?.(NS, UPDATING_KEY, JSON.stringify([...entry.keep]));
+        if (entry) { keepOverLeft(c, entry.keep); c.setSharedPluginData?.(NS, UPDATING_KEY, JSON.stringify([...entry.keep])); opts.marked?.push(c); }
       }
     } catch (err) {
       out.stopped = failureDetail(err);
@@ -878,11 +891,14 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // ── PROPERTIES: a rename first, in place (#2759), so the property keeps its id and every instance its value; then a
   // retype or a removal deletes (the build's pass adds the retyped one back), and a default is edited
   renameProps(false);
+  const defsBefore = propertyKeys(live), madeBefore = readMade(live);
+  for (const k of ['keptProperties', 'renamedProperties', 'mergedSlots'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
   const defs = live.componentPropertyDefinitions ?? {};
   const keyByBare = new Map(Object.keys(defs).filter((k) => defs[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
   for (const x of [...p.properties.retype, ...p.properties.remove]) {
-    const k = keyByBare.get(x.name);
+    const k = madeKeyOf(x.name, defsBefore, madeBefore);
     if (k) live.deleteComponentProperty?.(k);
+    if (k && p.properties.remove.includes(x)) (out.removedProperties ??= []).push(x.name);
   }
   const keepMisses: string[] = [];
   for (const x of p.properties.edit) {
@@ -926,6 +942,10 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   }
   if (out.deprecated.length) live.setSharedPluginData?.(NS, RETAINED_KEY, JSON.stringify(retained));
 
+  // #5891: every member as the set's own writes left it, so should Figma close in the build's pass, a later edit to one it
+  // hadn't reached reads as an edit. The build's own mark takes the place of this one on each member it reaches.
+  await leaveMembers(opts.marked ?? [], opts.breathe);
+
   // ── THE BUILD'S OWN PASS, IN UPDATE MODE ────────────────────────────────────────────────────────────────────
   // A pass that stops counts the members it finished off the host (#3449) rather than off a result it never returned.
   type Stamped = { getSharedPluginData?(ns: string, k: string): string };
@@ -944,7 +964,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       ...(t.single ? { emitAsComponents: true } : {}),
       update: { members: work.members, retained: new Set(retained) },
     });
+    recordMade(live, t.plans, defsBefore);
   } catch (err) {
+    recordMade(live, t.plans, defsBefore);
     out.stopped = failureDetail(err);
     // A STOPPED SET COUNTS THE MEMBERS IT FINISHED (#3449). The pass returned nothing, so they are read off the host: a
     // member is finished when it ends with its planned stamp and no in-progress marker. Every member this update
@@ -968,6 +990,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // as it is, with a sibling is about that member, not about a write the update could not finish.
   const known = [...before.keys(), ...out.updated, ...out.skipped.map((k) => k.member)];
   out.misses = r.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x) && !out.skipped.some((k) => namesMember(x, k.member, known)));
+  // Nor is a kept property no layer uses (#5895): it isn't Prism3's to wire, and it is named as kept.
+  const keptNames = [...(p.keptProperties ?? []), ...(p.renamedProperties ?? []).map((x) => x.name)];
+  out.misses = out.misses.filter((x) => !keptNames.some((k) => x.startsWith(`property ${k} -> ORPHAN `)));
   // A KEPT HAND EDIT IS NOT A MISS (#3086). A node kept as a hand edit is not written, so the build's bound read-back
   // finds the plan's binding absent there: a dot a designer resized by hand reads `bound <member>/dot.width ->
   // DISCARDED`. That is the edit kept, as asked, so it is moved to `keptBound` and the verdict names it with the hand
@@ -1498,7 +1523,10 @@ export const applyUpdate = async (
     }
     // #3796 review B2: an entry this version can't read, with nothing of its kind to carry, is cleared by this write.
     for (const k of ['rows', 'text', 'nest'] as CarryKind[]) if (!(k === 'rows' ? mig : k === 'text' ? tmig : nmig) && readCarry(fresh, k).unreadable) keepCarry(fresh, k, null);
-    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger });
+    // #5891: however the set's write ends, the members it leaves unfinished are recorded as they stand, and a finished one's
+    // record is cleared.
+    const marked: unknown[] = [];
+    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe }).finally(() => leaveMembers(marked, opts.breathe));
     // Kept as soon as the set's write returns (#3697 L1), so a throw in its fill below still reports what was written.
     res.outcomes.push(o);
     if (!o.refused && !o.stopped) describe(fresh, t, p, o);
@@ -1745,6 +1773,10 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       done(o) ? `${done(o)} updated in place` : '',
       o.added ? `${o.added} added` : '',
       o.renamed ? `${o.renamed} renamed` : '',
+      o.removedProperties ? removedPropertiesLine(o.removedProperties, true) : '',
+      o.keptProperties ? keptPropertiesLine(o.keptProperties) : '',
+      o.renamedProperties ? renamedPropertiesLine(o.renamedProperties) : '',
+      o.mergedSlots ? mergedSlotsLine(o.mergedSlots) : '',
       o.deprecated.length ? `${o.deprecated.length} marked deprecated` : '',
       // #3392 (DRAFT wording for the owner, #4091 review S1): the dry run's "to merge into another member" as done.
       o.merged?.length ? `${o.merged.length} merged into another member` : '',

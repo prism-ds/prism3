@@ -347,7 +347,7 @@ const ENGINE_DESCRIPTION: Record<'grid' | 'effect' | 'paint', RegExp> = {
    *  states / inputs` where every other rung carries `elevation N of M, K-layer (…)`, so requiring the
    *  elevation clause would fail to recognize the one style whose shape is different. */
   effect: new RegExp([
-    /^(?:Elevation \d+ of \d+|Inner shadow for wells, pressed states and inputs) — (?:light mode|dark mode \(softer; surfaces lift instead\)|\S+ mode)$/.source,
+    /^(?:Elevation \d+ of \d+|Inner shadow for wells, pressed states and inputs) — (?:light mode|dark mode \((?:black, stronger than in light|softer; surfaces lift instead)\)|\S+ mode)$/.source,   // "softer" until #5792
     // `figmaGlassDescription` (#2869): the one effect style that is a blur, not a shadow.
     /^Glass — a \d+px background blur, bound to blur\/glass\. Fill the frame with color\/glass\/surface\.$/.source,
     // legacy (before the #1623 sign-off)
