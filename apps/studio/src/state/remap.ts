@@ -4,12 +4,12 @@
  *
  * LAYERS ARE COUNTED ONCE. A layer holds several values (a fill, a stroke, four paddings), so adding up each value's layers
  * gives more layers than the frame has: the drawing's "355 layers" of 212. Here "layers" is always a number of different
- * layers, never more than were read, and the sum over values is called "uses".
+ * layers, never more than were read, and the sum over values is called "uses": one value on one layer, however many ways the layer uses it.
  *
  * WHAT IS LEFT OUT, and always said: layers in instances, in an "Original ·" copy and on a FINAL page; hidden and locked
  * ones too, unless somebody ticks them in.
  *
- * Every word is a DRAFT for the owner (#5563).
+ * Every word is a DRAFT for the owner (#5563), but what is marked approved.
  */
 import type { LayerScan, Mark, ValueCategory, ValueRow } from '../../../plugin/src/layer-scan-types';
 import type { Scope } from './scan-scope';
@@ -47,16 +47,22 @@ export const foundIn = (scan: LayerScan, own: ReadonlySet<string>, include: Incl
   const [values, mine, libraries, holding, paints] = [new Map<FoundKey, Set<string>>(), new Set<string>(), new Set<string>(), new Set<number>(), new Set<number>()];
   const uses = new Map<FoundKey, number>();
   let ownUses = 0, allUses = 0;
+  /** The layers on which this value is new: a layer whose fill and border are one color holds it once. */
+  const held = new Set<string>();
+  const fresh = (r: ValueRow, on: ReadonlySet<number>, mineToo: boolean): number =>
+    [...on].filter((l) => { const k = `${mineToo}|${l}|${same(r)}`; return !held.has(k) && !!held.add(k); }).length;
   for (const r of scan.values) {
     const on = new Set(r.refs.map((x) => x.layer).filter(isOpen));
     if (!on.size) continue;
     if (r.category === 'paint') { for (const l of on) paints.add(l); continue; }
-    allUses += on.size;
-    if (r.binding.kind !== 'raw' && own.has(r.binding.id)) { ownUses += on.size; mine.add(same(r)); continue; }
+    const isOwn = r.binding.kind !== 'raw' && own.has(r.binding.id);
+    const count = fresh(r, on, isOwn);
+    allUses += count;
+    if (isOwn) { ownUses += count; mine.add(same(r)); continue; }
     const key = r.category;
     if (!values.has(key)) values.set(key, new Set());
     values.get(key)!.add(same(r));
-    uses.set(key, (uses.get(key) ?? 0) + on.size);
+    uses.set(key, (uses.get(key) ?? 0) + count);
     if (!off.has(key)) for (const l of on) holding.add(l);
     if (r.binding.kind !== 'raw' && r.binding.remote) libraries.add(same(r));
   }
@@ -75,6 +81,8 @@ const layers = (x: number): string => plural(x, 'layer', 'layers');
 /** DRAFT (#5563): every word the page shows. */
 export const REMAP_COPY = {
   title: 'Remap',
+  // Approved (S4 C, 2026-12-23): what Remap does.
+  about: "Swaps colors, sizes and text styles for your brand's. Nothing changes until you press Apply.",
   choose: 'What to read',
   found: 'Found',
   change: 'Change',
@@ -90,6 +98,8 @@ export const REMAP_COPY = {
   bar: 'Values to match, by category',
   none: 'Nothing to match: every value here is on this brand.',
   empty: 'No values here: these layers hold no color, text, size or shadow.',
+  // The second round's drawing; the owner keeps it (2026-12-23).
+  use: 'A use is one value on one layer, so a layer can count more than once.',
   hidden: 'Include hidden layers',
   locked: 'Include locked layers',
   partial: 'You stopped this scan, so only what it had read is here.',

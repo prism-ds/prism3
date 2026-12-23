@@ -4,8 +4,10 @@
 
 **Development builds only, by a flag that was already there.** The page can't match or apply yet. `PRISM3_DEV` is false in both releases, so esbuild drops the rail entry and the page, and `lint-release-bundle.ts` holds that by two markers. The alternative, a hidden tile, would have shipped the code and left the proof to a test that opens the panel. The cost: the browser suites open the development build, so their rail lists now name seven areas while a release draws six.
 
-**Layers are counted once.** The drawing's "355 layers" of a 212-layer frame came from adding up each value's layers. The list says "uses" for that sum, and "layers" only for a number of different layers, never more than were read. A test holds it on a scan where the sum is three times the count.
+**Layers are counted once.** The drawing's "355 layers" of a 212-layer frame came from adding up each value's layers. The list says "uses" for that sum, and "layers" only for a number of different layers, never more than were read, and a line under the list says what a use is. A test holds it on a scan where the sum is nearly three times the count.
 
 **Which values are the brand's is decided on the main thread.** Prism3's styles carry no root in their names, so a local style is the brand's only when its name is one the theme writes. The plans that know those names are the plugin's writers, which the panel does not bundle, so the scan's answer carries the ids.
 
-**Left for the next parts.** The step line, the match and its preview, Apply and History. The description's place is marked in the page and hidden (`remap-about`): its wording and place are being decided.
+**What Remap does** is a line under the title until a scan, then an ⓘ beside it, and always the ⓘ in a window under 520px tall (S3 A, S4 C). Both are drawn and one is hidden, so a resize needs no redraw. The page asks for the window's height itself: the chrome stylesheet refuses a raw length, media queries included.
+
+**Left for the next parts.** The step line, the match and its preview, Apply and History. 

@@ -44,18 +44,18 @@ const scan: LayerScan = {
 const own = new Set(['mine']);
 const out = foundIn(scan, own, { hidden: false, locked: false });
 
-eq([out.read, out.open, out.toMatch], [7, 3, 3], '#5563 layers/each counted once: 3 hold a value to match, though the values add up to 9');
+eq([out.read, out.open, out.toMatch], [7, 3, 3], '#5563 layers/each counted once: 3 hold a value to match, though the uses add up to 8');
 eq(out.toMatch <= out.open && out.open <= out.read, true, '#5563 layers/never more than the frame has');
-eq(out.groups, [{ key: 'color', values: 1, uses: 3 }, { key: 'space', values: 2, uses: 5 }, { key: 'stroke-width', values: 1, uses: 1 }], '#5563 values/by category, one color in two uses is one value');
-eq([out.other, out.own, out.libraries, out.ownShare], [4, 1, 1, 18], '#5563 values/this brand\'s are apart, and another library\'s are among the ones to match');
+eq(out.groups, [{ key: 'color', values: 1, uses: 2 }, { key: 'space', values: 2, uses: 5 }, { key: 'stroke-width', values: 1, uses: 1 }], '#5563 values/by category, one color as text and as a fill is one value, and one use on a layer that has both');
+eq([out.other, out.own, out.libraries, out.ownShare], [4, 1, 1, 20], '#5563 values/this brand\'s are apart, and another library\'s are among the ones to match');
 eq(foundIn(scan, new Set(), { hidden: false, locked: false }).own, 0, '#5563 values/with no binding known to be this brand\'s, none is');
 const all = foundIn(scan, own, { hidden: true, locked: true });
-eq([all.toMatch, all.open, all.groups[0]], [5, 5, { key: 'color', values: 1, uses: 5 }], '#5563 left out/hidden and locked join when ticked; an instance and an Original copy never do');
+eq([all.toMatch, all.open, all.groups[0]], [5, 5, { key: 'color', values: 1, uses: 4 }], '#5563 left out/hidden and locked join when ticked; an instance and an Original copy never do');
 eq([foundIn(scan, own, { hidden: false, locked: false }, new Set(['space', 'color'])).toMatch, foundIn(scan, own, { hidden: false, locked: false }, new Set(['space'])).other], [1, 4], '#5563 layers/an unticked category\'s layers are not counted, and its values stay listed');
 eq(leftOutLine(out), 'Left out: 1 layer inside instances, 1 layer in Original copies, images and gradients on 1 layer.', '#5563 left out/said in words');
 eq(leftOutLine({ ...out, left: { instance: 0, hidden: 3, locked: 1, original: 0, final: 0 }, paints: 0 } satisfies Found), null, '#5563 left out/nothing to say but the ticks');
 eq([unreadLine(scan), unreadLine({ ...scan, unreadable: [], unreadPages: ['a', 'b'] }), unreadLine({ ...scan, unreadable: [] })], ["Figma couldn't open 1 layer.", "Figma couldn't open 2 pages.", null], '#5563 unread/a layer or a page Figma could not open is named');
-eq([REMAP_COPY.read(out), REMAP_COPY.toMatch(out), REMAP_COPY.toMatch({ ...out, toMatch: 1 })], ['7 layers read · 18% already on this brand', '3 layers hold a value to match', '1 layer holds a value to match'], '#5563 words/layers and share');
+eq([REMAP_COPY.read(out), REMAP_COPY.toMatch(out), REMAP_COPY.toMatch({ ...out, toMatch: 1 })], ['7 layers read · 20% already on this brand', '3 layers hold a value to match', '1 layer holds a value to match'], '#5563 words/layers and share');
 eq([readingLine('selection', null), readingLine('page', { pages: 1, page: 1, layers: 1 }), readingLine('file', { pages: 6, page: 2, layers: 1200 })], ['Reading the selection', 'Reading this page: 1 layer', 'Reading the whole file: page 2 of 6, 1,200 layers'], '#5563 words/the line while it reads');
 
 console.log(`\n${executed - failed}/${executed} passed`);

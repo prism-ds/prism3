@@ -15,7 +15,7 @@
  */
 import { REMAP_COPY as C, foundIn, leftOutLine, readingLine, unreadLine, type FoundKey, type Include, type LayerScan } from '../state/remap';
 import { SCOPE_COPY, SCOPE_READS, type Scope, type ScopeRead } from '../state/scan-scope';
-import { checkRow } from '../ui/lever-kit';
+import { checkRow, infoTip } from '../ui/lever-kit';
 import { glyph, h, hook, type P3Class } from './dom';
 import { scopeControl, type ScopeLend } from './scan-scope';
 
@@ -52,6 +52,8 @@ export const remapHostMessage = (m: ({ kind: 'layer-scan-progress' } & At) | { k
   else if (m.scan.partial && !m.scan.coverage.layers) set({ phase: 'choose' });
   else set({ phase: 'found', asked, scan: m.scan, own: new Set(m.own), include: { hidden: false, locked: false }, off: new Set() });
 };
+/** Under this height, in px, the line that says what Remap does gives its room to the page (S3 A). */
+const SHORT = 520;
 let themedNow: boolean | null = null;
 let readThemed: (() => boolean | null) | null = null;
 /** Whether the file holds the brand may have changed: the page is drawn again only when it did. */
@@ -66,17 +68,22 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
   const start = (asked: Asked): void => { set({ phase: 'scanning', asked, at: null }); lend.scan(SCOPE_READS[asked.scope]); };
   const control = scopeControl(lend.scope, 'remap-scan', (_, scope, name) => start({ scope, name }));
   readThemed = lend.themed;
+  const short = matchMedia(`(max-height: ${SHORT - 0.02}px)`);
+  const says = (): void => { page.dataset.says = state.phase === 'choose' && !short.matches ? 'line' : 'tip'; };
+  short.addEventListener('change', says);
 
   const head = (asked: Asked | null, change: boolean): HTMLElement => {
     const name = asked ? hook(h('span', 'p3-remap-what'), 'remap-what') : null;
     name?.append(glyph(asked!.scope === 'file' ? 'layers' : 'frame'), h('span', 'p3-scope-fname', asked!.name));
     const to = change ? btn('remap-change', C.change, 'p3-btn p3-btn-ghost') : null;
     if (to) to.onclick = () => set({ phase: 'choose' });
-    return box('p3-remap-head', [hook(h('h1', 'p3-docs-cardtitle', C.title), 'remap-title'), name || to ? box('p3-remap-at', [name, to]) : null]);
+    const tip = infoTip('p3-remap-tip', C.title, C.about);
+    tip.button.classList.add('p3-remap-info');
+    return box('p3-remap-head', [box('p3-remap-title', [hook(h('h1', 'p3-docs-cardtitle', C.title), 'remap-title'), tip.button, tip.tip]), name || to ? box('p3-remap-at', [name, to]) : null]);
   };
-  /** WHERE THE DESCRIPTION GOES (#5563): what Remap does, in a line or a tooltip. The owner is choosing its place and its
-   *  words now, so this draws nothing yet. */
-  const about = (): HTMLElement => { const p = hook(h('p', 'p3-review-hint'), 'remap-about'); p.hidden = true; return p; };
+  /** What Remap does (S3 A): a line under the title until a scan. After one, and in a window under 520px tall, an ⓘ beside
+   *  the title instead; `chrome.css` draws the one `data-says` names. */
+  const about = (): HTMLElement => hook(h('p', 'p3-review-hint p3-remap-about', C.about), 'remap-about');
 
   const choose = (): Node[] => {
     if (themedNow === null) return [h('p', 'p3-review-line', C.reading)];
@@ -145,7 +152,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     card.append(...[
       s.scan.partial ? line('remap-partial', C.partial, 'p3-review-line') : null, line('remap-read', C.read(f)),
       nothing ? line('remap-none', f.own ? C.none : C.empty, 'p3-review-line') : null,
-      nothing ? null : tiles, nothing ? null : bar, nothing ? null : line('remap-layers', C.toMatch(f)), nothing ? null : rows,
+      nothing ? null : tiles, nothing ? null : bar, nothing ? null : line('remap-layers', C.toMatch(f)), nothing ? null : rows, nothing ? null : line('remap-use', C.use),
       line('remap-left', leftOutLine(f)), ticks.childElementCount ? ticks : null, line('remap-unread', unreadLine(s.scan)),
     ].filter((k): k is HTMLElement => !!k));
     const again = btn('remap-again', C.again);
@@ -168,10 +175,11 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     // A tick redraws the list it is in; focus stays on it, and so does the reader's place.
     const role = page.contains(document.activeElement) ? document.activeElement?.getAttribute('data-p3') : null;
     page.dataset.phase = s.phase;
+    says();
     page.replaceChildren(head(s.phase === 'choose' ? null : s.asked, s.phase === 'found' || s.phase === 'error'), about(),
       ...(s.phase === 'choose' ? choose() : s.phase === 'scanning' ? scanning(s) : s.phase === 'found' ? found(s) : failed(s)));
     if (role) page.querySelector<HTMLElement>(`[data-p3="${role}"]`)?.focus({ preventScroll: true });
   };
-  cl.push(() => { draw = null; say = null; readThemed = null; control.destroy(); });
+  cl.push(() => { draw = null; say = null; readThemed = null; short.removeEventListener('change', says); control.destroy(); });
   draw();
 };
