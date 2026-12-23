@@ -15,6 +15,8 @@
  *     run/live          a node the run renames reads under its new name; one it removes is left out.
  *     run/reread        a node a write adds on a page is found once that page is read again (`rereadAfter`), and only
  *                       that page is searched for it. Mutation: `rereadAfter` returning at once → `run/reread`.
+ *     run/types         #6123: however many sets a check looks up, each component is asked what it is once. Mutation:
+ *                       `typeOf` keeping nothing → `run/types`.
  *     run/order, run/new-page, run/pass-through   pages reordered answer in their new order; a page made by the run
  *                       is searched when first asked for; a lookup the read does not cover is the file's own.
  *
@@ -119,6 +121,17 @@ const sameAll = (): { good: boolean; seen: string } => {
   ok(searchedAtRead === 0 && docSearches === 0, `run/no-walk: the read and the lookups it covers search no whole file (${docSearches} whole-file searches)`);
   ok(worst === 1 && [...pageSearches.values()].every((n) => n === READ.length), `run/yields: one page searched per turn, each page once per criterion (worst ${worst} pages in a turn; ${JSON.stringify(Object.fromEntries(pageSearches))})`);
   ok((root as unknown as { getSharedPluginData(): string }).getSharedPluginData() === 'root-data' && (root as unknown as { children: N[] }).children === pages, `run/root: every other member is the file's own`);
+}
+{
+  let asked = 0;
+  const kinds = search(pages, { types: ['COMPONENT_SET', 'COMPONENT'] }).length;
+  const file2 = pages.map((p) => ({ id: `t${p.id}`, loadAsync: async () => undefined, findAllWithCriteria: (c: Criteria) => search(p.children, c).map((n) => ({ name: n.name, get type() { asked++; return n.type; } })) }));
+  const r2 = await readRun({ children: file2, findAllWithCriteria: () => [] }, READ, breathe);
+  asked = 0;
+  let same = true;
+  for (let i = 0; i < 76; i++) same = same && ids(r2.findAllWithCriteria({ types: ['COMPONENT_SET'] })) === 'COMPONENT_SET:button,COMPONENT_SET:tag,COMPONENT_SET:badge';
+  // The three sets' names above read their types too, twice a lookup: 76 lookups of 3 sets, beside one read of each node.
+  ok(same && asked === kinds + 76 * 3, `run/types: 76 lookups ask each of the ${kinds} components and sets its type once (${asked - 76 * 3})`);
 }
 {
   s2.children[0].name = 'size=md';
