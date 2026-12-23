@@ -1,6 +1,6 @@
 ## (2026-12-23) — The agent command list is one command a line, sorted (#6150)
 
-**What changed.** `AGENT_COMMANDS` is written one command a line, in order, and so is the hand-typed list `test-agent-bridge.ts` holds it to. `status`, the bridge's tool description and `commands.json` list the commands in that order. No command, argument or refusal changed.
+**What changed.** `AGENT_COMMANDS` is written one command a line, in order, and so are the hand-typed copies the bridge and agent-link suites hold it to. `status`, the bridge's tool description and `commands.json` list the commands in that order. No command, argument or refusal changed.
 
 **The two guides never repeated the list.** They cite it, and the citation held a fingerprint of the one line the whole list was on, so every new command changed the same guide lines. The cited line is now only the opening of the list and stays still. The two claims that quote command names cite the whole list, with no fingerprint.
 

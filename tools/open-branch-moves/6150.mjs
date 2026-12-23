@@ -15,8 +15,15 @@ if (git('rev-parse', '--verify', '-q', 'MERGE_HEAD') === null) stop('No merge is
 const base = git('merge-base', 'HEAD', 'MERGE_HEAD').trim();
 const PROTOCOL = 'apps/plugin/src/agent-protocol.ts', COMMANDS = 'docs/public/reference/commands.json';
 const at = (ref, path) => git('show', `${ref}:${path}`);
-const LISTS = /const (AGENT_COMMANDS|STABLE_COMMANDS) = \[([^\]]*)\]/g;
-const oneALine = (text) => text.replace(LISTS, (_, name, items) => `const ${name} = [\n${items.match(/'[^']+'/g).sort().map((c) => `  ${c},\n`).join('')}]`);
+// The list, and the hand-typed copies the tests hold it to. `run-code` and `scan-facts` are not in it and stay last.
+const LISTS = /^( *)((?:export )?const (?:AGENT_COMMANDS|STABLE_COMMANDS|release) = |(?:read|write): )\[([^\]]*)\]/gm;
+const LAST = ["'run-code'", "'scan-facts'"];
+const oneALine = (text) => text.replace(LISTS, (whole, pad, name, items) => {
+  const all = items.match(/'[^']+'/g) ?? [];
+  if (!all.includes("'apply-theme'") && !all.includes("'readback'")) return whole; // some other list
+  const sorted = [...all.filter((c) => !LAST.includes(c)).sort(), ...LAST.filter((c) => all.includes(c))];
+  return `${pad}${name}[\n${sorted.map((c) => `${pad}  ${c},\n`).join('')}${pad}]`;
+});
 if (oneALine(at('MERGE_HEAD', PROTOCOL)) !== at('MERGE_HEAD', PROTOCOL)) stop('What you are merging still has the command list on one line, so #6150 is not in it yet.');
 if (oneALine(at(base, PROTOCOL)) === at(base, PROTOCOL)) { console.log('Nothing to do: this branch already has #6150.'); process.exit(0); }
 
