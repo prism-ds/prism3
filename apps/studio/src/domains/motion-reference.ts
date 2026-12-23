@@ -43,6 +43,8 @@ export const motionReference = (): HTMLElement => {
   card.dataset.theme = 'light';
   const sec = h('div');
   sec.append(motionCurvesSection(mo, cur, COPY.curves), durationRampSection(mo, cur, COPY.durations), springsSection(mo.spring, COPY.springs));
+  // Under a settings section (h2) the tables' titles are the next level, not the preview's fourth.
+  for (const t of sec.querySelectorAll('h4')) { const n = h('h3', t.className, t.textContent ?? ''); t.replaceWith(n); }
   card.append(ground(c, sec, SG_SURFACES[0]));
   return card;
 };

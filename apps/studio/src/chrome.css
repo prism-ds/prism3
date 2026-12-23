@@ -1511,7 +1511,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-btn.p3-mo-all { justify-self: start; }
 .p3-btn.p3-mo-nav.p3-btn-ghost { justify-self: start; }
 .p3-mo-dhead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
-.p3-mo-dtitle { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); }
+.p3-mo-dtitle { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-emphasis); }
 .p3-mo-tracks { display: grid; gap: var(--p3-space-150); }
 .p3-mo-track { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); }
 .p3-mo-track-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--p3-step-w) * 2)), 1fr)); gap: var(--p3-space-150); }

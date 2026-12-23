@@ -13108,6 +13108,64 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(false, `#5484 ${host} Before: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+/** #5484 (Q-MO7 A, Q-MO8 A): ALL DETAILS. The way in and back, where focus lands, that search reaches what it holds from the first
+ *  view, that Delay is only here, and the dot that plays a curve while its handle is dragged. The dot is read from the browser's own
+ *  running animation, against the curve the drag has reached and the brand's longest step at Standard (typed). Mutations this
+ *  fails by name: the way in to one preset ignoring it → `… All details on pop opens at pop's own row`; the dot's `follow` dropped →
+ *  `… the dot crosses on the curve in hand`; the details left out of a search → `… searching from the first view …`. */
+if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [false, true]) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const where = `#5484 ${host}${reduced ? ' reduced' : ''} details`;
+  const focus = () => page.evaluate(() => { const a = document.activeElement; return [a?.dataset.p3 ?? null, a?.dataset.preset ?? null]; });
+  try {
+    if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openMotion(page);
+    if (!reduced) {
+      const first = await page.evaluate(() => [document.querySelectorAll('[data-p3="preset-pick"], [data-p3="easing-pick"], [data-p3="curve-add"]').length, /Delay/.test(document.querySelector('[data-p3="motion-levers"]').textContent)]);
+      ok(JSON.stringify(first) === '[0,false]', `${where}: the first view has no slot picker, no curve and no Delay (${JSON.stringify(first)})`);
+      await hooks.click(page.locator('[data-p3="motion-details"]'));
+      const inAt = await focus();
+      await hooks.click(page.locator('[data-p3="motion-details-back"]'));
+      const outAt = await focus();
+      ok(inAt[0] === 'motion-details-back' && outAt[0] === 'motion-details', `${where}: opening lands on the way back, and going back lands on the way in (${JSON.stringify([inAt, outAt])})`);
+      await chooseTile(page, 'pop');
+      await hooks.click(page.locator('[data-p3="preset-tweak-details"]'));
+      await hooks.need(page, '[data-p3="motion-reference"]');
+      const popAt = await focus();
+      const top = await page.evaluate(() => { const r = document.querySelector('[data-p3="preset-row"][data-preset="pop"]').getBoundingClientRect(), b = document.querySelector('[data-p3="levers-pane"]').getBoundingClientRect(); return r.top >= b.top - 1 && r.top < b.bottom - 100; });
+      ok(JSON.stringify(popAt) === '["preset-pick","pop"]' && top, `${where}: All details on pop opens at pop's own row, its first picker in focus (${JSON.stringify([popAt, top])})`);
+      await closeDetails(page);
+      await hooks.click(page.locator('[data-p3="search-open"]'));
+      await hooks.fill(page.locator('[data-p3="search-input"]'), 'brand curves');
+      await page.waitForFunction(() => document.querySelector('[data-p3="curve-add"]')?.checkVisibility(), null, { timeout: 5000 }).catch(() => {});
+      const found = await page.evaluate(() => [!!document.querySelector('[data-p3="curve-add"]')?.checkVisibility(), !!document.querySelector('[data-p3="tempo-snappy"]')?.checkVisibility()]);
+      ok(JSON.stringify(found) === '[true,false]', `${where}: searching from the first view finds a setting All details holds, and hides the rest (${JSON.stringify(found)})`);
+      await page.keyboard.press('Escape');
+    }
+    await openDetails(page);
+    await addCurve(page, 'brisk');
+    await hooks.need(page, '[data-p3="curve-row"][data-curve="brisk"]');
+    await page.waitForTimeout(1500);   // the new curve's own run is over
+    await hooks.scrollIntoView(page.locator('[data-p3="curve-row"][data-curve="brisk"]'));
+    const run = () => page.evaluate(() => { const a = document.querySelector('[data-p3="curve-run"][data-curve="brisk"] > i')?.getAnimations()[0]; if (!a) return null; const t = a.effect.getTiming(); return [a.playState, t.duration, t.easing, t.iterations === Infinity ? 'again and again' : t.iterations]; });
+    const still = await run();
+    const h1 = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
+    const end = await page.evaluate(() => { const p = new DOMPoint(50, 90).matrixTransform(document.querySelector('[data-p3="curve-row"][data-curve="brisk"] svg').getScreenCTM()); return { x: p.x, y: p.y }; });
+    await page.mouse.move(h1.x + h1.width / 2, h1.y + h1.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 6 });
+    const during = await run();
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    const after = await run();
+    if (reduced) ok(still === null && during === null && after === null, `${where}: under reduced motion the dot never moves, on a drag or after it (${JSON.stringify([still, during, after])})`);
+    else ok(still === null && JSON.stringify(during) === '["running",1300,"cubic-bezier(0.5, 0.1, 0, 1)","again and again"]' && JSON.stringify(after) === '["running",1300,"cubic-bezier(0.5, 0.1, 0, 1)",1]',
+      `${where}: the dot crosses on the curve in hand while it is dragged, and once more when it is let go (${JSON.stringify([still, during, after])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // =============================================================================================
 // 4693. Motion: the stage's Loops row and the progress sweep's durations line (#4693, #2790, owner decisions A and A,
 //     2026-12-04). The Loops row is labeled "Loops" and draws the spinner's turn and the progress sweep, each beside its

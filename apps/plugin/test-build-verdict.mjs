@@ -2657,6 +2657,46 @@ for (const w of [1280, 380]) {
   await page.close();
 }
 
+// ── #5484: Motion's first view, in the panel: Speed, Feel and a tile's stepper are what Apply Theme writes ───────────────────
+//
+// The three controls a person meets first, each pressed once at the panel's default size and at its 380 floor, must all be in the
+// brand Update file's Theme step posts; the steps before them that only choose (a tile, All details and back) must not be.
+// Independence (docs/34): EXPECTED is the `motionPersonality` typed here: Snappy, the approved Lively set, and pop one step
+// longer than its default (fast → normal). ACTUAL is the message the bundle posts toward the main thread.
+// MUTATION: the stepper writing nothing, or Feel's set written without its spring → `#5484 <w>: Update file's Theme step posts …`.
+for (const w of [1280, 380]) {
+  const at = `#5484 ${w}`;
+  const { page, errors } = await openPanel();
+  await page.setViewportSize({ width: w, height: w === 380 ? 640 : 900 });
+  await page.evaluate(() => {
+    window.__applied = [];
+    window.addEventListener('message', (e) => { const m = e.data && e.data.pluginMessage; if (m && m.type === 'apply-theme') window.__applied.push(JSON.parse(JSON.stringify(m.input))); });
+  });
+  const narrow = w === 380;
+  await page.waitForFunction((t) => document.querySelector('[data-p3="frame"]')?.dataset.w === t, narrow ? 'narrow' : 'wide', { timeout: 5000 }).catch(() => {});
+  await hooks.click(page.locator('[data-p3="rail-theme"]'));
+  if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
+  else await hooks.click(page.locator('[data-p3="tab-motion"]'));
+  await hooks.need(page, '[data-p3="motion-wall"]');
+  // Only choosing: a tile, then All details and back.
+  await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="pop"]'));
+  await hooks.click(page.locator('[data-p3="motion-details"]'));
+  await hooks.click(page.locator('[data-p3="motion-details-back"]'));
+  await hooks.click(page.locator('[data-p3="tempo-snappy"]'));
+  await hooks.click(page.locator('[data-p3="feel-lively"]'));
+  await hooks.click(page.locator('[data-p3="preset-longer-own"]'));
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="preset-tweak-reset"]'), null, { timeout: 5000 }).catch(() => {});
+  await openUpdate(page);
+  await tickTheme(page);
+  await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
+  await page.waitForFunction(() => window.__applied.length > 0, null, { timeout: 5000 }).catch(() => {});
+  const sent = await page.evaluate(() => window.__applied.map((i) => { const m = i.motionPersonality ?? {}; return { tempo: m.tempo ?? null, easingRoles: m.easingRoles ?? null, move: m.presets?.move ?? null, pop: m.presets?.pop ?? null, others: Object.keys(m.presets ?? {}).length }; }));
+  const WANT = [{ tempo: 'snappy', easingRoles: { default: 'expressive' }, move: { easing: 'spring.bouncy' }, pop: { duration: 'duration.normal' }, others: 2 }];
+  ok(JSON.stringify(sent) === JSON.stringify(WANT), `${at}: Update file's Theme step posts Speed, Feel and the stepper's step, and nothing for a tile chosen — posted ${JSON.stringify(sent)}`);
+  ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
 // ── #4875 (owner decision 2026-12-03 B): what the drawer shows of a run, the panel posts for the agent link's `activity` ──
 //
 // The drawer and `activity` read one source: the panel posts what its drawer draws (`activity-running` while a run is
