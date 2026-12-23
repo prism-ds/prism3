@@ -832,8 +832,9 @@ const DISABLED_APPEARANCE = (o) => {
   // role, and its fill stays a gray past the track, away from the live fill: `held-selected`.
   if (c.has('p3-mode') || c.has('p3-seg-tab')) return o.checked === 'true' ? 'held-selected' : 'text';
   if (['p3-btn-primary', 'p3-next', 'p3-btn-danger'].some((k) => c.has(k))) return 'filled';
-  // #4808: a bar tile draws no edge at rest (the bar's Reset to last save, the one tile that disables), so it takes the
-  // text skin, by the same rule as the segments above: the skin of what it draws at rest.
+  // #5866: Reset to last save, the one bar tile that disables, is a tile for its tooltip and a box for its look, so it takes the
+  // outline skin, by the same rule as the segments above: the skin of what it draws at rest.
+  if (c.has('p3-bar-reset')) return 'outline';
   if (['p3-btn-ghost', 'p3-check', 'p3-tile'].some((k) => c.has(k))) return 'text';
   return 'outline';
 };
@@ -32156,6 +32157,159 @@ for (const [theme, w, h] of [['light', 380, 420], ['dark', 380, 420], ['light', 
   } finally { await ctx.close(); }
 }
 } // 5866-agent
+// #5866 (owner decisions, 2026-12-22, Q5866.5 A to Q5866.7 A): RESET BY UPDATES. Light and dark, at 1280 and at 380:
+//   · in the plugin Reset is the button just before Updates; on the web, which has no Updates, it is beside the brand switcher;
+//   · it is a square box as tall as the brand switcher, off in its place (its box still drawn) until the theme changes;
+//   · it resets at once, and the same place is then Undo reset, still focused: its words at 1280, its glyph alone at 380;
+//   · a double-click resets and does not undo; the next edit brings Reset back;
+//   · at 380 in the plugin, with a run's narrow panel up, the bar is one row with the whole brand name.
+// EXPECTED is typed here from the decisions. ACTUAL is the drawn DOM.
+if (runs('5866-reset')) {
+console.log(`\n#5866 — Reset by Updates\n${'='.repeat(78)}`);
+const RESET_READ = () => {
+  const q = (p) => document.querySelector(`[data-p3="${p}"]`), shown = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden';
+  const b = q('bar-reset') ?? q('undo-reset'), kids = [...q('bar-main').children].filter((n) => !n.classList.contains('p3-spacer')).map((n) => n.dataset.p3 ?? n.querySelector('button')?.dataset.p3);
+  const r = b.getBoundingClientRect(), sw = q('brand-switcher').getBoundingClientRect(), up = q('update-file')?.getBoundingClientRect(), cs = getComputedStyle(b), nm = q('brand-switcher').querySelector('.p3-brand-name');
+  const mid = (x) => Math.round(x.top + x.height / 2);
+  return { order: kids, hook: b.dataset.p3, off: b.getAttribute('aria-disabled') === 'true', name: b.getAttribute('aria-label'), focus: document.activeElement === b,
+    size: [Math.round(r.width), Math.round(r.height)], tall: Math.round(sw.height), word: shown(b.querySelector('.p3-bar-word')) ? b.querySelector('.p3-bar-word').textContent : null,
+    glyph: shown(b.querySelector('svg')) ? b.querySelector('svg').dataset.icon : null, box: cs.borderTopStyle === 'solid' && parseFloat(cs.borderTopWidth) > 0 && !/^(transparent|rgba\(.*, 0\))$/.test(cs.borderTopColor),
+    nearBrand: Math.round(r.left - sw.right), nearUpdates: up ? Math.round(up.left - r.right) : null, oneRow: new Set([mid(r), mid(sw), ...(up ? [mid(up)] : [])]).size === 1, cut: nm.scrollWidth > nm.clientWidth + 0.5, panel: !!q('update-rail') };
+};
+for (const host of ['figma', 'web']) for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [380, 420]]) {
+  const where = `#5866 ${host} ${theme} ${w}, Reset`;
+  const { ctx, page, errors } = await open({ host, theme, w, h, scale: SHOTS ? 2 : 1 });
+  const small = w === 380, gap = small ? 6 : 8, side = small ? 28 : 32;
+  let step = 'at rest';
+  const read = async () => { await settle(page); return page.evaluate(RESET_READ); };
+  const edit = async () => {
+    const s = page.locator('[data-p3="shape-levers"] input[type="range"]:not([disabled])').first();
+    await s.press(Number(await s.evaluate((n) => n.max)) <= Number(await s.inputValue()) ? 'ArrowLeft' : 'ArrowRight');
+    await page.waitForFunction(() => document.querySelector('[data-p3="bar-reset"]')?.getAttribute('aria-disabled') === null, null, WAIT).catch(() => {});
+  };
+  const answer = async () => {
+    if (host === 'figma') await postMsg(page, { type: 'saved-input', input: null });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+  };
+  try {
+    await goPlace(page, 'shape');
+    const order = host === 'figma' ? ['brand-switcher', 'bar-reset', 'update-file'] : ['brand-switcher', 'bar-reset'];
+    const placed = (r) => (host === 'figma' ? r.nearUpdates === gap : r.nearBrand === gap);
+    const a = await read();
+    // MUTATIONS: the host check dropped (`besideUpdates` always true) → this arm, by name, on the web; the disabled box's edge dropped → this arm.
+    ok(JSON.stringify(a.order) === JSON.stringify(order) && placed(a) && a.off && a.box && JSON.stringify(a.size) === JSON.stringify([side, side]) && a.tall === side && a.name === 'Reset to last save' && a.glyph === 'restore',
+      `${where}: a ${side}px box, as tall as the brand switcher, ${host === 'figma' ? 'just before Updates' : 'beside the brand switcher'}, and off in its place with nothing to reset (${JSON.stringify(a)})`);
+    step = 'reset';
+    await edit();
+    const b = await read();
+    ok(!b.off && b.box && placed(b), `${where}: an edit turns it on, in the same place (${JSON.stringify([b.off, b.box, b.nearBrand, b.nearUpdates])})`);
+    await page.evaluate(() => { document.querySelector('[data-p3="bar-reset"]').__p3Mark = 'one'; });
+    await page.locator('[data-p3="bar-reset"]').focus();
+    await page.keyboard.press('Enter');
+    await answer();
+    const c = await read();
+    const same = await page.evaluate(() => document.querySelector('[data-p3="undo-reset"]')?.__p3Mark === 'one');
+    // MUTATIONS: Undo minted as a button of its own after the spacer → this arm, by name; the word drawn at the narrow tier → this arm, at 380.
+    ok(same && c.hook === 'undo-reset' && c.focus && !c.off && placed(c) && c.oneRow && !c.cut && /^Undo reset\. /.test(c.name ?? '') && (small ? c.word === null && c.glyph === 'arrow-back-up' && c.size[0] === side : c.word === 'Undo reset' && c.glyph === null),
+      `${where}: after a reset the same button, in the same place and still focused, is Undo reset, ${small ? 'its glyph alone' : 'in words'} (${JSON.stringify([same, c])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-undo-${host}-${theme}-${w}.png`) });
+    check(await measure(page, `${where} / undo`, host, w), `${where} / undo`, columnOf(host, w), small ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="undo-reset"]'] });
+    step = 'the next edit';
+    await edit();
+    const d = await read();
+    ok(d.hook === 'bar-reset' && !d.off && d.word === null, `${where}: the next edit brings Reset back, on (${JSON.stringify([d.hook, d.off, d.word])})`);
+    if (host === 'web') {
+      step = 'a double-click';
+      await hooks.dblclick(page.locator('[data-p3="bar-reset"]'));
+      const e = await read();
+      // MUTATION: the second click taken (`e.detail > 1` dropped) → this arm, by name.
+      ok(e.hook === 'undo-reset', `${where}: a double-click resets, and its second click does not undo (${e.hook})`);
+    } else if (small) {
+      step = 'a run';
+      await hooks.click(page.locator('[data-p3="bar-reset"]'), WAIT);
+      await answer();
+      await postMsg(page, { type: 'agent-started', id: 'r1', cmd: 'update-file', apply: true, busy: true });
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="update-rail"]'), null, WAIT).catch(() => {});
+      const g = await read();
+      ok(g.panel && g.hook === 'undo-reset' && g.oneRow && !g.cut, `${where}: with a run's narrow panel up, the bar with Undo is one row with the whole brand name (${JSON.stringify([g.panel, g.hook, g.oneRow, g.cut])})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #5866 (the review of #5949): ONE GESTURE DOES ONE THING, and only what the button said when the gesture began. Both hosts,
+// at 1280 and at 380: a press on a Reset that is off, Enter held on Reset and on Undo reset, a double-click on Undo reset,
+// and a press on Undo reset while a typed hex is still uncommitted. EXPECTED is typed here; ACTUAL is the drawn DOM.
+for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 420]]) {
+  const where = `#5866 ${host} ${w}, Reset`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w, h });
+  let step = 'at rest';
+  const button = () => page.locator('[data-p3="bar-main"] > :is([data-p3="bar-reset"], [data-p3="undo-reset"])');
+  const field = page.locator('[data-p3="primary-hex"]');
+  const read = async () => {
+    await settle(page);
+    return page.evaluate(() => {
+      const b = document.querySelector('[data-p3="bar-main"] > :is([data-p3="bar-reset"], [data-p3="undo-reset"])');
+      return { says: b.dataset.p3, off: b.getAttribute('aria-disabled') === 'true', hex: document.querySelector('[data-p3="primary-hex"]').value };
+    });
+  };
+  const is = (r, says, hex) => r.says === says && !r.off && r.hex === hex;
+  const answer = async () => {
+    if (host === 'figma') await postMsg(page, { type: 'saved-input', input: null });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+  };
+  const reset = async () => { await hooks.click(page.locator('[data-p3="bar-reset"]'), WAIT); await answer(); };
+  const held = async (first) => {
+    await button().focus();
+    await page.keyboard.down('Enter');
+    if (first) await first();
+    // Each further `down` of a key already down is a repeat, as a held key sends.
+    for (let i = 0; i < 5; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+  };
+  // The end of the button that stays put when its words come or go: the right by Updates, the left by the brand.
+  const end = async () => {
+    const r = await button().boundingBox();
+    return { x: host === 'figma' ? r.width - 10 : 10, y: r.height / 2 };
+  };
+  try {
+    await goPlace(page, 'color-palettes');
+    const start = await field.inputValue();
+    step = 'a press on a Reset that is off';
+    const a = await read();
+    await hooks.fill(field, '#2244aa');
+    await hooks.click(button(), { force: true });
+    const b = await read();
+    // MUTATION: what the button said at the press forgotten (`said !== says()` dropped) → this arm and the uncommitted-hex arm, by name.
+    ok(a.off && is(b, 'bar-reset', '#2244aa'), `${where}: a press on a Reset that is off commits the typed hex and resets nothing (${JSON.stringify([a, b])})`);
+    step = 'Enter held on Reset';
+    await held(answer);
+    const c = await read();
+    // MUTATION: a repeating Enter taken (the `keydown` listener dropped) → this arm and the next, by name.
+    ok(is(c, 'undo-reset', start), `${where}: Enter held on Reset resets once, and does not undo (${JSON.stringify(c)})`);
+    step = 'Enter held on Undo reset';
+    await held();
+    const d = await read();
+    ok(is(d, 'bar-reset', '#2244aa'), `${where}: Enter held on Undo reset undoes once, and does not reset again (${JSON.stringify(d)})`);
+    step = 'a double-click on Undo reset';
+    await reset();
+    await hooks.dblclick(button(), { position: await end() });
+    const e = await read();
+    // MUTATION: the second click taken (`e.detail > 1` dropped) → this arm, by name, and the web's double-click on Reset.
+    ok(is(e, 'bar-reset', '#2244aa'), `${where}: a double-click on Undo reset undoes once, and does not reset again (${JSON.stringify(e)})`);
+    step = 'a press on Undo reset with a hex not yet committed';
+    await reset();
+    await hooks.fill(field, '#aa4422');
+    await hooks.click(button(), { position: await end() });
+    const f = await read();
+    ok(is(f, 'bar-reset', '#aa4422'), `${where}: a press on Undo reset that commits a typed hex keeps that edit and resets nothing (${JSON.stringify(f)})`);
+    ok(errors.length === 0, `${where}, one gesture: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (err) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(err)}`);
+  } finally { await ctx.close(); }
+}
+} // 5866-reset
 // #5823 (owner decision, 2026-12-22): THE RAIL SHOWS FOR ANY RUN WHILE THE DRAWER IS CLOSED, an agent's or a person's, and goes
 // with it. Held in the plugin at 1280 in both themes and at 380:
 //   · an agent's update that starts with the drawer closed brings the rail after a wait, never the drawer; focus stays put;
@@ -32371,7 +32525,7 @@ await Promise.all(['light', 'dark'].flatMap((theme) => [380, 420, 320].map(async
       for (const [i, [a, x]] of parts.entries()) for (const [b, y] of parts.slice(i + 1)) if (`${a} ${b}` !== 'switcher chevron' && Math.min(x.r, y.r) - Math.max(x.l, y.l) > 0.5 && Math.min(x.b, y.b) - Math.max(x.t, y.t) > 0.5) over.push(`${a} over ${b}`);
       const [s, c] = [parts[0][1], parts[1][1]];
       return { w: Math.round((s.r - s.l) * 10) / 10, wrap: Math.round(sw.parentElement.getBoundingClientRect().width * 10) / 10, chevronIn: c.l >= s.l && c.r <= s.r, over,
-        out: parts.filter(([, x]) => x.l < main.l - 0.5 || x.r > main.r + 0.5).map(([n]) => n), resetGap: Math.round(parts[2][1].l - s.r) };
+        out: parts.filter(([, x]) => x.l < main.l - 0.5 || x.r > main.r + 0.5).map(([n]) => n), resetGap: Math.round(parts[3][1].l - parts[2][1].r) };
     });
     const good = (b) => b.w >= 34 && b.wrap >= b.w - 0.5 && b.chevronIn && b.over.length === 0 && b.out.length === 0 && b.resetGap === 6;
     const idle = await bar();
