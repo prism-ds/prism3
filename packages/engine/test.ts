@@ -57717,7 +57717,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // Each family the issue names, and its siblings, has to be on the page with two values, or this reads nothing.
   const moved = ['radius-md', 'size-md-height', 'size-md-min-height', 'control-size-md-height', 'control-size-md-track', 'motion-duration-normal', 'motion-stagger'].filter((k) => (differ.get(k)?.size ?? 0) >= 2);
   ok(lines >= 1000 && moved.length === 7 && off.length === 0, `#6026 (a): in a two-brand file every described px and ms is its own mode's, across ${lines} lines (7 families differ by mode, found ${moved.length}; wrong ${off.length}: ${off.slice(0, 4).join('; ') || 'none'})`);
-  const block = css.slice(css.indexOf('[data-theme="second6026-light"]')).split('\n');
+  // The mode's own block, found by its whole opening line: a `data-brand` block's selector names the mode too, and carries no notes.
+  const block = css.slice(css.indexOf('\n[data-theme="second6026-light"] {')).split('\n');
   const title = block.find((l) => /--prism-type-display-lg-[a-z]+:/.test(l)) ?? '', density = block.find((l) => /--prism-size-md-height/.test(l)) ?? '', ease = block.find((l) => /--prism-motion-easing-role-enter:/.test(l)) ?? '';
   ok(/ Georgia,.*, italic,/.test(title) && /density: compact/.test(density) && /→ expressive/.test(ease),
     `#6026 (b): the second brand's display style names its own face and slant, its height its own density and its enter role its own curve (got ${[title, density, ease].map((l) => l.replace(/^.*\/\*\* /, '').slice(0, 70)).join(' | ')})`);
