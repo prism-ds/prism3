@@ -38,6 +38,7 @@
  */
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import { BOOT_BRAND, BRANDS, brandState, setPath, theme } from './store';
+import { must } from '../must';
 
 /** The three per-breakpoint override maps, each keyed by breakpoint name. */
 export const OVERRIDE_FIELDS = ['columnOverrides', 'gutterOverrides', 'marginOverrides'] as const;
@@ -85,7 +86,9 @@ export const namesFor = (floors: readonly number[]): readonly string[] => {
 type Entry = { px: number; from?: number };
 
 /** What a breakpoint change did: the old names whose settings were dropped with their breakpoint. */
-export type BreakpointResult = { readonly dropped: readonly string[]; readonly refused?: boolean };
+/** `merged` names each breakpoint an edit onto its width removed, by its old name and width (Q5976.4.7 A), settings or not. */
+export type BreakpointResult = { readonly dropped: readonly string[]; readonly refused?: boolean; readonly merged?: readonly MergedBreakpoint[] };
+export type MergedBreakpoint = { readonly name: string; readonly px: number };
 
 /** Write the breakpoint list `next` and re-key the three override maps (D13). The legacy clean-up first: an entry
  *  that is not a finite number at least 0 goes, a width already taken keeps its first entry, and the rest are
@@ -128,7 +131,8 @@ const commitBreakpoints = (next: readonly Entry[], o: { keepFirst?: boolean } = 
     if (Object.keys(out).length) layout[f] = out;
     else delete layout[f];
   }
-  return { dropped: oldNames.filter((n) => dropped.has(n)) };
+  const merged = next.flatMap((e) => (e.from !== undefined && !clean.includes(e) && seen.has(e.px) ? [{ name: must(oldNames[e.from], `breakpoint ${e.from}'s name`), px: must(before[e.from], `breakpoint ${e.from}'s width`) }] : []));
+  return { dropped: oldNames.filter((n) => dropped.has(n)), ...(merged.length ? { merged } : {}) };
 };
 
 /** Whether the brand's own breakpoint list starts above 0: the state #2146 refuses to write, which only arrives
