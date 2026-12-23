@@ -10473,6 +10473,10 @@ arm: {
     const missing = ['choice-tile-group', 'radio-group', 'checkbox-group'].flatMap((id) => SHARED.filter((n) => !names(id).includes(n)).map((n) => `${id}.${n}`));
     ok(missing.length === 0 && JSON.stringify(names('choice-tile-group').filter((n) => !SHARED.includes(n))) === JSON.stringify(['selectionMode', 'columns']),
       `#3102 choice-tile-group props: Radio.Group's and Checkbox.Group's, plus selectionMode and columns${missing.length ? ` — missing: ${missing.join(', ')}` : ''}`);
+    // Review finding 5: a list compare, since the check above asks only which props are there. Mutation: `name` back before
+    // `required` → "prop order".
+    const misordered = ['radio-group', 'checkbox-group'].filter((id) => names('choice-tile-group').filter((n) => names(id).includes(n)).join() !== names(id).filter((n) => names('choice-tile-group').includes(n)).join());
+    ok(misordered.length === 0, `#3102 choice-tile-group prop order: the shared props in the order the two groups list them${misordered.length ? ` — differs from: ${misordered.join(', ')} (${names('choice-tile-group').join(', ')})` : ''}`);
     // Measured in Chromium: without the first, a radio is named "ExpressNext day. $12." and described as the same again;
     // without the second, "Internationalization" runs 38px past a tile in two columns on a phone.
     const build = tileDef.docs.implementation ?? [];
