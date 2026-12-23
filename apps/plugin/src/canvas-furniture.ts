@@ -782,6 +782,11 @@ export const seatNewSet = (set: XNode, defId: string, panelReach = 0): number =>
   return dx;
 };
 
+/** The outcome of a set with no canvas furniture (Popover, Menu): nothing drawn, so its usage panel has one to fold into
+ *  (`withPanel`), on an update (#4928) and on a build (#4953). */
+export const bareFurniture = (def: string): FurnitureOutcome =>
+  ({ def, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [] });
+
 /**
  * THE UPDATE'S FURNITURE (#2406, #2188; #2803), redrawn for every piloted set the apply acted on — from the members as
  * they now sit, so the labels follow the update — including a set whose only work was its furniture. A set is found
@@ -807,7 +812,7 @@ export const furnishUpdate = async (
     const sets = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly XNode[]).filter((n) => n.type === 'COMPONENT_SET' && n.name === name);
     if (sets.length !== 1) continue;
     try {
-      const f: FurnitureOutcome = labeled ? await drawFurniture(api, sets[0], furnitureLayout(t.plans), o.def) : { def: o.def, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [] };
+      const f: FurnitureOutcome = labeled ? await drawFurniture(api, sets[0], furnitureLayout(t.plans), o.def) : bareFurniture(o.def);
       if (panel) withPanel(f, await panel(sets[0], o.def));
       out.push(f);
     }

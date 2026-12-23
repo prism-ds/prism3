@@ -37,7 +37,7 @@
     { "file": "test-update-description-main.ts", "floor": 6, "shard": 4 },
     { "file": "test-update-record-refused.ts", "floor": 7, "shard": 2 },
     { "file": "test-update-moved-main.ts", "floor": 10, "shard": 3 },
-    { "file": "test-docs-choices.ts", "floor": 256, "shard": 3 },
+    { "file": "test-docs-choices.ts", "floor": 334, "shard": 3 },
     { "file": "test-run-read.ts", "floor": 14, "shard": 4 },
     { "file": "test-as-built-ledger.ts", "floor": 50, "shard": 4 },
     { "file": "test-component-manifest.ts", "floor": 26, "shard": 3 },
@@ -64,6 +64,7 @@
     { "file": "test-slot-migration.ts", "floor": 219, "shard": 4 },
     { "file": "test-slot-constraints.ts", "floor": 30, "shard": 4 },
     { "file": "test-style-guide.ts", "floor": 598, "shard": 1 },
+    { "file": "test-remap-match.ts", "floor": 58, "shard": 1 },
     { "file": "test-style-guide-page.ts", "floor": 15, "shard": 3 },
     { "file": "test-throttle.ts", "floor": 14, "shard": 4 },
     { "file": "test-mcp-paste.ts", "floor": 164, "shard": 2 },
@@ -80,10 +81,10 @@
     { "file": "test-agent-bridge.ts", "floor": 308, "shard": 4 },
     { "file": "test-agent-writes.ts", "floor": 118, "shard": 2 },
     { "file": "test-agent-layer-writes.ts", "floor": 103, "shard": 2 },
-    { "file": "test-build-completed.ts", "floor": 157, "shard": 3 },
+    { "file": "test-build-completed.ts", "floor": 169, "shard": 3 },
     { "file": "test-update-fresh.ts", "floor": 70, "shard": 2 },
     { "file": "test-fresh-file-due.ts", "floor": 21, "shard": 4 },
-    { "file": "test-update-doc-block.ts", "floor": 109, "shard": 3 },
+    { "file": "test-update-doc-block.ts", "floor": 118, "shard": 3 },
     { "file": "test-components-page.ts", "floor": 63, "shard": 3 },
     { "file": "test-update-owner-run.ts", "floor": 34, "shard": 4 },
     { "file": "test-update-set-names.ts", "floor": 2, "shard": 3 },
@@ -115,6 +116,7 @@
     { "file": "test-docs-parts.ts", "floor": 40, "shard": 4 }
   ],
   "elsewhere": {
+    "test-start-here.ts": "its own CI step, test:start, after the plugin build: it drives the built panel in a browser (#5982)",
     "test-roundtrip.ts": "its own CI step, test:roundtrip (#874)",
     "test-readback-parity.ts": "its own CI step, test:readback-parity, after the TokenPress build (#2351)"
   }

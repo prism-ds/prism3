@@ -422,7 +422,8 @@ export const UPDATE_COPY = {
   readError: 'Couldn’t read this file’s component sets. Close this and try again.',
   leadFresh: 'This file isn’t set up for Prism3 yet. This first update sets it up.',
   setup: 'Set up file',
-  setupSub: 'The pages, the templates and the style-guide cells.',
+  /** #5826 (DRAFT): what every file needs. The parts only Docs uses are built when something in Docs is first drawn. */
+  setupSub: 'The pages, and the templates for their headers and labels.',
   /** #3467 (Q3 A): Set up file's line on a set-up file that lacks something setup owns. DRAFT for the owner's sign-off. */
   setupMissing: (names: readonly string[]) => `Builds what this file lacks: ${names.join(', ')}.`,
   theme: 'Theme',
