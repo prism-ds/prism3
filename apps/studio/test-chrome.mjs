@@ -33983,6 +33983,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       const at = `${where} ${place}`;
       if (place === 'motion') {
         const st = await page.evaluate(read4186, '[data-p3="preview-body"]');
+        ok(st.framed.length > 0, `${at}: #5484 Motion's preview keeps its frames (${st.cards} grounds)`);
         ok(st.past.length === 0 && st.past5286.length === 0, `${at}: #5286 the stage's controls stay inside their ground (${[...st.past, ...st.past5286].slice(0, 4).join('; ') || 'none'})`);
         if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
         await openDetails(page);
@@ -34005,9 +34006,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       ok(g.broken.length === 0, `${at}: #4186 no word in a type sample line, and no token-path segment in a specimen ground, breaks mid-letter (${g.broken.length ? g.broken.slice(0, 4).join('; ') : 'none'})`);
       // MUTATION: the header row's wrap (styles.css `.sg-phd`, #4186) dropped → this arm, by name, at 380 on Interactive.
       ok(g.cut.length === 0, `${at}: #4186 no token pill in an Interactive block's header row or a text color table is cut to fit (${g.cut.length ? g.cut.slice(0, 4).join('; ') : 'none'})`);
-      // Q5484.3 A: one card for each group, nothing round it; Motion's own frames are its design round's to change.
+      // Q5484.3 A: one card for each group, nothing round it; Motion's own frames are its design round's to change (read above, on its preview).
       // MUTATION: `groupCards` doing nothing (`sections/kit.ts`) → this arm, by name.
-      if (place === 'motion') ok(g.framed.length > 0, `${at}: #5484 Motion's preview keeps its frames (${g.cards} grounds)`);
       else if (g.cards) ok(g.framed.length === 0, `${at}: #5484 each group is one card on the pane, with no frame round it (${g.cards} cards; ${g.framed.slice(0, 3).join('; ') || 'no frame'})`);
       if (g.lines.length) {
         // Q5484.3 A: the large sample is one line, of at least two words. MUTATION: `one` always false (`type-sample.ts`) →
