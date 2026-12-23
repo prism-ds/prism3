@@ -332,7 +332,7 @@ export const tag: ComponentDef = {
         note: 'The tag body. Under Tag style Pill it is a pill of fixed height that hugs its content and is never narrower than 1.5 times its height, rounded to the nearest 8px; when that minimum applies, the content is centered. Unselected, it is a 1px outline with no fill; selected, it takes a tint and a 2px outline, drawn inside the pill so the box does not grow.',
       },
       content: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         // The inset row: the leading icon, then the label and check in their own row. The leading inset is the
         // tag's padding; the trailing one is the same on a select tag and 0 on a dismissible tag, whose × slot
@@ -346,7 +346,7 @@ export const tag: ComponentDef = {
         note: 'The row inside the pill: the optional leading icon, then the label and its check mark. It is inset by the tag\'s padding on both sides, except before the × slot of a dismissible tag, where the label runs straight to the slot. On a dismissible tag its gap is 4px less than the icon-to-label distance, since the label row adds a 4px inset of its own.',
       },
       labelCheck: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         // The second gap (decision K): label→check is tighter than icon→label, so the two sit in their own row
         // with their own gap, the owner mockup's nesting. With no check shown it holds the label alone. Its

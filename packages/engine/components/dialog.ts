@@ -257,7 +257,7 @@ export const dialog: ComponentDef = {
         note: 'The rule under the header, edge to edge. Off by default; in code it shows only while the body scrolls.',
       },
       body: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         // THE SCROLL REGION (G14, #3163; Q3130.8 A, at every placement): the body crops what overflows it and scrolls

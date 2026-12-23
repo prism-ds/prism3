@@ -18,7 +18,7 @@
  *
  *  THE CONTRACT DRIVES THE MIRROR. What moves is what each part's `mirror` field says (`component-schema.ts`) and nothing
  *  else: a row that states nothing is left as drawn, never guessed at. `unstatedParts` finds the parts whose silence
- *  leaves a member wrong, and `rtlSets` refuses a component that has one. `test.ts` lists the rest (`RTL_UNSTATED`).
+ *  leaves a member wrong, and `rtlSets` refuses a component that has one. `test.ts` holds every def to having none.
  *
  *    - `reverses`   the box's in-flow children swap order (a row), its start and end alignment swap (a row's main axis, a
  *                   column's cross axis), its left and right padding, corners and stroke weights swap, and a child it
