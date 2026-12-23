@@ -1100,13 +1100,18 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       properties.rename.push({ name: to, type: h.type, from: name, to });
       have.delete(name);
       have.set(to, h);
+      if (ours.has(name)) ours.add(to);
     }
+    const keep = (name: string): void => { const was = renamedFrom.get(name); if (was !== undefined) renamedProperties.push({ name, was }); else keptProperties.push(name); };
     for (const w of wanted) {
       const h = have.get(w.name);
       if (!h) { properties.add.push({ name: w.name, type: w.type }); continue; }
       // A property can't change type in place: the update would delete it, with its value on every instance.
       if (h.type !== w.type && !ours.has(w.name)) { blockers.push(ownPropertyBlocker(w.name)); continue; }
       if (h.type !== w.type) { properties.retype.push({ name: w.name, type: w.type, from: h.type, to: w.type }); continue; }
+      // #5915 review: someone's own under a name the plan needs, on a set whose record says which are Prism3's. The build
+      // uses it, and its default stays theirs, so it is named. An empty record can't tell theirs from a copy's.
+      if (w.type !== 'SLOT' && host.made?.length && !ours.has(w.name)) { keep(w.name); continue; }
       // An INSTANCE_SWAP default is a node id the host chose; it has no plan-side value to compare. A SLOT has no
       // default at all (#2417).
       if (w.type === 'INSTANCE_SWAP' || w.type === 'SLOT') continue;
@@ -1115,8 +1120,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // A second slot property under a wanted slot's layer name is not removed here: the executor's merge pass re-points its
     // slots at the kept one, then deletes it (#5577). Removed first, it would leave those slots with no property.
     for (const [name, h] of have) if (!wanted.some((w) => w.name === name || (h.type === 'SLOT' && w.type === 'SLOT' && w.layer === name))) {
-      const was = renamedFrom.get(name);
-      if (ours.has(name)) properties.remove.push({ name, type: h.type }); else if (was !== undefined) renamedProperties.push({ name, was }); else keptProperties.push(name);
+      if (ours.has(name)) properties.remove.push({ name, type: h.type }); else keep(name);
     }
   }
 

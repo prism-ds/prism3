@@ -965,12 +965,14 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // AN INSTANCE_SWAP DEFAULT is a node id, which the dry run cannot compare (it has no plan-side id). The plan names
   // its target; where the set's default points elsewhere, it is moved to that target's id, so an instance placed
   // fresh shows what the members now show.
+  // One the check named as someone's own keeps its default, as a text's or a switch's does (#5915 review).
+  const theirs = new Set([...(p.keptProperties ?? []), ...(p.renamedProperties ?? []).map((x) => x.name)]);
   const comps = new Map((api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly { name?: string; id?: string }[]).map((c) => [String(c.name ?? ''), String(c.id ?? '')] as const));
   for (const w of planSetProperties(t.plans)) {
     if (w.type !== 'INSTANCE_SWAP') continue;
     const k = keyByBare.get(w.name);
     const id = comps.get((w as { swapTarget?: string }).swapTarget ?? '');
-    if (k && id && defs[k]?.type === 'INSTANCE_SWAP' && defs[k].defaultValue !== id) live.editComponentProperty?.(k, { defaultValue: id });
+    if (k && id && defs[k]?.type === 'INSTANCE_SWAP' && defs[k].defaultValue !== id && !theirs.has(w.name)) live.editComponentProperty?.(k, { defaultValue: id });
   }
 
   // ── DROPS: kept, marked deprecated, recorded on the set (Q2) ───────────────────────────────────────────────
@@ -1037,9 +1039,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // as it is, with a sibling is about that member, not about a write the update could not finish.
   const known = [...before.keys(), ...out.updated, ...out.skipped.map((k) => k.member)];
   out.misses = r.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x) && !out.skipped.some((k) => namesMember(x, k.member, known)));
-  // Nor is a kept property no layer uses (#5895): it isn't Prism3's to wire, and it is named as kept.
-  const keptNames = [...(p.keptProperties ?? []), ...(p.renamedProperties ?? []).map((x) => x.name)];
-  out.misses = out.misses.filter((x) => !keptNames.some((k) => x.startsWith(`property ${k} -> ORPHAN `)));
+  // Nor is a kept property no layer uses (#5895), or one whose default isn't the plan's: it is someone's own, and named as kept.
+  out.misses = out.misses.filter((x) => ![...theirs].some((k) => x.startsWith(`property ${k} -> ORPHAN `) || (x.startsWith(`property ${k}#`) && x.includes('.default -> DRIFTED '))));
   // A KEPT HAND EDIT IS NOT A MISS (#3086). A node kept as a hand edit is not written, so the build's bound read-back
   // finds the plan's binding absent there: a dot a designer resized by hand reads `bound <member>/dot.width ->
   // DISCARDED`. That is the edit kept, as asked, so it is moved to `keptBound` and the verdict names it with the hand
