@@ -103,6 +103,22 @@ export const composeBuildId = (builtAt, treeToken, run, warn = console.warn) => 
 };
 
 /**
+ * WHEN THE SOURCE IS FROM (#6013), in seconds: the last commit that touched what Prism3 writes with. The plugin stamps it
+ * on what it writes, and an older build doesn't write over a newer one's (`src/build-stamp.ts`). It is the commit's time,
+ * not the build's: an old checkout rebuilt today is still old. Null when git can't say, and then nothing is stamped or
+ * compared. Commits that touch only tests, change notes or docs don't move it, so they don't lock anyone out.
+ *
+ * A ROLLBACK (`rollback`) is old source meant to replace newer source, so it takes the build's own time.
+ */
+const WRITES_WITH = ['apps/plugin/src', 'apps/studio/src', 'packages/engine', ':(exclude)packages/engine/changes', ':(exclude)packages/engine/test-arms', ':(exclude)packages/engine/test.ts'];
+export const sourceTime = (run, { rollback = false, now = Date.now() } = {}) => {
+  if (rollback) return Math.floor(now / 1000);
+  const r = run(['log', '-1', '--format=%ct', '--', ...WRITES_WITH]);
+  const at = r.status === 0 ? Number(r.stdout.trim()) : NaN;
+  return Number.isInteger(at) && at > 0 ? at : null;
+};
+
+/**
  * A RELEASE IS BUILT ONLY FROM A CLEAN, CURRENT COMMIT (#3147, the owner's Q3147.16 A). A dev build keeps #3239's
  * warnings; `--release` refuses to build when the commit field is `-dirty` or `NO_GIT`, or when the checkout is behind
  * `origin/main`, or when it cannot tell whether it is behind (`behind` null: no fetch, no count). A warning in a

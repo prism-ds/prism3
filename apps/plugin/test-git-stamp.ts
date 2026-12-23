@@ -362,5 +362,20 @@ console.log('\n5. a release build refuses a dirty, unknown or behind checkout (#
   }
 }
 
+/* ── 6. when the source is from (#6013) ─────────────────────────────────────────────────────────────── */
+{
+  // Literals: the seconds git answers, and a build clock. MUTATIONS: `sourceTime` returning the build's clock →
+  // `source/commit`; reading `HEAD`'s time with no paths → `source/paths`; ignoring `rollback` → `source/rollback`.
+  const { sourceTime } = await import('./git-stamp.mjs') as unknown as { sourceTime(run: (a: string[]) => unknown, o?: { rollback?: boolean; now?: number }): number | null };
+  const asked: string[][] = [];
+  const git = (stdout: string, status: number | null = 0) => (a: string[]) => { asked.push(a); return { status, stdout, stderr: '' }; };
+  const now = 1_800_000_000_000;
+  ok(sourceTime(git('1797984000\n'), { now }) === 1_797_984_000, '#6013 source/commit: the time is the last source commit\'s, not the build\'s');
+  const q = asked[0].join(' ');
+  ok(q.startsWith('log -1 --format=%ct -- ') && ['apps/plugin/src', 'apps/studio/src', 'packages/engine', ':(exclude)packages/engine/changes'].every((p) => q.includes(p)), `#6013 source/paths: only what Prism3 writes with is asked about (${q})`);
+  ok(sourceTime(git('1797984000'), { rollback: true, now }) === 1_800_000_000, '#6013 source/rollback: a rollback takes the build\'s time, so it is the newest');
+  ok([git('', 128), git('', null), git('')].every((run) => sourceTime(run, { now }) === null), '#6013 source/no git: null when git can\'t say, so nothing is stamped or compared');
+}
+
 console.log(failures ? `\n❌ ${failures} FAILED — ${executed} assertions executed` : `\n✅ ALL PASS — ${executed} assertions executed`);
 if (failures) process.exit(1);

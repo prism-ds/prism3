@@ -644,8 +644,11 @@ Only the owner publishes. Nothing in this repository publishes, tags or pushes a
    checks the checkout and both builds, writes the two zips and a draft release note, and prints the `git tag`,
    `git push` and `gh release create --draft` commands for you to run (`tools/release/README.md`).
 
-**Rollback:** import the previous record's zip and publish it as a new version, with a note that says "rollback to
-r<N>". Users get it the next time they open the plugin.
+**Rollback:** check out the previous record's tag and run `PRISM3_ROLLBACK=1 npm run build:release -w @prism3/plugin`,
+then publish that as a new version, with a note that says "rollback to r<N>". Users get it the next time they open the
+plugin. Don't publish the previous record's zip as it is: a build doesn't write to a file a newer build wrote (#6013,
+`src/build-stamp.ts`), so it would refuse every file the bad release touched. The flag stamps the rebuild as the newest.
+A tag from before #6013 has no stamp and no flag: its zip works as it is.
 
 ## ⚠️ The plugin does NOT auto-update when the web UI changes
 
