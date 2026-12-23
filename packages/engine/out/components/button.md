@@ -49,7 +49,7 @@ Use for an immediate action in the current context — submit/save/reset a form,
 
 - Lead with a verb, name the object ("Publish post", not "Submit")
 - Keep exactly one filled button per view; demote the rest to outline / text, so a view of three actions is three buttons at three appearances rather than three fills competing
-- Set `surface=inverse` for a button on a band filled with `inverse.background.primary`, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground
+- Set `surface=inverse` for a button on a band filled with inverse.background.primary, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground
 - Set inset=flush on a button at appearance=text that starts, ends or centers a row of content, so its label lines up with the content edge; give it `padding-inline: 0` and no `min-inline-size`, and, at medium and large sizes, extend its hit area to at least 44×44px with a transparent `::before` inset outward and centered on the label, so the target clears 44px while the box stays label-width; extend it the same way to at least 24×24px at small
 - Use isInactive for a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Use disabled only when the control doesn't apply right now
 

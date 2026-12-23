@@ -105,6 +105,7 @@ export const iconProse = (def: ComponentDef): ProseField[] => {
   one('accessibility.focus', a?.focus); one('accessibility.aria', a?.aria);
   for (const [k, text] of Object.entries(def.content ?? {})) one(`content.${k}`, text);
   one('docs.usage', def.docs?.usage); each('docs.do', def.docs?.do); each('docs.dont', def.docs?.dont);
+  each('docs.implementation', def.docs?.implementation);
   one('docs.contentGuidelines', def.docs?.contentGuidelines);
   one('ai.primaryPurpose', def.ai?.primaryPurpose); one('ai.whenToUse', def.ai?.whenToUse); one('ai.avoidWhen', def.ai?.avoidWhen);
   each('ai.triggerKeywords', def.ai?.triggerKeywords);
@@ -227,7 +228,7 @@ if (!staleCounts('the set of 43 glyphs', 44).length) selfFails.push('staleCounts
     anatomy: { parts: { glyph: { note: 'the outline' } }, codeOnly: [{ class: 'semantics', disposition: 'refused', description: 'a — ceiling one' }, { class: 'motion', disposition: 'refused', description: 'b — ceiling two' }] },
     accessibility: { role: 'img', wcag: ['1.1.1'], keyboard: 'none', focus: 'none', aria: 'hidden' },
     content: { labelPattern: 'a noun' },
-    docs: { usage: 'use it', do: ['do one'], dont: ['dont one'], contentGuidelines: 'name it' },
+    docs: { usage: 'use it', do: ['do one'], dont: ['dont one'], implementation: ['build one'], contentGuidelines: 'name it' },
     ai: { primaryPurpose: 'show', whenToUse: 'when', avoidWhen: 'avoid', triggerKeywords: ['kw'] },
     motion: { enter: 'none', exit: 'none', reduceMotion: 'static' },
     composition: { replacesPatterns: ['old way'] },
@@ -235,7 +236,7 @@ if (!staleCounts('the set of 43 glyphs', 44).length) selfFails.push('staleCounts
   const fields = iconProse(sample).map((f) => f.field);
   for (const want of ['summary', 'description', 'props.name.description', 'anatomy.parts.glyph.note', 'anatomy.codeOnly[0]', 'anatomy.codeOnly[1]',
     'accessibility.role', 'accessibility.wcag[0]', 'accessibility.keyboard', 'accessibility.focus', 'accessibility.aria', 'content.labelPattern',
-    'docs.usage', 'docs.do[0]', 'docs.dont[0]', 'docs.contentGuidelines', 'ai.primaryPurpose', 'ai.whenToUse', 'ai.avoidWhen', 'ai.triggerKeywords[0]',
+    'docs.usage', 'docs.do[0]', 'docs.dont[0]', 'docs.implementation[0]', 'docs.contentGuidelines', 'ai.primaryPurpose', 'ai.whenToUse', 'ai.avoidWhen', 'ai.triggerKeywords[0]',
     'motion.enter', 'motion.exit', 'motion.reduceMotion', 'composition.replacesPatterns[0]']) {
     if (!fields.includes(want)) selfFails.push(`iconProse dropped the '${want}' field`);
   }
@@ -306,7 +307,7 @@ export const markCounts = (text: string): CountClaim[] => claimsBy(MARK_RES, tex
   }
 }
 const markProse = iconProse(providerLogo);
-const markFloor = floorMisses(markProse, SURFACES(2, 3, 3));
+const markFloor = floorMisses(markProse, [...SURFACES(2, 3, 3), ['docs.implementation', 1]]);
 if (markFloor.length) {
   console.error('\n❌ the provider-logo count check read less of the provider-logo def than it promised to:\n');
   for (const p of markFloor) console.error(`    ${p}`);
