@@ -51,7 +51,7 @@ import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-anim
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
 import { judgeBelowFloor, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
 import { handoffBrands, readHandoff } from './emit-shadcn';
-import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia } from './emit-dtcg-overlay';
+import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia, brandFiles } from './emit-dtcg-overlay';
 import { presetSlotTargets, durationTargetsFor, slotPathsOf, easingSourceOf, presetSlotsSet, presetUsedBy, patternsReachedBy, trackTargets, presetAdvisories } from './motion-editor';
 import { Spring, springPosition, springSettleMs, springLinearEasing, springEasingStops, SPRING_EASING_ERROR_BOUND, SPRING_SETTLE_EPSILON, SPRING_SAMPLE_MS, SPRING_MAX_STIFFNESS } from './spring';
 import { callTool as mcpCallTool, unsafeOutDir, EXPORT_SECTIONS } from './mcp';
@@ -13818,7 +13818,7 @@ arm: {
   const consumeNames = [...new Set([...consumeSkill.matchAll(/`([a-z][a-z0-9-]*(?:\.(?:[a-z0-9-]+|\*))+)`/g)]
     .filter((m) => !/\bnot\s*$/.test(consumeSkill.slice(Math.max(0, m.index! - 6), m.index)))
     .map((m) => m[1]))].filter((n) => !/\.(json|md)$/.test(n) && !/^(palette|dimension|font\.(size|weight))\./.test(n)
-      // A key of the sidecar itself (`icons.map`) is no token; `lint-skills` check 15 holds it to the emitted keys (#5573).
+      // A key of the sidecar itself (`icons.map`) is no token; `lint-skills` check 16 holds it to the emitted keys (#5573).
       && !n.startsWith('icons.'));
   const perBrand = new Map<string, number>();
   for (const b of BRANDS) {
@@ -22266,6 +22266,134 @@ arm: {
       }
     }
 
+    // (1c) #1758 — THE TAB AND THE SEGMENT, one line at the old height. Both hug above a bound `minHeight`. The segment's
+    // indicator fills its row's height (`fillsAxis`: a bound floor bounds a row down). The tab's `content` fills nothing and is
+    // centered: a child grown down a hugging column froze it in real Figma. The room one line needs is summed off the plan: each frame's
+    // block padding plus its tallest child (a row) or its children stacked (a column), a text at the brand's emitted line box, a
+    // frame of fixed bound height at that height. FLOOR_PX, the icon px and the count badge's padding are typed here (docs/34).
+    // WHERE ONE LINE SITS (the tab): each text, icon and badge is centered in the height less the bar's 2px, and the bar is on
+    // the last 2px, which is where the fixed-height tab with a filling `content` drew them. The tops are laid out from the plan;
+    // the expected ones are that sentence, typed.
+    // MUTATIONS: the `minHeight` clause out of `fillsAxis` fails the segment's fill; the segment's `inset` at space.100 fails its
+    // height half at small; the tab's root back to `justify: 'start'` fails `#1758 one-line positions`; `grow: true` back on
+    // `content` fails the tab's `#1758 one-line height` and the engine's own validity row.
+    {
+      const FLOOR_PX: Record<string, Record<string, number>> = {
+        compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 },
+      };
+      const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
+      const PX: Record<string, number> = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'border-width/none': 0, 'border-width/thick': 2 };
+      const spacePx = new Map(spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px]));
+      // An unbound side is 0; a bound name this table does not hold is NaN, which fails the row.
+      const pxOf = (v: string | undefined): number => v === undefined ? 0 : PX[v] ?? spacePx.get(v) ?? NaN;
+      type Node = AnatomyPlan['root'];
+      // The five brands above plus the default one, so every committed example brand is here.
+      const lineBoxes = [...BL_BRANDS, ...loadedRows([['prism3', exampleTheme('prism3', () => brandTheme(brief('prism3.design.md')))]])].map(([bid, t]) => {
+        const tr = buildTree(t).tree as any;
+        const label = tr[Object.keys(tr)[0]!].type.label;
+        return [bid, (style: string | undefined): number => parseFloat(String(label[style?.split('/')[1] ?? '']?.['line-box']?.$value))] as const;
+      });
+      const outOfFlow = (n: Node): boolean => !!(n.footPin || n.absoluteInset || n.absoluteCenter || n.pin);
+      const need = (n: Node, lineBox: (s: string | undefined) => number, isRoot = false): number => {
+        if (n.type === 'TEXT') return lineBox(n.textStyle);
+        // The count badge at medium: a label.sm line plus 2px (space.025) above and below.
+        if (n.nestTarget === 'badge') return lineBox('label/sm/emphasis') + 4;
+        if (!isRoot && n.bound.height !== undefined) return pxOf(n.bound.height);
+        const kids = n.children.filter((c) => !outOfFlow(c)).map((c) => need(c, lineBox));
+        const inner = n.layoutMode === 'VERTICAL' ? kids.reduce((a, b) => a + b, 0) : Math.max(...kids);
+        return pxOf(n.bound.paddingTop) + inner + pxOf(n.bound.paddingBottom);
+      };
+      // Every leaf's top, laid out from the plan in a frame `h` tall: a child that fills takes the room, any other keeps its
+      // own height and sits where the frame's alignment puts it. `shown` keeps or drops the parts a boolean hides.
+      const layTops = (n: Node, top: number, h: number, lineBox: (s: string | undefined) => number, shown: boolean, out: { name: string; top: number; h: number }[]): void => {
+        const pt = pxOf(n.bound.paddingTop), room = h - pt - pxOf(n.bound.paddingBottom);
+        const column = n.layoutMode === 'VERTICAL';
+        const flow = n.children.filter((c) => !outOfFlow(c) && (shown || c.visible !== false));
+        const used = flow.reduce((a, c) => a + need(c, lineBox), 0);
+        const at = (mode: string | undefined, free: number): number => (mode === 'CENTER' ? free / 2 : mode === 'MAX' ? free : 0);
+        let y = top + pt + (column && !flow.some((c) => c.layoutGrow) ? at(n.primaryAxisAlignItems, room - used) : 0);
+        for (const c of flow) {
+          const own = need(c, lineBox);
+          const ch = column ? (c.layoutGrow ? own + room - used : own) : (c.layoutAlign === 'STRETCH' ? room : own);
+          const ct = column ? y : top + pt + at(n.counterAxisAlignItems, room - ch);
+          y += ch;
+          if (c.layoutMode && c.children.length) layTops(c, ct, ch, lineBox, shown, out);
+          else out.push({ name: c.name, top: ct, h: ch });
+        }
+        for (const c of n.children) if (c.footPin) out.push({ name: c.name, top: top + h - pxOf(c.bound.height), h: pxOf(c.bound.height) });
+      };
+      {
+        const BAR = 2;
+        const bad: string[] = [];
+        const seen = new Set<string>();
+        let checked = 0;
+        for (const density of ['compact', 'comfortable', 'spacious'] as const)
+          for (const p of figmaAnatomySet(applySpacingDensity(componentDefs.find((d) => d.id === 'tab-item')!, density), { swapTarget: 'placeholder' }))
+            for (const [bid, lineBox] of lineBoxes) for (const shown of [true, false]) {
+              const H = FLOOR_PX[density]![p.size!]!;
+              const tops: { name: string; top: number; h: number }[] = [];
+              layTops(p.root, 0, H, lineBox, shown, tops);
+              // The zero-height reserve draws nothing; its clipped copy is not a drawn position.
+              for (const t of tops.filter((x) => x.name !== 'labelReserve')) {
+                seen.add(`${shown ? 'all' : 'label'}:${t.name}`);
+                checked++;
+                const want = t.name === 'indicator' ? H - BAR : (H - BAR - t.h) / 2;
+                if (!(Math.abs(t.top - want) < 0.001)) bad.push(`${bid} ${density} ${planComponentName(p)}: ${t.name} at ${t.top}, not ${want}`);
+              }
+            }
+        const parts = [...seen].sort().join(' ');
+        ok(checked > 0 && bad.length === 0 && parts === 'all:count all:indicator all:label all:leadingVisual label:indicator label:label',
+          `#1758 one-line positions: tab-item draws its label, count and icon centered above the bar, and the bar on the last ${BAR}px, at every size, brand and density, with the icon and count shown and hidden (${checked} checked; ${parts})${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+      }
+      for (const [id, inner, fills] of [['tab-item', 'content', false], ['segmented-control-segment', 'indicator', true]] as const) {
+        const def = componentDefs.find((d) => d.id === id)!;
+        const bad: string[] = [];
+        let checked = 0;
+        for (const density of ['compact', 'comfortable', 'spacious'] as const)
+          for (const p of figmaAnatomySet(applySpacingDensity(def, density), { swapTarget: 'placeholder' })) {
+            const r = p.root, size = p.size!, at = `${density} ${planComponentName(p)}`;
+            const column = r.layoutMode === 'VERTICAL';
+            if (r.bound.height !== undefined || r.bound.minHeight !== `size/${RUNG[size]}/height` || (column ? r.primaryAxisSizingMode : r.counterAxisSizingMode) !== 'AUTO')
+              bad.push(`${at}: height ${r.bound.height}, minHeight ${r.bound.minHeight}`);
+            const f = r.children.find((c) => c.name === inner);
+            const supplied = !!f && (column ? f.layoutGrow === 1 : f.layoutAlign === 'STRETCH');
+            const mode = f && (f.layoutMode === 'VERTICAL' ? f.primaryAxisSizingMode : f.counterAxisSizingMode);
+            if (!f || supplied !== fills || mode !== (fills ? 'FIXED' : 'AUTO'))
+              bad.push(`${at}: '${inner}' ${fills ? 'does not fill the height' : 'does not hug its height'}`);
+            for (const [bid, lineBox] of lineBoxes) {
+              const h = need(r, lineBox, true);
+              checked++;
+              if (!(h <= FLOOR_PX[density]![size]!)) bad.push(`${bid} ${at}: one line needs ${h}px, the floor is ${FLOOR_PX[density]![size]}px`);
+            }
+          }
+        ok(checked > 0 && bad.length === 0,
+          `#1758 one-line height: ${id} hugs above a bound minHeight, '${inner}' ${fills ? 'fills it' : 'hugs'}, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+      }
+      // THE RULE ON ITS OWN: a bound floor bounds its own axis and not the other, as the literal `minWidth` does; and a
+      // `minHeight` bounds a row, never a column a child grows down.
+      const synth = (floor: object, direction = 'row'): ComponentDef => ({ id: 'synthetic-1758', anatomy: { root: 'root', parts: {
+        root: { kind: 'box', layout: { direction, sizing: { x: 'hug', y: 'hug' } }, children: ['kid'], ...floor },
+        kid: { kind: 'box', layout: { direction: 'row', sizing: { x: 'hug', y: 'hug' } }, grow: true, crossAxisFill: true },
+      } } }) as unknown as ComponentDef;
+      const got = [synth({}), synth({ minHeight: 'k' }), synth({ minWidthKey: 'k' }), synth({ minHeight: 'k' }, 'column')]
+        .map((d) => (['x', 'y'] as const).filter((ax) => fillsAxis(d, 'kid', ax)).join('') || '-').join(' ');
+      ok(got === '- y x -', `#1758 fillsAxis: no floor fills nothing, a bound minHeight fills y only, a minWidthKey fills x only, and a minHeight on a column fills nothing (got '${got}')`);
+      // THE VALIDATOR refuses the shape that froze: Tab.Item with a growing `content` under its hugging column, bound minimum
+      // and all. The same growth under a fixed height is still taken. MUTATION: `minHeight` accepted for a column fails this.
+      const tabDef = componentDefs.find((d) => d.id === 'tab-item')!;
+      const { minHeight: floorKey, ...bare } = tabDef.anatomy!.parts.container!;
+      const growing = (container: object): ComponentDef => ({ ...tabDef, anatomy: { ...tabDef.anatomy!, parts: { ...tabDef.anatomy!.parts, container, content: { ...tabDef.anatomy!.parts.content!, grow: true } } } }) as ComponentDef;
+      const froze = growing(tabDef.anatomy!.parts.container!);
+      const fixedTall = growing({ ...bare, height: floorKey, layout: { ...bare.layout!, sizing: { x: 'hug', y: 'fixed' } } });
+      const refused = (d: ComponentDef) => validateComponentDef(d).errors.filter((e) => /'content' declares 'grow' but its parent 'container' does not bound/.test(e)).length;
+      ok(!!floorKey && refused(froze) === 1 && refused(fixedTall) === 0, `#1758 validator: a part that grows down a hugging column is refused with a bound minHeight, and taken under a fixed height (${refused(froze)} and ${refused(fixedTall)})`);
+      // The width half: a part that grows along a hugging row needs a floor on the row's width, and a bound `minWidthKey` is one.
+      // MUTATION: `minWidthKey` dropped from the validator's `boundsX` fails this.
+      const hugRow = { ...bare, layout: { ...bare.layout!, direction: 'row' as const, sizing: { x: 'hug' as const, y: 'hug' as const } } };
+      const noFloor = refused(growing(hugRow)), wideFloor = refused(growing({ ...hugRow, minWidthKey: floorKey }));
+      ok(!!floorKey && noFloor === 1 && wideFloor === 0, `#1758 validator, width: a part that grows along a hugging row is refused with no floor, and taken with a bound minWidthKey (${noFloor} and ${wideFloor})`);
+    }
+
     // (2) "Attached to label" IS TODAY'S PLAN plus the floor: every member of every family, with the root's
     // `minWidth` set aside, is byte-identical to the unmaterialized def's — hug root, hugging label.
     {
@@ -24246,7 +24374,7 @@ arm: {
       for (const selection of ['unselected', 'selected']) for (const size of SIZES) for (const state of STATES5) {
         const m = memberOf(selection, size, state);
         const ind = m && findIn(m.root, 'indicator');
-        const got = { cell: m?.root.bound?.height, inset: m?.root.bound?.paddingLeft, cellPaint: Object.keys(m?.root.paints ?? {}).length, fill: ind?.paints?.fills, edge: ind?.paints?.strokes, weight: ind?.bound?.strokeWeight, effect: ind?.effectStyle, radius: ind?.bound?.topLeftRadius };
+        const got = { cell: m?.root.bound?.minHeight, inset: m?.root.bound?.paddingLeft, cellPaint: Object.keys(m?.root.paints ?? {}).length, fill: ind?.paints?.fills, edge: ind?.paints?.strokes, weight: ind?.bound?.strokeWeight, effect: ind?.effectStyle, radius: ind?.bound?.topLeftRadius };
         const want = { cell: `size/${RUNG[size]}/height`, inset: 'space/050', cellPaint: 0, fill: FILL[selection][state], edge: undefined, weight: undefined, effect: undefined, radius: 'radius/sm' };
         if (JSON.stringify(got) !== JSON.stringify(want)) indOff.push(`${selection}/${size}/${state}: ${JSON.stringify(got)} (want ${JSON.stringify(want)})`);
       }
@@ -41837,9 +41965,9 @@ arm: {
     // text directly. The reason is the same one.
     // `tab` (#2416): the label row pairs the optional leading icon and count badge with the label. A tab's label
     // is one line by contract — a horizontal tab list scrolls rather than wrapping (tab.ts codeOnly, text
-    // expansion) — and the tab's height is fixed, so the first line IS the block.
+    // expansion) — so the first line IS the block.
     'tab-item.content':
-      "a tab's label is one line by contract (a horizontal tab list scrolls rather than wrapping) and the tab's height is fixed, so the leading icon and the count center against the only line.",
+      "a tab's label is one line by contract (a horizontal tab list scrolls rather than wrapping), so the leading icon and the count center against the only line.",
     // `list-item` (#2319): the marker column pairs the bullet with the number, but `presentWhen` on `type` puts at most
     // one of them in any member, and the column is exactly one body line tall with the ROW top-aligned (the #1201
     // construction), so centring inside it lands the marker on the first line of a wrapping item, never mid-paragraph.
@@ -49774,17 +49902,38 @@ arm: {
   ok(rowOff.length === 0 && staleExcl.length === 0 && rowDefs.length >= 55,
     `#4005 coverage: every def with a row of two or more parts states its right-to-left behavior or is excluded with a reason (${rowDefs.length} defs, ${Object.keys(NO_RTL_ROW).length} excluded)${rowOff.length ? ` — no right-to-left entry: ${rowOff.join(', ')}` : ''}${staleExcl.length ? ` — stale exclusion: ${staleExcl.join(', ')}` : ''}`);
   ok(ownOff.length === 0, `#3986 own parts: each listed def states its right-to-left claims in its own parts (${Object.keys(OWN_PARTS).join(', ')})${ownOff.length ? ` — ${ownOff.join('; ')}` : ''}`);
-  // #4005 review: `ownClaims` adds `hold` for a `per-glyph` slot too, so a def with both an icon slot and a fixed glyph
-  // can lose the fixed glyph's `never` unseen (Select's chevron flipped to `mirrors` with the suite clean). Each fixed
-  // glyph this PR reads as `never` is pinned on its own part, as #4113 pins Image's marker. Typed here, never derived.
-  const FIXED_GLYPHS: Record<string, string[]> = {
-    select: ['chevronGlyph'], 'field-message': ['errorGlyph', 'warningGlyph', 'successGlyph'],
-    'nav-item': ['collapsedGlyph', 'expandedGlyph'],   // #5115
-    'card-number-field': ['value', 'cardMark'],   // #5510: the digits and the tile's artwork are never turned around
+  // #4321: ONE BY ONE. The arms above read each def as a whole, so a part that lost its field passed while a sibling still
+  // stated the same claim. This is every part that is not a box and states what it does in right-to-left text, with what
+  // it states. Typed here, never derived (docs/34 shape 1): a field dropped, changed or added fails naming the part. A box
+  // that loses its field fails in the #5510 arm below, by what it holds.
+  const LEAD = { leadingVisual: 'per-glyph' }, BOTH = { ...LEAD, trailingVisual: 'per-glyph' }, ONE = { icon: 'per-glyph' };
+  const PART_MIRRORS: Record<string, Record<string, string>> = {
+    icon: { glyph: 'per-glyph' },
+    button: BOTH, 'button-destructive': BOTH, 'button-neutral': BOTH, 'toggle-button': LEAD,
+    'icon-button': ONE, 'icon-button-destructive': ONE, 'icon-button-neutral': ONE, 'toggle-icon-button': ONE,
+    'flush-icon-button': ONE, 'flush-icon-button-destructive': ONE, 'flush-icon-button-neutral': ONE,
+    'sign-in-button': { mark: 'never' },
+    'text-field': BOTH, 'password-field': LEAD, 'search-field': { leadingVisual: 'never' },
+    'card-number-field': { ...LEAD, value: 'never', cardMark: 'never' },   // #5510: the digits and the tile's artwork are never turned around
+    select: { ...LEAD, chevronGlyph: 'never' }, textarea: { gripGlyph: 'mirrors' },
+    'field-message': { errorGlyph: 'never', warningGlyph: 'never', successGlyph: 'never' },
+    'checkbox-control': { checkGlyph: 'never', dashGlyph: 'never' }, 'switch-row': { control: 'mirrors' },
+    image: { markerGlyph: 'never', errorGlyph: 'never' }, avatar: { personGlyph: 'never', organizationGlyph: 'never' },
+    spinner: { ringGlyph: 'never' }, progress: { arcGlyph: 'mirrors' }, banner: { toneGlyph: 'never' },
+    '_accordion-indicator': { chevronDownGlyph: 'never', chevronUpGlyph: 'never', plusGlyph: 'never', minusGlyph: 'never' },
+    'list-item': { icon: 'never' }, link: { trailingVisual: 'mirrors' },
+    '_breadcrumb-separator': { chevronGlyph: 'mirrors', slashGlyph: 'never' }, breadcrumbs: { backGlyph: 'mirrors' },
+    'pagination-item': { previousGlyph: 'mirrors', gapGlyph: 'never', nextGlyph: 'mirrors' },
+    'nav-item': { ...LEAD, collapsedGlyph: 'never', expandedGlyph: 'never' },   // #5115
+    'step-item': { checkGlyph: 'never', errorGlyph: 'never' }, 'menu-item': { chevronGlyph: 'mirrors' },
+    tooltip: { startGlyph: 'mirrors', endGlyph: 'mirrors' },
   };
-  const fixedOff = Object.entries(FIXED_GLYPHS).flatMap(([id, names]) => names
-    .filter((n) => rtlById.get(id)?.anatomy?.parts[n]?.mirror !== 'never').map((n) => `${id}.${n}`));
-  ok(fixedOff.length === 0, `#4005 fixed glyphs: each fixed glyph this PR reads as never states mirror: 'never' on its own part (${Object.values(FIXED_GLYPHS).flat().length})${fixedOff.length ? ` — not never: ${fixedOff.join(', ')}` : ''}`);
+  const partMirrors = (d: ComponentDef): Record<string, string> => Object.fromEntries(Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.kind !== 'box' && p.mirror).map(([n, p]) => [n, p.mirror!]));
+  const partOff = [...new Set([...Object.keys(PART_MIRRORS), ...componentDefs.map((d) => d.id)])].flatMap((id) => {
+    const want = PART_MIRRORS[id] ?? {}, d = rtlById.get(id), got = d ? partMirrors(d) : {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((n) => want[n] !== got[n]).map((n) => `${id}.${n} says ${got[n] ?? 'nothing'}, not ${want[n] ?? 'nothing'}`);
+  });
+  ok(partOff.length === 0, `#3986 #4321 each glyph, icon slot and nested part states its own mirror, checked one by one (${Object.values(PART_MIRRORS).flatMap((x) => Object.keys(x)).length} parts)${partOff.length ? ` — ${partOff.join('; ')}` : ''}`);
   ok(disagreements(breadcrumbSep).length === 0 && disagreements(toRow).some((b) => /states row/.test(b))
     && disagreements(unbacked).some((b) => /prose states flip/.test(b)) && disagreements(flipped).some((b) => /prose states hold/.test(b)),
     '#3986: the arm names a part stating what the prose does not (row) and prose no part states (flip; hold)');
@@ -49975,12 +50124,198 @@ arm: {
     '    titleBox column MIN/MIN',
     '      title "Dialog title"',
     '  headerDivider -> divider',
-    '  body column MIN/MIN pad space/300|space/300',
+    '  body column MIN/MAX pad space/300|space/300',
     '    placeholder "Dialog content. Replace this with the text or components the dialog holds."',
     '  footerDivider -> divider',
     '  footer column MIN/MIN pad space/300|space/300',
     '    actionsInline -> button-group',
   ]);
+
+  // ---- #5657: the parts that said nothing until now, each written from how the component reads from the right.
+  // Mutation: `mirror` off any one of these parts → its tree or line here, and the `#5657` arm at the end, naming the part.
+  expectTree('Tooltip at start, on the right of its trigger with the arrow pointing left at it', memberOf(rtlSet(defOf('tooltip')), 'placement=start'), [
+    'container row MAX/CENTER',
+    '  startGlyph',
+    '  bubble row CENTER/CENTER pad space/100|space/100',
+    '    label "Tooltip text"',
+  ]);
+  expectTree('Tooltip at end, on the left of its trigger with the arrow pointing right at it', memberOf(rtlSet(defOf('tooltip')), 'placement=end'), [
+    'container row MAX/CENTER',
+    '  bubble row CENTER/CENTER pad space/100|space/100',
+    '    label "Tooltip text"',
+    '  endGlyph',
+  ]);
+  expectTree('Search field with its clear button at the left', memberOf(rtlSet(defOf('search-field')), 'status=default', 'size=medium', 'state=filled'), [
+    'container column MIN/MIN',
+    '  label -> field-label',
+    '  control row SPACE_BETWEEN/CENTER pad space/200|space/200',
+    '    trailingVisual',
+    '    content row MAX/CENTER',
+    '      entry row MIN/CENTER',
+    '        value "Entered text"',
+    '      leadingVisual',
+    '  message -> field-message',
+  ]);
+  expectTree('Accordion with a leading indicator', memberOf(rtlSet(defOf('accordion')), 'expansion=expanded', 'icon position=leading', 'indicator=chevron', 'size=medium', 'state=rest'), [
+    'container column MIN/MIN',
+    '  header row MAX/CENTER pad space/200|space/200',
+    '    titleRow row MAX/MIN',
+    '      titleBox column MIN/MIN',
+    '        label "Section title"',
+    '      leadingIndicator row CENTER/MIN',
+    '        leadingGlyph -> _accordion-indicator',
+    '  content column MIN/MAX pad space/200|space/200',
+    '    placeholder "Section content. Replace this with the text or components the section holds."',
+    '  divider -> divider',
+  ]);
+  // The link follows the last word of the body text, so it is on its left.
+  expectTree('Banner', memberOf(rtlSet(defOf('banner')), 'tone=info', 'edge=contained'), [
+    'container row MAX/MIN pad space/200|space/200',
+    '  close -> flush-icon-button-neutral',
+    '  content column MIN/MAX',
+    '    titleBox column MIN/MIN',
+    '      title "Title"',
+    '    bodyRow row MAX/BASELINE',
+    '      link -> link',
+    '      bodyText "Body text. Say what happened and what to do next."',
+    '    body content column MIN/MAX',
+    '    actions row MIN/CENTER',
+    '      action -> button',
+    '  toneGlyph -> icon/status-info-solid',
+  ]);
+  expectTree('Breadcrumbs on a small screen', memberOf(rtlSet(defOf('breadcrumbs')), 'path=parent', 'separator=chevron', 'size=medium'), [
+    'container row MAX/CENTER',
+    '  parentLink -> link',
+    '  backGlyph -> icon/chevron-left',
+  ]);
+  // Page 1 is at the right, beside Previous.
+  expectTree('Pagination', memberOf(rtlSet(defOf('pagination')), 'type=numbered', 'style=border', 'size=medium'), [
+    'container column MIN/MIN',
+    '  row row MAX/CENTER',
+    '    next -> pagination-item',
+    '    items row MAX/CENTER',
+    ...[7, 6, 5, 4, 3, 2, 1].map((n) => `      item${n} -> pagination-item`),
+    '    previous -> pagination-item',
+  ]);
+  expectTree('Pagination with Previous and Next alone', memberOf(rtlSet(defOf('pagination')), 'type=simple', 'style=border', 'size=medium'), [
+    'container column MIN/CENTER',
+    '  simpleRow row SPACE_BETWEEN/CENTER',
+    '    nextButton -> pagination-item',
+    '    previousButton -> pagination-item',
+  ]);
+  expectTree('Progress as a ring', memberOf(rtlSet(defOf('progress')), 'shape=circular', 'type=determinate', 'status=error', 'size=medium'), [
+    'container column MIN/MAX',
+    '  ringRow row MAX/CENTER',
+    '    ringValue "50%"',
+    '    ring row CENTER/CENTER',
+    '      ringGlyph',
+    '      arcGlyph',
+    '  messageError -> field-message',
+  ]);
+  // The minimum is at the right on the track, the milestones and the inputs, so the three agree.
+  expectTree('Slider with a range', memberOf(rtlSet(defOf('slider')), 'type=range', 'header=both', 'size=medium', 'state=rest'), [
+    'container column MIN/MIN',
+    '  field column MIN/MIN',
+    '    header row MIN/CENTER',
+    '      valueRange "30 – 70"',
+    '      label -> field-label',
+    '    control row MIN/CENTER',
+    '      track row MAX/CENTER',
+    '        spaceEnd row MIN/CENTER',
+    '        thumb -> _slider-thumb',
+    '        bar row MAX/CENTER',
+    '        thumbMin -> _slider-thumb',
+    '        spaceStart row MIN/CENTER',
+    '    milestones row SPACE_BETWEEN/CENTER',
+    '      maxLabel "100"',
+    '      milestone "50"',
+    '      minLabel "0"',
+    '  inputs row MAX/MIN',
+    '    inputMax -> text-field',
+    '    inputMin -> text-field',
+    '  message -> field-message',
+  ]);
+  expectTree('Tag, selected', memberOf(rtlSet(defOf('tag')), 'type=select', 'selection=selected', 'size=medium', 'state=rest'), [
+    'container row CENTER/CENTER',
+    '  content row CENTER/CENTER pad space/150|space/150',
+    '    labelCheck row CENTER/CENTER pad space/0|space/0',
+    '      checkGlyph -> icon/check',
+    '      label "Tag"',
+    '    leadingVisual',
+  ]);
+  // The wide padding is at the rounded end the text starts from, now the right one; the × is flush at the left.
+  expectTree('Tag that can be removed', memberOf(rtlSet(defOf('tag')), 'type=dismissible', 'size=medium', 'state=rest'), [
+    'container row CENTER/CENTER',
+    '  dismiss row CENTER/CENTER',
+    '    closeGlyph -> icon/close',
+    '  content row CENTER/CENTER pad space/0|space/150',
+    '    labelCheck row CENTER/CENTER pad space/0|space/050',
+    '      label "Tag"',
+    '    leadingVisual',
+  ]);
+  expectTree('Toast', memberOf(rtlSet(defOf('toast')), 'intent=success'), [
+    'container row MAX/CENTER pad space/100|space/200',
+    '  controls row MIN/CENTER',
+    '    close -> flush-icon-button-neutral',
+    '    action -> button',
+    '  content row MAX/MIN',
+    '    message "Status message"',
+    '    glyphCell row CENTER/CENTER',
+    '      successGlyph -> icon/status-success',
+  ]);
+  // The cells line up under their label at the right, and keep their order, because a code reads left to right.
+  expectTree('Code input', memberOf(rtlSet(defOf('code-input')), 'status=default', 'size=medium', 'state=rest'), [
+    'container column MIN/MAX',
+    '  label -> field-label',
+    '  items row MIN/CENTER',
+    ...[1, 2, 3, 4, 5, 6].map((n) => `    cell${n} -> code-input-cell`),
+    '  message -> field-message',
+  ]);
+  expectTree('Counter', memberOf(rtlSet(defOf('counter')), 'appearance=outline', 'size=medium', 'state=rest'), [
+    'container column MIN/MAX',
+    '  label -> field-label',
+    '  control row CENTER/CENTER pad space/150|space/150',
+    '    increment -> flush-icon-button-neutral',
+    '    entry row CENTER/CENTER pad space/050|space/050',
+    '      value "1"',
+    '    decrement -> flush-icon-button-neutral',
+    '  message -> field-message',
+  ]);
+  expectTree('List item, numbered', memberOf(rtlSet(defOf('list-item')), 'type=ordered', 'size=medium'), [
+    'row row MAX/MIN',
+    '  label "List item"',
+    '  markerBox row MAX/CENTER',
+    '    number "1."',
+  ]);
+  expectTree('Nav item', memberOf(rtlSet(defOf('nav-item')), 'orientation=horizontal', 'selection=unselected', 'expansion=none', 'state=rest'), [
+    'container row MAX/CENTER pad space/200|space/200',
+    '  content row MAX/CENTER',
+    '    count -> badge',
+    '    labelBox column MIN/MAX',
+    '      reserve column MIN/MIN',
+    '        labelReserve "Nav item"',
+    '      label "Nav item"',
+    '    leadingVisual',
+  ]);
+  expectTree('Switch row', memberOf(rtlSet(defOf('switch-row')), 'size=medium', 'status=default'), [
+    'row row SPACE_BETWEEN/CENTER pad space/0|space/0',
+    '  controlCell row CENTER/CENTER',
+    '    control -> switch-control',
+    '  textStack column MIN/MAX',
+    '    label "Switch label"',
+    '    description "Supporting text"',
+  ]);
+  // What holds nothing narrower than itself today, but packs at the right once an item is added or the row is stretched.
+  const PACKS: [string, string, string][] = [
+    ['list', 'items', 'column MIN/MAX'], ['menu', 'items', 'column MIN/MAX'], ['menu-group', 'items', 'column MIN/MAX'],
+    ['popover', 'body', 'column MIN/MAX'], ['page-nav', 'container', 'row MAX/CENTER'], ['steps', 'container', 'row MAX/MIN'],
+  ];
+  const packsOff = PACKS.flatMap(([id, part, want]) => {
+    const lines = rtlSet(defOf(id)).flatMap((p) => drawn(p.root)).map((l) => l.trim()).filter((l) => l.startsWith(`${part} `));
+    const wrong = lines.filter((l) => !l.startsWith(`${part} ${want}`));
+    return !lines.length ? [`${id}.${part}: not drawn`] : wrong.length ? [`${id}.${part}: ${wrong[0]}, not ${want}`] : [];
+  });
+  ok(packsOff.length === 0, `#5657 a slot, or a row its parent stretches, packs at the right (${PACKS.length})${packsOff.length ? ` — ${packsOff.join('; ')}` : ''}`);
 
   // ---- what is placed out of the flow
   const edged = applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, () => 20);
@@ -50017,8 +50352,8 @@ arm: {
   ok(navSides(nav) === 'border-width/thick|border-width/none' && navSides(mirrorPlan(defOf('nav-item'), nav)) === 'border-width/none|border-width/thick',
     `#5510 Nav item's edge mark moves to the right (${navSides(mirrorPlan(defOf('nav-item'), nav))})`);
 
-  // No def reverses a box with uneven corners yet, so Slider's bar is told to here: its rounded end moves to the right.
-  const barred = withMirrors(defOf('slider'), { bar: 'reverses' });
+  // Slider's bar is the one box with uneven corners: its rounded end moves to the right (#5657).
+  const barred = defOf('slider');
   const barOf = (n: N): N | undefined => (n.name === 'bar' ? n : n.children.map(barOf).find((x) => x !== undefined));
   const corners = (n: N): string => ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].map((k) => n.bound[k]).join();
   const roundLeft = figmaAnatomySet(barred).find((p) => corners(barOf(p.root)!) === 'radius/round,radius/none,radius/round,radius/none')!;
@@ -50235,16 +50570,8 @@ arm: {
   }
 
   // ---- where the contract says nothing and the member comes out wrong
-  // Each of these parts holds something that sits at a start or an end, and its def states no `mirror` for it, so the
-  // mirrored member leaves it as drawn. Typed here, so a new one fails, and so does one that has since been stated.
-  const RTL_UNSTATED = [
-    'accordion.content', 'accordion.titleRow', 'banner.body content', 'banner.bodyRow', 'banner.content', 'breadcrumbs.container',
-    'code-input.container', 'counter.container', 'dialog.body', 'list-item.markerBox',
-    'list.items', 'menu-group.items', 'menu.items', 'nav-item.labelBox', 'page-nav.container', 'pagination.items',
-    'pagination.simpleRow', 'popover.body', 'progress.container', 'progress.ringRow',
-    'search-field.control', 'slider.bar', 'slider.header', 'slider.inputs', 'slider.milestones', 'steps.container',
-    'switch-row.textStack', 'tag.content', 'tag.labelCheck', 'toast.content', 'toast.controls', 'tooltip.container',
-  ];
+  // A part that holds something at a start or an end, whose def states no `mirror` for it, stays as drawn, and so is wrong.
+  // #5657 filled the last ones, so none is left and none may be added.
   const unstated = new Set<string>();
   for (const d of componentDefs) {
     const plans = ltrSet(d);
@@ -50253,8 +50580,7 @@ arm: {
     for (const [, n] of plans.flatMap((p) => walk(p.root))) if (d.anatomy?.parts[n.name]?.mirror === 'mirrors' && n.nestTarget?.startsWith('icon/') && !DIRECTIONAL.includes(n.nestTarget.slice(5))) unstated.add(`${d.id}.${n.name}`);
   }
   const found = [...unstated].sort();
-  const fresh = found.filter((x) => !RTL_UNSTATED.includes(x)), stale = RTL_UNSTATED.filter((x) => !unstated.has(x));
-  ok(fresh.length === 0 && stale.length === 0, `#5510 the parts that hold a start or an end and state no mirror are the ones listed (${found.length})${fresh.length ? ` — not listed: ${fresh.join(', ')}` : ''}${stale.length ? ` — listed and now stated: ${stale.join(', ')}` : ''}`);
+  ok(found.length === 0, `#5510 #5657 every part that holds a start or an end says how it mirrors${found.length ? ` — ${found.length} not: ${found.join(', ')}` : ''}`);
 }
 
 // ------------------------------------------------------------------- #2661: the Button group
@@ -56025,6 +56351,44 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ok(first.length === 1 && first[0] === 'title.2xl 32}', `[#4152] a mode that re-sizes title.2xl to 36px gets its own mobile overlay, holding that style alone at 32px (got ${first.join(', ') || 'no file'})`);
     emitTheme(brandTheme(seed as any), dir);
     ok(first.length === 1 && !existsSync(darkFile), '[#4152] the mode\'s mobile overlay is cleared when the brand is emitted again without the re-size');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+// #4472 (docs/47 §3 step 8): the two files the CSS build writes `data-brand` rules from. The names are typed here, and the
+// file's brands are the modes of Figma's `brand` collection, read off the committed emission. A name the scope leaves out
+// has one value everywhere: read off the canonical tree, never off the emitted files. Mutation: `buildBrandScope` without
+// its alias closure → `[#4472] data-brand (b)`.
+{
+  const OUT = resolve(HERE, 'out');
+  type N = Record<string, any>;
+  const read = (f: string): N => JSON.parse(readFileSync(resolve(OUT, f), 'utf8'));
+  const map = read('prism3.brands.json') as unknown as Array<{ name: string; modes: Record<string, string> }>;
+  const figma = readdirSync(resolve(OUT, 'figma/prism3')).filter((f) => f.startsWith('brand.')).map((f) => String(read(`figma/prism3/${f}`).$mode)).sort();
+  ok(map[0]!.name === 'prism3' && figma.length === 2 && map.map((b) => b.name).sort().join() === figma.join(),
+    `[#4472] data-brand (a): the names are Figma's \`brand\` modes, the file's own first (${map.map((b) => b.name).join(', ')}; Figma: ${figma.join(', ')})`);
+  const leaves = (n: N, p: string[] = []): Array<[string, N]> => (!n || typeof n !== 'object' ? [] : '$value' in n ? [[p.join('.'), n]]
+    : Object.entries(n).filter(([k]) => !k.startsWith('$')).flatMap(([k, v]) => leaves(v as N, [...p, k])));
+  // Planted: an alias that never varies itself, pointing at one that does.
+  const at = ($value: unknown, dark?: unknown): N => ({ $type: 'color', $value, $extensions: { prism3: dark === undefined ? {} : { modes: { dark: { $value: dark } } } } });
+  const planted = { x: { fixed: at('#000000'), role: at('{x.fixed}', '#ffffff'), twice: at('{x.once}'), once: at('{x.role}'), still: at('{x.fixed}') }, $extensions: { prism3: { brands: map } } };
+  const scoped = brandFiles(planted, 'p').find((f) => f.name === 'p.brand-scope.json')?.tree as N | undefined;
+  ok(leaves(scoped ?? {}).map(([p]) => p).sort().join() === 'x.once,x.role,x.twice', `[#4472] data-brand (b): the scope holds what varies and every alias that leads to it, and nothing else (got ${leaves(scoped ?? {}).map(([p]) => p).join(', ')})`);
+  const tree = read('prism3.tokens.json'), inScope = new Set(leaves(read('prism3.brand-scope.json')).map(([p]) => p));
+  const varies = leaves(tree).filter(([, l]) => Object.values((l.$extensions?.prism3?.modes ?? {}) as N).some((m) => JSON.stringify(m.$value) !== JSON.stringify(l.$value))).map(([p]) => p);
+  const left = varies.filter((p) => !inScope.has(p));
+  ok(varies.length > 200 && !left.length, `[#4472] data-brand (c): every name prism3's modes change is in its scope (${varies.length}${left.length ? `; left out: ${left.slice(0, 3).join(', ')}` : ''})`);
+  const single = readdirSync(OUT).filter((f) => /\.(brands|brand-scope)\.json$/.test(f));
+  ok(single.sort().join() === 'prism3.brand-scope.json,prism3.brands.json', `[#4472] data-brand (d): only the example with an added brand has the files (${single.join(', ')})`);
+  // A mode with no record is a brand under its own name, and each appearance it lacks is generated (#5642).
+  const seed = { id: 'm4472', modes: ['light', 'dark'], primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 } };
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-4472-'));
+  try {
+    const files = ['m4472.brands.json', 'm4472.brand-scope.json'].map((f) => join(dir, f));
+    emitTheme(brandTheme({ ...seed, customModes: [{ name: 'promo', base: 'light' }] } as any), dir);
+    const first = files.every((f) => existsSync(f)), got = first ? readFileSync(files[0]!, 'utf8').replace(/\s/g, '') : 'no file';
+    ok(got === '[{"name":"m4472","modes":{"light":"light","dark":"dark"}},{"name":"promo","modes":{"light":"promo","dark":"promo-dark"}}]', `[#4472] data-brand (e): a plain mode is a brand of its own, its light under its own name (got ${got})`);
+    emitTheme(brandTheme(seed as any), dir);
+    ok(first && !files.some((f) => existsSync(f)), '[#4472] data-brand (f): both files are cleared when the file goes back to one brand');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
