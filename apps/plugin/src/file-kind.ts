@@ -35,6 +35,7 @@
  */
 
 import { isMarkedOwned, type Markable } from './provenance';
+import { ownedModeIds, type VarCollection } from './write-figma';
 
 /** The shared plugin data a node carries. Optional, as on every port in this plugin. */
 export interface SharedData {
@@ -123,12 +124,8 @@ const NS = 'prism3';
 const read = (n: SharedData | null | undefined, key: string): string => {
   try { return n?.getSharedPluginData?.(NS, key) ?? ''; } catch { return ''; }
 };
-/** A `modes:owned` stamp is a JSON array of mode ids (`stampOwnedModes`); any non-empty array is Prism3's. */
-const ownsModes = (c: SharedData | null | undefined): boolean => {
-  const raw = read(c, 'modes:owned');
-  if (!raw) return false;
-  try { const v: unknown = JSON.parse(raw); return Array.isArray(v) && v.length > 0; } catch { return false; }
-};
+/** A collection with any mode in its `modes:owned` stamp is Prism3's, read by the writer's own reader. */
+const ownsModes = (c: SharedData | null): boolean => !!c && ownedModeIds(c as VarCollection).length > 0;
 /** A `memberStamp` is `ENGINE_VERSION|plan|revision`; its first half is a semver when Prism3 wrote it. */
 const stampVersion = (m: SharedData | null | undefined): string | null => {
   const v = read(m, 'memberStamp').split('|')[0] ?? '';
@@ -159,8 +156,8 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
   const found: { -readonly [K in keyof FileSignals]: FileSignals[K] } = { ...NOTHING };
   const versions = new Set<string>();
   const keys = new Set<string>();
-  /** What the Prism3 instances bind, through their mains: read for the library's name alone, and never counted. */
-  const instanceIds = new Set<string>();
+  /** The Prism3 instances: what they bind is read for the library's name alone, and never counted. */
+  const instances: PageNode[] = [];
   const signals = (stopped: FileSignals['stopped']): FileSignals => ({
     ...found, versions: [...versions].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), stopped,
   });
@@ -170,9 +167,9 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
     // one place, rather than a shortcut here that would decide it twice.
     check();
     /** A variable id → whether it is a Prism3 library's (`true`), another remote one (`false`), or local (`null`). */
-    const varKind = new Map<string, boolean | null>();
+    const kinds = new Map<string, boolean | null>();
     const kindOf = async (id: string): Promise<boolean | null> => {
-      if (varKind.has(id)) return varKind.get(id)!;
+      if (kinds.has(id)) return kinds.get(id)!;
       const v = await api.getVariableByIdAsync(id);
       let k: boolean | null = null;
       if (v?.remote) {
@@ -180,7 +177,7 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
         k = ownsModes(c);
         if (k && c?.key) keys.add(c.key);
       }
-      varKind.set(id, k);
+      kinds.set(id, k);
       return k;
     };
     const seen = new Set<string>();
@@ -195,8 +192,8 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
           if (v) {
             found.prism3Instances++; versions.add(v);
             // The library's name comes from a stamped collection's key, and a page of instances alone binds none itself.
-            // The instance's own fields do, through its main: kept here, and read once the page is decided.
-            try { for (const id of aliasIds(n.boundVariables)) instanceIds.add(id); } catch { /* no name from this one */ }
+            // The instance's own fields do, through its main: the instance is kept, and read once the page is decided.
+            instances.push(n);
           } else found.otherRemote++;
           continue;   // a remote instance's layers are the library's
         }
@@ -219,10 +216,11 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
     // The name (Q613 1 A): from the enabled-library list, by the stamped collections' keys. Two Prism3 libraries give no
     // name, since the home's counts are of both. Absent, the home says "Prism3 library".
     const nameOf = async (): Promise<string | null> => {
-      for (const id of instanceIds) await kindOf(id);
+      for (const n of instances) for (const id of aliasIds(n.boundVariables)) await kindOf(id);
       if (!keys.size || !api.libraryCollections) return null;
       const names = new Set((await api.libraryCollections()).filter((c) => keys.has(c.key)).map((c) => c.libraryName));
-      return names.size === 1 ? [...names][0] : null;
+      const [only, second] = names;
+      return second === undefined ? only ?? null : null;
     };
     // Its own catch and its own clock: a refused, failed or slow lookup costs the name, never the decision. The clock
     // stops 100 ms short of the budget's hard stop, so the decision is posted first.
