@@ -506,6 +506,16 @@
       "description": "The sizes each component keeps, as a list per component. A component not listed keeps every size, and medium is always kept. The other sizes build no design-file member and leave the brand’s component docs; every size token stays. A size another component nests is kept for it."
     },
     {
+      "key": "rtlComponents",
+      "group": "form",
+      "kind": "value",
+      "label": "Right-to-left components",
+      "control": "list",
+      "itemLabel": "component id",
+      "tip": "The components that also get a right-to-left version in Figma.",
+      "description": "The components that also get a right-to-left version in Figma, for Arabic. Text field, Select, Textarea, and the Checkbox and Radio rows and groups can have one. The parts each needs come with it. It needs Arabic type to be set first. Code uses the same component for both directions. The plugin doesn’t build these versions yet."
+    },
+    {
       "key": "radioDot",
       "group": "form",
       "kind": "value",

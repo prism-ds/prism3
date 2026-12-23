@@ -19,7 +19,7 @@
  */
 import type { SearchFieldStyle } from '@prism3/engine';
 import { currentMode, lastError, rebuild, subscribe } from '../state/store';
-import { isDerived } from '../state/verdict';
+import { editableInstead, isDerived } from '../state/verdict';
 import { brandFieldStyle, brandSearchFieldStyle, setSearchFieldStyle } from '../state/shape-input';
 import { SEARCH_DESC } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
@@ -72,7 +72,7 @@ export const mountSearchOptions = (hostEl: HTMLElement, cleanups: (() => void)[]
     const derived = isDerived(currentMode);
     if (derived) {
       const note = hook(h('p', 'p3-sg-note p3-sg-warn'), 'search-options-derived');
-      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', BUTTON_OPTIONS_COPY.derived(modeName(currentMode))));
+      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', BUTTON_OPTIONS_COPY.derived(modeName(currentMode), editableInstead(currentMode))));
       parts.push(note);
     }
     parts.push(searchFieldStyle());
