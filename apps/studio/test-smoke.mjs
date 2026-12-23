@@ -3589,8 +3589,11 @@ const SG_MOTION = '[data-p3="preview-body"] [data-p3="motion-style-guide"]';
 const EXPECT_SPLIT = [
   // #4812: Depth merged into Shape & depth, whose preview draws Elevation after Density and Radius.
   { tab: 'shape', sel: SG_SHAPE, sections: ['Density', 'Radius', 'Elevation'], pieces: { 'shadow-ramp': 'Elevation', 'shadow-tint': 'Elevation' }, fields: false },
-  { tab: 'motion', sel: SG_MOTION, sections: ['Motion'], pieces: { 'motion-stage': 'Motion', 'motion-curves': 'Motion', 'duration-ramp': 'Motion', springs: 'Motion', 'motion-transitions': 'Motion' }, fields: true },
+  { tab: 'motion', sel: SG_MOTION, sections: ['Motion'], pieces: { 'motion-stage': 'Motion' }, fields: true },
 ];
+/** #5484 (Q-MO7 A): the curves, durations and springs are at the end of Motion's All details, in the settings pane. */
+const MOTION_REF = '[data-p3="motion-reference"]';
+const MOTION_REF_PIECES = ['motion-curves', 'duration-ramp', 'springs'];
 /** Open Depth or Motion through the tab row (S9.2: it left the Pages menu for the two panes). */
 const gotoSplit = async (page, x) => {
   await tabClick(page, x.tab);
@@ -3646,12 +3649,10 @@ const readDepthMotion = (page) => page.evaluate((sel) => {
       step: r.dataset.step, pill: r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', ms: ms(r.children[1]?.textContent), reduced: ms(r.children[2]?.textContent) })),
     spinInTable: [...(host?.querySelectorAll('[data-sg-section="duration-ramp"] table [data-p3="token-pill"]') ?? [])].some((p) => /^motion\.duration(-reduced)?\.spin$/.test(p.textContent)),
     spin: (() => { const b = host?.querySelector('[data-sg-section="duration-ramp"] [data-p3="duration-spin"]'); return b ? { pills: [...b.querySelectorAll('[data-p3="token-pill"]')].map((p) => p.textContent), text: b.textContent } : null; })(),
-    traces: [...(host?.querySelectorAll('[data-sg-section="motion-transitions"] [data-p3="transition"]') ?? [])].map((t) => ({
-      name: t.dataset.transition, bez: bezOf(t.querySelector('.mo-stage-line')), label: t.querySelector('.mo-meta')?.textContent ?? '' })),
     cards: [...(host?.querySelectorAll('[data-sg-section="motion-curves"] [data-p3="curve-card"]') ?? [])].map((c) => ({
-      curve: c.querySelector('.mo-ez-name')?.textContent ?? '', roles: [...c.querySelectorAll('[data-p3="curve-role"]')].map((r) => r.textContent) })),
+      curve: c.querySelector('.mo-ez-name')?.textContent ?? '', roles: [...c.querySelectorAll('[data-p3="curve-role"]')].map((r) => r.textContent), bez: bezOf(c.querySelector('.mo-stage-line')) })),
   };
-}, SG_MOTION);
+}, MOTION_REF);
 const sameBez = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === 4 && b.length === 4 && a.every((x, i) => Math.abs(x - b[i]) < 0.002);
 /** Hold what the preview draws for motion against the oracle, in one mode. */
 const checkDepthMotion = (where, got, o) => {
@@ -3664,12 +3665,10 @@ const checkDepthMotion = (where, got, o) => {
   ok(got.rows.length > 0 && offMs.length === 0, `${where}: every duration row is the emitted ms and reduced ms for this mode${offMs.length ? ` — ${offMs.slice(0, 3).join(' | ')}` : ''}`);
   ok(!got.spinInTable && !!got.spin && got.spin.pills.includes('motion.duration.spin') && got.spin.text.includes(`${o.durations.spin}ms`) && got.spin.text.includes(`${o.reduced.spin}ms`),
     `T9: ${where}: the spinner's turn is drawn apart from the duration steps, as a loop, at its emitted ${o.durations.spin}ms (reduced ${o.reduced.spin}ms) — in the table ${got.spinInTable}, apart ${JSON.stringify(got.spin)}`);
-  const offTrace = o.presets.map(([preset, want]) => ({ preset, want, t: got.traces.find((x) => x.name === preset) }))
-    .filter(({ want, t }) => !t || !want || !sameBez(t.bez, want.bez) || !t.label.endsWith(want.name))
-    .map(({ preset, want, t }) => `${preset} traces ${t ? `${JSON.stringify(t.bez)} "${t.label}"` : 'nothing'}, the emission's motion.preset.${preset}.easing resolves to ${want?.name} ${JSON.stringify(want?.bez)}`);
-  // Twelve since #2857 phase 2 added pop and press; an exit half is a preset's own closing, not a trace of its own.
-  ok(o.presets.length === 12 && got.traces.length === o.presets.length && offTrace.length === 0,
-    `#2046, #2857: ${where}: each preset traces the curve its easing resolves to in this mode's emission${offTrace.length ? ` — ${offTrace.slice(0, 2).join(' | ')}` : ` (${got.traces.length} traced)`}`);
+  // #5484: the traces went with their section, so the curve each card draws is what is held to the emission here. What each
+  // preset plays is held by `test:plays-the-data`, on the stage and on the tiles.
+  const offCurve = o.roles.map((role) => ({ role, want: o.curve(role) })).filter(({ want }) => !sameBez(got.cards.find((c) => c.curve === want?.name)?.bez, want?.bez)).map(({ role, want }) => `${role} on ${want?.name}`);
+  ok(o.roles.length === 4 && offCurve.length === 0, `#2046: ${where}: each role's curve is drawn as this mode's emission has it${offCurve.length ? ` — not ${offCurve.join(' | ')}` : ''}`);
   const offTags = got.cards.filter((c) => JSON.stringify([...c.roles].sort()) !== JSON.stringify(o.roles.filter((r) => o.curve(r)?.name === c.curve).sort()))
     .map((c) => `${c.curve} tags ${c.roles.join(', ') || 'none'}`);
   ok(got.cards.length === 6 && offTags.length === 0, `${where}: each of the six curves is tagged with the roles the emission points at it in this mode${offTags.length ? ` — ${offTags.join(' | ')}` : ''}`);
@@ -3682,6 +3681,7 @@ for (const brand of BRANDS) {
   const tree = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
   for (const x of EXPECT_SPLIT) {
   await gotoSplit(page, x);
+  if (x.tab === 'motion') { await hooks.click(page.locator('[data-p3="motion-details"]')); await hooks.need(page, MOTION_REF); }
   const modes = await page.locator('[data-p3="mode-option"]').evaluateAll((ns) => ns.map((n) => n.dataset.mode));
   for (const mode of modes) {
     await chooseMode(page, mode);
@@ -3703,7 +3703,17 @@ for (const brand of BRANDS) {
       const hits = marks.filter((m) => m.key === key);
       ok(hits.length === 1 && hits[0].in === sec, `${where}: the shared ${key} piece is drawn exactly once, in ${sec} — drawn ${hits.length} time(s)${hits.length ? ` in ${hits.map((h) => h.in).join(', ')}` : ': drawn by something other than preview/sections/, or not at all'}`);
     }
-    if (x.tab === 'motion') checkDepthMotion(where, await readDepthMotion(page), motionOracle(tree, mode));
+    if (x.tab === 'motion') {
+      checkDepthMotion(where, await readDepthMotion(page), motionOracle(tree, mode));
+      const at = `${where} / Reference`;
+      const drawn = await page.evaluate((sel) => { const h = document.querySelector(sel); return { keys: [...h.querySelectorAll('[data-sg-section]')].map((n) => n.getAttribute('data-sg-section')),
+        ground: getComputedStyle(h.querySelector('[data-p3="specimen"]')).backgroundColor }; }, MOTION_REF);
+      ok(JSON.stringify(drawn.keys) === JSON.stringify(MOTION_REF_PIECES), `${at}: All details draws the curves, the durations and the springs, once each (${drawn.keys.join(', ')})`);
+      const rp = await page.evaluate(LEGIBILITY_PROBE, MOTION_REF);
+      assertParsed(at, rp.unparsed);
+      const low = rp.text.filter((r) => !r.specimen && r.ratio < barOf(r));
+      ok(rp.text.length >= STATE_NODE_FLOOR && low.length === 0, `${at}: every one of ${rp.text.length} text nodes meets WCAG 1.4.3${low.length ? ` — ${low.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1`).join(' | ')}` : ''}`);
+    }
     await settle(page, where);
     const probe = await page.evaluate(LEGIBILITY_PROBE, x.sel);
     assertParsed(where, probe.unparsed);
@@ -3726,6 +3736,7 @@ for (const brand of BRANDS) {
   // in Prism3 (3.57:1 Aurora, 3.54:1 Harbor).
   if (x.tab === 'motion') {
     const where = `${brand} / Motion / Reduced motion, Compare`;
+    await hooks.click(page.locator('[data-p3="motion-details-back"]'));
     await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="surface"]'), { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
@@ -3743,23 +3754,6 @@ for (const brand of BRANDS) {
     const chrome = probe.text.filter((r) => !r.specimen);
     const chromeUnder = chrome.filter((r) => r.ratio < barOf(r));
     ok(chromeUnder.length === 0, `${where}: every one of ${chrome.length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large)${chromeUnder.length ? ` — ${chromeUnder.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
-    // #4571 PR 5 (§4.3): the same stage with a track's editor open, opened from its name on the timeline. Represented,
-    // not counted: the panel's heading and each of its labels is among the nodes the probe measured, each held to
-    // WCAG 1.4.3 with the rest, and its form controls ink their values at the text bar.
-    const tw = `${brand} / Motion / a track's editor open`;
-    await hooks.click(page.locator('[data-motion-side="brand"] [data-p3="motion-timeline-edit"]').filter({ hasText: 'panel · transform' }));
-    await hooks.need(page, '[data-p3="motion-track-panel"]');
-    await settle(page, tw);
-    const labels = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-track-panel"] :is(.mo-side-cap, .dm-desc, label)')]
-      .map((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim()).filter(Boolean));
-    const tp = await page.evaluate(LEGIBILITY_PROBE, x.sel);
-    assertParsed(tw, tp.unparsed);
-    const unseen = labels.filter((t) => !tp.text.some((r) => r.text === t.slice(0, 44)));
-    ok(labels.length >= 3 && unseen.length === 0, `${tw}: the probe measures the panel's heading and every label (${labels.join(' | ')}${unseen.length ? `; unmeasured: ${unseen.join(' | ')}` : ''})`);
-    const tu = tp.text.filter((r) => !r.specimen && r.ratio < barOf(r));
-    ok(tu.length === 0, `${tw}: every one of ${tp.text.filter((r) => !r.specimen).length} chrome text nodes meets WCAG 1.4.3 (${CHROME_TEXT_MIN}:1, ${CHROME_LARGE_TEXT_MIN}:1 large)${tu.length ? ` — ${tu.slice(0, 3).map((u) => `${u.cls} "${u.text}" at ${u.ratio}:1 (needs ${barOf(u)}:1)`).join(' | ')}` : ''}`);
-    const tf = fieldsUnderBar(tp, tw);
-    ok(tp.fields.length >= 3 && tf.length === 0, `${tw}: every one of ${tp.fields.length} form control(s) in the panel inks its value at its text bar${tf.length ? ` — ${tf.slice(0, 3).map(describeField).join(' | ')}` : ''}`);
   }
   }
   await ctx.close();

@@ -1065,8 +1065,11 @@ const SHAPE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="density-choi
   '[data-p3="radius-scale-slider"]', '[data-p3="shape-control-shape-link"]', '[data-p3="base-radius-pick"]',
   '[data-p3="shadow-softness"]', '[data-p3="shadow-tint-hue"]', '[data-p3="shadow-tint-amount"]', '[data-p3="shape-continue"]'];
 /** #4571: Motion's controls, split from Depth & motion: tempo, the easing pickers, and the presets' pickers and Exit. */
-const MOTION_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="tempo-snappy"]', '[data-p3="motion-tile"]', '[data-p3="motion-wall-more"]', '[data-p3="preset-shorter-own"]', '[data-p3="preset-longer-exit"]', '[data-p3="easing-pick"]', '[data-p3="preset-pick"]',
-  '[data-p3="preset-exit-toggle"]', '[data-p3="motion-continue"]'];
+const MOTION_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="tempo-snappy"]', '[data-p3="motion-tile"]', '[data-p3="motion-wall-more"]', '[data-p3="preset-shorter-own"]', '[data-p3="preset-longer-exit"]', '[data-p3="feel-balanced"]',
+  '[data-p3="preset-tweak-details"]', '[data-p3="motion-details"]', '[data-p3="motion-continue"]'];
+/** #5484 (Q-MO7 A): and what All details draws in their place. */
+const MOTION_DETAILS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="motion-details-back"]', '[data-p3="preset-pick"]', '[data-p3="preset-exit-toggle"]', '[data-p3="easing-pick"]', '[data-p3="curve-add"]',
+  '[data-p3="motion-track-pattern"]', '[data-p3="motion-track-preset"]', '[data-p3="motion-track-reduced"]'];
 /** Components in the two panes (#2700): the levers pane is the list, so it renders a row's name (which focuses its family)
  *  and a family's fold on both hosts. The Button options moved to the preview pane with the Buttons family; the plugin's
  *  boxes and Build are section 26's and the focus sweep's. */
@@ -1097,6 +1100,8 @@ const expectFor = (column, place, state = 'page') => {
   if (narrow) return [...base, ...levers, ...PANE_TOGGLE];
   return [...base, ...levers, ...PREVIEW_HEAD];
 };
+/** What a page of Motion's All details must have drawn: the page's own controls, with the details' in place of the first view's. */
+const motionDetailsWant = (column) => [...expectFor(column, 'motion').filter((x) => !MOTION_LEVERS_CONTROLS.includes(x)), ...MOTION_DETAILS_CONTROLS];
 /** Per column, the least each measurement must have seen on the opening page, so an empty read fails
  *  naming itself. Set below the measured values (printed per state), above what a chrome that rendered
  *  nothing would give. `PLACE_FLOOR` is the same for every other place, where the sub-pages are gone. */
@@ -1164,6 +1169,8 @@ const INSPECT_LEGACY = ['[data-p3="token-list"]',
   // S7: Shape's preview, the same way (section 24).
   '[data-p3="shape-style-guide"]',
 
+  // #5484 (Q-MO7 A): Motion's reference tables, the same sections lent to All details in the settings pane.
+  '[data-p3="motion-reference"]',
   // S9.2: Depth & motion's preview, the same way (section 23); #4571 split it into Depth's and Motion's, and #4812 drew
   // Depth's in Shape's (above).
   '[data-p3="motion-style-guide"]',
@@ -11882,6 +11889,9 @@ const DEPTH_COPY = {
   motionIntro: 'Tempo, easing curves and presets.',
   motionNext: 'Continue to Layout',
   Presets: 'Each preset’s duration, easing and delay. A change re-times every motion that uses it.',
+  /** #5484 (Q-MO7 A): the other sections of All details. DRAFT. */
+  details: [['Curves', 'The curve each kind of motion follows, and the brand’s own curves.'], ['Tracks', 'What each part of a component plays on, one component at a time.'],
+    ['Reference', 'Every curve, duration and spring these settings draw on.']],
 };
 /** Each lever, by hook, drawn once (represented, not counted); since #4812 Shadow tint's too, with no Show advanced. */
 const DEPTH_LEVERS = ['lever-shadow-softness'];
@@ -11901,6 +11911,15 @@ const openMotion = async (page) => {
   await goPlace(page, 'motion');
   await hooks.need(page, '[data-p3="motion-levers"]');
   await hooks.need(page, '[data-p3="motion-style-guide"] .psec', { state: 'attached' });
+};
+/** #5484 (Q-MO7 A): Motion's settings show the presets first; the slots, curves, tracks and tables are under All details. */
+const openDetails = async (page) => {
+  if (!(await page.locator('[data-p3="motion-details-back"]').count())) await hooks.click(page.locator('[data-p3="motion-details"]'));
+  await hooks.need(page, '[data-p3="motion-reference"]');
+};
+const closeDetails = async (page) => {
+  if (await page.locator('[data-p3="motion-details-back"]').count()) await hooks.click(page.locator('[data-p3="motion-details-back"]'));
+  await hooks.need(page, '[data-p3="motion-wall"]');
 };
 /** Choose a mode in the preview header: its radio, or, where the modes do not all fit, the select of the same modes. */
 const chooseModeAny = async (page, mode) => {
@@ -11924,9 +11943,6 @@ const openTint = async (page) => {
 // `input` alone would read the stored brand before the write.
 if (runs('23')) {
 const slide = (page, hk, v) => page.evaluate(([h, x]) => { const n = document.querySelector(`[data-p3="${h}"]`); n.value = String(x); n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); }, [hk, v]);
-/** Every dot the traces draw, and the animation each runs now. */
-const dotAnims = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-style-guide"] [data-p3="transition-dot"]')].map((d) => d.style.animation || ''));
-
 // Specimen grounds and Q24's gray containers: both hosts, both themes, every mode.
 for (const host of ['web', 'figma']) {
   for (const theme of ['light', 'dark']) {
@@ -11992,7 +12008,7 @@ const READ_SPLIT_PAGE = (page, [levers, guide, next]) => page.evaluate(([lv, g, 
     rows: [...pane.querySelectorAll('[data-p3="easing-row"]')].map((row) => ({ role: row.dataset.role, first: row.querySelector('.p3-fill-name')?.firstElementChild?.className ?? null,
       label: row.querySelector('.p3-fill-label')?.textContent ?? null, tok: row.querySelector('.p3-fill-tok')?.textContent ?? null })),
     title: document.querySelector('[data-p3="preview-title"]')?.textContent ?? null, view: document.querySelector('[data-p3="preview-body"]')?.dataset.view ?? null,
-    slow: [...(prev.querySelector('[data-p3="motion-slowmo"]')?.options ?? [])].map((o) => o.textContent),
+    slow: [...(prev.querySelector('[data-p3="motion-stage-slowmo"]')?.options ?? [])].map((o) => o.textContent),
     notes: prev.textContent,
   };
 }, [levers, guide, next]);
@@ -12021,18 +12037,24 @@ for (const host of ['web', 'figma']) {
     ok(at === 'motion', `#4812 ${host}: Continue to Motion opens the Motion tab (on ${at})`);
     // ── Motion ──
     await openMotion(page);
-    const m = await READ_SPLIT_PAGE(page, [[...MOTION_LEVERS, ...DEPTH_LEVERS], 'motion-style-guide', 'motion-continue']);
+    // #5484 (Q-MO7 A): the first view, then All details, which holds the rest. Between them every lever is drawn once.
+    const read = () => READ_SPLIT_PAGE(page, [[...MOTION_LEVERS, ...DEPTH_LEVERS], 'motion-style-guide', 'motion-continue']);
+    const m = await read();
+    await openDetails(page);
+    const d = await read();
     const ml = [...MOTION_LEVERS, ...DEPTH_LEVERS];
-    ok(m.counts.slice(0, MOTION_LEVERS.length).every((n) => n === 1) && m.counts.slice(MOTION_LEVERS.length).every((n) => n === 0),
-      `#4571 ${host}: every Motion lever draws its hook once, and no Depth lever is on Motion (${ml.map((h, i) => `${h} ${m.counts[i]}`).join(', ')})`);
-    ok(JSON.stringify(m.secs) === JSON.stringify([['Motion', DEPTH_COPY.Motion], ['Presets', DEPTH_COPY.Presets]]) && JSON.stringify(m.psecs) === JSON.stringify([['Motion', DEPTH_COPY.Motion]]),
-      `Q23, #4571: ${host}: Motion's lever sections are Motion then Presets, and its preview section is Motion, one heading and description each — levers ${JSON.stringify(m.secs)}, preview ${JSON.stringify(m.psecs)}`);
+    ok(m.counts.slice(0, 2).every((n) => n === 1) && m.counts.slice(2).every((n) => n === 0) && d.counts.slice(2, MOTION_LEVERS.length).every((n) => n === 1) && d.counts.slice(0, 2).every((n) => n === 0) && d.counts.slice(MOTION_LEVERS.length).every((n) => n === 0),
+      `#4571, #5484 ${host}: Motion opens on Speed and Feel, All details draws the other levers, each once, and no Depth lever is on Motion (${ml.map((h, i) => `${h} ${m.counts[i]}/${d.counts[i]}`).join(', ')})`);
+    ok(JSON.stringify(m.secs) === JSON.stringify([['Motion', DEPTH_COPY.Motion]]) && JSON.stringify(m.psecs) === JSON.stringify([['Motion', DEPTH_COPY.Motion]]),
+      `Q23, #4571: ${host}: Motion's first view and its preview are one section, Motion, with one heading and description — levers ${JSON.stringify(m.secs)}, preview ${JSON.stringify(m.psecs)}`);
+    ok(JSON.stringify(d.secs) === JSON.stringify([['Presets', DEPTH_COPY.Presets], ...DEPTH_COPY.details]), `#5484 ${host}: All details holds Presets, Curves, Tracks and Reference, each with its line (${JSON.stringify(d.secs)})`);
     ok(m.intro === DEPTH_COPY.motionIntro && m.next === DEPTH_COPY.motionNext, `#4571 ${host}: Motion's intro and Continue read "${m.intro}" and "${m.next}"`);
-    ok(JSON.stringify(m.rows.map((x) => x.role)) === JSON.stringify(EASING_ROLES) && m.rows.every((x) => x.first === 'p3-fill-label' && x.label === `Easing for ${x.role}` && x.tok === `motion.easing-role.${x.role}`),
-      `D10, QA-B2: ${host}: an easing row per role, "Easing for ‹role›" first, its motion.easing-role token under it — ${JSON.stringify(m.rows)}`);
+    ok(JSON.stringify(d.rows.map((x) => x.role)) === JSON.stringify(EASING_ROLES) && d.rows.every((x) => x.first === 'p3-fill-label' && x.label === `Easing for ${x.role}` && x.tok === `motion.easing-role.${x.role}`),
+      `D10, QA-B2: ${host}: an easing row per role, "Easing for ‹role›" first, its motion.easing-role token under it — ${JSON.stringify(d.rows)}`);
     ok(m.title === 'Motion' && m.view === 'motion', `V4, #4571: ${host}: Motion's preview sits under its one home (title "${m.title}", view ${m.view})`);
     ok(JSON.stringify(m.slow) === JSON.stringify(DEPTH_COPY.slow), `D9: ${host}: Slow motion offers ${DEPTH_COPY.slow.join(', ')} (offers ${m.slow.join(', ')})`);
-    for (const k of ['durations', 'spin', 'springs', 'blocks']) ok(m.notes.includes(DEPTH_COPY[k]), `D7: ${host}: the preview says the approved "${DEPTH_COPY[k]}"`);
+    const ref = await page.locator('[data-p3="motion-reference"]').textContent();
+    for (const k of ['durations', 'spin', 'springs', 'blocks']) ok(ref.includes(DEPTH_COPY[k]), `D7: ${host}: the reference says the approved "${DEPTH_COPY[k]}"`);
     // The six curves in the picker (D10), each drawn.
     await hooks.click(page.locator('[data-p3="easing-pick"][data-role="exit"]'));
     await hooks.need(page, '[data-p3="value-picker"]');
@@ -12045,6 +12067,7 @@ for (const host of ['web', 'figma']) {
     await page.keyboard.press('Escape');
     const mw = await PLAIN_WORDS(page);
     ok(mw.length === 0, `D16 plain words: ${host}: no "ramp", "ladder", "band", "rung", "face", "muted" or "column" on Motion${mw.length ? ` — found ${mw.slice(0, 4).map((x) => `"${x}"`).join(', ')}` : ''}`);
+    await closeDetails(page);
     await hooks.click(page.locator('[data-p3="motion-continue"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.place === 'layout', null, { timeout: 5000 }).catch(() => {});
     const place = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.place ?? null);
@@ -12126,10 +12149,13 @@ for (const host of ['web', 'figma']) {
       const pane = document.querySelector('[data-p3="levers-pane"]');
       // #4812: Shape & depth's way to Components and Control shape's line only navigate, so they stay live (RX1 A). #5484:
       // Motion's tiles and their "more" choose what the stage shows and write nothing, so they do too.
-      const ctl = [...pane.querySelectorAll('.p3-lsec :is(button, input, select)')].filter((n) => !n.classList.contains('p3-info') && !['preset-exit-toggle', 'motion-tile', 'motion-wall-more', 'shape-see-components', 'shape-control-shape-link'].includes(n.dataset.p3));
+      const ctl = [...pane.querySelectorAll('.p3-lsec :is(button, input, select)')].filter((n) => !n.classList.contains('p3-info') && !['preset-exit-toggle', 'motion-tile', 'motion-wall-more', 'motion-details', 'preset-tweak-details', 'motion-track-pattern', 'shape-see-components', 'shape-control-shape-link'].includes(n.dataset.p3));
       return { n: ctl.length, enabled: ctl.filter((n) => !n.matches(':disabled')).map((n) => n.dataset.p3), line: !!document.querySelector('[data-p3="levers-derived-note"]'),
         preview: document.querySelectorAll(`[data-p3="${g}"] .psec`).length };
     }, guide);
+    const df = await held('motion-style-guide');
+    ok(df.n >= 8 && df.enabled.length === 0 && df.line, `Q59, #5484: previewing HC light, Speed, Feel and the stepper are disabled, and the tiles and All details are not — ${df.n} controls, enabled ${JSON.stringify(df.enabled)}`);
+    await openDetails(page);
     const dm = await held('motion-style-guide');
     ok(dm.n >= 10 && dm.enabled.length === 0 && dm.line && dm.preview === 1,
       `Q59: previewing HC light, every control on Motion is disabled under the derived line, and the preview is drawn — ${dm.n} controls, enabled ${JSON.stringify(dm.enabled)}, line ${dm.line}, ${dm.preview} preview sections`);
@@ -12144,37 +12170,43 @@ for (const host of ['web', 'figma']) {
   } finally { await ctx.close(); }
 }
 
-// D9: when the traces play. Nothing plays at mount; a Motion edit plays them once, at real
-// speed (Off); Slow motion divides the playback and writes nothing to the brand (#574). Under reduced motion a Motion
-// edit plays nothing, the section says so, and Play plays them once on request. Web.
+// D9: when the stage plays. Nothing plays at mount; a Motion edit plays it once, at real speed (Off); Slow motion divides the
+// playback and writes nothing to the brand (#574). Under reduced motion a Motion edit plays nothing, the section says so, and
+// Play plays it once on request. Web. Since #5484 the traces are gone, so this reads the stage's own dialog: a pass is the
+// panel's `transitionrun` with the duration the browser gives it. MUTATION: the edit's play dropped from `preview/motion.ts` →
+// `D9: without reduced motion, a Motion edit plays the stage once …`.
 for (const reduced of [false, true]) {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
     if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
-    // #4571: the traces moved to Motion's preview with the split (an Elevation edit, on Depth, no longer shares a
-    // preview with them, so the arm that held it plays nothing went with the shared page).
+    await page.evaluate(() => {
+      window.__stage = [];
+      document.addEventListener('transitionrun', (e) => { if (e.target.closest?.('[data-p3="motion-scene"]') && e.target.dataset.motionElement === 'panel' && e.propertyName === 'opacity') {
+        const cs = getComputedStyle(e.target); window.__stage.push(`${cs.transitionDuration.split(', ')[0]} ${cs.transitionTimingFunction.split('), ')[0].replace(/\)?$/, ')')}`); } }, true);
+    });
     await openMotion(page);
+    const ran = async () => { await page.waitForTimeout(400); return page.evaluate(() => window.__stage.splice(0)); };
     const tag = reduced ? 'under reduced motion' : 'without reduced motion';
-    const mount = await dotAnims(page);
-    ok(mount.length === 12 && mount.every((a) => !a), `D9: ${tag}, the twelve preset traces (#2857; pop and press joined in phase 2) are at rest when the page opens (${JSON.stringify(mount)})`);
-    const line = await page.evaluate(() => document.querySelector('[data-p3="motion-reduced"]')?.textContent ?? null);
+    const mount = await ran();
+    ok(mount.length === 0, `D9: ${tag}, the stage is at rest when the page opens (${JSON.stringify(mount)})`);
+    const line = await page.evaluate(() => document.querySelector('[data-p3="motion-stage-reduced"]')?.textContent ?? null);
     ok(reduced ? line === DEPTH_COPY.reduced : line === null, `D9: ${tag}, the reduced-motion line is ${reduced ? `"${DEPTH_COPY.reduced}"` : 'not drawn'} (${JSON.stringify(line)})`);
     await hooks.click(page.locator('[data-p3="tempo-relaxed"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="tempo-relaxed"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
-    const after = await dotAnims(page);
-    const label = await page.evaluate(() => document.querySelector('[data-p3="motion-play"]')?.textContent ?? null);
-    if (reduced) ok(after.every((a) => !a) && label === 'Play', `D9: under reduced motion, a Motion edit plays nothing, and the button still says Play (${JSON.stringify(after)}, "${label}")`);
-    else ok(after.length === 12 && after.every((a) => /mo-trace-y/.test(a) && /\d+ms cubic-bezier/.test(a)) && label === 'Replay', `D9: without reduced motion, a Motion edit plays the twelve preset traces once, and the button says Replay (${JSON.stringify(after)}, "${label}")`);
-    // Real speed: the surface preset's trace runs its relaxed duration (moderate 300 × 1.3 = 390ms) at Off, on its enter
-    // role's curve, decelerate (0, 0, 0.2, 1). #2857: the presets replaced the transitions, and none is on emphasized.
+    const after = await ran();
+    const label = await page.evaluate(() => document.querySelector('[data-p3="motion-stage-play"]')?.textContent ?? null);
+    // Real speed: surface's relaxed duration (moderate 300 × 1.3 = 390ms), on its enter role's curve, decelerate.
+    const real = '0.39s cubic-bezier(0, 0, 0.2, 1)';
+    if (reduced) ok(after.length === 0 && label === 'Play', `D9: under reduced motion, a Motion edit plays nothing, and the button still says Play (${JSON.stringify(after)}, "${label}")`);
+    else ok(JSON.stringify(after) === JSON.stringify([real]) && label === 'Replay', `D9: without reduced motion, a Motion edit plays the stage once, at real speed, and the button says Replay (${JSON.stringify(after)}, "${label}")`);
     const brand0 = JSON.stringify(await persisted(page));
-    await hooks.click(page.locator('[data-p3="motion-play"]'));
-    const played = await dotAnims(page);
-    ok(played.every((a) => /mo-trace-y/.test(a)) && played.some((a) => /\b390ms cubic-bezier\(0, 0, 0\.2, 1\)/.test(a)), `D9: ${tag}, Play plays every trace once, at real speed (${JSON.stringify(played)})`);
-    await hooks.selectOption(page.locator('[data-p3="motion-slowmo"]'), '4');
-    await hooks.click(page.locator('[data-p3="motion-play"]'));
-    const slow = await dotAnims(page);
-    ok(slow.some((a) => /\b1560ms cubic-bezier\(0, 0, 0\.2, 1\)/.test(a)), `D9: ${tag}, Slow motion 1/4 plays the same trace four times slower (${JSON.stringify(slow)})`);
+    await hooks.click(page.locator('[data-p3="motion-stage-play"]'));
+    const played = await ran();
+    ok(JSON.stringify(played) === JSON.stringify([real]), `D9: ${tag}, Play plays the stage once, at real speed (${JSON.stringify(played)})`);
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-slowmo"]'), '4');
+    await hooks.click(page.locator('[data-p3="motion-stage-play"]'));
+    const slow = await ran();
+    ok(JSON.stringify(slow) === '["1.56s cubic-bezier(0, 0, 0.2, 1)"]', `D9: ${tag}, Slow motion 1/4 plays it four times slower (${JSON.stringify(slow)})`);
     ok(JSON.stringify(await persisted(page)) === brand0, `#574: ${tag}, Play and Slow motion write nothing to the brand`);
     ok(errors.length === 0, `D9 ${tag}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -12192,12 +12224,15 @@ for (const host of ['web', 'figma']) {
         const where = `${host} ${theme} ${w} / shape & depth (tint shown)`;
         check(await measure(page, where, host, w), where, columnOf(host, w), PLACE_FLOOR);
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s92-${host}-${theme}-${w}-depth.png`) });
-        // #4571: Motion, an easing picker open.
+        // #4571: Motion, its first view, then All details with an easing picker open.
         await openMotion(page);
+        const w0 = `${host} ${theme} ${w} / motion (as it opens)`;
+        check(await measure(page, w0, host, w), w0, columnOf(host, w), PLACE_FLOOR);
+        await openDetails(page);
         await hooks.click(page.locator('[data-p3="easing-pick"][data-role="default"]'));
         await hooks.need(page, '[data-p3="value-picker"]');
         const wm = `${host} ${theme} ${w} / motion (a picker open)`;
-        check(await measure(page, wm, host, w), wm, columnOf(host, w), PLACE_FLOOR);
+        check(await measure(page, wm, host, w), wm, columnOf(host, w), PLACE_FLOOR, { only: motionDetailsWant(columnOf(host, w)) });
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s92-${host}-${theme}-${w}-motion.png`) });
       } catch (e) {
         ok(false, `S9.2 chrome ${host} ${theme} ${w}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -12251,6 +12286,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
   const where = `#4571 ${host}`;
   try {
     await openMotion(page);
+    await openDetails(page);
     const b0 = await persisted(page);
     const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="preset-row"]')].map((r) => ({
       preset: r.dataset.preset, slots: [...r.querySelectorAll(':scope > .p3-preset-slots [data-p3="preset-pick"]')].map((b) => b.dataset.slot),
@@ -12403,59 +12439,65 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 // the distance read from the Light-only setter → `#4571 web: previewing Dark, the distance shows the brand's …`; the
 // "everywhere" button left enabled at 0 patterns → `#4723 <host>: move everywhere as crossfade re-times 0 patterns …`.
 const TRACK_4571 = { pattern: 'toast/enter', track: 'toast.transform' };
-const openTrack = async (page) => {
-  await chooseTile(page, 'fade');
-  await hooks.click(page.locator(`[data-p3="motion-used-by-chip"][data-pattern="${TRACK_4571.pattern}"]`));
-  await hooks.click(page.locator('[data-p3="motion-timeline-edit"]').filter({ hasText: 'toast · transform' }));
-  await hooks.need(page, `[data-p3="motion-track-panel"][data-motion-track="${TRACK_4571.track}"]`);
+/** Show one pattern's tracks under All details, and wait for one of its panels. */
+const openTrack = async (page, pattern = TRACK_4571.pattern, track = TRACK_4571.track) => {
+  await openDetails(page);
+  await hooks.selectOption(page.locator('[data-p3="motion-track-pattern"]'), pattern);
+  await hooks.need(page, `[data-p3="motion-track-panel"][data-motion-track="${track}"]`);
 };
 if (runs('4571')) for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   const where = `#4571 ${host} tracks`;
+  /** A control of the panel in hand. */
+  let track = TRACK_4571.track;
+  const own = (role) => page.locator(`[data-p3="motion-track-panel"][data-motion-track="${track}"]`).locator(`[data-p3="${role}"]`);
+  const asked = () => page.evaluate((k) => { const b = document.querySelector(`[data-p3="motion-track-panel"][data-motion-track="${k}"]`), t = (r) => b.querySelector(`[data-p3="${r}"]`)?.textContent;
+    return { q: t('motion-track-question'), only: t('motion-track-only'), all: t('motion-track-everywhere') }; }, track);
   try {
     await openMotion(page);
     await hooks.need(page, '[data-p3="motion-stage-block"]', { state: 'attached' });
     const b0 = await persisted(page);
     await openTrack(page);
-    const panel = await page.evaluate(() => {
-      const q = (r) => [...document.querySelectorAll(`[data-p3="${r}"] option`)].map((o) => ({ v: o.value, t: o.textContent, on: o.selected }));
-      return { preset: q('motion-track-preset'), distance: q('motion-track-distance'), reduced: q('motion-track-reduced'), px: !!document.querySelector('[data-p3="motion-track-px"]'),
-        inputs: document.querySelectorAll('[data-p3="motion-track-panel"] input').length, expanded: document.querySelector('[data-p3="motion-timeline-edit"][aria-expanded="true"]')?.textContent ?? null };
-    });
-    ok(panel.expanded === 'toast · transform' && panel.preset.length === 12 && panel.preset.every((o) => !o.v.endsWith('.exit')) && panel.preset.find((o) => o.on)?.t === 'fade (default)',
-      `${where}: the toast's transform opens a panel, its presets the twelve entering halves, fade marked the default (${JSON.stringify(panel.preset.map((o) => o.t))})`);
+    const panel = await page.evaluate((k) => {
+      const box = document.querySelector(`[data-p3="motion-track-panel"][data-motion-track="${k}"]`);
+      const q = (r) => [...box.querySelectorAll(`[data-p3="${r}"] option`)].map((o) => ({ v: o.value, t: o.textContent, on: o.selected }));
+      return { preset: q('motion-track-preset'), distance: q('motion-track-distance'), reduced: q('motion-track-reduced'), px: !!box.querySelector('[data-p3="motion-track-px"]'),
+        inputs: box.querySelectorAll('input').length, name: box.getAttribute('aria-label'), all: [...document.querySelectorAll('[data-p3="motion-track-panel"]')].map((n) => n.dataset.motionTrack),
+        stage: document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern ?? null };
+    }, track);
+    ok(panel.name === 'toast · transform' && JSON.stringify(panel.all) === '["toast.opacity","toast.transform"]' && panel.stage === 'toast/enter' && panel.preset.length === 12 && panel.preset.every((o) => !o.v.endsWith('.exit')) && panel.preset.find((o) => o.on)?.t === 'fade (default)',
+      `${where}: choosing Toast enter shows its two tracks and puts it on the stage; the transform's presets are the twelve entering halves, fade marked the default (${JSON.stringify([panel.all, panel.stage, panel.preset.map((o) => o.t)])})`);
     ok(panel.distance[0]?.t === 'distance.nudge · 8px (default)' && panel.distance.some((o) => o.v === 'space.400') && panel.px && panel.inputs === 1,
       `${where}: a slide offers its distance as a token or px, the engine's marked, and no start scale (${JSON.stringify(panel.distance.slice(0, 3))})`);
     ok(JSON.stringify(panel.reduced.map((o) => o.t)) === '["fade","keep","off (default)"]' && panel.reduced.find((o) => o.on)?.v === 'off',
       `${where}: the reduced kinds, the engine's own (off: the toast also fades) marked (${JSON.stringify(panel.reduced)})`);
-    await hooks.selectOption(page.locator('[data-p3="motion-track-preset"]'), 'pop');
+    await hooks.selectOption(own('motion-track-preset'), 'pop');
     await hooks.need(page, '[data-p3="motion-track-everywhere"]');
-    const ask = await page.evaluate(() => ({ q: document.querySelector('.mo-track-ask .dm-desc')?.textContent, only: document.querySelector('[data-p3="motion-track-only"]')?.textContent,
-      all: document.querySelector('[data-p3="motion-track-everywhere"]')?.textContent }));
+    const ask = await asked();
     // The count is the patterns this edit actually re-times (#4705, owner decision A): pop moves fade's duration step,
     // so fade's four entrances and the four exits whose unset duration follows them.
     ok(ask.q === 'Change toast · transform only, or fade everywhere it plays?' && ask.only === 'toast · transform only' && ask.all === 'fade everywhere · 8 patterns',
       `${where}: a preset change asks this element or everywhere, with fade's reach, its exits included (${JSON.stringify(ask)})`);
     // Move changes only fade's easing, which no exit follows: the four entrances alone.
-    await hooks.selectOption(page.locator('[data-p3="motion-track-preset"]'), 'move');
+    await hooks.selectOption(own('motion-track-preset'), 'move');
     await hooks.need(page, '[data-p3="motion-track-everywhere"]');
     const allMove = await page.evaluate(() => document.querySelector('[data-p3="motion-track-everywhere"]')?.textContent);
     ok(allMove === 'fade everywhere · 4 patterns', `#4705 ${host}: fade everywhere as move counts the four entrances it re-times, not the exits (${JSON.stringify(allMove)})`);
-    await hooks.selectOption(page.locator('[data-p3="motion-track-preset"]'), 'pop');
+    await hooks.selectOption(own('motion-track-preset'), 'pop');
     await hooks.need(page, '[data-p3="motion-track-everywhere"]');
     if (host === 'web') {
-      await hooks.click(page.locator('[data-p3="motion-track-only"]'));
+      await hooks.click(own('motion-track-only'));
       await waitPersisted(page, (b) => !!b.motionPersonality?.patterns);
       const b1 = await persisted(page);
       ok(JSON.stringify(b1?.motionPersonality?.patterns) === '{"toast/enter":{"toast.transform":{"preset":"preset.pop"}}}' && b1?.motionPersonality?.presets === undefined,
         `#4571 web: this toast only writes the one track's override, and no preset slot (${JSON.stringify(b1?.motionPersonality ?? null)})`);
       const row = await page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] .mo-tl-ms').textContent();
       ok(/^pop · /.test(row), `${where}: the timeline row now plays pop (${row})`);
-      await hooks.click(page.locator('[data-p3="motion-track-reset"]'));
+      await hooks.click(own('motion-track-reset'));
       await waitPersisted(page, (b) => !b.motionPersonality?.patterns);
       ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0), `#4571 web: the track's Reset returns the brand to the one loaded`);
-      await hooks.selectOption(page.locator('[data-p3="motion-track-preset"]'), 'pop');
-      await hooks.click(page.locator('[data-p3="motion-track-everywhere"]'));
+      await hooks.selectOption(own('motion-track-preset'), 'pop');
+      await hooks.click(own('motion-track-everywhere'));
       await waitPersisted(page, (b) => !!b.motionPersonality?.presets?.fade);
       const b2 = await persisted(page);
       ok(JSON.stringify(b2?.motionPersonality?.presets) === '{"fade":{"duration":"duration.fast"}}' && b2?.motionPersonality?.patterns === undefined,
@@ -12464,32 +12506,33 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       await waitPersisted(page, (b) => !b.motionPersonality?.presets);
       ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0), `#4571 web: the fade row's Reset undoes the lever change`);
       // S1 (review of #4701): a distance set in Light, so the Dark panel below must show it, read-only.
-      await hooks.selectOption(page.locator('[data-p3="motion-track-distance"]'), 'space.400');
+      await hooks.selectOption(own('motion-track-distance'), 'space.400');
       await waitPersisted(page, (b) => !!b.motionPersonality?.patterns);
-    } else await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
+    } else await hooks.click(own('motion-track-cancel'));
     // An exit track: its question names the half as the preset rows title it, and its reach is its own patterns only.
-    await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="toast/exit"]'));
-    await hooks.click(page.locator('[data-p3="motion-timeline-edit"]').filter({ hasText: 'toast · opacity' }));
-    await hooks.need(page, '[data-p3="motion-track-panel"][data-motion-track="toast.opacity"]');
-    await hooks.selectOption(page.locator('[data-p3="motion-track-preset"]'), 'pop.exit');
+    track = 'toast.opacity';
+    await openTrack(page, 'toast/exit', track);
+    await hooks.selectOption(own('motion-track-preset'), 'pop.exit');
     await hooks.need(page, '[data-p3="motion-track-everywhere"]');
-    const askX = await page.evaluate(() => ({ q: document.querySelector('.mo-track-ask .dm-desc')?.textContent, only: document.querySelector('[data-p3="motion-track-only"]')?.textContent,
-      all: document.querySelector('[data-p3="motion-track-everywhere"]')?.textContent }));
+    const askX = await asked();
     ok(askX.q === 'Change toast · opacity only, or fade exit everywhere it plays?' && askX.only === 'toast · opacity only' && askX.all === 'fade exit everywhere · 4 patterns',
       `${where}: an exit track's question names "fade exit", and its reach is the four exits alone (${JSON.stringify(askX)})`);
-    await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
+    await hooks.click(own('motion-track-cancel'));
     // #4723 (owner decision B): at 0 patterns the "everywhere" button is disabled, for assistive tech too, label kept.
     // The real case: on this brand move and crossfade resolve to the same slots (normal, the default role), so move
     // everywhere as crossfade re-times nothing; as pop it moves the duration in move's five patterns. Both counts are
     // literals typed here, read off the engine's preset table, never off `everywhereReach`.
+    // The stage's own chip shows its tracks here too.
+    track = 'underline.transform';
+    await closeDetails(page);
     await chooseTile(page, 'move');
+    await openDetails(page);
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="tabs/select"]'));
-    await hooks.click(page.locator('[data-p3="motion-timeline-edit"]').filter({ hasText: 'underline · transform' }));
     await hooks.need(page, '[data-p3="motion-track-panel"][data-motion-track="underline.transform"]');
     const allOf = async (to) => {
-      await hooks.selectOption(page.locator('[data-p3="motion-track-preset"]'), to);
+      await hooks.selectOption(own('motion-track-preset'), to);
       await hooks.need(page, '[data-p3="motion-track-everywhere"]');
-      const b = page.locator('[data-p3="motion-track-everywhere"]');
+      const b = own('motion-track-everywhere');
       const t = await b.textContent();
       return { t, attr: await b.evaluate((x) => x.hasAttribute('disabled')), ax: await page.getByRole('button', { name: t, exact: true, disabled: true }).count() };
     };
@@ -12499,16 +12542,18 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     const five = await allOf('pop');
     ok(five.t === 'move everywhere · 5 patterns' && !five.attr && five.ax === 0,
       `#4723 ${host}: move everywhere as pop re-times 5 patterns, so its button is enabled (${JSON.stringify(five)})`);
-    await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
+    await hooks.click(own('motion-track-cancel'));
+    track = TRACK_4571.track;
     await openTrack(page);
     // Brand-wide: previewing Dark, the panel stays open, every control disabled under one line.
     await chooseMode(page, 'dark');
     await hooks.need(page, '[data-p3="motion-track-panel"]');
     const dk = await page.evaluate(() => {
-      const box = document.querySelector('[data-p3="motion-track-panel"]');
-      return { n: box.querySelectorAll('select, input').length, enabled: box.querySelectorAll('select:not(:disabled), input:not(:disabled)').length, line: box.querySelector('.dm-desc')?.textContent ?? null };
+      const box = document.querySelector('[data-p3="motion-track-panel"][data-motion-track="toast.transform"]');
+      return { n: box.querySelectorAll('select, input').length, enabled: document.querySelectorAll('[data-p3="motion-track-panel"] :is(select, input):not(:disabled)').length,
+        line: document.querySelector('[data-p3="tracks-brand-wide"]')?.textContent ?? null, choose: !document.querySelector('[data-p3="motion-track-pattern"]').disabled };
     });
-    ok(dk.n === 4 && dk.enabled === 0 && dk.line === 'Tracks are brand-wide. Preview Light to edit them.',
+    ok(dk.n === 4 && dk.enabled === 0 && dk.choose && dk.line === 'Tracks are brand-wide. Preview Light to edit them.',
       `#4571 ${host}: previewing Dark, every track control is disabled under one line (${JSON.stringify(dk)})`);
     if (host === 'web') {
       const dd = await page.evaluate(() => document.querySelector('[data-p3="motion-track-distance"]')?.value ?? null);
@@ -12579,6 +12624,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
   const where = `#4571 ${host} curves`;
   try {
     await openMotion(page);
+    await openDetails(page);
     const b0 = await persisted(page);
     const first = await page.evaluate(() => ({ block: document.querySelectorAll('[data-p3="lever-motion-personality-curves"]').length,
       rows: document.querySelectorAll('[data-p3="curve-row"]').length, add: !!document.querySelector('[data-p3="curve-add-name"]') }));
@@ -12733,10 +12779,11 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       const { ctx, page } = await open({ host, theme, w, h });
       try {
         await openMotion(page);
+        await openDetails(page);
         await hooks.click(page.locator(presetPick('fade', 'own', 'easing')));
         await hooks.need(page, '[data-p3="value-picker"]');
         const where = `${host} ${theme} ${w} / motion (a preset picker open)`;
-        check(await measure(page, where, host, w), where, columnOf(host, w), PLACE_FLOOR);
+        check(await measure(page, where, host, w), where, columnOf(host, w), PLACE_FLOOR, { only: motionDetailsWant(columnOf(host, w)) });
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s4571-${host}-${theme}-${w}-presets.png`) });
       } catch (e) {
         ok(false, `#4571 chrome ${host} ${theme} ${w}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -12786,7 +12833,8 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(await passes5484(page) === off, `${where}: with Loop off again, the stage stops (${off} passes, then ${await passes5484(page)})`);
     const px = host === 'figma' ? await settlePosts(page) : [];
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0) && px.length === 0, `${where}: Loop writes nothing to the brand (posted ${JSON.stringify(px)})`);
-    // The edits, each on its own row.
+    // The edits, each on its own row, under All details.
+    await openDetails(page);
     for (const [preset, half, slot, path, pattern] of FOLLOW_5484) {
       if (half === 'exit') await hooks.click(page.locator(`[data-p3="preset-exit-toggle"][data-preset="${preset}"]`));
       await hooks.click(page.locator(presetPick(preset, half, slot)));
@@ -12803,6 +12851,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     await hooks.need(page, '[data-p3="value-picker"]');
     await pickPath(page, 'duration.slow');
     await page.keyboard.press('Escape');
+    await closeDetails(page);
     await hooks.click(page.locator('[data-p3="tempo-relaxed"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="tempo-relaxed"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 });
     const kept = await stageNow(page);
@@ -12970,10 +13019,13 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       ok(JSON.stringify(calm) === JSON.stringify(FEELS_5484.calm), `#5484 web: two presses of the left arrow take it to Calm, which leaves nothing of Lively's (${JSON.stringify(calm)})`);
       await pick('feel-balanced', (b) => !b.motionPersonality?.easingRoles);
       ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0), '#5484 web: back on Balanced the brand is the one loaded');
-      // A mix: one role taken off its set by hand.
+      // A mix: one role taken off its set by hand, under All details.
+      await openDetails(page);
       await hooks.click(page.locator('[data-p3="easing-pick"][data-role="exit"]'));
       await hooks.click(page.locator('[data-p3="value-picker-value"]:has([data-curve="calm"])'));
       await waitPersisted(page, (b) => b.motionPersonality?.easingRoles?.exit === 'calm');
+      await page.keyboard.press('Escape');
+      await closeDetails(page);
       const mixed = await feelNow5484(page), mixLine = await page.locator('[data-p3="feel-mix"]').count(), b1 = await persisted(page);
       ok(JSON.stringify([mixed.on, mixed.offers.at(-1), mixLine]) === '["Custom","Custom",1]', `#5484 web: a role moved by hand reads as Custom, and says so (${JSON.stringify([mixed, mixLine])})`);
       await pick('feel-lively', (b) => b.motionPersonality?.easingRoles?.exit === undefined && b.motionPersonality?.easingRoles?.default === 'expressive');
@@ -13049,7 +13101,8 @@ if (runs('4693')) for (const host of ['web', 'figma']) {
       const P = await loopsNow();
       ok(P.cells.length === 4 && P.cells.every((c) => c.moving > 0), `#4693 ${where}: after Play, every loop and every substitute moves (${JSON.stringify(P.cells.map((c) => `${c.role}/${c.kind}:${c.moving}`))})`);
 
-      // #2790: the sweep's line, after the spin's.
+      // #2790: the sweep's line, after the spin's, in All details' tables since #5484.
+      await openDetails(page);
       const S = await page.evaluate(() => {
         const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
         const spin = document.querySelector('[data-sg-section="duration-ramp"] [data-p3="duration-spin"]');
@@ -15703,7 +15756,7 @@ const FOCUS_SWEEP_SKIP = INSPECT_LEGACY.filter((h) => !SWEPT_LEGACY.includes(h))
 /** B2 (#2487): the legacy controls that drew the browser's 1px ring, each of which the sweep must now reach and measure:
  *  Brand's surface select, Depth & motion's replay and speed, and the token list's segments (Inspect › Token list, on
  *  Semantics, the one tier that draws the Alias path segment). */
-const B2_RING_NEEDS = ['[data-p3="style-guide-ground"]', '[data-p3="motion-play"]', '[data-p3="motion-slowmo"]', '[data-p3="token-tier-primitive"]',
+const B2_RING_NEEDS = ['[data-p3="style-guide-ground"]', '[data-p3="motion-stage-play"]', '[data-p3="motion-stage-slowmo"]', '[data-p3="token-tier-primitive"]',
   // #3911: the Alias path control is the shared radio group now, one Tab stop (its selected option, Full on opening);
   // Short is reached by the arrow keys, as every `choice` is, so it is no Tab stop to require here.
   '[data-p3="token-tier-semantic"]', '[data-p3="token-path-full"]'];
@@ -16587,10 +16640,11 @@ const EXPECT_HEADINGS = {
   },
   // #4571 (Q-ME3 A): split from Depth & motion, with the presets' lever.
   motion: {
-    L1: ['Motion', 'Presets'],
+    // #5484 (Q-MO7 A): read on All details; the first view's Speed, Feel and groups are section 4571's.
+    L1: ['Presets', 'Curves', 'Tracks', 'Reference'],
     // Each preset's name heads its row at L2, as a Type card's name does; its slot rows are name-and-token rows.
     // The owner's 2026-11-27 fix: the presets' lever is promoted into the Presets title (BG1 A), so "Motion presets" is no L2 here.
-    L2: ['Speed', 'Feel', 'Easing per motion role', 'state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'],
+    L2: ['Easing per motion role', 'Brand curves', 'state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'],
   },
   layout: {
     L1: ['Breakpoints', 'Grid', 'Containers'],
@@ -16628,6 +16682,7 @@ const EXPECT_HEADINGS = {
 const HEADING_ADVANCED = {
   'color-palettes': ['[data-p3="palettes-advanced"]'], type: ['[data-p3="type-advanced"]'],
   // #4812: Shape & depth has no Show advanced.
+  motion: ['[data-p3="motion-details"]'],
   // #2844: a family's settings are closed behind their line; the audit reads them open.
   components: ['[data-p3="cp-opts-toggle"][data-key="opts=buttons"]', '[data-p3="cp-opts-toggle"][data-key="opts=fields"]', '[data-p3="cp-opts-toggle"][data-key="opts=search"]', '[data-p3="cp-opts-toggle"][data-key="opts=tags"]',
     '[data-p3="cp-opts-toggle"][data-key="opts=dialogs"]', '[data-p3="cp-opts-toggle"][data-key="opts=banners"]',
@@ -16655,6 +16710,8 @@ const HEADING_FLOOR = {
  *  header. #2215 adds the Build style guides page's own title, the one page title the sweep reaches. */
 const HEADING_EXEMPT = [
   ['h1.p3-sg-title', 'a page title, not a section level: the rule (TY2 A) sets the levels inside a page and leaves page titles (the preview\'s, the dialogs\') as they are'],
+  // #5484 (Q-MO7 A): the tables lent to Motion's All details keep the Style guide's own headings, as they do in every preview.
+  ['[data-p3="motion-reference"] *', 'a preview\'s own headings, on the brand\'s page: legacy markup lent to the settings pane, outside the chrome\'s levels'],
 ];
 /** #2215: the plugin's Build style guides page joins the rule. The web host has no such page (`main.ts` lends it only to the
  *  figma host), so the walk reaches it there only, through the Figma menu, with a catalog posted (SG_RING_CATALOG, section
@@ -16877,6 +16934,7 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
           for (const sel of HEADING_ADVANCED[place] ?? []) {
             await hooks.need(page, sel);
             // #3079: Type's is a switch (aria-checked), the other pages' folds disclosures (aria-expanded).
+            if (sel === '[data-p3="motion-details"]') { await openDetails(page); continue; }   // #5484: All details, Motion's second view
             if ((await page.locator(sel).getAttribute('aria-expanded')) === 'false' || (await page.locator(sel).getAttribute('aria-checked')) === 'false') await hooks.click(page.locator(sel));
           }
         }
@@ -24968,7 +25026,8 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
       step = 'Motion';
       await goPlace(page, 'motion');
       await settle(page);
-      const play = await box('[data-p3="motion-play"]'), slow = await box('[data-p3="motion-slowmo"]'), ctHead = await box('.ctable tr:first-child > th');
+      await openDetails(page);
+      const play = await box('[data-p3="motion-stage-play"]'), slow = await box('[data-p3="motion-stage-slowmo"]'), ctHead = await box('.ctable tr:first-child > th');
       step = 'Brand';
       await goPlace(page, 'brand');
       await settle(page);
@@ -25266,6 +25325,7 @@ if (runs('3337')) {
           for (const sel of HEADING_ADVANCED[place] ?? []) {
             await hooks.need(page, sel);
             // #3079: Type's is a switch (aria-checked), the other pages' folds disclosures (aria-expanded).
+            if (sel === '[data-p3="motion-details"]') { await openDetails(page); continue; }   // #5484: All details, Motion's second view
             if ((await page.locator(sel).getAttribute('aria-expanded')) === 'false' || (await page.locator(sel).getAttribute('aria-checked')) === 'false') await hooks.click(page.locator(sel));
           }
         }
@@ -26328,6 +26388,7 @@ if (runs('3553-mb')) {
     let step = 'motion';
     try {
       await goPlace(page, 'motion');
+      await openDetails(page);
       await hooks.need(page, '[data-p3="easing-rows"]');
       await settle(page);
       const e = await page.evaluate(() => [...document.querySelectorAll('[data-p3="easing-rows"] [data-p3="easing-row"] .p3-fill-tok')].map((t) => ({
