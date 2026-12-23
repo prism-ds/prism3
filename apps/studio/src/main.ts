@@ -425,8 +425,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (m.kind === 'component-manifest' && m.text) download(MANIFEST_FILE, m.text, 'application/json');
   // #2075 S2: Start's scan goes to Start; the restore's answer says whether the file holds a Prism3 theme (Q-SR1 A).
   if (m.kind === 'scan-progress' || m.kind === 'scan-result' || m.kind === 'scan-error') startHostMessage(m);
-  if (m.kind === 'restore-input' || m.kind === 'restore-input-library' || m.kind === 'restore-input-error') fileThemed = true;
-  else if (m.kind === 'restore-input-empty') fileThemed = false;
+  // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
+  if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
+  else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
   else if (m.kind === 'apply-result' && m.ok) fileThemed = true;
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
@@ -1206,8 +1207,9 @@ const mountView = (view: RootView): void => {
         logo: () => el('span', 'logo'),
         // S13.1: the top bar's brand menu, Export and the plugin's dialogs, drawn by the shell over this file's state.
         bar: { read: barRead, exportView, act: barActions },
-        // #2879: a home's start button opens the start window over it.
-        startBrand: () => { home = null; setPage('start'); build(); },
+        // #2879: the home's button opens Start in its place (Q5345.7 A). The button goes with the home, so focus moves to
+        // Start's tile, which names the page now open.
+        startBrand: () => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); },
       });
     }
     chromeHost = frame.head;
