@@ -1054,12 +1054,14 @@ for (const [brand, input] of FLOOR_BRANDS) {
     const btGround = (rs['border.tertiary'] as F.FillRole).alsoAgainst?.against;
     ok(!!btGround && btAlso.length === 1 && btAlso[0] === (rs[btGround] as F.FillRole | undefined)?.hex,
       `${at}: border.tertiary's picker is also rated on ${btGround} (${(rs[btGround ?? ''] as F.FillRole | undefined)?.hex}) — read ${JSON.stringify(btAlso)}`);
-    // #5792: status text's picker is rated on the quiet background as it SHOWS: laid at 20% over the page, its second tier, a
-    // card and the raised panel in a dark mode, its own solid step elsewhere. The blend is this file's own arithmetic over the
+    // #5792: status text's picker is rated on the quiet background as it SHOWS: laid over the page, its second tier, a card
+    // and the raised panel, at 20% in a dark mode and at 10% (a hex alpha of 1a) in light on a gray page (#5976), its own solid
+    // step elsewhere. The blend is this file's own arithmetic over the
     // resolved hexes. MUTATION: `alsoGroundsOf` returning the partner's bare hex → every dark mode fails here.
     const tn = rs['text.danger'] as F.FillRole, wash = rs['foreground.danger-subtle'] as F.FillRole;
-    const at20 = (under: string): string => `#${[1, 3, 5].map((k) => Math.round(parseInt(under.slice(k, k + 2), 16) * 0.8 + parseInt(wash.hex.slice(k, k + 2), 16) * 0.2).toString(16).padStart(2, '0')).join('')}`;
-    const wantGrounds = wash.alpha === undefined ? [wash.hex] : ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => at20((rs[g] as F.FillRole).hex));
+    const over = /dark/.test(at) ? 0.2 : 26 / 255;
+    const shows = (under: string): string => `#${[1, 3, 5].map((k) => Math.round(parseInt(under.slice(k, k + 2), 16) * (1 - over) + parseInt(wash.hex.slice(k, k + 2), 16) * over).toString(16).padStart(2, '0')).join('')}`;
+    const wantGrounds = wash.alpha === undefined ? [wash.hex] : ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => shows((rs[g] as F.FillRole).hex));
     const gotGrounds = F.alsoGroundsOf(tn, rs as Record<string, F.FillRole | undefined>);
     ok(JSON.stringify(gotGrounds.map((h) => h.toLowerCase())) === JSON.stringify(wantGrounds.map((h) => h.toLowerCase())),
       `#5792 ${at}: text.danger's picker is rated on its quiet background as it shows (${wantGrounds.join(', ')}) — read ${JSON.stringify(gotGrounds)}`);
