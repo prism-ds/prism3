@@ -45,7 +45,7 @@
  * one. See `declarationDefects()` for which half of the enforcement is load-bearing.
  */
 
-import { buildOverlaySet, stripExtensions } from '@prism3/engine';
+import { buildOverlaySet, mediaOverlayFiles, stripExtensions } from '@prism3/engine';
 
 // ===========================================================================================
 // Sources — what the tokens came from, which is the gate. NOT the host (#720).
@@ -106,9 +106,10 @@ export const ARTIFACTS: readonly ArtifactDef[] = [
     // No jargon on screen, labels and descriptions alike (#618, decided 2026-12-02: `docs/29-tone-of-voice.md`
     // §6, `docs/voice-standard.md` §4). `jargonDefects` catches only identifier-shaped words; whether "alias"
     // and "token" here pass the rule is a copy call for the owner, not this comment's.
-    // #2552 (DRAFT wording for the owner): the download is the base plus one overlay per mode, never the
+    // #2552, #5790 (DRAFT wording for the owner): the download is the base, one overlay per mode and the overlays a
+    // media query applies (phone type sizes, reduced motion), never the
     // single-file tree, so the copy says "files" and names the split a build composes.
-    desc: 'The token set in the W3C design-token format, aliases intact: a base file and one overlay per mode. These are the files a build reads.',
+    desc: 'The token set in the W3C design-token format, aliases intact: a base file, one overlay per mode, and overlays for phone sizes and reduced motion. These are the files a build reads.',
   },
   {
     id: 'design-md',
@@ -214,7 +215,7 @@ export const DTCG_SETTINGS: readonly SettingDef[] = [
     label: 'Files',
     // #2552 (DRAFT wording): "one file holds everything" stopped being true when the download became the
     // base + overlays, so the copy and the first option's label now name the per-mode split.
-    desc: 'One file per mode: the base, then an overlay for each other mode. Splitting also writes a file per top-level group — same names, spread out, and they merge back.',
+    desc: 'One file per mode: the base, then an overlay for each other mode, for phone sizes and for reduced motion. Splitting also writes a file per top-level group — same names, spread out, and they merge back.',
     options: [
       { value: 'single', label: 'One per mode' },
       { value: 'per-group', label: 'One per group' },
@@ -615,8 +616,9 @@ export const fileNames = (tree: unknown, slug: string, s: SettingsState): readon
 
 /**
  * WHAT THE DOWNLOAD IS (#2552, owner decision Q250 A): the base plus one overlay per mode, each with every
- * `$extensions` removed, so a token carries only `$value`, `$type` and `$description`. Byte for byte the
- * engine's committed `out/<slug>.base.tokens.json` and overlays at the default settings.
+ * `$extensions` removed, so a token carries only `$value`, `$type` and `$description`, and the overlays a media query
+ * applies (`mediaOverlayFiles`, #5790), which never carry any. Byte for byte the engine's committed
+ * `out/<slug>.base.tokens.json`, overlays and media overlays at the default settings.
  *
  * NEVER THE SINGLE-FILE TREE. `<brand>.tokens.json` keeps every non-default mode inside `$extensions`,
  * because DTCG has no modes, so it is internal: offered as a download it either ships our metadata or,
@@ -706,6 +708,8 @@ export const exportLayers = (tree: unknown, metadata = false): ReadonlyArray<{ r
   return [
     { layer: 'base', tree: set.base },
     ...set.overlays.map(({ mode, tree: t }) => ({ layer: `${mode}.overlay`, tree: t })),
+    // The engine names each file `<id>.<layer>.tokens.json`; the layer is what `projectDtcg` puts after the slug.
+    ...mediaOverlayFiles(tree, set.base, '').map((f) => ({ layer: f.name.slice(1, -'.tokens.json'.length), tree: f.tree })),
   ];
 };
 

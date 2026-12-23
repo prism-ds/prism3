@@ -10,7 +10,7 @@
 #   classify/…   one file list each → the `docs_only` the classifier must write.
 #                The load-bearing one is classify/docs+app: a docs change that ALSO touches an app file is not exempt.
 #   event/…      a push, a merge-queue run and an unset event are never exempt, whatever the files.
-#   aggregate/…  NEEDS → all-gates.sh's exit, and the EXEMPT record when the exemption applies.
+#   aggregate/…  NEEDS and `gates`' own decision → all-gates.sh's exit, and the EXEMPT record when the exemption applies.
 #   scope/…      each prose gate (`lint-us-english`, `lint-voice`) lists what it scans (`--files`), and the classifier
 #                must call EVERY one of those files not docs: a PR that touches a prose gate's subject is never exempt,
 #                so the prose gates still run on it. The list is the gate's own, never the classifier's (docs/34), so a
@@ -20,13 +20,15 @@
 #     classify/skills.
 #   - the per-file verdict removed (no file counted as not docs) → classify/docs+app, classify/docs+app-md,
 #     classify/docs+design-md, classify/docs-public, classify/skills, classify/code.
-#   - all-gates.sh's exemption made unconditional (its `docs_only == "true"` tests made `true`) → aggregate/no-exemption-skip,
-#     aggregate/changes-failed.
+#   - all-gates.sh's own decision ignored (`agreed` always true) → aggregate/claimed-not-docs, aggregate/one-claims,
+#     aggregate/decision-absent.
+#   - all-gates.sh's `unheld` test removed → the same three, and aggregate/engine-never-exempt.
 #   - `engine` added to all-gates.sh's EXEMPT_JOBS → aggregate/engine-never-exempt.
 #   - `is_docs_file`'s `README.md) return 1` line deleted (the verdict on #3735, blocking 1) → classify/root-readme,
 #     scope/lint-us-english.
-#   - all-gates.sh's `docs_only == "true"` loosened to `!= "false"` (an absent output read as an exemption) →
-#     aggregate/docs-only-absent.
+#   - all-gates.sh's `DOCS_ONLY` = true loosened to != false (an absent decision read as an exemption) →
+#     aggregate/decision-absent.
+#   - `skipped` let through (`select(.value.result != "success" and .value.result != "skipped")`) → aggregate/bare-skip.
 set -u
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -81,28 +83,32 @@ for gate in lint-us-english lint-voice; do
   check "scope/$gate" "$([ "$n" -ge 100 ] && [ -z "$docs" ]; echo $?)"
 done
 
-run() { out=$(NEEDS="$1" bash "$AGGREGATOR" 2>&1); code=$?; }
+run() { out=$(NEEDS="$1" DOCS_ONLY="$2" bash "$AGGREGATOR" 2>&1); code=$?; }
 ok='{"result":"success","outputs":{}}'
 skip='{"result":"skipped","outputs":{}}'
 docs='{"result":"success","outputs":{"docs_only":"true"}}'
-code_='{"result":"success","outputs":{"docs_only":"false"}}'
-browser="\"studio\":$skip,\"plugin\":$skip,\"plugin-shim\":$skip,\"chrome\":$skip,\"chrome-shards\":$skip,\"surfaces\":$skip"
+ran='{"result":"success","outputs":{"docs_only":"false"}}'
+browser="\"studio\":$docs,\"plugin\":$docs,\"plugin-shim\":$docs,\"chrome\":$docs,\"surfaces\":$docs"
 
-run "{\"changes\":$docs,\"engine\":$ok,$browser}"
+run "{\"engine\":$ok,$browser}" true
 check 'aggregate/exempt/exit' "$([ "$code" -eq 0 ]; echo $?)"
-check 'aggregate/exempt/recorded' "$(grep -q 'DOCS-ONLY EXEMPTION (#3698 R4): skipped studio, plugin, plugin-shim, chrome, chrome-shards, surfaces' <<<"$out"; echo $?)"
-check 'aggregate/exempt/per-job' "$([ "$(grep -c ' — EXEMPT$' <<<"$out")" -eq 6 ]; echo $?)"
-run "{\"changes\":$code_,\"engine\":$ok,$browser}"
-check 'aggregate/no-exemption-skip' "$([ "$code" -eq 1 ] && grep -q 'chrome (skipped)' <<<"$out"; echo $?)"
-run "{\"changes\":{\"result\":\"failure\",\"outputs\":{\"docs_only\":\"true\"}},\"engine\":$ok,$browser}"
-check 'aggregate/changes-failed' "$([ "$code" -eq 1 ] && grep -q 'changes (failure)' <<<"$out" && grep -q 'studio (skipped)' <<<"$out"; echo $?)"
-run "{\"changes\":$docs,\"engine\":$skip,$browser}"
-check 'aggregate/engine-never-exempt' "$([ "$code" -eq 1 ] && grep -q 'engine (skipped)' <<<"$out"; echo $?)"
-run "{\"changes\":$docs,\"engine\":$ok,\"studio\":{\"result\":\"failure\",\"outputs\":{}},\"chrome\":$skip}"
+check 'aggregate/exempt/recorded' "$(grep -q 'DOCS-ONLY EXEMPTION (#3698 R4): skipped the steps of studio, plugin, plugin-shim, chrome, surfaces' <<<"$out"; echo $?)"
+check 'aggregate/exempt/per-job' "$([ "$(grep -c ' — EXEMPT$' <<<"$out")" -eq 5 ]; echo $?)"
+run "{\"engine\":$ok,$browser}" false
+check 'aggregate/claimed-not-docs' "$([ "$code" -eq 1 ] && grep -q 'Skipped without a reason that holds: studio, plugin, plugin-shim, chrome, surfaces' <<<"$out"; echo $?)"
+run "{\"engine\":$ok,\"studio\":$ran,\"chrome\":$docs}" false
+check 'aggregate/one-claims' "$([ "$code" -eq 1 ] && grep -q 'reason that holds: chrome skipped' <<<"$out"; echo $?)"
+run "{\"engine\":$ok,$browser}" ""
+check 'aggregate/decision-absent' "$([ "$code" -eq 1 ] && grep -q "decision is '<unset>'" <<<"$out"; echo $?)"
+run "{\"engine\":$docs,$browser}" true
+check 'aggregate/engine-never-exempt' "$([ "$code" -eq 1 ] && grep -q 'reason that holds: engine skipped' <<<"$out"; echo $?)"
+run "{\"engine\":$ok,\"studio\":$skip,\"chrome\":$docs}" true
+check 'aggregate/bare-skip' "$([ "$code" -eq 1 ] && grep -q 'studio (skipped)' <<<"$out"; echo $?)"
+run "{\"engine\":$ok,\"studio\":{\"result\":\"failure\",\"outputs\":{\"docs_only\":\"true\"}},\"chrome\":$docs}" true
 check 'aggregate/exempt-job-failed' "$([ "$code" -eq 1 ] && grep -q 'studio (failure)' <<<"$out"; echo $?)"
-run "{\"changes\":$ok,\"engine\":$ok,$browser}"
-check 'aggregate/docs-only-absent' "$([ "$code" -eq 1 ] && grep -q 'studio (skipped)' <<<"$out"; echo $?)"
-run "{\"changes\":$code_,\"engine\":$ok,\"studio\":$ok,\"chrome\":$ok}"
+run "{\"engine\":$ok,\"studio\":{\"result\":\"cancelled\",\"outputs\":{\"docs_only\":\"true\"}},\"chrome\":$docs}" true
+check 'aggregate/exempt-job-canceled' "$([ "$code" -eq 1 ] && grep -q 'studio (cancelled)' <<<"$out"; echo $?)"
+run "{\"engine\":$ok,\"studio\":$ran,\"chrome\":$ran}" false
 check 'aggregate/no-skip-no-record' "$([ "$code" -eq 0 ] && ! grep -q 'EXEMPT' <<<"$out"; echo $?)"
 
 if [ "$fails" -gt 0 ]; then echo "✗ $fails case(s) failed"; exit 1; fi

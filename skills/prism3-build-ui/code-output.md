@@ -82,7 +82,7 @@ where you set the text's size:
 
 The base and overlay files hold each type style at its desktop size. The phone sizes are in
 `<brand>.mobile.media.tokens.json`, plus `<brand>.mobile.<mode>.media.tokens.json` for a mode that needs
-its own. The CLI writes them, and `--css` builds them in.
+its own. The CLI, `export_theme` and Studio's download write them with the base, and `--css` builds them in.
 
 A type style (`type.*`) names its letter spacing by role. Apply it from the same type style as the
 font size, so the two can't drift apart.
