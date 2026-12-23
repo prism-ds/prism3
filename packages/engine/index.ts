@@ -106,7 +106,7 @@ export { default as EXAMPLE_BRANDS_JSON } from './schema/example-brands.json';
 export { EXAMPLE_DESCRIPTIONS } from './example-registry';
 export {
   COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
-  slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf,
+  slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf, keptSwitch, keptAxisValue,
 } from './component-renames';
 export type { ComponentRename } from './component-renames';
 // The component-defs export's file names (#3429): no imports, so the web lists them before it loads the definitions.
