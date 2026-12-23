@@ -223,7 +223,7 @@
     "surfaces": {
       "type": "object",
       "additionalProperties": { "$ref": "#/$defs/surfaceMode" },
-      "description": "Non-default surfaces per mode (e.g. a warm off-white page), and the second and third tiers of the page and inverse ladders, keyed by `light`, `dark` or a `customModes` name. A custom mode reads only its own entry, never its base's. The contrast FLOOR follows the second tier, which follows the declared base unless it is set itself; the engine flags it in notes. Omit for white/black defaults.",
+      "description": "Non-default surfaces per mode, keyed by `light`, `dark` or a `customModes` name. They set the page (e.g. a warm off-white one), the inverse band, and the second and third tiers of each. A custom mode reads only its own entry, never its base's. The contrast FLOOR follows the second tier, which follows the declared base unless it is set itself; the engine flags it in notes. Omit for white/black defaults.",
       "properties": {
         "light": { "$ref": "#/$defs/surfaceMode" },
         "dark": { "$ref": "#/$defs/surfaceMode" }
@@ -263,7 +263,7 @@
       "type": "string",
       "enum": ["overlay-neutral", "solid-tint", "opaque-fill", "none"],
       "default": "overlay-neutral",
-      "description": "How an outline/text interactive control expresses hover/pressed/selected (docs/20 §10). 'overlay-neutral' (default): generate translucent `interactive.<color>.overlay.*` washes that composite over any surface (each is contrast-verified on the composited result). 'solid-tint': use opaque `foreground.<color>-subtle` surfaces instead — no overlays. 'opaque-fill': an opaque palette step per state, `interactive.<color>.hover-fill.{hover,pressed}` and `inverse.` twins, picked by `outlineHoverFill` (or the default rule), on Button, Icon button and Flush icon button; the label and icon are measured and clamped on it; the washes are still emitted for Tag, Segmented control and Pagination. Brand-dependent roles. 'none': no hover expression, no overlays."
+      "description": "How an outline/text interactive control expresses hover/pressed/selected. 'overlay-neutral' (default): generate translucent `interactive.<color>.overlay.*` washes that composite over any surface (each is contrast-verified on the composited result). 'solid-tint': use opaque `foreground.<color>-subtle` surfaces instead — no overlays. 'opaque-fill': an opaque palette step per state, `interactive.<color>.hover-fill.{hover,pressed}` and `inverse.` twins, picked by `outlineHoverFill` (or the default rule), on Button, Icon button and Flush icon button; the label and icon are measured and clamped on it; the washes are still emitted for Tag, Segmented control and Pagination. Brand-dependent roles. 'none': no hover expression, no overlays. See docs/20 §10."
     },
     "outlineHoverFill": {
       "type": "object",
@@ -303,7 +303,7 @@
       "type": "string",
       "enum": ["subtle", "strong"],
       "default": "subtle",
-      "description": "The neutral interactive fill's boldness (docs/20 §10). 'subtle' (default): a light-gray neutral fill (a surface). 'strong': a bold near-black (light) / near-white (dark) neutral fill that clears the non-text floor."
+      "description": "The neutral interactive fill's boldness. 'subtle' (default): a light-gray neutral fill (a surface). 'strong': a bold near-black (light) / near-white (dark) neutral fill that clears the non-text floor. See docs/20 §10."
     },
     "raisedSurface": {
       "type": "string",
@@ -367,11 +367,11 @@
     },
     "accentPalette": {
       "type": "string",
-      "description": "Opt-in accent interactive color (docs/20 §3) — the BACK-COMPAT single-column lever. Names a declared palette to get a full `interactive.accent.*` column; must differ from the action palette. Omit → no accent column. Superseded by `interactivePalettes` (which wins when set)."
+      "description": "Opt-in accent interactive color — the BACK-COMPAT single-column lever. Names a declared palette to get a full `interactive.accent.*` column; must differ from the action palette. Omit → no accent column. Superseded by `interactivePalettes` (which wins when set). See docs/20 §3."
     },
     "interactivePalettes": {
       "type": "array",
-      "description": "Extensible interactive palettes (docs/20 §3) — promote N declared palettes to full `interactive.<name>.*` columns (the generalized form of `accentPalette`). When set, this WINS and `accentPalette` is ignored. The built-in primary/neutral/destructive columns are always generated; these are the opt-in extras. Column names must be unique and must not collide with the built-ins.",
+      "description": "Extensible interactive palettes — promote N declared palettes to full `interactive.<name>.*` columns (the generalized form of `accentPalette`). When set, this WINS and `accentPalette` is ignored. The built-in primary/neutral/destructive columns are always generated; these are the opt-in extras. Column names must be unique and must not collide with the built-ins. See docs/20 §3.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -385,11 +385,11 @@
     },
     "actionAnchorStep": {
       "type": "number",
-      "description": "Fill-step override for the built-in primary interactive column (docs/20 §3) — anchor its rest fill at this palette step instead of the resolved default. Omit to keep today's pick."
+      "description": "Fill-step override for the built-in primary interactive column — anchor its rest fill at this palette step instead of the resolved default. Omit to keep today's pick. See docs/20 §3."
     },
     "destructiveAnchorStep": {
       "type": "number",
-      "description": "Fill-step override for the built-in destructive interactive column (docs/20 §3) — anchor its rest fill at this palette step instead of the resolved default. Omit to keep today's pick."
+      "description": "Fill-step override for the built-in destructive interactive column — anchor its rest fill at this palette step instead of the resolved default. Omit to keep today's pick. See docs/20 §3."
     },
     "linkStateRungs": {
       "type": "object",
