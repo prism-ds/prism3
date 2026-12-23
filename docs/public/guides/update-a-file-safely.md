@@ -136,10 +136,10 @@ The update saves a version and writes the sets first. Then it reads each size ag
 Some changes leave no trace in that record. The row names the likeliest, and a variant with nothing but these is removed with its size, so look through the sizes before you check the row: <!-- src: apps/studio/src/state/update-file.ts@"dropSizesUnseen: 'Prism3 can"#9b8ebee8 -->
 
 - **Place and shape:** a layer moved, resized, rotated, masked or locked, its corner smoothing, its scrolling, its layout guides, how its layers stack, how wrapped rows are spread, or whether strokes count in its layout.
-- **Color and stroke:** a blend mode, the opacity of a color bound to a variable, a gradient's angle, a color style with the same colors, or a stroke's dashes, caps or joins.
-- **Text:** a link, truncation, or, on text with no text style, its case, underline, paragraph spacing or list.
+- **Color and stroke:** a blend mode, the opacity of a color bound to a variable, a gradient's angle, a color style with the same colors, a stroke's dashes, caps or joins, or a brush or variable-width stroke.
+- **Text:** a link, truncation, OpenType features, trimmed line height, or, on text with no text style, its case, underline, paragraph spacing or list.
 - **Inside a nested component:** a change made on one of its layers, such as text typed there, rather than through its properties.
-- **Prototype:** a link on a layer inside the variant, or the timing or web address of the variant's own link.
+- **Prototype and motion:** motion on a layer, a link on a layer inside the variant, or the timing or web address of the variant's own link.
 - **Notes and handoff:** an annotation, a dev status, a dev resource, an export setting, a comment, or another plugin's data.
 - **Variables:** a variable mode set on the variant or a layer, or a variable bound to visibility, text or a font.
 - **Earlier choices:** what is left of an edit you chose to overwrite; or, from before the plugin marked them, an edit accepted as baseline, or a variant updated with no record or after Prism3 adopted it.

@@ -21,6 +21,7 @@
  *   · an upgrade's unproven paths, a record silent on links, or an unfinished update's differences passed over →
  *     `row/A record upgraded…`;
  *   · a field dropped from the record → its row; an unnoticed one missing from the guide → `guide/…`;
+ *   · a row whose last column says otherwise than its second → `columns/agree`;
  *   · an edit made as the size is counted, on what only `theirsOn` reads → `counted/bold`, `counted/documentation link`.
  */
 import { readFileSync } from 'node:fs';
@@ -147,19 +148,22 @@ const ROWS: Row[] = [
   { what: 'A layer moved, resized (fixed size), rotated, masked or locked; corner smoothing, scrolling, layout guides, stacking order', noticed: 'No', happens: GONE, changes: [
     put(frame, 'x', 77, 'a layer moved'), put(frame, 'width', 77, 'resized'), put(frame, 'rotation', 45, 'rotated'), put(frame, 'isMask', true, 'masked'), put(frame, 'locked', true, 'locked'), put(root, 'cornerSmoothing', 0.6, 'corner smoothing'),
     put(root, 'overflowDirection', 'VERTICAL', 'scrolling'), put(root, 'layoutGrids', [{ pattern: 'GRID' }], 'layout guides'), put(frame, 'itemReverseZIndex', true, 'how its layers stack')] },
-  { what: 'Blend mode of a layer; opacity of a color bound to a variable; a gradient’s angle; a color style with the same colors; stroke dashes, caps, joins', noticed: 'No', happens: GONE, changes: [
+  { what: 'Blend mode of a layer; opacity of a color bound to a variable; a gradient’s angle; a color style with the same colors; stroke dashes, caps, joins; a brush or variable-width stroke', noticed: 'No', happens: GONE, changes: [
     put(frame, 'blendMode', 'MULTIPLY', 'a blend mode'),
     { name: 'opacity of a bound color', guide: 'the opacity of a color bound to a variable', on: (m) => !!bound(m), make: (m) => { const n = bound(m); n.fills = n.fills.map((p: any) => ({ ...p, opacity: 0.4 })); } },
     { name: 'a gradient’s angle', guide: 'a gradient\'s angle', make: async (m) => { const g = { type: 'GRADIENT_LINEAR', gradientStops: [{ position: 0, color: { r: 0, g: 0, b: 0, a: 1 } }, { position: 1, color: { r: 1, g: 1, b: 1, a: 1 } }] }; m.fills = [{ ...g, gradientTransform: [[1, 0, 0], [0, 1, 0]] }]; await writeBaseline(m); m.fills = [{ ...g, gradientTransform: [[0, 1, 0], [1, 0, 0]] }]; } },
-    put(root, 'fillStyleId', 'S:mine', 'a color style with the same colors'), put(root, 'dashPattern', [2, 2], 'dashes'), put(root, 'strokeCap', 'ROUND', 'caps'), put(root, 'strokeJoin', 'ROUND', 'joins')] },
-  { what: 'Text link or truncation; case, underline, paragraph spacing or list on text with no text style', noticed: 'No', happens: GONE, changes: [
-    put(text, 'hyperlink', { type: 'URL', value: 'x' }, 'a link'), over('HYPERLINK', 'a link'), put(text, 'textTruncation', 'ENDING', 'truncation'),
+    put(root, 'fillStyleId', 'S:mine', 'a color style with the same colors'), put(root, 'dashPattern', [2, 2], 'dashes'), put(root, 'strokeCap', 'ROUND', 'caps'), put(root, 'strokeJoin', 'ROUND', 'joins'),
+    put(frame, 'complexStrokeProperties', { type: 'BRUSH', brushType: 'STRETCH', brushName: 'HEIST' }, 'a brush'), put(frame, 'variableWidthStrokeProperties', { widthProfile: 'WEDGE' }, 'variable-width stroke')] },
+  { what: 'Text link, truncation, OpenType features or trimmed line height; case, underline, paragraph spacing or list on text with no text style', noticed: 'No', happens: GONE, changes: [
+    put(text, 'hyperlink', { type: 'URL', value: 'x' }, 'a link'), over('HYPERLINK', 'a link'), put(text, 'textTruncation', 'ENDING', 'truncation'), put(text, 'openTypeFeatures', { TNUM: true }, 'OpenType features'), put(text, 'leadingTrim', 'CAP_HEIGHT', 'trimmed line height'),
     plainText('textCase', 'UPPER', 'its case'), plainText('textDecoration', 'UNDERLINE', 'underline'), plainText('paragraphSpacing', 9, 'paragraph spacing'), plainText('listSpacing', 9, 'or list')] },
   { what: 'A change made directly on a layer inside a nested component, such as text typed there', noticed: 'No', happens: GONE, changes: [
     put(inst, 'children', [{ id: 'typed', name: 'typed', type: 'TEXT', characters: 'Mine' }], 'such as text typed there')] },
   { what: 'A prototype link on a layer inside the variant; timing or web address of the variant’s own link', noticed: 'No', happens: GONE, changes: [
     put(frame, 'reactions', link, 'a link on a layer inside the variant'), { ...put(root, 'reactions', action((a) => ({ ...a, transition: { ...a.transition, duration: 9 } })), 'the timing'), name: 'timing' },
     { name: 'web address', guide: 'web address of the variant\'s own link', make: async (m) => { put(root, 'reactions', link).make(m); await writeBaseline(m); put(root, 'reactions', [{ ...link[0], actions: [{ type: 'URL', url: 'https://example.org' }] }]).make(m); } }] },
+  { what: 'Motion on a layer: an animation, an animation style, a timeline', noticed: 'No', happens: GONE, changes: [
+    put(frame, 'animations', { opacity: { keyframes: [] } }, 'motion on a layer'), put(frame, 'animationStyles', [{ id: 'mine' }], 'motion on a layer'), put(frame, 'timelines', [{ id: 'mine' }], 'motion on a layer')] },
   { what: 'Annotation, dev status, dev resource, export setting, another plugin’s data', noticed: 'No', happens: GONE, changes: [
     put(frame, 'annotations', [{ label: 'x' }], 'an annotation'), put(root, 'devStatus', { type: 'READY_FOR_DEV' }, 'a dev status'), put(root, 'getDevResourcesAsync', async () => [{ name: 'Mine', url: 'https://example.com' }], 'a dev resource'),
     put(root, 'exportSettings', [{ format: 'PNG' }], 'an export setting'), { name: 'another plugin’s data', guide: 'another plugin\'s data', make: (m) => m.setSharedPluginData('another_plugin', 'note', 'mine') }] },
@@ -309,6 +313,11 @@ for (const [label, change] of [['bold', over('SEMANTIC_WEIGHT')], ['documentatio
       `spinner/${label}: ${why ? 'keeps it, and is named' : 'one nobody changed is removed'} (${spinners().map((x) => x.name)}; ${j(c.sizes?.kept)}; ${u.headline})`);
     await again();
   }
+}
+
+{
+  const odd = ROWS.filter((r) => (r.noticed === 'Yes') !== r.happens.startsWith('Kept')).map((r) => r.what);
+  ok(!odd.length, `columns/agree: a row says "Kept" exactly where the change is noticed (${odd.join('; ') || 'all'})`);
 }
 
 if (process.argv.includes('--table')) console.log(['', '| What a person changes | Noticed? | What happens |', '|---|---|---|', ...ROWS.map((r) => `| ${r.what} | ${r.noticed} | ${r.happens} |`)].join('\n'));
