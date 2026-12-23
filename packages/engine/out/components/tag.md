@@ -19,7 +19,7 @@ A compact, interactive token of one of two types. A select tag toggles on and of
 
 Shown on the default member: type `select`, selection `unselected`, size `medium`.
 
-1. **Container** — The tag body. Under Tag style Pill it is a pill of fixed height that hugs its content and is never narrower than 1.5 times its height, rounded to the nearest 8px; when that minimum applies, the content is centered. Unselected, it is a 1px outline with no fill; selected, it takes a tint and a 2px outline, drawn inside the pill so the box does not grow.
+1. **Container** — The tag body. Under Tag style Pill it is a pill as tall as its size that hugs its content and is never narrower than 1.5 times its height, rounded to the nearest 8px; when that minimum applies, the content is centered. Unselected, it is a 1px outline with no fill; selected, it takes a tint and a 2px outline, drawn inside the pill so the box does not grow.
 2. **Content** — The row inside the pill: the optional leading icon, then the label and its check mark. It is inset by the tag's padding on both sides, except before the × slot of a dismissible tag, where the label runs straight to the slot. On a dismissible tag its gap is 4px less than the icon-to-label distance, since the label row adds a 4px inset of its own.
 3. **Label check** — The label and, on a selected select tag, the check mark after it, with a gap tighter than the one between the leading icon and the label. On a dismissible tag it is inset 4px at its leading edge, at every density, so the label sits 4px further in from the icon or the tag's edge.
 4. **Leading visual** (optional) — An optional icon or avatar before the label. Decorative: the label carries the name.
@@ -118,6 +118,11 @@ Write to the length given; past it, the last column says what the component does
 
 - Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the tag's own border. Keep the outline property for the focus ring, and don't use a `box-shadow`, which contrast themes remove
 - Move focus to the next tag after a removal, else the previous one, else the group
+- Set `type="button"` on every button in it, so pressing a tag never submits the form around it
+- Set the height as a minimum, so the tag grows when its label wraps
+- Under Pill and Underline alike, extend the remove button's hit area toward 44×44px only as far as half the gap to the next tag on each side, the rows above and below included
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
+- In a group, give a disabled tag `aria-disabled="true"`, not the native disabled attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes GrayText for its text and edge in a contrast theme
 
 ### Props
 

@@ -135,6 +135,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { DISABLED_TAG_KEEPS_FOCUS, LONG_WORDS_BREAK } from '../shared-rules';
 
 export const tag: ComponentDef = {
   id: 'tag',
@@ -329,7 +330,7 @@ export const tag: ComponentDef = {
         minWidthRatio: 1.5,
         radius: 'radius',
         strokeWidth: '{selection}.border-width',
-        note: 'The tag body. Under Tag style Pill it is a pill of fixed height that hugs its content and is never narrower than 1.5 times its height, rounded to the nearest 8px; when that minimum applies, the content is centered. Unselected, it is a 1px outline with no fill; selected, it takes a tint and a 2px outline, drawn inside the pill so the box does not grow.',
+        note: 'The tag body. Under Tag style Pill it is a pill as tall as its size that hugs its content and is never narrower than 1.5 times its height, rounded to the nearest 8px; when that minimum applies, the content is centered. Unselected, it is a 1px outline with no fill; selected, it takes a tint and a 2px outline, drawn inside the pill so the box does not grow.',
       },
       content: {
         kind: 'box', mirror: 'reverses',
@@ -582,6 +583,11 @@ export const tag: ComponentDef = {
     implementation: [
       'Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the tag\'s own border. Keep the outline property for the focus ring, and don\'t use a `box-shadow`, which contrast themes remove',
       'Move focus to the next tag after a removal, else the previous one, else the group',
+      'Set `type="button"` on every button in it, so pressing a tag never submits the form around it',
+      'Set the height as a minimum, so the tag grows when its label wraps',
+      'Under Pill and Underline alike, extend the remove button\'s hit area toward 44×44px only as far as half the gap to the next tag on each side, the rows above and below included',
+      LONG_WORDS_BREAK,
+      DISABLED_TAG_KEEPS_FOCUS,
     ],
     dont: [
       'Use a tag for a status nobody can act on. That is a badge.',
