@@ -26,6 +26,10 @@ and stamp (`run-edits.ts`). `EXECUTOR_REVISION` is 96, with an empty reach entry
   on the frame, as the as-built record's artwork hash is.
 - **A renamed layer reads as gone and added**, with all it holds, as it does when renamed before a run. Layers put in another
   order while their variant is being written are still put back (#6204).
+- **A layer Prism3 has finished is still looked at after every later wait in its variant.** Its parent goes on placing it, so
+  how it stands is read again right before each wait and compared right after. Without the first read, Prism3's own placing
+  of a focused field's caret read as an edit. The record is compared with the layers as they are then, not with the
+  snapshot, which waits too. The reads this adds are the largest part of the change's cost.
 - **A copy of a variant makes the set unreadable**, since it keeps the name. Made before the set's turn, it now refuses that
   set and the run goes on. It used to end the whole run.
 - **The extra reads are paid for in part.** Each font is waited for once a run, and a text style a layer already has is
