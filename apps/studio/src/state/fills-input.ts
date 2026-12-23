@@ -251,7 +251,7 @@ export const FLOOR_GROUPS: ReadonlyArray<{ id: string; label: string; takes: (ro
   { id: 'secondary', label: 'Secondary and tertiary text, placeholder', takes: (r) => /^(text|icon)\.(secondary|tertiary)$/.test(r) || r === 'field.placeholder' },
   { id: 'disabled', label: 'Disabled text, icon and border', takes: (r) => /^disabled\.(text|icon|border)$/.test(r) },
   { id: 'bold', label: 'Bold fills', takes: (r) => /^foreground\./.test(r) },
-  { id: 'buttons', label: 'Button fills', takes: (r) => /^interactive\.[^.]+\.fill\./.test(r) },
+  { id: 'buttons', label: 'Button fills', takes: (r) => /^interactive\.[^.]+\.((selected-)?fill\.|fill-edge$)/.test(r) },
 ];
 export type FloorGroup = { id: string; label: string; roles: string[]; sample: string };
 /** What the contrast floor governs in a mode's resolved roles (#3366, Q3366.4 A): every role whose `against` is the
