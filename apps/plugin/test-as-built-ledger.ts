@@ -277,6 +277,25 @@ console.log('\n5. #5879: a file an earlier build made is offered what changed si
   ok(readLedger(kept).button?.build === 'one', '#5879 record: an entry keeps its build when read back');
 }
 
+console.log('\n6. #5918: a definition whose words alone changed is not offered');
+{
+  // Button's def as an older build held it: other words, the same drawing. Then one whose drawing differs as well.
+  const reworded = { ...defOf('button'), usage: { ...(defOf('button') as { usage?: object }).usage, guidelines: 'Older words.' } } as typeof m extends (d: infer D) => unknown ? D : never;
+  const nowIn = (build: string) => (id: string) => entryFor(m(defOf(id)), undefined, undefined, undefined, build);
+  const read = (was: ReturnType<typeof entryFor>, build = 'two') => { const l = { button: was }, ask = needsPrint(l, ['button'], nowIn(build)); return dueOf(l, ['button'], nowIn(build), (id) => (ask.includes(id) ? printNow(id) : null)).button; };
+  const words = entryFor(m(reworded), plansOf('button'), undefined, undefined, 'one');
+  ok(words.def !== nowIn('two')('button').def, 'fixture: the older words move the definition\'s hash');
+  ok(same(read(words), { state: 'current' }), `#5918 words only/another build: current, nothing to update (${JSON.stringify(read(words))})`);
+  const redrawn = entryFor(m(reworded), older, undefined, undefined, 'one');
+  ok(same(read(redrawn), { state: 'due', reason: 'definition' }), `#5918 drawing changed too: due (${JSON.stringify(read(redrawn))})`);
+  const { build: _b, ...unnamed } = redrawn;
+  ok(same(read(unnamed), { state: 'due', reason: 'definition' }), '#5918 drawing changed too/no build recorded: a file from before the build was recorded is offered it');
+  const { print: _p, ...unprinted } = words;
+  ok(same(read(unprinted), { state: 'due', reason: 'definition' }), '#5918 no plans recorded: a set nothing can compare is still offered');
+  ok(same(read({ ...words, build: nowIn('two')('button').build }), { state: 'due', reason: 'definition' }) && same(needsPrint({ button: { ...words, build: nowIn('two')('button').build } }, ['button'], nowIn('two')), []),
+    '#5918 one build: a definition only a lever can have moved is due at once, with no plans compared');
+}
+
 console.log('\n9. The published conventions name the shell\'s swap target');
 {
   // Independent of `emit-figma-conventions.ts`: the value read here is the plugin's own literal, not the emitter's constant.
