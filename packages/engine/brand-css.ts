@@ -1,6 +1,7 @@
 /**
  * The full token CSS for any brand (#5117, owner decision A on #4180): every role as a CSS custom property, the light
- * defaults on `:root, [data-theme="light"]` and one block per mode, the file `@prism3/tokens` ships for the house brand.
+ * defaults on `:root, [data-theme="light"]`, one block per mode and, in a file with an added brand, its `data-brand`
+ * rules (#4472). The file `@prism3/tokens` ships for the house brand.
  *
  * NODE ONLY, and imported only by `cli.ts --css` and the MCP server's file port (`export_theme` `include: ["css"]`).
  * No surface bundles it: it starts a process.
@@ -15,9 +16,9 @@
  *   - importing `sd.ship.mjs` in process: Style Dictionary becomes a dependency of every engine import graph that
  *     reaches this file, and its build is async where `export_theme` is not.
  *
- * The inputs are the files `emitTheme` writes for the web build (the web base, each overlay, the CSS-only source and the
- * reduced-motion and mobile media overlays), built here from the tree by the same projections and staged in a temporary folder, so the
- * caller's folder only ever receives `css/<id>.css`.
+ * The inputs are the files `emitTheme` writes for the web build (the web base, each overlay, the CSS-only source, the
+ * reduced-motion and mobile media overlays, and the two brand files), built here from the tree by the same projections
+ * and staged in a temporary folder, so the caller's folder only ever receives `css/<id>.css`.
  *
  * STAGED UNDER A FIXED ID. The brand schema accepts nearly any id (`acme co`, `café`, `acme+1`), but the ship build
  * takes only a file-safe one, so the inputs are staged as `STAGE_ID` and the build runs under that, whatever the
@@ -29,7 +30,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, realpathSy
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildCssOnly, buildOverlaySet, buildReducedMotionMedia, buildWebBase, mobileMediaFiles } from './emit-dtcg-overlay';
+import { brandFiles, buildCssOnly, buildOverlaySet, buildWebBase, mediaOverlayFiles } from './emit-dtcg-overlay';
 
 const SHIP = resolve(dirname(fileURLToPath(import.meta.url)), '../tokens/sd.ship.mjs');
 
@@ -47,8 +48,8 @@ export const brandCssInputs = (tree: unknown, id: string): Array<{ name: string;
     { name: `${id}.web.base.tokens.json`, text: json(buildWebBase(tree)) },
     ...projected.overlays.map((o) => ({ name: `${id}.${o.mode}.overlay.tokens.json`, text: json(o.tree) })),
     { name: `${id}.css-only.json`, text: json(buildCssOnly(tree)) },
-    { name: `${id}.reduced-motion.media.tokens.json`, text: json(buildReducedMotionMedia(projected.base)) },
-    ...mobileMediaFiles(tree, id).map((f) => ({ name: f.name, text: json(f.tree) })),
+    ...mediaOverlayFiles(tree, projected.base, id).map((f) => ({ name: f.name, text: json(f.tree) })),
+    ...brandFiles(tree, id).map((f) => ({ name: f.name, text: json(f.tree) })),
   ];
 };
 

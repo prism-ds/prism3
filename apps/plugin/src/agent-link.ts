@@ -292,7 +292,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
     for (const id of answered) {
       const entry = entryOf(id) as { cmd?: unknown };
       storeResult(root, stamped(failedResult(
-        { id, cmd: typeof entry?.cmd === 'string' ? entry.cmd : '', transport: 'mailbox', engineVersion: deps.engineVersion, at },
+        { id, cmd: typeof entry?.cmd === 'string' ? entry.cmd : '', transport: 'mailbox', engineVersion: deps.engineVersion, at, fileName: fileName() },
         // The orphan's reason: owner-approved 2026-12-07 (#4539).
         pending.includes(id)
           ? { code: 'stale', message: 'this command was already in the inbox when the agent link was switched on, so it was not run — send it again' }

@@ -455,6 +455,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['main.ts', "type: 'update-check'", 'data', "Update file's check error, not Activity"],
   ['main.ts', "type: 'style-guide-catalog'", 'data', "the Style guides page's catalog error, not Activity"],
   ['main.ts', "type: 'scan-error'", 'data', "Start's scan error (#2075 S2), on Start's own line, not Activity"],
+  ['main.ts', "type: 'layer-scan-error'", 'data', "the layer scan's error (#5563), which no screen reads yet, not Activity"],
   ['main.ts', 'e instanceof UnrecognizedPersistedInputError ? e.message', 'engine', "the engine's refusal sentence; a host throw posts failureDetail"],
   ['main.ts', "type: 'panels-clean-result'", 'data', "Clean up's panel tab, not Activity"],
   ['main.ts', 'planOverride(stored, changes)', 'data', 'sink.data; the refusal line is fixed text'],
@@ -463,7 +464,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   // The whole file: the MCP paste runtime inside `use_figma`, whose results go to the MCP caller, never the panel.
   ['mcp-steps.ts', '', 'data', 'the MCP paste runtime: results go to the MCP caller, never the panel'],
   ['persist-figma.ts', 'e instanceof UnrecognizedPersistedInputError ? e.message', 'engine', "the bar Reset's read: the engine's refusal sentence, in `saved-input`'s error, which the panel does not show; a host throw posts failureDetail"],
-  ['panel-census.ts', 'node.remove?.()', 'data', "Clean up's panel tab, not Activity"],
+  ['panel-census.ts', 'removeOwn(node, ', 'data', "Clean up's panel tab, not Activity"],
   ['preload-fonts.ts', "'load failed'", 'data', 'the apply line names the face only'],
   ['prune-figma.ts', 'counts.failed.push', 'data', "prune's failed list: the summary prints its count; the names go to sink.data"],
   ['theme-ports.ts', '/Limited to (\\d+) modes?/i.exec(', 'data', "the mode probe's cap: only the number it parses is kept, posted as the refusal's count and agent data"],

@@ -54,9 +54,9 @@ Do not place this on its own. It is the circle Radio.Row nests, so a fix to its 
 
 ## Accessibility
 
-- **Keyboard:** None of its own — the atom is not a tab stop. Focus, Space-to-select and the group's roving tabindex / arrow navigation belong to the host input and Radio.Group; the ring here renders the host's :focus-visible state.
+- **Keyboard:** None of its own — the atom is not a tab stop. Focus, Space-to-select and the group's single Tab stop and arrow keys belong to the host input and Radio.Group; the ring here renders the host's :focus-visible state.
 - **Focus:** The nested focus ring surrounds the circle on :focus-visible, offset so an unbroken sliver of background separates the ring from the control's own border (WCAG 1.4.11). Circular, because the host is full-round. Keyboard traversal only.
-- **Screen readers:** The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and roving-tabindex keyboard model to Radio.Group. A standalone use must supply role and name itself.
+- **Screen readers:** The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and keyboard model to Radio.Group. A standalone use must supply role and name itself.
 
   When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. The role is radio; a lone radio announces "radio button, 1 of N" with no indication of what is being chosen, which is why the group label is mandatory and lives on Radio.Group, not here. The danger ring at status=error comes from the group and is never the only signal: aria-invalid and the error message belong to the group, announced once.
 
@@ -107,6 +107,8 @@ The atom has no copy of its own; all label, description and error text belongs t
 ## Specs
 
 Generated from the plan that builds the design-file component: 60 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -240,7 +242,7 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | — | `color.disabled.border` | — | — |
-| `control/dot` | `color.disabled.fill` | — | — | — |
+| `control/dot` | `color.disabled.on-fill` | — | — | — |
 
 **selection=checked, status=error, state=rest**
 
@@ -275,7 +277,7 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | — | `color.disabled.border` | — | — |
-| `control/dot` | `color.disabled.fill` | — | — | — |
+| `control/dot` | `color.disabled.on-fill` | — | — | — |
 
 ### Nesting and properties
 

@@ -1,0 +1,7 @@
+## (2026-12-23) — The panel and the main thread repair a stored brand with one function (#5985)
+
+**What changed.** `packages/engine/stored-brand.ts` (`repairStoredBrand`) repairs a stored brand and returns each repair as data. Studio's `legacy-input.ts` keeps the wording and nothing else; the plugin's `restoreInput` takes the brand. Before, the panel repaired seven older shapes and the main thread three, so a file holding one of the other four opened cleanly and then failed in Clean up, the style guide, overrides and component builds.
+
+**What a diff cannot show.** The off-ramp repair finds the nearest step by building the brand and reading the refusal, which costs 6 to 12 ms. The main thread reads the brand often, so a brand with no anchor set is not built just to be asked. `restoreInput` still repairs in memory only: `storedInput` and `holdsInput` see the file as stored, which is what keeps Theme due until a write saves the repair.
+
+**The corpus.** `apps/plugin/stored-brands.json` is all 18 distinct versions of the example brands in git history, each with the version stamp of its day, and `test-stored-brands.ts` plants every shape a later build refused on the oldest and newest that can be read. None of the 13 readable ones needed a repair, so the shapes are the ones the refusing commits describe. Three shapes neither side ever repaired (one breakpoint, an empty weight list, a blank font) are held as refused the same on both.

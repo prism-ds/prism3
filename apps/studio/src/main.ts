@@ -19,7 +19,7 @@
  * volatile region (ramps or preview), so knob focus is never lost; a failed brand
  * combination is caught and surfaced with the last-good render preserved.
  */
-import { brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, deref, subNode, numOf, remPxOf, familyOf, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
+import { brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, subNode, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
 import { packaged, type NamedText } from './zip';
 import { refusalLine } from './error-bar-line';
 import { componentSpecsFileNames, downloadComponentSpecs } from './state/component-specs-export';
@@ -28,12 +28,12 @@ import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type H
 import type { PruneHold } from '../../plugin/src/messages';
 import type { HostFonts } from './ui/fonts';
 import { choice, selectField } from './ui/lever-kit';
-import { emToPercentLabel } from './em-percent';
+import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
 import { menu } from './preview/sections/kit';
-import { setStartAdding, startHostMessage, type StartLend } from './shell/start-area';
+import { setStartAdding, startHoldsWork, startHostMessage, watchStart, type StartLend } from './shell/start-area';
 import { fileBrands } from './state/mode-label';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
@@ -77,14 +77,14 @@ import { displayNameOf, entryOf } from './state/component-groups';
 // The brand's Control shape, for the Style guide's radius sample (UI redesign S7, owner decision D18 B).
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
-import { stillOffered, type UndoLoad } from './state/undo-load';
+import { stillOffered, undoHint, type UndoLoad } from './state/undo-load';
 import { leaveGuard, type LeaveGuard } from './state/leave-guard';
 import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
 // `domains/type.ts` (S6.1 to S6.3). Nothing here writes either any more.
 import {
-  needsOverwriteConfirm, isUnrecoverable, editCount, isDirty,
+  needsOverwriteConfirm, replaceAsks, isSaved, isUnrecoverable, editCount, isDirty,
   type Origin,
 } from './provenance';
 import {
@@ -397,16 +397,16 @@ const startLend = (): StartLend => ({
   use: (input) => loadReplacing(input, { kind: 'import', label: input.id }),
   download,
   // #5345: the start dialog's sources, now Start's. The same guard and load the dialog ran.
-  guardFor: (c) => (needsOverwriteConfirm(brandState, provenance)
-    ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline))
+  guardFor: (c, adding) => (replaceAsks(brandState, provenance, lastApplied, adding)
+    ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline), isSaved(brandState, lastApplied), standingUndo()?.name)
     : null),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
-  load: (c) => {
+  load: (c, adding) => {
     // The first choice on an empty file leaves Start for the page the studio would have opened on (the dialog's close).
     const first = firstRun();
     home = null;
-    loadReplacing(c.input, c.origin);
+    loadReplacing(c.input, c.origin, adding);
     if (first && pageBeforeStart) { setPage(pageBeforeStart); pageBeforeStart = null; }
     // As the dialog's close did (#4216): focus goes to the brand switcher, which names the brand just loaded.
     frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
@@ -592,51 +592,6 @@ const collectLeaves = (node: TreeNode, prefix: string, out: TokLeaf[]): void => 
   if (node.$type !== undefined) { out.push({ path: prefix, node }); return; }
   for (const [k, v] of Object.entries(node)) if (!k.startsWith('$')) collectLeaves(v, prefix ? `${prefix}.${k}` : k, out);
 };
-/** A color leaf's hex for a mode: the base `$value` (base mode) or the `modes.<m>.$value` override,
- *  dereferenced to its palette primitive (whose `$extensions.prism3.hex` is colour-format-independent). */
-const hexOfNode = (tree: TreeNode, node: TreeNode): string | undefined => {
-  // A leaf's hex: its own `$extensions.prism3.hex` if present (primitives carry it, format-independent);
-  // else if its `$value` is an `{alias}`, follow it to the primitive that does. `#…` / `rgb(…)` fall back.
-  const own = node?.$extensions?.prism3?.hex;
-  if (own) return own;
-  const v = node?.$value;
-  if (typeof v === 'string' && /^\{.+\}$/.test(v)) return hexOfNode(tree, deref(tree, subNode(tree, v)));
-  if (typeof v === 'string' && (v.startsWith('#') || v.startsWith('rgb'))) return v;
-  return undefined;
-};
-const colorHexAt = (tree: TreeNode, node: TreeNode, mode: Mode, baseMode: Mode): string | undefined => {
-  const ov = node.$extensions?.prism3?.modes?.[mode];
-  // A primitive (raw hex, no per-mode overrides) reads the same across every column; a role uses its base
-  // `$value` for the base mode and the `modes.<m>.$value` alias otherwise.
-  if (mode === baseMode || !node.$extensions?.prism3?.modes) return hexOfNode(tree, node);
-  return ov?.$value ? hexOfNode(tree, deref(tree, subNode(tree, ov.$value))) : hexOfNode(tree, node);
-};
-/** A typography composite → family · weight · size · line-height · tracking (primary face only). */
-/** `value` defaults to the node's own `$value`, but a caller that has resolved a PER-MODE snapshot
- *  passes it instead — a composite's mode override is a full `$value` (`{ ...value, ...parts }`), so it
- *  carries all five aliases and reads exactly the same way. Without this seam the read-out was pinned
- *  to light for every mode. */
-/** `onTarget` re-reads each aliased ROLE at a mode. The `value` seam above covers a composite that
- *  carries its own per-mode override; this covers the case where the composite is identical in every
- *  mode and the variance is one hop down, which is where ALL per-mode typography actually lands
- *  (`modeLevers.<mode>.{families,weights,lineHeights,letterSpacings}` mark `font.weight-role.strong`,
- *  never `type.display.sm.strong`). Without it the mode columns render, and render the SAME numbers —
- *  worse than one column, because two identical columns assert the modes agree when they do not. */
-const typeComposite = (tree: TreeNode, node: TreeNode, value?: unknown, onTarget?: (n: TreeNode) => TreeNode): string => {
-  const v = (value ?? node.$value ?? {}) as any;
-  const t = (alias: unknown): TreeNode => { const n = subNode(tree, alias); return n && onTarget ? onTarget(n) : n; };
-  const parts: string[] = [];
-  if (v.fontFamily) parts.push(familyOf(tree, t(v.fontFamily)).split(',')[0].trim());
-  if (v.fontWeight) parts.push(String(numOf(tree, t(v.fontWeight))));
-  if (v.fontSize) parts.push(`${Math.round(remPxOf(tree, t(v.fontSize)))}px`);
-  if (v.lineHeight) parts.push(`${numOf(tree, t(v.lineHeight))} lh`);
-  if (v.letterSpacing) { const ls = deref(tree, t(v.letterSpacing)); const em = ls?.$extensions?.prism3?.em; if (em != null) parts.push(`${em}em · ${emToPercentLabel(em)}`); }
-  return parts.join(' · ');
-};
-/** A shadow layer array → a compact CSS box-shadow string (for a monospace cell). `inset` leads, as in `resolve-preview.ts`'s `cssBoxShadow` (#3603). */
-const shadowCss = (layers: unknown): string => Array.isArray(layers)
-  ? layers.map((l: any) => `${l.inset ? 'inset ' : ''}${l.offsetX} ${l.offsetY} ${l.blur} ${l.spread ?? '0'} ${l.color}`).join(', ')
-  : '';
 // ── Preview → Token list, split on the primitive/semantic tier line (#267 pattern) ──────────────
 // Typography carried this split first (#272, via `.pvseg`); this generalises it. Two defects forced
 // it, and each is invisible until the tiers are apart: PRIMITIVES HAVE NO MODES, so the four mode
@@ -650,7 +605,6 @@ let tokShow: 'both' | 'alias' | 'value' = 'both';
 let tokPath: 'full' | 'short' = 'full';
 let tokCat = '';
 
-const TOK_ALIAS = /^\{.+\}$/;
 /** Tier by SHAPE, not a hardcoded category list — a token added later lands in the right tab on its
  *  own. One carve-out: a typography COMPOSITE holds an object of aliases rather than an alias string,
  *  so the shape rule alone would file it as primitive. Doc 26 puts the full type ramp under
@@ -676,66 +630,31 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
   const modeLabels = modes.map((m) => MODE_LABEL[m] ?? m);
   const rootRe = new RegExp('^' + root.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.');
 
-  /** The `$value` a node presents IN A MODE — the per-mode snapshot where there is one, else the base.
-   *  Extracted because three readers had already open-coded these two lines and a fourth (`compositeParts`)
-   *  and a fifth (the typography branch of `valueText`) had NOT, which is the whole defect: a per-mode
-   *  composite re-point rendered four identical mode columns on the one page built to show divergence.
-   *  One accessor means the next reader cannot forget. */
-  const valueAt = (node: TreeNode, m: Mode): unknown => {
-    const ov = node.$extensions?.prism3?.modes?.[m];
-    if (m === baseMode || !ov) return node.$value;
-    // Two override shapes exist in the emitted tree. 453 of them (every colour) are
-    // `{ $value, aliasOf, … }`; shadow's 7 are the RAW layer array. Reading only `ov.$value` made
-    // every dark shadow render as an em-dash in the one view whose job is the exhaustive dump — the
-    // table said "no dark value" for a family that has one, on all 7 rows.
-    //
-    // Tolerant here rather than corrected at the source ON PURPOSE: the raw-array shape is load
-    // bearing — `resolve-preview.ts` and `emit-figma-styles.ts` both read it with `Array.isArray`,
-    // and it is a published artifact shape. Unifying the convention is the right fix and is a
-    // decision about the emitted contract, not something to change as a side effect of a UI review.
-    return (ov as { $value?: unknown }).$value ?? ov;
-  };
   /** What a leaf points at in a mode — root-relative — or undefined when it carries a value itself. */
   const aliasAt = (node: TreeNode, m: Mode): string | undefined => {
-    const v = valueAt(node, m);
+    const v = valueAt(node, m, baseMode);
     return typeof v === 'string' && TOK_ALIAS.test(v) ? v.replace(/[{}]/g, '').replace(rootRe, '') : undefined;
   };
   /** The node a leaf points at in ONE hop — undefined when it carries a value itself. Deliberately
    *  NOT `deref`, which follows the chain all the way to the terminal primitive: the chain marker
    *  exists to say "this points at another semantic", and a fully-resolved node can never be one. */
   const hopAt = (node: TreeNode, m: Mode): TreeNode | undefined => {
-    const v = valueAt(node, m);
+    const v = valueAt(node, m, baseMode);
     return (typeof v === 'string' && TOK_ALIAS.test(v)) ? subNode(tree, v) : undefined;
   };
-  /** …and the fully resolved node, which is what the value read-out wants. */
-  const targetAt = (node: TreeNode, m: Mode): TreeNode => deref(tree, hopAt(node, m) ?? node);
   /** A typography COMPOSITE has no single alias: its `$value` is FIVE aliases at once (family, size,
    *  weight, leading, tracking). Returned in composite order so the cell can stack them; `[]` for
    *  everything else, which is what keeps the normal single-alias path untouched. */
   const compositeParts = (node: TreeNode, m: Mode): Array<{ label: string; path: string }> => {
-    const v = valueAt(node, m);
+    const v = valueAt(node, m, baseMode);
     return node.$type !== 'typography' || !v || typeof v !== 'object' ? []
       : Object.entries(v as Record<string, unknown>)
         .filter(([, x]) => typeof x === 'string' && TOK_ALIAS.test(x as string))
         .map(([k, x]) => ({ label: COMPOSITE_PART[k] ?? k, path: String(x).replace(/[{}]/g, '').replace(rootRe, '') }));
   };
 
-  /** The resolved value as text, by `$type` — the payload for a primitive, the second line for a semantic. */
-  const valueText = (node: TreeNode, m: Mode): string => {
-    // A role carrying a per-mode override is read AT `m`: shallow-merge the override over the node so
-    // the downstream deref/numOf see this mode's `$value`. Base mode and un-overridden roles fall
-    // through untouched, which is why every current brand renders byte-identically.
-    if (node.$type === 'typography') return typeComposite(tree, node, valueAt(node, m), (n) => {
-      const ov = n.$extensions?.prism3?.modes?.[m];
-      return m === baseMode || !ov || typeof ov !== 'object' ? n : { ...n, ...(ov as object) };
-    });
-    if (node.$type === 'shadow') return shadowCss(valueAt(node, m)) || '—';
-    const n = targetAt(node, m);
-    const px = n?.$extensions?.prism3?.px;
-    if (px != null) return `${px}px`;
-    const val = n?.$value;
-    return typeof val === 'number' ? String(val) : String(val ?? '—');
-  };
+  /** The resolved value as text (`state/token-value.ts`, #6063) — the payload for a primitive, the second line for a semantic. */
+  const valueText = (node: TreeNode, m: Mode): string => tokenText(tree, node, m, baseMode);
 
   /** One cell. `both` is the two-line form (alias over value); the Show control collapses it. */
   const tokCell = (node: TreeNode, m: Mode, canShort: boolean): HTMLElement => {
@@ -771,40 +690,24 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
     }
     if (wantValue) {
       const v = el('span', 'tok-val');
-      const hx = node.$type === 'color' ? colorHexAt(tree, node, m, baseMode) : undefined;
-      if (hx) v.append((() => { const s = el('span', 'tok-sw'); s.style.background = hx; return s; })());
-      const txt = node.$type === 'color' ? (hx ?? '—') : valueText(node, m);
+      const txt = valueText(node, m);
+      if (node.$type === 'color' && txt !== '—') v.append((() => { const s = el('span', 'tok-sw'); s.style.background = txt; return s; })());
       const t = el('span', 'mono tok-hexv', txt);
-      if (node.$type === 'shadow' || node.$type === 'typography') t.title = txt;
+      if (['shadow', 'typography', 'gradient', 'transition'].includes(node.$type)) t.title = txt;
       v.append(t);
       wrap.append(v);
     }
     return wrap;
   };
 
-  /** Does what this leaf NAMES resolve differently per mode, even though the leaf carries one value?
-   *
-   *  A `type.*` composite always aliases the same five roles — `font.family.display`,
-   *  `font.weight-role.strong` and friends — so it never carries `modes` itself. Per-mode typography
-   *  is real (`modeLevers.<mode>.{families,weights,lineHeights,letterSpacings}`) but it lands on the
-   *  ROLE, not on the composite: measured, `weights:{strong:600}` puts `modes` on
-   *  `font.weight-role.strong` and on nothing else. That is the architecture working — "a mode
-   *  re-points a semantic at a different primitive, it never redefines one" — but reading only the
-   *  leaf made the Type section claim "mode-invariant, one value" and render ONE column whose
-   *  resolved specimen line (`Clash Display · 700 · 56px · 1.5 lh`) was silently true for the base
-   *  mode alone.
-   *
-   *  ONE hop, deliberately, matching `hopAt`: the question is whether what this token names differs
-   *  per mode, and a re-point lands exactly one hop away. Following the chain to the terminal
-   *  primitive would answer a different question and light up nearly everything. */
-  const refsVaryByMode = (node: TreeNode): boolean =>
-    modes.some((m) => {
-      if (hopAt(node, m)?.$extensions?.prism3?.modes) return true;
-      const v = valueAt(node, m);
-      return node.$type === 'typography' && !!v && typeof v === 'object'
-        && Object.values(v as Record<string, unknown>).some((x) =>
-          typeof x === 'string' && TOK_ALIAS.test(x) && subNode(tree, x)?.$extensions?.prism3?.modes);
-    });
+  /** Does this leaf's value move by mode though the leaf itself carries one? A `type.*` composite names the same five roles
+   *  in every mode and a preset's transition the same easing, while a mode re-points the role or the easing underneath. The
+   *  values themselves are compared, however far down the change is (#6063): a single Value column over a value that moves
+   *  would print Light's for every mode. */
+  const refsVaryByMode = (node: TreeNode): boolean => {
+    const at = valueText(node, baseMode);
+    return modes.some((m) => valueText(node, m) !== at);
+  };
 
   // Categories for the ACTIVE tier, in the generator's own order.
   // `modeSource` separates the two ways a section earns per-mode columns, because they are not the
@@ -884,7 +787,8 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
     // the semantic blurb below it already did.
     const sec = palSection(s.cat.charAt(0).toUpperCase() + s.cat.slice(1),
       tokTier === 'primitive'
-        ? (s.hasModes
+        ? (s.modeSource === 'ref' ? `${s.leaves.length} primitives. A mode can change what some of them point at, so each mode has its own column.`
+          : s.hasModes
           ? `${s.leaves.length} primitives, each with a per-mode variant — the exception to the rule below: a value that is genuinely different per mode, not a re-pointed alias.`
           : `${s.leaves.length} primitives — one value, no modes. The ramps are shared; a mode re-points a semantic at a different primitive, it never redefines one.`)
         // Three cases, not two. 'ref' is the one the old copy got wrong: a `type.*` composite does NOT
@@ -1299,6 +1203,12 @@ let pendingLoad: { input: BrandInput; origin: Origin } | null = null;
 /** The brand the last load replaced, with its edits, offered back as Undo load until the next edit or load (#1037,
  *  `state/undo-load.ts`). Null when there is nothing to put back. */
 let undoLoad: UndoLoad | null = null;
+/** #5979: the restore failure the kept brand was under, put back with it. Without it, undoing back to a file brand that
+ *  did not open would turn the writes on over the demo's theme (`restoreFailure`). */
+let undoFailure: typeof restoreFailure = null;
+/** #5979: the offer a load over the brand on screen would keep standing: that brand is an untouched example or blank,
+ *  nobody's work, so the way back stays the brand before it, on the add page too. */
+const standingUndo = (): UndoLoad | null => (undoLoad && !replaceAsks(brandState, provenance, lastApplied) ? undoLoad : null);
 /** #4808: what put the brand there, a load or a reset, so the one Undo names it. */
 let undoBy: 'load' | 'reset' = 'load';
 /** #4808: the plugin's Reset is waiting on the host's read of the file's brand (`saved-input`). Any wholesale replacement
@@ -1371,11 +1281,14 @@ const replaceWorking = (put: () => void): void => {
 };
 
 /** A load the designer chose (an example, a design.md, a start-window path) that may replace unsaved edits (#1037). The
- *  brand it replaces is kept for Undo load when it had edits to lose; the guard asked first in that case. */
-const loadReplacing = (input: BrandInput, origin: Origin): void => {
-  const keep = stashForLoad(shownName(brandState));
+ *  brand it replaces is kept for Undo load when it was somebody's work; the guard asked first in that case (`replaceAsks`). */
+const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void => {
+  const stands = standingUndo();
+  const failed = stands ? undoFailure : restoreFailure;
+  const keep = stands ?? stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied, adding));
   loadBrand(input, origin);
   undoLoad = keep;
+  undoFailure = failed;
   undoBy = 'load';
   barChanged();
 };
@@ -1392,9 +1305,11 @@ const resetBrand = (): void => {
 /** The reset itself: `saved` the file's brand, or null for the last load. Undo takes back the brand as it was. */
 const resetWith = (saved: BrandInput | null): void => {
   const name = shownName(brandState);
+  const failed = restoreFailure;
   let keep: UndoLoad | null = null;
   replaceWorking(() => { keep = resetToSaved(saved, name); });
   undoLoad = keep;
+  undoFailure = failed;
   undoBy = 'reset';
   lastApplied = saved;   // the file's brand as read now is the last save; null (no brand, or the web) is the last load
   // The file's brand is on screen now, so a held boot read of it (#3697 R9) has nothing left to offer.
@@ -1408,7 +1323,10 @@ const undoLastLoad = (): void => {
   const u = undoLoad;
   if (!u) return;
   // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
+  const failed = undoFailure;
   replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
+  // #5979: the brand is back as it was, so a file brand that did not open is again the reason the writes are off.
+  if (failed) { restoreFailure = failed; build(); syncErrorBar(); barChanged(); }
 };
 // "Until the next edit" (Q319.2): the first edit to the loaded brand ends the offer, and a later edit back to the
 // loaded values does not bring it back. A load's own notifications are skipped (`loading`).
@@ -1428,11 +1346,12 @@ let leaving: LeaveGuard | null = null;
  *  `provenance` is not set until `initSession` runs. The guard is made on the first call, not at load, so this module
  *  still imports with no `window` (#896, #5013). */
 export const syncLeaving = (): void => {
-  if (!commit.isFigma) (leaving ??= leaveGuard(window)).sync(needsOverwriteConfirm(brandState, provenance));
+  if (!commit.isFigma) (leaving ??= leaveGuard(window)).sync(needsOverwriteConfirm(brandState, provenance) || startHoldsWork());
 };
 subscribe('brand', syncLeaving);
 subscribe('identity', syncLeaving);
 subscribe('origin', syncLeaving);
+watchStart(syncLeaving);   // #6061: a scan's review with choices in it, and a pasted brief, ask before leaving too
 
 /** #4469: Export manifest's download. DRAFT, for owner approval. It names no brand and no file: the manifest holds this
  *  file's ids, and the name stays free of a file's or a client's name wherever the copy goes. */
@@ -1473,16 +1392,16 @@ const briefSlug = (): string => { const b = briefInput(); return String(b?.id ||
 /** Export the brief as design.md — round-trips straight back into Import. */
 const exportDesignMd = (): void => { const b = briefInput(); if (b) download(`${briefSlug()}.design.md`, toDesignMd(b), 'text/markdown'); };
 
-/** Export the last-good theme's tokens as the CONSUMER set (#2552): the base plus one overlay per mode, with no
+/** Export the last-good theme's tokens as the CONSUMER set (#2552): the base, one overlay per mode and the media overlays (#5790), with no
  *  `$extensions` unless "Include build metadata" is on, shaped by the dialog's settings (#723).
  *
  *  The SAME `exportDtcg` the preview renders — one function, so the files the user gets cannot differ from the
  *  sample they were shown. With every setting at its default the output is byte-identical to the engine's
- *  committed base + overlay files, which `test:export-parity` holds in both hosts. The single-file tree is never
+ *  committed base, overlay and media overlay files, which `test:export-parity` holds in both hosts. The single-file tree is never
  *  written: it keeps every mode but the default inside `$extensions`, so it is internal (`export-settings.ts`).
  *
- *  The set, and a split, write several files, which download as one ZIP (`downloadSet`, #4303); a light-only brand's
- *  single base file stays a plain file. */
+ *  The set, and a split, write several files, which download as one ZIP (`downloadSet`, #4303). A light-only
+ *  brand's set is three files, its base and the two media overlays (#5790), so it is a ZIP too. */
 const exportTokens = (): void => {
   ensureThemeFresh();                   // #1196 — re-resolve if the namespace drifted since the last rebuild, so the tree's root and its refs agree
   const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
@@ -1524,13 +1443,14 @@ const exportComponentSpecs = (): Promise<void> => downloadComponentSpecs(lastGoo
  * replaced an hour of edits with no prompt (#1033; #1034 asks for the same treatment on its own
  * button). Nothing here is new mechanism: this is the four lines `stageImport` already had, with the
  * origin passed in instead of written on the spot, so there is ONE place that decides whether a
- * replacement needs confirming rather than one per writer.
+ * replacement needs confirming rather than one per writer. Since #5979 it asks `replaceAsks`, which adds a brand that is
+ * somebody's work without unsaved edits, such as the file's own.
  *
  * Reads `brandState`, the LIVE state, not `lastGoodInput` — an edit that currently fails to resolve is
  * still an edit the user would be upset to lose.
  */
 const stageLoad = (input: BrandInput, origin: Origin): void => {
-  if (!needsOverwriteConfirm(brandState, provenance)) { loadBrand(input, origin); return; }
+  if (!replaceAsks(brandState, provenance, lastApplied)) { (origin.kind === 'file' ? loadBrand : loadReplacing)(input, origin); return; }
   pendingLoad = { input, origin }; barChanged();
 };
 
@@ -1569,10 +1489,11 @@ const originLabel = (o: Origin, where: 'arriving' | 'atRisk'): string => {
 
 /** The overwrite confirm's sentence (#160/#722, generalized by #1033). The bar draws it (`shell/bar.ts`, S13.1)
  *  beneath the examples or in place of the import box; one sentence for all three writers that stage a load.
- *  Reaching here MEANS there are edits to lose (`stageLoad` loads straight through when there are not), so the
- *  sentence can name what they are edits *to* instead of asserting they exist (#722). */
+ *  With edits to lose, the sentence names what they are edits *to* (#722). With none (#5979, DRAFT), the brand is still
+ *  somebody's work, and the sentence says how to get it back; the file's own brand arriving offers no Undo load (#1037). */
 const overwriteText = (pending: { input: BrandInput; origin: Origin }): string =>
-  `Replace the current brand with ${originLabel(pending.origin, 'arriving')}? Your edits to ${originLabel(provenance.origin, 'atRisk')} are not saved anywhere else.`;
+  `Replace the current brand with ${originLabel(pending.origin, 'arriving')}?${isDirty(brandState, provenance) ? ` Your edits to ${originLabel(provenance.origin, 'atRisk')} are not saved anywhere else.`
+    : pending.origin.kind === 'file' ? '' : ` Undo load brings ${shownName(brandState)} back until your next edit.`}`;
 
 /** Tell the top bar its own state moved (UI redesign S13.1). It was `renderBar()`, which drew the bar here; the
  *  shell draws it now (`shell/bar.ts`) and repaints from the store's `bar` topic. */
@@ -1605,7 +1526,7 @@ const barRead = (): BarView => ({
   exportOpen: exportMenuOpen || page === 'export',
   home: homeBar(homeShown()),
   // #1037: APPROVED wording (owner decision Q-BK2 A, 2026-11-17), "Back to <brand>, with your edits".
-  undo: undoLoad ? { hint: `Back to ${undoLoad.name}, with your edits`, by: undoBy } : null,
+  undo: undoLoad ? { hint: undoHint(undoLoad), by: undoBy } : null,
   canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
 });
 
@@ -1623,6 +1544,7 @@ const exportView = (): ExportView => {
     right.push({ kind: 'cap', text: filesCap(names.length) });
     right.push({ kind: 'files', text: names.join('\n') });
     if (restoreFailure) right.push({ kind: 'note', text: THEME_NONE, hook: 'export-restore-note' });
+    else if (!(rp.modes as readonly string[]).includes('dark')) right.push({ kind: 'note', text: THEME_LIGHT_ONLY, hook: 'export-light-only-note' });   // #5978
   } else if (exportArtifact === 'dtcg') {
     ensureThemeFresh();                   // #1196 — the preview must show the current namespace, same as the download
     const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
@@ -2034,6 +1956,8 @@ const SPECS_NO_SETTINGS = "Nothing to set — the component specs follow this br
 // The web themes' two notes (DRAFT wording for the owner), in the specs' pattern.
 /** The web themes' download buttons (DRAFT wording for the owner). */
 const WEB_THEME_GO: Readonly<Record<'shadcn' | 'tailwind', string>> = { shadcn: 'Download shadcn/ui theme', tailwind: 'Download Tailwind theme' };
+/** #5978, DRAFT: a brand with Dark off exports a theme with light alone. */
+const THEME_LIGHT_ONLY = 'This brand has no Dark mode, so the theme has no dark colors. To add them, turn on Dark in Brand › Modes.';
 const THEME_NONE = "Off after a failed restore: this theme would be the demo brand's, not this file's.";
 const SPECS_WEB_OFF = 'In the Figma plugin: the component specs are built from the component definitions, which the web Studio leaves out.';   // a fallback no host reaches since #3429: the plugin provides the exporter, the web a loader
 /** The error bar after a failed restore, by kind (owner, 2026-10-02). Every kind says "until a brand loads": the
@@ -2268,7 +2192,7 @@ const panelBrand = (theme: boolean): BrandInput | undefined => brandFor(theme, p
 const runTheme = (steps: readonly StepKey[] | undefined): boolean => !!steps?.includes('theme');
 const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string): void => {
   updatePhase = 'apply';
-  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover);
+  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover, u.dropSizes);
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */
@@ -2382,6 +2306,8 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   if (step === 'guides' && guidesWait && m.kind === 'style-guide-catalog') {
     guidesWait = false;
+    // #6065: a read that failed lists no tables, so the step would draw none and end as done. The tables stay due.
+    if (m.error) { endStep(false, `Couldn’t read the style guides: ${m.error}`, false, true); return; }
     // #4762: the queued tables the file lacks and the stale ones, read against the file's catalog as it is now, with
     // Documentation's saved options (Q2909.23 A).
     const rec = readSaved(host.docSettings?.styleGuide);
@@ -2432,8 +2358,14 @@ const recountDue = (): void => {
     commit.requestDue(posted(), ++dueSeq);
   }, DUE_DEBOUNCE_MS);
 };
-subscribe('brand', recountDue);
-subscribe('identity', recountDue);
+/** #6065: the count that will cover the brand's last change. Until its answer lands, the one held is about the brand before
+ *  that change, so nothing may say the file is up to date from it (`counting`). A recount asked for any other reason leaves
+ *  the held answer true, so it is not one of these. */
+let dueCovers = 0;
+const brandMoved = (): void => { dueCovers = dueSeq + 1; recountDue(); };
+const counting = (): boolean => commit.isFigma && liveShown() && (host.liveDue?.seq ?? 0) < dueCovers;
+subscribe('brand', brandMoved);
+subscribe('identity', brandMoved);
 // ---- the status strip (#3170 part 2, Q3170.1–6 A) -----------------------------------------------------------
 // What the strip says is `state/status-strip.ts`; here are the readings it is fed. The read after open, a page at a time
 // (cleared by the scan's `finish` reading, #5190: after the hand-edit pass, and after a failed read); and Update file's run, from its start to its end (#4859: no result line
@@ -2556,7 +2488,7 @@ const soloViews = (): { agent: AgentRunView | null; own: AgentRunView | null } =
 let updatesOffTheme = false;
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(),
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(),
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels === true,
@@ -2584,7 +2516,7 @@ const updateFileLend: UpdateFileLend = {
     if (updateRun || restoreFailure) return;
     updateStopped = null;
     updateReviewed = update?.checked ?? [];
-    updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}) } : null, holdCover);
+    updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover);
     activityRun = { n: ++activityRuns, steps: [...steps], ended: [], done: false, kind: null, verdict: null };
     stripRun = startStripRun(Date.now());
     writesMoved();

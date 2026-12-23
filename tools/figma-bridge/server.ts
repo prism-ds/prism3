@@ -77,6 +77,7 @@ import { fileURLToPath } from 'node:url';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LATEST_PROTOCOL_VERSION, META } from '../../packages/engine/mcp';
 import { AGENT_PROTOCOL_VERSION, AGENT_COMMANDS, SCAN_FACTS, type DevCmd } from '../../apps/plugin/src/agent-protocol';
+import { misplacedArg, nearestKey } from '../../apps/plugin/src/agent-args';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
 import { CLIENT_NONCE_RE, CODE_ALPHABET, CODE_LENGTH, CLOSE, HELLO_LABEL, PAIR_LABEL, PAIRED_LABEL, TOKEN_LABEL, WELCOME_LABEL, formatCode } from '../../apps/plugin/src/bridge-auth';
 import type { AgentCommand, AgentResult, AgentLinkState, AgentProgress } from '../../apps/plugin/src/agent-protocol';
@@ -670,7 +671,7 @@ export const saveResult = (root: SaveRoot, target: SaveTarget, result: AgentResu
   }
   const err = (result as { error?: { code?: unknown; message?: unknown } }).error;
   return {
-    id: result.id, cmd: result.cmd, ok: result.ok,
+    id: result.id, cmd: result.cmd, ok: result.ok, ...(typeof result.fileName === 'string' ? { fileName: result.fileName } : {}),
     savedTo: again.target.path, bytes: bytes.length, fnv: fnvHex(body), fields,
     ...(result.ok === false && err ? { error: { code: typeof err.code === 'string' ? err.code.slice(0, 64) : undefined, message: typeof err.message === 'string' ? err.message.slice(0, 200) : undefined } } : {}),
   };
@@ -739,6 +740,10 @@ export const acceptKey = (key: string): string => createHash('sha1').update(key 
 export const OP = { cont: 0x0, text: 0x1, binary: 0x2, close: 0x8, ping: 0x9, pong: 0xa } as const;
 /** Largest message accepted from a client; a build's result with its telemetry is well under this. */
 const MAX_MESSAGE = 64 * 1024 * 1024;
+/** Largest message accepted before a connection has paired: a `pair`, or a `hello` with its link state and held ids. */
+export const MAX_UNPAIRED_MESSAGE = 16 * 1024;
+/** How long a closed connection has to answer the close before its socket is dropped. */
+const CLOSE_WAIT_MS = 2000;
 
 /** One unmasked server frame (servers never mask, §5.1). */
 export const encodeFrame = (opcode: number, payload: Buffer): Buffer => {
@@ -753,21 +758,27 @@ export const encodeFrame = (opcode: number, payload: Buffer): Buffer => {
 
 /**
  * Incremental decoder for CLIENT frames: buffers bytes, unmasks, reassembles fragmented messages, and
- * reports protocol violations instead of guessing. Every client frame must be masked (§5.1).
+ * reports protocol violations instead of guessing. Every client frame must be masked (§5.1). A close or a violation
+ * ends it: whatever arrives after that is dropped, not buffered. `limit` is read per frame, so it can rise once a
+ * connection pairs.
  */
 export const createDecoder = (on: {
   message(text: string): void;
   ping(payload: Buffer): void;
   close(code: number, reason: string): void;
   error(code: number, why: string): void;
-}) => {
+}, limit: () => number = () => MAX_MESSAGE) => {
+  let done = false;
   let buf = Buffer.alloc(0);
   let parts: Buffer[] = [];
   let partsLen = 0;
   let fragOpcode = -1;
+  const stop = () => { done = true; buf = Buffer.alloc(0); parts = []; };
+  const fail = (code: number, why: string) => { stop(); on.error(code, why); };
   return (chunk: Buffer): void => {
+    if (done) return;
     buf = Buffer.concat([buf, chunk]);
-    for (;;) {
+    while (!done) {
       if (buf.length < 2) return;
       const fin = (buf[0] & 0x80) !== 0;
       const opcode = buf[0] & 0x0f;
@@ -778,37 +789,38 @@ export const createDecoder = (on: {
       else if (len === 127) {
         if (buf.length < 10) return;
         const big = buf.readBigUInt64BE(2);
-        if (big > BigInt(MAX_MESSAGE)) { on.error(1009, 'frame too large'); return; }
+        if (big > BigInt(MAX_MESSAGE)) { fail(1009, 'frame too large'); return; }
         len = Number(big); off = 10;
       }
-      if (!masked) { on.error(1002, 'client frames must be masked'); return; }
+      if (!masked) { fail(1002, 'client frames must be masked'); return; }
+      // Checked on the declared length, before the payload is held.
+      if (opcode >= 0x8) { if (!fin || len > 125) { fail(1002, 'control frames are unfragmented and ≤125 bytes'); return; } }
+      else if (partsLen + len > limit()) { fail(1009, 'message too large'); return; }
       if (buf.length < off + 4 + len) return;
       const mask = buf.subarray(off, off + 4);
       const payload = Buffer.from(buf.subarray(off + 4, off + 4 + len));
       for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
       buf = buf.subarray(off + 4 + len);
       if (opcode >= 0x8) {
-        if (!fin || len > 125) { on.error(1002, 'control frames are unfragmented and ≤125 bytes'); return; }
-        if (opcode === OP.close) on.close(len >= 2 ? payload.readUInt16BE(0) : 1005, payload.subarray(2).toString('utf8'));
+        if (opcode === OP.close) { stop(); on.close(len >= 2 ? payload.readUInt16BE(0) : 1005, payload.subarray(2).toString('utf8')); }
         else if (opcode === OP.ping) on.ping(payload);
         continue; // pong: nothing to do
       }
       if (opcode === OP.cont) {
-        if (fragOpcode < 0) { on.error(1002, 'continuation without a message'); return; }
+        if (fragOpcode < 0) { fail(1002, 'continuation without a message'); return; }
       } else {
-        if (fragOpcode >= 0) { on.error(1002, 'new message inside a fragmented one'); return; }
-        if (opcode !== OP.text && opcode !== OP.binary) { on.error(1002, `unknown opcode ${opcode}`); return; }
+        if (fragOpcode >= 0) { fail(1002, 'new message inside a fragmented one'); return; }
+        if (opcode !== OP.text && opcode !== OP.binary) { fail(1002, `unknown opcode ${opcode}`); return; }
         fragOpcode = opcode;
       }
-      parts.push(payload);
+      if (len) parts.push(payload);
       partsLen += payload.length;
-      if (partsLen > MAX_MESSAGE) { on.error(1009, 'message too large'); return; }
       if (fin) {
         const whole = Buffer.concat(parts);
         const wasText = fragOpcode === OP.text;
         parts = []; partsLen = 0; fragOpcode = -1;
         if (wasText) on.message(whole.toString('utf8'));
-        else on.error(1003, 'the bridge speaks text frames only');
+        else fail(1003, 'the bridge speaks text frames only');
       }
     }
   };
@@ -915,7 +927,9 @@ export type Pairing = ReturnType<typeof createPairing>;
 
 type Conn = { socket: Duplex; send(obj: unknown): void; close(code: number, why: string): void; connectedAt: string;
   /** Set by the bridge: the challenge's nonce, whether the token was proved, and the timer that closes a silent one. */
-  nonce?: string; authed?: boolean; authTimer?: NodeJS.Timeout };
+  nonce?: string; authed?: boolean; authTimer?: NodeJS.Timeout;
+  /** #6011: which plugin session and which file this is, from its hello's link state. */
+  session?: string; fileName?: string | null };
 type LogEntry = { seq: number; at: string; id: string | null; kind: 'log' | 'progress' | 'bridge'; line: string };
 const LOG_KEEP = 5000;
 /** How long a command in flight waits for a dropped plugin to reconnect before it fails (#2497). */
@@ -943,9 +957,11 @@ export const RUN_KEEP = 200;
  * wait pauses while the plugin is away: the grace above covers that. A result that lands after is logged and ignored.
  */
 export type RunStatus = 'working' | 'completed' | 'failed';
-export type RunOutcome = { result: AgentResult } | { error: string };
+export type RunOutcome = { result: AgentResult } | { error: string; fileName?: string | null };
 export type RunHooks = { onProgress?(p: AgentProgress): void; onLog?(line: string): void };
-export type RunView = { id: string; cmd: string; status: RunStatus; createdAt: string; lastUpdatedAt: string; progress: string | null; error: string | null; result: AgentResult | null };
+export type RunView = { id: string; cmd: string; status: RunStatus; createdAt: string; lastUpdatedAt: string; progress: string | null; error: string | null; result: AgentResult | null;
+  /** #6011: the file the command was sent to; null until it is sent. */
+  fileName: string | null };
 export type Run = {
   id: string;
   /** Resolves when the command has been sent to the plugin, or refused for want of one. Its caller's clock starts here. */
@@ -993,7 +1009,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     if (p.hung) clearTimeout(p.hung);
     pending.delete(id);
     record(id, 'bridge', why);
-    p.settle({ error: why });
+    p.settle({ error: why, fileName: p.conn.fileName ?? null });
   };
   /** (Re)start a run's hung wait (#4656 item 1): it fails, timed out, after `hungMs` with nothing from the plugin for it. */
   const waitHung = (id: string) => {
@@ -1018,6 +1034,22 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   };
   /** Commands sent on a connection that is no longer the plugin's, still waiting for it to come back. */
   const orphans = () => [...pending].filter(([, p]) => p.conn !== plugin).map(([id]) => id);
+
+  /**
+   * #6011: whether `conn` has to wait because a command is out in another file. The newest connection wins (#3310) so that
+   * a reconnect replaces its own dead socket, and a second file won the same way: the run in the first file was reported
+   * lost while it went on, and the agent's retry ran in the second. So one that isn't the session the command went to
+   * waits, and is closed with `CLOSE.held` like any displaced file (#3297). While that session is away, inside the grace,
+   * the same file is let in: that is the plugin reloaded, whose command is gone. A build from before `session` (#4539) is
+   * told apart by its file's name.
+   */
+  const mustWait = (conn: Conn): boolean => {
+    const to = [...pending.values()].at(-1)?.conn;
+    if (!to || to === conn) return false;
+    const sameFile = to.fileName === conn.fileName;
+    if (to.session && conn.session) return to.session !== conn.session && (plugin !== null || !sameFile);
+    return !sameFile;
+  };
 
   /** A new connection, after the handshake: challenge it. It is not the plugin until its hello proves the token. */
   const open = (conn: Conn) => {
@@ -1063,7 +1095,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
    *  else, or a wrong proof, closes it (#3204). */
   const onMessage = (conn: Conn, text: string) => {
     let m: { type?: string; state?: AgentLinkState; held?: unknown; result?: AgentResult; id?: string; progress?: AgentProgress; line?: string; proof?: unknown; yield?: unknown; clientNonce?: unknown };
-    try { m = JSON.parse(text); } catch { m = {}; }
+    // Anything that is not an object, `null` and a list included, reads as an empty message: refused, or logged.
+    try { const v: unknown = JSON.parse(text); m = v !== null && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { m = {}; }
     if (!conn.authed) {
       const clientNonce = typeof m.clientNonce === 'string' && CLIENT_NONCE_RE.test(m.clientNonce) ? m.clientNonce : null;
       if (m.type === 'pair') {
@@ -1076,6 +1109,13 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       if (m.type === 'hello' && clientNonce !== null && pairing.helloOk(conn.nonce!, m.proof)) {
         pairing.settle();
         if (conn.authTimer) { clearTimeout(conn.authTimer); conn.authTimer = undefined; }
+        conn.session = typeof m.state?.session === 'string' ? m.state.session : undefined;
+        conn.fileName = m.state?.fileName ?? null;
+        if (mustWait(conn)) {
+          if (m.yield !== true) record(null, 'bridge', `the agent link is on in a second file (${conn.fileName ?? 'no name'}): it waits, because a command is running in ${[...pending.values()].at(-1)?.conn.fileName ?? 'the first'}`);
+          conn.close(CLOSE.held, 'a command is running in another file');
+          return;
+        }
         if (m.yield === true && plugin && plugin !== conn) {
           // #3297: a displaced instance asking politely. Another paired plugin holds the bridge, so this one waits.
           conn.close(CLOSE.held, 'another plugin instance holds the bridge');
@@ -1096,7 +1136,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   const onPluginMessage = (m: { type?: string; state?: AgentLinkState; held?: unknown; result?: AgentResult; id?: string; progress?: AgentProgress; line?: string }) => {
     if (!m.type) { record(null, 'bridge', 'unparseable message from the plugin'); return; }
     if (m.type === 'hello' || m.type === 'state') {
-      if (m.state) pluginState = m.state;
+      if (m.state) { pluginState = m.state; if (plugin) plugin.fileName = m.state.fileName ?? null; }
       if (m.type === 'hello') onHello(m.held);
       return;
     }
@@ -1113,7 +1153,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       delivered.add(id);
       if (delivered.size > DELIVERED_KEEP) delivered.delete(delivered.values().next().value as string);
       if (grace && !orphans().length) { clearTimeout(grace); grace = null; }
-      p.settle({ result: m.result });
+      // #6011: a plugin from before `fileName` doesn't say which file it ran in, so the bridge does.
+      p.settle({ result: m.result.fileName === undefined && p.conn.fileName ? { ...m.result, fileName: p.conn.fileName } : m.result });
       return;
     }
     if (m.type === 'progress' && typeof m.id === 'string' && m.progress) {
@@ -1153,7 +1194,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   const start = (cmd: string, args: unknown, holdMs: number, hooks: RunHooks = {}): Run => {
     const id = `b${now().getTime().toString(36)}-${(++idSeq).toString(36)}`;
     const at = now().toISOString();
-    const view: RunView = { id, cmd, status: 'working', createdAt: at, lastUpdatedAt: at, progress: null, error: null, result: null };
+    const view: RunView = { id, cmd, status: 'working', createdAt: at, lastUpdatedAt: at, progress: null, error: null, result: null, fileName: null };
     const hookSet = new Set<RunHooks>([hooks]);
     let settleDone!: (o: RunOutcome) => void;
     const done = new Promise<RunOutcome>((res) => { settleDone = res; });
@@ -1179,6 +1220,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       const command: AgentCommand = { v: AGENT_PROTOCOL_VERSION, id, cmd, args: args ?? {}, issuedAt: now().toISOString() };
       const hold = setTimeout(release, holdMs);
       void done.then(() => { clearTimeout(hold); release(); });
+      view.fileName = plugin.fileName ?? null;
       pending.set(id, { conn: plugin, cmd, hungMs: holdMs + graceMs, hung: null, settle });
       record(id, 'bridge', `sent ${cmd}`);
       plugin.send({ type: 'command', command });
@@ -1253,10 +1295,18 @@ export const originAllowed = (origin: string | string[] | undefined): boolean =>
 
 /** Start the listener on loopback (127.0.0.1, plus ::1 when available); `port` 0 picks a free one. */
 export const listen = async (bridge: Bridge, port: number): Promise<{ port: number; close(): Promise<void> }> => {
+  /** Send the last bytes, then ignore what still arrives and drop the socket if the peer does not close it. */
+  const finish = (socket: Duplex, last: string | Buffer) => {
+    socket.end(last);
+    socket.resume();
+    setTimeout(() => socket.destroy(), CLOSE_WAIT_MS).unref();
+  };
   const onUpgrade = (req: IncomingMessage, socket: Duplex) => {
+    // First, before any answer: a socket that errors while it is being refused must not end the bridge.
+    socket.on('error', () => socket.destroy());
     const key = req.headers['sec-websocket-key'];
     if (String(req.headers.upgrade).toLowerCase() !== 'websocket' || typeof key !== 'string' || req.headers['sec-websocket-version'] !== '13') {
-      socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+      finish(socket, 'HTTP/1.1 400 Bad Request\r\n\r\n');
       return;
     }
     // THE ORIGIN CHECK (#3147): Figma serves a plugin's UI from a sandboxed iframe, whose origin is opaque, so its browser
@@ -1264,7 +1314,7 @@ export const listen = async (bridge: Bridge, port: number): Promise<{ port: numb
     // request with no Origin at all. A page's SANDBOXED iframe sends `null` as well and passes: the pairing proof that
     // follows the handshake is what keeps it out (#3204, `createBridge` `onMessage`).
     if (!originAllowed(req.headers.origin)) {
-      socket.end('HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nprism3 figma-bridge: only the Prism3 plugin may connect\n');
+      finish(socket, 'HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nprism3 figma-bridge: only the Prism3 plugin may connect\n');
       return;
     }
     socket.write(['HTTP/1.1 101 Switching Protocols', 'Upgrade: websocket', 'Connection: Upgrade', `Sec-WebSocket-Accept: ${acceptKey(key)}`, '', ''].join('\r\n'));
@@ -1278,15 +1328,17 @@ export const listen = async (bridge: Bridge, port: number): Promise<{ port: numb
         closed = true;
         const p = Buffer.alloc(2 + Buffer.byteLength(why));
         p.writeUInt16BE(code, 0); p.write(why, 2);
-        socket.end(encodeFrame(OP.close, p));
+        finish(socket, encodeFrame(OP.close, p));
       },
     };
     const decode = createDecoder({
-      message: (t) => bridge.onMessage(conn, t),
-      ping: (p) => { if (!closed) socket.write(encodeFrame(OP.pong, p)); },
+      // A connection closed before it paired is heard no further. A paired one may still have a result on the way.
+      message: (t) => { if (!closed || conn.authed) bridge.onMessage(conn, t); },
+      // A peer that does not read its pongs gets no more until it does.
+      ping: (p) => { if (!closed && !socket.writableNeedDrain) socket.write(encodeFrame(OP.pong, p)); },
       close: (code) => conn.close(code === 1005 ? 1000 : code, ''),
       error: (code, why) => conn.close(code, why),
-    });
+    }, () => (conn.authed ? MAX_MESSAGE : MAX_UNPAIRED_MESSAGE));
     socket.on('data', (d: Buffer) => decode(d));
     // A peer that just goes away (Figma quits, the plugin window is killed) ends its side WITHOUT a close
     // frame. `node:http` upgrades sockets half-open, so without this the server side never closes, 'close'
@@ -1371,7 +1423,7 @@ export const TOOLS = [
   },
   {
     name: 'figma_run',
-    description: `Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: ${AGENT_COMMANDS.join(', ')}. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call \`brand\`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.`,
+    description: `Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Commands: ${AGENT_COMMANDS.join(', ')}. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call \`brand\`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.`,
     // #4646 step 1: run as a task when the client asks for one, and as a plain call when it doesn't.
     execution: { taskSupport: 'optional' as const },
     inputSchema: {
@@ -1424,6 +1476,24 @@ export const createProgressCounter = () => {
   };
 };
 
+/**
+ * DRAFT (#6012): why a figma_run call can't be used as sent, or null. `additionalProperties: false` above is only what a
+ * client is told: a `def` sent beside `args` was dropped here, and build-components built Button. The keys inside `args`
+ * are the plugin's to check (`agent-args.ts`), since the connected build may know more of them than this bridge does.
+ */
+const RUN_KEYS = Object.keys(TOOLS.find((t) => t.name === 'figma_run')!.inputSchema.properties);
+export const runCallRefusal = (a: Record<string, unknown>): string | null => {
+  const stray = Object.keys(a).find((k) => a[k] !== undefined && !RUN_KEYS.includes(k));
+  if (stray !== undefined) {
+    const inside = misplacedArg(String(a.cmd), { [stray]: a[stray] }, RUN_KEYS);
+    if (inside) return inside;
+    const near = nearestKey(stray, RUN_KEYS);
+    return `figma_run takes no ${stray}, so nothing ran.${near ? ` Did you mean ${near}?` : ''} It takes ${RUN_KEYS.join(', ')}; a command's own arguments go inside args.`;
+  }
+  if (a.timeoutMs !== undefined && !(typeof a.timeoutMs === 'number' && a.timeoutMs > 0)) return 'figma_run takes timeoutMs: a number of milliseconds above 0, so nothing ran';
+  return null;
+};
+
 /** The tools an arm lists: arm 2 is `TOOLS` itself; below it `context` is left out of `figma_run`'s command list. */
 export const toolsFor = (arm: BridgeArm) => {
   if (armView(arm).context) return TOOLS;
@@ -1437,7 +1507,7 @@ export const toolsFor = (arm: BridgeArm) => {
 
 const text = (v: unknown, isError = false) => ({ content: [{ type: 'text' as const, text: JSON.stringify(v, null, 2) }], structuredContent: v as Record<string, unknown>, ...(isError ? { isError: true } : {}) });
 /** What figma_run returns for a settled run: the plugin's result envelope, or the bridge's error. */
-const runResult = (o: RunOutcome) => ('result' in o ? text(o.result) : text({ error: o.error }, true));
+const runResult = (o: RunOutcome) => ('result' in o ? text(o.result) : text({ error: o.error, ...(o.fileName ? { fileName: o.fileName } : {}) }, true));
 /** How often a task's requester is asked to poll `tasks/get`, in ms (`pollInterval`). */
 export const TASK_POLL_MS = 5_000;
 /** The longest `ttl` a task keeps; a longer one asked for is cut to this. */
@@ -1604,6 +1674,8 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     const outcome = (o: Outcome, error?: unknown) => { if (seq !== undefined) opts.record!.outcome(seq, o, error); };
     const late = (runId: string) => (o: Late, error?: unknown) => { if (seq !== undefined) opts.record!.late(seq, runId, o, error); };
     if (typeof a.cmd !== 'string') { outcome('refused-by-bridge', 'figma_run needs cmd'); return { refusal: text({ error: 'figma_run needs cmd' }, true) }; }
+    const stray = runCallRefusal(a);
+    if (stray !== null) { outcome('refused-by-bridge', stray); return { refusal: text({ error: stray }, true) }; }
     if (a.cmd === CONTEXT_CMD && !view.context) { outcome('refused-by-bridge', ARM_REFUSAL); return { refusal: text({ error: ARM_REFUSAL }, true) }; }
     if ('refusal' in code) { outcome('refused-by-bridge', code.refusal); return { refusal: text({ error: code.refusal }, true) }; }
     const timeoutMs = typeof a.timeoutMs === 'number' && a.timeoutMs > 0 ? Math.min(a.timeoutMs, 3_600_000) : 600_000;
@@ -1700,7 +1772,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
         // run's id: a result, or the bridge timing the hung run out (item 1). `done` settles once, so this writes one line.
         // #4753: and a result that lands late is still saved where the call asked.
         void run.done.then((late) => { recordOutcome(p.late(run.id), late); if (p.save) deliver(late, p.save); });
-        return text({ error, runId: run.id }, true);
+        return text({ error, runId: run.id, fileName: run.view().fileName }, true);
       }
       recordOutcome(p.outcome, o);
       return deliver(o, p.save);
@@ -1711,8 +1783,8 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
       if (!run) return text({ error: `no run ${JSON.stringify(id)} on this bridge: it restarted since, or the run is older than the last ${RUN_KEEP} that finished` }, true);
       const v = run.view();
       if (v.status === 'completed') return text(v.result);
-      if (v.status === 'failed') return text({ error: v.error, runId: v.id }, true);
-      return text({ runId: v.id, cmd: v.cmd, status: v.status, createdAt: v.createdAt, lastUpdatedAt: v.lastUpdatedAt, progress: v.progress });
+      if (v.status === 'failed') return text({ error: v.error, runId: v.id, fileName: v.fileName }, true);
+      return text({ runId: v.id, cmd: v.cmd, status: v.status, createdAt: v.createdAt, lastUpdatedAt: v.lastUpdatedAt, progress: v.progress, fileName: v.fileName });
     }
     throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Unknown tool: ${name}`);
   });

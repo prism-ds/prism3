@@ -147,6 +147,16 @@
 }
 .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: transparent; }
 .p3-tile-mark { position: relative; display: inline-flex; align-items: center; gap: var(--p3-space-050); }
+/* #5866 (the owner, 2026-12-22): Reset to last save, a square box with the brand switcher's edge and fill, 32px (28px at the
+   narrow tier), its glyph alone. After a reset it is Undo reset: its words, or its glyph in a small window or where the bar
+   runs short of room. Its disabled edge is the outline button's, not a tile's. */
+.p3-btn.p3-bar-reset { flex-direction: row; min-height: var(--p3-ctl-h-sm); min-width: var(--p3-ctl-h-sm); padding: 0; border-color: var(--p3-edge-bar); background-color: var(--p3-bg-page); }
+.p3-btn.p3-bar-reset:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
+.p3-btn.p3-tile.p3-bar-reset[aria-disabled="true"]:not([aria-busy="true"]) { border-color: var(--p3-disabled-icon); background-color: transparent; }
+.p3-bar-word[hidden] { display: none; }
+.p3-frame:not([data-w="narrow"], [data-bar-fit]) .p3-bar-reset[data-undo="true"] { padding: 0 var(--p3-space-150); }
+.p3-frame:not([data-w="narrow"], [data-bar-fit]) .p3-bar-reset[data-undo="true"] > .p3-tile-mark { display: none; }
+.p3-frame:is([data-w="narrow"], [data-bar-fit]) .p3-bar-word { display: none; }
 /* The label takes the text ink: the secondary ink is under 4.5:1 on the dark bar at this size. */
 .p3-tile-label { color: var(--p3-text); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-default); line-height: var(--p3-lh-compact); }
 .p3-btn.p3-tile .p3-ico.p3-tile-ok { color: var(--p3-ok-icon); }
@@ -662,11 +672,6 @@
 .p3-op-mark[data-state="ok"] { color: var(--p3-ok-icon); }
 .p3-op-mark[data-state="warn"] { color: var(--p3-warn-icon); }
 .p3-op-mark[data-state="bad"] { color: var(--p3-bad-icon); }
-.p3-op-markslot { display: inline-flex; flex: none; }
-.p3-op-markslot:empty { display: none; }
-.p3-op-verdict[data-state="bad"] { color: var(--p3-bad-text); }
-.p3-op-verdict { min-width: 0; overflow-wrap: anywhere; }
-.p3-op-verdict[hidden] { display: none; }
 /* #4859: the glyph, the dot and the words share one center line: a flex row centered on its cross axis, so no
    `vertical-align` (each anchored to a different font metric) sets them apart. The ellipsis is the words' own. In the bar
    row the status is centered in the row like the mark and the caret, which keeps its words on the row's baseline. */
@@ -684,7 +689,7 @@
 .p3-drawer-note { margin: 0; }
 .p3-drawer-note[hidden] { display: none; }
 /* One operation: a header that expands its body. */
-.p3-ops { display: grid; gap: var(--p3-space-050); }
+.p3-ops { display: grid; gap: var(--p3-space-150); }
 .p3-op { border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); }
 .p3-op-head {
   display: flex; align-items: center; gap: var(--p3-space-100); width: 100%; min-height: var(--p3-hit-min);
@@ -693,8 +698,6 @@
 }
 .p3-op-head > .p3-ico:first-child { color: var(--p3-icon-2); }
 .p3-op-head[aria-expanded="true"] > .p3-ico:first-child { transform: rotate(90deg); }
-.p3-op-agent { display: inline-flex; align-items: center; gap: var(--p3-space-050); color: var(--p3-text-2); font-size: var(--p3-fs-12); }
-.p3-op-agent[hidden] { display: none; }
 .p3-op-when { margin-left: auto; color: var(--p3-text-2); white-space: nowrap; }
 .p3-op-body { display: grid; gap: var(--p3-space-100); padding: 0 var(--p3-space-150) var(--p3-space-150); }
 .p3-op-body[hidden] { display: none; }
@@ -2275,14 +2278,20 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-pick .p3-upd-qtext > .p3-upd-setline { font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); color: var(--p3-text-2); overflow-wrap: anywhere; }
 .p3-upd-word { flex: none; color: var(--p3-text-2); font-size: var(--p3-fs-12); white-space: nowrap; }
 .p3-upd-chev { flex: none; display: inline-flex; color: var(--p3-icon-2); }
-/* #5207 (the q4-running board): while a run goes, a row's state sits in the status word's place, its mark before its
-   word, in S2's marks and tones (owner call 12): the check, the warning or the error once done, the spinner while it
-   runs, an empty ring while it waits. */
-.p3-upd-runword { gap: var(--p3-space-075); }
-.p3-upd-runword > :is(.p3-upd-runmark, .p3-ico) { flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); }
-.p3-upd-runword > .p3-ico { color: var(--p3-ok-icon); }
-.p3-upd-runpick[data-tone="warn"] > .p3-upd-runword > .p3-ico { color: var(--p3-warn-icon); }
-.p3-upd-runpick[data-tone="bad"] > .p3-upd-runword > .p3-ico { color: var(--p3-bad-icon); }
+/* #5207, #5867: while a run goes, a row's status stands where its checkbox was, in S2's marks and tones (owner call 12): the
+   check, the warning or the error once done, the spinner while it runs, a dot while it waits. Its word is at the row's end. */
+.p3-upd-lead-mark { align-items: center; justify-content: center; }
+.p3-upd-lead-mark > .p3-ico { color: var(--p3-ok-icon); }
+:is([data-tone="warn"], [data-tone="blocked"]) > .p3-upd-lead-mark > .p3-ico { color: var(--p3-warn-icon); }
+[data-tone="bad"] > .p3-upd-lead-mark > .p3-ico { color: var(--p3-bad-icon); }
+:is([data-tone="skip"], [data-tone="held"]) > .p3-upd-lead-mark > .p3-ico { color: var(--p3-icon-2); }
+/* The ring's arc is the progress fills' accent (#5825), over a track. */
+.p3-upd-lead-mark > .p3-spin::before { border-color: var(--p3-line-1); border-top-color: var(--p3-tool-accent); }
+/* It shows at once: each progress message redraws the row, so a ring that waited to show would never be seen. */
+.p3-upd-lead-mark > .p3-spin { animation: none; }
+.p3-upd-lead-mark > .p3-spin::before { opacity: 1; animation: p3-spin var(--p3-dur-spin) linear infinite; }
+@media (prefers-reduced-motion: reduce) { .p3-upd-lead-mark > .p3-spin::before { animation-duration: var(--p3-dur-spin-reduced); } }
+.p3-upd-wait { width: var(--p3-space-075); height: var(--p3-space-075); border-radius: var(--p3-radius-pill); background: var(--p3-icon-2); }
 .p3-btn.p3-btn-icon.p3-upd-morebtn { flex: none; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); }
 /* The ⋯ menu hangs from ⋯'s end edge, inward, so it stays inside the drawer at every width (the base menu's physical
    `right: 0`, made logical: in RTL it hangs from the left edge). Its items are two lines, the second wrapping at two
@@ -2344,89 +2353,52 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-qtext > .p3-upd-sets > .p3-upd-addrow { min-height: 0; padding-left: 0; }
 .p3-upd-pick .p3-upd-sets .p3-upd-setname { font-size: var(--p3-fs-12); font-weight: var(--p3-fw-default); line-height: var(--p3-lh-cozy); }
 .p3-upd-qtext > .p3-upd-sets[hidden] { display: none; }
-.p3-upd-empty { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-tighter); }
-.p3-btn.p3-upd-again { justify-self: start; margin-top: var(--p3-space-050); }
+.p3-btn.p3-upd-again { flex: none; align-self: flex-start; }
 .p3-upd-foot .p3-upd-btns { flex: 1 1 auto; }
 .p3-upd-btns > .p3-btn.p3-upd-go { flex: 1 1 auto; }
 .p3-upd-summaryline { margin: 0; }
-/* #4992 S2 (board B2): the Queue while a run goes. A head over the rows (the rows done, a bar filled by them, the run's
-   clock), then each row's mark (a check done, the chrome's spinner running, a ring waiting) before its name and state;
-   the running row on the selected fill with its own bar and words; a waiting row in the secondary ink. */
-.p3-upd-runhead { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
-.p3-upd-runtext, .p3-upd-runline { margin: 0; }
-/* #5198 slice 5: History, one row per run under a day label (owner, 2026-12-09): the Queue's row (the mark, a tile, the
-   name, a muted second line, a plain word on the right) with the run's time and a chevron. The run's receipt shows in the
-   list's place: every other row, every day label and the open row's own head are hidden while it does. */
-/* #5867: History keeps the look it had until step 4 redraws its rows: no cards on its day or receipt groups, its own
-   dividers and tiles, and no added width taken from a row's text (#5872). The narrow selector outranks the Queue's. */
-.p3-upd-history .p3-upd-qgroup, .p3-frame[data-w="narrow"] .p3-upd-history .p3-upd-qgroup {
-  gap: var(--p3-space-025); padding: 0; border: 0; border-radius: 0; background: none; }
-.p3-upd-history .p3-upd-qgroup + .p3-upd-qgroup,
-.p3-frame[data-w="narrow"] .p3-upd-history .p3-upd-qgroup + .p3-upd-qgroup { padding-top: var(--p3-space-100); }
-.p3-upd-history .p3-upd-qgroup .p3-card-title.p3-upd-subtitle { font-weight: var(--p3-fw-emphasis); }
-.p3-upd-history .p3-upd-qrow + .p3-upd-qrow { border-top-color: var(--p3-line-2); }
-.p3-upd-history .p3-upd-tile { background: var(--p3-fill-1); }
-.p3-upd-history .p3-upd-slidehead { padding-block-end: var(--p3-space-100); border-block-end: var(--p3-bw-hairline) solid var(--p3-line-2); }
+/* #5867 (owner decision Q5867.1 A): a run at the head of the Queue, this drawer's or an agent's: a card with its title and
+   Stop on one row, the bar, then a line counting the rows done. The empty Queue's card is the same. */
+.p3-upd-runcard, .p3-upd-lastcheck { flex: none; padding: var(--p3-space-150) var(--p3-space-200); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
+.p3-upd-runcard { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-100); }
+.p3-upd-runcard:has(> .p3-upd-runtitle) { gap: var(--p3-space-050); }
+.p3-frame[data-w="narrow"] :is(.p3-upd-runcard, .p3-upd-lastcheck) { padding: var(--p3-space-150); }
+.p3-upd-runtop { display: flex; align-items: center; gap: var(--p3-space-100); min-height: var(--p3-ctl-h-xs); }
+.p3-upd-runtop > .p3-ico { flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); color: var(--p3-text); }
+.p3-upd-runtitle { flex: 1 1 auto; min-width: 0; margin: 0; color: var(--p3-text); font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); letter-spacing: var(--p3-ls-snug); overflow-wrap: anywhere; }
+.p3-btn.p3-upd-stop { flex: none; min-height: var(--p3-ctl-h-xs); }
+/* At the narrow tier "Stopping after <a long name>" takes its own line, and wraps there, rather than squeeze the title. */
+.p3-frame[data-w="narrow"] .p3-upd-runtop { flex-wrap: wrap; }
+.p3-frame[data-w="narrow"] .p3-btn.p3-upd-stop { flex: 0 1 auto; max-width: 100%; padding-block: var(--p3-space-050); white-space: normal; }
+.p3-upd-runtext { margin: 0; font-variant-numeric: tabular-nums; }
+/* The last check: its mark in the checkboxes' column, its words, then Check again. */
+.p3-upd-lastcheck { display: flex; align-items: center; gap: var(--p3-space-150); }
+.p3-upd-lastcheck .p3-upd-runtitle { font-weight: var(--p3-fw-emphasis); letter-spacing: normal; }
+.p3-upd-lastcheck > .p3-upd-qtext { gap: 0; padding-top: 0; }
+.p3-upd-lastcheck > .p3-btn.p3-upd-again { align-self: center; min-height: var(--p3-ctl-h-xs); }
+/* #5867 (owner decision Q5867.1 A): History is the Queue's cards and rows: a day a card, a run a row with its mark in the
+   checkboxes' column, its name over one gray line (its time, who ran it, what it did), its word and a chevron, whose end is
+   the edge ⋯ sets its dots on. A run's receipt shows in the list's place: every other row, every day's card and the open
+   row's own head are hidden while it does. */
+.p3-upd-history .p3-upd-qgroup.p3-hist-day.p3-hist-day[data-receipt="true"] { padding: 0; border: 0; border-radius: 0; background: none; }
+.p3-upd-qgroup.p3-hist-day[hidden], .p3-op-head.p3-hist-row[hidden], .p3-hist-dayhead[hidden] { display: none; }
 .p3-op.p3-hist-run { border: 0; border-radius: 0; }
-.p3-hist-run + .p3-hist-run { border-top: var(--p3-bw-hairline) solid var(--p3-line-2); }
-.p3-op-head.p3-hist-row { align-items: flex-start; gap: var(--p3-space-100); padding: var(--p3-space-050) 0; }
-/* The run row keeps one line of columns: its text column shrinks and wraps, so the time and the word are never cut
-   (Q3113.8 A) and the word never drops under the name. */
-.p3-upd-history .p3-op-head.p3-hist-row { flex-wrap: nowrap; }
-.p3-upd-runmark { flex: none; width: var(--p3-icon-xs); }
-.p3-op-head.p3-hist-row[hidden], .p3-hist-dayhead[hidden] { display: none; }
-.p3-hist-row > .p3-op-markslot { margin-top: calc((var(--p3-space-300) - var(--p3-icon-xs)) / 2); }
-.p3-hist-text { display: grid; flex: 1 1 auto; min-width: 0; }
-.p3-hist-text > .p3-upd-setname { font-size: var(--p3-fs-16); line-height: var(--p3-lh-compact); color: var(--p3-text); }
-.p3-hist-text > .p3-upd-setline { font-size: var(--p3-fs-11); line-height: var(--p3-lh-compact); color: var(--p3-text-2); overflow-wrap: anywhere; }
-.p3-hist-row > .p3-op-when { margin-left: 0; font-size: var(--p3-fs-12); line-height: var(--p3-space-300); }
-.p3-hist-row > .p3-upd-word, .p3-hist-row > .p3-op-agent { line-height: var(--p3-space-300); }
-.p3-hist-row > .p3-hist-chev { flex: none; align-self: center; color: var(--p3-icon-2); }
-/* #5872: at the narrow tier one line can't hold all the columns (the text column got 9px, and the name printed under the
-   Agent tag). There the name, word and chevron keep the first line and the Agent tag and time go below the name. A grid,
-   with the spacing as margins so a row with no Agent tag leaves no gap before its time. `:not([hidden])`: an open run's
-   own head stays hidden. */
-.p3-frame[data-w="narrow"] .p3-upd-history .p3-op-head.p3-hist-row:not([hidden]) { display: grid;
-  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; gap: 0; }
-.p3-frame[data-w="narrow"] .p3-hist-row > * { grid-row: 1; }
-.p3-frame[data-w="narrow"] .p3-hist-row > .p3-op-markslot { grid-column: 1; margin-inline-end: var(--p3-space-100); }
-.p3-frame[data-w="narrow"] .p3-hist-row > .p3-upd-tile { grid-column: 2; margin-inline-end: var(--p3-space-100); }
-.p3-frame[data-w="narrow"] .p3-hist-row > .p3-hist-text { grid-column: 3 / 5; }
-.p3-frame[data-w="narrow"] .p3-hist-row > .p3-upd-word { grid-column: 5; margin-inline-start: var(--p3-space-100); }
-.p3-frame[data-w="narrow"] .p3-hist-row > .p3-hist-chev { grid-column: 6; margin-inline-start: var(--p3-space-100); align-self: start;
-  margin-top: calc((var(--p3-space-300) - var(--p3-icon-xs)) / 2); }
-.p3-frame[data-w="narrow"] .p3-hist-row > .p3-op-agent { grid-row: 2; grid-column: 3; margin-inline-end: var(--p3-space-100); }
-.p3-frame[data-w="narrow"] .p3-hist-row > .p3-op-when { grid-row: 2; grid-column: 4; justify-self: start; }
-.p3-op-body.p3-hist-receipt { padding: 0; }
-.p3-hist-receipthead { margin: 0; color: var(--p3-text-2); }
-.p3-upd-runrow { align-items: flex-start; }
-.p3-upd-runrow > .p3-upd-runmark, .p3-upd-runrow > .p3-ico { flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); margin-top: var(--p3-space-050); }
-.p3-upd-runrow > .p3-ico { color: var(--p3-ok-icon); }
-.p3-upd-runrow[data-tone="warn"] > .p3-ico { color: var(--p3-warn-icon); }
-.p3-upd-runrow[data-tone="bad"] > .p3-ico { color: var(--p3-bad-icon); }
-.p3-upd-wait { box-sizing: border-box; border: var(--p3-bw-thick) solid var(--p3-line-1); border-radius: var(--p3-radius-pill); }
-.p3-upd-runrow[data-state="running"] { margin: 0 calc(-1 * var(--p3-space-200)); padding-left: var(--p3-space-200); padding-right: var(--p3-space-200); background: var(--p3-fill-1); }
-.p3-upd-runrow[data-state="running"] .p3-upd-setname { font-weight: var(--p3-fw-emphasis); }
-.p3-upd-runrow[data-state="waiting"] .p3-upd-setname { color: var(--p3-text-2); }
-.p3-upd-runrow .p3-upd-rowbar { margin-top: var(--p3-space-050); }
-/* #5198 slice 3: a run or receipt row's tile, the Queue's, centered on the row's mark. */
-.p3-upd-runrow > .p3-upd-tile { margin-top: calc(var(--p3-space-050) + (var(--p3-icon-xs) - var(--p3-space-300)) / 2); }
+.p3-hist-run + .p3-hist-run { border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-op-head.p3-hist-row { flex-wrap: nowrap; padding-inline-start: 0; }
+.p3-hist-when { white-space: nowrap; }
+.p3-hist-row[data-tone="bad"] > .p3-upd-word { color: var(--p3-bad-text); }
+.p3-hist-row > .p3-hist-chev { flex: none; color: var(--p3-icon-2); }
+.p3-op-body.p3-hist-receipt { gap: var(--p3-space-150); padding: 0; }
+.p3-hist-receipt > .p3-upd-slidehead { padding-block-end: 0; }
+/* A host's headline starts in lower case ("built Button"). */
+.p3-hist-receipt .p3-upd-receipt-title > span::first-letter { text-transform: uppercase; }
 /* #4992 S4 (B4): the Done receipt: the run's verdict with its mark in its status ink, then the rows each with how it went;
    a row never reached keeps the dash in the glyph ink. */
-.p3-upd-receipt { display: grid; gap: var(--p3-space-025); padding-bottom: var(--p3-space-050); }
-.p3-upd-receipt-title { display: flex; align-items: center; gap: var(--p3-space-075); margin: 0; font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); overflow-wrap: anywhere; }
+.p3-upd-runcard.p3-upd-receipt { gap: var(--p3-space-050); }
+.p3-upd-receipt-title { display: flex; align-items: center; gap: var(--p3-space-075); margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); letter-spacing: var(--p3-ls-snug); overflow-wrap: anywhere; }
 .p3-upd-receipt-title > .p3-ico { flex: none; color: var(--p3-ok-icon); }
 .p3-upd-receipt[data-kind="warn"] .p3-upd-receipt-title > .p3-ico { color: var(--p3-warn-icon); }
 .p3-upd-receipt[data-kind="bad"] .p3-upd-receipt-title > .p3-ico { color: var(--p3-bad-icon); }
-.p3-upd-runrow[data-tone="skip"] > .p3-ico { color: var(--p3-icon-2); }
-.p3-upd-runrow[data-tone="skip"] .p3-upd-setname { color: var(--p3-text-2); }
-/* #4992 S5 (boards B7–B9): the agent link's status, History's first line, heading an empty Queue on a line of its own; an
-   agent's run, its Agent tag and Stop at the row's end, centered on the row as the Remove (✕) is. Logical properties
-   only, so both would mirror under dir="rtl" (#4823). */
-.p3-upd-linkline { display: flex; align-items: flex-start; }
-.p3-upd-linkline > .p3-ico, .p3-upd-linkline > .p3-drawer-link-dot { flex: none; margin-top: var(--p3-space-025); }
-.p3-upd-agentrow .p3-op-agent { flex: none; }
-.p3-upd-agentrow > .p3-upd-agentstop { flex: none; align-self: center; }
 /* #4992 S4: the read after open (or an agent's Capture baseline or Adopt) heads the Queue while it goes (History too until #5824). */
 .p3-upd-reading { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
 .p3-upd-reading > p { margin: 0; }
@@ -2471,9 +2443,9 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-deck { background: var(--p3-levers-bg); gap: var(--p3-space-150); }
 .p3-frame[data-w="narrow"] .p3-upd-deck { gap: var(--p3-space-100); }
 /* A line on the gray starts on the cards' first edge, as their titles do (#5867). */
-.p3-upd-deck > :is(.p3-upd-lead, .p3-upd-empty) { padding: 0 calc(var(--p3-bw-hairline) + var(--p3-space-200)); }
+.p3-upd-deck > :is(.p3-upd-lead, .p3-upd-reading) { padding: 0 calc(var(--p3-bw-hairline) + var(--p3-space-200)); }
 .p3-upd-deck > .p3-upd-lead { color: var(--p3-text-2); }
-.p3-frame[data-w="narrow"] .p3-upd-deck > :is(.p3-upd-lead, .p3-upd-empty) { padding-inline: calc(var(--p3-bw-hairline) + var(--p3-space-150)); }
+.p3-frame[data-w="narrow"] .p3-upd-deck > :is(.p3-upd-lead, .p3-upd-reading) { padding-inline: calc(var(--p3-bw-hairline) + var(--p3-space-150)); }
 .p3-upd-card { display: grid; gap: var(--p3-space-050); padding: var(--p3-space-100) var(--p3-space-150) var(--p3-space-150) var(--p3-space-200);
   border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
 .p3-upd-card[data-open="false"] { padding-bottom: var(--p3-space-100); }
@@ -2582,7 +2554,7 @@ details.p3-review-section > summary { cursor: pointer; }
   .p3-tab[aria-selected="true"] { border-bottom-color: CanvasText; }
   /* A status dot (Activity, the Agent tile, a mode's verdict) draws in the text color; its words already say
      which state it is. Activity's running dot in the drawer stays a ring. */
-  .p3-dot, .p3-status-dot[data-state], .p3-tile-mark > .p3-status-dot[data-state] { background-color: CanvasText; }
+  .p3-dot, .p3-upd-wait, .p3-status-dot[data-state], .p3-tile-mark > .p3-status-dot[data-state] { background-color: CanvasText; }
   .p3-status-dot[data-state="run"] { background-color: Canvas; }
   /* #5866: the Updates button's count, and a result in its place, keep their shape once the fill is forced away. */
   .p3-upd-badge, .p3-upd-result { border: var(--p3-bw-hairline) solid CanvasText; }

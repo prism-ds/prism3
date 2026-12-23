@@ -679,7 +679,7 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  started count is reported, never waited on or compared: the expected count stays the committed files',
  *  independent of the page (docs/34). The URLs are compared, never counted. */
 const downloadSet = async (page, id, expect) => {
-  const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).length;
+  const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).length;   // #5790: the media overlays too
   const seen = [];
   const on = (dl) => { seen.push(dl); };
   page.on('download', on);
@@ -4023,14 +4023,12 @@ s5aArm: for (const brand of BRANDS) {
     `${brand}: the Export button's accessible name is "Export" — buttons by that name: ${JSON.stringify(exportNamed)}`);
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
-  const pending = page.waitForEvent('download');
-  await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
-  const dl = await pending;
-  ok(dl.suggestedFilename().endsWith('.tokens.zip'), `${brand}: the export downloads ${dl.suggestedFilename()}`);
-  const body = [...filesIn(await dl.path(), dl.suggestedFilename())].find(([n]) => n.endsWith('.base.tokens.json'))?.[1] ?? '';
-  let parsed = null;
-  try { parsed = JSON.parse(body); } catch { /* reported by the assertion below */ }
-  ok(parsed !== null && typeof parsed === 'object', `${brand}: the exported token file is valid JSON (${body.length} bytes)`);
+  // The whole set is held by name, not one file of it (#5790).
+  const id2c = brand.toLowerCase();
+  const set2c = await downloadSet(page, id2c);
+  const want2c = readdirSync(OUT_DIR).filter((f) => f === `${id2c}.base.tokens.json` || (f.startsWith(`${id2c}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).sort();
+  ok(want2c.length >= 4 && JSON.stringify(Object.keys(set2c).sort()) === JSON.stringify(want2c), `${brand}: the export downloads its ${want2c.length} token files, each valid JSON — ${set2c.why}`);
+  const parsed = set2c[`${id2c}.base.tokens.json`] ?? null;
   ok(parsed !== null && Object.keys(parsed).length > 0, `${brand}: the exported token tree is not empty`);
 
   // --- 2c-ii. the web downloads the component specs, from a chunk loaded on the click (#3429) ---------------------
@@ -4159,17 +4157,20 @@ s5aArm: for (const brand of BRANDS) {
   const afterNav = await errState();
   ok(afterNav.shown, `${brand}: the error is still shown after navigating to Motion — it belongs to the chrome, not to a page`);
 
-  // Put it back, and check the bar CLEARS. A surface that only ever appears is half a surface, and the
-  // rest of this context (and the console-error drain below) needs a resolved theme.
+  // #6053: the refused edit went back by itself, so the control shows what the brand holds, and the next edit the
+  // engine takes CLEARS the bar. A surface that only ever appears is half a surface, and the rest of this context (and
+  // the console-error drain below) needs a resolved theme.
   await gotoType(page);
-  await hooks.click(page.locator('[data-p3="type-extra-switch"][data-group="title"][data-variant="2xs"]'));
+  ok((await page.locator('[data-p3="type-extra-switch"][data-group="title"][data-variant="2xs"]').getAttribute('aria-checked')) === 'true',
+    `${brand}: #6053: the refused edit went back, so title 2xs's switch is on again`);
+  await page.evaluate(() => window.__prism3TestEdit('typography.titleFloor', 16));
   const cleared = await page.waitForFunction(() => {
     const e = document.querySelector('[data-p3="error-bar"]');
     return !!e && getComputedStyle(e).display === 'none';
   }, null, { timeout: 5000 }).then(() => true, () => false);
-  ok(cleared, `${brand}: undoing the refused edit clears the bar`);
+  ok(cleared, `${brand}: the next edit the engine takes clears the bar`);
 
-  // OWNER Q189 A (#2146): a brand that arrives starting above 0px (an agent's live write; the page itself cannot make
+  // OWNER Q189 A (#2146): a brand that arrives starting above 0px (a file's own; the page itself cannot make
   // one) is offered "Add a 0px breakpoint" beside the line, and only then. The label is restated as a literal so a
   // change to the DRAFT copy fails here by name. One click inserts 0px first; nothing else in the brand moves.
   const fixState = () => page.evaluate(() => {
@@ -4181,14 +4182,14 @@ s5aArm: for (const brand of BRANDS) {
   const otherErr = await errState();
   hooks.absent(ok, { seen: otherErr.shown && /typography\.sizes\.title\.2xs/.test(otherErr.text), state: 'the error bar shown for the title-floor refusal' },
     !(await fixState()).shown, `${brand}: Q189 A: an error that is not about the first breakpoint offers no action beside the line`);
-  await hooks.click(page.locator('[data-p3="type-extra-switch"][data-group="title"][data-variant="2xs"]'));
+  await page.evaluate(() => window.__prism3TestEdit('typography.titleFloor', 16));
   await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && getComputedStyle(e).display === 'none'; }, null, { timeout: 5000 }).catch(() => {});
   const bpBefore = await inputAt(page);
-  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 768]));
+  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 768], true));
   await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && getComputedStyle(e).display !== 'none'; }, null, { timeout: 5000 }).catch(() => {});
   const offered = await fixState();
   ok(offered.shown && offered.label === 'Add a 0px breakpoint',
-    `${brand}: Q189 A: a live write of [320, 768] shows "Add a 0px breakpoint" beside the error line — ${offered.shown ? `"${offered.label}"` : 'no action shown'}`);
+    `${brand}: Q189 A: an arriving [320, 768] shows "Add a 0px breakpoint" beside the error line — ${offered.shown ? `"${offered.label}"` : 'no action shown'}`);
   if (offered.shown) await hooks.click(page.locator('[data-p3="error-bar"] [data-p3="error-fix"]'));
   const fixed = await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && getComputedStyle(e).display === 'none'; }, null, { timeout: 5000 }).then(() => true, () => false);
   await page.waitForFunction(() => { try { return JSON.stringify(JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.layout?.breakpoints) === '[0,320,768]'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
@@ -4208,9 +4209,9 @@ s5aArm: for (const brand of BRANDS) {
   const barSays = (re) => page.waitForFunction((src) => new RegExp(src).test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), re.source, { timeout: 5000 }).catch(() => {});
   // #2482 review: the action sits beside the first-breakpoint error only (#2139), never beside another error, even
   // with the list starting above 0. A columns count the engine refuses is the error the engine reports first.
-  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 768]));
+  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 768], true));
   await barShown();
-  await page.evaluate(() => window.__prism3TestEdit('layout.columns', 99));
+  await page.evaluate(() => window.__prism3TestEdit('layout.columns', 99, true));
   await barSays(/layout\.columns/);
   const colsErr = await errState();
   hooks.absent(ok, { seen: colsErr.shown && /layout\.columns/.test(colsErr.text), state: 'the error bar shown for the columns refusal, the list starting at 320px' },
@@ -4218,7 +4219,7 @@ s5aArm: for (const brand of BRANDS) {
   await page.evaluate(() => window.__prism3TestEdit('layout.columns', undefined));
   // OWNER Q206 A: seven breakpoints, the most a brand can have, starting above 0: no action, the error line stays,
   // and Remove on the Layout page is the way out. After it, at six, the action is offered and fixes the brand.
-  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 480, 768, 1024, 1440, 1920, 2560]));
+  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 480, 768, 1024, 1440, 1920, 2560], true));
   await barSays(/starts at 320px/);
   const seven = await errState();
   const rowsAt = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="bp-input"]')].map((e) => e.value));
@@ -4237,14 +4238,14 @@ s5aArm: for (const brand of BRANDS) {
   const rowsFixed = await rowsAt();
   ok(fixed7 && JSON.stringify(rowsFixed) === JSON.stringify(['0', '320', '480', '1024', '1440', '1920', '2560']),
     `${brand}: Q206 A: then one click makes it seven starting at 0, and the bar clears — bar ${fixed7 ? 'cleared' : 'still shown'}, ${JSON.stringify(rowsFixed)}`);
-  // #2513: a brand that arrives with EIGHT breakpoints (an agent's live write) draws on the Layout page with its error
+  // #2513: a brand that arrives with EIGHT breakpoints (a file's own) draws on the Layout page with its error
   // and no page error, and one Remove takes it back to a valid seven. Before, the page threw drawing it and Remove was
   // refused. The rows and the stored list are literals worked out here.
   const thrown8 = [];
   const onErr8 = (e) => thrown8.push(e.message);
   page.on('pageerror', onErr8);
   // A throw from the page's draw reaches the write's own call, so it is counted as a page error rather than ending the suite.
-  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [0, 320, 480, 768, 1024, 1440, 1920, 2560])).catch((e) => thrown8.push(String(e?.message ?? e)));
+  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [0, 320, 480, 768, 1024, 1440, 1920, 2560], true)).catch((e) => thrown8.push(String(e?.message ?? e)));
   await barSays(/at most seven breakpoints/);
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="bp-input"]').length === 8, null, { timeout: 5000 }).catch(() => {});
   const rows8 = await rowsAt();
@@ -4793,11 +4794,12 @@ await hooks.arm('smoke arm 16 of 42', async () => {
 // Oracle: the export, downloaded and parsed here (`motionOracle`), and the persisted brand; never the page's own model.
 console.log(`\nEasing per motion role, through the export (#2046)\n${'='.repeat(78)}`);
 /** #2552: the export is the consumer set (base + one overlay per mode), so each mode is read as a consumer merges it. */
-/** `id` names a committed brand; without one (a brand made here, light only) the set is one base file, its id read off it. */
+/** `id` names a committed brand; without one (a brand made here, light only) the set is its base and the two media
+ *  overlays (#5790), its id read off the base. */
 const exportTree = async (page, where, id) => {
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
-  const set = await downloadSet(page, id, id ? undefined : 1);
+  const set = await downloadSet(page, id, id ? undefined : 3);
   // #2909 Q2909.9 A: Export is a rail area drawn as a page, not a dialog that closed on its download, so the arm goes
   // back to the page it exported from (both callers drive Depth).
   await gotoMotion(page);
@@ -5833,15 +5835,15 @@ await hooks.arm('smoke arm 31 of 42', async () => {
 
 // F — RESET TO LAST SAVE (#4808, owner decisions 2026-12-02 and 2026-12-03). On the web the last save is the last load.
 // Reset is an icon tile on the bar, immediately right of the brand switcher (placement B), drawing Tabler's Restore, named
-// and tooltipped "Reset to last save"; it is not in the brand menu. It is always drawn, `aria-disabled` while nothing
+// and tooltipped "Reset to last save", in a box since #5866; it is not in the brand menu. It is always drawn, `aria-disabled` while nothing
 // differs, and next after the switcher in the tab order. It puts the levers back at once, with no confirm, leaves nothing
-// unsaved (the leave prompt disarms, the tile disables), keeps the page and mode in view, and offers one Undo that brings
+// unsaved (the leave prompt disarms, the button turns to Undo reset until the next edit, #5866), keeps the page and mode in view, and offers one Undo that brings
 // the edit back, also on the page in view. EXPECTED typed here: the Shape & depth radius the example opened on, read off
 // the page before the edit, and the value it moved to; the page (Shape & depth) and the mode (the second option) chosen
 // before the reset; Restore's first path as Tabler ships it. Mutations run, each failing here BY NAME: the tile left out of the bar's order
 // → `#4808 web: Reset is a tile on the bar…` (+3); the tile never disabled (`off` always null in `paintBrand`) →
-// `#4808 web: Reset is off on an untouched brand`, `… off again once nothing differs`; its state never written on an
-// edit (the `paintBrand` sync skipped) → the same two; the tile's click a no-op → `#4808 web: Reset puts the lever back`
+// `#4808 web: Reset is off on an untouched brand`; its state never written on an
+// edit (the `paintBrand` sync skipped) → `… puts the lever back`; the tile's click a no-op → `#4808 web: Reset puts the lever back`
 // (+3); a reset that returns to the first page (`keepView` ignored for the page in `restoreInput`) → `#4808 web: Reset
 // keeps the page and mode in view`; Undo reset without `keepView` (`undoBy === 'reset'` dropped in `undoLastLoad`) →
 // `#4808 web: Undo reset keeps the page in view`; the glyph not Restore (`reset: 'plus'` in `dom.ts`) → `#4808 web: Reset
@@ -5852,7 +5854,7 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const { ctx, page, drain } = await openBrand(atRisk);
   const leaveAsks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
   const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
-  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const undo = '[data-p3="bar-main"] > [data-p3="undo-reset"]';   // #5866: the same button, turned
   const off = () => page.locator(reset).getAttribute('aria-disabled').then((a) => a === 'true').catch(() => null);
   const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
   const view = () => page.evaluate(() => ({
@@ -5911,9 +5913,8 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const back = await page.locator(SLIDER).first().inputValue();
   ok(onAfterEdit && back === orig, `#4808 web: Reset puts the lever back to the last load (on after the edit: ${onAfterEdit}; radius ${edited} → ${back}, loaded ${orig})`);
   ok(await leaveAsks() === false, '#4808 web: after Reset nothing is unsaved, so leaving no longer asks');
-  ok(await off() === true, `#4808 web: Reset is off again once nothing differs (aria-disabled ${await off()})`);
-  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
-  ok(words === 'Undo reset', `#4808 web: Reset offers one Undo, named for it (${JSON.stringify(words)})`);
+  const words = ((await page.locator(`${undo} > .p3-bar-word`).textContent().catch(() => null)) ?? '').trim();
+  ok(words === 'Undo reset' && await page.locator(reset).count() === 0, `#4808, #5866 web: Reset offers one Undo, named for it, in its own place (${JSON.stringify(words)})`);
   if (await page.locator(undo).count() === 1) await hooks.click(page.locator(undo));
   await page.waitForSelector(undo, { state: 'detached', timeout: 5000 }).catch(() => {});
   const undone = await view();
@@ -5930,7 +5931,7 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const pinned = await page.evaluate(() => document.querySelector('[data-p3="mode-control"] [data-p3="mode-option"][aria-checked="true"]')?.getAttribute('data-mode') ?? null);
   const onPal = await off() === false;
   if (onPal) await hooks.click(page.locator(reset));
-  await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-disabled') === 'true', reset, { timeout: 5000 }).catch(() => {});
+  await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
   const stayed = await page.evaluate(() => !!document.querySelector('[data-p3="palettes-levers"]'));
   await tabClick(page, 'shape');
   await hooks.need(page, SLIDER);
@@ -7079,6 +7080,92 @@ await hooks.arm('smoke arm 42 of 42', async () => {
   }
   const errs = drain();
   ok(errs.length === 0, `#2080 0 console errors in the focus check${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6053: one refused edit does not stop the ones after it ------------------------------------------------------
+// The review's own steps, by the controls a person uses: Type's Display family to Instrument Serif, which is in the menu
+// and has no 700 weight, then a primary color, then a reload. EXPECTED is typed here. Mutations that fail BY NAME:
+// `resolve` (`state/store.ts`) leaving the refused edit in the working brand → `#6053 the color set after the refused
+// font …`; `holds` (`ui/lever-kit.ts`) keeping a focused field through a put-back → `#6053 a refused pin …`.
+await hooks.arm('#6053 a refused edit goes back', async () => {
+{
+  const { ctx, page, drain } = await openBrand('prism3');
+  const shown = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  await gotoType(page);
+  const display = page.locator('[data-p3="family-row"][data-group="display"] [data-p3="family-select"]');
+  await hooks.need(page, display);
+  const was = await display.inputValue();
+  await hooks.selectOption(display, 'Instrument Serif');
+  await page.waitForFunction(() => document.querySelector('[data-p3="lever-typography-families"]')?.dataset.refused === 'true', null, { timeout: 5000 }).catch(() => {});
+  const said = await shown();
+  ok(/Instrument Serif has no 700 weight/.test(said) && await display.inputValue() === was,
+    `#6053 the refused font goes back to ${was}, and the reason is said (menu ${await display.inputValue()}, line "${said.slice(0, 90)}")`);
+  await tabClick(page, 'color');
+  const hexIn = page.locator('[data-p3="primary-hex"]');
+  await hooks.need(page, hexIn);
+  await hooks.fill(hexIn, '#0a7d3c');
+  await hexIn.press('Enter');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-p3="error-bar"]')).display === 'none', null, { timeout: 5000 }).catch(() => {});
+  const line = await shown();
+  // A pin the engine cannot place, typed with the caret still in the field: the field shows the color it had.
+  await hooks.click(page.locator('[data-p3="lever-primary-pins"] [data-p3="pin-add"]'));
+  const pin = page.locator('[data-p3="lever-primary-pins"] [data-p3="pin-hex"]');
+  await hooks.need(page, pin);
+  const placed = await pin.inputValue();
+  await hooks.fill(pin, '#ff0000');
+  await pin.press('Enter');
+  await hooks.need(page, '[data-p3="lever-primary-pins"] [data-p3="pin-refusal-text"]');
+  ok(await pin.inputValue() === placed, `#6053 a refused pin goes back to ${placed}, though its field has focus (shows ${await pin.inputValue()})`);
+  await page.reload();
+  await hooks.need(page, '[data-p3="frame"][data-place]');
+  await tabClick(page, 'color');
+  await hooks.need(page, hexIn);
+  ok(line === '' && await hexIn.inputValue() === '#0a7d3c',
+    `#6053 the color set after the refused font is kept through a reload, and the line is gone (${await hexIn.inputValue()}, "${line.slice(0, 60)}")`);
+  const errs = drain();
+  ok(errs.length === 0, `#6053 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6058: the Gradients switch asks, and gives back what it took ------------------------------------------------
+// By the controls a person uses, on Color › Surfaces & fills: add a gradient, turn Gradients off (asked, Cancel, asked
+// again, agreed), then on. EXPECTED is typed here. Mutations that fail BY NAME: the switch turning off at once →
+// `#6058 turning Gradients off asks …`; `setGradientsOn` writing `on` alone → `#6058 off then on …`.
+await hooks.arm('#6058 the Gradients switch', async () => {
+{
+  const { ctx, page, drain } = await openBrand('prism3');
+  const held = async () => (await inputAt(page))?.gradients;
+  await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  const sw = page.locator('[data-p3="gradients-switch"]');
+  await hooks.need(page, sw);
+  if ((await sw.getAttribute('aria-checked')) !== 'true') await hooks.click(sw);
+  await hooks.click(page.locator('[data-p3="gradient-add"]'));
+  const nameIn = page.locator('[data-p3="gradient-name"]').last();
+  await hooks.fill(nameIn, 'sunrise');
+  await nameIn.press('Enter');
+  await page.waitForFunction(() => (localStorage.getItem('prism3:brandInput') ?? '').includes('sunrise'), null, { timeout: 5000 }).catch(() => {});
+  const mine = JSON.stringify(await held());
+  await hooks.click(sw);
+  await hooks.need(page, '[data-p3="gradients-off-confirm"]');
+  const asked = await page.locator('[data-p3="gradients-off-confirm"]').textContent();
+  ok(mine.includes('sunrise') && /sunrise · linear, primary 600 → primary 350/.test(asked) && JSON.stringify(await held()) === mine,
+    `#6058 turning Gradients off asks, lists them, and has changed nothing yet ("${asked.slice(0, 160)}")`);
+  await hooks.click(page.locator('[data-p3="gradients-off-confirm-cancel"]'));
+  const back = await page.evaluate(() => document.activeElement?.getAttribute('data-p3'));
+  ok((await sw.getAttribute('aria-checked')) === 'true' && JSON.stringify(await held()) === mine && back === 'gradients-switch',
+    `#6058 Cancel keeps them, and focus returns to the switch (${back})`);
+  await hooks.click(sw);
+  await hooks.click(page.locator('[data-p3="gradients-off-confirm-go"]'));
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('prism3:brandInput')).input.gradients === false, null, { timeout: 5000 }).catch(() => {});
+  const off = await held();
+  await hooks.click(sw);
+  await page.waitForFunction(() => !!JSON.parse(localStorage.getItem('prism3:brandInput')).input.gradients, null, { timeout: 5000 }).catch(() => {});
+  ok(off === false && JSON.stringify(await held()) === mine, `#6058 off then on leaves the gradients as they were (${JSON.stringify(await held())})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6058 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
 });

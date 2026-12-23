@@ -36,7 +36,7 @@
 import { readFileSync } from 'node:fs';
 import { applyIconMap, applyOutlineInteraction, applyButtonLayout, applyCurrentIndicator, DEFAULT_BUTTON_LAYOUT, figmaAnatomySet, planComponentName, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan, componentDefs, diffAnatomy, unclassifiedFields, fieldCoverage, type Divergence, type HostNode, type ReadPorts, componentSpec, specMaterialize, type ComponentSpec, figmaVarName, figmaTextStyleName, brandMaterializer, type ComponentDef, validateComponentDef } from '@prism3/engine/components';
 import { buildFigmaColor, buildFigmaTextStyles, tailOf } from '@prism3/engine/figma';
-import { refLegacyTheme } from '@prism3/engine/harness';
+import { refLegacyTheme, uncelled } from '@prism3/engine/harness';
 import { sizeRefPx, type BrandInput } from '@prism3/engine';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { makeShim, varValue } from './component-shim';
@@ -1216,7 +1216,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     // swap after `message` and fails this BY NAME. Dropping the showMessage boolean removes `message` here.
     // Since Option C (owner decision, 2026-09-26) the field family's text is TWO TEXT properties, and both
     // lead the panel: `placeholder`, then `value`, then the booleans and swaps as before.
-    select: { componentProps: ['placeholder', 'value', 'leading icon', '↳ swap leading icon', 'message'], switches: [] },
+    select: { componentProps: ['placeholder', 'value', 'leading icon', '↳ swap leading icon', 'label', 'message'], switches: [] },
     // text-field carries BOTH icon slots as node-visibility booleans (#1494) plus the `message` show/hide
     // boolean. #1519 pairs each swap under its boolean, so the panel reads `value` (TEXT) → `leading icon`
     // → `↳ swap leading icon` → `trailing icon` → `↳ swap trailing icon` → `message` (standalone). This is
@@ -3578,10 +3578,10 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 
 // ── #3225 — BANNER'S BODY ROW AND ITS SLOT TEXT, BUILT AND READ BACK OFF THE HOST (owner Q-BN2.2 A, Q-BN4.1 A) ─────────
 //
-// (1) THE WRAP AND THE BASELINE, read off the BUILT nodes, not the plan: every member's body row reads back
-//     `layoutWrap: WRAP` and `counterAxisAlignItems: BASELINE`, and its body text the max width typed here from the
-//     decision (480 or 960, less 16px padding each side, less the 24px glyph and its 12px gap where the tone has one).
-//     Mutation: drop either executor write and this fails by name.
+// (1) THE PLACEMENT ROW AND THE FILLING BODY (#5047), read off the BUILT nodes, not the plan: every member's `content`
+//     reads back a row that wraps, centered, its text column holding 200px, and its body text no max width and a height
+//     that follows its words. The literals are the owner's. Mutation: `minWidth: 200` out of the def, or the body text
+//     back to `wrap: 'hug'`, and this fails by name.
 // (2) THE THREE MIGRATION ROWS (and an emptied body), across a real build: the OLD banner (its body a native slot
 //     holding one placeholder text, typed here as the base's shape) is built by the executor, and four placed instances
 //     point at its members — untouched, edited, rich, emptied. `captureSlotText` reads them; the NEW banner is built;
@@ -3613,29 +3613,31 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const off: string[] = [];
   for (const m of members) {
     const name = String(m.name);
-    const row = find(m, 'bodyRow'), text = find(m, 'bodyText');
-    const want = /tone=neutral/.test(name) ? (/edge=full-bleed/.test(name) ? 928 : 448) : (/edge=full-bleed/.test(name) ? 892 : 412);
-    if (row?.layoutWrap !== 'WRAP' || row?.counterAxisAlignItems !== 'BASELINE' || row?.layoutMode !== 'HORIZONTAL') off.push(`${name}: body row ${String(row?.layoutMode)}/${String(row?.layoutWrap)}/${String(row?.counterAxisAlignItems)}`);
-    if (text?.maxWidth !== want) off.push(`${name}: body text maxWidth ${String(text?.maxWidth)}, want ${want}`);
+    const row = find(m, 'content'), column = find(m, 'textColumn'), body = find(m, 'bodyRow'), text = find(m, 'bodyText');
+    if (row?.layoutWrap !== 'WRAP' || row?.counterAxisAlignItems !== 'CENTER' || row?.layoutMode !== 'HORIZONTAL') off.push(`${name}: content ${String(row?.layoutMode)}/${String(row?.layoutWrap)}/${String(row?.counterAxisAlignItems)}`);
+    if (column?.minWidth !== 200 || column?.layoutGrow !== 1) off.push(`${name}: text column minWidth ${String(column?.minWidth)}, grow ${String(column?.layoutGrow)}`);
+    if (body?.layoutMode !== 'VERTICAL' || typeof text?.maxWidth === 'number' || text?.textAutoResize !== 'HEIGHT' || text?.layoutAlign !== 'STRETCH') off.push(`${name}: body ${String(body?.layoutMode)}, its text maxWidth ${String(text?.maxWidth)}, ${String(text?.textAutoResize)}, ${String(text?.layoutAlign)}`);
   }
   ok(now.r.misses.length === 0 && members.length === 10 && off.length === 0,
-    `#3225 banner, read back off the host: all 10 members' body rows WRAP and align on the BASELINE, and the body text hugs at 412/892 (448/928 with no glyph) (${members.length} members, ${now.r.misses.length} misses, ${off.length} off${off.length ? `: ${off.slice(0, 3).join(' | ')}` : ''})`);
+    `#3225 banner, read back off the host: all 10 members' content rows wrap with the action centered on a text column that keeps 200px, and the body text fills that column with no max width (#5047) (${members.length} members, ${now.r.misses.length} misses, ${off.length} off${off.length ? `: ${off.slice(0, 3).join(' | ')}` : ''})`);
 
   // (2) The base's banner: the body a native slot holding one text, `placeholder`, with the literal copy.
   const P = banner.anatomy!.parts;
-  const { bodyRow: _r, bodyText: _t, link: _l, 'body content': _s, ...keep } = P;
+  const bare = uncelled(banner);
+  const { bodyRow: _r, bodyText: _t, link: _l, 'body content': _s, textColumn: _c, ...keep } = bare.anatomy!.parts;
   const OLD_COPY = 'Body text. Say what happened and what to do next.';
   const old: ComponentDef = {
-    ...banner,
+    ...bare,
     props: banner.props.filter((x) => x.name !== 'link'),
-    anatomy: { ...banner.anatomy!, parts: {
+    anatomy: { ...bare.anatomy!, parts: {
       ...keep,
-      content: { ...P.content, children: ['titleBox', 'body', 'actions'] },
+      content: { kind: 'box', role: 'presentation', layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } }, grow: true, gap: 'content-gap', children: ['titleBox', 'body', 'actions'] },
+      actions: { ...P.actions, paddingTop: 'actions-gap' },
       body: { kind: 'box', role: 'presentation', contentSlot: true, layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } }, crossAxisFill: true, children: ['placeholder'] },
       placeholder: { kind: 'text', type: 'body-type', paintSlot: 'body', wrap: true, characters: OLD_COPY },
     } },
     composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button-neutral'] },
-    figmaProperties: { ...banner.figmaProperties!, texts: { title: banner.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: banner.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } },
+    figmaProperties: { ...banner.figmaProperties!, texts: { title: banner.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } },
   };
   const before = await build(old);
   const oldMembers = ((before.set?.children ?? []) as Node[]);

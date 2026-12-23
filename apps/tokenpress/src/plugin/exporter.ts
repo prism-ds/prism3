@@ -1,5 +1,6 @@
 // Export and ZIP packaging logic
 import JSZip from 'jszip';
+import { copyOwn, ownValue, setOwn } from './own-keys';
 import {
   PERFORMANCE_LIMITS,
   PROGRESS_CONFIG,
@@ -56,6 +57,8 @@ export class TokenExporter {
   private skippedGradientStyles: string[] = [];
   /** Paint styles whose visible paints are all solid (prism3 #3884): not exported yet, so named in the footer. */
   private skippedSolidPaintStyles: string[] = [];
+  /** Collections, or one mode of one, whose file could not be written: named in the export summary. */
+  private failedCollections: string[] = [];
 
   /**
    * The namespace prefix that aliases in the file currently being built must
@@ -169,7 +172,7 @@ export class TokenExporter {
 
     if (!namespace) {
       // No namespace in play for this file, return as-is
-      const result = Object.assign({}, tokens);
+      const result = copyOwn(tokens);
       if (extensions) {
         result.$extensions = extensions;
       }
@@ -179,7 +182,7 @@ export class TokenExporter {
     if (this.hasExistingNamespace(tokens, namespace)) {
       // Defensive: beginFile should already have cleared activeNamespace in this
       // case. Kept so the wrapper can never overwrite a real token group.
-      const result = Object.assign({}, tokens);
+      const result = copyOwn(tokens);
       if (extensions) {
         result.$extensions = extensions;
       }
@@ -213,6 +216,7 @@ export class TokenExporter {
     this.skippedBlurStyles = [];
     this.skippedGradientStyles = [];
     this.skippedSolidPaintStyles = [];
+    this.failedCollections = [];
 
     const reportProgress = (progress: number, message: string) => {
       if (progressCallback) {
@@ -503,7 +507,10 @@ export class TokenExporter {
               `Failed to export collection ${collection.name} mode ${mode.name}:`,
               fileError
             );
-            // Continue with other files rather than crashing
+            // Continue with other files rather than crashing, and name this one in the export summary.
+            this.failedCollections.push(
+              collection.modes.length > 1 ? `${collection.name} (${mode.name})` : collection.name
+            );
           }
         }
       }
@@ -1340,6 +1347,20 @@ export class TokenExporter {
     return 'string';
   }
 
+  // Whether a text variable holds an easing curve (prism3 #5938). A value like `cubic-bezier(…)` or `ease-out` is
+  // never copy, so an easing word anywhere in the name will do (`motion/easeincubic`). `Linear` and `Ease` can be
+  // copy, so the name must hold the word whole. An alias that reaches no value can't be checked, and goes the same way.
+  private isEasingText(name: string, value: VariableValue | undefined): boolean {
+    const unread = value === undefined || isVariableAlias(value);
+    if (!unread && this.parseCubicBezier(value) === null) {
+      return false;
+    }
+    const couldBeCopy = unread || /^\s*[a-z]+\s*$/i.test(String(value));
+    return couldBeCopy
+      ? this.typeDetector.isEasingVariable(name)
+      : this.typeDetector.mentionsEasing(name);
+  }
+
   private mapVariableTypeToDTCG(
     type: VariableResolvedDataType,
     scopes: VariableScope[],
@@ -1453,32 +1474,17 @@ export class TokenExporter {
           return scopes.some(s => dimensionScopes.includes(s)) ? 'dimension' : 'number';
         }
       case 'STRING':
-        // Check for cubic bezier / easing tokens by name pattern
-        if (variableName) {
-          const lowerName = variableName.toLowerCase();
-          const easingKeywords = [
-            'easing',
-            'ease',
-            'timing',
-            'curve',
-            'bezier',
-            'cubic-bezier',
-            'timing-function',
-            'timingfunction',
-          ];
-
-          if (easingKeywords.some(keyword => lowerName.includes(keyword))) {
-            // This is likely an easing variable, return cubicBezier type
-            return 'cubicBezier';
-          }
-        }
-
         if (scopes.includes('FONT_FAMILY')) {
           return 'fontFamily';
         }
         // Figma uses FONT_STYLE scope for font weight variables
         if (scopes.includes('FONT_WEIGHT') || scopes.includes('FONT_STYLE')) {
           return 'fontWeight';
+        }
+        // An easing by its name, after every font scope, and only while its value is a curve: other text
+        // stays text (prism3 #5938).
+        if (variableName && this.isEasingText(variableName, resolvedValue)) {
+          return 'cubicBezier';
         }
         // Same name-based fallback as FLOAT font weights, after every font scope (prism3 #2616).
         if (variableName && this.typeDetector.isFontFamilyVariable(variableName)) {
@@ -2071,9 +2077,12 @@ export class TokenExporter {
   private setNestedProperty(obj: JsonObject, path: string[], value: unknown): void {
     const lastKey = path.pop()!;
     const target = path.reduce((current, key) => {
-      return (current[key] = current[key] || {});
+      if (!ownValue(current, key)) {
+        setOwn(current, key, {});
+      }
+      return current[key];
     }, obj);
-    target[lastKey] = value;
+    setOwn(target, lastKey, value);
   }
 
   private getFileExtensions() {
@@ -2145,6 +2154,11 @@ export class TokenExporter {
   /** Paint styles whose visible paints are all solid, named because they are not exported (prism3 #3884). */
   getSkippedSolidPaintStyles(): string[] {
     return this.skippedSolidPaintStyles.slice();
+  }
+
+  /** Returns the collections (with the mode, when there is more than one) whose file could not be written. */
+  getFailedCollections(): string[] {
+    return this.failedCollections.slice();
   }
 
   /** Token paths left out of a CSS file (prism3 #3886). The DTCG-only export writes no CSS, so none. */

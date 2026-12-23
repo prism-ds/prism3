@@ -185,7 +185,9 @@ try {
       if (rules !== 1) failures.push(`${id}: the joined CSS has ${rules} [data-theme="${m}"] theme rules, expected 1`);
     }
     const reduced = joined.split('@media (prefers-reduced-motion: reduce)').length - 1;
-    if (reduced !== 1) failures.push(`${id}: the joined CSS has ${reduced} reduced-motion blocks, expected 1`);
+    // A file with an added brand has a second one, for its `data-brand` rules (#4472).
+    const blocks = modes.some((m) => !['dark', 'hc-light', 'hc-dark'].includes(m)) ? 2 : 1;
+    if (reduced !== blocks) failures.push(`${id}: the joined CSS has ${reduced} reduced-motion blocks, expected ${blocks}`);
     brands.push({ id, styles, modes, themes: [['light', null], ...modes.map((m): [string, string] => [m, m])], joined, dir });
   };
   for (const id of BRANDS) add(id, JSON.parse(readFileSync(join(here, 'out', `${id}.tokens.json`), 'utf8')), true);

@@ -2525,6 +2525,9 @@ const writeComponentSet = async (
         node.layoutMode = n.layoutMode;
         node.primaryAxisAlignItems = n.primaryAxisAlignItems;
         node.counterAxisAlignItems = n.counterAxisAlignItems;
+        // AN OLD GROWTH GOES FIRST (#1758), in place: Figma drops a hug written on an axis the layer still grows along, and
+        // `claimDefaults` clears the growth only after these modes. An updated tab kept its label row's old height that way.
+        if (ex && !n.layoutGrow && node.layoutGrow === 1) node.layoutGrow = 0;
         node.primaryAxisSizingMode = n.primaryAxisSizingMode;
         node.counterAxisSizingMode = n.counterAxisSizingMode;
         // A ROW THAT WRAPS (#3225, `FigmaNodePlan.layoutWrap`), after `layoutMode`: Figma wraps a horizontal frame only.

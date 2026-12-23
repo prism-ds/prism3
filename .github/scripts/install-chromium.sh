@@ -2,7 +2,7 @@
 # #2323, #2348 — Install Chromium for the browser gates: bounded, retried, and each retry started clean.
 #
 # Run by ci.yml's "Install Chromium for the browser gates (#2323)" step; that step's comment says why the
-# install is bounded and why three failures fail the job. This file holds what #2348 added.
+# install is bounded and why four failures fail the job. This file holds what #2348 added.
 #
 # THE STALL #2348 FOUND. Playwright's `--with-deps` runs `apt-get` as root, through sudo. When `timeout`
 # ends an attempt it signals `npx`, but the root `apt-get` survives (the runner user cannot signal a root
@@ -13,7 +13,7 @@
 #      and apt waits for a held dpkg lock rather than failing on it.
 #   2. Before attempts 2 and 3, a leftover `apt-get` from the attempt before is stopped, and
 #      `dpkg --configure -a` finishes whatever it left half-configured.
-#   3. Three failures still fail the job, with the same named error. Never advisory.
+#   3. When every attempt fails, the job fails, with one named error. Never advisory.
 #
 # THE SLOW MIRROR #2951 FOUND. The browser comes from the cache, but its system packages (about 26 MB,
 # mostly CJK and Thai fonts) were fetched from Ubuntu's mirror on every run. A mirror that is slow but
@@ -22,6 +22,10 @@
 # `.deb` files in it, next to the browser cache. On a warm cache apt downloads nothing, and on a cold one
 # each attempt keeps what the attempt before finished downloading. apt downloads as root here, not as
 # `_apt`, because `_apt` cannot reach a directory under the runner's home.
+#
+# THE BURST #6152 FOUND. The three attempts follow each other at once, so a mirror that is broken for a moment (an
+# index with no packages in it, a 403) failed all three within four seconds, and with them the queue entry. So after
+# three failures the script pauses for a minute and tries once more. Four failures fail the job.
 #
 # Tested by `.github/scripts/test-install-chromium.sh`, with a stand-in install that leaves a lock-holding
 # child behind. The PRISM3_* variables exist for that test; CI sets none of them.
@@ -33,6 +37,7 @@ SUDO=${PRISM3_SUDO-sudo}
 APT_CONF=${PRISM3_APT_CONF:-/etc/apt/apt.conf.d/99prism3-ci}
 ARCHIVES=${PRISM3_APT_ARCHIVES:-$HOME/.cache/prism3-apt}
 CLEAR=${PRISM3_APT_CLEAR:-"$SUDO pkill -x apt-get; $SUDO pkill -x apt"}
+PAUSE=${PRISM3_INSTALL_PAUSE:-sleep 60}
 REPAIR=${PRISM3_DPKG_REPAIR:-"$SUDO dpkg --configure -a"}
 
 # The archive directory is created by the runner user, so ci.yml's cache can restore into it and save it.
@@ -57,7 +62,11 @@ fi
 # What the cache restored, so a run's log shows whether the mirror is needed at all.
 echo "apt archive $ARCHIVES: $(find "$ARCHIVES" -maxdepth 1 -name '*.deb' | wc -l | tr -d ' ') cached .deb files"
 
-for attempt in 1 2 3; do
+for attempt in 1 2 3 4; do
+  if [ "$attempt" -eq 4 ]; then
+    echo "Three attempts failed: one more after a pause, in case the mirror is broken for a moment (#6152)"
+    $PAUSE
+  fi
   if [ "$attempt" -gt 1 ]; then
     echo "Clearing what attempt $((attempt - 1)) left behind: a leftover apt-get, then dpkg --configure -a"
     timeout 30 sh -c "$CLEAR" || true
@@ -68,5 +77,5 @@ for attempt in 1 2 3; do
   if timeout "$BOUND" $INSTALL; then exit 0; fi
   echo "::warning::Chromium install attempt $attempt failed or ran past $BOUND seconds"
 done
-echo "::error::Chromium install timed out or failed after 3 attempts; the browser gates cannot run"
+echo "::error::Chromium install timed out or failed after 4 attempts; the browser gates cannot run"
 exit 1
