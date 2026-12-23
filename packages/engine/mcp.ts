@@ -63,7 +63,7 @@ import { parseStandardDesignMd, isStandardDesignMd, standardToBrandInput } from 
 import { ENGINE_VERSION } from './version';
 import { componentDefsFileNames, exportComponentDefs, toSpecsComponents } from './component-defs-export';
 import { componentDefs } from './components/index';
-import { webThemeHandoff, shadcnFiles, tailwindFiles } from './web-themes';
+import { webThemeHandoff, shadcnFiles, tailwindFiles, lightOnlyNote } from './web-themes';
 import { buildBrandCss, brandCssPath } from './brand-css';
 import { listComponents, getComponent } from './mcp-components';
 import { BUILD_IDENTITY } from './build-identity';
@@ -558,6 +558,7 @@ export const toolDefs = (brandSchema: unknown) => [
         totalBytes: { type: 'number' },
         written: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, bytes: { type: 'number' } }, required: ['path', 'bytes'] } },
         sections: { type: 'array', items: { type: 'string' } },
+        note: { type: 'string', description: 'What the shadcn or tailwind theme leaves out, when the brand has no Dark mode.' },
       },
       required: ['total', 'written'],
     },
@@ -939,6 +940,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     if (refused(b)) return b;
     const { theme, built: { tree } } = b;
     const files: { path: string; content: string }[] = [];
+    let note: string | null = null;   // #5978: what a light-only brand's web theme leaves out
     const json = (o: unknown): string => JSON.stringify(o, null, 2) + '\n';
     // #4144 (owner decision A, 2026-11-19): the names the CLI writes (`emit-dtcg.ts` `emitTheme`), `<id>.tokens.json`,
     // `<id>.ai.json` and the base + overlay consumer set, so one folder holds either route's output and every doc
@@ -978,6 +980,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     // `out/tailwind/**` with, over the brand's consumer set, at the same relative paths.
     if (want.includes('shadcn') || want.includes('tailwind')) {
       const h = webThemeHandoff(tree, id);
+      note = lightOnlyNote(h);
       for (const f of [...(want.includes('shadcn') ? shadcnFiles(h) : []), ...(want.includes('tailwind') ? tailwindFiles(h) : [])]) files.push({ path: f.path, content: f.text });
     }
     // #5117: the full token CSS, from the stock ship build through the host's port, at the path `cli.ts --css` writes.
@@ -1015,6 +1018,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       totalBytes: written.reduce((n, w) => n + w.bytes, 0),
       written,
       sections: want,
+      ...(note ? { note } : {}),
     });
   }
 
@@ -1308,10 +1312,15 @@ if (isMain) {
       const line = buf.slice(0, nl).trim();
       buf = buf.slice(nl + 1);
       if (!line) continue;
-      let req: RpcRequest;
-      try { req = JSON.parse(line); }
+      let parsed: unknown;
+      try { parsed = JSON.parse(line); }
       // #4200 A (DRAFT): the next action, not only the code.
       catch { send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error: a line on stdin is not JSON; send one JSON-RPC object per line' } }); continue; }
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        send({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'invalid request: a line on stdin is JSON but not an object; send one JSON-RPC object per line' } });
+        continue;
+      }
+      const req = parsed as RpcRequest;
       let res: RpcResponse | null;
       try { res = handleRpc(req, brandSchema, fsIo, skills); }
       // #4200 B (DRAFT): the backstop says the failure is the server's, so the caller does not rewrite a valid input.

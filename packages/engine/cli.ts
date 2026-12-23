@@ -45,9 +45,9 @@ import type { BrandInput } from './theme';
 import { componentDefsFileNames, exportComponentDefs, toSpecsComponents } from './component-defs-export';
 import { componentDefs } from './components/index';
 import { BUILD_IDENTITY } from './build-identity';
-import { mobileMediaFiles, overlayModes } from './emit-dtcg-overlay';
+import { brandFiles, mobileMediaFiles, overlayModes } from './emit-dtcg-overlay';
 import { hexToRgb } from './color';
-import { webThemeHandoff, shadcnFiles, tailwindFiles } from './web-themes';
+import { webThemeHandoff, shadcnFiles, tailwindFiles, lightOnlyNote } from './web-themes';
 import { buildBrandCss, brandCssPath } from './brand-css';
 import { contrastOnSurface, type ModeResult } from './modes';
 import { iconCoverage } from './icon-map';
@@ -94,6 +94,8 @@ const writeWebThemes = (theme: Theme, resolvedOut: string, which: { shadcn: bool
     catch (e) { return fail(`could not write the web themes for '${theme.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
     console.log(`  [written] ${target}`);
   }
+  const note = lightOnlyNote(h);
+  if (note) console.log(`  ${note}`);   // #5978
 };
 
 /** `--css` (#5117): the brand's full token CSS, `css/<id>.css`, from the stock Style Dictionary build `@prism3/tokens`
@@ -170,10 +172,12 @@ const emitAndGate = (theme: Theme, resolvedOut: string, designPath: string, sour
   }
   // #4153: every file `emitTheme` writes, not two of them: the full tree, the sidecar, and the base + per-mode overlay
   // set that a multi-mode build reads (skills/prism3-build-ui rule 3), the web base beside it (#4155), and the CSS-only
-  // source the ship build reads (#3510), and the reduced-motion (#4146) and mobile (#4152) media overlays.
+  // source the ship build reads (#3510), and the reduced-motion (#4146) and mobile (#4152) media overlays,
+  // and in a file with an added brand the two `data-brand` ones (#4472).
   for (const name of [`${theme.id}.tokens.json`, `${theme.id}.ai.json`, `${theme.id}.base.tokens.json`, `${theme.id}.web.base.tokens.json`,
     `${theme.id}.css-only.json`, `${theme.id}.reduced-motion.media.tokens.json`,
     ...mobileMediaFiles(emitted.tree, theme.id).map((f) => f.name),
+    ...brandFiles(emitted.tree, theme.id).map((f) => f.name),
     ...overlayModes(emitted.tree).map((m) => `${theme.id}.${m}.overlay.tokens.json`)]) console.log(`  [written] ${resolve(resolvedOut, name)}`);
   const broken = stats.broken.length > 0;
   const contractsFail = stats.modePass < stats.modeChecks;
