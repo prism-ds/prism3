@@ -11884,7 +11884,7 @@ const DEPTH_COPY = {
 /** Each lever, by hook, drawn once (represented, not counted); since #4812 Shadow tint's too, with no Show advanced. */
 const DEPTH_LEVERS = ['lever-shadow-softness'];
 /** #4571: Motion's levers, each drawn once. */
-const MOTION_LEVERS = ['lever-motion-personality-tempo', 'lever-motion-personality-easing-roles', 'lever-motion-personality-presets'];
+const MOTION_LEVERS = ['lever-motion-personality-tempo', 'lever-motion-personality-feel', 'lever-motion-personality-easing-roles', 'lever-motion-personality-presets'];
 const EASING_ROLES = ['default', 'enter', 'exit', 'emphasized'];
 const CURVES = ['linear', 'standard', 'decelerate', 'accelerate', 'expressive', 'calm'];
 /** #4812: Depth's levers and preview are on Shape & depth's page. */
@@ -12937,6 +12937,54 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where} wall: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+/** #5484 (Q-MO2 A): Speed and Feel. What each feel writes is a literal typed here, as the owner approved it, read back from the
+ *  persisted brand (web) or the posts (figma holds none until a press). Mutations this fails by name: Custom always offered →
+ *  `#5484 <host>: Feel offers three sets …`; the mix not kept → `#5484 web: Custom puts the brand's own mix back …`; Feel live
+ *  in Dark → `#5484 <host>: previewing Dark, Feel is held …`. */
+const FEELS_5484 = { lively: { easingRoles: { default: 'expressive' }, presets: { move: { easing: 'spring.bouncy' } } }, calm: { easingRoles: { default: 'calm', emphasized: 'standard' } } };
+const feelNow5484 = (page) => page.evaluate(() => { const g = document.querySelector('[data-p3="feel"]'); return { label: g.getAttribute('aria-label'), offers: [...g.querySelectorAll('[role="radio"]')].map((b) => b.textContent), on: g.querySelector('[aria-checked="true"]')?.textContent ?? null, live: g.querySelectorAll('[role="radio"]:not(:disabled)').length }; });
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  try {
+    await openMotion(page);
+    const at = await feelNow5484(page);
+    ok(JSON.stringify(at) === JSON.stringify({ label: 'Feel', offers: ['Calm', 'Balanced', 'Lively'], on: 'Balanced', live: 3 }), `#5484 ${host}: Feel offers three sets, on Balanced, with no Custom for a brand with no mix (${JSON.stringify(at)})`);
+    const speed = await page.evaluate(() => { const l = document.querySelector('[data-p3="lever-motion-personality-tempo"]'); return [l.querySelector('[role="radiogroup"]').getAttribute('aria-label'), [...l.querySelectorAll('[role="radio"]')].map((b) => b.textContent)]; });
+    ok(JSON.stringify(speed) === '["Speed, Light",["Snappy","Standard","Relaxed"]]', `#5484 ${host}: Speed keeps its three stops (${JSON.stringify(speed)})`);
+    if (host === 'web') {
+      const motion = async () => (await persisted(page))?.motionPersonality ?? null;
+      const b0 = await persisted(page);
+      const pick = async (role, want) => { await hooks.click(page.locator(`[data-p3="${role}"]`)); await waitPersisted(page, want); };
+      await pick('feel-lively', (b) => b.motionPersonality?.presets?.move?.easing === 'spring.bouncy');
+      const { tempo: _t, ...lively } = await motion();
+      const tile = await page.evaluate(() => ({ marks: document.querySelectorAll('[data-p3="motion-tile-custom"]').length, own: document.querySelectorAll('[data-p3="motion-own-values"]').length, focus: document.activeElement?.dataset.p3 }));
+      ok(JSON.stringify(lively) === JSON.stringify(FEELS_5484.lively) && JSON.stringify(tile) === '{"marks":0,"own":0,"focus":"feel-lively"}',
+        `#5484 web: Lively writes its set, marks no tile Custom and keeps focus (${JSON.stringify([lively, tile])})`);
+      await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
+      await waitPersisted(page, (b) => b.motionPersonality?.easingRoles?.default === 'calm');
+      const { tempo: _u, ...calm } = await motion();
+      ok(JSON.stringify(calm) === JSON.stringify(FEELS_5484.calm), `#5484 web: two presses of the left arrow take it to Calm, which leaves nothing of Lively's (${JSON.stringify(calm)})`);
+      await pick('feel-balanced', (b) => !b.motionPersonality?.easingRoles);
+      ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0), '#5484 web: back on Balanced the brand is the one loaded');
+      // A mix: one role taken off its set by hand.
+      await hooks.click(page.locator('[data-p3="easing-pick"][data-role="exit"]'));
+      await hooks.click(page.locator('[data-p3="value-picker-value"]:has([data-curve="calm"])'));
+      await waitPersisted(page, (b) => b.motionPersonality?.easingRoles?.exit === 'calm');
+      const mixed = await feelNow5484(page), mixLine = await page.locator('[data-p3="feel-mix"]').count(), b1 = await persisted(page);
+      ok(JSON.stringify([mixed.on, mixed.offers.at(-1), mixLine]) === '["Custom","Custom",1]', `#5484 web: a role moved by hand reads as Custom, and says so (${JSON.stringify([mixed, mixLine])})`);
+      await pick('feel-lively', (b) => b.motionPersonality?.easingRoles?.exit === undefined && b.motionPersonality?.easingRoles?.default === 'expressive');
+      ok((await feelNow5484(page)).offers.at(-1) === 'Custom', '#5484 web: a feel over a mix keeps Custom one press away');
+      await pick('feel-custom', (b) => b.motionPersonality?.easingRoles?.exit === 'calm');
+      ok(JSON.stringify(await persisted(page)) === JSON.stringify(b1), `#5484 web: Custom puts the brand's own mix back, byte for byte (${JSON.stringify(await motion())})`);
+    }
+    await chooseMode(page, 'dark');
+    const held = await feelNow5484(page), line = await page.locator('[data-p3="feel-brand-wide"]').count();
+    ok(held.live === 0 && held.on !== null && line === 1, `#5484 ${host}: previewing Dark, Feel is held, shows the brand's and says why (${JSON.stringify([held, line])})`);
+    ok(errors.length === 0, `#5484 ${host} Feel: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#5484 ${host} Feel: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // =============================================================================================
@@ -16540,7 +16588,7 @@ const EXPECT_HEADINGS = {
     L1: ['Motion', 'Presets'],
     // Each preset's name heads its row at L2, as a Type card's name does; its slot rows are name-and-token rows.
     // The owner's 2026-11-27 fix: the presets' lever is promoted into the Presets title (BG1 A), so "Motion presets" is no L2 here.
-    L2: ['Motion tempo', 'Easing per motion role', 'state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'],
+    L2: ['Speed', 'Feel', 'Easing per motion role', 'state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'],
   },
   layout: {
     L1: ['Breakpoints', 'Grid', 'Containers'],
