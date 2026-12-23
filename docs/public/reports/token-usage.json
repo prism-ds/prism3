@@ -21778,6 +21778,21 @@
             }
           }
         },
+        "card-number-field": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
         "code-input-cell": {
           "keys": [
             "size.small.caret-height"
@@ -21979,6 +21994,44 @@
             }
           }
         },
+        "password-field": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "search-field": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
         "segmented-control-segment": {
           "keys": [
             "size.small.icon"
@@ -21986,6 +22039,29 @@
           "parts": {
             "leadingVisual": {
               "members": 10,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "select": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "chevronCell": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 28,
               "where": {
                 "size": [
                   "small"
@@ -22097,6 +22173,29 @@
             },
             "leadingVisual": {
               "members": 15,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "text-field": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 28,
               "where": {
                 "size": [
                   "small"
@@ -22743,6 +22842,21 @@
           ],
           "parts": {}
         },
+        "select": {
+          "keys": [
+            "size.large.chevron"
+          ],
+          "parts": {
+            "chevronGlyph": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
+            }
+          }
+        },
         "spinner": {
           "keys": [
             "size.medium"
@@ -23107,7 +23221,7 @@
         },
         "card-number-field": {
           "keys": [
-            "icon-size",
+            "size.large.icon",
             "size.medium.mark-height",
             "size.small.mark-height"
           ],
@@ -23122,8 +23236,12 @@
               }
             },
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -23517,12 +23635,16 @@
         },
         "password-field": {
           "keys": [
-            "icon-size"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -23534,16 +23656,24 @@
         },
         "search-field": {
           "keys": [
-            "icon-size"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             },
             "trailingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -23564,16 +23694,33 @@
         },
         "select": {
           "keys": [
-            "icon-size"
+            "size.large.icon",
+            "size.medium.chevron"
           ],
           "parts": {
+            "chevronCell": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
+            },
             "chevronGlyph": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
             },
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -23712,16 +23859,24 @@
         },
         "text-field": {
           "keys": [
-            "icon-size"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             },
             "trailingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -24148,6 +24303,21 @@
             }
           }
         },
+        "card-number-field": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
         "icon": {
           "keys": [
             "size.x-small"
@@ -24218,6 +24388,44 @@
             }
           }
         },
+        "password-field": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
+        "search-field": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
         "segmented-control-segment": {
           "keys": [
             "size.medium.icon"
@@ -24225,6 +24433,38 @@
           "parts": {
             "leadingVisual": {
               "members": 10,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
+        "select": {
+          "keys": [
+            "size.medium.icon",
+            "size.small.chevron"
+          ],
+          "parts": {
+            "chevronCell": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "chevronGlyph": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 28,
               "where": {
                 "size": [
                   "medium"
@@ -24321,6 +24561,29 @@
             },
             "leadingVisual": {
               "members": 15,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
+        "text-field": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 28,
               "where": {
                 "size": [
                   "medium"
@@ -26614,16 +26877,14 @@
         },
         "card-number-field": {
           "keys": [
-            "size.medium.height",
-            "size.small.height"
+            "size.medium.height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26653,16 +26914,14 @@
         },
         "password-field": {
           "keys": [
-            "size.medium.height",
-            "size.small.height"
+            "size.medium.height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26670,16 +26929,14 @@
         },
         "search-field": {
           "keys": [
-            "size.medium.height",
-            "size.small.height"
+            "size.medium.height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26687,16 +26944,14 @@
         },
         "select": {
           "keys": [
-            "size.medium.min-height",
-            "size.small.min-height"
+            "size.medium.min-height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26715,16 +26970,14 @@
         },
         "text-field": {
           "keys": [
-            "size.medium.height",
-            "size.small.height"
+            "size.medium.height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26772,6 +27025,21 @@
           "parts": {
             "container": {
               "members": 192,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "card-number-field": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
               "where": {
                 "size": [
                   "small"
@@ -26924,6 +27192,21 @@
             }
           }
         },
+        "password-field": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
         "radio-row": {
           "keys": [
             "size.small.min-height"
@@ -26939,6 +27222,21 @@
             }
           }
         },
+        "search-field": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
         "segmented-control-segment": {
           "keys": [
             "size.small.height"
@@ -26946,6 +27244,21 @@
           "parts": {
             "container": {
               "members": 10,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "select": {
+          "keys": [
+            "size.small.min-height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
               "where": {
                 "size": [
                   "small"
@@ -27023,6 +27336,21 @@
                 ],
                 "type": [
                   "dismissible"
+                ]
+              }
+            }
+          }
+        },
+        "text-field": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
                 ]
               }
             }
@@ -27847,6 +28175,28 @@
             }
           }
         },
+        "card-number-field": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "checkbox-row": {
           "keys": [
             "description-gap"
@@ -27996,6 +28346,28 @@
             }
           }
         },
+        "password-field": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "radio-row": {
           "keys": [
             "description-gap"
@@ -28007,6 +28379,28 @@
             }
           }
         },
+        "search-field": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "segmented-control-segment": {
           "keys": [
             "inset"
@@ -28015,6 +28409,28 @@
             "container": {
               "members": 30,
               "where": {}
+            }
+          }
+        },
+        "select": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
             }
           }
         },
@@ -28129,6 +28545,28 @@
             }
           }
         },
+        "text-field": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "toast": {
           "keys": [
             "controls-gap"
@@ -28226,28 +28664,6 @@
             }
           }
         },
-        "card-number-field": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
         "checkbox-row": {
           "keys": [
             "size.small.pad-y"
@@ -28294,28 +28710,6 @@
             }
           }
         },
-        "password-field": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
         "progress": {
           "keys": [
             "gap"
@@ -28342,28 +28736,6 @@
             }
           }
         },
-        "search-field": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
         "segmented-control-segment": {
           "keys": [
             "size.small.gap"
@@ -28374,28 +28746,6 @@
               "where": {
                 "size": [
                   "small"
-                ]
-              }
-            }
-          }
-        },
-        "select": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
                 ]
               }
             }
@@ -28515,28 +28865,6 @@
               "where": {
                 "size": [
                   "medium"
-                ]
-              }
-            }
-          }
-        },
-        "text-field": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
                 ]
               }
             }
@@ -30152,17 +30480,14 @@
         },
         "select": {
           "keys": [
+            "size.large.pad-x",
             "size.medium.pad-x",
             "size.small.pad-x"
           ],
           "parts": {
             "control": {
-              "members": 40,
+              "members": 60,
               "where": {
-                "size": [
-                  "medium",
-                  "small"
-                ],
                 "state": [
                   "disabled",
                   "filled",
@@ -30255,17 +30580,14 @@
         },
         "textarea": {
           "keys": [
+            "size.large.pad-x",
             "size.medium.pad-x",
             "size.small.pad-x"
           ],
           "parts": {
             "control": {
-              "members": 160,
+              "members": 240,
               "where": {
-                "size": [
-                  "medium",
-                  "small"
-                ],
                 "state": [
                   "disabled",
                   "filled",
@@ -30584,28 +30906,6 @@
             }
           }
         },
-        "select": {
-          "keys": [
-            "size.large.pad-x"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
         "sign-in-button": {
           "keys": [
             "size.large.apple.padding-x",
@@ -30627,28 +30927,6 @@
                   "blue",
                   "outline",
                   "white"
-                ]
-              }
-            }
-          }
-        },
-        "textarea": {
-          "keys": [
-            "size.large.pad-x"
-          ],
-          "parts": {
-            "control": {
-              "members": 80,
-              "where": {
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
                 ]
               }
             }
@@ -36050,12 +36328,15 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.md",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
-        "space.075",
+        "size.sm.height",
+        "space.050",
         "space.100",
         "space.200",
         "type.body.lg.default",
@@ -37577,12 +37858,15 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
+        "size.sm.height",
         "space.0",
-        "space.075",
+        "space.050",
         "space.100",
         "space.200",
         "type.body.lg.default",
@@ -37926,11 +38210,14 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
-        "space.075",
+        "size.sm.height",
+        "space.050",
         "space.100",
         "space.200",
         "type.body.lg.default",
@@ -38056,14 +38343,17 @@
         "color.text.primary",
         "color.text.secondary",
         "focus.ring.width",
+        "icon.size.2xs",
+        "icon.size.md",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
-        "space.075",
+        "size.sm.height",
+        "space.050",
         "space.100",
         "space.200",
-        "space.300",
         "type.body.lg.default",
         "type.body.md.default",
         "type.body.sm.default"
@@ -38619,11 +38909,14 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
-        "space.075",
+        "size.sm.height",
+        "space.050",
         "space.100",
         "space.200",
         "type.body.lg.default",
@@ -38689,7 +38982,6 @@
         "space.075",
         "space.100",
         "space.200",
-        "space.300",
         "type.body.lg.default",
         "type.body.md.default",
         "type.body.sm.default",

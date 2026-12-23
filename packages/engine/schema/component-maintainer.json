@@ -1915,7 +1915,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
+          "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. The text is all that changes: the small field stays the small Button's height and does not grow (#4017, owner decision 2026-12-22), so medium is the size to use for touch. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
         },
         {
           "class": "not-projected",
@@ -1925,7 +1925,7 @@
         {
           "class": "not-projected",
           "disposition": "LOWERED",
-          "description": "pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`."
+          "description": "pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, in the glyph's place and at its size (Spinner 16, 18 or 20px at small, medium and large), so nothing moves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`."
         },
         {
           "class": "not-projected",
@@ -1940,7 +1940,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "the TRAILING AFFIX is an INTERACTIVE control in code — a clear or reveal button that is its own Tab stop with its own accessible name (see the `trailingIcon` / `clearable` props and the a11y block) and RETURNS focus to the input when it acts. Figma has no accessibility tree and no node-to-node reference, so `trailingVisual` projects ONLY the glyph: a member cannot express that the affix is focusable, labeled, or that activating it clears the field. The presence boolean + swap carry which glyph shows and whether it shows; the interaction is the host's. Its HIT AREA (WCAG 2.5.8, #2930) is at least 24×24 CSS px, drawn around the 20px glyph (`icon.size.sm`) and centered on it, inside the field's height, so it adds no height to the field. The button must meet 24px on its own: the 2.5.8 spacing exception cannot apply, because the button sits inside the input's own target, so a button sized to its glyph fails. A decorative glyph is not a target and takes no hit area."
+          "description": "the TRAILING AFFIX is an INTERACTIVE control in code — a clear or reveal button that is its own Tab stop with its own accessible name (see the `trailingIcon` / `clearable` props and the a11y block) and RETURNS focus to the input when it acts. Figma has no accessibility tree and no node-to-node reference, so `trailingVisual` projects ONLY the glyph: a member cannot express that the affix is focusable, labeled, or that activating it clears the field. The presence boolean + swap carry which glyph shows and whether it shows; the interaction is the host's. Its HIT AREA (WCAG 2.5.8, #2930) is at least 24×24 CSS px, drawn around the glyph (`size.{size}.icon`: 16, 18 or 20px) and centered on it, inside the field's height, so it adds no height to the field. The button must meet 24px on its own: the 2.5.8 spacing exception cannot apply, because the button sits inside the input's own target, so a button sized to its glyph fails. A decorative glyph is not a target and takes no hit area."
         },
         {
           "class": "not-projected",
@@ -2837,7 +2837,12 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "the SMALL select on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses a control whose text is under 16px, and the small select's value is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small control's font size to 16px. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
+          "description": "the SMALL select on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses a control whose text is under 16px, and the small select's value is 14px. So under `@media (pointer: coarse)` the code sets the small control's font size to 16px. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. The text is all that changes: the small select stays the small Button's height and does not grow (#4017, owner decision 2026-12-22), so medium is the size to use for touch. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "the CHEVRON'S PLACE (#4017, owner decision 2026-12-22): its center lines up with the center of a text field's trailing icon above or below it, and the value starts where a field's text or leading icon starts. In code give the chevron a cell as wide as the field's icon (16, 18 or 20px at small, medium and large) at the end of the row, and center the 18, 20 or 24px chevron in it, so it reaches past the cell evenly on both sides. Lining up the right edges instead puts the centers 1 or 2px apart. Figma draws the same cell."
         },
         {
           "class": "platform-owned",
@@ -2862,7 +2867,7 @@
         {
           "class": "not-projected",
           "disposition": "LOWERED",
-          "description": "pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, text-field's posture. In code async options are loading: a spinner replaces the chevron and the control sets aria-busy. It stays in `states` and is held out of the projected `stateAxis`, leaving size(3) × status(4) × state(7) = 84 members."
+          "description": "pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, text-field's posture. In code async options are loading: a spinner replaces the chevron, in the chevron's place and at its size (Spinner 18, 20 or 24px at small, medium and large), so nothing moves, and the control sets aria-busy. It stays in `states` and is held out of the projected `stateAxis`, leaving size(3) × status(4) × state(7) = 84 members."
         },
         {
           "class": "platform-owned",
@@ -5223,7 +5228,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
+          "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. The text is all that changes: the small field stays the small Button's height and does not grow (#4017, owner decision 2026-12-22), so medium is the size to use for touch. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
         },
         {
           "class": "not-projected",
@@ -5233,7 +5238,7 @@
         {
           "class": "not-projected",
           "disposition": "LOWERED",
-          "description": "pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`."
+          "description": "pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, in the glyph's place and at its size (Spinner 16, 18 or 20px at small, medium and large), so nothing moves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`."
         },
         {
           "class": "not-projected",
@@ -6330,7 +6335,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
+          "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. The text is all that changes: the small field stays the small Button's height and does not grow (#4017, owner decision 2026-12-22), so medium is the size to use for touch. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
         },
         {
           "class": "not-projected",
@@ -6340,7 +6345,7 @@
         {
           "class": "not-projected",
           "disposition": "LOWERED",
-          "description": "pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`."
+          "description": "pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, in the glyph's place and at its size (Spinner 16, 18 or 20px at small, medium and large), so nothing moves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`."
         },
         {
           "class": "not-projected",
@@ -6355,7 +6360,7 @@
         {
           "class": "implementation",
           "disposition": "REFUSED",
-          "description": "the CLEAR BUTTON in code (#2888, owner decision Q514 taking Q?3 A) — a `<button type=\"button\" aria-label=\"Clear search\" aria-controls=\"{input id}\">` drawing the trailing glyph, rendered only while the input holds a value and the field is neither disabled nor read-only, so an empty field never offers it. Pressing it empties the input, fires onChange with the empty value and then onClear, RETURNS FOCUS TO THE INPUT, and the app's shared polite live region says \"Search cleared\" once. It is its own Tab stop after the input. Its HIT AREA (WCAG 2.5.8) is at least 24×24 CSS px, drawn around the 20px glyph (`icon.size.sm`) and centered on it, inside the field's height, so it adds no height to the field. The button must meet 24px on its own: the 2.5.8 spacing exception cannot apply, because the button sits inside the input's own target, so a button sized to its glyph fails. Figma builds the glyph hidden on every member (the `trailing icon` switch, off by default); a designer shows it on a filled instance."
+          "description": "the CLEAR BUTTON in code (#2888, owner decision Q514 taking Q?3 A) — a `<button type=\"button\" aria-label=\"Clear search\" aria-controls=\"{input id}\">` drawing the trailing glyph, rendered only while the input holds a value and the field is neither disabled nor read-only, so an empty field never offers it. Pressing it empties the input, fires onChange with the empty value and then onClear, RETURNS FOCUS TO THE INPUT, and the app's shared polite live region says \"Search cleared\" once. It is its own Tab stop after the input. Its HIT AREA (WCAG 2.5.8) is at least 24×24 CSS px, drawn around the glyph (`size.{size}.icon`: 16, 18 or 20px) and centered on it, inside the field's height, so it adds no height to the field. The button must meet 24px on its own: the 2.5.8 spacing exception cannot apply, because the button sits inside the input's own target, so a button sized to its glyph fails. Figma builds the glyph hidden on every member (the `trailing icon` switch, off by default); a designer shows it on a filled instance."
         },
         {
           "class": "platform-owned",
@@ -6442,7 +6447,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
+          "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. The text is all that changes: the small field stays the small Button's height and does not grow (#4017, owner decision 2026-12-22), so medium is the size to use for touch. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
         },
         {
           "class": "not-projected",
@@ -6452,7 +6457,7 @@
         {
           "class": "not-projected",
           "disposition": "LOWERED",
-          "description": "pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`."
+          "description": "pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, in the glyph's place and at its size (Spinner 16, 18 or 20px at small, medium and large), so nothing moves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`."
         },
         {
           "class": "not-projected",

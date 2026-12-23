@@ -4914,7 +4914,7 @@
           "name": "trailingIcon",
           "type": "slot",
           "required": false,
-          "description": "An optional trailing glyph at the field's trailing edge — a decorative mark (aria-hidden), or the glyph of a clear / reveal action, which in code is a focusable button with its own accessible name. The decorative-vs-interactive split is load-bearing. As a button, its hit area is at least 24×24 px, drawn around the 20px glyph, and adds no height to the field. Hidden by default; the file nominates the swap target."
+          "description": "An optional trailing glyph at the field's trailing edge — a decorative mark (aria-hidden), or the glyph of a clear / reveal action, which in code is a focusable button with its own accessible name. The decorative-vs-interactive split is load-bearing. As a button, its hit area is at least 24×24 px, drawn around the glyph (16, 18 or 20px by size), and adds no height to the field. Hidden by default; the file nominates the swap target."
         },
         {
           "name": "clearable",
@@ -4940,7 +4940,7 @@
             "medium",
             "large"
           ],
-          "description": "Three tiers that scale the input type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Every size keeps the 44px target: small is smaller type and padding, not a smaller target; large is taller. small is for fine pointers only: on a coarse pointer (@media (pointer: coarse)) the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The field's edge, outline or underline, is the brand's Field style setting, not a prop."
+          "description": "Three tiers that scale the input type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The field's edge, outline or underline, is the brand's Field style setting, not a prop."
         },
         {
           "name": "id",
@@ -5026,7 +5026,7 @@
         }
       },
       "docs": {
-        "usage": "Use for free-form, non-enumerable single-line input — names, titles, SKUs, identifiers, short queries. Always render a visible label; show the format in helper text before failure; keep validation timing with the form library. The field nests FieldLabel above and FieldMessage below; the host wires the ids and `aria-describedby` chain. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small input renders at 16px, because a smaller input makes iOS zoom the page on focus.",
+        "usage": "Use for free-form, non-enumerable single-line input — names, titles, SKUs, identifiers, short queries. Always render a visible label; show the format in helper text before failure; keep validation timing with the form library. The field nests FieldLabel above and FieldMessage below; the host wires the ids and `aria-describedby` chain. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one that lines up with small Buttons. Use medium for touch: small is under the 44px target and does not grow there. On a touch screen the small input's text renders at 16px, because smaller text makes iOS zoom the page on focus.",
         "do": [
           "Always render a visible, associated label (FieldLabel) — visually-hidden only for search",
           "Distinguish `readOnly` (copyable, submitted, full-contrast) from disabled (silent, exempt)",
@@ -7511,7 +7511,7 @@
             "medium",
             "large"
           ],
-          "description": "Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Every size keeps the 44px target: small is smaller type and padding, not a smaller target; large is taller. small is for fine pointers only: on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea."
+          "description": "Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea."
         }
       ],
       "states": [
@@ -7583,7 +7583,7 @@
         }
       },
       "docs": {
-        "usage": "Use to choose one value from a known, bounded set where the options are not worth showing all at once. Always render a visible label (the nested FieldLabel); show the constraint in helper text before failure; drive the nested FieldMessage's status from the validation state. The open menu is the platform's — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small control renders at 16px, because a smaller control makes iOS zoom the page on focus.",
+        "usage": "Use to choose one value from a known, bounded set where the options are not worth showing all at once. Always render a visible label (the nested FieldLabel); show the constraint in helper text before failure; drive the nested FieldMessage's status from the validation state. The open menu is the platform's — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one that lines up with small Buttons. Use medium for touch: small is under the 44px target and does not grow there. On a touch screen the small control's text renders at 16px, because smaller text makes iOS zoom the page on focus.",
         "do": [
           "Render a visible, associated label (FieldLabel) above the control",
           "Show a muted placeholder as a prompt, never as the label or a real option",
@@ -7658,6 +7658,10 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED"
         },
         {
           "class": "platform-owned",
@@ -12327,7 +12331,7 @@
             "medium",
             "large"
           ],
-          "description": "TextField's three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Every size keeps the input's 44px target; the button's hit area is 44×44 at medium and large and 24×24 at small, in code."
+          "description": "TextField's three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. The button's hit area is 44×44 at medium and large and 24×24 at small, in code."
         },
         {
           "name": "id",
@@ -14605,7 +14609,7 @@
           "name": "trailingIcon",
           "type": "slot",
           "required": false,
-          "description": "The clear button's glyph, clear by default. In code the clear button is a focusable button named \"Clear search\", shown only while the field holds a value. Its hit area is at least 24×24 px, drawn around the 20px glyph, and adds no height to the field."
+          "description": "The clear button's glyph, clear by default. In code the clear button is a focusable button named \"Clear search\", shown only while the field holds a value. Its hit area is at least 24×24 px, drawn around the glyph (16, 18 or 20px by size), and adds no height to the field."
         },
         {
           "name": "onClear",
@@ -14630,7 +14634,7 @@
             "medium",
             "large"
           ],
-          "description": "TextField's three tiers: the input type, the nested label and the padding scale with it. Every size keeps the 44px target. small is for fine pointers only: on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The edge, outline or underline, is the brand's Search field style setting, not a prop."
+          "description": "TextField's three tiers: the input type, the nested label and the padding scale with it. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The edge, outline or underline, is the brand's Search field style setting, not a prop."
         },
         {
           "name": "id",
@@ -14987,7 +14991,7 @@
             "medium",
             "large"
           ],
-          "description": "TextField's three tiers: the input type and the nested label scale with it. The tile is 20px tall at small and medium and 24px at large, its width from the tile's proportion. Every size keeps the input's 44px target."
+          "description": "TextField's three tiers: the input type and the nested label scale with it. The tile is 20px tall at small and medium and 24px at large, its width from the tile's proportion. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch."
         },
         {
           "name": "id",

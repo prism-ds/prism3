@@ -2742,7 +2742,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `icon.size.2xs`
 
-Type: dimension. Bound by 22 component(s).
+Type: dimension. Bound by 27 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2766,6 +2766,7 @@ Type: dimension. Bound by 22 component(s).
 | button-neutral | `size.small.icon` | leadingVisual | leading: true · size: small · state: disabled, focus-visible, hover, pressed, rest (80 of 576) |
 |  |  | spinner | size: small · state: pending (32 of 576) |
 |  |  | trailingVisual | size: small · trailing: true (88 of 576) |
+| card-number-field | `size.small.icon` | leadingVisual | size: small (28 of 84) |
 | code-input-cell | `size.small.caret-height` | caret | size: small · state: focus-visible (2 of 48) |
 | field-message | `glyph-size` | errorGlyph | status: error (1 of 4) |
 |  |  | message | every member (4 of 4) |
@@ -2780,7 +2781,12 @@ Type: dimension. Bound by 22 component(s).
 | pagination-item | `size.small.icon` | gapGlyph | labeled: false · selection: unselected · size: small · state: rest · style: border · type: ellipsis (1 of 87) |
 |  |  | nextGlyph | selection: unselected · size: small · style: border · type: next (10 of 87) |
 |  |  | previousGlyph | selection: unselected · size: small · style: border · type: previous (10 of 87) |
+| password-field | `size.small.icon` | leadingVisual | size: small (28 of 84) |
+| search-field | `size.small.icon` | leadingVisual | size: small (28 of 84) |
+|  |  | trailingVisual | size: small (28 of 84) |
 | segmented-control-segment | `size.small.icon` | leadingVisual | size: small (10 of 30) |
+| select | `size.small.icon` | chevronCell | size: small (28 of 84) |
+|  |  | leadingVisual | size: small (28 of 84) |
 | sign-in-button | `size.small.mark` | mark | size: small (32 of 96) |
 | spinner | `size.2x-small` | frame | size: 2x-small (1 of 5) |
 |  |  | ringGlyph | size: 2x-small (1 of 5) |
@@ -2789,6 +2795,8 @@ Type: dimension. Bound by 22 component(s).
 | tag | `size.small.icon` | checkGlyph | selection: selected · size: small · type: select (5 of 45) |
 |  |  | closeGlyph | selection: unselected · size: small · type: dismissible (5 of 45) |
 |  |  | leadingVisual | size: small (15 of 45) |
+| text-field | `size.small.icon` | leadingVisual | size: small (28 of 84) |
+|  |  | trailingVisual | size: small (28 of 84) |
 | textarea | `grip-size` | gripGlyph | every member (336 of 336) |
 | toggle-button | `size.small.icon` | leadingVisual | leading: true · size: small (20 of 120) |
 
@@ -2816,7 +2824,7 @@ Type: dimension. Bound by 10 component(s).
 
 ### `icon.size.md`
 
-Type: dimension. Bound by 18 component(s).
+Type: dimension. Bound by 19 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2847,6 +2855,7 @@ Type: dimension. Bound by 18 component(s).
 |  |  | ring | shape: circular · size: small (4 of 12) |
 |  |  | ringGlyph | shape: circular · size: small (4 of 12) |
 | provider-logo | `size.medium` | (not drawn) | — |
+| select | `size.large.chevron` | chevronGlyph | size: large (28 of 84) |
 | spinner | `size.medium` | frame | size: medium (1 of 5) |
 |  |  | ringGlyph | size: medium (1 of 5) |
 | step-item | `size.medium.marker` | connectorCell | orientation: horizontal · size: medium (4 of 16) |
@@ -2879,8 +2888,8 @@ Type: dimension. Bound by 34 component(s).
 | button-neutral | `size.large.icon` | leadingVisual | leading: true · size: large · state: disabled, focus-visible, hover, pressed, rest (80 of 576) |
 |  |  | spinner | size: large · state: pending (32 of 576) |
 |  |  | trailingVisual | size: large · trailing: true (88 of 576) |
-| card-number-field | `icon-size`, `size.medium.mark-height`, `size.small.mark-height` | cardMark | size: medium, small (56 of 84) |
-|  |  | leadingVisual | every member (84 of 84) |
+| card-number-field | `size.large.icon`, `size.medium.mark-height`, `size.small.mark-height` | cardMark | size: medium, small (56 of 84) |
+|  |  | leadingVisual | size: large (28 of 84) |
 | code-input-cell | `size.medium.caret-height` | caret | size: medium · state: focus-visible (2 of 48) |
 | flush-icon-button | `size.medium.flush`, `size.medium.icon`, `size.small.flush`, `size.small.icon` | container | shape: flush · size: medium, small (20 of 60) |
 |  |  | icon | size: medium, small (40 of 60) |
@@ -2908,13 +2917,14 @@ Type: dimension. Bound by 34 component(s).
 | pagination-item | `size.large.icon` | gapGlyph | labeled: false · selection: unselected · size: large · state: rest · style: border · type: ellipsis (1 of 87) |
 |  |  | nextGlyph | selection: unselected · size: large · style: border · type: next (10 of 87) |
 |  |  | previousGlyph | selection: unselected · size: large · style: border · type: previous (10 of 87) |
-| password-field | `icon-size` | leadingVisual | every member (84 of 84) |
+| password-field | `size.large.icon` | leadingVisual | size: large (28 of 84) |
 | provider-logo | `size.small` | (not drawn) | — |
-| search-field | `icon-size` | leadingVisual | every member (84 of 84) |
-|  |  | trailingVisual | every member (84 of 84) |
+| search-field | `size.large.icon` | leadingVisual | size: large (28 of 84) |
+|  |  | trailingVisual | size: large (28 of 84) |
 | segmented-control-segment | `size.large.icon` | leadingVisual | size: large (10 of 30) |
-| select | `icon-size` | chevronGlyph | every member (84 of 84) |
-|  |  | leadingVisual | every member (84 of 84) |
+| select | `size.large.icon`, `size.medium.chevron` | chevronCell | size: large (28 of 84) |
+|  |  | chevronGlyph | size: medium (28 of 84) |
+|  |  | leadingVisual | size: large (28 of 84) |
 | sign-in-button | `size.large.mark` | mark | size: large (32 of 96) |
 | spinner | `size.small` | frame | size: small (1 of 5) |
 |  |  | ringGlyph | size: small (1 of 5) |
@@ -2925,8 +2935,8 @@ Type: dimension. Bound by 34 component(s).
 | tag | `size.large.icon` | checkGlyph | selection: selected · size: large · type: select (5 of 45) |
 |  |  | closeGlyph | selection: unselected · size: large · type: dismissible (5 of 45) |
 |  |  | leadingVisual | size: large (15 of 45) |
-| text-field | `icon-size` | leadingVisual | every member (84 of 84) |
-|  |  | trailingVisual | every member (84 of 84) |
+| text-field | `size.large.icon` | leadingVisual | size: large (28 of 84) |
+|  |  | trailingVisual | size: large (28 of 84) |
 | toast | `glyph-size` | successGlyph | intent: success (1 of 2) |
 | toggle-button | `size.large.icon` | leadingVisual | leading: true · size: large (20 of 120) |
 | toggle-icon-button | `size.small.icon` | icon | size: small (20 of 60) |
@@ -2950,7 +2960,7 @@ Type: dimension. Bound by 3 component(s).
 
 ### `icon.size.xs`
 
-Type: dimension. Bound by 12 component(s).
+Type: dimension. Bound by 17 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2968,11 +2978,18 @@ Type: dimension. Bound by 12 component(s).
 | button-neutral | `size.medium.icon` | leadingVisual | leading: true · size: medium · state: disabled, focus-visible, hover, pressed, rest (80 of 576) |
 |  |  | spinner | size: medium · state: pending (32 of 576) |
 |  |  | trailingVisual | size: medium · trailing: true (88 of 576) |
+| card-number-field | `size.medium.icon` | leadingVisual | size: medium (28 of 84) |
 | icon | `size.x-small` | (not drawn) | — |
 | pagination-item | `size.medium.icon` | gapGlyph | labeled: false · selection: unselected · size: medium · state: rest · style: border · type: ellipsis (1 of 87) |
 |  |  | nextGlyph | selection: unselected · size: medium · style: border · type: next (10 of 87) |
 |  |  | previousGlyph | selection: unselected · size: medium · style: border · type: previous (10 of 87) |
+| password-field | `size.medium.icon` | leadingVisual | size: medium (28 of 84) |
+| search-field | `size.medium.icon` | leadingVisual | size: medium (28 of 84) |
+|  |  | trailingVisual | size: medium (28 of 84) |
 | segmented-control-segment | `size.medium.icon` | leadingVisual | size: medium (10 of 30) |
+| select | `size.medium.icon`, `size.small.chevron` | chevronCell | size: medium (28 of 84) |
+|  |  | chevronGlyph | size: small (28 of 84) |
+|  |  | leadingVisual | size: medium (28 of 84) |
 | sign-in-button | `size.medium.mark` | mark | size: medium (32 of 96) |
 | spinner | `size.x-small` | frame | size: x-small (1 of 5) |
 |  |  | ringGlyph | size: x-small (1 of 5) |
@@ -2980,6 +2997,8 @@ Type: dimension. Bound by 12 component(s).
 | tag | `size.medium.icon` | checkGlyph | selection: selected · size: medium · type: select (5 of 45) |
 |  |  | closeGlyph | selection: unselected · size: medium · type: dismissible (5 of 45) |
 |  |  | leadingVisual | size: medium (15 of 45) |
+| text-field | `size.medium.icon` | leadingVisual | size: medium (28 of 84) |
+|  |  | trailingVisual | size: medium (28 of 84) |
 | toggle-button | `size.medium.icon` | leadingVisual | leading: true · size: medium (20 of 120) |
 
 ### `motion.duration-reduced.fast`
@@ -3357,24 +3376,25 @@ Type: dimension. Bound by 9 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | accordion | `size.medium.min-height`, `size.small.min-height` | header | size: medium, small (32 of 48) |
-| card-number-field | `size.medium.height`, `size.small.height` | control | size: medium, small (56 of 84) |
+| card-number-field | `size.medium.height` | control | size: medium (28 of 84) |
 | menu-item | `min-height` | row | every member (15 of 15) |
 | nav-item | `min-height` | container | every member (48 of 48) |
-| password-field | `size.medium.height`, `size.small.height` | control | size: medium, small (56 of 84) |
-| search-field | `size.medium.height`, `size.small.height` | control | size: medium, small (56 of 84) |
-| select | `size.medium.min-height`, `size.small.min-height` | control | size: medium, small (56 of 84) |
+| password-field | `size.medium.height` | control | size: medium (28 of 84) |
+| search-field | `size.medium.height` | control | size: medium (28 of 84) |
+| select | `size.medium.min-height` | control | size: medium (28 of 84) |
 | slider | `control-height` | control | every member (120 of 120) |
-| text-field | `size.medium.height`, `size.small.height` | control | size: medium, small (56 of 84) |
+| text-field | `size.medium.height` | control | size: medium (28 of 84) |
 
 ### `size.sm.height`
 
-Type: dimension. Bound by 21 component(s).
+Type: dimension. Bound by 26 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `size.small.height` | container | size: small (192 of 576) |
 | button-destructive | `size.small.height` | container | size: small (192 of 576) |
 | button-neutral | `size.small.height` | container | size: small (192 of 576) |
+| card-number-field | `size.small.height` | control | size: small (28 of 84) |
 | checkbox-row | `size.small.min-height` | row | size: small (2 of 6) |
 | counter | `size.small.height` | control | size: small (6 of 18) |
 | flush-icon-button | `size.small.round` | container | shape: round · size: small (10 of 60) |
@@ -3384,13 +3404,17 @@ Type: dimension. Bound by 21 component(s).
 | icon-button-destructive | `size.small.side` | container | size: small (72 of 216) |
 | icon-button-neutral | `size.small.side` | container | size: small (72 of 216) |
 | pagination-item | `size.small.height` | container | size: small (29 of 87) |
+| password-field | `size.small.height` | control | size: small (28 of 84) |
 | radio-row | `size.small.min-height` | row | size: small (2 of 6) |
+| search-field | `size.small.height` | control | size: small (28 of 84) |
 | segmented-control-segment | `size.small.height` | container | size: small (10 of 30) |
+| select | `size.small.min-height` | control | size: small (28 of 84) |
 | sign-in-button | `size.small.height` | container | size: small (32 of 96) |
 | switch-row | `size.small.min-height` | row | size: small (2 of 4) |
 | tab-item | `size.small.height` | container | size: small (10 of 30) |
 | tag | `size.small.height` | container | size: small (15 of 45) |
 |  |  | dismiss | selection: unselected · size: small · type: dismissible (5 of 45) |
+| text-field | `size.small.height` | control | size: small (28 of 84) |
 | toggle-button | `size.small.height` | container | size: small (40 of 120) |
 | toggle-icon-button | `size.small.side` | container | size: small (20 of 60) |
 | wallet-button | `size.small.black.mark`, `size.small.blue.mark`, `size.small.gold.mark`, `size.small.height`, `size.small.purple.mark` (not drawn), `size.small.silver.mark`, `size.small.white-outline.mark`, `size.small.white.mark` | container | provider: apple-pay, paypal · size: small · style: any, black, blue, gold, silver, white, white-outline (20 of 68) |
@@ -3471,7 +3495,7 @@ Type: dimension. Bound by 4 component(s).
 
 ### `space.050`
 
-Type: dimension. Bound by 22 component(s).
+Type: dimension. Bound by 27 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3483,6 +3507,7 @@ Type: dimension. Bound by 22 component(s).
 | breadcrumb-item | `size.small.gap` | container | size: small (5 of 10) |
 | breadcrumbs | `back-gap`, `size.small.gap` | container | every member (6 of 6) |
 |  |  | items | path: full · size: small (2 of 6) |
+| card-number-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | checkbox-row | `description-gap` | textStack | every member (6 of 6) |
 | counter | `size.medium.value-pad`, `size.small.value-pad` | entry | size: medium, small (12 of 18) |
 | field-label | `gap` | container | every member (24 of 24) |
@@ -3495,8 +3520,11 @@ Type: dimension. Bound by 22 component(s).
 |  |  | row | type: compact, numbered (9 of 12) |
 |  |  | simpleRow | style: border · type: simple (3 of 12) |
 | pagination-item | `gap` | container | every member (87 of 87) |
+| password-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | radio-row | `description-gap` | textStack | every member (6 of 6) |
+| search-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | segmented-control-segment | `inset` | container | every member (30 of 30) |
+| select | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | sign-in-button | `size.small.google.padding-y` | container | provider: google · size: small · style: dark, light, neutral (12 of 96) |
 | skeleton | `bar-inset` | firstLine | shape: text (2 of 4) |
 |  |  | lastLine | shape: text (2 of 4) |
@@ -3505,12 +3533,13 @@ Type: dimension. Bound by 22 component(s).
 | switch-row | `description-gap` | textStack | every member (4 of 4) |
 | tag | `size.large.dismissible.gap`, `size.large.dismissible.label-inset`, `size.medium.dismissible.gap`, `size.medium.dismissible.label-inset`, `size.small.check-gap`, `size.small.dismissible.label-inset`, `size.small.underline.inset` (not drawn) | content | selection: unselected · size: large, medium · type: dismissible (10 of 45) |
 |  |  | labelCheck | every member (25 of 45) |
+| text-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | toast | `controls-gap` | controls | every member (2 of 2) |
 | tooltip | `pad-y` | bubble | every member (4 of 4) |
 
 ### `space.075`
 
-Type: dimension. Bound by 23 component(s).
+Type: dimension. Bound by 18 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3518,16 +3547,12 @@ Type: dimension. Bound by 23 component(s).
 | button | `size.small.padding-y` | container | size: small (192 of 576) |
 | button-destructive | `size.small.padding-y` | container | size: small (192 of 576) |
 | button-neutral | `size.small.padding-y` | container | size: small (192 of 576) |
-| card-number-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | checkbox-row | `size.small.pad-y` | row | size: small (2 of 6) |
 | field-message | `gap` | message | every member (4 of 4) |
 | list-item | `size.small.bullet`, `size.x-small.bullet` | bullet | size: small, x-small · type: unordered (2 of 12) |
-| password-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | progress | `gap` | container | every member (12 of 12) |
 | radio-row | `size.small.pad-y` | row | size: small (2 of 6) |
-| search-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | segmented-control-segment | `size.small.gap` | content | size: small (10 of 30) |
-| select | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | sign-in-button | `size.small.apple.padding-y`, `size.small.facebook.padding-y` | container | provider: apple, facebook · size: small · style: black, blue, outline, white (20 of 96) |
 | step-item | `size.small.gap` | container | size: small (8 of 16) |
 | steps | `size.small.gap` | items | size: small (2 of 4) |
@@ -3535,7 +3560,6 @@ Type: dimension. Bound by 23 component(s).
 | tab-item | `size.small.gap` | content | size: small (10 of 30) |
 | tag | `size.medium.check-gap`, `size.medium.underline.inset` (not drawn), `size.small.dismissible.visible-gap` (not drawn), `size.small.select.gap` | content | size: small · type: select (10 of 45) |
 |  |  | labelCheck | size: medium (15 of 45) |
-| text-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | textarea | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (80 of 336) |
 | toggle-button | `size.small.padding-y` | container | selection: unselected · size: small (20 of 120) |
 
@@ -3679,12 +3703,12 @@ Type: dimension. Bound by 24 component(s).
 | popover | `pad` | panel | every member (1 of 1) |
 | search-field | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | segmented-control-segment | `size.medium.padding-x` | content | size: medium (10 of 30) |
-| select | `size.medium.pad-x`, `size.small.pad-x` | control | size: medium, small · state: disabled, filled, hover, read-only, rest (40 of 84) |
+| select | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | sign-in-button | `size.large.apple.padding-x-visual`, `size.large.facebook.padding-x-visual`, `size.medium.apple.padding-x`, `size.medium.facebook.padding-x`, `size.small.apple.padding-x`, `size.small.facebook.padding-x` | container | provider: apple, facebook · style: black, blue, outline, white (60 of 96) |
 | tab-item | `size.medium.padding-x` | content | size: medium (10 of 30) |
 | tag | `size.large.padding-x`, `size.large.select.padding-end` | content | size: large (15 of 45) |
 | text-field | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
-| textarea | `size.medium.pad-x`, `size.small.pad-x` | control | size: medium, small · state: disabled, filled, hover, read-only, rest (160 of 336) |
+| textarea | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (240 of 336) |
 | toast | `pad-x` | container | every member (2 of 2) |
 | toggle-button | `size.large.padding-x-visual`, `size.medium.padding-x`, `size.small.padding-x` | container | selection: unselected (50 of 120) |
 
@@ -3704,7 +3728,7 @@ Type: dimension. Bound by 5 component(s).
 
 ### `space.300`
 
-Type: dimension. Bound by 11 component(s).
+Type: dimension. Bound by 9 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3718,9 +3742,7 @@ Type: dimension. Bound by 11 component(s).
 |  |  | panel | placement: center, end (32 of 64) |
 | divider | `horizontal.gap` | container | orientation: horizontal (8 of 14) |
 | list-item | `size.medium.ordered.marker-column`, `size.medium.unordered.marker-column`, `size.x-small.icon.marker-column` | markerBox | size: medium, x-small (3 of 12) |
-| select | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | sign-in-button | `size.large.apple.padding-x`, `size.large.facebook.padding-x` | container | provider: apple, facebook · size: large · style: black, blue, outline, white (20 of 96) |
-| textarea | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (80 of 336) |
 | toggle-button | `size.large.padding-x`, `size.small.hit-target` (not drawn) | container | selection: unselected · size: large (20 of 120) |
 
 ### `space.400`
@@ -4355,9 +4377,9 @@ Drawn, not declared: `color.border.transparent`, `color.inverse.disabled.border`
 
 ### card-number-field
 
-30 token(s); 84 design-file member(s).
+33 token(s); 84 design-file member(s).
 
-`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.caret`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.075`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.caret`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.2xs`, `icon.size.md`, `icon.size.sm`, `icon.size.xs`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `size.sm.height`, `space.050`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
 
 ### checkbox-control
 
@@ -4575,9 +4597,9 @@ Drawn, not declared: `color.border.transparent`
 
 ### password-field
 
-30 token(s); 84 design-file member(s).
+33 token(s); 84 design-file member(s).
 
-`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.caret`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.0`, `space.075`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.caret`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `size.sm.height`, `space.0`, `space.050`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
 
 ### popover
 
@@ -4627,9 +4649,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### search-field
 
-29 token(s); 84 design-file member(s).
+32 token(s); 84 design-file member(s).
 
-`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.caret`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.075`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.caret`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `size.sm.height`, `space.050`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
 
 ### segmented-control
 
@@ -4645,9 +4667,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### select
 
-26 token(s); 84 design-file member(s).
+29 token(s); 84 design-file member(s).
 
-`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `focus.ring.width`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.075`, `space.100`, `space.200`, `space.300`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `focus.ring.width`, `icon.size.2xs`, `icon.size.md`, `icon.size.sm`, `icon.size.xs`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `size.sm.height`, `space.050`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
 
 ### sign-in-button
 
@@ -4735,15 +4757,15 @@ Declared, not drawn: `color.disabled.text`
 
 ### text-field
 
-29 token(s); 84 design-file member(s).
+32 token(s); 84 design-file member(s).
 
-`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.caret`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.sm`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `space.075`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.caret`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.sm`, `size.lg.height`, `size.md.min-height`, `size.sm.height`, `space.050`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
 
 ### textarea
 
-30 token(s); 336 design-file member(s).
+29 token(s); 336 design-file member(s).
 
-`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.disabled.text`, `color.field.border.hover`, `color.field.border.rest`, `color.field.caret`, `color.field.fill`, `color.icon.secondary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.2xs`, `radius.sm`, `space.075`, `space.100`, `space.200`, `space.300`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`, `type.caption.md.default`
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.disabled.text`, `color.field.border.hover`, `color.field.border.rest`, `color.field.caret`, `color.field.fill`, `color.icon.secondary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.2xs`, `radius.sm`, `space.075`, `space.100`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`, `type.caption.md.default`
 
 ### title
 

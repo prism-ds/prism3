@@ -249,7 +249,7 @@ export const paginationItem: ComponentDef = {
         presentWhen: { type: ['previous'] },
         // Maintainer detail, out of the reader caption (#3610): The previous cell's left chevron (Q414 A), at the gap
         // icon's size, a button's icon at the same size (#4017).
-        note: 'The previous cell\'s left chevron, one size under an icon button\'s glyph.',
+        note: 'The previous cell\'s left chevron, the size of a button\'s icon.',
       },
       previousText: {
         kind: 'text',

@@ -107,6 +107,7 @@ ok(retired.includes('radiusHairline'), `the manifest marks radiusHairline retire
 /** Live levers with no Studio control yet, each with why. A literal, so a new lever with no home still fails. */
 const NOT_SURFACED: Record<string, string> = {
   componentSizes: 'the Sizes control is parked (#5556, owner Q7 C): the engine and plugin changes ship first',
+  rtlComponents: 'its control is the component list in the Languages section on the Brand page (#5510 PR 11b), which waits for the plugin to build the sets',
 };
 const unsurfaced = Object.keys(NOT_SURFACED);
 const manifestKeys = allKeys.filter((k) => !retired.includes(k) && !unsurfaced.includes(k));

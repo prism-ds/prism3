@@ -20,7 +20,7 @@ One cell in a pagination row: a page number, the gap marker, three dots, that st
 Shown on the default member: type `page`, selection `unselected`, style `border`, labeled `false`, size `medium`.
 
 1. **Container** — The cell: as tall as an icon button and at least as wide as it is tall, and the whole pointer target. The current page has a light gray border in the border style; another page and an unlabeled previous or next take a light neutral wash at hover and press. A labeled previous or next has no fill.
-2. **Previous glyph** — The previous cell's left chevron, one size under an icon button's glyph.
+2. **Previous glyph** — The previous cell's left chevron, the size of a button's icon.
 3. **Previous text** — The word "Previous" after the chevron, on a labeled cell only (Pagination's simple type).
 4. **Label box** — Holds the number at the width of its emphasis weight, so the current page is as wide as any other, and the underline under it.
 5. **Balance** — An empty 2px frame above the number, as tall as the underline below it and zero wide, so the underlined number sits on the same line as its neighbors.
