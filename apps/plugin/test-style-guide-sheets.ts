@@ -62,6 +62,17 @@ const due = async (f: File): Promise<string[]> => {
   const { catalog } = await readCatalog(f.host.api.variables);
   return catalogFor(catalog, contractOf(f.brand), true, f.host.pages).tables.filter((t) => t.drawn === 'changed').map((t) => t.title);
 };
+/** A variable's color where the mode is `i`, and the WCAG ratio of two, floored to two places. */
+const colorOf = (f: File, id: string, i: number): Any => {
+  const v = f.host.vars.find((x) => x.id === id)!, raw = (v.valuesByMode[`color:${i}`] ?? Object.values(v.valuesByMode)[0]) as Any;
+  return raw.type === 'VARIABLE_ALIAS' ? colorOf(f, raw.id, i) : raw;
+};
+const ratioOf = (a: Any, b: Any): string => {
+  const lum = (c: Any): number => { const l = [c.r, c.g, c.b].map((x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (Math.floor(((hi + 0.05) / (lo + 0.05)) * 100 + 1e-9) / 100).toFixed(2);
+};
+const setWord = (i: Any, name: string, v: string): void => i.setProperties({ [Object.keys(i.componentProperties).find((k) => k.startsWith(`${name}#`))!]: v });
 /** Everything on a page a person can see, as one string: what "nothing else changed" is read from. */
 const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.characters, n.x, n.y, n.fills, n.strokes, (n.children ?? []).map(print)]);
 
@@ -127,6 +138,19 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   ok(inv.findAll((n: Any) => n.name === 'Mark').every((n: Any) => painted(f, n.parent.fills) === 'hds/color/inverse/background/primary'), '1: inverse text stands on the inverse background');
   const loud = file('aurora');
   await run(loud);
+  for (const b of [f, loud]) {
+    // Every text, icon and border swatch beside a ratio: the ratio of the two colors drawn is the one written.
+    const off: string[] = [];
+    let n = 0;
+    for (const row of b.sem.findAll((x: Any) => x.type === 'INSTANCE' && /\/color\//.test(x.name))) for (const [i, m] of row.findAll((x: Any) => x.name === 'Mark').entries()) {
+      const note = row.findOne((x: Any) => x.name === `Note ${i + 1}`)?.characters ?? '', stroke = m.strokes?.length > 0;
+      if (!/^[\d.]+:1/.test(note) || (m.type !== 'TEXT' && !stroke && !m.rotation)) continue;
+      n++;
+      const [mark, ground] = [(stroke ? m.strokes : m.fills), m.parent.fills].map((p: Any) => colorOf(b, p[0].boundVariables.color.id, i));
+      if ((mark.a ?? 1) === 1 && (ground.a ?? 1) === 1 && ratioOf(mark, ground) !== note.split(':')[0]) off.push(`${row.name} ${i}: ${note}, drawn at ${ratioOf(mark, ground)}`);
+    }
+    eq([off, n > 150], [[], true], `1: ${b.brand}: each Aa, diamond and outline sits on the background its contrast is measured against (${n})`);
+  }
   ok(painted(loud, loud.sem.children[0].fills) === 'ads/color/background/primary' && loud.sem.findAll((n: Any) => n.name === 'Mark').every((n: Any) => (n.fills[0] ?? n.strokes[0])?.boundVariables), '1: a loud brand: the same sheets, every swatch bound');
 }
 
@@ -157,15 +181,32 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   ok(r.tables.every((t) => t.status === 'updated') && !r.swapped && f.sem.children.length === 3 && f.fc.children.length === 5, '3: in place, with no second sheet or part');
   eq(await due(f), [], '3: and nothing is due after it');
   const text = named(f.sem, 'Style guide — Text'), heading = (): Any => text.children[0].children[0];
-  const set = (i: Any, name: string, v: string): void => i.setProperties({ [Object.keys(i.componentProperties).find((k) => k.startsWith(`${name}#`))!]: v });
-  set(heading(), 'Title', 'Ink');
+  setWord(heading(), 'Title', 'Ink');
   const column = named(f.sem.children[0], 'Text').children[1];
-  set(column, 'Description', 'Ask the brand team.');
+  setWord(column, 'Description', 'Ask the brand team.');
   f.host.vars.splice(f.host.vars.findIndex((v) => v.name === 'hds/color/text/link/visited'), 1);
   eq(await due(f), ['Text'], '3: a role removed from the file makes its table due');
   await run(f);
   eq(words(heading()), ['Ink', 'color/text/… · 17 roles'], '3: a title a designer typed stays, and Prism3\'s count beside it is refreshed');
   ok(words(column)[1] === 'Ask the brand team.', '3: and so does a text in the narrow column');
+
+  // A heading someone retitled stays with its own rows when a group before it goes, and when a group comes back before it.
+  const g = file(), blocks = (): Any[] => named(g.sem, 'Style guide — Interactive').children, first = (b: Any): string => b.children[2].name;
+  await run(g, { tables: ['Interactive'] });
+  setWord(blocks()[1].children[0], 'Title', 'Danger actions');
+  const kept = [...g.host.vars];
+  g.host.vars.splice(0, g.host.vars.length, ...kept.filter((v) => !/\/color\/interactive\/primary\//.test(v.name)));
+  await run(g, { tables: ['Interactive'] });
+  eq(blocks().map((b) => [words(b.children[0])[0], first(b)]), [['Danger actions', 'hds/color/interactive/destructive/fill/rest'], ['Interactive, neutral', 'hds/color/interactive/neutral/fill/rest']], '3: a retitled heading stays over its own rows when the group before it goes');
+  g.host.vars.splice(0, g.host.vars.length, ...kept);
+  await run(g, { tables: ['Interactive'] });
+  eq(blocks().map((b) => words(b.children[0])[0]), ['Interactive, primary', 'Danger actions', 'Interactive, neutral'], '3: and when that group comes back');
+
+  // Light and Dark renamed after a run: the text names what the sheet shows.
+  const color = g.host.cols.find((c) => c.name === 'color')!;
+  color.modes[0].name = 'day'; color.modes[1].name = 'night';
+  await run(g, { tables: ['Interactive'] });
+  eq([words(blocks()[0].children[1]), words(named(g.sem, 'Text').children[2])[1]], [['', 'Day', 'Night'], 'This sheet shows Day and Night. A color’s values in every other mode are on its variable.'], '3: modes renamed: the columns and the text both say so');
 }
 
 // -- 4. a file with today's tables ----------------------------------------------------------------------------------------
@@ -202,6 +243,15 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   const rows = data(named(drawn.sem, 'Style guide — Text'), 'prism3-style-guide-rows');
   await oldTable(same, KEY('text'), 'Text', same.sem, same.sem, (t) => t.setSharedPluginData('prism3', 'prism3-style-guide-rows', rows));
   eq(await due(same), ['Text'], '4: an old table with the same rows is due too, so no file keeps two looks behind an "up to date"');
+
+  // Only a row's name was changed: the print doesn't cover it, so it is looked for by itself.
+  const n = file();
+  const renamed = await oldTable(n, KEY('text'), 'Text', n.sem, n.sem, (t) => t.setSharedPluginData('prism3', 'prism3-style-guide-names', JSON.stringify({ 'VariableID:color:0': { auto: 'Text Primary', text: 'Ink' } })));
+  renamed.setSharedPluginData('prism3', 'prism3-style-guide-in-group', ''); renamed.setSharedPluginData('prism3', 'prism3-style-guide-at', `${renamed.x},${renamed.y}`);
+  const plain = await oldTable(n, KEY('icon'), 'Icon', n.sem, n.sem);
+  plain.setSharedPluginData('prism3', 'prism3-style-guide-in-group', ''); plain.setSharedPluginData('prism3', 'prism3-style-guide-at', `${plain.x},${plain.y}`);
+  const r3 = await run(n, { tables: ['Text', 'Icon'] });
+  eq([r3.swapped, renamed.removed ?? false], [{ removed: 1, kept: ['Style guide — Text'] }, false], '4: a table where only a row was renamed is kept too');
 
   // A copy a designer made of an old table, and a frame of their own around old tables.
   const g = file(), mine = g.host.api.createFrame();
@@ -258,10 +308,29 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   eq(none.map((t) => t.name), ['Style guide — Background', 'Style guide — Text'], '7: with style guides on None, both sections are offered');
   await removeRetiredTables(f.host.api, contractOf('harbor'), none.map((t) => t.id), true);
   eq(f.sem.children.length, 0, '7: and the emptied sheet goes with them');
+
+  // What a designer added to the sheet, or typed on it, keeps the sheet.
+  for (const [what, edit] of [
+    ['a note added under the narrow column', (h: File, sheet: Any) => { const t = h.host.api.createText(); t.name = 'My note'; named(sheet, 'Text').appendChild(t); }],
+    ['a text retyped in it', (_: File, sheet: Any) => setWord(named(sheet, 'Text').children[1], 'Description', 'Ask the brand team.')],
+    ['a retyped header', (_: File, sheet: Any) => setWord(sheet.children[0], 'Description', 'Our colors.')],
+  ] as [string, (h: File, sheet: Any) => void][]) {
+    const h = file();
+    await run(h, { tables: ['Text'] });
+    const sheet = h.sem.children[0];
+    edit(h, sheet);
+    const all = await untouchedTables(h.host.pages);
+    const res = await removeRetiredTables(h.host.api, contractOf('harbor'), all.map((t) => t.id), true);
+    eq([res.removed, !!sheet.removed, sheet.removed ? null : named(sheet, 'Sections').children.length], [['Style guide — Text'], false, 0], `7: ${what} keeps the sheet when its last section goes`);
+  }
 }
 
 // -- 8. files that lack something -----------------------------------------------------------------------------------------
 {
+  const dark = file('harbor', ['hc-dark', 'dark', 'hc-light', 'light']);
+  await run(dark, { tables: ['Text'] });
+  const lead = named(dark.sem, 'Style guide — Text').children[0];
+  eq([words(lead.children[1]), words(lead.children[2]).slice(1, 2), words(lead.children[2]).slice(4, 5)], [['', 'Light', 'Dark'], ['#0E0D0C'], ['#E9E9E8']], '8: Light and Dark are found by name, wherever they stand among the modes');
   const one = file('harbor', ['light']);
   await run(one, { tables: ['Text'] });
   const row = named(one.sem, 'Style guide — Text').children[0].children[2];

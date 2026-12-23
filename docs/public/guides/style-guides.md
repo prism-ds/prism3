@@ -45,7 +45,7 @@ Color roles are drawn on three sheets, side by side on the Semantic tokens page:
 
 - Each row gives the role's short name, then its value in Light and in Dark: a swatch, the value, the palette step it comes from, and its contrast, such as "6.79:1, needs 4.5". <!-- src: apps/plugin/src/style-guide-sheet.ts@"export const contrastLine" -->
 - Swatches and text styles are the brand's. A new brand repaints the sheets without a rerun. A rerun refreshes the values.
-- Other modes, such as high contrast, aren't on the sheets. Their values are on each variable. <!-- src: apps/plugin/src/style-guide-sheet.ts@"const OTHER_MODES"#4a2277ff -->
+- Other modes, such as high contrast, aren't on the sheets. Their values are on each variable. <!-- src: apps/plugin/src/style-guide-sheet.ts@"const columnOf"#9636f79c -->
 - Words you change stay. A title or a text you retype on a sheet is kept by every rerun. Rows are drawn again each time.
 
 If your file has the earlier color tables, nothing changes until you run **Update file**, which lists them as ready to draw again. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," --> The run draws the sheets where the tables were and removes each table nobody changed. A table someone edited, moved or renamed rows in is kept whole in a frame called "Earlier docs", at the bottom of the page. <!-- src: packages/engine/style-guide-groups.ts@"title: 'Earlier docs'" --> The Updates drawer's **Clean up** tab then offers to remove it. <!-- src: apps/studio/src/state/update-file.ts@"tabClean: 'Clean up'" --> If the run stops partway, the tables it didn't reach stay, and the next one finishes.

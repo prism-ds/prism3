@@ -50,7 +50,7 @@ import { CELL_SETS, findCellSets, pickVariant, SAMPLE_TEXT, SECONDARY_CELL, SPAC
 import type { CellNode } from './style-guide-cells';
 import type { DocsPartsResult, PartDef } from './docs-parts';
 import { headerPart, pinRows, rowPart, sectionPart, textPart } from './docs-parts';
-import { LOOK_KEY, SHEETS, SHEET_GAP, contrastLine, isSheet, isSheetLook, sheetModes, sheetWriter, stepOf } from './style-guide-sheet';
+import { LOOK_KEY, SHEETS, SHEET_GAP, asWritten, contrastLine, isSheet, isSheetLook, sheetModes, sheetWriter, stepOf } from './style-guide-sheet';
 import { realYield } from './write-components';
 import { FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
 import type { YieldFn } from './write-components';
@@ -2436,11 +2436,15 @@ const isOurGroup = (n: SgNode): boolean => n.type === 'FRAME' && !!readRecord(n,
 /** A group's own layers; a sheet's body gives its column and its sections. */
 const layersOf = (g: SgNode): SgNode[] => ((g.children ?? []) as SgNode[]).flatMap((c) => (readRecord(c, PART_KEY) === 'body' ? (c.children ?? []) as SgNode[] : [c]));
 const guidesGridOf = (g: SgNode): SgNode | null => (layersOf(g).find((c) => readRecord(c, PART_KEY) === 'guides') ?? null);
-/** A group Prism3 drew that holds no guide, and nothing a designer put there. */
+/** A group Prism3 drew that holds no guide, and nothing a designer put or typed there: a sheet's own header and narrow
+ *  column count only while they read as Prism3 wrote them. */
 const emptyGroup = (g: SgNode): boolean => {
   const grid = guidesGridOf(g);
-  return !g.findOne?.((n) => !!readRecord(n as SgNode, TABLE_KEY))
-    && layersOf(g).every((n) => ['group-header', 'column'].includes(readRecord(n, PART_KEY)) || (n === grid && !(grid.children ?? []).length));
+  const ours = (n: SgNode): boolean => {
+    const part = readRecord(n, PART_KEY);
+    return part === 'group-header' ? asWritten(n) : part === 'column' && ((n.children ?? []) as SgNode[]).every((k) => readRecord(k, PART_KEY) === 'text' && asWritten(k));
+  };
+  return !g.findOne?.((n) => !!readRecord(n as SgNode, TABLE_KEY)) && layersOf(g).every((n) => ours(n) || (n === grid && !(grid.children ?? []).length));
 };
 /** Where the generator last put `n`, or null with no record. */
 const recordOf = (n: SgNode): { x: number; y: number } | null => {
@@ -2774,19 +2778,19 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     fillCell(inst);
     ruleBelow(inst);
   };
-  /** WHERE A MARK IS DRAWN (#2331): a text, border or icon sample sits on a ground. An INVERSE token's sits on the
-   *  collection's inverse background, found by path; every other sits on the ground its role is contracted against, and
-   *  never on an inverse one (the page ground instead). The contrast column still measures what it measured. */
+  /** WHERE A MARK IS DRAWN (#2331, #4488): a text, border or icon sample sits on the ground its role is contracted against, so
+   *  the ratio beside it is the one seen. An INVERSE role with no inverse ground of its own sits on the collection's
+   *  inverse background, found by path; any other never sits on an inverse one (the page ground instead). */
   const groundFor = (row: SgRow, cell: SgCell, collectionId: string): unknown => {
     const col = catalog.collections.find((c) => c.id === collectionId);
     const byPath = (want: string[]): unknown => {
       const hit = col ? fallbackGround(catalog, col, want, NO_ROLES, row.name) : null;
       return hit ? variableById.get(hit.id) : undefined;
     };
-    if (isInverse(row.name)) return byPath(['inverse', 'background', 'primary']);
     const own = cell.groundId ? catalog.variables.find((v) => v.id === cell.groundId) : undefined;
-    if (own && !isInverse(own.name)) return variableById.get(own.id);
-    return byPath(['background', 'primary']);
+    const inverse = isInverse(row.name);
+    if (own && isInverse(own.name) === inverse) return variableById.get(own.id);
+    return byPath([...(inverse ? ['inverse'] : []), 'background', 'primary']);
   };
   // Pages and existing tables.
   const pages = new Map(api.root.children.map((p) => [p.name, p]));
@@ -3014,11 +3018,13 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   /** The sheets on a page, in the order they sit side by side. */
   const rankOf = (g: SgNode): number => STYLE_GUIDE_GROUPS.findIndex((x) => x.id === readRecord(g, GROUP_KEY));
   const sheetsOn = (p: SgPage): SgNode[] => (p.children as readonly SgNode[]).filter((n) => isOurGroup(n) && isSheetLook(n)).sort((a, b) => rankOf(a) - rankOf(b));
+  /** The modes a sheet draws, where its file has more: what its "Other modes" text names. */
+  const shownIn = (group: string): readonly SgMode[] | null => sheeted.find((x) => x.group === group && (catalog.collections.find((c) => c.id === x.collectionId)?.modes.length ?? 0) > x.modes.length)?.modes ?? null;
   const sheetFor = async (p: SgPage, t: SgTable): Promise<SgNode> => {
     const had = sheetsOn(p).find((n) => readRecord(n, GROUP_KEY) === t.group);
     if (had) return had;
     const at = belowPage(p);
-    const { frame: f } = await sheet.build(sheeted.some((x) => x.group === t.group && (catalog.collections.find((c) => c.id === x.collectionId)?.modes.length ?? 0) > x.modes.length));
+    const { frame: f } = await sheet.build(shownIn(t.group!));
     const title = styleGuideGroup(t.group!)!.title;
     f.name = groupName(t.group!, title);
     writeRecord(f, GROUP_KEY, t.group!);
@@ -3668,7 +3674,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     }
     // Every sheet's header names the sheets that are there.
     const row = sheetsOn(p), titles = row.map((g) => styleGuideGroup(readRecord(g, GROUP_KEY))!.title);
-    for (const [i, g] of row.entries()) sheet.head(g, titles[i], readRecord(g, GROUP_KEY), run.brand ?? '', titles);
+    for (const [i, g] of row.entries()) sheet.head(g, titles[i], readRecord(g, GROUP_KEY), run.brand ?? '', titles, shownIn(readRecord(g, GROUP_KEY)));
   }
   /** The sheets side by side, right of the first: each new one, and each still where Prism3 put it. */
   const layRow = (p: SgPage): void => {

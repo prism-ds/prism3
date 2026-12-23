@@ -118,7 +118,7 @@
     { "file": "test-main-thread.ts", "floor": 22, "shard": 2 },
     { "file": "test-file-records.ts", "floor": 7, "shard": 2 },
     { "file": "test-docs-parts.ts", "floor": 40, "shard": 4 },
-    { "file": "test-style-guide-sheets.ts", "floor": 59, "shard": 4 }
+    { "file": "test-style-guide-sheets.ts", "floor": 69, "shard": 4 }
   ],
   "elsewhere": {
     "test-start-here.ts": "its own CI step, test:start, after the plugin build: it drives the built panel in a browser (#5982)",
