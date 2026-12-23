@@ -76,7 +76,7 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
 
 1. The owner opens the file, runs the Prism3 plugin (a development import of
    `apps/plugin/manifest.json`, freshly built), and switches **Agent link** on. The first time on a
-   machine, the plugin asks for the server's pairing code under the Agent switch: call `figma_status`
+   machine, the plugin asks for the server's pairing code beside the Agent toggle: call `figma_status`
    to get one. The Activity drawer
    reads `Listening · bridge` once the plugin has connected. It retries every 2 s, so the server can
    start before or after the plugin. **One plugin holds the bridge at a time** (#3297). With the link on
