@@ -10,6 +10,10 @@ stand on the panel, so the pin moved to each card (`groupCards`, `preview/sectio
 Contrast's Sections view follows; its other two views were already one card. Palettes gains the gray and keeps its cards.
 Motion keeps its frames and its white pane on purpose: its own design round has started. Components' pages keep theirs too.
 
+The wider card had two effects. At 1280 the color cards no longer need the smaller text #5585 gave them, so the smoke suite
+holds that tier at 1120 now. And Layout's breakpoint list went from three columns to four at 1366 and 1440, which squeezed its
+token pills to nothing, as `main` already did at 1280 and 1600; its columns now have room for their own words.
+
 **For the next lane.** The suites that read "every section container is the levers gray" now read what each group stands on:
 the emission's token in light, and the settings panel in dark. Motion is still held to the old rule, so a change that reaches it
 fails there by name.
