@@ -20,7 +20,7 @@
  */
 import { movedSetsOf, type MarkNode } from './set-moved';
 import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote } from './apply-summary';
-import { ENGINE_VERSION, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
+import { ENGINE_VERSION, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
 // #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
@@ -37,7 +37,7 @@ import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_D
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
+import { computePrunePlan, keepUsedByKeptModes, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
 import { darkHasOwnType, isRefusal, rootOf } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
@@ -512,7 +512,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
-    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames } = guarded.result;
+    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, styleRenames } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -657,6 +657,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       supersededBrandModesItem(ob),
       // #5642 (owner decision Q4 A): and every other leftover `core` mode, kept and named. Copy DRAFT.
       leftoverCoreModesItem(names.core ?? 'core', lm),
+      leftoverCoreModesItem(exec.brand[0]?.name ?? 'brand', lb),
       // #2857 phase 3: the animation styles, and what they don't carry yet (#4608 review, finding 3). DRAFT copy.
       animationStylesNote(as),
       // Q-MF4 A (#2857): the styles it left alone, a designer's edit kept or a stranger's same-named style. Copy
@@ -840,7 +841,8 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     const modesInUse = wanted.length
       ? modesInUseOf(figma.root.findAll((n) => Object.keys((n as { explicitVariableModes?: object }).explicitVariableModes ?? {}).length > 0) as unknown as ModePinNode[], wanted)
       : [];
-    const plan = modesInUse.length ? computePrunePlan({ ...snapshot, brands, modesInUse }) : first;
+    // #4472: and what a kept mode still shows, such as a removed brand's colors, stays with it.
+    const plan = modesInUse.length ? keepUsedByKeptModes(computePrunePlan({ ...snapshot, brands, modesInUse }), cols, vars) : first;
     // THE CANVAS FURNITURE (#2406, #2188): labels and backdrops whose set is gone, whose def the pilot no longer
     // covers, or whose set moved to another parent and left them behind (#2485, Q294 A). Found by their tag,
     // file-wide; furniture beside its live set is the build's to redraw, never prune's.
@@ -2131,6 +2133,13 @@ const themeDetailOf = (input: BrandInput | undefined, due: boolean): ThemeDetail
 /** #3081 Q810 A, #3422 Q44.1 A: whether Theme would change the file: it does not hold the panel's brand, or the brand's
  *  variables and styles were written by another emission than this plugin's (an engine update under the same brand). */
 const themeDiffers = (input: BrandInput | undefined): boolean => !!input && themeDue(figma.root, input, () => emissionNow(input));
+/** #4472: the added brands in the brand the file holds, by slug, or undefined where it holds none this build reads. */
+const heldBrands = (): string[] | undefined => {
+  try {
+    const held = restoreInput(figma.root);
+    return held ? [...new Set(modesAsBrands(held.customModes ?? [], fileBrandSlug(held.id, held.root ?? 'prism')).map((c) => c.brand))] : undefined;
+  } catch { return undefined; }
+};
 const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void> => {
   try {
     const cached = presentCache !== null && panelCache !== null && offCache !== null ? { ids: presentCache, paneled: panelCache, off: offCache } : null;
@@ -2150,7 +2159,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
     const theme = themeDiffers(input);
-    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
+    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), brands: heldBrands(), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }

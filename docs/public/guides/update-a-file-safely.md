@@ -172,10 +172,19 @@ To move a frame, set its `brand` mode to the brand and its `color` mode to Light
 
 A mode that started from Dark, in a file with Dark off, is different. Its `brand` mode shows light colors, and the old mode holds the only dark ones, so **Clean up** does not list it. <!-- src: apps/plugin/src/prune-figma.ts@"export const unmovedModesOf".."!theme.modes.includes(c.base)" -->
 
-### When a mode is renamed
+### When a brand is renamed or removed
 
-With one exception, below, Prism3 never renames a mode in a file, and that includes a custom mode renamed in **Custom mode name**. <!-- src: apps/studio/src/domains/brand.ts@"const nm = textField" -->
-The renamed mode arrives as a new brand, a mode of the `brand` collection. <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
+Before you update, the Queue's row for variables and styles names each brand this update adds or stops writing. <!-- src: apps/studio/src/state/file-brands.ts@"export const brandChangeLines".."now.length > 0))];\n};"#36d17832 -->
+
+- **You removed the only added brand.** Frames set to it change to the main brand.
+- **You removed one of several.** Frames set to it keep its colors and fonts, but can take the main brand's weights, corners and motion. Its mode stays in the `brand` collection, and the run log names it.
+- **You renamed a brand.** It arrives under its new name, and the old one stays behind, as a removed one does.
+
+Every update saves a version first, so you can also go back in Figma's version history.
+
+
+With one exception, below, Prism3 never renames a mode in a file, and that includes a brand renamed in **Brands in this file**. <!-- src: apps/studio/src/state/file-brands.ts@"label: 'Brands in this file'" -->
+The renamed brand arrives as a new one, a mode of the `brand` collection. <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
 The old mode stays, with the values it last had, and frames set to it still show them. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#ffc2b3a2 -->
 
 The exception is an older file with a custom mode named like an added brand's generated high contrast. Prism3 gives that mode a new name as the file opens, the old one with a number after it, and a note says so. Update file then renames the mode in the file, so frames set to it stay on it. It also becomes a brand, as below. <!-- src: apps/plugin/src/rename-modes.ts@"export const modeMovesOf".."}));"#6483cf04 --> <!-- src: packages/engine/mode-clash.ts@"export const renameClashingModes".."return { from, to, brand };"#16dc7fb2 -->

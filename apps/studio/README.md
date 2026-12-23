@@ -116,7 +116,9 @@ Two smaller traps worth inheriting rather than rediscovering:
 - ✅ **Theme › Brand** holds the brand's **Identity** (name, and the namespace `root`, checked
   against `^[a-z][a-z0-9-]*$`), its **Personality**, and its **Modes**
   (`src/domains/brand.ts`). Light is always generated. Dark, High contrast light, High contrast
-  dark and Wireframe are each a checkbox, and the brand can add custom modes. The checked modes
+  dark and Wireframe are each a checkbox. **Brands in this file** lists the main brand, then a row per added brand with its
+  name and **Remove**; **Add a brand** copies the main brand's Light (`src/state/file-brands.ts`, docs/47 §4.10). The top
+  bar's **Add a brand…** is the way in from a design.md or a scan. The checked modes
   set the preview's mode selector (`MODE_ROWS`, `src/state/brand-input.ts`).
 - ✅ **Export**, a rail area since #2909, offers **Design tokens**, **Brand brief** (the
   `design.md`, which imports back into Studio) and **Component specs** (`src/export-settings.ts`).

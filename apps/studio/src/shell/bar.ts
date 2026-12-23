@@ -30,6 +30,7 @@
 import { subscribe } from '../state/store';
 import { SAVE_FIRST } from '../state/leave-guard';
 import { RESET_COPY } from '../state/reset-brand';
+import { BRANDS_COPY } from '../state/file-brands';
 import { glyph, h, hook, isLeaving, leave, tile, unleave } from './dom';
 import { must } from '../must';
 import { afterFrame } from '../ui/next-task';
@@ -53,7 +54,7 @@ export type BarView = {
   /** #1037: Undo load, offered after a load replaced unsaved edits, until the next edit or load. `hint` names the
    *  brand it puts back. Null when there is nothing to undo. #4808: Reset offers the same one step back, `by` saying
    *  which put the brand there, so the button names it. */
-  readonly undo: { readonly hint: string; readonly by: 'load' | 'reset' } | null;
+  readonly undo: { readonly hint: string; readonly by: 'load' | 'reset' | 'remove' } | null;
   /** #4808: Reset to the last save, offered while the brand differs from it (`state/reset-brand.ts` `canReset`). */
   readonly canReset: boolean;
 };
@@ -158,7 +159,8 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   undo.textContent = 'Undo load';
   undo.onclick = () => act.undoLoad();
   // #4808: the same one step back after a reset, under its own APPROVED label (`RESET_COPY.undo`, owner 2026-12-03).
-  const undoLabel = (by: 'load' | 'reset'): string => (by === 'reset' ? RESET_COPY.undo : 'Undo load');
+  // #4472: and after a brand is removed from the file (DRAFT).
+  const undoLabel = (by: 'load' | 'reset' | 'remove'): string => (by === 'reset' ? RESET_COPY.undo : by === 'remove' ? BRANDS_COPY.undo : 'Undo load');
 
   // #4808 (owner decision B, 2026-12-03): Reset to last save, an icon tile on the bar immediately right of the brand
   // switcher, Tabler's Restore. Always drawn beside the switcher; `aria-disabled` while nothing differs from the last save,

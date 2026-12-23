@@ -76,6 +76,7 @@ import { displayNameOf, entryOf } from './state/component-groups';
 // The brand's Control shape, for the Style guide's radius sample (UI redesign S7, owner decision D18 B).
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
+import { BRANDS_COPY, removeBrand } from './state/file-brands';
 import { stillOffered, type UndoLoad } from './state/undo-load';
 import { leaveGuard, type LeaveGuard } from './state/leave-guard';
 import { canReset, savedFrom } from './state/reset-brand';
@@ -96,7 +97,7 @@ import {
 import {
   BRANDS, brandState, provenance, bootProvenance, theme, lastGoodInput, rp, currentMode, lastError, page,
   firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
-  subscribe, invalidate, postedInput, sessionBrandWords, putInput,
+  subscribe, invalidate, postedInput, sessionBrandWords, putInput, editWithUndo,
   type Mode,
 } from './state/store';
 import { brandWords, mergeWords } from './state/report';
@@ -1194,7 +1195,7 @@ const mountView = (view: RootView): void => {
         // S3: Brand's preview is the Style guide, lent the same way until a slice replaces it.
         // S6.2 lent Type's levers the legacy Text styles controls; S6.3 replaced them, so only the fonts are lent.
         // S8.2: the Components page's set builds, lent so that page never imports this file.
-        lend: { styleGuide: renderPreviewStyleGuide, fonts: () => host, sets: {
+        lend: { styleGuide: renderPreviewStyleGuide, fonts: () => host, removeBrand: removeFileBrand, fileHolds: (slug) => !!host.liveDue?.brands?.includes(slug), sets: {
           busy: componentBusy, agentBusy: () => agentRunning('components'), lastOf: (id) => host.setBuilds.get(id), off: () => writeOff(),
           run: runSets, stop: stopSets, current: () => run, last: () => lastRun,
           showResult: () => { setHost({ openDetail: 'components' }); hostChanged(); },
@@ -1296,7 +1297,7 @@ let pendingLoad: { input: BrandInput; origin: Origin } | null = null;
  *  `state/undo-load.ts`). Null when there is nothing to put back. */
 let undoLoad: UndoLoad | null = null;
 /** #4808: what put the brand there, a load or a reset, so the one Undo names it. */
-let undoBy: 'load' | 'reset' = 'load';
+let undoBy: 'load' | 'reset' | 'remove' = 'load';
 /** #4808: the plugin's Reset is waiting on the host's read of the file's brand (`saved-input`). Any wholesale replacement
  *  before it lands supersedes it (`replaceWorking`). */
 let resetAsked = false;
@@ -1398,11 +1399,30 @@ const resetWith = (saved: BrandInput | null): void => {
   barChanged();
 };
 
+/** Remove a brand from the file (#4472, Q-AM1 A), once Brand › Modes has asked. Undo remove puts it back until the next
+ *  edit or load. False when the engine refused it, and nothing changed. */
+const removeFileBrand = (slug: string, name: string): boolean => {
+  const keep = editWithUndo(name, () => removeBrand(slug));
+  if (!keep) return false;
+  undoLoad = keep;
+  undoBy = 'remove';
+  barChanged();
+  return true;
+};
+
 /** Undo load (#1037): the replaced brand back, with its edits and its origin, so they are still unsaved and still
  *  guarded. Offered once: the restore ends the offer. */
 const undoLastLoad = (): void => {
   const u = undoLoad;
   if (!u) return;
+  if (undoBy === 'remove') {
+    // #4472: a removal was an edit, so its Undo is one too: it ends no restore failure, as a load would (`replaceWorking`).
+    undoLoad = null;
+    restoreInput(u.input, u.provenance, u.lastGood, true);
+    barChanged();
+    frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
+    return;
+  }
   // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
   replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
 };
@@ -1601,7 +1621,7 @@ const barRead = (): BarView => ({
   exportOpen: exportMenuOpen || page === 'export',
   home: homeBar(homeShown()),
   // #1037: APPROVED wording (owner decision Q-BK2 A, 2026-11-17), "Back to <brand>, with your edits".
-  undo: undoLoad ? { hint: `Back to ${undoLoad.name}, with your edits`, by: undoBy } : null,
+  undo: undoLoad ? { hint: undoBy === 'remove' ? BRANDS_COPY.undoHint(undoLoad.name) : `Back to ${undoLoad.name}, with your edits`, by: undoBy } : null,
   canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
 });
 

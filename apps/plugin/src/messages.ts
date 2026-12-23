@@ -801,6 +801,9 @@ export type MainToUi =
       /** #5198 slice 2: what Theme would change, from the value record Apply Theme last stamped (`theme-record.ts`); null
        *  while `theme` is false and for a file with no whole record. */
       themeDetail?: ThemeDetail | null;
+      /** #4472 (Q-AM1): the added brands in the brand the file holds, by slug, so Update file can name each one Theme adds
+       *  or stops writing. Absent for a file with no brand this build reads. */
+      brands?: string[];
       /** #5415: as `file-sets`' `cover`. */
       cover?: 'missing' | 'stale';
       /** #3137: as `file-sets`' `unpaneled`, from the census the last full read made (no page load), and absent while

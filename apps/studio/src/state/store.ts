@@ -29,7 +29,7 @@
 import { brandTheme, type BrandInput, type Theme, resolvePreview, type ResolvedPreview } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { resolvedModes } from './verdict';
-import { stashBefore, type UndoLoad } from './undo-load';
+import { stashBefore, stashEdit, type UndoLoad } from './undo-load';
 import { provenanceOf, noOrigin, isDirty, type Origin, type Provenance } from '../provenance';
 import { resetProvenance } from './reset-brand';
 import type { PageKey } from '../shell/pages';
@@ -318,6 +318,16 @@ export const putInput = (input: BrandInput): void => {
  *  last-good input behind it, which differs from the live one when the live one holds a refused edit. Here rather than
  *  at the call site so the argument choice is tested (review of f3cca512): `main.ts`'s `loadReplacing` calls this. */
 export const stashForLoad = (name: string): UndoLoad | null => stashBefore(brandState, provenance, name, lastGoodInput);
+
+/** Make `edit`, which returns null when it is taken, and hand back what its Undo puts back, or null when it was refused
+ *  (#4472: removing a brand). `name` is what the edit took, for the offer's words. */
+export const editWithUndo = (name: string, edit: () => string | null): UndoLoad | null => {
+  const keep = stashEdit(brandState, provenance, name, lastGoodInput);
+  if (edit() !== null) return null;
+  const after = structuredClone(brandState);
+  rebuild();
+  return { ...keep, after };
+};
 
 /** Put back a brand a load replaced, WITH ITS PROVENANCE (#1037, Undo load): the same reset as `loadInput`, except that
  *  the origin and baseline are the ones it had, not new ones from `input`. So unsaved edits come back still unsaved, and

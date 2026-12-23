@@ -50,7 +50,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as F from './src/state/fills-input';
 import { groundStepsOf } from './src/state/floor-refusal';
-import * as BI from './src/state/brand-input';
+import { addBrandCopy } from './src/state/file-brands';
 import { validateDesignMd, importErrorText } from './src/state/start-input';
 
 let executed = 0, failed = 0;
@@ -212,7 +212,7 @@ for (const [mode, want] of MODE_RULE) {
 // ones. Oracle: the engine's resolution of the custom mode, and the copied input, both read before light moves.
 {
   reset({ ...structuredClone(prism3), surfaces: { light: { base: 50 } } } as BrandInput);
-  const name = BI.addCustomMode();
+  const name = `${addBrandCopy('Prism3')}-light`;
   store.rebuild();
   const copied = JSON.stringify(store.brandState.surfaces?.[name]);
   const engineBg = resolved('background.primary', name)?.hex;

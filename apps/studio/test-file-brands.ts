@@ -1,0 +1,187 @@
+/**
+ * Brand › Modes' "Brands in this file" (#4472, owner decision Q-AM1 A, 2026-12-23), in Node, against the real store and
+ * the real engine.
+ *
+ *   npx tsx apps/studio/test-file-brands.ts
+ *
+ * INDEPENDENT OF WHAT IT CHECKS (docs/34). Names, colors and lines are typed here. "Same as Light", "same as the generated
+ * dark" and "the engine takes it" are the engine's own resolution of a brand this file writes by hand, never the module's.
+ *
+ * Mutations, each failing by name:
+ *   - `takeOut` leaving the brand's colors → `#4472 remove: Brand B goes whole`
+ *   - the PALETTE_REFS loop dropped from `addBrandCopy` → `#4472 copy: its picks name its own colors`
+ *   - `storeDark` dropped from `addBrandCopy` → `#4472 copy: its Dark is stored`
+ *   - `stillOffered` ignoring `after` → `#4472 undo: offered right after the removal`
+ *   - the `main` name dropped from `isFree` → `#4472 name: the main brand's shown name is taken`
+ */
+import { brandTheme, resolveAllModes, type BrandInput } from '@prism3/engine';
+import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
+import * as store from './src/state/store';
+import * as FB from './src/state/file-brands';
+import { setModeOff, setModeOn } from './src/state/brand-input';
+import { addToFile } from './src/state/start-add';
+import { stillOffered } from './src/state/undo-load';
+
+let executed = 0, failed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) { console.log(`  ✓ ${label}`); return; }
+  failed++;
+  console.error(`  ✗ ${label}`);
+};
+const J = (x: unknown): string => JSON.stringify(x);
+const ex = exampleBrands as Record<string, BrandInput>;
+const load = (b: BrandInput): void => store.initSession(structuredClone(b), { kind: 'example', brand: 'prism3' } as never);
+/** Prism3 with Brand B taken out by hand. */
+const alone = (): BrandInput => {
+  const b = structuredClone(ex.prism3) as BrandInput & Record<string, any>;
+  delete b.customModes; delete b.modePalettes; delete b.modeLevers;
+  for (const k of ['overrides', 'surfaces']) if (b[k]) for (const m of ['brand-b-light', 'brand-b-dark']) delete b[k][m];
+  b.brandColors = b.brandColors!.filter((c: { name: string }) => !c.name.startsWith('brand-b-'));
+  return b;
+};
+const colors = (b: BrandInput, mode: string): string =>
+  J(Object.entries(resolveAllModes(brandTheme(structuredClone(b))).find((m) => m.mode === mode)?.roles ?? {}).map(([k, r]) => [k, (r as { hex: string }).hex]));
+const names = (): string[] => (store.brandState.brandColors ?? []).map((c) => c.name);
+
+console.log('\n1. Add a brand: a copy of the main brand\'s Light');
+{
+  load(alone());
+  const own = names();
+  ok(J(FB.addedBrands()) === '[]', '#4472 list: a file with one brand has no added brand');
+  // Light holds a pick by palette name, so the copy has something to re-point.
+  const step = store.theme.palettes.find((p) => p.palette === 'primary')!.steps[7]!.key;
+  store.brandState.overrides = { ...(store.brandState.overrides ?? {}), light: { ...(store.brandState.overrides?.light ?? {}), 'text.link.default': { palette: 'primary', step } } } as never;
+  store.brandState.surfaces = { ...(store.brandState.surfaces ?? {}), dark: { base: 800 } } as never;
+  store.rebuild();
+  const slug = FB.addBrandCopy('Prism3');
+  store.rebuild();
+  ok(slug === 'brand-2' && J(FB.addedBrands()) === '["brand-2"]' && store.lastError === null, `#4472 copy: added as brand-2, and the engine takes it (${slug}, ${store.lastError})`);
+  ok(J(names()) === J([...own, 'brand-2-primary', ...own.map((n) => `brand-2-${n}`)]), `#4472 copy: it has its own copy of each of the main brand's colors (${names()})`);
+  ok(colors(store.brandState, 'brand-2-light') === colors(store.brandState, 'light'), '#4472 copy: its Light shows the main brand\'s Light, role for role');
+  const pick = (store.brandState.overrides as Record<string, Record<string, { palette: string }>>)['brand-2-light']!['text.link.default']!.palette;
+  ok(pick === 'brand-2-primary' && (store.brandState.overrides as Record<string, Record<string, { palette: string }>>).light!['text.link.default']!.palette === 'primary',
+    `#4472 copy: its picks name its own colors, and Light's stay Light's (${pick})`);
+  // The dark: stored, so it can be edited, and the very one the engine generates for a brand with only a light.
+  const lightOnly = structuredClone(store.brandState) as BrandInput & Record<string, any>;
+  lightOnly.customModes = lightOnly.customModes!.filter((c: { base: string }) => c.base === 'light');
+  for (const k of ['modePalettes', 'modeLevers', 'surfaces']) delete lightOnly[k]?.['brand-2-dark'];
+  const stored = store.theme.customModes?.find((c) => c.name === 'brand-2-dark');
+  ok(!!stored && !stored.generated, '#4472 copy: its Dark is stored, so it can be edited, as Brand B\'s can');
+  ok(colors(store.brandState, 'brand-2-dark') === colors(lightOnly, 'brand-2-dark') && colors(lightOnly, 'brand-2-dark') !== '[]',
+    '#4472 copy: its Dark is the one the engine generates, on Dark\'s default page');
+  ok(colors(store.brandState, 'brand-2-dark') !== colors(store.brandState, 'dark'), '#4472 copy: the main brand\'s own Dark settings don\'t come with it');
+  // Its own colors: recoloring either never reaches the other.
+  const mainWas = colors(store.brandState, 'light'), copyWas = colors(store.brandState, 'brand-2-light');
+  store.brandState.brandColors!.find((c) => c.name === 'brand-2-primary')!.oklch = { l: 0.5, c: 0.2, h: 20 };
+  store.rebuild();
+  const copyNow = colors(store.brandState, 'brand-2-light');
+  ok(colors(store.brandState, 'light') === mainWas && copyNow !== copyWas, '#4472 copy: recoloring it leaves the main brand as it was');
+  store.brandState.primary = { l: 0.5, c: 0.15, h: 150 };
+  store.rebuild();
+  ok(colors(store.brandState, 'light') !== mainWas && colors(store.brandState, 'brand-2-light') === copyNow, '#4472 copy: recoloring the main brand leaves the copy as it was');
+  ok(FB.addBrandCopy('Prism3') === 'brand-3' && !names().some((n) => n.startsWith('brand-3-brand-2-')), `#4472 copy: a second copy takes the main brand's colors, never the first copy's (${names().filter((n) => n.startsWith('brand-3-'))})`);
+}
+{
+  load(alone());
+  const was = J(store.brandState);
+  const slug = FB.addBrandCopy('Prism3')!;
+  ok(FB.removeBrand(slug) === null && J(store.brandState) === was, '#4472 add, then remove: the brand is byte for byte what it was');
+  setModeOff('dark');
+  FB.addBrandCopy('Prism3');
+  ok(J(store.brandState.customModes) === '[{"name":"brand-2-light","base":"light","brand":"brand-2"}]', `#4472 Dark off: a new brand gets no Dark (${J(store.brandState.customModes)})`);
+  setModeOn('dark');
+  store.rebuild();
+  ok(J(store.brandState.customModes) === '[{"name":"brand-2-light","base":"light","brand":"brand-2"},{"name":"brand-2-dark","base":"dark","brand":"brand-2"}]' && store.lastError === null,
+    `#4472 Dark on: the brand gets its own Dark, to edit (${J(store.brandState.customModes)}, ${store.lastError})`);
+}
+
+console.log('\n2. Remove a brand, whole');
+{
+  load(ex.prism3);
+  ok(J(FB.addedBrands()) === '["brand-b"]', `#4472 list: Brand B's two modes are one row (${FB.addedBrands()})`);
+  const lines = FB.brandRemovalLines('brand-b');
+  ok(lines.length === 2 && /^Light and Dark, with \d+ settings$/.test(lines[0]!) && lines[1] === 'Colors: brand-b-primary, brand-b-accent', `#4472 question: it names what goes (${J(lines)})`);
+  ok(FB.removeBrand('brand-b') === null && J(store.brandState) === J(alone()), '#4472 remove: Brand B goes whole, colors and settings with it, and nothing else moves');
+  ok(!J(store.brandState).includes('brand-b'), '#4472 remove: nothing in the brand still names it');
+}
+{
+  // The main brand uses one of Brand B's colors: that color stays, and the question says so.
+  load(ex.prism3);
+  store.brandState.linkPalette = 'brand-b-accent';
+  store.rebuild();
+  ok(store.lastError === null, 'premise: the main brand\'s links can use brand-b-accent');
+  const lines = FB.brandRemovalLines('brand-b');
+  ok(lines[1] === 'Color: brand-b-primary' && lines[2] === 'brand-b-accent stays, because something else uses it.', `#4472 question: a color something else uses is said to stay (${J(lines)})`);
+  ok(FB.removeBrand('brand-b') === null && names().includes('brand-b-accent') && !names().includes('brand-b-primary') && store.brandState.linkPalette === 'brand-b-accent',
+    `#4472 remove: a color the main brand uses stays, and its link keeps it (${names()})`);
+}
+{
+  // An older custom mode is a brand of its own: one row, renamed and removed like the rest.
+  load({ ...alone(), customModes: [{ name: 'custom-1', base: 'light' }, { name: 'night', base: 'dark' }] } as BrandInput);
+  ok(J(FB.addedBrands()) === '["custom-1","night"]', `#4472 older custom modes: one row each (${FB.addedBrands()})`);
+  const r = FB.renameBrand('custom-1', 'Summer Sale', 'Prism3');
+  ok(r.slug === 'summer-sale' && J(store.brandState.customModes) === '[{"name":"summer-sale","base":"light"},{"name":"night","base":"dark"}]', `#4472 older custom modes: renamed in place (${J(store.brandState.customModes)})`);
+  ok(FB.removeBrand('night') === null && J(FB.addedBrands()) === '["summer-sale"]', '#4472 older custom modes: removed on their own');
+}
+
+console.log('\n3. Undo remove');
+{
+  load(ex.prism3);
+  store.brandState.radiusScale = 1.5;   // an unsaved edit, which Remove keeps and Undo keeps
+  store.rebuild();
+  const before = J(store.brandState), prov = store.provenance;
+  store.setCurrentMode('brand-b-dark');
+  const u = store.editWithUndo('Brand B', () => FB.removeBrand('brand-b'));
+  ok(!!u && store.brandState.radiusScale === 1.5 && store.lastError === null, '#4472 remove: other unsaved edits stay');
+  ok(stillOffered(u, store.brandState, store.provenance), '#4472 undo: offered right after the removal');
+  store.restoreInput(u!.input, u!.provenance, u!.lastGood, true);
+  ok(J(store.brandState) === before && J(store.provenance) === J(prov), '#4472 undo: Brand B is back, with its settings and the other unsaved edits');
+  const u2 = store.editWithUndo('Brand B', () => FB.removeBrand('brand-b'));
+  store.brandState.radiusScale = 0.5;
+  store.rebuild();
+  ok(!stillOffered(u2, store.brandState, store.provenance), '#4472 undo: the next edit ends the offer');
+  ok(store.editWithUndo('x', () => 'refused') === null, '#4472 undo: a refused removal offers none');
+}
+
+console.log('\n4. Names');
+{
+  load(ex.prism3);
+  const added = addToFile(store.brandState, structuredClone(ex.harbor) as BrandInput);
+  if ('refused' in added) throw new Error(added.refused);
+  store.putInput(added.added.input);
+  const bytes = J(store.brandState);
+  const no = (typed: string, want: string, why: string, main = 'Prism3'): void => {
+    const r = FB.renameBrand('brand-b', typed, main);
+    ok(r.slug === 'brand-b' && r.line === want && J(store.brandState) === bytes, `#4472 name: ${why} (${J(r)})`);
+  };
+  const taken = (t: string): string => `“${t}” is already used in this file, so this brand is still Brand B.`;
+  no('Harbor', taken('Harbor'), 'another brand\'s name is taken, whatever its capitals');
+  no('Prism3', taken('Prism3'), 'the main brand\'s own name is taken');
+  no('Acme', taken('Acme'), 'the main brand\'s shown name is taken', 'Acme');
+  no('Dark', taken('Dark'), 'a mode\'s name is taken');
+  no('Harbor HC Light', taken('Harbor HC Light'), 'a name another brand\'s high contrast takes is taken (Q-HC2)');
+  no('   ', 'Use at least one letter or number, A to Z or 0 to 9.', 'an empty name is refused');
+  no('日本', 'Use at least one letter or number, A to Z or 0 to 9.', 'a name with no letter or digit to code with is refused');
+  ok(FB.renameBrand('brand-b', 'BRAND b', 'Prism3').line === null && J(store.brandState) === bytes, '#4472 name: the same name in other capitals changes nothing');
+  const roles = colors(store.brandState, 'brand-b-dark');
+  const r = FB.renameBrand('brand-b', 'Summer Sale & Co', 'Prism3');
+  store.rebuild();
+  ok(r.slug === 'summer-sale-co' && store.lastError === null && !J(store.brandState).includes('brand-b') && names().includes('summer-sale-co-primary'),
+    `#4472 name: a rename moves its modes, its settings and its colors (${J(FB.addedBrands())}, ${names()})`);
+  ok(colors(store.brandState, 'summer-sale-co-dark') === roles, '#4472 name: and it looks as it did');
+}
+
+console.log('\n5. What Update file says');
+{
+  const say = (held: string[] | null, now: string[]) => FB.brandChangeLines(held, 'Prism3', now);
+  ok(J(say(null, ['brand-b'])) === '[]' && J(say(['brand-b'], ['brand-b'])) === '[]', '#4472 update: nothing to say when the file\'s brands aren\'t known, or don\'t change');
+  ok(J(say(['brand-b'], ['brand-b', 'brand-3', 'harbor'])) === '["Adds Brand 3, Harbor."]', `#4472 update: the brands it adds (${J(say(['brand-b'], ['brand-b', 'brand-3', 'harbor']))})`);
+  ok(J(say(['brand-b'], [])) === '["Stops writing Brand B. Frames set to it change to Prism3."]', `#4472 update: the last added brand goes (${J(say(['brand-b'], []))})`);
+  ok(J(say(['brand-b', 'harbor'], ['harbor'])) === '["Stops writing Brand B. Frames set to it keep its colors and fonts, but can take Prism3’s weights, corners and motion. Move them to another brand, then remove its mode in Clean up."]',
+    `#4472 update: one of several goes (${J(say(['brand-b', 'harbor'], ['harbor']))})`);
+  ok(say(['brand-b'], ['acme']).length === 2 && say(['brand-b'], ['acme'])[0] === 'Adds Acme.', '#4472 update: a renamed brand is one added and one no longer written (docs/44 §9.1)');
+}
+
+console.log(`\n${executed - failed}/${executed} file-brands assertions passed.`);
+if (failed) process.exit(1);

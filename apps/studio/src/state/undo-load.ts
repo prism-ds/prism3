@@ -12,6 +12,9 @@
  * HOW LONG IT LASTS: until the next edit, read as the loaded brand no longer matching its own baseline (`isDirty`), or
  * until the next load, which replaces or drops it. Kept in memory only, never persisted: one step back, not a slot.
  *
+ * UNDO REMOVE (#4472, Q-AM1): removing a brand from the file is an edit, not a load, so it is always kept (`stashEdit`) and
+ * the offer is measured from the brand as the removal left it (`after`), not from the load's baseline.
+ *
  * Pure: `main.ts` holds the stash and draws the offer; `store.restoreInput` puts the brand back.
  */
 import type { BrandInput } from '@prism3/engine';
@@ -19,12 +22,18 @@ import { isDirty, needsOverwriteConfirm, type Provenance } from '../provenance';
 
 /** The brand a load replaced: its input and provenance as they were, its last-good input (the live input when that
  *  resolves; an earlier one when the live input holds a refused edit), and its name for the offer's hint. */
-export type UndoLoad = { readonly input: BrandInput; readonly provenance: Provenance; readonly lastGood: BrandInput; readonly name: string };
+export type UndoLoad = { readonly input: BrandInput; readonly provenance: Provenance; readonly lastGood: BrandInput; readonly name: string;
+  /** The brand as an edit left it, where an edit made the offer. */
+  readonly after?: BrandInput };
 
 /** What to keep before a load replaces `current`: a copy, when the load would lose edits; else null. */
 export const stashBefore = (current: BrandInput, prov: Provenance, name: string, lastGood: BrandInput): UndoLoad | null =>
   needsOverwriteConfirm(current, prov) ? { input: structuredClone(current), provenance: prov, lastGood: structuredClone(lastGood), name } : null;
 
+/** What to keep before an edit that has its own Undo: a copy, always. The caller adds `after` once the edit is in. */
+export const stashEdit = (current: BrandInput, prov: Provenance, name: string, lastGood: BrandInput): UndoLoad =>
+  ({ input: structuredClone(current), provenance: prov, lastGood: structuredClone(lastGood), name });
+
 /** Whether the offer still stands: the loaded brand is untouched since it loaded. The first edit ends it. */
 export const stillOffered = (u: UndoLoad | null, current: BrandInput, prov: Provenance): u is UndoLoad =>
-  u !== null && !isDirty(current, prov);
+  u !== null && !isDirty(current, u.after ? { ...prov, baseline: u.after } : prov);

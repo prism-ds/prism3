@@ -1,7 +1,7 @@
 /**
  * The Brand writes (UI redesign S3): every edit the Brand page makes to the working brand — its name, its
  * namespace, its personality words and the modes it ships — and the readings its levers need, held in one
- * module with no DOM, so a Node test can import it.
+ * module with no DOM, so a Node test can import it. The other brands in the file are `file-brands.ts`'s.
  *
  * WHY HERE AND NOT IN `main.ts`. The name and namespace fields lived in the legacy brand menu
  * (`renderBrandMenu`), and the mode set beside them (`renderModeSetMenu`, since retired, #1943). The new page must not import
@@ -12,9 +12,10 @@
  * A writer here edits `brandState` and calls nothing, except the name, which syncs the identity itself
  * (it never rebuilds). The caller calls `rebuild()`, which re-resolves and tells the `brand` topic.
  */
-import { TRAITS, TRAIT_OPPOSITES, ALL_MODES, brandHighContrastModes } from '@prism3/engine';
+import { TRAITS, TRAIT_OPPOSITES, ALL_MODES } from '@prism3/engine';
 import { brandState, syncIdentity } from './store';
-import { commitAtomic, copyMode, modeRemovalEffects, removeMode, renameMode } from './name-refs';
+import { storeDarks } from './file-brands';
+import { commitAtomic, modeRemovalEffects, removeMode } from './name-refs';
 
 // ── identity ────────────────────────────────────────────────────────────────────────────────────
 /** A namespace the engine accepts as a token root: lowercase, starting with a letter (the legacy field's
@@ -126,12 +127,14 @@ export const planModeOff = (mode: string): { off: string[]; drops: string[]; con
   return { off, drops, confirm: off.length > 1 || drops.length > 0 };
 };
 
-/** Turn a built-in mode on. Never brings high contrast dark back by itself: it starts from Auto, off. */
+/** Turn a built-in mode on. Never brings high contrast dark back by itself: it starts from Auto, off. With Dark, each added
+ *  brand that has none gets its own, to edit (`storeDarks`, #4472). */
 export const setModeOn = (mode: Exclude<BuiltIn, 'light'>): void => {
   if ((mode === 'hc-dark' && hcDarkLocked()) || modesOn().includes(mode)) return;
   const cur = new Set(modesOn());
   cur.add(mode);
   brandState.modes = BUILTIN_ORDER.filter((m) => cur.has(m)) as typeof brandState.modes;
+  if (mode === 'dark') storeDarks(brandState);
 };
 
 /** Turn a built-in mode off, with what `planModeOff` names going with it and their per-mode data dropped (the
@@ -149,55 +152,3 @@ export const setModeOff = (mode: Exclude<BuiltIn, 'light'>): string | null => {
     next.modes = BUILTIN_ORDER.filter((m) => cur.has(m)) as typeof next.modes;
   });
 };
-
-// ── custom modes ───────────────────────────────────────────────────────────────────────────────
-/** A custom mode's name: lowercase, starting with a letter or digit (the legacy add form's rule). */
-export const MODE_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
-type CustomMode = NonNullable<typeof brandState.customModes>[number];
-export const customModes = (): readonly CustomMode[] => brandState.customModes ?? [];
-
-/** Add a custom mode started from `from` (light or dark), named `custom-‹n›` with the first free number (concept v6).
- *  It is a snapshot (#1946, owner decision 2026-11-18 A): the source's per-mode input is copied under the new name now,
- *  and later edits to the source never reach it. The source is chosen here, at creation, and only here (owner decision
- *  O1 B, 2026-11-19): `base` is then a read-only record of where it started, so nothing can set it afterward and
- *  leave a dark-appearance mode holding light's copy. Dark is a source only while dark is generated: a mode that is
- *  off has no settings of its own to copy. Returns the new name, or null when the source is not on. */
-export const addCustomMode = (from: 'light' | 'dark' = 'light'): string | null => {
-  if (from === 'dark' && !modesOn().includes('dark')) return null;
-  const taken = new Set([...BUILTIN_ORDER, ...customModes().map((c) => c.name)]);
-  let n = customModes().length + 1;
-  while (taken.has(`custom-${n}`)) n++;
-  const name = `custom-${n}`;
-  copyMode(brandState, from, name);
-  brandState.customModes = [...customModes(), { name, base: from }];
-  return name;
-};
-
-/** Remove custom mode `i` and its per-mode data, atomically (#3697 M1): refused, it returns the engine's message and
- *  leaves the brand as it was. Null when the mode is gone. */
-export const removeCustomMode = (i: number): string | null => {
-  const c = customModes()[i];
-  if (!c) return null;
-  return commitAtomic((b) => {
-    removeMode(b, c.name);
-    const left = (b.customModes ?? []).filter((_, j) => j !== i);
-    if (left.length) b.customModes = left; else delete b.customModes;
-  });
-};
-
-/** Rename custom mode `i`. Refused (false, nothing written) for a name that is not a mode name, is a
- *  built-in's, is another custom mode's, or is one an added brand's generated high contrast takes, on or off now (Q-HC2,
- *  so turning high contrast on later never meets it), and when the engine refuses the result (atomic, #3697 M1). Its per-mode
- *  data moves with it. */
-export const renameCustomMode = (i: number, next: string): boolean => {
-  const c = customModes()[i];
-  const t = next.trim();
-  if (!c || t === c.name || !MODE_NAME_RE.test(t)) return false;
-  if ((BUILTIN_ORDER as readonly string[]).includes(t) || customModes().some((x, j) => j !== i && x.name === t)
-    || brandHighContrastModes(customModes(), BUILTIN_ORDER).some((g) => g.name === t)) return false;
-  return commitAtomic((b) => {
-    renameMode(b, c.name, t);
-    b.customModes = (b.customModes ?? []).map((x, j) => (j === i ? { ...x, name: t } : x));
-  }) === null;
-};
-

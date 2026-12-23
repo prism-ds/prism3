@@ -52,6 +52,10 @@
  *      plan at its mode limit still fits, and the Updates drawer lists nothing as added. Mutations: the `renameMode` loop
  *      dropped from Apply Theme → `#4472 N: the update renames …`; `beforeMoves` returning the plan → `#4472 N: … mode limit`;
  *      `recordAsRenamed` returning the record → `#4472 N: … drawer`.
+ *   O  A BRAND REMOVED IN STUDIO (#4472, Q-AM1 A) — what the Theme line in Update file says, held against the file: the last
+ *      added brand's frames show the file's own; one of several keeps its colors and fonts; its mode is named in the log
+ *      and taken back by name; and Clean up keeps a pinned mode's colors. Mutation: `keepUsedByKeptModes` returning the plan
+ *      → `#4472 O: while a layer pins …`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -61,7 +65,7 @@ import { detailOf, recordOf } from './src/theme-record';
 import { brandFamilyFaces, brandFontGapLines, modeFamilyFaces } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
 import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
-import { supersededBrandModesItem } from './src/prune-figma';
+import { keepUsedByKeptModes, leftoverCoreModesItem, supersededBrandModesItem } from './src/prune-figma';
 import { plansOfTheme } from './src/apply-theme';
 import { plainTheme, writeOld } from './plain-modes';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
@@ -785,6 +789,62 @@ const main = async () => {
     const r2 = await apply(two, g);
     ok(r2.guarded.ok && twin('brand-b')[1] === 'pds3/core/palette/neutral/800' && JSON.stringify(twin('prism3')) === JSON.stringify(house),
       `#4274 L: an added brand's dark page moved to neutral 800 is written to its own mode of the dark twin, and the house brand's stays (${J(twin('brand-b'))}, house ${J(twin('prism3'))})`);
+  }
+
+  // ── O  A BRAND REMOVED IN STUDIO (#4472, Q-AM1 A) ────────────────────────────────────────────────
+  // What Update file's Theme line says, held against the file: the wording is `file-brands.ts`'s, the facts are these.
+  console.log('O — a brand removed from the theme');
+  {
+    const APPS = ['light', 'dark', 'hc-light', 'hc-dark'];
+    /** Every color role, font family, corner and motion value as a frame set to `mode` of `brand` (by id) shows it. */
+    const seenBy = (f: FileShim, mode: string): Map<string, string> => {
+      const byId = new Map<string, any>(f.vars.map((x: any) => [x.id, x])), out = new Map<string, string>();
+      for (const x of f.vars as any[]) for (const a of /^pds3\/color\//.test(x.name) ? APPS : /^pds3\/(core\/font\/family|radius|motion)\//.test(x.name) ? ['light'] : []) {
+        let at: any = x, val: any;
+        for (let i = 0; at && i < 9; i++) {
+          const c: any = f.collections.find((k: any) => k.id === at.variableCollectionId), first = c.modes[0].modeId;
+          val = at.valuesByMode[c.name === 'brand' ? mode : c.name === 'color' ? modeId(c, a)! : first] ?? at.valuesByMode[first];
+          if (val?.type !== 'VARIABLE_ALIAS') break;
+          at = byId.get(val.id);
+        }
+        out.set(`${x.name} @${a}`, JSON.stringify(val));
+      }
+      return out;
+    };
+    const moved = (a: Map<string, string>, b: Map<string, string>): string[] => [...a].filter(([k, x]) => b.get(k) !== x).map(([k]) => k);
+    // The last added brand goes: its frames show the file's own brand, and the file's own look holds.
+    const one = fileFor([prism3, prism3Alone()]);
+    await apply(prism3, one);
+    const own = modeId(col(one, 'brand'), 'prism3')!, b = modeId(col(one, 'brand'), 'brand-b')!;
+    const ownWas = seenBy(one, own), bWas = seenBy(one, b);
+    const r1 = (await apply(prism3Alone(), one)).guarded;
+    ok(r1.ok && moved(ownWas, seenBy(one, own)).length === 0 && moved(bWas, seenBy(one, b)).length > 100 && !moved(seenBy(one, own), seenBy(one, b)).length,
+      `#4472 O: with the last added brand gone, frames set to it show prism3, and prism3 doesn't move (${moved(bWas, seenBy(one, b)).length} values)`);
+    // Undone and applied again: the mode is claimed by its name, so the same frames show Brand B again.
+    const r1b = (await apply(prism3, one)).guarded;
+    ok(r1b.ok && modeId(col(one, 'brand'), 'brand-b') === b && !moved(bWas, seenBy(one, b)).length, '#4472 O: added back, the brand takes its own mode again, and those frames look as they did');
+    // One of several goes: its frames keep every color and font, the others don't move, and the log names the mode left.
+    const h = addBrandAsModes(structuredClone(prism3), structuredClone(aurora)).input;
+    const two = fileFor([h, prism3]);
+    await apply(h, two);
+    const m = (n: string): string => modeId(col(two, 'brand'), n)!;
+    const [pId, bId, aId] = [m('prism3'), m('brand-b'), m('aurora')];
+    const was = [seenBy(two, pId), seenBy(two, bId), seenBy(two, aId)] as const;
+    const r2 = (await apply(prism3, two)).guarded;
+    const auroraMoved = moved(was[2], seenBy(two, aId));
+    ok(r2.ok && !moved(was[0], seenBy(two, pId)).length && !moved(was[1], seenBy(two, bId)).length, '#4472 O: with one of two added brands gone, the brands that stay look as they did');
+    ok(auroraMoved.length > 0 && auroraMoved.every((k) => /^pds3\/(radius|motion)\//.test(k)), `#4472 O: frames set to it keep every color and font family, and only corners and motion move (${J(auroraMoved.slice(0, 4))})`);
+    ok(r2.ok && J(r2.result.lb) === '["aurora"]' && leftoverCoreModesItem('brand', r2.result.lb) === "Leftover mode on brand: aurora. This theme doesn't write it. Nothing was removed — Update file › Clean up lists it",
+      `#4472 O: the run log names the mode it left (${J(r2.ok ? r2.result.lb : r2)})`);
+    // Clean up keeps a mode a layer still pins, and with it the colors that mode shows.
+    const cols = two.collections as any[], vars = two.vars.filter((x: any) => !x.removed) as any[];
+    const palette = vars.filter((x) => x.name.startsWith('pds3/core/palette/aurora-primary/')).map((x) => x.name);
+    const plan = { variables: [{ collection: 'core', names: [...palette, 'pds3/core/palette/unused/500'] }], collections: [], modes: [], styles: [], keptModes: [{ collection: 'brand', mode: 'aurora', layers: ['Hero'] }] };
+    const kept = keepUsedByKeptModes(plan, cols, vars).variables[0]?.names ?? [];
+    const shown = palette.filter((n) => !kept.includes(n));
+    ok(palette.length === 20 && shown.length > 3 && kept.includes('pds3/core/palette/unused/500')
+      && keepUsedByKeptModes({ ...plan, keptModes: [] }, cols, vars).variables[0]!.names.length === 21,
+      `#4472 O: while a layer pins the removed brand's mode, Clean up leaves the ${shown.length} of its colors that mode shows`);
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);
