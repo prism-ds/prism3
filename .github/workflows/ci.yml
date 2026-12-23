@@ -270,6 +270,13 @@ jobs:
       - name: "Each EXECUTOR_REVISION names every set it redraws (#3101)"
         run: npx tsx apps/plugin/lint-executor-reach.ts
 
+      # Update file reads what is due from the record the build left, not from the layers, so a change that moves a
+      # set's plans and nothing the record holds is never offered (#5672's Badge). This writes the record with the
+      # base's own code, reads it with this tree's, and fails a set whose plans moved and which does not read due.
+      # Needs history. About 15 seconds.
+      - name: "A changed plan reaches a file the base built (#5879)"
+        run: npx tsx apps/plugin/lint-older-file-due.ts
+
       # The token-NAME contract (#464). Deliberately NOT part of `regen`: regen rewrites every
       # generated artifact, so if the baseline were regenerated a deleted token would rewrite the
       # baseline to agree with the deletion and both gates would go green. The baseline is only
