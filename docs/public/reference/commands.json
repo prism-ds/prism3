@@ -509,7 +509,7 @@
         {
           "name": "export_theme",
           "title": "Write the token system to disk",
-          "description": "Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:[\"tokens\"] whenever you want the actual files: the DTCG tree alone is roughly 440,000 characters for a four-mode brand, which no tool result should carry. Files carry the names the CLI writes. \"tokens\" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads); \"aiMetadata\" writes <id>.ai.json; \"figma\" writes a figma/ directory of Figma collection files; \"componentSpecs\" writes <id>.component-contracts.json (every component contract, with the brand's settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). \"shadcn\" writes shadcn/<id>.css (the shadcn/ui theme's light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); \"tailwind\" writes tailwind/<id>.theme.css (a Tailwind v4 theme); \"css\" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). `include` replaces the default [\"tokens\", \"aiMetadata\", \"figma\"]; for everything, pass all seven. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). `consumer: true` writes the clean handoff set instead: no <id>.tokens.json and no tokens.json, only the base and overlay files, and <id>.ai.json names <id>.base.tokens.json as its companion. Arguments: { brand, outDir, include, consumer }. `outDir` must be a RELATIVE path. Requires a host that granted filesystem access; returns an error if not.",
+          "description": "Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this, not theme_brand include:[\"tokens\"], for the files themselves: the DTCG tree alone is roughly 440,000 characters for a four-mode brand. Files carry the names the CLI writes. \"tokens\" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); \"aiMetadata\" writes <id>.ai.json; \"figma\" writes a figma/ directory of Figma collection files; \"componentSpecs\" writes <id>.component-contracts.json (every component contract, brand settings resolved), <id>.component-defs.json (its old name) and <id>.component-defs.specs.json (the same in the Specs format). \"shadcn\" writes shadcn/<id>.css (light and dark variables) and shadcn/<id>.registry-item.json (a registry item to install, with the full-strength focus ring); \"tailwind\" writes tailwind/<id>.theme.css (a Tailwind v4 theme); \"css\" writes css/<id>.css (every token as a custom property, per mode). `include` replaces the default [\"tokens\", \"aiMetadata\", \"figma\"]; for everything, pass all seven. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). `consumer: true` writes the handoff set instead: no <id>.tokens.json or tokens.json, and <id>.ai.json names <id>.base.tokens.json as its companion. `outDir` must be a RELATIVE path. Needs a host that granted filesystem access.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -539,7 +539,7 @@
               },
               "consumer": {
                 "type": "boolean",
-                "description": "true writes the clean handoff set a client team receives: the base and overlay token files, with no single-file tree and no unprefixed legacy copy, and the .ai.json names the base file as its companion. Default false: the single-file tree an agent reads, beside the base and overlay set."
+                "description": "true writes the clean handoff set a client team receives: the base, overlay and media overlay token files, with no single-file tree and no unprefixed legacy copy, and the .ai.json names the base file as its companion. Default false: the single-file tree an agent reads, beside the base and overlay set."
               }
             },
             "required": [
@@ -1097,6 +1097,11 @@
         "code": "busy",
         "meaning": "A run of the same write was already going, the panel's or an agent's, so this one was not run (#1957).",
         "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.busy"
+      },
+      {
+        "code": "newer-file",
+        "meaning": "A newer release of Prism3 wrote this file, so this build writes nothing to it. The message names both and says how to update. The reads still answer.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.newer-file"
       }
     ],
     "commands": [
@@ -1665,7 +1670,7 @@
       {
         "name": "set-layout",
         "args": "{ version: string; edits: Array<{ id: string; itemSpacing?: string; padding?: { top?: string; right?: string; bottom?: string; left?: string }; sizing?: { h?: 'FILL' | 'HUG' | 'FIXED'; v?: 'FILL' | 'HUG' | 'FIXED' } }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
-        "description": "Sets spacing and sizing on the listed auto layouts. `itemSpacing` and each side of `padding` take the exact name of a number variable in this file, such as space/16, and are bound to it; a raw number is refused `bad-args`. `sizing` takes FILL, HUG or FIXED for `h` and `v`. An instance, or anything inside one, is refused: spacing goes on the layout around it. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | in-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
+        "description": "Sets spacing and sizing on the listed auto layouts. `itemSpacing` and each side of `padding` take the exact name of a number variable in this file, from the brand's root: pds3/space/200 is Prism3's own 16px step, and another brand's root replaces pds3. Each is bound to it; a raw number is refused `bad-args`. `sizing` takes FILL, HUG or FIXED for `h` and `v`. An instance, or anything inside one, is refused: spacing goes on the layout around it. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | in-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-layout",
         "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, item spacing and padding bound to the number variables named, and horizontal and vertical sizing, on the listed auto layouts, after saving a named version titled by args.version. Never a raw number, never an instance or anything inside one; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
         "refuses": [],
@@ -2032,6 +2037,10 @@
         },
         {
           "text": "npx tsx verify.ts --list     # the authored list, run nothing",
+          "source": "verify.ts#header"
+        },
+        {
+          "text": "npx tsx verify.ts <id> ...   # only those gates; an id or flag it doesn't know is refused, and nothing runs (#6154)",
           "source": "verify.ts#header"
         }
       ],

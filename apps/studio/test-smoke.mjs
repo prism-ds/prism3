@@ -679,7 +679,7 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  started count is reported, never waited on or compared: the expected count stays the committed files',
  *  independent of the page (docs/34). The URLs are compared, never counted. */
 const downloadSet = async (page, id, expect) => {
-  const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).length;
+  const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).length;   // #5790: the media overlays too
   const seen = [];
   const on = (dl) => { seen.push(dl); };
   page.on('download', on);
@@ -2135,7 +2135,7 @@ const firstFace = (css) => (css ?? '').split(',')[0].trim().replace(/^["']|["']$
 const readTypeSample = (page, hostSel) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} [data-sg-section="type-sample"] [data-p3="type-sample-line"]`)].map((r) => {
   const t = r.querySelector('.tsm-text');
   const cs = t ? getComputedStyle(t) : null;
-  return { token: r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', family: cs?.fontFamily ?? '', size: cs?.fontSize ?? '' };
+  return { token: r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', family: cs?.fontFamily ?? '', size: cs?.fontSize ?? '', note: r.querySelector('[data-p3="type-sample-size"]')?.textContent ?? '' };
 }), hostSel);
 /** Hold one drawn type sample to the emission: its lines' text types in order, the display line's style, and each
  *  line's FIRST computed face against the face the emission binds that line's own text type to in `mode`. */
@@ -2153,7 +2153,9 @@ const checkTypeSample = (where, lines, oracle, mode) => {
     const got = firstFace(l.family);
     ok(!!want && got === want, `type sample: ${where}: ${g} line is set in ${want} (core.font.family.${g})${got === want ? '' : ` — drew ${got}`}`);
     const px = oracle.styles.find((x) => x.path === l.token)?.px;
-    ok(px !== undefined && l.size === `${px}px`, `type sample: ${where}: ${l.token} is set at its emitted ${px}px${l.size === `${px}px` ? '' : ` — drew ${l.size}`}`);
+    // Q5484.3 A: the display line is one line, so it may be drawn smaller to fit; it then says its emitted size under it.
+    const fitted = g === 'display' && parseFloat(l.size) < px && l.note === `Shown at ${parseFloat(l.size)}px to fit. Its size is ${px}px.`;
+    ok(px !== undefined && (l.size === `${px}px` || fitted), `type sample: ${where}: ${l.token} is set at its emitted ${px}px${l.size === `${px}px` ? '' : ` — drew ${l.size}, saying ${JSON.stringify(l.note)}`}`);
   }
 };
 const SG_FILLS = '[data-p3="preview-body"] [data-p3="surfaces-style-guide"]';
@@ -2202,7 +2204,7 @@ const checkSwatches = (where, got, emission, mode, modes) => {
 const floor2 = (r) => Math.floor(r * 100) / 100;
 let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0, washCards = 0;
 /** #5585 (owner, 2026-12-22): at each `[window width, tier]`, every graded line in a three-column card holds its primitive, hex and ratio on one
- *  line, the hex at 10px and the text around it at `tier`. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
+ *  line, the hex at 10px and the text around it at `tier`. Q5484.3 A widened the card, so 1280 holds the larger tier and 1120 the smaller one. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
 const checkThreeColumnFit = async (page, where, widths) => {
   const wasSize = page.viewportSize();
   for (const [w, tier] of widths) {
@@ -2409,7 +2411,7 @@ for (const brand of BRANDS) {
     }
     // #5585 (owner, 2026-12-22): from a 1280 window up, a three-column card keeps the ratio on the hex's own line. The hex holds its 10px,
     // and only the text around it drops to 8px, at 1280 and 1366, where 9px would wrap. Five-column cards and phones may wrap.
-    await checkThreeColumnFit(page, where, [[1280, '8px'], [1366, '8px'], [1440, '9px']]);
+    await checkThreeColumnFit(page, where, [[1120, '8px'], [1280, '9px'], [1440, '9px']]);
     const offPill = offPills(got.pillButtons, emission);
     ok(got.pillButtons.length >= 30 && offPill.length === 0, `${where}: every token pill is a button that copies its full, emitted token path (${got.pillButtons.length})${offPill.length ? ` — ${offPill.slice(0, 3).join(' | ')}` : ''}`);
     // #5585: Background, the grounds the owner tunes, carries the line too, with no ratio (#1971). The six planes, by name.
@@ -2490,7 +2492,7 @@ for (const brand of BRANDS) {
       const where = `${brand} / Surfaces & fills / light, scrollbars drawn`;
       const bar = await page.evaluate((sel) => { let w = 0; for (let n = document.querySelector(sel); n; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowY)) w = Math.max(w, n.offsetWidth - n.clientWidth); return w; }, SG_FILLS);
       ok(bar >= 15, `#5585 ${where}: a scrollbar takes at least 15px beside the preview — ${bar}px`);
-      await checkThreeColumnFit(page, where, [[1280, '8px'], [1366, '8px'], [1440, '9px']]);
+      await checkThreeColumnFit(page, where, [[1120, '8px'], [1280, '9px'], [1440, '9px']]);
       await ctx.close();
     }
   } finally { await barred.close(); }
@@ -4023,14 +4025,12 @@ s5aArm: for (const brand of BRANDS) {
     `${brand}: the Export button's accessible name is "Export" — buttons by that name: ${JSON.stringify(exportNamed)}`);
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
-  const pending = page.waitForEvent('download');
-  await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
-  const dl = await pending;
-  ok(dl.suggestedFilename().endsWith('.tokens.zip'), `${brand}: the export downloads ${dl.suggestedFilename()}`);
-  const body = [...filesIn(await dl.path(), dl.suggestedFilename())].find(([n]) => n.endsWith('.base.tokens.json'))?.[1] ?? '';
-  let parsed = null;
-  try { parsed = JSON.parse(body); } catch { /* reported by the assertion below */ }
-  ok(parsed !== null && typeof parsed === 'object', `${brand}: the exported token file is valid JSON (${body.length} bytes)`);
+  // The whole set is held by name, not one file of it (#5790).
+  const id2c = brand.toLowerCase();
+  const set2c = await downloadSet(page, id2c);
+  const want2c = readdirSync(OUT_DIR).filter((f) => f === `${id2c}.base.tokens.json` || (f.startsWith(`${id2c}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).sort();
+  ok(want2c.length >= 4 && JSON.stringify(Object.keys(set2c).sort()) === JSON.stringify(want2c), `${brand}: the export downloads its ${want2c.length} token files, each valid JSON — ${set2c.why}`);
+  const parsed = set2c[`${id2c}.base.tokens.json`] ?? null;
   ok(parsed !== null && Object.keys(parsed).length > 0, `${brand}: the exported token tree is not empty`);
 
   // --- 2c-ii. the web downloads the component specs, from a chunk loaded on the click (#3429) ---------------------
@@ -4796,11 +4796,12 @@ await hooks.arm('smoke arm 16 of 42', async () => {
 // Oracle: the export, downloaded and parsed here (`motionOracle`), and the persisted brand; never the page's own model.
 console.log(`\nEasing per motion role, through the export (#2046)\n${'='.repeat(78)}`);
 /** #2552: the export is the consumer set (base + one overlay per mode), so each mode is read as a consumer merges it. */
-/** `id` names a committed brand; without one (a brand made here, light only) the set is one base file, its id read off it. */
+/** `id` names a committed brand; without one (a brand made here, light only) the set is its base and the two media
+ *  overlays (#5790), its id read off the base. */
 const exportTree = async (page, where, id) => {
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
-  const set = await downloadSet(page, id, id ? undefined : 1);
+  const set = await downloadSet(page, id, id ? undefined : 3);
   // #2909 Q2909.9 A: Export is a rail area drawn as a page, not a dialog that closed on its download, so the arm goes
   // back to the page it exported from (both callers drive Depth).
   await gotoMotion(page);
@@ -5836,15 +5837,15 @@ await hooks.arm('smoke arm 31 of 42', async () => {
 
 // F — RESET TO LAST SAVE (#4808, owner decisions 2026-12-02 and 2026-12-03). On the web the last save is the last load.
 // Reset is an icon tile on the bar, immediately right of the brand switcher (placement B), drawing Tabler's Restore, named
-// and tooltipped "Reset to last save"; it is not in the brand menu. It is always drawn, `aria-disabled` while nothing
+// and tooltipped "Reset to last save", in a box since #5866; it is not in the brand menu. It is always drawn, `aria-disabled` while nothing
 // differs, and next after the switcher in the tab order. It puts the levers back at once, with no confirm, leaves nothing
-// unsaved (the leave prompt disarms, the tile disables), keeps the page and mode in view, and offers one Undo that brings
+// unsaved (the leave prompt disarms, the button turns to Undo reset until the next edit, #5866), keeps the page and mode in view, and offers one Undo that brings
 // the edit back, also on the page in view. EXPECTED typed here: the Shape & depth radius the example opened on, read off
 // the page before the edit, and the value it moved to; the page (Shape & depth) and the mode (the second option) chosen
 // before the reset; Restore's first path as Tabler ships it. Mutations run, each failing here BY NAME: the tile left out of the bar's order
 // → `#4808 web: Reset is a tile on the bar…` (+3); the tile never disabled (`off` always null in `paintBrand`) →
-// `#4808 web: Reset is off on an untouched brand`, `… off again once nothing differs`; its state never written on an
-// edit (the `paintBrand` sync skipped) → the same two; the tile's click a no-op → `#4808 web: Reset puts the lever back`
+// `#4808 web: Reset is off on an untouched brand`; its state never written on an
+// edit (the `paintBrand` sync skipped) → `… puts the lever back`; the tile's click a no-op → `#4808 web: Reset puts the lever back`
 // (+3); a reset that returns to the first page (`keepView` ignored for the page in `restoreInput`) → `#4808 web: Reset
 // keeps the page and mode in view`; Undo reset without `keepView` (`undoBy === 'reset'` dropped in `undoLastLoad`) →
 // `#4808 web: Undo reset keeps the page in view`; the glyph not Restore (`reset: 'plus'` in `dom.ts`) → `#4808 web: Reset
@@ -5855,7 +5856,7 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const { ctx, page, drain } = await openBrand(atRisk);
   const leaveAsks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
   const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
-  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const undo = '[data-p3="bar-main"] > [data-p3="undo-reset"]';   // #5866: the same button, turned
   const off = () => page.locator(reset).getAttribute('aria-disabled').then((a) => a === 'true').catch(() => null);
   const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
   const view = () => page.evaluate(() => ({
@@ -5914,9 +5915,8 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const back = await page.locator(SLIDER).first().inputValue();
   ok(onAfterEdit && back === orig, `#4808 web: Reset puts the lever back to the last load (on after the edit: ${onAfterEdit}; radius ${edited} → ${back}, loaded ${orig})`);
   ok(await leaveAsks() === false, '#4808 web: after Reset nothing is unsaved, so leaving no longer asks');
-  ok(await off() === true, `#4808 web: Reset is off again once nothing differs (aria-disabled ${await off()})`);
-  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
-  ok(words === 'Undo reset', `#4808 web: Reset offers one Undo, named for it (${JSON.stringify(words)})`);
+  const words = ((await page.locator(`${undo} > .p3-bar-word`).textContent().catch(() => null)) ?? '').trim();
+  ok(words === 'Undo reset' && await page.locator(reset).count() === 0, `#4808, #5866 web: Reset offers one Undo, named for it, in its own place (${JSON.stringify(words)})`);
   if (await page.locator(undo).count() === 1) await hooks.click(page.locator(undo));
   await page.waitForSelector(undo, { state: 'detached', timeout: 5000 }).catch(() => {});
   const undone = await view();
@@ -5933,7 +5933,7 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const pinned = await page.evaluate(() => document.querySelector('[data-p3="mode-control"] [data-p3="mode-option"][aria-checked="true"]')?.getAttribute('data-mode') ?? null);
   const onPal = await off() === false;
   if (onPal) await hooks.click(page.locator(reset));
-  await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-disabled') === 'true', reset, { timeout: 5000 }).catch(() => {});
+  await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
   const stayed = await page.evaluate(() => !!document.querySelector('[data-p3="palettes-levers"]'));
   await tabClick(page, 'shape');
   await hooks.need(page, SLIDER);
@@ -7128,6 +7128,46 @@ await hooks.arm('#6053 a refused edit goes back', async () => {
     `#6053 the color set after the refused font is kept through a reload, and the line is gone (${await hexIn.inputValue()}, "${line.slice(0, 60)}")`);
   const errs = drain();
   ok(errs.length === 0, `#6053 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6058: the Gradients switch asks, and gives back what it took ------------------------------------------------
+// By the controls a person uses, on Color › Surfaces & fills: add a gradient, turn Gradients off (asked, Cancel, asked
+// again, agreed), then on. EXPECTED is typed here. Mutations that fail BY NAME: the switch turning off at once →
+// `#6058 turning Gradients off asks …`; `setGradientsOn` writing `on` alone → `#6058 off then on …`.
+await hooks.arm('#6058 the Gradients switch', async () => {
+{
+  const { ctx, page, drain } = await openBrand('prism3');
+  const held = async () => (await inputAt(page))?.gradients;
+  await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  const sw = page.locator('[data-p3="gradients-switch"]');
+  await hooks.need(page, sw);
+  if ((await sw.getAttribute('aria-checked')) !== 'true') await hooks.click(sw);
+  await hooks.click(page.locator('[data-p3="gradient-add"]'));
+  const nameIn = page.locator('[data-p3="gradient-name"]').last();
+  await hooks.fill(nameIn, 'sunrise');
+  await nameIn.press('Enter');
+  await page.waitForFunction(() => (localStorage.getItem('prism3:brandInput') ?? '').includes('sunrise'), null, { timeout: 5000 }).catch(() => {});
+  const mine = JSON.stringify(await held());
+  await hooks.click(sw);
+  await hooks.need(page, '[data-p3="gradients-off-confirm"]');
+  const asked = await page.locator('[data-p3="gradients-off-confirm"]').textContent();
+  ok(mine.includes('sunrise') && /sunrise · linear, primary 600 → primary 350/.test(asked) && JSON.stringify(await held()) === mine,
+    `#6058 turning Gradients off asks, lists them, and has changed nothing yet ("${asked.slice(0, 160)}")`);
+  await hooks.click(page.locator('[data-p3="gradients-off-confirm-cancel"]'));
+  const back = await page.evaluate(() => document.activeElement?.getAttribute('data-p3'));
+  ok((await sw.getAttribute('aria-checked')) === 'true' && JSON.stringify(await held()) === mine && back === 'gradients-switch',
+    `#6058 Cancel keeps them, and focus returns to the switch (${back})`);
+  await hooks.click(sw);
+  await hooks.click(page.locator('[data-p3="gradients-off-confirm-go"]'));
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('prism3:brandInput')).input.gradients === false, null, { timeout: 5000 }).catch(() => {});
+  const off = await held();
+  await hooks.click(sw);
+  await page.waitForFunction(() => !!JSON.parse(localStorage.getItem('prism3:brandInput')).input.gradients, null, { timeout: 5000 }).catch(() => {});
+  ok(off === false && JSON.stringify(await held()) === mine, `#6058 off then on leaves the gradients as they were (${JSON.stringify(await held())})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6058 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
 });

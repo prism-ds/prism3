@@ -77,7 +77,7 @@ Use Progress for system work that takes more than a few seconds: a determinate b
 - **Focus:** Never focusable. Focus stays where it was when the work started.
 - **Screen readers:** progressbar, named by the label. A polite live region beside it carries the milestone and end announcements.
 
-  Determinate: role="progressbar", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage ("45 MB of 100 MB"). Indeterminate: role="progressbar" with no value attributes, and aria-busy="true" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so a polite live region, present and empty from the start, speaks the value as it passes 25, 50 and 75%, and the message at the end. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the "%" sign included, is translatable.
+  Determinate: role="progressbar", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage ("45 MB of 100 MB"). Indeterminate: role="progressbar" with no value attributes, and aria-busy="true" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so a polite live region, present and empty from the start, speaks the value as it passes 25, 50 and 75%, and the message at the end. When more than one bar can run, each milestone starts with the label ("Uploading photos, 50%"). When the work starts again, the region is emptied. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the "%" sign included, is translatable.
 
 ### WCAG
 
@@ -112,6 +112,9 @@ Label: what is happening, with an active verb ("Uploading photo.jpg"), one label
 
 ## Building it in code
 
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
+- A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText
+
 ### Props
 
 | Name | Type | Default | Required | Description |
@@ -128,7 +131,7 @@ Label: what is happening, with an active verb ("Uploading photo.jpg"), one label
 | `message` | string | — | no | The outcome, shown below the bar at complete and error with a glyph: past tense when done ("Upload complete"), the problem and the next step when it fails ("Upload failed. The connection dropped. Try again."). |
 | `showValue` | boolean | `true` | no | Whether the value text shows. On by default. A ring keeps it on: it has no end to mark, so the value is how the amount reads. |
 | `announce` | enum: 'milestones' \| 'end' \| 'none' | `milestones` | no | What a screen reader hears. milestones = once as the value passes 25, 50 and 75%, and again at the end. end = the end only. none = the host announces the work itself. An error is announced when it happens, except under none. |
-| `delay` | number | `400` | no | Milliseconds to wait before showing the bar. If the work finishes first, nothing shows, so a fast task does not flash a bar. |
+| `delay` | number | `400` | no | Milliseconds to wait before showing the bar. If the work succeeds first, nothing shows, so a fast task does not flash a bar. If it fails first, the bar and its error show at once. |
 | `minDisplay` | number | `500` | no | Milliseconds the bar stays once shown, so it does not vanish after one frame. |
 
 ## Specs

@@ -14,11 +14,13 @@
  *   · `claimed` running `fn` without the claim → `update/one runs`, `build/one runs`, as on `main`;
  *   · the read-back after `SETTLE_MS` dropped → `at once/one runs`;
  *   · the claim never cleared → `update/cleared`;
+ *   · a next step not reading that its claim is still in the file → `claim/gone`;
  *   · the claim cleared as a step ends → `claim/between steps`;
  *   · `updateStopAsked` reset as the update starts, after the wait → `stop/while waiting`;
  *   · `LEASE_MS` or `DEAD_MS` not read → `claim/closed window`, `claim/yesterday`;
  *   · `elsewhere` not passed to the apply → `late/stops`;
  *   · the sink read by position again → `build/answered`;
+ *   · `height` left out of `REST` → `damaged/beyond the record`;
  *   · `twinsIn` always null → every `damaged/…` arm;
  *   · `isTwin` without the as-built comparison → `damaged/both edited`, `damaged/renamed`;
  *   · a set that holds a variant twice not left out of the size removal → `damaged/sizes wait`;
@@ -32,7 +34,7 @@ import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
 import { persistInput } from './src/persist-figma';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
-import { createRunClaim, CLAIM_KEY, LEASE_MS, DEAD_MS, QUIET_MS, type Claim } from './src/run-claim';
+import { createRunClaim, CLAIM_KEY, LEASE_MS, DEAD_MS, QUIET_MS, SETTLE_MS, type Claim } from './src/run-claim';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
@@ -231,6 +233,9 @@ const has = (): Claim | null => (file.get(CLAIM_KEY) ? JSON.parse(file.get(CLAIM
   const t = clock.t;
   const next: any = await a.take('build-components');
   ok(clock.t === t && 'token' in next, 'claim/steps: the next step of one run does not wait again');
+  a.drop(next.token); file.clear();   // an undo takes the claim out of the file
+  await a.take('build-components');
+  ok(clock.t - t === SETTLE_MS, `claim/gone: a next step whose claim is no longer in the file waits again, as a new run does (${clock.t - t})`);
   await b.take('prune');   // a slow connection: b never saw a's claim
   beats.get('a')!();
   ok(a.lost()?.by === 'Bo' && has()?.session === 'b', 'claim/lost: a claim that lands later takes the file, and the first window reads that it lost it');
@@ -412,7 +417,13 @@ const RED = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 }, opacity: 1, vis
     ['a layer\'s blend mode', (_m, t) => { t.blendMode = 'MULTIPLY'; }], ['a blend mode', (m) => { m.blendMode = 'MULTIPLY'; }], ['dashes', (m) => { m.dashPattern = [4, 4]; }],
     ['corner smoothing', (m) => { m.cornerSmoothing = 0.6; }], ['a layout guide', (m) => { m.layoutGrids = [{ pattern: 'GRID' }]; }], ['a pinned mode', (m) => { m.explicitVariableModes = { 'C:1': '1:0' }; }],
     ['underlined text', (_m, t) => { t.textDecoration = 'UNDERLINE'; }], ['uppercase text', (_m, t) => { t.textCase = 'UPPER'; }], ['a new opacity on a bound color', (_m, t) => { t.fills = t.fills.map((p: any) => ({ ...p, opacity: 0.4 })); }], ['a description', (m) => { m.description = 'Ours'; }], ['a color style', (m) => { m.fillStyleId = 'S:1'; }],
-    ['a new width', (m) => { m.resize(m.width + 12, m.height); }], ['a new height', (_m, t) => { t.resize(t.width, t.height + 3); }], ['the first item in front', (m) => { m.itemReverseZIndex = true; }], ['a fixed layer', (m) => { m.numberOfFixedChildren = 1; }],
+    ['a new width', (m) => { m.resize(m.width + 12, m.height); }], ['a new height', (_m, t) => { t.resize(t.width, t.height + 3); }],
+    // Every measured value is held as it reads, then one height changed: otherwise its neighbors' positions move with it.
+    ['a new height alone', (m, t) => {
+      const held = [m, ...below(m)].flatMap((n) => ['x', 'y', 'width', 'height'].map((k) => ({ n, k, value: Number(n[k as 'x']) })));
+      for (const { n, k, value } of held) Object.defineProperty(n, k, { value: value + (n === t && k === 'height' ? 3 : 0), configurable: true, enumerable: true, writable: true });
+    }],
+    ['the first item in front', (m) => { m.itemReverseZIndex = true; }], ['a fixed layer', (m) => { m.numberOfFixedChildren = 1; }],
     ['locked proportions', (m) => { m.constrainProportions = true; }], ['hanging quotes', (_m, t) => { t.hangingPunctuation = true; }], ['hanging bullets', (_m, t) => { t.hangingList = true; }],
     ['bold over the style', (_m, t) => { t.getStyledTextSegments = () => [{ textStyleOverrides: [{ type: 'SEMANTIC_WEIGHT' }] }]; }], ['a link', (_m, t) => { t.hyperlink = { type: 'URL', value: 'https://example.com' }; }],
   ];
@@ -424,7 +435,7 @@ const RED = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 }, opacity: 1, vis
     await ask(0, update(c.previewHash, 'overwrite'), 'component-update-result');
     if (extra.removed || (name !== 'a new opacity on a bound color' && first.removed)) lost.push(name);
   }
-  ok(EDITS.length === 25 && !lost.length, `damaged/beyond the record: each of ${EDITS.length} other edits keeps both, and the set is refused (lost: ${lost.join(', ') || 'none'})`);
+  ok(EDITS.length === 26 && !lost.length, `damaged/beyond the record: each of ${EDITS.length} other edits keeps both, and the set is refused (lost: ${lost.join(', ') || 'none'})`);
 }
 {
   await fresh(tag);

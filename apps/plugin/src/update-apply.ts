@@ -49,7 +49,7 @@
  */
 import { failureDetail, missesLine } from './apply-summary';
 import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetLayout, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
-import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
+import { coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
@@ -65,9 +65,10 @@ import { withDocBlock } from './doc-block';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, isTwinNow, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine } from './update-plan';
+import { recordLateLinks, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, isTwinNow, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
+import { keepShown, keptDefaultLine, showing, type KeepNode, type KeptDefault } from './keep-default';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
 import { madeKeyOf, propertyKeys, readMade, recordMade } from './made-properties';
 import { facesOf, keepCarry, keptCarry, readCarry, savedLine, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
@@ -291,6 +292,8 @@ export type SetOutcome = {
   /** #5094 — the placed instances whose nested text was carried onto the set's own TEXT property. A miss is also in
    *  `content`; what could not carry over is in its `lost`, listed after the update as the dry run listed it before. */
   carriedNest?: NestTextOutcome;
+  /** #5577 — the switches whose default moved and that placed instances kept, with how many. Absent when none. */
+  keptDefaults?: KeptDefault[];
   /** #2831 — what this update broke for library consumers, as its dry run listed it (`breakingOf`). Absent for a set
    *  that is not published, or where nothing broke. */
   breaking?: Breaking[];
@@ -1045,11 +1048,20 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     if (k) live.deleteComponentProperty?.(k);
     if (k && p.properties.remove.includes(x)) (out.removedProperties ??= []).push(x.name);
   }
+  const keepMisses: string[] = [];
   for (const x of p.properties.edit) {
     const k = keyByBare.get(x.name);
     if (!k) continue;
     const want = x.type === 'BOOLEAN' ? x.to === 'true' : String(x.to);
+    // #5577: read before the default moves, written after, with no `await` between the two (`keep-default.ts`).
+    const keep = x.type === 'BOOLEAN' ? keptSwitch(t.def, x.name, opts.ledger) : undefined;
+    const shown = keep !== undefined && keep !== want ? await showing(kidsOf(live) as KeepNode[], k, keep, opts.yieldTo) : [];
     live.editComponentProperty?.(k, { defaultValue: want });
+    if (shown.length) {
+      const r = keepShown(p.set, x.name, k, keep!, shown);
+      if (r.kept.instances) (out.keptDefaults ??= []).push(r.kept);
+      keepMisses.push(...r.misses);
+    }
   }
   // AN INSTANCE_SWAP DEFAULT is a node id, which the dry run cannot compare (it has no plan-side id). The plan names
   // its target; where the set's default points elsewhere, it is moved to that target's id, so an instance placed
@@ -1141,7 +1153,10 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     });
     return out;
   }
+  // #5984: the pass adds a missing link on every member, and records only the ones it updated.
+  if (r.refsRelinked) await recordLateLinks(t.def, live, t.plans);
   out.updated = r.updatedInPlace ?? [];
+  out.content.push(...keepMisses);
   out.added = r.added;
   // The build's notes on the members it was told to leave alone are this run's skips, already reported above. So is a
   // miss that names one (#2477): the build's footprint check comparing a designer's own member, which the update left
@@ -1621,6 +1636,8 @@ export const applyUpdate = async (
     const t = targets.find((x) => (x.plans[0]?.component ?? x.def) === p.set);
     const live = t ? await liveFor(host, t, p.set, opts.ledger) : undefined;
     if (!live) continue;
+    // #5984: and the links Prism3 added after a record was written, while the plan still makes them.
+    if (p.lateLinks) await recordLateLinks(t!.def, live, t!.plans, opts.ledger);
     // #4100: before any icon gets a new record.
     if (p.set === 'icon' && ready.some((r) => r.p === p && !r.stampOnly && !r.descOnly)) await holdUnproven(kidsOf(live), choiceFor(opts.choices, p.set) !== 'keep', noRecordFor(opts.choices, p.set) !== 'skip');
     for (const m of kidsOf(live)) {
@@ -2023,6 +2040,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       if (o.carriedNest.lost.length) causes.push(cause('warn', o.def, CAUSE_WHAT.updated, o.carriedNest.lost));
     }
     if (o.carried) lines.push(`${o.set}: ${n(o.carried.instances, 'instance')} carried into the slot, ${n(o.carried.items, 'item')} in all.${o.carried.limits.length ? ` Outside the slot's limits: ${o.carried.limits.join('; ')}.` : ''}`);
+    for (const k of o.keptDefaults ?? []) lines.push(keptDefaultLine(o.set, k));
     // #4068 (DRAFT wording for the owner): a declared font fallback, one line per part and face, never ⚠.
     for (const f of o.fallbacks ?? []) lines.push(fallbackLine(o.set, f));
     const at = lines.length;

@@ -633,7 +633,8 @@ export type MainToUi =
    *  reason. `agent` says whose request was declined: an agent's (the agent also gets `busy` in its own
    *  command result), or the panel's own. The Activity drawer adds it to the row's earlier results as
    *  "Refused" (the owner's call). */
-  | { type: 'refused'; code: 'busy'; cmd: WriteCmd; agent: boolean; message: string;
+  /** #6013: `newer-file`, a write declined because a newer Prism3 wrote the file; `held` is then `cmd`, and nothing runs. */
+  | { type: 'refused'; code: 'busy' | 'newer-file'; cmd: WriteCmd; agent: boolean; message: string;
       /** #3697 R7: the write holding the file, which since the one file-wide hold need not be `cmd`. */
       held: WriteCmd;
       /** #5894: another Prism3 window holds it, so no run of this panel's will end the wait. */
@@ -784,7 +785,8 @@ export type MainToUi =
   | { type: 'saved-input'; input: BrandInput | null; error?: string }
   /** The answer to `file-sets-request` (#2909): the def ids whose set the file holds, and whether Set up file has run.
    *  `error` when the file could not be read; then `present` is empty and `setUp` false. */
-  | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string;
+  /** #6013: `newer`: a newer Prism3 wrote the file, so nothing is due or offered, and `error` says why, in the words to show. */
+  | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string; newer?: true;
       /** #4100: how many Prism3 icons the file holds that nothing builds any more. Absent when none. */
       retired?: number;
       /** #5415: once a cover is added in Docs, that it is to draw or to bring current. Absent otherwise. */
