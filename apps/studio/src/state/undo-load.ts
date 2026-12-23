@@ -24,7 +24,9 @@ import { isDirty, needsOverwriteConfirm, type Provenance } from '../provenance';
  *  resolves; an earlier one when the live brand arrived refused), and its name for the offer's hint. */
 export type UndoLoad = { readonly input: BrandInput; readonly provenance: Provenance; readonly lastGood: BrandInput; readonly name: string;
   /** The brand as an edit left it, where an edit made the offer. */
-  readonly after?: BrandInput };
+  readonly after?: BrandInput;
+  /** The offer began as a brand removed from the file (#4472), so the browser keeps it across a reload until it ends. */
+  readonly removed?: true };
 
 /** What to keep before a load replaces `current`: a copy, when the load `asked` first (`replaceAsks`; by default, when it
  *  would lose edits); else null. */

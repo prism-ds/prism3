@@ -6124,6 +6124,40 @@ for (const typing of [false, true]) {
     await ctx.close();
   }
 }
+// #6091's second review: a removed brand outlives another brand started over it, and then a reload. On an untouched
+// example, add a brand, remove it, then New project…: the brand is back to its starting values, so nothing asks. Mutations,
+// each failing here by name: `keepRemoval` keeping only `undoBy === 'remove'`; `loadReplacing` leaving the old `after`.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const undo = () => page.evaluate(() => { const b = document.querySelector('[data-p3="undo-load"]'); return b ? [b.textContent, b.title] : null; });
+  try {
+    await goPlace(page, 'brand');
+    await hooks.click(page.locator('[data-p3="file-brand-add"]'));
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="file-brand"]').length === 2);
+    const had = JSON.stringify(await persisted(page));
+    await hooks.click(page.locator('[data-p3="file-brand-remove"]').last());
+    await hooks.click(page.locator('[data-p3="file-brand-confirm-go"]'));
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="file-brand"]').length === 1);
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="undo-load"]')?.textContent === 'Undo load', null, { timeout: 5000 }).catch(() => {});
+    const u0 = await undo();
+    for (let i = 0; i < 2; i++) {
+      await page.reload({ waitUntil: 'networkidle' });
+      await hooks.need(page, '[data-p3="frame"]');
+    }
+    const u1 = await undo();
+    ok(JSON.stringify(u0) === '["Undo load","Back to Prism3, with your edits"]' && JSON.stringify(u1) === JSON.stringify(u0),
+      `#4472 brands: a removed brand is still offered after another is started and the page reloads, by the name of what comes back (${JSON.stringify([u0, u1])})`);
+    if (u1) await hooks.click(page.locator('[data-p3="undo-load"]'));
+    await page.waitForTimeout(300);
+    ok(JSON.stringify(await persisted(page)) === had && (await undo()) === null && (await page.evaluate(() => localStorage.getItem('prism3:undoRemove'))) === null,
+      '#4472 brands: Undo load brings it back byte for byte, and nothing stays stored');
+    ok(errors.length === 0, `#4472 started over: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
+  } catch (e) {
+    ok(false, `#4472 started over: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // #4472 (Q-AM1 A), in the plugin: the question names the Figma file only for a brand it holds, and Update file's Theme row
 // says which brands it adds and stops writing. The host's recount is planted as `main.ts` posts it; every word typed here.
 // Mutations, each failing by name: `brandChangeLines` returning [] → `#4472 update: …`; `fileHolds` always true → `#4472

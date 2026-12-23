@@ -1380,10 +1380,11 @@ const replaceWorking = (put: () => void): void => {
 const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void => {
   const stands = standingUndo();
   const failed = stands ? undoFailure : restoreFailure;
-  // #4472: an Undo remove that stands is Undo load's from here on, measured from the brand this load puts in.
-  const keep = stands ? { ...stands, after: undefined } : stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied, adding));
+  const keep = stands ?? stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied, adding));
   loadBrand(input, origin);
-  undoLoad = keep;
+  // #4472: an Undo remove that stands is Undo load's from here on: measured from the brand this load put in, and named by
+  // the brand it brings back.
+  undoLoad = keep?.removed ? { ...keep, after: structuredClone(brandState), name: shownName(keep.input) } : keep;
   undoFailure = failed;
   undoBy = 'load';
   barChanged();
@@ -1418,29 +1419,31 @@ const resetWith = (saved: BrandInput | null): void => {
 const removeFileBrand = (slug: string, name: string): boolean => {
   const keep = editWithUndo(name, () => removeBrand(slug));
   if (!keep) return false;
-  undoLoad = keep;
+  undoLoad = { ...keep, removed: true };
   undoBy = 'remove';
   barChanged();
   return true;
 };
 
-/** #4472: the Undo remove offer the browser holds, so it is written only when it changes (`barChanged`). */
+/** #4472: the offer that began as a removal, as the browser holds it, so it is written only when it changes (`barChanged`). */
 let keptRemoval: UndoLoad | null = null;
 const keepRemoval = (): void => {
-  const now = undoBy === 'remove' ? undoLoad : null;
+  const now = undoLoad?.removed ? undoLoad : null;
   if (commit.isFigma || now === keptRemoval) return;
   keptRemoval = now;
-  try { persistRemoved(localStorage, now?.after ? { ...now, after: now.after } : null); } catch { /* storage blocked */ }
+  try { persistRemoved(localStorage, now?.after ? { ...now, after: now.after, by: undoBy === 'remove' ? 'remove' : 'load' } : null); } catch { /* storage blocked */ }
 };
-/** Undo remove after a reload (#4472): the offer the browser kept, while the brand is still as the removal left it. Called
+/** That offer after a reload (#4472): the offer the browser kept, while the brand is still as the removal left it. Called
  *  by `entry.ts` once the session has its brand. One that no longer stands, or that the engine refuses, is dropped. */
 export const resumeRemoval = (): void => {
   if (commit.isFigma) return;
   try {
     const r = restoreRemoved(localStorage);
     if (!r) return;
-    const u: UndoLoad = { ...r, provenance };
-    if (stillOffered(u, brandState, provenance) && engineRefusal(r.lastGood) === null) { undoLoad = keptRemoval = u; undoBy = 'remove'; }
+    // A removal is an edit, so its provenance is the session's own.
+    const { by, ...kept } = r;
+    const u: UndoLoad = { ...kept, removed: true, ...(by === 'remove' ? { provenance } : {}) };
+    if (stillOffered(u, brandState, provenance) && engineRefusal(r.lastGood) === null) { undoLoad = keptRemoval = u; undoBy = by; }
     else persistRemoved(localStorage, null);
   } catch { /* storage blocked: nothing was kept */ }
 };

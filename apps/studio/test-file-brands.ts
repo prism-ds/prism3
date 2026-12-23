@@ -32,7 +32,7 @@ const ok = (cond: boolean, label: string): void => {
 };
 const J = (x: unknown): string => JSON.stringify(x);
 const ex = exampleBrands as Record<string, BrandInput>;
-const load = (b: BrandInput): void => store.initSession(structuredClone(b), { kind: 'example', brand: 'prism3' } as never);
+const load = (b: BrandInput): void => store.initSession(structuredClone(b), { kind: 'example', id: 'prism3' });
 /** Prism3 with Brand B taken out by hand. */
 const alone = (): BrandInput => {
   const b = structuredClone(ex.prism3) as BrandInput & Record<string, any>;
@@ -153,10 +153,11 @@ console.log('\n3b. Undo remove after a reload');
   load(ex.prism3);
   const was = J(store.brandState);
   const u = store.editWithUndo('Brand B', () => FB.removeBrand('brand-b'))!;
-  persistRemoved(store2, { ...u, after: u.after! });
+  persistRemoved(store2, { ...u, after: u.after!, by: 'remove' });
   const r = restoreRemoved(store2);
   ok(!!r && r.name === 'Brand B' && J(r.input) === was && stillOffered({ ...r, provenance: store.provenance }, store.brandState, store.provenance),
     '#4472 reload: the removed brand is kept, and still offered');
+  ok(r?.by === 'remove' && J(r.provenance) === J(store.provenance), '#4472 reload: it keeps the origin and baseline it is measured against');
   store.brandState.radiusScale = 0.5;
   ok(!stillOffered({ ...r!, provenance: store.provenance }, store.brandState, store.provenance), '#4472 reload: not offered over a brand edited since');
   m.set('prism3:undoRemove', '{"name":"x","input":"{"}');

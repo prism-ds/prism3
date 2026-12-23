@@ -25,7 +25,7 @@
  * throw (private-mode quota, disabled storage), and persistence must never break the editor.
  */
 import { type BrandInput, serializeBrandInput, deserializeBrandInput } from '@prism3/engine';
-import type { Origin, Provenance } from './provenance';
+import { provenanceOf, type Origin, type Provenance } from './provenance';
 
 /** The minimal Web-Storage surface the adapter needs — the slice of `localStorage` it touches.
  *  Declaring it as a port lets a test drive persist/restore with a `Map`-backed shim; the real
@@ -138,13 +138,14 @@ export const restoreSession = (store: LocalStore): { input: BrandInput; origin: 
 /** Storage key for the brand a removal took, while Undo remove is offered (#4472). Beside the working brand, in the same
  *  store: the removal is saved there at once, so a reload or a closed tab would otherwise lose the removed brand for good. */
 export const REMOVED_KEY = 'prism3:undoRemove';
-/** What Undo remove needs after a reload. The provenance isn't kept: a removal is an edit, so it is the session's own. */
-export type Removed = { readonly input: BrandInput; readonly lastGood: BrandInput; readonly after: BrandInput; readonly name: string };
+/** What the offer needs after a reload. `by`: whether it is still Undo remove, or a load over the brand carried it on as Undo
+ *  load; that one puts back another origin than the session's, so the provenance is kept too. */
+export type Removed = { readonly input: BrandInput; readonly provenance: Provenance; readonly lastGood: BrandInput; readonly after: BrandInput; readonly name: string; readonly by: 'load' | 'remove' };
 
 /** Keep the offer, or drop it (`null`). Best-effort, like `persistInput`. */
 export const persistRemoved = (store: LocalStore, r: Removed | null): void => {
   try {
-    if (r) store.setItem(REMOVED_KEY, JSON.stringify({ name: r.name, input: serializeBrandInput(r.input), lastGood: serializeBrandInput(r.lastGood), after: serializeBrandInput(r.after) }));
+    if (r) store.setItem(REMOVED_KEY, JSON.stringify({ name: r.name, by: r.by, origin: r.provenance.origin, baseline: serializeBrandInput(r.provenance.baseline), input: serializeBrandInput(r.input), lastGood: serializeBrandInput(r.lastGood), after: serializeBrandInput(r.after) }));
     else store.removeItem(REMOVED_KEY);
   } catch { /* storage unavailable: the offer holds for this session only */ }
 };
@@ -152,9 +153,10 @@ export const persistRemoved = (store: LocalStore, r: Removed | null): void => {
 export const restoreRemoved = (store: LocalStore): Removed | null => {
   try {
     const kept = JSON.parse(store.getItem(REMOVED_KEY) ?? 'null') as Record<string, unknown> | null;
-    if (!kept || typeof kept.name !== 'string') return null;
-    const [input, lastGood, after] = [kept.input, kept.lastGood, kept.after].map((x) => (typeof x === 'string' ? deserializeBrandInput(x) : null));
-    return input && lastGood && after ? { input, lastGood, after, name: kept.name } : null;
+    const origin = asOrigin(kept?.origin);
+    if (!kept || !origin || typeof kept.name !== 'string') return null;
+    const [input, lastGood, after, baseline] = [kept.input, kept.lastGood, kept.after, kept.baseline].map((x) => (typeof x === 'string' ? deserializeBrandInput(x) : null));
+    return input && lastGood && after && baseline ? { input, lastGood, after, provenance: provenanceOf(origin, baseline), name: kept.name, by: kept.by === 'load' ? 'load' : 'remove' } : null;
   } catch { return null; }
 };
 
