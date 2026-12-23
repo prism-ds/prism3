@@ -396,6 +396,16 @@ export const snapshotMember = async (root: unknown): Promise<SnapNode> => {
   return walk(root, undefined, undefined, true);
 };
 
+/** The bold, italic and underline a text's runs set over its text style, which stays: the record reads a styled text by the
+ *  style's name alone (#4513). '' when there is none. A link is not one of them. A host that won't say is no proof, so it
+ *  reads as one. */
+export const overStyle = (n: unknown): string => {
+  try {
+    const runs = (n as { getStyledTextSegments?(f: string[]): { textStyleOverrides?: { type?: string }[] }[] }).getStyledTextSegments?.(['textStyleOverrides']) ?? [];
+    return runs.flatMap((r) => r.textStyleOverrides ?? []).map((o) => String(o.type)).filter((t) => t !== 'HYPERLINK').join();
+  } catch { return 'unread'; }
+};
+
 /** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
  *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
 export const faceOf = (node: unknown, inside?: Set<string>, root = true): string => {
@@ -411,8 +421,8 @@ export const faceOf = (node: unknown, inside?: Set<string>, root = true): string
   };
   let kids: readonly unknown[] = [];
   try { if ((inside || n.type !== 'INSTANCE') && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
-  const keys = [...SNAP_KEYS, 'name', 'type', 'description', 'reactions', 'rotation', 'blendMode', ...(inside ? ['id'] : [])];
-  return JSON.stringify([(inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), kids.map((c) => faceOf(c, inside, false))]);
+  const keys = [...SNAP_KEYS, 'name', 'type', 'description', 'documentationLinks', 'reactions', 'rotation', 'blendMode', ...(inside ? ['id'] : [])];
+  return JSON.stringify([(inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false))]);
 };
 
 // ---- the hash -------------------------------------------------------------------------------------------

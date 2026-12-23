@@ -127,7 +127,7 @@ The update saves a version and writes the sets first. Then it reads each size ag
 
 - an instance of it is on any page, or inside a component or another instance, with where they are;
 - a component property starts on one of its variants or lists it as a preferred value;
-- one of its variants was edited by hand, has a description or a documentation link, has no record of how Prism3 built it, or couldn't be counted;
+- one of its variants was edited by hand, has a description or a documentation link of your own, has no record of how Prism3 built it, or couldn't be counted;
 - the record of one of its variants can't show whether it was edited: an edit was accepted as baseline, you built the variant and Prism3 adopted it, it was recorded only after it was built, or by an early version, or an update that didn't finish was writing it;
 - you added a variant of that size yourself, or one with a name Prism3 can't read;
 - a component's properties couldn't be read, so one of them might name it;
@@ -135,7 +135,7 @@ The update saves a version and writes the sets first. Then it reads each size ag
 
 Some changes leave no trace in that record. The row names the likeliest, and a variant with nothing but these is removed with its size, so look through the sizes before you check the row: <!-- src: apps/studio/src/state/update-file.ts@"dropSizesUnseen: 'Prism3 can"#9b8ebee8 -->
 
-- **Place and shape:** a layer moved, resized, rotated, masked or locked, its corner smoothing, its scrolling, its layout guides, or how its layers stack.
+- **Place and shape:** a layer moved, resized, rotated, masked or locked, its corner smoothing, its scrolling, its layout guides, how its layers stack, how wrapped rows are spread, or whether strokes count in its layout.
 - **Color and stroke:** a blend mode, the opacity of a color bound to a variable, a gradient's angle, a color style with the same colors, or a stroke's dashes, caps or joins.
 - **Text:** a link, truncation, or, on text with no text style, its case, underline, paragraph spacing or list.
 - **Inside a nested component:** a change made on one of its layers, such as text typed there, rather than through its properties.

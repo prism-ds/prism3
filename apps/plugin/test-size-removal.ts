@@ -9,7 +9,8 @@
  * `test-icon-retire.ts` builds it, plus `getInstancesAsync`, which searches the pages each time it is asked.
  *
  * INDEPENDENCE (docs/34): the variant counts are typed here (Checkbox control 30 a size, row 2, Tag 15, Tag group 1), and
- * what was removed is read off the pages, never off the plugin's answer alone.
+ * what was removed is read off the pages, never off the plugin's answer alone. What a person changes on a variant, field by
+ * field, is `test-size-removal-table.ts`.
  *
  * Mutations this fails by name:
  *   · a turned-off size read as a drop (the `sizesOff` branch out of `dryRunSet`) → `check/offered`, `unticked/said`;
@@ -41,180 +42,23 @@
  *     `property/edited inside`; the wiring the build adds not passed over → `property/retyped`;
  *   · a property the update neither adds nor retypes passed over too → `property/own, <case>, ticked` and `unticked`
  *     (six); no references and an empty list read as different (`faceOf`) → `property/added to a bare layer`;
- *   · an accepted edit not marked (`markUnproven` in `applySet`) → `doubt/accepted`, one with no
- *     record not marked there → `doubt/no record, then updated`; an adopted variant not marked →
- *     `doubt/adopted, then updated`; the mark not read (`unproven` in `recordKeeps`) → those three, `doubt/adopted` and
- *     `doubt/captured`; an upgrade's unproven paths not read → `doubt/upgraded`; a record silent on links trusted →
- *     `doubt/links`; an unfinished update's differences passed over → `doubt/unfinished`;
- *   · a description or a documentation link not read (`theirs`) → `doubt/description`, `doubt/documentation link`;
  *   · an added property passed over wherever it is wired → `property/theirs, <case>`; on every layer of the name, not the
  *     first → `property/theirs, twin layer, <case>`;
- *   · a field dropped from the record, or an unnoticed one missing from the guide → `walk/noticed`, `walk/unnoticed`;
  *   · a failed read letting the size go (the `catch` in `removeSizes`) → `running/read fails`; a variant that left the set
  *     while counted not looked for → `running/moved out as counted`.
  */
-import { makeShim } from './component-shim';
-import type { Node } from './component-shim';
-import { componentDefs, figmaAnatomySet, planSetLayout, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type ComponentDef } from '@prism3/engine/components';
-import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
-import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
-import { STAMP_KEY, applyComponentPlan } from './src/write-components';
-import { materializeForBrand } from './src/brand-def';
-import { NS, persistInput } from './src/persist-figma';
-import { BASELINE_KEY, UPDATING_KEY, writeBaseline } from './src/member-baseline';
-import { readFileSync } from 'node:fs';
-import { DEPRECATED_MARK, RETAINED_KEY, adoptMembers, captureBaselines, previewUpdate, previewVerdict, recordKeepsNow, type UpdateHost } from './src/update-plan';
-import { sizesLeftOut } from './src/size-removal';
+import { componentDefs, figmaAnatomySet, planSetLayout } from '@prism3/engine/components';
+import { SWAP_TARGET } from './src/build-deps';
+import { STAMP_KEY } from './src/write-components';
 import { materializerFor, sizePlanFor } from './src/brand-def';
+import { NS } from './src/persist-figma';
+import { BASELINE_KEY, writeBaseline } from './src/member-baseline';
+import { DEPRECATED_MARK, RETAINED_KEY, previewUpdate, previewVerdict, type UpdateHost } from './src/update-plan';
+import { sizesLeftOut } from './src/size-removal';
 import { DOC_PANEL_KEY, DOC_PANEL_PRINT, panelPrint } from './src/doc-panel';
 import { SPEC_PANEL_KEY } from './src/spec-tag';
 import { parseCommand } from './src/agent-protocol';
-
-let failed = 0;
-let executed = 0;
-const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
-const j = JSON.stringify;
-const brand = Object.values(exampleBrands)[0] as unknown as BrandInput;
-const withSizes = (componentSizes?: Record<string, string[]>): BrandInput => { const { componentSizes: _, ...b } = brand as BrandInput & { componentSizes?: unknown }; return (componentSizes ? { ...b, componentSizes } : b) as BrandInput; };
-
-type Criteria = { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } };
-const below = (n: { children?: unknown }): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => [c, ...below(c)]);
-const flat = (n: Node): Node[] => [n, ...below(n)];
-const world = async () => {
-  const hook = { arm: () => {} };
-  const pages: any[] = [];
-  const detach = (c: any): void => { const kids = c.parent?.children as Node[] | undefined; const i = kids?.indexOf(c) ?? -1; if (i >= 0) kids!.splice(i, 1); };
-  const mkPage = (name: string): any => {
-    const p = {
-      id: `PAGE:${pages.length + 1}`, name, type: 'PAGE', isPageDivider: false, parent: null as unknown, children: [] as Node[],
-      appendChild(c: any) { detach(c); this.children.push(c); c.parent = this; },
-      insertChild(at: number, c: any) { detach(c); c.parent = this; this.children.splice(at, 0, c); },
-      findOne(pred: (n: unknown) => boolean) { return this.children.find(pred) ?? null; },
-      findAllWithCriteria(c: Criteria) {
-        hook.arm(); // a variant the run just built can be instanced by the next set, as on the host
-        return below(this).filter((n) => (!c.types || c.types.includes(String(n.type)))
-          && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!(n as any).getSharedPluginData?.(c.sharedPluginData!.namespace, k))));
-      },
-    };
-    pages.push(p);
-    return p;
-  };
-  const page = mkPage('Components');
-  const all = componentDefs.filter((d) => d.figmaProperties).flatMap((d) => { try { return figmaAnatomySet(materializeForBrand(d, brand), { swapTarget: SWAP_TARGET }); } catch { return []; } });
-  const opts: Record<string, any> = {
-    liveVars: new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0']),
-    styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
-    page, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, scaleConstrained: true,
-  };
-  const shim = makeShim(opts) as Record<string, any>;
-  // The shim fixes its root's methods, so the world's root stands over it with a search of its own (`search.now`).
-  const search = { now: shim.root.findAllWithCriteria.bind(shim.root) as (q: Criteria) => Node[] };
-  const root = Object.create(shim.root, { findAllWithCriteria: { value: (q: Criteria) => search.now(q) } }) as Record<string, any>;
-  shim.root = root;
-  const data = new Map<string, string>();
-  Object.defineProperty(root, 'children', { get: () => pages });
-  Object.assign(root, {
-    name: 'scratch', type: 'DOCUMENT',
-    insertChild: (i: number, c: any) => { pages.splice(pages.indexOf(c), 1); pages.splice(i, 0, c); }, appendChild: (c: any) => { pages.push(c); },
-    getSharedPluginData: (ns: string, k: string) => data.get(`${ns}:${k}`) ?? '', setSharedPluginData: (ns: string, k: string, v: string) => { data.set(`${ns}:${k}`, v); },
-    getPluginData: (k: string) => data.get(k) ?? '', setPluginData: (k: string, v: string) => { data.set(k, v); },
-  });
-  const posted: any[] = [];
-  const empty = async () => [];
-  Object.assign(shim, {
-    showUI: () => undefined, ui: { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null, resize: () => undefined },
-    clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined }, on: () => undefined,
-    createPage: () => { const p = mkPage(''); p.parent = root; return p; }, setCurrentPageAsync: async () => undefined,
-    listAvailableFontsAsync: empty, getLocalPaintStylesAsync: empty, getLocalGridStylesAsync: empty,
-  });
-  const cards = mkPage('Cards');
-  for (const p of pages) p.parent = root;
-  persistInput(root as never, brand);
-
-  // `getInstancesAsync`, searched afresh each time it is asked, as Figma's is. The real `mainComponent` is a node or its name.
-  const mainId = (n: any): string => { try { return String(n.mainComponent?.id ?? ''); } catch { return ''; } };
-  const every = (): Node[] => pages.flatMap((p) => below(p));
-  const uses = (c: any): Node[] => every().filter((n: any) => n.type === 'INSTANCE' && mainId(n) === c.id);
-  let asked = 0;
-  const builder = search.now as (q: Criteria) => Node[];
-  // Every component can be instanced and asked for its instances, a set's variants too: the shim's own search gives a set's
-  // variants as stand-ins, in order, so each live variant takes its stand-in's `createInstance`.
-  const arm = (): void => {
-    builder({ types: ['COMPONENT'] });
-    const refs = builder({ types: ['COMPONENT_SET'] }) as any[];
-    for (const st of every().filter((n) => n.type === 'COMPONENT_SET') as any[]) {
-      const ref = refs.find((r) => r.name === st.name);
-      st.children.forEach((c: any, i: number) => { if (!c.createInstance && ref?.children[i]) Object.defineProperty(c, 'createInstance', { configurable: true, enumerable: false, value: ref.children[i].createInstance }); });
-    }
-    for (const c of every().filter((n) => n.type === 'COMPONENT') as any[]) c.getInstancesAsync ??= async () => { asked++; return uses(c); };
-  };
-  const ready = hook;
-  const card = (c: any, name = 'Card'): any => {
-    const f = shim.createFrame(); f.name = name; cards.appendChild(f);
-    const i = c.createInstance(); f.appendChild(i); if (!i.parent) i.parent = f;
-    return i;
-  };
-  return { shim, opts, root, pages, posted, page, cards, uses, card, data, search, every, arm, hook: ready, asked: () => asked };
-};
-
-const g = globalThis as Record<string, any>;
-g.__html__ = ''; g.PRISM3_DEV = false; g.PRISM3_BUILD = '2026-12-21T00:00:00Z tree-test0000';
-const log = console.log;
-console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
-
-const w = await world();
-g.figma = w.shim;
-await import('./src/main');
-const send = async (msg: unknown, kind: string): Promise<any> => {
-  w.posted.length = 0;
-  w.shim.ui.onmessage(msg);
-  for (let i = 0; i < 20_000; i++) {
-    const r = w.posted.find((m) => m?.type === 'refused' || m?.type === kind);
-    if (r) return r;
-    await new Promise((res) => setTimeout(res, 2));
-  }
-  return null;
-};
-
-/* ── building the file ─────────────────────────────────────────────────────────────────────────────────────── */
-const DEFS = ['checkbox-control', 'checkbox-row', 'tag', 'tag-group'];
-const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, brand), { swapTarget: SWAP_TARGET });
-const make = async (d: ComponentDef) => { const r = await applyComponentPlan(project(d), w.shim as never, d.figmaProperties?.emitAsComponents ? { emitAsComponents: true } : {}); if (r.misses.length) throw new Error(`premise: ${d.id}: ${r.misses[0]}`); return r; };
-for (const id of DEFS) {
-  const d = componentDefs.find((x) => x.id === id)!;
-  await prebuildDependencies(d, { defs: componentDefs, project, host: w.shim as never, build: make as never });
-  await make(d);
-}
-// The shim's search answers a set with a stand-in the executor instantiates from; Figma answers the live node, as this does.
-w.search.now = (q: Criteria): Node[] => { w.arm(); return w.pages.flatMap((p) => p.findAllWithCriteria(q)); };
-w.hook.arm = w.arm;
-w.arm();
-const set = (name: string): any => w.every().find((n) => n.type === 'COMPONENT_SET' && n.name === name);
-const kids = (name: string): any[] => set(name).children;
-const ofSize = (name: string, size: string): any[] => kids(name).filter((c) => String(c.name).split(', ').includes(`size=${size}`));
-const count = (): Record<string, number[]> => Object.fromEntries(DEFS.map((d) => [d, ['small', 'medium', 'large'].map((s) => ofSize(d, s).length)]));
-const START = { 'checkbox-control': [30, 30, 30], 'checkbox-row': [2, 2, 2], tag: [15, 15, 15], 'tag-group': [1, 1, 1] };
-ok(j(count()) === j(START), `premise: every size is built (${j(count())})`);
-const drop = (n: any): void => { const k = n.parent.children; k.splice(k.indexOf(n), 1); };
-/** The Checkbox and Tag families keep `sizes`; `undefined` keeps every size. Every member of a family together, so no kept
- *  parent asks for a size back. */
-const keep = (sizes?: string[], ids = ['checkbox-control', 'checkbox-row', 'checkbox-group', 'tag', 'tag-group']): void => persistInput(w.root as never, withSizes(sizes ? Object.fromEntries(ids.map((d) => [d, sizes])) : undefined));
-const check = (defs = DEFS): Promise<any> => send({ type: 'update-check-request', defs }, 'update-check');
-const update = async (c: any, tick: string[] | null, defs = DEFS): Promise<any> => { const r = await send({ type: 'update-sets', defs, previewHash: c.previewHash, handEdits: 'keep', ...(tick ? { dropSizes: tick } : {}) }, 'component-update-result'); w.arm(); return r; };
-const states = async (): Promise<Record<string, string>> => { const r = await send({ type: 'file-sets-request' }, 'file-sets'); return Object.fromEntries(DEFS.map((d) => [d, r.due[d]?.state])); };
-const says = (r: any, x: string): boolean => r.lines.includes(x);
-const row = (c: any, def: string): any => c.sets.find((x: any) => x.def === def);
-const retained = (name: string): string[] => JSON.parse(set(name).getSharedPluginData(NS, RETAINED_KEY) || '[]');
-/** Every variant inside its set, no two overlapping. */
-const tidy = (name: string): string => {
-  const st = set(name), k = kids(name);
-  const out = k.filter((c) => c.x < 24 || c.y < 24 || c.x + c.width > st.width - 23 || c.y + c.height > st.height - 23).length;
-  const hit = k.filter((a, i) => k.some((b, q) => q > i && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height)).length;
-  const slack = Math.round(st.height - Math.max(...k.map((c) => c.y + c.height)));
-  return `${out} outside, ${hit} overlapping, ${slack} below`;
-};
-
-await update(await check(), null); // the first run records each set in the ledger
+import { DEFS, START, below, check, count, drop, finish, flat, j, keep, kids, offer, ofSize, ok, project, retained, row, says, send, set, states, tidy, update, w, withSizes } from './size-removal-world';
 
 /* ── no setting: nothing to say ────────────────────────────────────────────────────────────────────────────── */
 {
@@ -230,7 +74,6 @@ keep(['small', 'medium']);
 const before = w.every().length, v0 = w.shim._versions.length;
 const n1 = w.asked();
 const c1 = await check();
-const offer = (c: any): string => j(c.sizes?.offer ?? []);
 ok(offer(c1) === j([{ def: 'checkbox-control', sizes: ['large'], variants: 30 }, { def: 'checkbox-row', sizes: ['large'], variants: 2 }, { def: 'tag-group', sizes: ['large'], variants: 1 }]),
   `check/offered: each set's large variants nothing uses, a control only its own row nests included (${offer(c1)})`);
 ok(j(c1.sizes?.kept) === j(['tag large kept (15 variants): 1 instance uses it (Filters on Cards).']), `check/in use kept: the placed one, with where (${j(c1.sizes?.kept)})`);
@@ -662,108 +505,6 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   // the sizes that stay on are recorded here instead, for the arms below.
   for (const c of [...kids('tag'), ...kids('tag-group')]) await writeBaseline(c);
 
-  /* ── what the record can't show, and a person's words (review of #5862 @ 9e9e41c5) ── */
-  {
-    const EARLY = 'its record can’t show whether it was edited', EDITED = 'edited by hand';
-    const target = async () => [{ def: 'tag', plans: project(componentDefs.find((d) => d.id === 'tag')!) }];
-    const raw = (c: any): any => JSON.parse(c.getSharedPluginData(NS, BASELINE_KEY));
-    const store = (c: any, b: unknown): void => c.setSharedPluginData(NS, BASELINE_KEY, j(b));
-    /** Every size on, `touch` one large Tag, then large off: what the check says, and what a ticked update leaves. */
-    const doubt = async (label: string, why: string, what: string, touch: (c: any) => void | Promise<void>, m = ofSize('tag', 'large')[3]): Promise<void> => {
-      await touch(m);
-      keep(['small', 'medium'], T);
-      const c = await check(T), u = await update(c, T, T);
-      const line = `tag large kept (15 variants): ${why} (1 variant).`;
-      ok(!offer(c).includes('"def":"tag"') && j(c.sizes?.kept) === j([line]) && says(u, line) && ofSize('tag', 'large').includes(m), `doubt/${label}: ${what} keeps the size (${count().tag}; ${j(c.sizes?.kept)})`);
-      await reset();
-    };
-    await doubt('accepted', EARLY, 'an edit accepted as baseline', async (m) => {
-      m.opacity = 0.5;
-      m.setSharedPluginData(NS, STAMP_KEY, m.getSharedPluginData(NS, STAMP_KEY).replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
-      const u = await send({ type: 'update-sets', defs: T, previewHash: (await check(T)).previewHash, handEdits: 'accept' }, 'component-update-result');
-      w.arm();
-      if (m.opacity !== 0.5 || row(await check(T), 'tag').handEdited !== 0) throw new Error(`premise: the edit is there and accepted (${m.opacity}; ${u.headline})`);
-    });
-    await doubt('no record, then updated', EARLY, 'a variant with no record that an update then wrote', async (m) => {
-      m.setSharedPluginData(NS, BASELINE_KEY, '');
-      m.setSharedPluginData(NS, STAMP_KEY, m.getSharedPluginData(NS, STAMP_KEY).replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
-      await update(await check(T), null, T);
-      if (!m.getSharedPluginData(NS, BASELINE_KEY)) throw new Error('premise: the update recorded it');
-    });
-    const orphan = (m: any): void => { for (const k of [STAMP_KEY, BASELINE_KEY]) m.setSharedPluginData(NS, k, ''); };
-    const adopt = async (m: any): Promise<void> => {
-      orphan(m); m.opacity = 0.5;
-      const r = await adoptMembers(w.shim as never, await target());
-      if (r.sets[0]?.adopted !== 1) throw new Error(`premise: one variant is adopted (${j(r)})`);
-    };
-    await doubt('adopted', EARLY, 'a variant a person made and Prism3 adopted', adopt);
-    await doubt('adopted, then updated', EARLY, 'one adopted and then brought to the plan', async (m) => { await adopt(m); await update(await check(T), null, T); });
-    await doubt('captured', EARLY, 'a variant recorded only after it was built', async (m) => {
-      m.setSharedPluginData(NS, BASELINE_KEY, '');
-      const r = await captureBaselines(w.shim as never, await target());
-      if (r.sets[0]?.recorded !== 1) throw new Error(`premise: one variant is recorded (${j(r)})`);
-    });
-    await doubt('upgraded', EARLY, 'a record upgraded over something it never held', (m) => store(m, { ...raw(m), unproven: ['.'] }));
-    await doubt('links', EARLY, 'a record from before links were recorded', (m) => {
-      const { reactions, ...b } = raw(m);
-      if (!reactions || !m.reactions?.length) throw new Error('premise: the variant has links, recorded');
-      store(m, b);
-    }, ofSize('tag', 'large').find((c) => c.reactions?.length));
-    await doubt('unfinished', EARLY, 'a variant an unfinished update was writing', (m) => { m.setSharedPluginData(NS, UPDATING_KEY, '[]'); m.opacity = 0.5; });
-    await doubt('description', EDITED, 'a description a person wrote on a variant', (m) => { m.description = 'Use on hero cards.'; });
-    await doubt('documentation link', EDITED, 'a documentation link a person added', (m) => { m.documentationLinks = [{ uri: 'https://example.com' }]; });
-  }
-
-  /* ── every field a person can change on a variant or its layers ── */
-  {
-    const m = ofSize('tag', 'large').find((c) => c.name.includes('selection=selected') && c.reactions?.length)!;
-    const named = (name: string): any => flat(m).find((n: any) => n.name === name);
-    const text = flat(m).find((n: any) => n.type === 'TEXT') as any, frame = named('content'), inst = flat(m).find((n: any) => n.type === 'INSTANCE') as any;
-    /** What the removal reads of `m` with `k` set to `v` on `n`, then put back. */
-    const reads = async (n: any, k: string, v: unknown): Promise<string | null> => {
-      // A value typed over a bound one takes its binding off, as in Figma.
-      const { [k]: _bound, ...bound } = n.boundVariables ?? {};
-      const puts = Object.entries({ ...(_bound ? { boundVariables: bound } : {}), [k]: v }).map(([f, x]) => {
-        const was = Object.getOwnPropertyDescriptor(n, f);
-        Object.defineProperty(n, f, { configurable: true, enumerable: true, writable: true, value: x });
-        return () => { if (was) Object.defineProperty(n, f, was); else delete n[f]; };
-      });
-      try { return await recordKeepsNow(m, m.name); } finally { puts.forEach((undo) => undo()); }
-    };
-    const solid = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
-    const seen: [any, string, unknown][] = [
-      [m, 'visible', false], [m, 'opacity', 0.5], [m, 'fills', solid], [m, 'strokes', solid], [m, 'effects', [{ type: 'LAYER_BLUR', radius: 4 }]], [m, 'cornerRadius', 3], [m, 'topLeftRadius', 3],
-      [m, 'strokeWeight', 7], [m, 'strokeAlign', 'OUTSIDE'], [m, 'clipsContent', !m.clipsContent], [m, 'minWidth', 7], [m, 'maxHeight', 7], [m, 'reactions', []], [m, 'description', 'Mine.'], [m, 'documentationLinks', [{ uri: 'x' }]],
-      [frame, 'name', 'Mine'], [frame, 'layoutMode', 'VERTICAL'], [frame, 'layoutWrap', 'WRAP'], [frame, 'itemSpacing', 77], [frame, 'paddingLeft', 77], [frame, 'primaryAxisAlignItems', 'MAX'], [frame, 'counterAxisAlignItems', 'MAX'],
-      [frame, 'layoutSizingHorizontal', 'FILL'], [frame, 'layoutGrow', 5], [frame, 'layoutPositioning', 'ABSOLUTE'], [frame, 'constraints', { horizontal: 'MAX', vertical: 'MAX' }], [frame, 'targetAspectRatio', { x: 3, y: 1 }],
-      [frame, 'componentPropertyReferences', { visible: 'mine#1:1' }], [frame, 'effectStyleId', 'S:mine'], [frame, 'boundVariables', { width: { type: 'VARIABLE_ALIAS', id: 'mine' } }],
-      [text, 'textStyleId', 'S:mine'], [text, 'textAlignHorizontal', 'RIGHT'], [text, 'textAutoResize', 'TRUNCATE'], [text, 'fills', solid],
-      [inst, 'mainComponent', { name: 'mine', type: 'COMPONENT', parent: null }], [inst, 'componentProperties', { 'mine#1:1': { type: 'TEXT', value: 'x' } }], [inst, 'isExposedInstance', !inst.isExposedInstance],
-    ];
-    const missed: string[] = [];
-    for (const [n, k, v] of seen) if (!await reads(n, k, v)) missed.push(`${n.name}.${k}`);
-    ok(await recordKeepsNow(m, m.name) === null && !missed.length, `walk/noticed: a change to any of ${seen.length} fields keeps the size (missed: ${missed.join(', ') || 'none'})`);
-
-    // Each one the record can't see, with the words that name it in the guide.
-    const link = [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'URL', url: 'https://example.com' }] }];
-    const slower = (m.reactions as any[]).map((r) => ({ ...r, actions: r.actions.map((a: any) => ({ ...a, transition: { ...a.transition, duration: 9 } })) }));
-    const unseen: [any, string, unknown, string][] = [
-      [frame, 'x', 77, 'a layer moved'], [frame, 'width', 77, 'resized'], [frame, 'rotation', 45, 'rotated'], [frame, 'isMask', true, 'masked'], [frame, 'locked', true, 'locked'], [m, 'cornerSmoothing', 0.6, 'corner smoothing'],
-      [m, 'overflowDirection', 'VERTICAL', 'scrolling'], [m, 'layoutGrids', [{ pattern: 'GRID' }], 'layout guides'], [frame, 'itemReverseZIndex', true, 'how its layers stack'],
-      [frame, 'blendMode', 'MULTIPLY', 'a blend mode'], [m, 'dashPattern', [2, 2], 'dashes'], [m, 'strokeCap', 'ROUND', 'caps'], [m, 'strokeJoin', 'ROUND', 'joins'], [m, 'fillStyleId', 'S:mine', 'a color style with the same colors'],
-      [text, 'hyperlink', { type: 'URL', value: 'x' }, 'a link'], [text, 'textTruncation', 'ENDING', 'truncation'], [text, 'textCase', 'UPPER', 'its case'], [text, 'textDecoration', 'UNDERLINE', 'underline'], [text, 'paragraphSpacing', 9, 'paragraph spacing'], [text, 'listSpacing', 9, 'or list'],
-      [inst, 'children', [{ name: 'typed', type: 'TEXT', characters: 'Mine' }], 'such as text typed there'],
-      [frame, 'reactions', link, 'a link on a layer inside the variant'], [m, 'reactions', slower, 'the timing'],
-      [frame, 'annotations', [{ label: 'x' }], 'an annotation'], [m, 'devStatus', { type: 'READY_FOR_DEV' }, 'a dev status'], [m, 'exportSettings', [{ format: 'PNG' }], 'an export setting'],
-      [frame, 'explicitVariableModes', { a: 'b' }, 'a variable mode'], [frame, 'boundVariables', { ...frame.boundVariables, visible: { type: 'VARIABLE_ALIAS', id: 'mine' } }, 'a variable bound to visibility'],
-    ];
-    const guide = readFileSync(new URL('../../docs/public/guides/update-a-file-safely.md', import.meta.url), 'utf8');
-    const said = guide.slice(guide.indexOf('Some changes leave no trace in that record.'), guide.indexOf("A prototype link isn't counted"));
-    const wrong: string[] = [];
-    for (const [n, k, v, words] of unseen) { if (await reads(n, k, v)) wrong.push(`${k} is noticed`); if (!said.includes(words)) wrong.push(`${k} is not in the guide`); }
-    ok(said.length > 0 && !wrong.length, `walk/unnoticed: each of ${unseen.length} changes the record can't see is named in the guide (${wrong.join(', ') || 'all'})`);
-  }
-
   /* ── a count that fails, or finds the set changed ── */
   {
     const m = ofSize('tag', 'large');
@@ -899,5 +640,4 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   ok(parseCommand(raw as never).ok === false, 'agent/refused: an agent cannot ask for the removal; the panel asks the person');
 }
 
-console.log(failed ? `\n❌ ${failed} FAILED — ${executed} assertions executed` : `\n✅ ALL PASS — ${executed} assertions executed`);
-if (failed) process.exit(1);
+finish();

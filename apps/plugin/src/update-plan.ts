@@ -54,7 +54,7 @@ import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, 
 import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
-import { adoptions, lifts, descriptionIsOurs, emitCoordValue, engineHalf, memberStamp, planHalf, revHalf, respaceSets, snugSets, STAMP_KEY, type RespaceBox } from './write-components';
+import { DESCRIPTION_KEY, adoptions, lifts, descriptionIsOurs, emitCoordValue, engineHalf, memberStamp, planHalf, revHalf, respaceSets, snugSets, STAMP_KEY, type RespaceBox } from './write-components';
 import { FURNITURE_KEY, FURNITURE_NS, furnitureDue, furnitureDueCount, furnitureLayout, hasFurniture, readTag, type FurnitureApi, type FurnitureDue, type XNode } from './canvas-furniture';
 import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
@@ -62,7 +62,7 @@ import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -147,9 +147,9 @@ export type HostMember = {
   /** #5389 — the paths of its record `baseline` reads upgraded (`upgradeRecord`): proven as recorded, in an earlier
    *  format. Read so, in memory; a write path stores it (`writeUpgrade`). */
   upgraded?: string[];
-  /** #5556 — a variant with a description or a documentation link of a person's, and one whose record can't show an edit
-   *  (`recordKeeps`). */
-  theirs?: true; unproven?: true;
+  /** #5556 — whether a person's work is on it that its record doesn't hold (`theirsOn`), read when asked, since only a
+   *  turned-off size asks; and one whose record can't show an edit (`recordKeeps`). */
+  theirs?: () => boolean; unproven?: true;
 };
 
 /** A set as the dry run reads it: plain data, so the comparison below is pure. */
@@ -715,14 +715,14 @@ const logCauses = (set: string, member: string, stored: Baseline, now: Baseline,
  *   · So does a record that can't show an edit: taken after the build, over an edit or a variant a person made
  *     (`UNPROVEN_KEY`: accepted as baseline, captured, adopted), upgraded over what it never held, or with no word on
  *     links the variant has.
- *   · And a description or a documentation link: Prism3 writes neither on a set's variants.
+ *   · And what a person wrote that no record holds (`theirsOn`).
  */
 const recordKeeps = (m: HostMember): string | null => {
   const b = m.baseline;
   if (!b) return RETIRE_COPY.record;
   const e = baselineDiff(b, baselineOf(m.snap));
   const differs = e.changed.length + e.added.length + e.removed.length;
-  return m.theirs || (differs && !m.updating) ? RETIRE_COPY.edited
+  return m.theirs?.() || (differs && !m.updating) ? RETIRE_COPY.edited
     : differs || m.unproven || b.unproven?.length || (m.snap.reactions?.length && b.reactions === undefined) ? RETIRE_COPY.early : null;
 };
 /** The same, read afresh off the live variant: the removal asks again, as the check asked. */
@@ -1224,10 +1224,20 @@ const pageOf = (n: unknown): string => {
 
 /** A set as plain data: every coordinate child snapshotted with its stamp and stored baseline. Reads
  *  only; each host read is guarded, so a getter that throws is a fact in the view rather than a crash. */
+/** What a person put on a member that its record doesn't hold (#5556): a description other than the one Prism3 recorded
+ *  writing (none on a set's variants; a component with no set, such as Spinner's, has one), a documentation link, or a
+ *  bold, italic or underline over a text style, on a text of the member's own. */
+const theirsOn = (c: { description?: unknown; documentationLinks?: readonly unknown[]; getSharedPluginData?: (ns: string, k: string) => string }): boolean => {
+  const over = (n: unknown): boolean => {
+    const x = n as { type?: string; children?: readonly unknown[] };
+    return x.type === 'TEXT' ? !!overStyle(x) : x.type !== 'INSTANCE' && (x.children ?? []).some(over);
+  };
+  return ownDescription(String(c.description ?? '')).trim() !== (c.getSharedPluginData?.(NS, DESCRIPTION_KEY) ?? '').trim() || !!c.documentationLinks?.length || over(c);
+};
 /** One member as plain data: its stamp, record, in-progress marker and snapshot, each host read guarded. `name` is
  *  its coordinate; `nodeName`, the node's own name where that differs (#2296). */
 const readMember = async (raw: unknown, name: string, nodeName?: string, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostMember> => {
-  const c = raw as { id?: unknown; description?: unknown; documentationLinks?: readonly unknown[]; parent?: { type?: string } | null; getSharedPluginData?: (ns: string, k: string) => string };
+  const c = raw as { id?: unknown; description?: unknown; documentationLinks?: readonly unknown[]; getSharedPluginData?: (ns: string, k: string) => string };
   let stamp = '';
   try { stamp = c.getSharedPluginData?.(NS, STAMP_KEY) ?? ''; } catch { stamp = ''; }
   let updating: string[] | null = null;
@@ -1244,7 +1254,7 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
   return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
     ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
-    ...(c.parent?.type === 'COMPONENT_SET' && (ownDescription(String(c.description ?? '')).trim() || c.documentationLinks?.length) ? { theirs: true } : {}),
+    theirs: () => theirsOn(c),
     ...(c.getSharedPluginData?.(NS, UNPROVEN_KEY) || planHalf(stamp) === ADOPTED ? { unproven: true } : {}) };
 };
 
