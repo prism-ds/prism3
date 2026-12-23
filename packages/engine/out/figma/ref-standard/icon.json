@@ -8,7 +8,7 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "16px icon artboard — the icon in a small control",
+      "description": "16px icon artboard — the icon in a small button or text field",
       "value": 16,
       "alias": {
         "type": "VARIABLE_ALIAS",
@@ -24,7 +24,7 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "18px icon artboard — between 2xs and sm",
+      "description": "18px icon artboard — the icon in a medium text field, and in a medium button by default",
       "value": 18,
       "alias": {
         "type": "VARIABLE_ALIAS",
@@ -40,7 +40,7 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "20px icon artboard — pairs with size/sm",
+      "description": "20px icon artboard — the icon in a large button or text field, and in a small icon button",
       "value": 20,
       "alias": {
         "type": "VARIABLE_ALIAS",
@@ -56,7 +56,7 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "24px icon artboard — pairs with size/md",
+      "description": "24px icon artboard — the icon in a medium icon button",
       "value": 24,
       "alias": {
         "type": "VARIABLE_ALIAS",
@@ -72,7 +72,7 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "32px icon artboard — pairs with size/lg",
+      "description": "32px icon artboard — the icon in a large icon button",
       "value": 32,
       "alias": {
         "type": "VARIABLE_ALIAS",
@@ -88,7 +88,7 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "40px icon artboard — pairs with size/xl",
+      "description": "40px icon artboard — the box of a large avatar",
       "value": 40,
       "alias": {
         "type": "VARIABLE_ALIAS",
@@ -104,7 +104,7 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "64px icon artboard — an x-large avatar, past the control sizes",
+      "description": "64px icon artboard — the box of an x-large avatar",
       "value": 64,
       "alias": {
         "type": "VARIABLE_ALIAS",

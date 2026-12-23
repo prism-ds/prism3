@@ -5,10 +5,10 @@ Part of the `prism3-build-ui` skill. Start at [`SKILL.md`](SKILL.md), which says
 ## Controls, icons and struck text
 
 **Icon names resolve through the brand's icon map.** Component docs name Prism3's icons (`status-warning`, `clear`,
-`show`). When the brand's `<brand>.ai.json` has an `icons` block, look each name up in the block's `map` before you
-draw it: a name the map holds is drawn as the icon it maps to, and `names` lists the set the brand ships. Read the
-block's `coverage` for which icons carry the brand's own art and which still draw Prism3's default (`empty` for the
-required names, `optionalEmpty` for the optional ones). A brand with no `icons` block draws every icon under its own
+`show`). When the brand's `<brand>.ai.json` has an `icons` block, look each name up in `icons.map` before you
+draw it: a name the map holds is drawn as the icon it maps to, and `icons.names` lists the set the brand ships. Read
+`icons.coverage` for which icons carry the brand's own art and which still draw Prism3's default
+(`icons.coverage.empty` for the required names, `icons.coverage.optionalEmpty` for the optional ones). A brand with no `icons` block draws every icon under its own
 Prism3 name. Use only a name that is in the set (rule 1); what each icon is for is in
 `packages/engine/out/components/icon-slots.json`.
 
