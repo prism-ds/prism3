@@ -33924,6 +33924,7 @@ const KEYS = [
   ['motion', '[data-p3="motion-stage-preset"]', 'ArrowDown', 'motion-stage-preset'],
   ['motion', '[data-p3="motion-stage-slowmo"]', 'ArrowDown', 'motion-stage-slowmo'],
   ['motion', '[data-p3="motion-stage-reduced-view"]', 'Space', 'motion-stage-reduced-view'],
+  ['motion', '[data-p3="motion-stage-loop"]', 'Space', 'motion-stage-loop'],
   ['motion', '[data-p3="motion-stage-compare"]', 'Space', 'motion-stage-compare'],
   ['brand', '[data-p3="style-guide-ground"]', 'ArrowDown', 'style-guide-ground'],
   ['color-fills', '[data-p3="icons-unpair"]', 'Space', 'icons-pair'],
