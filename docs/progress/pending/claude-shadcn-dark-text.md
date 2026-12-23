@@ -1,0 +1,5 @@
+## (2026-12-23) — shadcn error, link and Alert text use readable colors in dark (#5876)
+
+**What changed.** The shadcn theme's registry item carries a small rule: in dark, text that stock shadcn/ui draws in the danger or button color takes the brand's own danger and link text colors (owner, Q5792.11 B). Error text goes from 3.9:1 to 7.4:1 in Prism3. The 19 limits the dark page PR lowered come back out of `lint-shadcn-contrast`, and so does "recorded, not overridden" (#4387) for dark. A menu's destructive item is included, which is #5858; the owner is asked about it as Q5792.12.
+
+**What a diff cannot show.** The rule sits in `utilities` at the stock classes' own specificity, not `!important` as the focus-ring rule is, so a `hover:` color a project adds still wins. The radio is left out on purpose: stock puts `text-primary` on it, where it colors the edge of the dot, not text. The plain CSS file doesn't carry the rule: imported ahead of Tailwind, an `@layer utilities` block would put that layer first and break the page. Checked on a real project, installed with the shadcn CLI and built with Vite.

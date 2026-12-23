@@ -266,7 +266,7 @@ user asks for reduced motion, each `duration-` utility holds the preset's reduce
 `--motion-duration-<preset>` and `--motion-duration-<preset>-exit` on `:root`, and a
 `@media (prefers-reduced-motion: reduce)` rule sets them to the reduced values. Neither pair carries the preset's delay.
 
-The registry item carries two rules beyond the theme variables, both for focus. Stock shadcn/ui draws the focus outline
+The registry item carries two rules beyond the theme variables for focus, and one for text in dark. Stock shadcn/ui draws the focus outline
 (`outline-ring/50`) and every component's focus ring (`ring-ring/50`) at 50%, which is 2.0–2.8:1 against the page. The
 ring takes several forms: `focus-visible:` (Button, Input, Select, Checkbox, Switch, Badge, Tabs, Textarea and others),
 the Slider thumb, the Calendar and its focused day, the Input OTP slot, `focus-within:` (Combobox, Attachment), Input
@@ -274,17 +274,21 @@ Group and Bubble. The rules draw all of them at the full `--ring`, 3.7:1 or more
 invalid field keeps its stock `destructive` color. In dark mode the destructive Button and Badge focus in the brand's
 `--ring`, about 5:1, not their stock red at 40%, about 1.6:1. Where a brand's primary sits within 30 degrees of hue of
 its destructive color, `--ring` comes from its info palette instead (#4604), so a focused Cancel under a red Delete never
-reads as a second warning. The plain `out/shadcn/<brand>.css` carries neither rule. The item's `docs` field points here.
+reads as a second warning. The plain `out/shadcn/<brand>.css` carries none of these rules. The item's `docs` field points here.
 
-Three stock classes still draw text under 4.5:1. The theme leaves them as shadcn ships them, and `lint-shadcn-contrast`
-measures each one on every run (#4387, #4388, #4411). One class edit in the component raises each. The ratios are the
-three hosted brands' floors in that gate's `KNOWN`:
+**Text in dark.** Stock shadcn/ui draws error text, the link button and Badge, the destructive Alert and a menu's destructive
+item in `--destructive` or `--primary`. Those colors sit under white labels, so as text on a dark page they read about
+3.4–3.9:1. In dark, the registry item draws that text in the brand's own danger and link text colors instead: about 7:1 on
+the page, and 5.4:1 or more on a highlighted menu item. Buttons, borders and focus rings keep their colors, and light doesn't
+change. A `hover:` or state color class you add to the same element still wins.
+
+One stock class still draws text under 4.5:1, in light only. The theme leaves it as shadcn ships it, and
+`lint-shadcn-contrast` measures it on every run (#4387). One class edit in the component raises it. The ratios are the
+hosted brands' floors in that gate's `KNOWN`:
 
 | Component | Stock class | Measured | Edit | After the edit |
 |---|---|---|---|---|
-| Alert, `destructive` description | `text-destructive/90` | 3.91–3.97:1 light, 3.62–3.63:1 dark | `text-destructive` | 4.56:1 or more in light. Dark stays at 4.25:1: `--destructive` is a fill under white text, and no one value clears both. |
-| Input and Select, placeholder in dark | `dark:bg-input/30` | 3.78–3.83:1 | remove it | 4.99:1 or more: the placeholder sits on the page color. |
-| Button, `link` variant in dark | `text-primary` | 4.23–4.25:1 | add `dark:text-foreground` | 18:1. The link loses the brand hue in dark; a project that wants a hue sets its own `text-*` class. |
+| Alert, `destructive` description | `text-destructive/90` | 3.91–3.97:1 light | `text-destructive` | 4.56:1 or more in light. In dark the theme already draws it in the brand's danger text color. |
 
 Only some of the engine's `.ts` files are actually imported by that bundle, so the script names the
 others as exclusions rather than naming the imported ones as inclusions. That direction is the point: a new

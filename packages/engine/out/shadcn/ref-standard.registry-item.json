@@ -144,6 +144,17 @@
         "--tw-ring-color": "var(--ring) !important"
       }
     },
+    "@layer utilities": {
+      ":where(.dark) .text-destructive, :where(.dark) .data-\\[error\\=true\\]\\:text-destructive[data-error=\"true\"], :where(.dark) .data-\\[invalid\\=true\\]\\:text-destructive[data-invalid=\"true\"], :where(.dark) :is(.\\*\\:data-\\[slot\\=alert-description\\]\\:text-destructive\\/90 > *)[data-slot=\"alert-description\"], :where(.dark) :is(.\\*\\:data-\\[slot\\=bubble-content\\]\\:text-destructive > *)[data-slot=\"bubble-content\"], :where(.dark) .group-data-\\[state\\=error\\]\\/attachment\\:text-destructive:is(:where(.group\\/attachment)[data-state=\"error\"] *), :where(.dark) .group-data-\\[state\\=error\\]\\/attachment\\:text-destructive\\/80:is(:where(.group\\/attachment)[data-state=\"error\"] *), :where(.dark) .data-\\[variant\\=destructive\\]\\:text-destructive[data-variant=\"destructive\"], :where(.dark) .data-\\[variant\\=destructive\\]\\:focus\\:text-destructive[data-variant=\"destructive\"]:focus": {
+        "color": "oklch(0.7403 0.1076 22.09)"
+      },
+      ":where(.dark) :is(.data-\\[variant\\=destructive\\]\\:\\*\\:\\[svg\\]\\:text-destructive\\![data-variant=\"destructive\"] > *):is(svg)": {
+        "color": "oklch(0.7403 0.1076 22.09) !important"
+      },
+      ":where(.dark) .text-primary:not(:where([role=\"radio\"])), :where(.dark) .\\[\\&\\>a\\:hover\\]\\:text-primary > a:hover": {
+        "color": "oklch(0.7084 0.1114 22.3)"
+      }
+    },
     "@media (prefers-reduced-motion: reduce)": {
       ":root": {
         "--motion-duration-state": "100ms",
@@ -166,5 +177,5 @@
       }
     }
   },
-  "docs": "Focus rings draw at full strength. The theme names the brand's fonts but doesn't load them. Three stock classes still draw text under 4.5:1; the one-class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme"
+  "docs": "Focus rings draw at full strength. The theme names the brand's fonts but doesn't load them. In dark, error, link and Alert text take the brand's text colors. In light, the destructive Alert's description can read under 4.5:1; the one-class edit is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme"
 }

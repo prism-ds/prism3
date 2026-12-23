@@ -29,6 +29,8 @@ export type ShadowLayer = { inset: boolean; lengths: number[]; rgba: Rgba };
 /** A focus-ring probe: markup carrying stock classes, the element to focus (none for a ring set by a data attribute),
  *  and the element whose ring is read. */
 export type RingProbe = { html: string; focus?: string; read: string };
+/** A text probe (#5876): as above, with the element to point at for a hover form. */
+export type TextProbe = RingProbe & { hover?: string };
 export type ShadcnPage = {
   /** Each expression's color, drawn alone on a cleared canvas: [r, g, b, alpha byte]. */
   read: (mode: 'light' | 'dark', exprs: readonly string[]) => Promise<Rgba[]>;
@@ -39,6 +41,8 @@ export type ShadcnPage = {
   /** `css` added to the page and `probe.html` drawn, then `probe.focus` (when given) focused by script: the computed
    *  `--tw-ring-color` on `probe.read`, `var()` resolved (empty when no rule sets it). */
   ringColor: (mode: 'light' | 'dark', css: string, probe: RingProbe) => Promise<{ value: string }>;
+  /** The same page and probe, the computed `color` on `probe.read`; `probe.hover` is pointed at with the real mouse. */
+  textColor: (mode: 'light' | 'dark', css: string, probe: TextProbe) => Promise<string>;
   /** Each expression set as an element's `box-shadow`, read back from the computed style, split into layers;
    *  `null` when Chromium computed `none` (an unset or unparsed value). */
   shadows: (mode: 'light' | 'dark', exprs: readonly string[]) => Promise<Array<ShadowLayer[] | null>>;
@@ -133,15 +137,21 @@ export const openShadcnPage = async (css: string): Promise<ShadcnPage> => {
         if (probe.focus) host.querySelector(probe.focus).focus();
         return { value: getComputedStyle(host.querySelector(probe.read)).getPropertyValue('--tw-ring-color').trim() };
       },
+      textColor: (read) => getComputedStyle(document.getElementById('ring-probe').querySelector(read)).color,
     };
   })()`, 'installing the page readers');
-  const call = <T>(fn: 'read' | 'over' | 'ringColor' | 'shadows', mode: 'light' | 'dark', arg: unknown) =>
+  const call = <T>(fn: 'read' | 'over' | 'ringColor' | 'textColor' | 'shadows', mode: 'light' | 'dark', arg: unknown) =>
     boundedEvaluate<T>(page, `(() => { document.documentElement.className = ${JSON.stringify(mode === 'dark' ? 'dark' : '')}; return window.__shadcn.${fn}(${JSON.stringify(arg)}); })()`,
       `the ${fn} read in ${mode}`);
   return {
     read: (mode, exprs) => call('read', mode, exprs),
     over: (mode, pairs) => call('over', mode, pairs),
     ringColor: (mode, css, probe) => call('ringColor', mode, [css, probe]),
+    textColor: async (mode, css, probe) => {
+      await call('ringColor', mode, [css, probe]);
+      if (probe.hover) await page.hover(probe.hover, { timeout: EVAL_MS });
+      return call('textColor', mode, probe.read);
+    },
     shadows: (mode, exprs) => call('shadows', mode, exprs),
     close,
   };

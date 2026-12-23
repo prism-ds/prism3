@@ -309,6 +309,12 @@ Owner decisions Q5792.1 B, .2 B and .3 B, after a review of nine published syste
   refused, as before.
 - **High contrast dark is unmoved.** Its page is black, and its floor and tint still derive from 950.
 
+#### Decided (2026-12-22, #5876): in dark, the shadcn theme draws error, link and Alert text in the brand's text colors
+
+Q5792.11 B. Stock shadcn/ui draws that text in the solid danger and button colors, about 3.9:1 on the dark page. The registry
+item draws it in `text.danger` and `text.link.default` instead, in dark alone. It replaces "recorded, not overridden" (#4387)
+there; light keeps it. The rule and its limits are in the shadcn/ui theme section of `apps/studio/README.md`.
+
 ## 7. Engine impact
 
 - **`modes.ts`** — the bulk: rewrite the role set (background/foreground/text/icon/

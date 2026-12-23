@@ -290,10 +290,40 @@ export const SHADCN_BASE_CSS = {
   },
 } as const;
 
+/** #5876 (owner, Q5792.11 B, 2026-12-22): in dark, the text stock shadcn/ui draws in a fill's color takes the brand's own
+ *  text color. `destructive` and `primary` sit under white labels, so on a dark page they read about 3.9:1 as text. Each
+ *  form mirrors the selector stock Tailwind compiles, so it applies exactly where stock draws that text. `fill` names the
+ *  variable stock reads, `role` the text color dark takes instead. A radio is left out: its class colors the edge of its
+ *  dot, which is a fill. The menu forms are a recommendation the owner has not answered yet (#5792). */
+export const SHADCN_DARK_TEXT: ReadonlyArray<{ fill: string; role: string; forms: readonly string[]; important?: true }> = [
+  { fill: 'destructive', role: 'color.text.danger', forms: [
+    '.text-destructive',
+    '.data-\\[error\\=true\\]\\:text-destructive[data-error="true"]',
+    '.data-\\[invalid\\=true\\]\\:text-destructive[data-invalid="true"]',
+    ':is(.\\*\\:data-\\[slot\\=alert-description\\]\\:text-destructive\\/90 > *)[data-slot="alert-description"]',
+    ':is(.\\*\\:data-\\[slot\\=bubble-content\\]\\:text-destructive > *)[data-slot="bubble-content"]',
+    '.group-data-\\[state\\=error\\]\\/attachment\\:text-destructive:is(:where(.group\\/attachment)[data-state="error"] *)',
+    '.group-data-\\[state\\=error\\]\\/attachment\\:text-destructive\\/80:is(:where(.group\\/attachment)[data-state="error"] *)',
+    '.data-\\[variant\\=destructive\\]\\:text-destructive[data-variant="destructive"]',
+    '.data-\\[variant\\=destructive\\]\\:focus\\:text-destructive[data-variant="destructive"]:focus',
+  ] },
+  { fill: 'destructive', role: 'color.text.danger', important: true, forms: [
+    ':is(.data-\\[variant\\=destructive\\]\\:\\*\\:\\[svg\\]\\:text-destructive\\![data-variant="destructive"] > *):is(svg)',
+  ] },
+  { fill: 'primary', role: 'color.text.link.default', forms: ['.text-primary:not(:where([role="radio"]))', '.\\[\\&\\>a\\:hover\\]\\:text-primary > a:hover'] },
+];
+/** The dark text rules as the registry item's `css` carries them. In `utilities`, after the stock classes, at their own
+ *  specificity (`:where`), so a hover or state class a project adds still wins and nothing needs `!important` but the one
+ *  form stock marks so. */
+export const shadcnDarkTextCss = (h: Handoff): Record<string, Record<string, Record<string, string>>> => ({
+  '@layer utilities': Object.fromEntries(SHADCN_DARK_TEXT.map(({ role, forms, important }) =>
+    [forms.map((f) => `:where(.dark) ${f}`).join(', '), { color: `${colorValue(h, role, 'dark')}${important ? ' !important' : ''}` }])),
+});
+
 /** The registry item's `docs` line (owner decision 2026-11-24 A on #4575, wording approved; the font sentence is #4636,
  *  approved by the owner 2026-11-28; "sans and mono fonts" → "fonts" is a DRAFT for the owner, #4806, since a brand
  *  without a code face names no mono font): a pointer to the full consumer note, the `### The shadcn/ui theme` section of `apps/studio/README.md`. */
-export const SHADCN_DOCS = 'Focus rings draw at full strength. The theme names the brand\'s fonts but doesn\'t load them. Three stock classes still draw text under 4.5:1; the one-class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme';
+export const SHADCN_DOCS = 'Focus rings draw at full strength. The theme names the brand\'s fonts but doesn\'t load them. In dark, error, link and Alert text take the brand\'s text colors. In light, the destructive Alert\'s description can read under 4.5:1; the one-class edit is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme';
 
 /** The `registry:theme` item `npx shadcn add <url>` installs. #4752: `cssVars.light` also carries the motion duration
  *  variables (shadcn writes it to `:root`), and `css` the reduced-motion rule, which shadcn 4.23.0 writes into the
@@ -312,6 +342,7 @@ export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => ({
   },
   css: {
     ...SHADCN_BASE_CSS,
+    ...shadcnDarkTextCss(h),
     [TAILWIND_REDUCED_MOTION_MEDIA]: { ':root': Object.fromEntries(motionDurationVars(h, true).map(([k, v]) => [`--${k}`, v])) },
   },
   docs: SHADCN_DOCS,
@@ -359,8 +390,8 @@ export const tailwindThemeCss = (h: Handoff): string => {
  *  browser download is called (no directories there), and `text` is its bytes. */
 export type WebThemeFile = { path: string; name: string; text: string };
 
-/** The shadcn/ui theme: the plain `:root`/`.dark` CSS, and the registry item (which alone carries the focus-ring rule
- *  and the `docs` pointer, `SHADCN_BASE_CSS`). The one serialization every surface writes. */
+/** The shadcn/ui theme: the plain `:root`/`.dark` CSS, and the registry item (which alone carries the focus-ring rule,
+ *  the dark text rules and the `docs` pointer: `SHADCN_BASE_CSS`, `shadcnDarkTextCss`). The one serialization every surface writes. */
 export const shadcnFiles = (h: Handoff): WebThemeFile[] => [
   { path: `shadcn/${h.brand}.css`, name: `${h.brand}.shadcn.css`, text: shadcnCss(h) },
   { path: `shadcn/${h.brand}.registry-item.json`, name: `${h.brand}.shadcn.registry-item.json`, text: `${JSON.stringify(shadcnRegistryItem(h), null, 2)}\n` },

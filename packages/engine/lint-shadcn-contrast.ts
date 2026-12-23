@@ -15,10 +15,10 @@
  * own `min` for the ink's mapped role in that mode, read from `<brand>.tokens.json`'s `$extensions.prism3`. So a remap to
  * a role with a stronger promise raises the bar, and a remap to a weaker role is still held to WCAG.
  *
- * KNOWN FAILURES. Owner decision Q2997.8 A: shadcn uses `destructive` and `primary` both as a fill and as text, and in
- * dark mode no one fill clears 4.5 against both white ink and the page. Those pairs are listed in `KNOWN`, per brand,
- * with the decision and the ratio accepted, and reported, not failed, while they hold that ratio; the engine question
- * is #4279. `KNOWN_PENDING` holds the regression fixture's pair the owner accepted on #4289 (owner decision 2026-11-19
+ * KNOWN FAILURES. Listed in `KNOWN`, per brand, with the decision and the ratio accepted, and reported, not failed, while
+ * they hold that ratio. Text in a fill's color was the largest group in dark (Q2997.8 A: no one fill clears 4.5 against
+ * both white ink and the page); #5876 gives that text its own color, so `TEXT_PROBES` holds it to 4.5 and none is listed.
+ * `KNOWN_PENDING` holds the regression fixture's pair the owner accepted on #4289 (owner decision 2026-11-19
  * A: a legacy fixture, not engine-derived). It is held the same way: to the ratio accepted, printed on every run, STALE
  * once it passes. Each floor is held from both sides (#4587; owner decision 2026-11-27): a pair below it fails as BELOW
  * ACCEPTED, and the floor itself is compared with the same entry's floor in the base's copy of this file, read from git
@@ -27,8 +27,9 @@
  * with a WARNING line to record the new ratio as its floor. No base, or a base copy it cannot read, CANNOT RUN.
  *
  * MUTATION: map `muted-foreground` → `color.text.tertiary` and this fails `prism3 light: muted-foreground on muted 3.17 <
- * 4.5` by name. Emit prism3's dark `primary` as `oklch(0.25 0.1 266.7)` and it fails `prism3 dark: primary on background
- * 1.19 < 4.5 — BELOW ACCEPTED 4.24` by name: a known pair is held to the ratio the owner accepted, not muted at any ratio.
+ * 4.5` by name. Drop `...shadcnDarkTextCss(h)` from the registry item (`web-themes.ts`) and it fails
+ * `<brand> dark: destructive on background 3.92 < 4.5` and every other text form by name; drop one form from
+ * `SHADCN_DARK_TEXT` and that form's rows fail alone. Drop `:where(.dark)` and it fails `the dark text rule moved …` in light.
  * Darken ref-legacy's light `muted` and it fails `ref-legacy light: muted-foreground on muted … — BELOW ACCEPTED 3.77` by name.
  * Delete the ring rule from `SHADCN_BASE_CSS` (`emit-shadcn.ts`) and it fails `<brand> <mode>: ring/50 <form> on
  * background … < 3` by name, for every form in every brand; drop one form from `SHADCN_RING_FORMS` and it fails that
@@ -48,7 +49,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emitShadcn, handoffBrands } from './emit-shadcn.ts';
 import { SHADCN_COLOR_VARS } from './projections/shadcn.ts';
-import { floor2, openShadcnPage, wcagRatio, type RingProbe } from './shadcn-browser.ts';
+import { floor2, openShadcnPage, wcagRatio, type RingProbe, type TextProbe } from './shadcn-browser.ts';
 import { isEntry } from './entry-point';
 import { comparisonBase, mergeGroupBase } from './comparison-base.ts';
 
@@ -71,9 +72,6 @@ export const PAIRS: ReadonlyArray<readonly [string, string, Kind]> = [
   ['muted-foreground', 'card', 'text'],
   ['accent-foreground', 'accent', 'text'],
   ['destructive-foreground', 'destructive', 'text'],
-  ['destructive', 'background', 'text'], // field error text, `text-destructive`
-  ['destructive', 'card', 'text'],
-  ['primary', 'background', 'text'], // the link button, `text-primary`
   ['sidebar-foreground', 'sidebar', 'text'],
   ['sidebar-primary-foreground', 'sidebar-primary', 'text'],
   ['sidebar-accent-foreground', 'sidebar-accent', 'text'],
@@ -99,7 +97,8 @@ const WCAG: Record<Kind, number> = { 'text': 4.5, 'non-text': 3 };
  *     registry item's rule (`emit-shadcn.ts`, decision A, extended to every form on #4575) actually does to that form,
  *     and dropping a form from the rule fails that form's rows here. Two more probes hold the rule off an invalid
  *     field, flagged on the element or on a field inside it: its ring stays the stock `destructive` at 20%.
- *   · `destructive/90` on `card` — the destructive Alert's description, `text-destructive/90` (decision C, `KNOWN`).
+ *   · `destructive/90` on `card` — the destructive Alert's description, `text-destructive/90` (decision C, `KNOWN` in light).
+ *     In dark it is one of the text forms below.
  *   · `muted-foreground` on `input/30` over `background` — the dark field's placeholder over `dark:bg-input/30`, so dark
  *     only (decision C, `KNOWN`).
  * The ink's floor is read for the role of the variable named in `role`, as for `PAIRS`.
@@ -128,17 +127,51 @@ export const INVALID_PROBES: Readonly<Record<string, RingProbe>> = {
 export const FADED: readonly Faded[] = [
   ...Object.keys(RING_PROBES).flatMap((form) => ['background', 'card', 'muted', 'sidebar'].map((g): Faded => ({ ink: `ring/50 ${form}`,
     ground: g, kind: 'non-text', role: 'ring', modes: ['light', 'dark'], inkCss: `ring:${form}`, groundCss: `var(--${g})` }))),
-  { ink: 'destructive/90', ground: 'card', kind: 'text', role: 'destructive', modes: ['light', 'dark'],
-    inkCss: 'color-mix(in oklab, var(--destructive) 90%, transparent)', groundCss: 'var(--card)' },
   { ink: 'muted-foreground', ground: 'input/30 over background', kind: 'text', role: 'muted-foreground', modes: ['dark'],
     inkCss: 'var(--muted-foreground)', groundCss: 'color-mix(in oklab, var(--input) 30%, transparent)', under: 'var(--background)' },
 ];
 
+/**
+ * TEXT IN A FILL'S COLOR (#5876, owner Q5792.11 B; #5858 for the popover). Stock shadcn/ui draws error, link and Alert text
+ * in `destructive` and `primary`, the fills under its white labels. The registry item gives that text its own color in
+ * dark (`SHADCN_DARK_TEXT`). Each stock form is drawn here by its own markup, typed from shadcn/ui's `new-york-v4` sources,
+ * and its ink is the `color` Chromium computes under `STOCK_UTILITIES` plus the item's own `css`. So a form the rule stops
+ * reaching reads the fill's color again and fails by name, on every ground stock draws it on. In light the rule must change
+ * nothing. The radio is the form it must not reach in either mode: its class colors the edge of the dot.
+ */
+export const TEXT_PROBES: Readonly<Record<string, { probe: TextProbe; grounds: readonly string[]; modes?: readonly Mode[] }>> = {
+  'destructive': { probe: { html: '<p id="p" class="text-destructive">x</p>', read: '#p' }, grounds: ['background', 'card', 'popover'] },
+  'destructive label': { probe: { html: '<label id="p" data-error="true" class="data-[error=true]:text-destructive">x</label>', read: '#p' }, grounds: ['background', 'card', 'popover'] },
+  'destructive field': { probe: { html: '<div id="p" data-invalid="true" class="data-[invalid=true]:text-destructive">x</div>', read: '#p' }, grounds: ['background', 'card', 'popover'] },
+  'destructive/90': { probe: { html: '<div class="*:data-[slot=alert-description]:text-destructive/90"><div id="p" data-slot="alert-description">x</div></div>', read: '#p' }, grounds: ['card'] },
+  'destructive bubble': { probe: { html: '<div class="*:data-[slot=bubble-content]:text-destructive"><div id="p" data-slot="bubble-content">x</div></div>', read: '#p' }, grounds: ['background'] },
+  'destructive attachment': { probe: { html: '<div class="group/attachment" data-state="error"><p id="p" class="group-data-[state=error]/attachment:text-destructive">x</p></div>', read: '#p' }, grounds: ['background'] },
+  'destructive attachment/80': { probe: { html: '<div class="group/attachment" data-state="error"><p id="p" class="group-data-[state=error]/attachment:text-destructive/80">x</p></div>', read: '#p' }, grounds: ['background'], modes: ['dark'] }, // light is stock's own 80%, under 4.5 and not this rule's: #5965
+  'destructive menu item': { probe: { html: '<div id="p" data-variant="destructive" class="data-[variant=destructive]:text-destructive">x</div>', read: '#p' }, grounds: ['popover'] },
+  'destructive menu item focused': { probe: { html: '<div id="p" tabindex="0" data-variant="destructive" class="data-[variant=destructive]:focus:text-destructive">x</div>', focus: '#p', read: '#p' }, grounds: ['popover'] },
+  'destructive menu icon': { probe: { html: '<div data-variant="destructive" class="data-[variant=destructive]:*:[svg]:text-destructive!"><svg id="p"></svg></div>', read: '#p' }, grounds: ['popover'] },
+  'primary': { probe: { html: '<button id="p" class="text-primary">x</button>', read: '#p' }, grounds: ['background', 'card', 'popover'] },
+  'primary link hovered': { probe: { html: '<p class="[&>a:hover]:text-primary"><a id="p" href="#x">link</a></p>', hover: '#p', read: '#p' }, grounds: ['background', 'card'] },
+};
+export const RADIO_PROBE: TextProbe = { html: '<button id="p" role="radio" class="text-primary">x</button>', read: '#p' };
+
 /** The stock rules behind the probes, as stock Tailwind 4.3.3 (the version `@prism3/tokens` pins) compiles the classes
- *  in `RING_PROBES` and `INVALID_PROBES`, in its output order (which decides the invalid fields), under its layer
+ *  in `RING_PROBES`, `INVALID_PROBES` and `TEXT_PROBES`, in its output order (which decides the invalid fields), under its layer
  *  order. Typed from that output, never from the projector. */
 export const STOCK_UTILITIES = `@layer theme, base, components, utilities;
 @layer utilities {
+  .text-destructive { color: var(--destructive); }
+  .text-primary { color: var(--primary); }
+  .group-data-\\[state\\=error\\]\\/attachment\\:text-destructive:is(:where(.group\\/attachment)[data-state="error"] *) { color: var(--destructive); }
+  .group-data-\\[state\\=error\\]\\/attachment\\:text-destructive\\/80:is(:where(.group\\/attachment)[data-state="error"] *) { color: color-mix(in oklab, var(--destructive) 80%, transparent); }
+  .data-\\[error\\=true\\]\\:text-destructive[data-error="true"] { color: var(--destructive); }
+  .data-\\[invalid\\=true\\]\\:text-destructive[data-invalid="true"] { color: var(--destructive); }
+  :is(.\\*\\:data-\\[slot\\=alert-description\\]\\:text-destructive\\/90 > *)[data-slot="alert-description"] { color: color-mix(in oklab, var(--destructive) 90%, transparent); }
+  :is(.\\*\\:data-\\[slot\\=bubble-content\\]\\:text-destructive > *)[data-slot="bubble-content"] { color: var(--destructive); }
+  .data-\\[variant\\=destructive\\]\\:text-destructive[data-variant="destructive"] { color: var(--destructive); }
+  .data-\\[variant\\=destructive\\]\\:focus\\:text-destructive[data-variant="destructive"]:focus { color: var(--destructive); }
+  :is(.data-\\[variant\\=destructive\\]\\:\\*\\:\\[svg\\]\\:text-destructive\\![data-variant="destructive"] > *):is(svg) { color: var(--destructive) !important; }
+  .\\[\\&\\>a\\:hover\\]\\:text-primary > a:hover { color: var(--primary); }
   .ring-ring\\/50 { --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent); }
   .group-data-\\[focused\\=true\\]\\/day\\:ring-ring\\/50:is(:where(.group\\/day)[data-focused="true"] *) { --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent); }
   .focus-within\\:ring-ring\\/50:focus-within { --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent); }
@@ -159,11 +192,8 @@ export const registryCssText = (o: Readonly<Record<string, unknown>>): string =>
   return `${k} { ${registryCssText(v as Record<string, unknown>)} }`;
 }).filter(Boolean).join('\n');
 
-/** The dark page moved from neutral 950 to 900 (#5792), so text in a fill's color lost contrast on it. The owner accepted
- *  the measured ratios; #5876 gives this text its own readable colors. */
-const DARK_PAGE_LOWERED = 'Q5792.11 A, owner decision 2026-12-22: accepted on the neutral 900 dark page; the fix is #5876';
 /**
- * Q2997.8 A: the dual-use pairs, failing in dark on every corpus brand. Owner decision 2026-11-24 C (on #4386): the
+ * Owner decision 2026-11-24 C (on #4386): the
  * faded pairs of #4387 and #4388 (`FADED`), recorded the same way rather than overridden in the theme. Keyed `<brand> <mode>: <ink> on <ground>`, as
  * `KNOWN_PENDING` is, each with the ratio the owner accepted: the value measured when the decision was built, floored to
  * two places. A known pair that falls BELOW its accepted floor fails by name, so the entry mutes the pair the owner saw,
@@ -177,30 +207,11 @@ const DARK_PAGE_LOWERED = 'Q5792.11 A, owner decision 2026-12-22: accepted on th
  */
 export type Accepted = { floor: number; why: string; lowered?: { from: number; decision: string } };
 export const KNOWN: Readonly<Record<string, Accepted>> = {
-  'aurora dark: destructive on background': { floor: 3.92, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'aurora dark: destructive on card': { floor: 3.92, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'aurora dark: primary on background': { floor: 3.92, why: 'Q2997.8 A — primary is a fill under white ink; #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'harbor dark: destructive on background': { floor: 3.91, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'harbor dark: destructive on card': { floor: 3.91, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'harbor dark: primary on background': { floor: 3.9, why: 'Q2997.8 A — primary is a fill under white ink; #4279', lowered: { from: 4.23, decision: DARK_PAGE_LOWERED } },
-  'ref-legacy dark: destructive on background': { floor: 3.91, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.24, decision: DARK_PAGE_LOWERED } },
-  'ref-legacy dark: destructive on card': { floor: 3.91, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.24, decision: DARK_PAGE_LOWERED } },
-  'ref-legacy dark: primary on background': { floor: 3.91, why: 'Q2997.8 A — primary is a fill under white ink; #4279', lowered: { from: 4.24, decision: DARK_PAGE_LOWERED } },
-  'prism3 dark: destructive on background': { floor: 3.92, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'prism3 dark: destructive on card': { floor: 3.92, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'prism3 dark: primary on background': { floor: 3.93, why: 'Q2997.8 A — primary is a fill under white ink; #4279. Was 4.26 on the #026DFD primary (#5185 slice E)', lowered: { from: 4.26, decision: DARK_PAGE_LOWERED } },
-  'ref-standard dark: destructive on background': { floor: 3.89, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.22, decision: DARK_PAGE_LOWERED } },
-  'ref-standard dark: destructive on card': { floor: 3.89, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.22, decision: DARK_PAGE_LOWERED } },
   'aurora light: destructive/90 on card': { floor: 3.91, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'aurora dark: destructive/90 on card': { floor: 3.39, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.63, decision: DARK_PAGE_LOWERED } },
   'harbor light: destructive/90 on card': { floor: 3.97, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'harbor dark: destructive/90 on card': { floor: 3.39, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.63, decision: DARK_PAGE_LOWERED } },
-  'ref-legacy dark: destructive/90 on card': { floor: 3.38, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.61, decision: DARK_PAGE_LOWERED } },
   'ref-legacy dark: muted-foreground on input/30 over background': { floor: 4.48, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
   'prism3 light: destructive/90 on card': { floor: 3.91, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden. 3.91 since the derived danger of #5185 slice E: owner decision 2 on #5205, 2026-12-09", lowered: { from: 3.97, decision: 'Owner decision 2 on #5205, 2026-12-09: accept 3.91 for the stock Alert; status colors stay automatic' } },
-  'prism3 dark: destructive/90 on card': { floor: 3.4, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.62, decision: DARK_PAGE_LOWERED } },
   'ref-standard light: destructive/90 on card': { floor: 3.95, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'ref-standard dark: destructive/90 on card': { floor: 3.37, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.61, decision: DARK_PAGE_LOWERED } },
 };
 /**
  * The regression fixture's pair, raised on #4289 and accepted there (owner decision 2026-11-19 A), kept here as the owner
@@ -377,7 +388,18 @@ if (isEntry(import.meta.url)) {
             if (!got || !want || got.some((c, i) => Math.abs(c - want[i]!) > 2)) failures.push(`${brand} ${mode}: an ${what} lost its destructive/20 ring ${label} (painted ${got?.join(',')}, not ${want?.join(',')})`);
           }
         }
+        // Each text form with the item's rule; in light it must be what stock draws, and the radio in both modes (#5876).
+        const text: Record<string, string> = {};
+        for (const [form, probe] of [...Object.entries(TEXT_PROBES).map(([f, p]) => [f, p.probe] as const), ['radio', RADIO_PROBE] as const]) {
+          const stock = await page.textColor(mode, STOCK_UTILITIES, probe);
+          text[form] = await page.textColor(mode, withRule, probe);
+          const [drawn, want] = await page.read(mode, [stock, `var(--${/primary|radio/.test(form) ? 'primary' : 'destructive'})`]);
+          if (!drawn || !want || [0, 1, 2].some((c) => Math.abs(drawn[c]! - want[c]!) > 3)) failures.push(`${brand} ${mode}: premise — the stock ${form} probe drew ${stock}, not its fill's color`);
+          if ((mode === 'light' || form === 'radio') && text[form] !== stock) failures.push(`${brand} ${mode}: the dark text rule moved ${form}, ${stock} to ${text[form]}`);
+        }
         const rows: Array<{ ink: string; ground: string; kind: Kind; role: string; css: readonly [string, string, string?] }> = [
+          ...Object.entries(TEXT_PROBES).filter(([, p]) => !p.modes || p.modes.includes(mode)).flatMap(([ink, { grounds }]) => grounds.map((ground) => ({ ink, ground, kind: 'text' as const,
+            role: ink.startsWith('primary') ? 'primary' : 'destructive', css: [text[ink]!, `var(--${ground})`] as const }))),
           ...PAIRS.map(([ink, ground, kind]) => ({ ink, ground, kind, role: ink, css: [`var(--${ink})`, `var(--${ground})`] as const })),
           ...FADED.filter((f) => f.modes.includes(mode)).map((f) => ({ ink: f.ink, ground: f.ground, kind: f.kind, role: f.role,
             css: [f.inkCss.startsWith('ring:') ? ring[f.inkCss.slice('ring:'.length)]! : f.inkCss, f.groundCss, ...(f.under ? [f.under] : [])] as [string, string, string?] })),
@@ -415,6 +437,6 @@ if (isEntry(import.meta.url)) {
     console.error('  known failure goes in KNOWN with its decision and the ratio accepted; one below that ratio is a new failure.');
     process.exit(1);
   }
-  console.log(`✓ shadcn contrast — ${measured} pairs measured in Chromium over ${brands.length} brands × 2 modes (${PAIRS.length} pairs each, plus ${FADED.length} faded by a stock class: ` +
-    `ring/50 in ${Object.keys(RING_PROBES).length} stock forms with the registry item's rule, ${Object.keys(INVALID_PROBES).length} invalid fields left destructive); ${known.length} known (Q2997.8 A; owner decision 2026-11-24 C), ${accepted.length} accepted as a legacy fixture (owner decision 2026-11-19 A), 0 failing.`);
+  console.log(`✓ shadcn contrast — ${measured} pairs measured in Chromium over ${brands.length} brands × 2 modes (${PAIRS.length} pairs each, ${Object.keys(TEXT_PROBES).length} text forms drawn in a fill's color, plus ${FADED.length} faded by a stock class: ` +
+    `ring/50 in ${Object.keys(RING_PROBES).length} stock forms with the registry item's rule, ${Object.keys(INVALID_PROBES).length} invalid fields left destructive); ${known.length} known (owner decision 2026-11-24 C), ${accepted.length} accepted as a legacy fixture (owner decision 2026-11-19 A), 0 failing.`);
 }
