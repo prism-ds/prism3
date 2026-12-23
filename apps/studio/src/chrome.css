@@ -790,6 +790,7 @@
 /* ── the Agent toggle's slot, Minimize's and the pairing prompt (plugin only; the toggle itself is with the rail's tiles) ── */
 .p3-agent-slot { display: inline-flex; }
 .p3-agent-slot:empty { display: none; }
+.p3-agent-slot > .p3-popwrap { color: var(--p3-text); font-family: var(--p3-font-ui); }
 /* Minimize (#2949, the owner's Q600 A): a tile at the rail's foot (Q731; on the top bar under #2909), drawn whether the
    agent link is on or off. */
 .p3-btn.p3-tile.p3-agent-min[hidden] { display: none; }
@@ -801,6 +802,8 @@
   position: fixed; left: calc(var(--p3-rail-w) + var(--p3-space-050)); right: var(--p3-space-150); bottom: var(--p3-space-100);
   width: auto; max-width: calc(var(--p3-l-col) * 4);
 }
+/* Beside the rail, not the tile: the tile is narrower than the rail and centered in it. */
+.p3-frame[data-shell="rail"]:not([data-w="narrow"]) .p3-rail .p3-menu.p3-agent-pair { left: calc(50% + var(--p3-rail-w) / 2 + var(--p3-space-050)); }
 .p3-menu.p3-agent-pair {
   gap: var(--p3-space-100); padding: var(--p3-space-200); min-width: 0;
   width: calc(var(--p3-l-col) * 4);

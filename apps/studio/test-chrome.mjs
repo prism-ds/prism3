@@ -992,12 +992,14 @@ const COLOR_SUBS = ['[data-p3="color-sub-palettes"]', '[data-p3="color-sub-fills
 // #2075 S2 (Q-SR1 A, 2026-12-11): Start comes first in the rail, always shown, on both hosts.
 const FIGMA_RAIL_AREAS = ['[data-p3="rail-start"]', '[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-documentation"]', '[data-p3="rail-export"]'];
 const FIGMA_RAIL_FOOT = ['[data-p3="agent-minimize"]', '[data-p3="docs-open"]', '[data-p3="theme-toggle"]'];
-const FIGMA_RAIL = [...FIGMA_RAIL_AREAS, ...FIGMA_RAIL_FOOT];
+// #5866 (the owner, 2026-12-22): the Agent toggle, at the rail's foot over its divider. It never folds.
+const FIGMA_AGENT = '[data-p3="agent-toggle"]';
+const FIGMA_RAIL = [...FIGMA_RAIL_AREAS, FIGMA_AGENT, ...FIGMA_RAIL_FOOT];
 /** #5095 S2 (the owner's O1 A, 2026-12-08): at 420 tall and below the plugin's rail is short of the 470px its unfolded
  *  foot needs, so Help, Report a problem and Appearance fold into More. The tables below are keyed by width; `check`
  *  swaps the foot by the window's height (`folded`), and section 1 picks its own lists. */
 // #2075 S2 (the owner, 2026-12-11): with Start in the rail, Minimize folds into More too.
-const FIGMA_RAIL_FOLDED = [...FIGMA_RAIL_AREAS, '[data-p3="rail-more"]'];
+const FIGMA_RAIL_FOLDED = [...FIGMA_RAIL_AREAS, FIGMA_AGENT, '[data-p3="rail-more"]'];
 const FOLDS = ['[data-p3="agent-minimize"]', '[data-p3="docs-open"]', '[data-p3="report-open"]', '[data-p3="theme-toggle"]'];
 /** The expected hooks at a plugin window `vh` tall: at 420 and below, the folded foot's tiles give way to More. */
 // #2075 S2: with Start's tile the web's rail needs more than 420px too, so it folds there as the plugin's does.
@@ -1014,8 +1016,7 @@ const WEB_RAIL_AREAS = ['[data-p3="rail-start"]', '[data-p3="rail-theme"]', '[da
 const WEB_RAIL_FOOT = ['[data-p3="docs-open"]', '[data-p3="report-open"]', '[data-p3="theme-toggle"]'];
 const WEB_RAIL = [...WEB_RAIL_AREAS, ...WEB_RAIL_FOOT];
 const WEB_BAR = ['[data-p3="brand-switcher"]', '[data-p3="search-open"]'];
-// Q731 (2026-10-26): the Agent tile is on the top bar, in the place Minimize held; Minimize is at the rail's foot.
-const FIGMA_BAR = ['[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="search-open"]'];
+const FIGMA_BAR = ['[data-p3="brand-switcher"]', '[data-p3="update-file"]', '[data-p3="search-open"]'];
 /** On the rail the tab row is Theme's pages alone: Components is an area (Q2909.1 A, Q2909.21 A). */
 const FIGMA_TABS = TABS;
 const EXPECT_CONTROLS = {
@@ -1110,9 +1111,9 @@ const FOCUS_STOPS = {
   'web wide': [...WEB_RAIL, '[data-p3="brand-switcher"]', '[data-p3="verdict"]', '[data-p3="tab-color"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
   // #2075 S2 (the owner, 2026-12-11): web narrow is 380 × 420, where the web's rail folds too, its foot behind More.
   'web narrow': [...WEB_RAIL_AREAS, '[data-p3="rail-more"]', '[data-p3="brand-switcher"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
-  // #2909: the rail's tiles, then the bar's brand switcher, Agent (Q731) and Update file; Contrast in the preview header.
-  'figma wide': [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="verdict"]', '[data-p3="tab-color"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
-  'figma narrow': [...FIGMA_RAIL_FOLDED, '[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
+  // #2909: the rail's tiles, Agent (#5866) and the foot, then the bar's brand switcher and Update file; Contrast in the preview header.
+  'figma wide': [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="update-file"]', '[data-p3="verdict"]', '[data-p3="tab-color"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
+  'figma narrow': [...FIGMA_RAIL_FOLDED, '[data-p3="brand-switcher"]', '[data-p3="update-file"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
 };
 const PLACE_FLOOR = { text: 9, edges: 10, glyphs: 3, controls: 12, fonts: 9 };
 /** Components (#3149): its preview header draws nothing since Inspect left it, so the web's page measures 8 edges, at
@@ -1675,7 +1676,8 @@ const PROBE = (opt) => {
   // it sits in, so on and off are each identifiable (SC 1.4.11). A switched-off one goes through the exemption, as every
   // measured node does. Represented, not counted: every drawn switch must have had its track and knob measured.
   const switches = { measured: 0, unmeasured: [] };
-  for (const sw of drawn.filter((n) => n.matches('[role="switch"]') && frame?.contains(n))) {
+  // The Agent toggle is the one switch that is a tile (#5866): its box's edge, fill and glyph are measured in section 29b.
+  for (const sw of drawn.filter((n) => n.matches('[role="switch"]:not([data-p3="agent-toggle"])') && frame?.contains(n))) {
     const tr = sw.querySelector(':scope > .p3-switch-track'), kn = tr?.querySelector(':scope > .p3-switch-knob');
     if (!tr || !kn) { switches.unmeasured.push(label(sw)); continue; }
     const cs = getComputedStyle(tr);
@@ -3898,27 +3900,22 @@ for (const host of ['web', 'figma']) {
           const mounted = await page.evaluate(() => ['activity-drawer', 'activity-grip', 'activity-note', 'activity-status'].filter((k) => document.querySelector(`[data-p3="${k}"]`)));
           hooks.absent(ok, { seen: bar === 1, state: 'the studio\'s top bar' }, mounted.length === 0, `#3011 ${where}: the studio mounts no Activity drawer (mounted ${JSON.stringify(mounted)})`);
           hooks.absent(ok, { seen: bar === 1, state: 'the studio\'s top bar' }, await page.locator('.p3-figma-wrap').count() === 0, `${where}: the studio offers no Figma menu`);
-          hooks.absent(ok, { seen: bar === 1, state: 'the studio\'s top bar' }, await page.locator('[data-p3="bar-agent"]').count() === 0 && await page.locator('[data-p3="agent-toggle"]').count() === 0, `${where}: the studio renders no Agent slot or tile`);
+          hooks.absent(ok, { seen: bar === 1, state: 'the studio\'s top bar' }, await page.locator('[data-p3="rail-agent"]').count() === 0 && await page.locator('[data-p3="agent-toggle"]').count() === 0, `${where}: the studio renders no Agent slot or tile`);
           ok(errors.length === 0, `${where} Activity: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
           continue;
         }
 
-        // ── the Agent switch (IA-3; T7 A, 2026-10-05; since #3083 the owner's Q3083.5 B, Q3083.6 A and Q3083.7 B), in the
-        // top bar; the bottom-left chip is gone (D6) ──
-        // A bare "Agent" and the chrome's switch at the bar-only size, on the bar ground (the label drops at the narrow tier).
-        // A click posts the same `agent-link` request the tile did; the main thread's published state is what the switch
-        // shows: the fixed name "Agent" (Q44), `role="switch"` with aria-checked false or true. The tile's dot is gone: no
-        // dot, on or off (#3083), and no `aria-pressed`.
+        // ── the Agent toggle (#5866, the owner, 2026-12-22; a switch on the top bar from #3083 until then), at the rail's foot
+        // over its divider; the bottom-left chip is gone (D6) ──
+        // A click posts the same `agent-link` request the tile did; the main thread's published state is what the toggle
+        // shows: named by the word under its box, `role="switch"` with aria-checked false or true, no dot and no `aria-pressed`.
         const agentState = () => page.evaluate(() => {
-          const c = document.querySelector('[data-p3="top-bar"] [data-p3="bar-agent"] [data-p3="agent-toggle"]');
-          const lab = c?.labels?.[0];
+          const c = document.querySelector('[data-p3="rail-foot"] > [data-p3="rail-agent"] [data-p3="agent-toggle"]');
           const vis = (n) => { if (!n) return false; const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(n).display !== 'none' && getComputedStyle(n).visibility !== 'hidden'; };
-          // Q731: where it sits on the bar, after the brand switcher and before Update file, and never on the rail.
-          const upd = document.querySelector('[data-p3="top-bar"] [data-p3="update-file"]'), brand = document.querySelector('[data-p3="top-bar"] [data-p3="brand-switcher"]');
-          const after = (a, b) => !!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING);
-          return { inBar: !!c, onRail: !!document.querySelector('[data-p3="rail"] [data-p3="agent-toggle"]'), afterBrand: after(c, brand), beforeUpdate: after(upd, c),
+          const slot = document.querySelector('[data-p3="rail-agent"]'), lab = c?.querySelector('.p3-tile-label');
+          return { first: !!slot && slot.parentElement?.firstElementChild === slot, divider: !!slot?.nextElementSibling?.matches('.p3-rail-div'), onBar: !!document.querySelector('[data-p3="top-bar"] [data-p3="agent-toggle"]'),
             name: c?.getAttribute('aria-label') ?? null, role: c?.getAttribute('role') ?? null, checked: c?.getAttribute('aria-checked') ?? null,
-            pressed: c?.getAttribute('aria-pressed') ?? null, dot: [...(c?.querySelectorAll('.p3-dot') ?? [])].some(vis), label: (vis(lab) ? ([...lab.querySelectorAll('.p3-agent-switch-word')].some(vis) ? lab.textContent : [...lab.querySelectorAll('svg.p3-ico')].filter(vis).map((g) => `glyph:${g.dataset.glyph ?? '?'}`)[0] ?? null) : null) };
+            pressed: c?.getAttribute('aria-pressed') ?? null, dot: [...(c?.querySelectorAll('.p3-dot') ?? [])].some(vis), glyph: c?.querySelector('.p3-tile-mark svg')?.dataset.glyph ?? null, label: vis(lab) ? lab.textContent : null };
         });
         const chip = await page.evaluate(() => {
           const frame = document.querySelector('[data-p3="frame"]');
@@ -3927,27 +3924,24 @@ for (const host of ['web', 'figma']) {
           const strip = document.querySelector('[data-p3="agent-strip"]');
           const outside = [...document.body.querySelectorAll('*')].filter((e) => !frame.contains(e) && !e.contains(frame) && !strip?.contains(e) && !['SCRIPT', 'STYLE'].includes(e.tagName));
           return {
-            inBar: !!document.querySelector('[data-p3="top-bar"] [data-p3="bar-agent"] [data-p3="agent-toggle"]'),
+            onRail: !!document.querySelector('[data-p3="rail"] [data-p3="rail-agent"] [data-p3="agent-toggle"]'),
             old: !!document.querySelector('#p3-agent-link'), popover: !!document.querySelector('.p3-agent-chip, .p3-agent-pop'),
             strays: outside.filter((e) => /agent/i.test(e.textContent ?? '') || e.querySelector('button')).map((e) => `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}`),
           };
         });
         const a0 = await agentState();
-        // Q731 (the owner, 2026-10-26): the Agent control sits on the top bar, in the place Minimize held before the rail
-        // polish (after the brand switcher, before Update file), and not on the rail. Its label is the word "Agent" at 1280 and
-        // the agent glyph at 380 (#3553 Q-UI10 A; Q3083.6 A had dropped it there, a bare toggle). MUTATION: `agent` back in the
-        // rail's `foot` and `minimize` back on the bar in `frame.ts` → this arm, by name, at every width and theme.
-        ok(a0.inBar && !a0.onRail && a0.afterBrand && a0.beforeUpdate && a0.name === 'Agent link' && a0.role === 'switch' && a0.checked === 'false' && a0.pressed === null && !a0.dot
-          && a0.label === (narrow ? 'glyph:agent' : 'Agent link'),
-          `Q731 #3083 ${where}: the Agent switch sits on the top bar, after the brand switcher and before Update file, where Minimize was, never on the rail; a switch named "Agent link" (#4184), aria-checked false, no dot, its label ${narrow ? 'the agent glyph at 380' : 'the word'} (#3553 Q-UI10 A) (${JSON.stringify(a0)})`);
-        hooks.absent(ok, { seen: chip.inBar, state: 'the Agent tile on the top bar' }, !chip.old && !chip.popover && chip.strays.length === 0,
+        // MUTATION: `pinned` after the divider in `rail.ts`, or the slot back in the bar → this arm, by name.
+        ok(a0.first && a0.divider && !a0.onBar && a0.name === 'Agent off' && a0.role === 'switch' && a0.checked === 'false' && a0.pressed === null && !a0.dot && a0.glyph === 'agent'
+          && a0.label === (h <= 420 ? null : 'Agent off'),
+          `#5866 ${where}: the Agent toggle is first in the rail's foot, right over its divider, never on the top bar; a switch named "Agent off", aria-checked false, its glyph in its box and ${h <= 420 ? 'its word dropped at 420' : 'its word under it'} (${JSON.stringify(a0)})`);
+        hooks.absent(ok, { seen: chip.onRail, state: 'the Agent toggle on the rail' }, !chip.old && !chip.popover && chip.strays.length === 0,
           `D6 ${where}: the old chips are gone — no bottom-left chip, no Agent chip or popover, and nothing outside the frame names an agent or holds a button (found ${JSON.stringify(chip.strays)}, #p3-agent-link ${chip.old ? 'present' : 'absent'}, chip or popover ${chip.popover ? 'present' : 'absent'})`);
-        const slot = await page.evaluate(() => { const s0 = document.querySelector('[data-p3="bar-agent"]'); s0.__p3Mark = 'slot'; return true; });
+        const slot = await page.evaluate(() => { const s0 = document.querySelector('[data-p3="rail-agent"]'); s0.__p3Mark = 'slot'; return true; });
         // A re-render of the bar (the brand menu opening and closing; the Pages menu did this until H12, #2289) keeps the
         // same slot, tile inside.
         await hooks.click(page.locator('[data-p3="brand-switcher"]'), WAIT);
         await hooks.click(page.locator('[data-p3="brand-switcher"]'), WAIT);
-        const kept = await page.evaluate(() => { const s1 = document.querySelector('[data-p3="bar-agent"]'); return s1?.__p3Mark === 'slot' && !!s1.querySelector('[data-p3="agent-toggle"]'); });
+        const kept = await page.evaluate(() => { const s1 = document.querySelector('[data-p3="rail-agent"]'); return s1?.__p3Mark === 'slot' && !!s1.querySelector('[data-p3="agent-toggle"]'); });
         ok(slot && kept, `IA-3 ${where}: the Agent slot is the same node after the bar re-renders, and still holds the tile`);
         await settleWrites(page);
         await hooks.click(page.locator('[data-p3="agent-toggle"]'), WAIT);
@@ -3972,7 +3966,7 @@ for (const host of ['web', 'figma']) {
         if (at) await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         const a1 = await agentState();
-        ok(a1.name === 'Agent link, agent link on' && a1.role === 'switch' && a1.checked === 'true' && a1.pressed === null && !a1.dot, `T7 #3083 ${where}: the main thread's state turns the switch on: named "Agent link, agent link on" (#5149), aria-checked true, no dot (the switch's on state says it) (${JSON.stringify(a1)})`);
+        ok(a1.name === 'Agent on' && a1.role === 'switch' && a1.checked === 'true' && a1.pressed === null && !a1.dot, `T7 #3083 ${where}: the main thread's state turns the toggle on: named "Agent on" (#5866), aria-checked true, no dot (its solid box says it) (${JSON.stringify(a1)})`);
         const mc = await measure(page, `${where} / Agent on`, host, w);
         check(mc, `${where} / Agent on`, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="agent-toggle"]'] });
         await shot('agent');
@@ -3989,7 +3983,7 @@ for (const host of ['web', 'figma']) {
           const b = slot?.querySelector('[data-p3="agent-minimize"]');
           const vis = (n) => { if (!n) return false; const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(n).display !== 'none'; };
           const kids = slot ? [...slot.querySelectorAll('[data-p3="agent-toggle"], [data-p3="agent-minimize"]')].map((n) => n.getAttribute('data-p3')) : [];
-          const foot = [...document.querySelectorAll('[data-p3="rail-foot"] .p3-tile')].filter(vis).map((n) => n.getAttribute('data-p3'));
+          const foot = [...document.querySelectorAll('[data-p3="rail-foot"] > .p3-rail-div ~ * .p3-tile, [data-p3="rail-foot"] > .p3-rail-div ~ .p3-tile')].filter(vis).map((n) => n.getAttribute('data-p3'));
           return { shown: vis(b), name: b?.getAttribute('aria-label') ?? null, order: kids, footFirst: foot[0] ?? null,
             inBar: !!document.querySelector('[data-p3="top-bar"] [data-p3="agent-minimize"]'),
             glyph: [...(b?.querySelectorAll('.p3-tile-mark svg') ?? [])].map((g) => g.dataset.glyph ?? '?').join('+') };
@@ -4138,7 +4132,7 @@ for (const host of ['web', 'figma']) {
         await postMsg(page, { type: 'agent-link-state', state: { ...AGENT_ON, on: false, since: null } });
         await page.waitForFunction(() => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).catch(() => {});
         const a2 = await agentState();
-        ok(a2.name === 'Agent link' && a2.role === 'switch' && a2.checked === 'false' && !a2.dot, `T7 #3083 ${where}: the published off state turns the switch off, aria-checked false (${JSON.stringify(a2)})`);
+        ok(a2.name === 'Agent off' && a2.role === 'switch' && a2.checked === 'false' && !a2.dot, `T7 #3083 ${where}: the published off state turns the switch off, aria-checked false (${JSON.stringify(a2)})`);
         const m2 = await minTile();
         ok((minFolded || m2.shown) && m2.name === 'Minimize', `#2909 ${where}: with the link off again, Minimize is still drawn${minFolded ? ' (in More at 420)' : ''} (the owner's direction of 2026-10-24) (${JSON.stringify(m2)})`);
         await settleWrites(page);
@@ -14589,16 +14583,12 @@ const BAR_PROBE = () => {
     const b = q(k), cs = getComputedStyle(b);
     return { k, bg: cs.backgroundColor === page, edge: parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle === 'solid' && alpha(cs.borderTopColor) > 0, chev: chev(b) };
   });
-  // #3083: Agent is no longer a tile; it is a bare switch on the bar ground, read below (`agent`).
   const tiles = ['verdict', 'theme-toggle', 'activity-open', 'export-open', 'agent-minimize'].filter((k) => q(k)).map((k) => {
     const b = q(k), cs = getComputedStyle(b), lab = b.querySelector('.p3-tile-label'), tip = b.querySelector('.p3-tile-tip'), g = b.querySelector('.p3-tile-mark svg.p3-ico');
     return { k, borderless: ['Top', 'Right', 'Bottom', 'Left'].every((sd) => parseFloat(cs[`border${sd}Width`]) === 0 || alpha(cs[`border${sd}Color`]) === 0), clear: alpha(cs.backgroundColor) === 0,
       glyph: shown(g) && g.getAttribute('aria-hidden') === 'true', label: shown(lab) ? lab.textContent : null, labelHidden: lab?.getAttribute('aria-hidden') === 'true',
       name: b.getAttribute('aria-label'), tip: tip?.textContent ?? null, tipHidden: tip?.getAttribute('aria-hidden') === 'true' };
   });
-  const ag = q('agent-toggle'), agc = ag ? getComputedStyle(ag) : null;
-  const agent = ag ? { role: ag.getAttribute('role'), btn: ag.classList.contains('p3-btn'), clear: alpha(agc.backgroundColor) === 0,
-    borderless: ['Top', 'Right', 'Bottom', 'Left'].every((sd) => parseFloat(agc[`border${sd}Width`]) === 0 || alpha(agc[`border${sd}Color`]) === 0) } : null;
   const buttons = [...bar.querySelectorAll('button')].filter((b) => shown(b) && !inside(b.parentElement ?? b));
   const filled = buttons.filter((b) => { const c = getComputedStyle(b).backgroundColor; return alpha(c) > 0 && c !== page; }).map((b) => b.getAttribute('data-p3') ?? b.className);
   const ctl = (k) => (k === 'product-mark' ? q(k) : q(k)?.closest('button') ?? q(k));
@@ -14613,18 +14603,16 @@ const BAR_PROBE = () => {
   const narrow = document.querySelector('[data-p3="frame"]').dataset.w === 'narrow';
   const ref = narrow ? document.querySelector('[data-p3="tab-row"]') : document.querySelector('.p3-preview-head');
   const rr = ref.getBoundingClientRect();
-  return { order, dividers, white, tiles, agent, filled, row1, row2, last: last?.getAttribute('data-p3') ?? null, lastRight: Math.round((last?.getBoundingClientRect().right ?? -99) * 10) / 10,
+  return { order, dividers, white, tiles, filled, row1, row2, last: last?.getAttribute('data-p3') ?? null, lastRight: Math.round((last?.getBoundingClientRect().right ?? -99) * 10) / 10,
     contentRight: Math.round((rr.right - parseFloat(getComputedStyle(ref).paddingRight)) * 10) / 10, contentFrom: narrow ? 'the tab row' : 'the preview header' };
 };
 const BAR_ORDER = {
   // #2909 Q2909.9 A: the web's bar is the brand switcher alone: the mark, Contrast, Theme, Activity and Export moved to
   // the rail, the Theme area and the Export area, and the web has no file to write and no window to shrink.
   web: ['brand-switcher'],
-  // #2909 (round 4): the plugin's bar is the brand switcher, then Agent (a switch since #3083) in the place Minimize held, and Update
-  // file at the outer end (Q731, the owner, 2026-10-26: Agent and Minimize swapped placements, Minimize to the rail's
-  // foot); the rest moved to the rail, the Theme area and the drawer. MUTATION: `placed.agent` after `placed.update` in
-  // `bar.ts` → `bar order` and `bar rows`, by name, at every plugin width and theme.
-  figma: ['brand-switcher', 'agent-toggle', 'update-file'],
+  // #5866 (the owner, 2026-12-22): the plugin's bar is the brand switcher and Update file at the outer end; Agent went to the
+  // rail's foot. MUTATION: the Agent slot placed on the bar again in `bar.ts` → `bar order`, by name, at every plugin width and theme.
+  figma: ['brand-switcher', 'update-file'],
 };
 const TILE_LABEL = { verdict: 'Contrast', 'theme-toggle': 'Theme', 'activity-open': 'Activity', 'export-open': 'Export', 'agent-minimize': 'Minimize' };
 for (const { w, h } of WIDTHS) {
@@ -14651,11 +14639,7 @@ for (const { w, h } of WIDTHS) {
         }
         for (const x of bp.white) ok(x.bg && x.edge && x.chev, `${where}: bar menus: ${x.k} is a white button with an edge and ▾ (white ${x.bg}, edge ${x.edge}, ▾ ${x.chev})`);
         ok(bp.white.length === 1, `${where}: bar menus: the brand switcher measured (${bp.white.map((x) => x.k).join(', ')})`);
-        ok(bp.tiles.length === 0, `${where}: bar tiles: none on the ${host} bar; ${host === 'web' ? 'its tiles moved to the rail (Q2909.9 A)' : 'its tiles moved to the rail (#2909), and Agent, the last, became a switch (#3083)'} (${bp.tiles.map((x) => x.k).join(', ')})`);
-        // #3083 (Q3083.5 B): the plugin's Agent sits on the bar ground with no control around it: a switch, not a `p3-btn`,
-        // with no fill and no edge of its own. MUTATION: `p3-btn` added to the switch in `agent-link-ui.ts` → this arm.
-        if (host === 'figma') ok(!!bp.agent && bp.agent.role === 'switch' && !bp.agent.btn && bp.agent.clear && bp.agent.borderless,
-          `${where}: #3083 Q3083.5 B: Agent is a bare switch on the bar ground: no p3-btn, no fill and no edge around it (${JSON.stringify(bp.agent)})`);
+        ok(bp.tiles.length === 0, `${where}: bar tiles: none on the ${host} bar; ${host === 'web' ? 'its tiles moved to the rail (Q2909.9 A)' : 'its tiles moved to the rail (#2909), Agent, the last, with them (#5866)'} (${bp.tiles.map((x) => x.k).join(', ')})`);
         // #2214 (BL1 A+B, BL3 A): above the narrow tier every label drops together when the full bar would not fit on
         // one row, which `FIT_ORACLE` measures; an ambiguous width (within 1px) accepts either.
         const fit29 = narrow ? null : await page.evaluate(FIT_ORACLE);
@@ -14674,7 +14658,7 @@ for (const { w, h } of WIDTHS) {
         // MUTATION: `p3-btn-primary` dropped from the button → this arm, by name.
         ok(JSON.stringify(bp.filled) === JSON.stringify(filledWant), `#5866 ${where}: bar fill: ${host === 'figma' ? 'Updates is the one filled control' : 'no control is filled'} (${bp.filled.join(', ') || 'none'})`);
         // #2909: the bar is one row at every width on both hosts now (round 4; Q2909.9 A for the web).
-        ok(bp.row2.length === 0 && JSON.stringify(bp.row1) === JSON.stringify(BAR_ORDER[host]), `${where}: bar rows: the bar is one row, ${host === 'web' ? 'the brand alone' : 'the brand, Agent and Update file'} (${bp.row1.join(', ')} / ${bp.row2.join(', ') || 'none'})`);
+        ok(bp.row2.length === 0 && JSON.stringify(bp.row1) === JSON.stringify(BAR_ORDER[host]), `${where}: bar rows: the bar is one row, ${host === 'web' ? 'the brand alone' : 'the brand and Update file'} (${bp.row1.join(', ')} / ${bp.row2.join(', ') || 'none'})`);
         // The plugin's last control, Update file, ends at the page content's right edge; the web's bar has nothing at its
         // right end now, its switcher sitting at the left.
         if (w !== 640 && host === 'figma') {
@@ -15075,20 +15059,13 @@ for (const { w, h } of WIDTHS) {
 //     chrome on Figma's theme; a choice applies, is posted to the main thread as `set-theme-pref`, and, after a
 //     reload, comes back (the main thread's `theme-pref` reply, which `apps/plugin/test-theme-pref.ts` holds) as the
 //     checked choice and the chrome's theme.
-//   · THE AGENT SWITCH ON THE BAR (#3083, the owner's Q3083.5 B, Q3083.6 A and Q3083.7 B, 2026-10-28), the plugin at 1280
-//     and 380, link off and on. It replaced the Agent tile, its dot and the on mark's fill and edge (Q738 A, Q788 C), which
-//     this arm held until then. Held as drawn: a `role="switch"` named "Agent"; no tile mark and no dot; its track the
-//     bar-only 36 × 20 (literals, the owner's "about 36 × 20"); the switch's own hit target 24px or more on both axes
-//     (TARGET_MIN; its label widens the clickable area at 1280, but is not counted); its "Agent" label (a `<label>` for
-//     the switch), the word at 1280 and, since #3553 Q-UI10 A, the agent glyph at 380 (Q3083.6 A had dropped it). Each color
-//     is judged against the ground it is drawn on, the first opaque background behind the switch (the bar's), never
-//     against a role: off, the track's edge at 3:1 on it and the knob at 3:1 on the track; on, the track's fill at 3:1 on
-//     it and the knob at 3:1 on the track.
-//   Mutation: the off track's edge back to `edge` (`chrome.css`, `.p3-agent-switch .p3-switch-track`) → `29b figma dark 1280:
-//     #3083 Q3083.5 B: with the link off, the Agent switch's track edge …` (2.92:1 on the dark bar). The bar-only size rule
-//     dropped → `29b … #3083 Q3083.7 B: the Agent switch …` (the page switch's 48 × 24); the on knob's rule losing to the
-//     page switch's (one class less) → the same arm, link on, knob inside false. A rule hiding the label at the narrow
-//     tier put back → `29b figma … 380: #3553 Q-UI10 A: the Agent switch's label is the agent glyph at 380 …`.
+//   · THE AGENT TOGGLE'S BOX (#5866, the owner, 2026-12-22, replacing #3083's switch on the bar), the plugin at 1280 and 380,
+//     link off and on. Held as drawn: a `role="switch"` named by its word; its box 32 × 32 with an edge while off and filled
+//     while on; its target 24px or more on both axes. Each color is judged against the ground it is drawn on, the first
+//     opaque background behind the box (the rail's), never against a role: off, the box's edge at 3:1 on it and the glyph at
+//     3:1; on, the fill at 3:1 on it and the glyph at 3:1 on the fill.
+//   Mutation: the off box's edge to `line-1` → `29b … #5866: with the link off, the Agent toggle's box …`; the on fill dropped →
+//     the same arm, link on.
 // =============================================================================================
 if (runs('29b')) console.log('\n29b. The menu bar: Contrast per verdict, the plugin Theme menu');
 const LOW_FIXTURE = {
@@ -15157,55 +15134,37 @@ for (const host of ['web', 'figma']) {
         }
         ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
         // Last, after the console check: a link switched on opens the desktop bridge's socket, which no harness serves.
-        // At 1280 and 380 since Q738 A, and for the Agent switch since #3083: the label drops at 380 and the rest holds at both.
         if (host === 'figma') {
           // #2909: the plugin draws no Activity tile, so Activity's "agent link on" name, its tile dot and D-RED A's dot
           // colors are RETIRED for the plugin (the drawer's row says what runs; its right end says the link's status, §31).
-          // #3083: the Agent tile's dot, its on fill and its edge are RETIRED with the tile (Q738 A, Q788 C); the switch's on
-          // state says it. The colors below are read as drawn and judged against the ground behind the switch.
-          const SWITCH_PROBE = () => {
-            const b = document.querySelector('[data-p3="top-bar"] [data-p3="agent-toggle"]');
-            const tr = b?.querySelector('.p3-switch-track'), kn = b?.querySelector('.p3-switch-knob'), lab = b?.labels?.[0];
+          // The Agent toggle's colors below are read as drawn and judged against the ground behind its box.
+          const BOX_PROBE = () => {
+            const b = document.querySelector('[data-p3="rail"] [data-p3="agent-toggle"]');
+            const mk = b?.querySelector('.p3-tile-mark'), g = mk?.querySelector('svg');
             const box = (n) => { const r = n?.getBoundingClientRect(); return r ? [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10] : null; };
-            const vis = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).display !== 'none';
             let ground = null;
             for (let e = b?.parentElement; e && !ground; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') ground = c; }
-            const tc = tr ? getComputedStyle(tr) : null;
-            return { theme: document.documentElement.dataset.theme, role: b?.getAttribute('role') ?? null, name: b?.getAttribute('aria-label') ?? null,
-              checked: b?.getAttribute('aria-checked') ?? null, ground, track: box(tr), hit: box(b), label: (vis(lab) ? ([...lab.querySelectorAll('.p3-agent-switch-word')].some(vis) ? lab.textContent : [...lab.querySelectorAll('svg.p3-ico')].filter(vis).map((g) => `glyph:${g.dataset.glyph ?? '?'}`)[0] ?? null) : null),
-              edge: tc && parseFloat(tc.borderTopWidth) > 0 && tc.borderTopStyle !== 'none' ? tc.borderTopColor : null, fill: tc ? tc.backgroundColor : null,
-              knob: kn ? getComputedStyle(kn).backgroundColor : null,
-              knobIn: (() => { const a = tr?.getBoundingClientRect(), k = kn?.getBoundingClientRect(); return !!a && !!k && k.left >= a.left && k.right <= a.right && k.top >= a.top && k.bottom <= a.bottom; })(),
-              retired: !!b?.querySelector('.p3-tile-mark, .p3-dot') };
+            const mc = mk ? getComputedStyle(mk) : null;
+            return { theme: document.documentElement.dataset.theme, role: b?.getAttribute('role') ?? null, name: b?.getAttribute('aria-label') ?? null, checked: b?.getAttribute('aria-checked') ?? null,
+              ground, box: box(mk), hit: box(b), edge: mc && parseFloat(mc.borderTopWidth) > 0 && mc.borderTopStyle === 'solid' ? mc.borderTopColor : null, fill: mc ? mc.backgroundColor : null, glyph: g ? getComputedStyle(g).color : null };
           };
           const rgb = (c) => { const v = /^rgba?\(([^)]+)\)$/.exec(c ?? '')?.[1].split(/[,\s/]+/).filter(Boolean).map(Number); return v && (v.length < 4 || v[3] === 1) ? v.slice(0, 3) : null; };
           const lum = (v) => v.map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
           const ratio = (c1, c2) => { const [x, y] = [rgb(c1), rgb(c2)]; if (!x || !y) return null; const [p, q] = [lum(x), lum(y)].sort((u, v) => v - u); return Math.round(((p + 0.05) / (q + 0.05)) * 100) / 100; };
-          const narrowBar = w < 600;
           const arm = async (on) => {
             await page.evaluate((st) => window.postMessage({ pluginMessage: { type: 'agent-link-state', state: st } }, '*'), on ? AGENT_ON : { ...AGENT_ON, on: false, since: null });
             await page.waitForFunction((v) => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-checked') === v, String(on), { timeout: 3000 }).catch(() => {});
-            // The knob slides (the eased transition): read it where it comes to rest, not mid-move.
-            await page.evaluate(() => Promise.all((document.querySelector('[data-p3="agent-toggle"] .p3-switch-knob')?.getAnimations() ?? []).map((a) => a.finished)));
-            const f = await page.evaluate(SWITCH_PROBE);
+            // The pointer off it, so neither state is read under its hover.
+            await page.mouse.move(w - 1, 1);
+            await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+            const f = await page.evaluate(BOX_PROBE);
             const at = `29b ${host} ${f.theme} ${w}`;
-            const state = on ? 'on' : 'off';
-            ok(f.role === 'switch' && f.name === (on ? 'Agent link, agent link on' : 'Agent link') && f.checked === String(on) && !f.retired,
-              `${at}: #3083 Q3083.5 B: with the link ${state}, the Agent control is a switch named ${on ? '"Agent link, agent link on" (#5149)' : '"Agent link" (#4184)'}, aria-checked ${on}, with no tile mark and no dot (${JSON.stringify(f)})`);
-            ok(JSON.stringify(f.track) === JSON.stringify([36, 20]) && f.knobIn && !!f.hit && f.hit[0] >= TARGET_MIN && f.hit[1] >= TARGET_MIN,
-              `${at}: #3083 Q3083.7 B: the Agent switch's track is the bar-only 36 × 20, its knob inside it, and its hit target ${TARGET_MIN}px or more each way (track ${JSON.stringify(f.track)}, knob inside ${f.knobIn}, hit ${JSON.stringify(f.hit)})`);
-            ok(f.label === (narrowBar ? 'glyph:agent' : 'Agent link'),
-              `${at}: #3553 Q-UI10 A: the Agent switch's label is ${narrowBar ? 'the agent glyph at 380 (Q3083.6 A had dropped it, a bare toggle)' : 'the word "Agent link" at 1280 (#4184)'} (label ${JSON.stringify(f.label)})`);
-            const knobOn = ratio(f.knob, f.fill);
-            if (on) {
-              const trackOn = ratio(f.fill, f.ground);
-              ok(!!f.ground && (trackOn ?? 0) >= NONTEXT_MIN && (knobOn ?? 0) >= NONTEXT_MIN,
-                `${at}: #3083 Q3083.5 B: with the link on, the Agent switch's track fill clears ${NONTEXT_MIN}:1 on the ground it is drawn on, ${f.ground}, and its knob on the track (track ${f.fill} ${trackOn}:1, knob ${f.knob} ${knobOn}:1)`);
-            } else {
-              const edgeOff = ratio(f.edge, f.ground);
-              ok(!!f.ground && (edgeOff ?? 0) >= NONTEXT_MIN && (knobOn ?? 0) >= NONTEXT_MIN,
-                `${at}: #3083 Q3083.5 B: with the link off, the Agent switch's track edge clears ${NONTEXT_MIN}:1 on the ground it is drawn on, ${f.ground}, and its knob on the track (edge ${f.edge} ${edgeOff}:1, knob ${f.knob} on ${f.fill} ${knobOn}:1)`);
-            }
+            const word = on ? 'Agent on' : 'Agent off';
+            ok(f.role === 'switch' && f.name === word && f.checked === String(on) && JSON.stringify(f.box) === '[32,32]' && !!f.hit && f.hit[0] >= TARGET_MIN && f.hit[1] >= TARGET_MIN,
+              `${at}: #5866: the Agent control is a switch named "${word}", aria-checked ${on}, its box 32 × 32 and its target ${TARGET_MIN}px or more each way (${JSON.stringify(f)})`);
+            const drawn = on ? ratio(f.fill, f.ground) : ratio(f.edge, f.ground), inside = ratio(f.glyph, on ? f.fill : f.ground);
+            ok(!!f.ground && (drawn ?? 0) >= NONTEXT_MIN && (inside ?? 0) >= NONTEXT_MIN && (on || rgb(f.fill) === null || f.fill === f.ground),
+              `${at}: #5866: with the link ${on ? 'on' : 'off'}, the Agent toggle's box is ${on ? 'filled' : 'an outline with no fill'}, at ${NONTEXT_MIN}:1 on the rail, ${f.ground}, and its glyph at ${NONTEXT_MIN}:1 in it (${on ? `fill ${f.fill}` : `edge ${f.edge}`} ${drawn}:1, glyph ${f.glyph} ${inside}:1)`);
           };
           await arm(true);
           await arm(false);
@@ -17678,7 +17637,10 @@ console.log('\n#2909 Q2995.2 A. The rail at the plugin\'s least height');
 // (measured at every whole height from 405 to 421, at 1280 and 380 wide: the logo shows at 414 and hides at 413; the rest
 // fits down to 380; at 360 it no longer fits even without the logo). The hide is held at 380. 420, the plugin's least,
 // still fits with the logo.
-for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const vh of [420, 380]) {
+// #5866 (the owner, 2026-12-22, Q5866.3 A, replacing the logo at every height the plugin can take): Agent joined the foot and
+// never folds, so at 420 the logo gives way to it. The hide is held at 420 and the logo at 460; 380, which the plugin's
+// window cannot reach, went. The order of the steps is section 5866-agent's.
+for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const vh of [460, 420]) {
   const where = `figma ${theme} ${w}×${vh}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: vh });
   try {
@@ -17698,9 +17660,9 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const v
     // areas, Minimize and More), and the logo hides only at 380. The fit conditions are unchanged.
     // #2075 S2 (Q-SR1 A): Start joined the areas, one tile more, and Minimize folds into More (the owner, 2026-12-11), so
     // 7 at both heights again: the six areas and More.
-    ok(r.n === 7 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
-    ok(JSON.stringify(r.labels) === JSON.stringify(['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's two, Minimize and More (#5095 S2 O1 A), draw none (#3083) (${JSON.stringify(r.labels)})`);
-    ok(r.logo === (vh >= 420), vh >= 420 ? `#2909 Q2995.2 A ${where}: the rail fits with its logo drawn (#3083) (logo drawn ${r.logo})` : `#2909 Q2995.2 A ${where}: the rail's logo hides to make the room (logo drawn ${r.logo})`);
+    ok(r.n === 8 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
+    ok(JSON.stringify(r.labels) === JSON.stringify(['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', null, null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's two, Agent (#5866) and More (#5095 S2 O1 A), draw none here (${JSON.stringify(r.labels)})`);
+    ok(r.logo === (vh >= 460), vh >= 460 ? `#2909 Q2995.2 A ${where}: the rail fits with its logo drawn (#3083) (logo drawn ${r.logo})` : `#2909 Q2995.2 A ${where}: the rail's logo hides to make the room (logo drawn ${r.logo})`);
     ok(errors.length === 0, `#2909 Q2995.2 A ${where}: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
   } finally { await ctx.close(); }
 }
@@ -19716,15 +19678,16 @@ for (const host of ['web', 'figma']) {
       ran.add('verdict');
 
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-      // ── the plugin's Agent switch, on (#3083; it was the Agent tile's dot) ──────────────────────────────────────
+      // ── the plugin's Agent toggle, on (#5866; the Agent switch until then) ──────────────────────────────────────
       // Last, after the console check: a link switched on opens the desktop bridge's socket, which no harness serves.
       if (host === 'figma') {
         step = 'Agent';
         await page.evaluate((st) => window.postMessage({ pluginMessage: { type: 'agent-link-state', state: st } }, '*'), AGENT_ON);
         await page.waitForFunction(() => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
-        const a1 = await page.evaluate(() => { const b = document.querySelector('[data-p3="agent-toggle"]'), t = b?.querySelector('.p3-switch-track'), k = b?.querySelector('.p3-switch-knob');
-          return t && k ? { track: getComputedStyle(t).backgroundColor, knob: getComputedStyle(k).backgroundColor, dot: !!b.querySelector('.p3-dot') } : null; });
-        ok(!!a1 && a1.track === H && a1.knob === HT && !a1.dot, `${where}: #3083: the Agent switch, on, draws its track in Highlight ${H} and its knob in HighlightText ${HT}, with no dot (${JSON.stringify(a1)})`);
+        const a1 = await page.evaluate(() => { const b = document.querySelector('[data-p3="agent-toggle"]'), t = b?.querySelector('.p3-tile-mark'), k = t?.querySelector('svg');
+          return t && k ? { box: getComputedStyle(t).backgroundColor, glyph: getComputedStyle(k).color } : null; });
+        // MUTATION: the toggle's forced-colors rule dropped → this arm, by name.
+        ok(!!a1 && a1.box === H && a1.glyph === HT, `${where}: #5866: the Agent toggle, on, draws its box in Highlight ${H} and its glyph in HighlightText ${HT}, so on differs from off without its fill (${JSON.stringify(a1)})`);
         ran.add('agent switch');
         // #2909: the plugin draws no Activity tile, so its dots under forced colors are RETIRED with it.
         await page.evaluate((st) => window.postMessage({ pluginMessage: { type: 'agent-link-state', state: st } }, '*'), { ...AGENT_ON, on: false, since: null });
@@ -24193,8 +24156,8 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
       // hidden (`hidden`), not removed, so it has its own exit: the menu's fade, drawn through it. Driven directly, as the
       // error strip is: the bridge that asks for a code is not in the page.
       step = 'the pairing prompt';
-      const PAIR = '[data-p3="bar-agent"] [data-p3="agent-pair"]';
-      ok(await page.evaluate((s) => document.querySelector(s)?.hidden === true, PAIR), `#3245 ${where}: premise, the pairing prompt is in the bar's agent slot, hidden (${PAIR})`);
+      const PAIR = '[data-p3="rail-agent"] [data-p3="agent-pair"]';
+      ok(await page.evaluate((s) => document.querySelector(s)?.hidden === true, PAIR), `#3245 ${where}: premise, the pairing prompt is in the rail's agent slot, hidden (${PAIR})`);
       await slow();
       await change(page, (s) => { document.querySelector(s).hidden = false; }, PAIR);
       const pIn = await movesOf(page, PAIR);
@@ -25624,21 +25587,11 @@ if (runs('3553-shell')) {
           name: document.querySelector('[data-p3="rail-documentation"]')?.getAttribute('aria-label') ?? null,
           label: document.querySelector('[data-p3="rail-documentation"] .p3-tile-label')?.textContent ?? null }));
         ok(d.title === 'Docs' && d.name === 'Docs' && d.label === 'Docs', `#3553 Q-UI9 ${where}: the Docs area's tile name and its title agree, "Docs" (${JSON.stringify(d)})`);
-        // Q-UI10: the Agent switch's label, inside the bar: the word at 1280, the agent glyph at 380. The brand switcher keeps
-        // its whole name beside it (the word at 380 had trimmed it to "Pri…").
-        step = 'agent';
-        const a = await page.evaluate(() => {
-          const vis = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).display !== 'none';
-          const lab = document.querySelector('[data-p3="bar-agent"] .p3-agent-switch-label');
-          const bar = document.querySelector('[data-p3="top-bar"]').getBoundingClientRect();
-          const word = lab?.querySelector('.p3-agent-switch-word'), g = lab?.querySelector('svg.p3-ico');
-          const r = vis(lab) ? lab.getBoundingClientRect() : null;
-          return { word: vis(word), glyph: vis(g) ? g.dataset.glyph ?? '?' : null, inBar: !!r && r.width > 0 && r.left >= bar.left - 0.5 && r.right <= bar.right + 0.5,
-            trim: document.querySelector('[data-p3="frame"]')?.dataset.barFit ?? null };
-        });
-        const want = w < 600 ? !a.word && a.glyph === 'agent' : a.word && a.glyph === null;
-        ok(want && a.inBar, `#3553 Q-UI10 ${where}: the Agent switch shows its label (${w < 600 ? 'the agent glyph' : 'the word'}) inside the bar (${JSON.stringify(a)})`);
-        ok(a.trim !== 'trim', `#3553 Q-UI10 ${where}: the brand switcher keeps its whole name beside it, no trim (${JSON.stringify(a)})`);
+        // Q-UI10: the brand switcher keeps its whole name in the bar. (The Agent switch it shared the row with is on the rail
+        // since #5866; its word is held in section 10.)
+        step = 'the brand name';
+        const a = await page.evaluate(() => ({ trim: document.querySelector('[data-p3="frame"]')?.dataset.barFit ?? null }));
+        ok(a.trim !== 'trim', `#3553 Q-UI10 ${where}: the brand switcher keeps its whole name, no trim (${JSON.stringify(a)})`);
       }
       // Q-UI9: Shape's preview title, the tab's own word; #4812: the owner's "Shape & depth", Depth merged in.
       step = 'shape';
@@ -25660,9 +25613,8 @@ if (runs('3553-shell')) {
 // bar's resting icon ink per host and theme, read off the approved build (`icon-2`), never off another glyph. At the
 // narrow tier the switcher drops the brand's swatch so its whole name fits beside Reset (Q-UI10), and the wider tiers keep
 // it; the name is never cut at any width. Both hosts, both themes, at 1280, 1024, 640 and 380. REPRESENTED: the arm fails
-// when Reset's glyph or the chevron is not among those read, or, in the plugin at 380, the agent glyph. MUTATIONS (each
-// after a `wip:` commit): the agent glyph's ink back to `icon` in `chrome.css` → `#4808 4808-bar figma … 380: every bar
-// glyph at rest draws a 1.5 stroke at 16px in the bar's icon ink`; the narrow swatch rule dropped → `#4808 4808-bar figma
+// when Reset's glyph or the chevron is not among those read (the agent glyph left the bar with #5866). MUTATION (after a
+// `wip:` commit): the narrow swatch rule dropped → `#4808 4808-bar figma
 // … 380: the switcher drops the swatch …` and `#3553 Q-UI10 … no trim`.
 const BAR_GLYPH = { stroke: '1.5px', size: 16 };
 const BAR_ICON_INK = { 'web light': 'rgb(103, 105, 107)', 'web dark': 'rgb(128, 130, 132)', 'figma light': 'rgb(103, 105, 107)', 'figma dark': 'rgb(128, 130, 132)' };
@@ -25702,7 +25654,7 @@ if (runs('4808-bar')) {
       const ink = BAR_ICON_INK[`${host} ${theme}`];
       const wrong = r.glyphs.filter((g) => g.stroke !== BAR_GLYPH.stroke || g.w !== BAR_GLYPH.size || g.h !== BAR_GLYPH.size || g.ink !== ink || g.color !== ink);
       const seen = new Set(r.glyphs.map((g) => g.glyph));
-      const need = ['reset', 'chev', ...(host === 'figma' && w < 600 ? ['agent'] : [])];
+      const need = ['reset', 'chev'];
       ok(r.resetOn && need.every((n) => seen.has(n)), `#4808 ${where}: premise, Reset is enabled and the bar's glyphs are read, ${need.join(', ')} among them (${JSON.stringify([...seen])}, Reset on ${r.resetOn})`);
       ok(wrong.length === 0, `#4808 ${where}: every bar glyph at rest draws a ${BAR_GLYPH.stroke} stroke at ${BAR_GLYPH.size}px in the bar's icon ink ${ink} (${JSON.stringify(wrong.length ? wrong : r.glyphs)})`);
       ok(r.swatch === (w >= 600), `#4808 ${where}: the switcher ${w < 600 ? 'drops the swatch at the narrow tier' : 'keeps the swatch'} (drawn ${r.swatch})`);
@@ -26882,7 +26834,7 @@ if (runs('focus-audit')) {
   // #4228: the agent link's pairing prompt, in the plugin's network build. "Not now" hid the box that held focus, and
   // focus fell to <body>. The prompt shows only while the desktop bridge asks for a code, so a stand-in socket plays
   // the bridge: it opens and sends its challenge, and with no token stored the relay asks for the code. EXPECTED
-  // (typed here): focus on the Agent switch after Not now. Mutation that fails here BY NAME: `renderPair` hiding the
+  // (typed here): focus on the Agent toggle after Not now. Mutation that fails here BY NAME: `renderPair` hiding the
   // box without moving focus → `#4228 …`.
   {
     const where = 'focus-audit figma light 1280, the pairing prompt';
@@ -26910,7 +26862,7 @@ if (runs('focus-audit')) {
       await settle(page);
       const after = await page.evaluate(() => ({ hidden: document.querySelector('[data-p3="agent-pair"]')?.hidden ?? null, focus: document.activeElement === document.body ? 'BODY' : document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName }));
       ok(shown === 'agent-pair-code' && after.hidden === true && after.focus === 'agent-toggle',
-        `#4228 ${where}: the prompt took focus into its field, and after Not now focus is on the Agent switch (shown with focus on ${shown}; after ${JSON.stringify(after)})`);
+        `#4228 ${where}: the prompt took focus into its field, and after Not now focus is on the Agent toggle (shown with focus on ${shown}; after ${JSON.stringify(after)})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -29578,9 +29530,9 @@ console.log(`\n#5866 — the busy spinner draws a ring behind its arc\n${'='.rep
 // here: on the arc's side the ink of the words beside it, opaque; on the other three sides that same ink at 22%. The
 // ink is read off the words, never off the spinner's own rule or a token. ACTUAL: the ring's four computed border
 // colors. The controls are Documentation's Draw specs, busy while its draw is out (the bar's Updates button holds no
-// spinner), and the mark beside the Agent switch. No shipped primary button holds a spinner at rest, so the primary case
+// spinner). No shipped primary button holds a spinner at rest, so the primary case
 // puts the primary class on the busy button.
-// MUTATION: the three sides back to `transparent` in `.p3-spin::before` (`chrome.css`) → the two plain arms, by name,
+// MUTATION: the three sides back to `transparent` in `.p3-spin::before` (`chrome.css`) → the plain arm, by name,
 // on both themes; `border-color` dropped from `.p3-btn-primary .p3-spin::before` → the primary arm, by name.
 const RING_ALPHA = 0.22;
 const rgbaOf = (c) => {
@@ -29599,14 +29551,11 @@ const ringRead = (page, box) => page.evaluate((sel) => {
     ink: getComputedStyle(spin.parentElement).color };
 }, box);
 const BUTTON_WORDS = '[data-p3="docs-specs-draw"] [data-p3="label-busy"]';
-const MARK = '[data-p3="agent-busy"]';
 for (const theme of ['light', 'dark']) {
   const where = `#5866 figma ${theme}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
   try {
     await drawSpecs(page);
-    await postMsg(page, { type: 'agent-link-state', state: { v: 1, on: true, since: '2026-10-01T09:00:00.000Z', engineVersion: 'x', build: 'x', pollMs: 1000, transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: null } });
-    await postMsg(page, { type: 'agent-started', id: 'r1', cmd: 'update-components', busy: true });
     await settle(page);
     const arm = (name, r) => {
       const ink = rgbaOf(r?.ink);
@@ -29618,7 +29567,7 @@ for (const theme of ['light', 'dark']) {
       return ink;
     };
     const plain = arm('a plain button', await ringRead(page, BUTTON_WORDS));
-    arm("the agent's mark beside the switch", await ringRead(page, MARK));
+
     await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]').classList.add('p3-btn-primary'));
     await settle(page);
     const primary = arm('a primary button', await ringRead(page, BUTTON_WORDS));
@@ -31195,7 +31144,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(!u0.open && JSON.stringify(u0.unseen) === '["Done","check"]' && u0.idle === 'Updates Done' && u0.btnName === 'Updates Done, the update finished, not seen yet',
       `${where}: B12: the run ended while the drawer was closed, so the button says so, "Updates Done" with the check, named "Updates Done, the update finished, not seen yet" (${JSON.stringify([u0.open, u0.unseen, u0.idle, u0.btnName])})`);
     step = 'the agent link in the name';
-    const switchName = () => page.evaluate(() => document.querySelector('[data-p3="top-bar"] [data-p3="agent-toggle"]')?.getAttribute('aria-label') ?? null);
+    const switchName = () => page.evaluate(() => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-label') ?? null);
     await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
     await settle(page);
     const l0 = await s4Read(page);
@@ -31205,10 +31154,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const l1 = await s4Read(page);
     const sw1 = await switchName();
     // MUTATIONS: "agent link on" back on the Updates button's name (`historyWords` leading with it while the link is on)
-    // → this arm, by name; the switch's name kept at "Agent link" while on (`agentSwitchName` dropped) → this arm, by name.
+    // → this arm, by name; the toggle's name kept at "Agent off" while on → this arm, by name.
     ok(l0.btnName === 'Updates Done, the update finished, not seen yet' && l1.btnName === 'Updates Done, the update finished, not seen yet'
-      && sw0 === 'Agent link, agent link on' && sw1 === 'Agent link',
-      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent switch is named "Agent link, agent link on" and off "Agent link"; the button that opens History is named "Updates Done, the update finished, not seen yet" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
+      && sw0 === 'Agent on' && sw1 === 'Agent off',
+      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent toggle is named "Agent on" and off "Agent off" (#5866); the button that opens History is named "Updates Done, the update finished, not seen yet" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
     step = 'the receipt';
     await page.locator('[data-p3="update-file"]').focus();
     await page.keyboard.press('Enter');
@@ -31590,7 +31539,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const b0 = await s5Read(page);
     // MUTATION: `setBusy(button, !!r.run || !!ag)` back → this arm, by name.
     ok(!b0.open && b0.busy === 'true' && b0.ariaBusy === null && b0.label === e2.label && b0.btnName === 'Updates, the agent is running Update file',
-      `${where}: #4932 B8, #5866: an agent's Update file does not open the drawer and changes nothing on the button; its name says "Updates, the agent is running Update file" (with the link on: "agent link on" is the Agent switch's, #5149) (${JSON.stringify([b0.open, b0.busy, b0.ariaBusy, e2.label, b0.label, b0.btnName])})`);
+      `${where}: #4932 B8, #5866: an agent's Update file does not open the drawer and changes nothing on the button; its name says "Updates, the agent is running Update file" (with the link on: "Agent on" is the Agent toggle's, #5866) (${JSON.stringify([b0.open, b0.busy, b0.ariaBusy, e2.label, b0.label, b0.btnName])})`);
     step = 'the tagged row';
     await openDrawer();
     // The opening reads the file afresh; its answer, with Badge still queued.
@@ -31606,16 +31555,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: Update file enabled during an agent's write (`|| !!r.agent` dropped from `go.disabled`) → this arm, by name.
     ok(JSON.stringify(r0.go) === '["Update file",true]' && r0.why === 'The agent’s Update file is writing this file. Update file is available when it ends.',
       `${where}: #4932 B10: the person's queue waits behind the agent's run: Update file is unavailable, and says "The agent’s Update file is writing this file. Update file is available when it ends." (${JSON.stringify([r0.go, r0.why])})`);
-    // In both themes: the Agent switch's busy mark, drawn while any agent write runs, is measured as drawn on the bar's
-    // ground (#5145: it read 4.16:1 in dark in text-2; the owner moved it to text-1, 2026-12-14). Its word and its line are
-    // held by name: present and measured, so the contrast arm below cannot pass by not meeting them.
-    // MUTATION: the busy mark back in `--p3-text-2` (`chrome.css`, `.p3-agent-busy`) → the dark column's "every chrome text
-    // node clears 4.5:1" arm, by name.
     const mr = await measure(page, `${where} / agent row`, 'figma', w);
-    const busyNodes = mr.text.filter((t) => /agent-busy/.test(t.el));
-    ok(w === 380 || busyNodes.some((t) => /p3-agent-busy-word "Running"/.test(t.el)),
-      `${where} / agent row: #5145: the Agent switch's busy mark's word "Running" is among the text nodes measured (${JSON.stringify(busyNodes.map((t) => [t.el, t.r]))})`);
-    console.log(`  ${where} / agent row: the busy mark measured ${busyNodes.map((t) => `${t.el} ${t.r}:1`).join(', ') || 'no text (its word hides at 380)'}`);
     check(mr, `${where} / agent row`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-agent-stop"]'] });
     step = 'Stop';
     await sent();
@@ -31830,6 +31770,125 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
   } finally { await ctx.close(); }
 }
 } // 5866-button
+// #5866 (owner decisions, 2026-12-22): AGENT IN THE RAIL. In the plugin, light and dark:
+//   · visible and working in one press at 380 × 420, the least window, where the rest of the foot has folded;
+//   · as the window gets shorter the foot folds, then Agent's word goes, then the logo, each at its own height, and at every
+//     one of them each area keeps its label inside the window;
+//   · the pages' arrow keys skip it;
+//   · the pairing prompt opens beside the rail inside the window; "Not now" returns focus to Agent and leaves the "!", which its
+//     tooltip and its description explain; turning Agent off and on asks again;
+//   · an agent's run at 380, with the narrow panel up, keeps the bar on one row with the whole brand name.
+// EXPECTED is typed here from the decisions; the heights are not: the order is, and each step is found by shrinking the window.
+if (runs('5866-agent')) {
+console.log(`\n#5866 — Agent in the rail\n${'='.repeat(78)}`);
+const AGENT_READ = () => {
+  const q = (p) => document.querySelector(`[data-p3="${p}"]`);
+  const drawn = (n) => { if (!n || !n.getClientRects().length || getComputedStyle(n).visibility === 'hidden') return null; const b = n.getBoundingClientRect(); return b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; };
+  const t = q('agent-toggle'), pair = q('agent-pair'), rail = q('rail').getBoundingClientRect(), d = t.getAttribute('aria-describedby'), pb = pair?.getBoundingClientRect(), nm = q('brand-switcher').querySelector('.p3-brand-name');
+  return { agent: drawn(t), checked: t.getAttribute('aria-checked'), name: t.getAttribute('aria-label'), word: drawn(t.querySelector('.p3-tile-label')), logo: drawn(q('rail-mark')), more: drawn(q('rail-more')), minimize: drawn(q('agent-minimize')),
+    areas: [...document.querySelectorAll('[data-p3="rail-areas"] .p3-tile-label')].every((n) => drawn(n)), over: q('rail').scrollHeight > q('rail').clientHeight + 0.5,
+    tip: drawn(q('agent-toggle-tip')) === null ? null : q('agent-toggle-tip').textContent, tipIn: drawn(q('agent-toggle-tip')), says: d ? document.getElementById(d)?.textContent ?? null : null, needs: drawn(q('agent-needs')),
+    pair: pair && !pair.hidden ? { in: drawn(pair), beside: pb.left >= rail.right } : null, focus: document.activeElement?.getAttribute('data-p3') ?? null,
+    mids: [q('brand-switcher'), q('bar-reset'), q('update-file')].map((n) => { const b = n.getBoundingClientRect(); return Math.round(b.top + b.height / 2); }), cut: nm.scrollWidth > nm.clientWidth + 0.5, panel: !!q('update-rail') };
+};
+/** A stand-in for the desktop bridge: it opens and challenges, so with no token stored the relay asks for a code. */
+const askingBridge = (page) => page.addInitScript(() => {
+  window.WebSocket = class {
+    constructor() { this.readyState = 0; setTimeout(() => { this.readyState = 1; this.onopen?.({}); this.onmessage?.({ data: JSON.stringify({ type: 'challenge', nonce: 'n0' }) }); }, 0); }
+    send() {}
+    close() { this.readyState = 3; }
+  };
+});
+const NEEDS_CODE = 'Agent is on. The desktop bridge still needs its code.';
+for (const [theme, w, h] of [['light', 380, 420], ['dark', 380, 420], ['light', 1280, 900], ['dark', 1280, 900]]) {
+  const where = `#5866 figma ${theme} ${w}×${h}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h, prep: askingBridge, scale: SHOTS ? 2 : 1 });
+  const read = () => page.evaluate(AGENT_READ);
+  const off = { ...AGENT_ON, on: false, since: null };
+  let step = 'one press';
+  try {
+    await page.evaluate(() => { window.__agent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'agent-link') window.__agent.push(m); }); });
+    await settle(page);
+    const r0 = await read();
+    await hooks.click(page.locator('[data-p3="agent-toggle"]'), WAIT);
+    await page.waitForFunction(() => window.__agent.length > 0, null, WAIT).catch(() => {});
+    const asked = await page.evaluate(() => window.__agent);
+    // MUTATION: Agent's slot added to `folds` in `frame.ts` → this arm, by name, at 380 × 420.
+    ok(r0.agent === true && r0.checked === 'false' && !r0.over && JSON.stringify(asked) === JSON.stringify([{ type: 'agent-link', on: true }]),
+      `${where}: Agent is drawn whole in the window and one press asks to turn the link on (${JSON.stringify([r0, asked])})`);
+    step = 'the arrow keys';
+    await page.locator('[data-p3="rail-export"]').focus();
+    await page.keyboard.press('ArrowDown');
+    const k0 = (await read()).focus;
+    // MUTATION: the toggle added to the areas' arrow keys → this arm, by name.
+    ok(k0 === 'rail-start', `${where}: Arrow Down on the last page goes to the first, past Agent (${k0})`);
+    step = 'the pairing prompt';
+    await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
+    await postMsg(page, { type: 'agent-bridge-token', token: null });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-pair"]')?.hidden === false, null, WAIT).catch(() => {});
+    await settle(page);
+    const p0 = await read();
+    // MUTATION: the prompt's small-window rule dropped (`chrome.css`) → this arm, by name, at 380.
+    ok(p0.pair?.in === true && p0.pair.beside && p0.focus === 'agent-pair-code', `${where}: the pairing prompt opens beside the rail, whole in the window, with focus in its field (${JSON.stringify([p0.pair, p0.focus])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-pair-${theme}-${w}.png`) });
+    check(await measure(page, `${where} / prompt`, 'figma', w), `${where} / prompt`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="agent-pair-later"]'] });
+    step = 'Not now';
+    await page.locator('[data-p3="agent-pair-later"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const n0 = await read();
+    // MUTATIONS: `chip.focus()` dropped from `renderPair` → this arm, by name; `codeNeeded` cleared by Not now → this arm, by name.
+    ok(n0.pair === null && n0.focus === 'agent-toggle' && n0.needs === true && n0.tip === NEEDS_CODE && n0.tipIn && n0.says === NEEDS_CODE && n0.name === 'Agent on',
+      `${where}: after Not now focus is on Agent, a "!" stays on it, and its tooltip and description say the code is still needed (${JSON.stringify([n0.pair, n0.focus, n0.needs, n0.tip, n0.tipIn, n0.says])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-needs-${theme}-${w}.png`) });
+    await postMsg(page, { type: 'agent-link-state', state: off });
+    await settle(page);
+    const n1 = await read();
+    await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
+    await postMsg(page, { type: 'agent-bridge-token', token: null });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-pair"]')?.hidden === false, null, WAIT).catch(() => {});
+    const n2 = await read();
+    ok(n1.needs === null && n1.says === null && n2.pair !== null, `${where}: off, the "!" goes; on again, the prompt asks again (${JSON.stringify([n1.needs, n1.says, n2.pair])})`);
+    await hooks.click(page.locator('[data-p3="agent-pair-later"]'), WAIT);
+    step = 'the tooltip';
+    await postMsg(page, { type: 'agent-link-state', state: off });
+    await page.locator('[data-p3="rail-export"]').focus();
+    await hooks.hover(page.locator('[data-p3="agent-toggle"]'));
+    await settle(page);
+    const t0 = await read();
+    // MUTATION: the word's own rule for the tooltip dropped (`chrome.css`, `data-says`) → this arm, by name, at 1280.
+    ok(h === 420 ? t0.word === null && t0.tip === 'Agent off' && t0.tipIn : t0.word === true && t0.tip === null, `${where}: ${h === 420 ? 'its word dropped, the tooltip says "Agent off"' : 'its word drawn, no tooltip repeats it'} (${JSON.stringify([t0.word, t0.tip, t0.tipIn])})`);
+    await page.mouse.move(w - 1, h - 1);
+    if (w === 1280) {
+      step = 'shorter';
+      const at = {};
+      for (let v = 640; v >= 420; v -= 4) {
+        await page.setViewportSize({ width: w, height: v });
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const x = await read();
+        if (!x.areas || x.over || x.agent !== true) { at.bad = [v, x]; break; }
+        if (x.more && !at.folds) at.folds = v;
+        if (x.word === null && !at.word) at.word = v;
+        if (x.logo === null && !at.logo) at.logo = v;
+      }
+      // MUTATION: the word's step and the logo's swapped in `fit` (`rail.ts`) → this arm, by name.
+      ok(!at.bad && at.folds > at.word && at.word > at.logo, `${where}: as the window gets shorter the foot folds, then Agent's word goes, then the logo, every page keeping its label and nothing past the window (${JSON.stringify(at)})`);
+    } else {
+      step = "an agent's run";
+      await postMsg(page, { type: 'agent-started', id: 'a1', cmd: 'update-file', apply: true, busy: true });
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="update-rail"]'), null, WAIT).catch(() => {});
+      await settle(page);
+      const g0 = await read();
+      // MUTATION: the Agent slot placed on the bar again → this arm, by name.
+      ok(g0.panel && new Set(g0.mids).size === 1 && !g0.cut, `${where}: an agent's run, its narrow panel up, leaves the bar on one row with the whole brand name (${JSON.stringify([g0.panel, g0.mids, g0.cut])})`);
+      ok(/^Agent running Update file/.test(g0.says ?? ''), `${where}: while it runs, Agent's description is the warning that closing stops it (${JSON.stringify(g0.says)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5866-agent
 // #5823 (owner decision, 2026-12-22): THE RAIL SHOWS FOR ANY RUN WHILE THE DRAWER IS CLOSED, an agent's or a person's, and goes
 // with it. Held in the plugin at 1280 in both themes and at 380:
 //   · an agent's update that starts with the drawer closed brings the rail after a wait, never the drawer; focus stays put;
@@ -32040,7 +32099,7 @@ await Promise.all(['light', 'dark'].flatMap((theme) => [380, 420, 320].map(async
       const box = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
       const q = (p) => document.querySelector(`[data-p3="${p}"]`);
       const sw = q('brand-switcher'), main = box(q('bar-main'));
-      const parts = [['switcher', box(sw)], ['chevron', box(sw.querySelector('svg'))], ...['bar-reset', 'bar-agent', 'update-file'].map((p) => [p, box(q(p))])];
+      const parts = [['switcher', box(sw)], ['chevron', box(sw.querySelector('svg'))], ...['bar-reset', 'update-file'].map((p) => [p, box(q(p))])];
       const over = [];
       for (const [i, [a, x]] of parts.entries()) for (const [b, y] of parts.slice(i + 1)) if (`${a} ${b}` !== 'switcher chevron' && Math.min(x.r, y.r) - Math.max(x.l, y.l) > 0.5 && Math.min(x.b, y.b) - Math.max(x.t, y.t) > 0.5) over.push(`${a} over ${b}`);
       const [s, c] = [parts[0][1], parts[1][1]];
