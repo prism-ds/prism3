@@ -12863,7 +12863,8 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     // made on the settings with this pane hidden at 380, and after a choice by keyboard, which keeps the menu's focus. The names
     // are typed: `move`'s five. MUTATION: the menu drawn at every width, or chips at none (`motion-stage.ts`) → these, by name.
     const menuNow = () => page.evaluate(() => { const row = document.querySelector('[data-p3="motion-stage-block"]').getBoundingClientRect(), m = document.querySelector('[data-p3="motion-used-by-menu"]'); if (!m) return null; const b = m.getBoundingClientRect();
-      return { on: m.value, says: m.selectedOptions[0].textContent, lists: [...m.options].map((o) => o.textContent), whole: b.width > 0 && b.left >= row.left && b.right <= row.right, focused: document.activeElement === m,
+      const textW = (x) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(x).font; return c.measureText(x.selectedOptions[0].textContent).width; };
+      return { on: m.value, says: m.selectedOptions[0].textContent, lists: [...m.options].map((o) => o.textContent), whole: b.width > 0 && b.left >= row.left && b.right <= row.right && textW(m) <= m.clientWidth - parseFloat(getComputedStyle(m).paddingLeft) - parseFloat(getComputedStyle(m).paddingRight) + 0.5, focused: document.activeElement === m,
         chips: document.querySelectorAll('[data-p3="motion-used-by-chip"]').length, stage: document.querySelector('[data-p3="motion-scene"]').dataset.pattern }; });
     const toSettings = page.locator('[data-p3="pane-toggle-settings"]'), toPreview = page.locator('[data-p3="pane-toggle-preview"]');
     const one = await toSettings.isVisible();

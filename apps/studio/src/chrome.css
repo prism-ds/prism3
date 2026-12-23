@@ -1558,13 +1558,15 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .dm-block > .p3-mo-transport { flex-wrap: wrap; gap: var(--p3-space-075) var(--p3-space-150); margin: var(--p3-space-100) 0; }
 :is(.p3-mo-pick, .p3-mo-transport) > .mo-slowmo { flex-wrap: nowrap; }
 .p3-btn.p3-mo-play[data-wide] { flex-direction: column; gap: 0; }
+.p3-preview-stack[data-fit="snug"] .dm-block > .p3-mo-transport { row-gap: var(--p3-space-050); margin-block: var(--p3-space-075); }
 .p3-preview-stack[data-fit="snug"] .p3-btn.p3-mo-play { padding-inline: var(--p3-space-100); }
 .p3-mo-play[data-wide]::after { content: attr(data-wide); content: attr(data-wide) / ""; display: block; height: 0; overflow: hidden; visibility: hidden; }
 /* In a narrow pane (a panel at 760 or 380) the scene comes into view with its controls: "Used by" is one menu, and the scene is a
    little shorter. */
-.p3-preview-stack[data-fit="snug"] .mo-usedby { flex-wrap: nowrap; }
+.p3-preview-stack[data-fit="snug"] .mo-usedby { display: grid; gap: 0; width: 100%; }
 .p3-preview-stack[data-fit="snug"] .mo-usedby-lab { margin-inline-end: 0; white-space: nowrap; }
-.p3-select.p3-mo-usedby { flex: 1 1 auto; min-width: 0; }
+/* The whole row, so a name reads whole; the one longer than a panel at 380 ends in an ellipsis, and the caption has it in full. */
+.p3-select.p3-mo-usedby { width: 100%; min-width: 0; padding-inline-start: var(--p3-space-100); text-overflow: ellipsis; }
 .p3-preview-stack[data-fit="snug"] .mo-scene { height: calc(var(--p3-gbar-h) * 4); }
 /* Compare with Before, stacked: the two scenes sit one under the other, since the timeline below already says each time it had. */
 .p3-preview-stack[data-fit="snug"] [data-compare="before"] .mo-side[data-motion-side="base"] .mo-timeline { display: none; }
