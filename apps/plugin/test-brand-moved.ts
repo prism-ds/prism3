@@ -24,6 +24,7 @@
  *   · the unsaved-edits check dropped → `#6009 agent/refused over unsaved edits`;
  *   · the `restore-input` after an agent's write dropped → `#6009 agent/panel is sent the brand`;
  *   · the brand marked known when it is sent, not when the panel takes it → `#6009 load/not taken`, `#6009 agent/not taken`;
+ *   · an answer to any number counted, not only the last brand sent → `#6009 load/late answer`;
  *   · a file that already holds the brand being written stopped too → `#6009 same brand/written`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -142,6 +143,16 @@ toMain({ type: 'brand-taken', sent: loaded?.sent });
 const r7 = await send({ type: 'apply-theme', input: withHue(311) }, 'apply-result');
 ok(r6?.ok === false && hueIn(loaded?.input) === 310 && r7?.ok === true && hueIn(held()) === 311,
   `#6009 load/then written: after the panel loads the file's brand, an edit to it applies (${r6?.ok}, loaded ${hueIn(loaded?.input)}, ${r7?.ok}, hue ${hueIn(held())})`);
+
+// Two loads, with the teammate writing between them: the answer to the first says nothing about the second.
+await teammate(withHue(320));
+const first = await send({ type: 'saved-input-request' }, 'saved-input');
+await teammate(withHue(330));
+const second = await send({ type: 'saved-input-request' }, 'saved-input');
+toMain({ type: 'brand-taken', sent: first?.sent });
+const r7b = await send({ type: 'apply-theme', input: withHue(321) }, 'apply-result');
+ok(hueIn(first?.input) === 320 && hueIn(second?.input) === 330 && r7b?.ok === false && hueIn(held()) === 330,
+  `#6009 load/late answer: an answer about an earlier brand doesn't count for the one sent since (${r7b?.ok}, hue ${hueIn(held())})`);
 
 /* ── someone wrote the very brand the panel writes ── */
 await teammate(withHue(305));
