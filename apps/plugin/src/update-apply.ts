@@ -1161,7 +1161,9 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
   const snug = pageSnugSets(await liveSets(host, targets, preview, res, opts) as never, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
   for (const o of res.outcomes) {
     const t = targets.find((x) => x.def === o.def);
-    if (!t || t.single) { creditDrawn(o, []); continue; }
+    // A set this run leaves as it is, its updates off or refused, gets no labels or panel either: the run may have saved no
+    // version, and drawing would build the panels' template (#5826).
+    if (!t || t.single || o.off || o.refused) { creditDrawn(o, []); continue; }
     const set = await liveFor(host, t, o.set, opts.ledger);
     if (!set) { creditDrawn(o, []); continue; }
     creditDrawn(o, await opts.furnish(o.def, set, host));

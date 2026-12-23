@@ -408,6 +408,23 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   ok(eq(saved, [false]) && !/already up to date/.test(String(first?.headline)) && first?.completed === true, `first panels: one version, saved before the template is built, and the run says what it drew (${JSON.stringify(saved)}; ${said(first)})`);
   ok(setNamed('_Doc-block') && names(usagePanels()) === 'badge,divider,tag' && !(await fileRead())?.unpaneled?.some((id: string) => SETS.includes(id)), `first panels: one run draws every one, Tag's (which is Tag.Group's too) with Tag.Group beside it (${names(usagePanels())})`);
 
+  // UPDATES OFF on every set, in a file with no template: the update leaves them, and builds and draws nothing. (mutation: `settle`
+  // drawing beside a set that is off → `updates off`)
+  freshFile();
+  await setup();
+  persistInput(root as never, brand);
+  const OFF = ['badge', 'divider', 'tag'];
+  for (const id of ['focus-ring', 'list-item', ...OFF]) await build(id);
+  await update(OFF); await update(OFF);
+  for (const id of OFF) await agent('updates-off', { def: id, off: true });
+  await agent('docs-select', { output: 'usage-panels', choice: 'all' });
+  const was = ids(), versions: unknown[] = [];
+  const left = await on({ saveVersionHistoryAsync: async (...a: unknown[]) => { versions.push(a); return shim.saveVersionHistoryAsync(...a); } }, () => update(OFF));
+  ok(ids() === was && !setNamed('_Doc-block') && names(usagePanels()) === '' && !versions.length, `updates off: the update leaves every layer as it was, with no template, no panel and no version (${said(left)}; ${names(usagePanels()) || 'no panels'}; ${versions.length} versions)`);
+  for (const id of OFF) await agent('updates-off', { def: id, off: false });
+  await update(OFF);
+  ok(names(usagePanels()) === 'badge,divider,tag', `updates off: turned back on, the next update draws them (${names(usagePanels())})`);
+
   // SET UP FILE AND `_Doc-block`. (mutations: `docBlockKept` reading the usage panels alone → `setup, specs kept`; Set up file
   // skipping one that is there while nothing is kept → `setup, nothing kept`)
   freshFile();
