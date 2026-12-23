@@ -52587,7 +52587,7 @@ arm: {
   const { shadcnCss, dimensionValue, toOklchCss, readHandoff, handoffBrands, shadcnRegistryItem } = await import('./emit-shadcn');
   const { tailwindThemeCss, shadowCss } = await import('./emit-tailwind');
   const { SHADCN_COLOR_VARS, SHADCN_DIMENSION_VARS, SHADCN_THEME_VARS } = await import('./projections/shadcn');
-  const { TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MOTION, TAILWIND_SHADOWS } = await import('./projections/tailwind');
+  const { TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MOTION, TAILWIND_SHADOWS, TAILWIND_TEXT_COLORS } = await import('./projections/tailwind');
   const { durationCss, cubicBezierCss, motionValue } = await import('./web-themes');
   const put = (tree: Record<string, any>, path: string, tok: unknown) => {
     const ks = path.split('.'); let n = tree;
@@ -52601,7 +52601,7 @@ arm: {
     const dim = (v: number, u: string) => (objects ? { value: v, unit: u } : `${v}${u}`);
     put(base, 'z.ink', { $type: 'color', $value: opaque });
     put(base, 'z.veil', { $type: 'color', $value: translucent });
-    Object.values(SHADCN_COLOR_VARS).forEach((role, i) => put(base, role, { $type: 'color', $value: i % 3 === 0 ? '{q.z.ink}' : i % 3 === 1 ? translucent : opaque }));
+    [...Object.values(SHADCN_COLOR_VARS), ...Object.values(TAILWIND_TEXT_COLORS)].forEach((role, i) => put(base, role, { $type: 'color', $value: i % 3 === 0 ? '{q.z.ink}' : i % 3 === 1 ? translucent : opaque }));
     for (const role of [...Object.values(SHADCN_DIMENSION_VARS), ...Object.values(TAILWIND_DIMENSIONS), ...Object.entries(SHADCN_THEME_VARS).filter(([k]) => !k.startsWith('font-') && !(k in TAILWIND_MOTION)).map(([, r]) => r)])
       put(base, role, { $type: 'dimension', $value: dim(0.5, 'rem') });
     for (const role of Object.values(TAILWIND_MOTION))
