@@ -132,7 +132,7 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
 
   const color = (w: Set<string>, unread: string[]): string[] => {
     const has = (...xs: string[]): boolean => xs.some((x) => w.has(x));
-    const pale = has('subtle', 'container');
+    const pale = has('subtle', 'container') || (has('secondary') && ['accent', ...STATUSES].some((x) => w.has(x)));   // `warning-muted` reads as `secondary`
     // An accent, or a pale primary, is the brand's color unless a control or a state says it is an action.
     const brandish = !has('interactive', 'button', ...STATES) && (has('accent') && !has('foreground') && w.size > 1 || pale && has('primary', 'accent') && (has('on') || !has('text', 'icon', 'border')));
     const status = STATUSES.find((s) => w.has(s)) ?? (brandish ? 'brand' : undefined);
@@ -168,6 +168,10 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
       const intent = named ?? (status === 'danger' ? 'destructive' : has('secondary', 'tertiary', 'ghost', 'neutral') || (!has('primary', 'brand', 'accent') && (kind !== undefined || has('row')) && !(w.has('selected') && (kind === 'foreground' || has('on'))) && !has('interactive', 'button', 'fill')) ? 'neutral' : 'primary');
       if (!paths.has(`color.interactive.${intent}.fill.rest`)) return [];
       const base = `color.interactive.${intent}`, st = state === 'focus' ? 'focused' : state ?? 'rest';
+      // A bare state (`selected-foreground`) fits the solid fill and the quiet one, whose labels differ: both, with none picked.
+      if ((has('on') || kind === 'foreground') && state !== undefined && !named && !status && !has('primary', 'secondary', 'tertiary', 'accent', 'interactive', 'button', 'fill', 'neutral', 'ghost', 'row')) return real(['primary', 'neutral'].map((i) => at(`color.interactive.${i}.on-fill`)));
+      // The text on a selected row, whose fill is the quiet one.
+      if ((has('on') || kind === 'foreground') && has('row') && !named) return pick('color.interactive.neutral.on-fill');
       // A label or icon ON the fill, as a foreground or an `on-` word says it.
       if (has('on') || kind === 'foreground' || (has('button') && kind === 'text' && !has('ghost', 'border'))) return pick(`${base}.on-fill`);
       if (kind === 'text' || kind === 'icon' || kind === 'border') {

@@ -20490,28 +20490,43 @@ arm: {
     }
     ok(Object.keys(swept).length === 3 && Object.values(swept).every((n) => n >= 100) && astray.length === 0,
       `#5995 SAME KIND: a name for text is never answered with a surface or an edge, nor the reverse (answered: ${Object.entries(swept).map(([k, n]) => `${n} for ${k}`).join(', ')}; off: ${astray.slice(0, 4).join('; ') || 'none'}${astray.length > 4 ? ` and ${astray.length - 4} more` : ''})`);
-    // #6083 review, third round: `warning` and `warning-foreground` each got one answer, and the pair was 1:1. So each pair is
-    // measured: `x` as the background, `x-foreground`, `on-x` and `text-on-x` as the text, on three brands in every mode, at
-    // 4.5:1 (3:1 for disabled). A name with several answers picks none, so it isn't a pair. Left out, each a stated policy: a
-    // hovered or pressed fill, which may fall under its label (#1626), and a see-through field, which has no contrast of its own.
-    // BY-NAME MUTATION: answer `x-foreground` with `color.text.<status>` alone (suggest.ts) → this arm fails, naming the pair.
-    const PAIRED = ['primary', 'secondary', 'accent', 'brand', 'muted', 'success', 'error', 'danger', 'warning', 'info', 'neutral', 'destructive', 'surface', 'card', 'popover', 'dialog', 'menu', 'page', 'canvas', 'background', 'button', 'selected', 'disabled',
-      'success.subtle', 'error.container', 'warning.subtle', 'info.subtle', 'primary.container', 'primary.subtle', 'accent.subtle', 'brand.subtle', 'inverse.surface', 'inverse.card', 'success.solid', 'warning.solid', 'button.secondary', 'button.danger'];
-    const unread: string[] = [];
+    // #6083 review, rounds three and four: a name for a background and its name for the text on it each got one answer, and the
+    // two couldn't be read together (`warning` with `warning-foreground` at 1:1, `background.selected` with `selected-foreground`
+    // at 1.5). A list of names missed the next one twice, so every combination is measured: 38 words for a thing by 14 for how
+    // it looks, each as three spellings of the background and three of its text, on three brands in every mode, at 4.5:1 (3:1 for
+    // disabled). A name with several answers picks none, so it isn't a pair.
+    // BY-NAME MUTATIONS: answer `x-foreground` with `color.text.<status>` alone, or a bare state's label with one intent
+    // (suggest.ts) → this arm fails, naming the pair.
+    const THING = ['primary', 'secondary', 'tertiary', 'accent', 'brand', 'muted', 'subtle', 'success', 'error', 'danger', 'warning', 'info', 'neutral', 'destructive', 'surface', 'card', 'popover', 'dialog', 'menu', 'page', 'canvas', 'background', 'button',
+      'selected', 'active', 'checked', 'current', 'disabled', 'inverse', 'row', 'item', 'layer', 'sheet', 'overlay', 'cta', 'default', 'base', 'main'];
+    const LOOK = ['', 'subtle', 'muted', 'container', 'soft', 'light', 'solid', 'strong', 'bold', 'secondary', 'selected', 'active', 'inverse', 'variant'];
+    // What may stay under the floor, each for a stated reason. Compared with the answers, never with the names.
+    const ALLOWED: [RegExp, RegExp, string][] = [
+      [/\.fill\.pressed$/, /\.on-fill$/, 'a pressed fill may fall under its label by policy (#1626)'],
+      [/(^|\.)background\.primary$/, /interactive\.primary\.on-fill$/, 'with a word for a background, "primary" is the page; alone, it is the action'],
+      [/(^|\.)background\.tertiary$/, /(^|\.)text\.tertiary$/, 'the third text color promises no contrast on the third page color'],
+      [/(^|\.)foreground\.secondary$/, /(^|\.)text\.secondary$/, 'quieter text on a quieter surface: Material\'s own pair, 4.29 on one brand; the metadata says to use text.primary there'],
+    ];
+    const allowed = new Set<string>(), unread: string[] = [];
     let measured = 0;
     for (const b of ['prism3', 'harbor', 'aurora']) {
       const th = brandTheme(readExampleBrand(`./examples/${b}.design.md`)), bt = buildTree(th).tree;
-      const lone = scoreConsumption(PAIRED.flatMap((x) => [`color.${x}`, `color.bg.${x}`, `color.${x}.foreground`, `color.on.${x}`, `color.text.on.${x}`]), bt, th.root).suggestions;
-      for (const x of PAIRED) for (const text of [`color.${x}.foreground`, `color.on.${x}`, `color.text.on.${x}`]) {
-        // a surface word is a background by itself; `disabled` only says so with `bg`
-        const bg = lone[`color.${x}`] ?? lone[`color.bg.${x}`], fg = lone[text];
-        if (!bg || !fg || /\.(text|icon|border)\./.test(bg)) continue;
-        const r = scoreContractCompliance([{ fg, bg, kind: x === 'disabled' ? 'ui' : 'text' }], th, bt);
-        measured += r.checked;
-        if (r.checked === 0 || r.failures.length) unread.push(`${b} ${x} (${bg}) with ${text} (${fg}): ${Math.min(...r.failures.map((f) => f.ratio))}`);
+      const kinds = [...new Set(THING.flatMap((x) => LOOK.map((y) => (y && y !== x ? `${x}.${y}` : x))))];
+      const behind = (x: string): string[] => [`color.${x}`, `color.bg.${x}`, `color.${x}.background`], onTop = (x: string): string[] => [`color.${x}.foreground`, `color.on.${x}`, `color.text.on.${x}`];
+      const lone = scoreConsumption(kinds.flatMap((x) => [...behind(x), ...onTop(x)]), bt, th.root).suggestions;
+      const pairs = new Map<string, { bg: string; fg: string; from: string; kind: 'ui' | 'text' }>();
+      for (const x of kinds) for (const bn of behind(x)) for (const fn of onTop(x)) {
+        const bg = lone[bn], fg = lone[fn], kind = x.startsWith('disabled') ? 'ui' : 'text';
+        if (bg && fg && !/\.(text|icon|border)(\.|$)/.test(bg)) { measured++; if (!pairs.has(`${bg} ${fg} ${kind}`)) pairs.set(`${bg} ${fg} ${kind}`, { bg, fg, from: `${bn} with ${fn}`, kind }); }
+      }
+      for (const p of pairs.values()) {
+        const r = scoreContractCompliance([p], th, bt);
+        if (r.checked > 0 && r.failures.length === 0) continue;
+        const why = ALLOWED.find(([bg, fg]) => bg.test(p.bg) && fg.test(p.fg));
+        if (why) allowed.add(why[2]); else unread.push(`${b} ${p.from}: ${p.fg} on ${p.bg}, ${Math.min(...r.failures.map((f) => f.ratio))}`);
       }
     }
-    ok(measured >= 600 && unread.length === 0, `#5995 READABLE PAIR: a name for a background and its name for the text on it are answered with two colors that can be read together (${measured} pairs and modes; off: ${unread.slice(0, 4).join('; ') || 'none'}${unread.length > 4 ? ` and ${unread.length - 4} more` : ''})`);
+    ok(measured >= 5_000 && unread.length === 0 && allowed.size === ALLOWED.length, `#5995 READABLE PAIR: a name for a background and its name for the text on it are answered with two colors that can be read together (${measured} pairs of names on three brands; ${allowed.size} of ${ALLOWED.length} stated exceptions seen; off: ${unread.slice(0, 4).join('; ') || 'none'}${unread.length > 4 ? ` and ${unread.length - 4} more` : ''})`);
     const three = scoreConsumption(['--pds3-color-text-link-rest', 'space.4', 'color.text.muted', 'color.text.link.foo', 'radius.full'], tree, 'pds3');
     ok(three.suggestions['--pds3-color-text-link-rest'] === '--pds3-color-text-link-default' && three.suggestions['space.4'] === 'space.050' && three.suggestions['color.text.muted'] === 'color.text.secondary',
       `#5995 THE THREE: link rest is the default, space 4 is the 4px step and muted is secondary (got ${JSON.stringify(three.suggestions)})`);
