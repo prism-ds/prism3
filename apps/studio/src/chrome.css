@@ -1015,6 +1015,10 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 /* The dashed add row (V7): a dashed edge that still clears 3:1 (B1). */
 .p3-btn.p3-addrow { width: 100%; min-height: var(--p3-ctl-h); border: var(--p3-bw-hairline) dashed var(--p3-edge); background-color: transparent; }
 .p3-btn.p3-addrow:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
+/* Q5484.5 A: a second kind of add, inside one row of a list, is text alone, so the list's own add is the boxed one. */
+.p3-addline { display: flex; align-items: center; gap: var(--p3-space-050); }
+.p3-btn.p3-addquiet { padding-inline: var(--p3-space-100); }
+.p3-btn.p3-addquiet:not(:disabled) { color: var(--p3-text-2); }
 .p3-advrow { display: grid; gap: var(--p3-space-200); justify-items: start; }
 .p3-advbody { display: grid; gap: var(--p3-space-200); justify-self: stretch; }
 .p3-nextrow { display: flex; }
