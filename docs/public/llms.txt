@@ -47,6 +47,7 @@ Task guides for designers, in task order. Every write to a Figma file goes throu
 - [Build components](guides/build-components.md): choose sets in the Components area, and add them with Update file.
 - [Build style guides](guides/style-guides.md): set them up in Docs, and draw them with Update file.
 - [Export tokens](guides/export-tokens.md): from the studio, from the plugin, and from any Figma file with TokenPress.
+- [Use the tokens in an app](guides/use-tokens-in-an-app.md): for developers, from the download to a themed button in shadcn/ui, Tailwind, plain CSS or a Style Dictionary build.
 - [Use the agent link](guides/agent-link.md): let an AI agent drive the open plugin, its commands, and how it stays off by default.
 - [Feature reference](guides/features.md): what each surface can do, side by side.
 

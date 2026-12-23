@@ -362,7 +362,7 @@
               "properties": {
                 "consumption": {
                   "type": "object",
-                  "description": "total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives the token path each CSS custom property resolved to. suggestions gives the nearest real name for an invented ref when one is close, in the spelling it was written in."
+                  "description": "total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions / alternatives. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives each CSS property's token path. suggestions gives the real name an invented ref stands for, as it was written; alternatives lists them when several fit."
                 },
                 "contracts": {
                   "type": "object",
@@ -1179,6 +1179,11 @@
         "code": "busy",
         "meaning": "A run of the same write was already going, the panel's or an agent's, so this one was not run (#1957).",
         "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.busy"
+      },
+      {
+        "code": "newer-file",
+        "meaning": "A newer release of Prism3 wrote this file, so this build writes nothing to it. The message names both and says how to update. The reads still answer.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.newer-file"
       }
     ],
     "commands": [
@@ -2117,6 +2122,10 @@
           "source": "verify.ts#header"
         },
         {
+          "text": "npx tsx verify.ts --help     # the arguments it takes, run nothing",
+          "source": "verify.ts#header"
+        },
+        {
           "text": "npx tsx verify.ts <id> ...   # only those gates; an id or flag it doesn't know is refused, and nothing runs (#6154)",
           "source": "verify.ts#header"
         }
@@ -2124,6 +2133,10 @@
       "flags": [
         {
           "flag": "--artifact-floor",
+          "source": "verify.ts#argv"
+        },
+        {
+          "flag": "--help",
           "source": "verify.ts#argv"
         },
         {
@@ -2136,6 +2149,10 @@
         },
         {
           "flag": "--verbose",
+          "source": "verify.ts#argv"
+        },
+        {
+          "flag": "-h",
           "source": "verify.ts#argv"
         }
       ]

@@ -436,6 +436,9 @@ export const divider: ComponentDef = {
       'Use a vertical labeled divider only where both groups are at least 56px tall; between two single buttons, stack them and use a horizontal one',
       'Use subtle where a bold rule would compete with the content it separates, such as rows of a dense list',
     ],
+    implementation: [
+      'Draw the line as a border, or give it background: CanvasText under @media (forced-colors: active). A contrast theme removes backgrounds, and the line with them',
+    ],
     dont: [
       'Put a divider between every item in a list; increase the spacing instead',
       'Put a title, a sentence or controls inside a divider; title the group with a heading, and keep a label to one short word such as Or',

@@ -53,8 +53,8 @@ Use a Menu for a set of actions that do not fit on the page: the actions on a ro
 
 ## Accessibility
 
-- **Keyboard:** Enter, Space or Arrow Down on the trigger opens the menu. Arrow Up and Down move, Home and End jump, Enter acts, Space toggles, typing a letter jumps to an item, Escape closes and returns focus to the trigger, and Tab closes the menu and moves on.
-- **Focus:** Moves to the first item on open (the last, from Arrow Up) and returns to the trigger when the menu closes by Escape or an action.
+- **Keyboard:** Enter, Space or Arrow Down on the trigger opens the menu. Arrow Up and Down move, Home and End jump, Enter and Space act on the item, typing a letter jumps to an item, Escape closes and returns focus to the trigger, and Tab closes the menu and moves on. In a submenu, Escape or Arrow Left (Arrow Right in right-to-left text) closes the submenu alone and returns focus to its parent item.
+- **Focus:** Moves to the first item on open (the last, from Arrow Up) and returns to the trigger when the menu closes by Escape or an action. When a submenu closes, it returns to the parent item.
 - **Screen readers:** `role="menu"`, labeled by its trigger, holding items with `role="menuitem"`, `role="menuitemcheckbox"` or `role="menuitemradio"`.
 
   On the trigger: aria-haspopup="menu", aria-expanded, and aria-controls pointing at the menu. The menu: aria-labelledby pointing at the trigger.
@@ -100,6 +100,10 @@ Write to the length given; past it, the last column says what the component does
   - a hand-built dropdown with no menu role or keyboard support
 
 ## Building it in code
+
+- Never let the menu grow taller than the window: cap its height and scroll the items
+- Open a right-click menu from the contextmenu event, which Shift+F10 also sends, so it opens from the keyboard too
+- Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough
 
 ### Props
 

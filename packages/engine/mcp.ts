@@ -69,6 +69,7 @@ import { buildBrandCss, brandCssPath } from './brand-css';
 import { listComponents, getComponent, variantErrors, combinationErrors } from './mcp-components';
 import { tokenLookup, type TokenAnswer } from './mcp-tokens';
 import { BUILD_IDENTITY } from './build-identity';
+import { nearestComponents } from './mcp-components';
 import { isEntry } from './entry-point';
 
 // Reads the shared constant rather than restating it: a hardcoded duplicate is exactly how a
@@ -504,7 +505,7 @@ export const toolDefs = (brandSchema: unknown) => [
     outputSchema: {
       type: 'object',
       properties: {
-        consumption: { type: 'object', description: 'total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives the token path each CSS custom property resolved to. suggestions gives the nearest real name for an invented ref when one is close, in the spelling it was written in.' },
+        consumption: { type: 'object', description: 'total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions / alternatives. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives each CSS property\'s token path. suggestions gives the real name an invented ref stands for, as it was written; alternatives lists them when several fit.' },
         contracts: { type: 'object', description: 'checked / pass / rate / vacuous / coverage / failures / unresolved / leaks — omitted when no pairs were given. vacuous is true when no pair resolved in any mode, so rate 1 measured nothing. coverage is the share of pair-and-mode checks that resolved, 0 to 1. leaks lists pairs measured through a raw palette color (core.palette.*) rather than a role.' },
       },
       required: ['consumption'],
@@ -1126,8 +1127,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     if (typeof id !== 'string' || !id) return text({ error: 'get_component requires `id`: a component id from list_components', errors: [`id is ${shapeOf(id)}; it takes a component id, such as "button"`] }, true);
     // the id first: an unknown one is refused before any brand is built
     if (!componentDefs.some((d) => d.id === id)) {
-      const words = id.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-      const nearest = componentDefs.map((d) => d.id).filter((c) => words.some((w) => c.includes(w))).slice(0, 5);
+      const nearest = nearestComponents(id, componentDefs);
       return text({ error: `get_component: no component has the id "${id}"`, errors: [`"${id}" is not a component id; list_components returns every id${nearest.length ? `. Nearest: ${nearest.join(', ')}` : ''}`], ...(nearest.length ? { nearest } : {}) }, true);
     }
     let brand: { input: BrandInput | null; theme: Theme; tree: unknown } | undefined;
