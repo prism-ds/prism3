@@ -639,6 +639,8 @@ export interface PanelOutcome {
   /** What the shared template's repair could not line up (#5270), in the build's words (`pxLineMiss`). The template is
    *  one for the file, so the run names it once (`templateItems`), never in each panel's clause. */
   template?: string[];
+  /** The draw did not land and the set keeps the panel it had, so it is still to draw (#5898, `panelFor`). */
+  owed?: boolean;
 }
 
 const byTail = <T extends { name: string }>(all: readonly T[], tail: string): T | undefined =>
@@ -1326,10 +1328,11 @@ export const panelWidthFor = (set: PNode): number => panelLayout(set).width;
 /** How far a set's box reaches right once its panels are drawn, its own panel's width in. */
 export const panelReachFor = (set: PNode): number => PANEL_GAP + panelWidthFor(set) + SPEC_GAP + SPEC_WIDTH;
 
+/** Whether `set` has a live panel beside it: after a draw that did not land, the one it had (#5898). */
+export const hasPanel = (set: PNode): boolean =>
+  (((set.parent as PanelParent | null | undefined)?.children ?? []) as readonly PNode[]).some((c) => { const t = c.removed ? null : readPanelTag(c); return t?.state === 'live' && t.set === String(set.id ?? ''); });
 /** How a run names a panel it did not draw (#5898): the set's own panel, when it still has one, stays as it was. DRAFT. */
-export const notDrawn = (set: PNode, defId: string): string =>
-  (((set.parent as PanelParent | null | undefined)?.children ?? []) as readonly PNode[]).some((c) => { const t = c.removed ? null : readPanelTag(c); return t?.state === 'live' && t.set === String(set.id ?? ''); })
-    ? `The usage panel for ${defId} stays as it was` : `No usage panel for ${defId}`;
+export const notDrawn = (set: PNode, defId: string): string => (hasPanel(set) ? `The usage panel for ${defId} stays as it was` : `No usage panel for ${defId}`);
 
 /**
  * A DRAW THE HOST REFUSES LEAVES NOTHING (#5821, #5898). Figma puts each layer a plugin creates on the current page until
