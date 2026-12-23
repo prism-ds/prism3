@@ -103,6 +103,7 @@ const hex = ({ r, g, b, a }) => `#${[r, g, b].map((c) => Math.round(c).toString(
 // Kinds: color roles are bare paths; { radius: role }; { px: n } for a stock literal; { font: role }.
 const BG = 'background-color', FG = 'color', BORDER = 'border-top-color', RADIUS = 'border-top-left-radius';
 const PRIMARY = 'color.interactive.primary.fill.rest', ON_PRIMARY = 'color.interactive.primary.on-fill';
+const LINK = 'color.text.link.default';
 const PAGE = 'color.background.primary', TEXT = 'color.text.primary', TEXT2 = 'color.text.secondary';
 const EDGE = 'color.border.primary', FIELD = 'color.field.border.rest';
 const SHADCN_EXPECT = [
@@ -111,7 +112,7 @@ const SHADCN_EXPECT = [
   ['button-destructive', BG, { light: 'color.interactive.destructive.fill.rest', dark: null }],
   ['button-outline', BG, { light: PAGE, dark: null }], ['button-outline', BORDER, { light: EDGE, dark: FIELD }], ['button-outline', FG, TEXT],
   ['button-secondary', BG, 'color.interactive.neutral.fill.rest'], ['button-secondary', FG, 'color.interactive.neutral.on-fill'],
-  ['button-ghost', FG, TEXT], ['button-link', FG, PRIMARY],
+  ['button-ghost', FG, TEXT], ['button-link', FG, LINK], // #5876: text in a fill's color wears the text role
   ['button-sm', RADIUS, { radius: 'radius.md' }], ['button-lg', RADIUS, { radius: 'radius.md' }],
   ['input', BORDER, FIELD], ['input', FG, TEXT], ['input', RADIUS, { radius: 'radius.md' }],
   ['input-invalid', BORDER, 'color.interactive.destructive.fill.rest'], ['label', FG, TEXT],
@@ -128,7 +129,7 @@ const SHADCN_EXPECT = [
   ['badge-secondary', BG, 'color.interactive.neutral.fill.rest'], ['badge-outline', BORDER, EDGE], ['badge-outline', FG, TEXT],
   ['alert-default', BG, PAGE], ['alert-default', BORDER, EDGE], ['alert-default', RADIUS, { radius: 'radius.lg' }],
   ['alert-default-description', FG, TEXT2],
-  ['alert-destructive', FG, 'color.interactive.destructive.fill.rest'],
+  ['alert-destructive', FG, 'color.text.danger'],
   ['table-head', FG, TEXT], ['table-row', BORDER, { border: 'bottom', role: EDGE }], ['table-row-selected', BG, 'color.background.secondary'],
   ['table-caption', FG, TEXT2],
   ['checkbox-unchecked', BORDER, FIELD], ['checkbox-checked', BG, PRIMARY], ['checkbox-checked', BORDER, PRIMARY],

@@ -3,7 +3,7 @@
  *
  * Decided on #2997 (2026-11-19): Q2997.7 A (v4 `@theme` only), Q2997.15 A (colors under shadcn's names only, as
  * shadcn's own `@theme inline` maps them, so the color rows are `SHADCN_COLOR_VARS` and are not restated here),
- * Q2997.12 B (every radius rung from our scale), Q2997.16 A (`--font-sans` and `--font-mono` only). Shadows and
+ * Q2997.12 B (every radius rung from our scale), Q2997.16 A (`--font-sans` and `--font-mono`; #5990 adds `--font-heading`). Shadows and
  * `--spacing` are the proposal's §2 list.
  *
  * Shadow values differ per mode, so each `--shadow-<rung>` reads a per-mode variable, `--shadow-<rung>-value`, which the
@@ -14,7 +14,7 @@
  * `TAILWIND_MAP_VERSION` follows `SHADCN_MAP_VERSION`'s rule (#2997 §9): MAJOR when an emitted Tailwind name is
  * dropped, MINOR when one is added; a remap is an engine change, not a version.
  */
-export const TAILWIND_MAP_VERSION = '1.3.0';
+export const TAILWIND_MAP_VERSION = '1.4.0';
 
 /** Mode-independent `@theme` rows, written as literals. */
 export const TAILWIND_DIMENSIONS: Readonly<Record<string, string>> = {
@@ -31,6 +31,8 @@ export const TAILWIND_DIMENSIONS: Readonly<Record<string, string>> = {
 
 export const TAILWIND_FONTS: Readonly<Record<string, string>> = {
   'font-sans': 'core.font.family.body',
+  // #5990: shadcn's name for the heading face, so the `font-heading` class means one thing in both themes.
+  'font-heading': 'core.font.family.title',
   'font-mono': 'core.font.family.code',
 };
 
@@ -44,8 +46,22 @@ export const TAILWIND_SHADOWS: Readonly<Record<string, string>> = {
   'shadow-2xl': 'shadow.2xl',
 };
 
-/** The per-mode variable a shadow row reads. */
+/** The per-mode variable a shadow or text color row reads. */
 export const shadowModeVar = (key: string): string => `${key}-value`;
+
+/**
+ * #5876, #5992 (owner decisions Q5792.11 and Q5792.12 A, 2026-12-22): shadcn's `primary` and `destructive` are fills under
+ * a label, and as text on the page they fall under 4.5:1 (#4279). Tailwind's `text-*` color utilities read
+ * `--text-color-<name>` before `--color-<name>`, so these rows give `text-primary` and `text-destructive` Prism3's own text
+ * roles, under every variant and opacity a component adds, while `bg-*`, `border-*` and `ring-*` keep the fill. No class name
+ * is added. Tailwind v4 documents `--color-*` alone, as it documents no duration namespace (`TAILWIND_MOTION`), so
+ * `check:shadcn` compiles both classes and fails by name if a Tailwind stops reading the key. Both web themes carry the
+ * rows, each reading a per-mode variable, as a shadow row does.
+ */
+export const TAILWIND_TEXT_COLORS: Readonly<Record<string, string>> = {
+  'text-color-primary': 'color.text.link.default',
+  'text-color-destructive': 'color.text.danger',
+};
 
 /**
  * #4628 (owner decisions of 2026-11-30, Q-ME8 A): each motion preset as two `@theme` keys, mode-independent, written as

@@ -33,7 +33,7 @@ import { isEntry } from './entry-point';
 // The projector's names, where the gates and `emit-tailwind.ts` have always imported them from.
 export {
   SHADCN_MODES, resolveRole, parseEmittedColor, dimensionCss, toOklchCss, dimensionValue, fontValue, shadcnModeVars,
-  shadcnThemeVars, shadcnCss, SHADCN_RING_FORMS, SHADCN_RING_SELECTOR, SHADCN_BASE_CSS, SHADCN_DOCS, shadcnRegistryItem,
+  shadcnThemeVars, shadcnCss, SHADCN_RING_FORMS, SHADCN_RING_SELECTOR, shadcnBaseCss, SHADCN_DOCS, shadcnRegistryItem,
   type ShadcnMode, type Handoff,
 } from './web-themes.ts';
 
