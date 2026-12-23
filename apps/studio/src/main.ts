@@ -76,14 +76,14 @@ import { displayNameOf, entryOf } from './state/component-groups';
 // The brand's Control shape, for the Style guide's radius sample (UI redesign S7, owner decision D18 B).
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
-import { stillOffered, type UndoLoad } from './state/undo-load';
+import { stillOffered, undoHint, type UndoLoad } from './state/undo-load';
 import { leaveGuard, type LeaveGuard } from './state/leave-guard';
 import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
 // `domains/type.ts` (S6.1 to S6.3). Nothing here writes either any more.
 import {
-  needsOverwriteConfirm, isUnrecoverable, editCount, isDirty,
+  needsOverwriteConfirm, replaceAsks, isSaved, isUnrecoverable, editCount, isDirty,
   type Origin,
 } from './provenance';
 import {
@@ -396,16 +396,16 @@ const startLend = (): StartLend => ({
   use: (input) => loadReplacing(input, { kind: 'import', label: input.id }),
   download,
   // #5345: the start dialog's sources, now Start's. The same guard and load the dialog ran.
-  guardFor: (c) => (needsOverwriteConfirm(brandState, provenance)
-    ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline))
+  guardFor: (c, adding) => (replaceAsks(brandState, provenance, lastApplied, adding)
+    ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline), isSaved(brandState, lastApplied))
     : null),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
-  load: (c) => {
+  load: (c, adding) => {
     // The first choice on an empty file leaves Start for the page the studio would have opened on (the dialog's close).
     const first = firstRun();
     home = null;
-    loadReplacing(c.input, c.origin);
+    loadReplacing(c.input, c.origin, adding);
     if (first && pageBeforeStart) { setPage(pageBeforeStart); pageBeforeStart = null; }
     // As the dialog's close did (#4216): focus goes to the brand switcher, which names the brand just loaded.
     frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
@@ -1367,9 +1367,10 @@ const replaceWorking = (put: () => void): void => {
 };
 
 /** A load the designer chose (an example, a design.md, a start-window path) that may replace unsaved edits (#1037). The
- *  brand it replaces is kept for Undo load when it had edits to lose; the guard asked first in that case. */
-const loadReplacing = (input: BrandInput, origin: Origin): void => {
-  const keep = stashForLoad(shownName(brandState));
+ *  brand it replaces is kept for Undo load when it was somebody's work; the guard asked first in that case (`replaceAsks`). */
+const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void => {
+  // #5979: a load over an untouched example or blank keeps the offer that stands, so a second look loses no brand.
+  const keep = stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied, adding)) ?? undoLoad;
   loadBrand(input, origin);
   undoLoad = keep;
   undoBy = 'load';
@@ -1520,13 +1521,14 @@ const exportComponentSpecs = (): Promise<void> => downloadComponentSpecs(lastGoo
  * replaced an hour of edits with no prompt (#1033; #1034 asks for the same treatment on its own
  * button). Nothing here is new mechanism: this is the four lines `stageImport` already had, with the
  * origin passed in instead of written on the spot, so there is ONE place that decides whether a
- * replacement needs confirming rather than one per writer.
+ * replacement needs confirming rather than one per writer. Since #5979 it asks `replaceAsks`, which adds a brand that is
+ * somebody's work without unsaved edits, such as the file's own.
  *
  * Reads `brandState`, the LIVE state, not `lastGoodInput` — an edit that currently fails to resolve is
  * still an edit the user would be upset to lose.
  */
 const stageLoad = (input: BrandInput, origin: Origin): void => {
-  if (!needsOverwriteConfirm(brandState, provenance)) { loadBrand(input, origin); return; }
+  if (!replaceAsks(brandState, provenance, lastApplied)) { (origin.kind === 'file' ? loadBrand : loadReplacing)(input, origin); return; }
   pendingLoad = { input, origin }; barChanged();
 };
 
@@ -1565,10 +1567,11 @@ const originLabel = (o: Origin, where: 'arriving' | 'atRisk'): string => {
 
 /** The overwrite confirm's sentence (#160/#722, generalized by #1033). The bar draws it (`shell/bar.ts`, S13.1)
  *  beneath the examples or in place of the import box; one sentence for all three writers that stage a load.
- *  Reaching here MEANS there are edits to lose (`stageLoad` loads straight through when there are not), so the
- *  sentence can name what they are edits *to* instead of asserting they exist (#722). */
+ *  With edits to lose, the sentence names what they are edits *to* (#722). With none (#5979, DRAFT), the brand is still
+ *  somebody's work, and the sentence says how to get it back; the file's own brand arriving offers no Undo load (#1037). */
 const overwriteText = (pending: { input: BrandInput; origin: Origin }): string =>
-  `Replace the current brand with ${originLabel(pending.origin, 'arriving')}? Your edits to ${originLabel(provenance.origin, 'atRisk')} are not saved anywhere else.`;
+  `Replace the current brand with ${originLabel(pending.origin, 'arriving')}?${isDirty(brandState, provenance) ? ` Your edits to ${originLabel(provenance.origin, 'atRisk')} are not saved anywhere else.`
+    : pending.origin.kind === 'file' ? '' : ` Undo load brings ${shownName(brandState)} back until your next edit.`}`;
 
 /** Tell the top bar its own state moved (UI redesign S13.1). It was `renderBar()`, which drew the bar here; the
  *  shell draws it now (`shell/bar.ts`) and repaints from the store's `bar` topic. */
@@ -1601,7 +1604,7 @@ const barRead = (): BarView => ({
   exportOpen: exportMenuOpen || page === 'export',
   home: homeBar(homeShown()),
   // #1037: APPROVED wording (owner decision Q-BK2 A, 2026-11-17), "Back to <brand>, with your edits".
-  undo: undoLoad ? { hint: `Back to ${undoLoad.name}, with your edits`, by: undoBy } : null,
+  undo: undoLoad ? { hint: undoHint(undoLoad), by: undoBy } : null,
   canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
 });
 

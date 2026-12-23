@@ -62,14 +62,17 @@ export const readHex = (text: string): string | null => {
 // ---- the guard (owner decisions G15 A, S10) ---------------------------------------------------------
 
 /** The guard's three strings, for `n` edits to `brand`, replaced by `choice`. The approved wording is plural; one
- *  edit takes its singular form. */
+ *  edit takes its singular form. With no edits (#5979, DRAFT) it says what the choice does to the brand that is open, and,
+ *  where `saved` (the file holds that brand), what the next Update file would do. */
 export type GuardText = { readonly title: string; readonly body: string; readonly discard: string };
-export const guardText = (brand: string, choice: string, n: number): GuardText => ({
+export const guardText = (brand: string, choice: string, n: number, saved = false): GuardText => ({
   title: `Replace ${brand} with ${choice}?`,
-  body: n === 1
-    ? `1 edit to ${brand} is not saved to a file. Export or apply first to keep it.`
-    : `${n} edits to ${brand} are not saved to a file. Export or apply first to keep them.`,
-  discard: n === 1 ? 'Discard 1 edit' : `Discard ${n} edits`,
+  body: n === 0
+    ? `It opens in place of ${brand}, not beside it. Undo load brings ${brand} back until your next edit.${saved ? ` The next Update file would write it over ${brand} in this file.` : ''}`
+    : n === 1
+      ? `1 edit to ${brand} is not saved to a file. Export first to keep it.`
+      : `${n} edits to ${brand} are not saved to a file. Export first to keep them.`,
+  discard: n === 0 ? 'Replace brand' : n === 1 ? 'Discard 1 edit' : `Discard ${n} edits`,
 });
 
 // ---- design.md import --------------------------------------------------------------------------------
