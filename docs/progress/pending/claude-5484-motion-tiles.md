@@ -19,10 +19,5 @@ A step that lands on the preset's default is written as a reset: shorter then lo
 At an end of the scale the button is `aria-disabled` rather than `disabled`, so a keyboard keeps its place. The stepper speaks
 through one live region that no redraw replaces.
 
-**Room in the web bundle.** `main` grew to within 2.2 KB of the web page's ceiling, and the wall adds 3 KB. The plugin's checklist
-words (`UPDATE_COPY`) were riding whole in the web build for the sake of six it shares, through one reference on a path only the
-plugin takes. Those six are constants of their own now, the reference is gated on `PRISM3_HOST`, and the page is 6 KB gzip smaller.
-`test-prod-bundle.ts` holds it there.
-
 **For the next lane.** `.mo-toolbar .p3-mo-preset` and its `:has()` rule in `styles.css` are no longer drawn. They go at the next
 `lint-live-css.mjs --accept`. Every string is in `ui/motion-words.ts` and is DRAFT.
