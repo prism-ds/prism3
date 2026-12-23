@@ -70,6 +70,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { pack, unpack, componentFigma, runComponentEmit } from './src/mcp-steps';
 import { themeDue, emissionOf, EMISSION_KEY } from './src/theme-emission';
+import { LEFT_OUT_KEY } from './src/theme-left-out';
 import { readRecord, recordOf } from './src/theme-record';
 import { NS } from './src/persist-figma';
 import { renameMap, CORE_COLLECTION } from '@prism3/engine/figma';
@@ -138,7 +139,9 @@ const snapshot = (f: FileShim) => {
     const { id: _id, boundVariables, ...rest } = s;
     return { ...deep(rest), boundVariables: bound(boundVariables) };
   }).sort((a: any, b: any) => (a.name < b.name ? -1 : 1))]));
-  return { collections, variables, styles, root: f.rootRecord() };
+  // #6077: the paste doesn't record what its scripts left out (#6017), so that one key is Apply Theme's alone.
+  const { [`${NS}/${LEFT_OUT_KEY}`]: _leftOut, ...root } = f.rootRecord();
+  return { collections, variables, styles, root };
 };
 type Snap = ReturnType<typeof snapshot>;
 const J = (x: unknown) => JSON.stringify(x);
