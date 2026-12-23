@@ -33072,11 +33072,19 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await hooks.click(page.locator('[data-p3="review-over"]'));
     await hooks.need(page, '[data-p3="start-guard"]');
     const ask61 = await page.evaluate(() => [document.querySelector('[data-p3="start-guard"] h2')?.textContent, document.activeElement?.getAttribute('data-p3')]);
+    // Q5484.2 A: the question opens in the bar, in view wherever Start over sits. MUTATION: `askOver`'s card drawn in the page → this arm, by name.
+    const seen61 = await page.evaluate(() => { const g = document.querySelector('[data-p3="start-guard"]'), b = g.getBoundingClientRect(); return [!!g.closest('[data-p3="review-foot"]'), b.top >= 0 && b.bottom <= innerHeight]; });
+    ok(JSON.stringify(seen61) === '[true,true]', `#5484 ${where}: the question before Start over opens in the bar, whole and in view (${JSON.stringify(seen61)})`);
     await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
     const kept61 = await page.evaluate(() => [!document.querySelector('[data-p3="start-guard"]'), document.activeElement?.getAttribute('data-p3')]);
     ok(JSON.stringify([ask61, kept61]) === JSON.stringify([['Start over?', 'start-guard-cancel'], [true, 'review-over']]) && JSON.stringify((await readStart(page)).picks) === picks61,
       `#6061 ${where}: Start over asks once a choice is made, and Cancel keeps every choice (${JSON.stringify([ask61, kept61])})`);
     step = 'accept all';
+    // A choice keeps focus in the bar too, unless it turns its own button off. MUTATION: `keepFocus(into)` back to the page alone → this arm, by name.
+    await page.locator('[data-p3="review-over"]').focus();
+    await page.evaluate(() => document.querySelector('[data-p3="review-density"][aria-pressed="true"]').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const bar61 = await page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null);
+    ok(bar61 === 'review-over', `#5484 ${where}: focus in the bar stays there through a redraw (${bar61})`);
     await hooks.click(page.locator('[data-p3="review-accept-all"]'));
     const s6 = await readStart(page);
     ok(s6.picks.every(([, st]) => st !== 'open') && s6.use === false, `#2075 ${where}: "Accept all" confirms every open pick, and "Use these" turns on (${JSON.stringify([s6.picks, s6.use])})`);
@@ -33116,6 +33124,8 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await hooks.click(page.locator('[data-p3="rail-start"]'));
     await hooks.need(page, '[data-p3="review-page"]');
     if (await page.locator('[data-p3="review-over"]').count()) await hooks.click(page.locator('[data-p3="review-over"]'));
+    // MUTATION: `foot.hidden` always false (`mountStart`) → this arm, by name.
+    ok(await page.evaluate(() => { const f = document.querySelector('[data-p3="review-foot"]'); return !!f && f.getClientRects().length === 0; }), `#5484 ${where}: the review's bar is gone after Start over`);
     const src = await page.evaluate(() => ['start-source-color', 'start-source-examples', 'start-source-import'].map((k) => !!document.querySelector(`[data-p3="${k}"]`)));
     ok(src.every(Boolean), `#5345 ${where}: Start offers a color, the examples and a design.md (${JSON.stringify(src)})`);
     // MUTATION: `shell/start-area.ts` dropping the example chip's `pick` call → this arm, by name.

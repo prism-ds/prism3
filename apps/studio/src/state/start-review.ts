@@ -11,7 +11,8 @@
  *   · the scope line while the plugin scans, and the coverage line after, read from the report's own `scope` and
  *     `coverage` (S1's sidecar holds neither, so they come from the report, as S1's PR said they would);
  *   · the pinned preview (Q-SR3 A): a button, a text block and a surface in the draft theme;
- *   · the action palette's three choices, each the draft's button in that palette (Q-SR8 A);
+ *   · the action palette's three choices, each a square of the draft's button fill beside its name, as Q5484.2 A
+ *     draws them (Q-SR8 A had them as the draft's buttons);
  *   · the fonts the scan found, for the families' control (Q-SR9 A);
  *   · "Use these" (Q-SR11 A): the confirmed draft through the normal compile and contrast checks, a failure shown first.
  *
