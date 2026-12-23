@@ -147,6 +147,16 @@
 }
 .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: transparent; }
 .p3-tile-mark { position: relative; display: inline-flex; align-items: center; gap: var(--p3-space-050); }
+/* #5866 (the owner, 2026-12-22): Reset to last save, a square box with the brand switcher's edge and fill, 32px (28px at the
+   narrow tier), its glyph alone. After a reset it is Undo reset: its words, or its glyph in a small window or where the bar
+   runs short of room. Its disabled edge is the outline button's, not a tile's. */
+.p3-btn.p3-bar-reset { flex-direction: row; min-height: var(--p3-ctl-h-sm); min-width: var(--p3-ctl-h-sm); padding: 0; border-color: var(--p3-edge-bar); background-color: var(--p3-bg-page); }
+.p3-btn.p3-bar-reset:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
+.p3-btn.p3-tile.p3-bar-reset[aria-disabled="true"]:not([aria-busy="true"]) { border-color: var(--p3-disabled-icon); background-color: transparent; }
+.p3-bar-word[hidden] { display: none; }
+.p3-frame:not([data-w="narrow"], [data-bar-fit]) .p3-bar-reset[data-undo="true"] { padding: 0 var(--p3-space-150); }
+.p3-frame:not([data-w="narrow"], [data-bar-fit]) .p3-bar-reset[data-undo="true"] > .p3-tile-mark { display: none; }
+.p3-frame:is([data-w="narrow"], [data-bar-fit]) .p3-bar-word { display: none; }
 /* The label takes the text ink: the secondary ink is under 4.5:1 on the dark bar at this size. */
 .p3-tile-label { color: var(--p3-text); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-default); line-height: var(--p3-lh-compact); }
 .p3-btn.p3-tile .p3-ico.p3-tile-ok { color: var(--p3-ok-icon); }
@@ -482,6 +492,9 @@
   padding: 0 var(--p3-space-400); background: var(--p3-bg-page); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1);
 }
 .p3-preview-body { grid-area: pbody; min-width: 0; min-height: 0; overflow: auto; background: var(--p3-bg-page); }
+/* Q5484.3 A: Theme's previews stand on the levers panel's gray, one card for each group (`groupCards`). Motion keeps its own
+   ground, and so do the component pages. */
+.p3-frame:not([data-place="motion"], [data-place="components"]) .p3-preview-body { background: var(--p3-levers-bg); }
 /* QA-B9, QA-B17: the two panes' eased scroll (an edit's reveal, a jump link) glides on the default transition's
    duration and curve. A scroll takes no CSS curve, so `preview/follow-edit.ts` reads these and steps it. */
 :is(.p3-levers, .p3-preview-body) { --p3-scroll-dur: var(--p3-transition-dur); --p3-scroll-ease: var(--p3-transition-ease); }
@@ -564,6 +577,11 @@
    edge, radius and padding; only its ground moves, and its specimens stay on the brand's page. The card is
    pinned light, so this reads the light value in either chrome theme. */
 .p3-legacy-card .p3-sgsec { background: var(--p3-levers-bg); }
+/* Q5484.3 A: the groups themselves. The heading is the lever cards' own, on the pane; the brand's ground is the one card. */
+.p3-legacy-card.p3-groups { display: grid; gap: var(--p3-space-400); padding: 0; background: none; }
+.p3-groups .psec { min-width: 0; margin: 0; padding: 0; border: 0; background: none; }
+.p3-groups > .psec > .psec-head .psec-t, .p3-groups > .cv-body > .psec > .psec-head .psec-t { color: var(--p3-text); font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-tighter); text-transform: none; }
+.p3-groups :is(.psec-d, .sg-surfbar .pfk) { color: var(--p3-text-2); }
 /* #3553 M5 A: in the Style guide's galleries an inverse token pill shares its inline-flex wrap with its `inverse` badge. In a
    narrow card the pill shrank below its longest segment and broke inside it, per character. The wrap wraps, so the
    badge goes above the pill where the two do not fit side by side. */
@@ -997,6 +1015,10 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 /* The dashed add row (V7): a dashed edge that still clears 3:1 (B1). */
 .p3-btn.p3-addrow { width: 100%; min-height: var(--p3-ctl-h); border: var(--p3-bw-hairline) dashed var(--p3-edge); background-color: transparent; }
 .p3-btn.p3-addrow:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
+/* Q5484.5 A: a second kind of add, inside one row of a list, is text alone, so the list's own add is the boxed one. */
+.p3-addline { display: flex; align-items: center; gap: var(--p3-space-050); }
+.p3-btn.p3-addquiet { padding-inline: var(--p3-space-100); }
+.p3-btn.p3-addquiet:not(:disabled) { color: var(--p3-text-2); }
 .p3-advrow { display: grid; gap: var(--p3-space-200); justify-items: start; }
 .p3-advbody { display: grid; gap: var(--p3-space-200); justify-self: stretch; }
 .p3-nextrow { display: flex; }
@@ -1627,6 +1649,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
    three lines and not one sentence (they ran together at 8px). */
 .p3-start-chips { display: flex; flex-wrap: wrap; gap: var(--p3-space-100) var(--p3-space-300); margin-top: var(--p3-space-150); }
 /* #3977: each example is its chip with its few muted words beneath (`.p3-review-hint`, Start's own secondary text). */
+/* Q5484.6 A: an example's question takes the line under it; the examples after it go below. */
+.p3-start-chips > .p3-docs-card { flex: 1 0 100%; }
 .p3-start-ex { display: grid; justify-items: start; align-content: start; gap: var(--p3-space-050); min-width: 0; }
 .p3-btn.p3-start-chip { border-radius: var(--p3-radius-pill); padding: 0 var(--p3-space-150) 0 var(--p3-space-100); font-weight: var(--p3-fw-default); }
 .p3-start-dot { flex: none; width: var(--p3-space-150); height: var(--p3-space-150); border-radius: var(--p3-radius-pill); }
@@ -2390,6 +2414,8 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-qgroup.p3-hist-day[hidden], .p3-op-head.p3-hist-row[hidden], .p3-hist-dayhead[hidden] { display: none; }
 .p3-op.p3-hist-run { border: 0; border-radius: 0; }
 .p3-hist-run + .p3-hist-run { border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+/* An open run stands alone, so nothing divides it from the hidden rows. */
+.p3-hist-day[data-receipt="true"] .p3-hist-run { border-top: 0; }
 .p3-op-head.p3-hist-row { flex-wrap: nowrap; padding-inline-start: 0; }
 .p3-hist-when { white-space: nowrap; }
 .p3-hist-row[data-tone="bad"] > .p3-upd-word { color: var(--p3-bad-text); }

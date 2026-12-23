@@ -27,7 +27,7 @@ Shown on the default member: type `action`, intent `default`.
 6. **Text cell** — The label and, under it, the optional description. It fills the row.
 7. **Label** — The action's name.
 8. **Description** (optional) — An optional second line under the label, in secondary text.
-9. **Trail cell** — The shortcut and the submenu arrow, at the end of the row, beside the label's first line.
+9. **Trail cell** (optional) — The shortcut, at the end of the row, beside the label's first line. Off when the item has no shortcut.
 10. **Shortcut** (optional) — The keyboard shortcut, as a hint, in secondary text.
 11. **Chevron glyph** — The arrow that marks a submenu. It points the other way in right-to-left text.
 12. **Focus ring** — The shared focus ring, around the item while it has keyboard focus, beside the highlight.
@@ -64,7 +64,7 @@ Use Menu.Item inside a Menu or a Menu.Group: one per action or option. Mark a de
 
 ## Accessibility
 
-- **Keyboard:** Set by the menu: Arrow Up and Down move between items, Enter acts, Space toggles a checkbox or radio item, Arrow Right opens a submenu (Arrow Left in right-to-left text).
+- **Keyboard:** Set by the menu: Arrow Up and Down move between items, Enter and Space act on the item, or toggle a checkbox or radio item, and Arrow Right opens a submenu (Arrow Left in right-to-left text).
 - **Focus:** Roving focus: the focused item has `tabindex="0"`, the rest -1. A disabled item stays focusable. The focused item shows the highlight and the focus ring.
 - **Screen readers:** `role="menuitem"`, `role="menuitemcheckbox"` or `role="menuitemradio"`, inside a `role="menu"`.
 
@@ -72,9 +72,9 @@ Use Menu.Item inside a Menu or a Menu.Group: one per action or option. Mark a de
 
 ### WCAG
 
-- 1.4.3 Contrast (the label and secondary text clear 4.5:1 on the panel and on the highlight)
+- 1.4.3 Contrast (the label, description and shortcut clear 4.5:1 on the panel; on the highlight a destructive label, the description and the shortcut can fall below it)
 - 1.4.11 Non-text Contrast (the check, icon and chevron clear 3:1; the keyboard-focused item adds the focus ring, because the highlight alone does not)
-- 2.1.1 Keyboard (every item is reachable with the arrow keys and acts on Enter)
+- 2.1.1 Keyboard (every item is reachable with the arrow keys and acts on Enter or Space)
 - 2.4.7 Focus Visible (the focused item shows the highlight and the shared focus ring)
 - 2.5.8 Target Size (Minimum) (the whole row is the target, well above 24px)
 - 4.1.2 Name, Role, Value (the role, the checked state and a submenu's expanded state are set)
@@ -100,6 +100,8 @@ Labels are short, start with a verb for an action, and use sentence case. A desc
 
 ## Building it in code
 
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
+
 ### Props
 
 | Name | Type | Default | Required | Description |
@@ -108,13 +110,13 @@ Labels are short, start with a verb for an action, and use sentence case. A desc
 | `type` | enum: 'action' \| 'checkbox' \| 'radio' \| 'submenu' | `action` | no | action runs something; checkbox turns an option on or off; radio picks one option of a group; submenu opens a further menu. |
 | `intent` | enum: 'default' \| 'destructive' | `default` | no | destructive for an action that deletes or cannot be undone. Actions only. |
 | `checked` | boolean | `false` | no | Whether a checkbox or radio item is on. Checkbox and radio items only. |
-| `disabled` | boolean | `false` | no | Dims the item and stops it acting. It stays in the keyboard order, so a person can still find it. |
+| `disabled` | boolean | `false` | no | Dims the item and stops it acting: cancel the click with event.preventDefault(), so an href does not open, and do not call onSelect. It stays in the keyboard order, so a person can still find it. |
 | `leadingIcon` | slot | — | no | An icon before the label. Decorative: the label carries the meaning. |
 | `description` | string | — | no | A short second line under the label that says more about the action. |
 | `shortcut` | string | — | no | A keyboard shortcut shown at the end, as a hint. The app owns the binding itself. |
 | `href` | string | — | no | For an action that goes to a page: the address it opens. |
 | `textValue` | string | — | no | The text typing a letter matches, when the label is not plain text. Defaults to the label. |
-| `onSelect` | function | — | no | Called when the item is chosen: a press, Enter, or Space on a checkbox or radio item. |
+| `onSelect` | function | — | no | Called when the item is chosen: a press, Enter or Space. Not called while disabled. |
 | `closeOnSelect` | boolean | — | no | Whether choosing the item closes the menu. True for an action; checkbox and radio items keep the menu open. |
 
 ## Specs
@@ -138,7 +140,7 @@ The token names here are the ones the default brand settings bind. A brand's own
 | `row/trailCell` | frame | every member |
 | `row/trailCell/shortcut` | text | every member |
 | `row/focusRing` | instance | state=focus-visible |
-| `row/trailCell/chevronGlyph` | instance | type=submenu |
+| `row/chevronGlyph` | instance | type=submenu |
 
 ### Spacing and size
 
@@ -156,8 +158,8 @@ Keyed by nothing: one row covers every member.
 | `row/leadCell/indicatorCell/checkGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `row/leadCell/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `row/textCell` | computed: max(0, icon.size.sm − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
-| `row/trailCell` | — | `space.100` | — | — | — | min height `icon.size.sm` |
-| `row/trailCell/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `row/trailCell` | — | — | — | — | — | min height `icon.size.sm` |
+| `row/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 ### Type
 
@@ -288,7 +290,7 @@ Keyed by `type`, `intent`, `state`.
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `row/textCell/description` | — | — | `color.text.secondary` | — |
 | `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
-| `row/trailCell/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `row/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **type=submenu, intent=default, state=hover**
 
@@ -300,7 +302,7 @@ Keyed by `type`, `intent`, `state`.
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.hover` | — |
 | `row/textCell/description` | — | — | `color.text.secondary` | — |
 | `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
-| `row/trailCell/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
+| `row/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
 
 **type=submenu, intent=default, state=pressed**
 
@@ -312,7 +314,7 @@ Keyed by `type`, `intent`, `state`.
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `row/textCell/description` | — | — | `color.text.secondary` | — |
 | `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
-| `row/trailCell/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
+| `row/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
 
 **type=submenu, intent=default, state=focus-visible**
 
@@ -324,7 +326,7 @@ Keyed by `type`, `intent`, `state`.
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `row/textCell/description` | — | — | `color.text.secondary` | — |
 | `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
-| `row/trailCell/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `row/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **type=submenu, intent=default, state=disabled**
 
@@ -335,14 +337,14 @@ Keyed by `type`, `intent`, `state`.
 | `row/textCell/label` | — | — | `color.disabled.text` | — |
 | `row/textCell/description` | — | — | `color.disabled.text` | — |
 | `row/trailCell/shortcut` | — | — | `color.disabled.text` | — |
-| `row/trailCell/chevronGlyph` | — | — | — | `color.disabled.icon` |
+| `row/chevronGlyph` | — | — | — | `color.disabled.icon` |
 
 ### Nesting and properties
 
 - `row/leadCell/indicatorCell/checkGlyph` nests `icon/check`
 - `row/leadCell/leadingVisual` is a swap slot, property `↳ swap leading icon`, shown by `↳ leading icon`
 - `row/focusRing` nests `focus-ring` at `surface=default`
-- `row/trailCell/chevronGlyph` nests `icon/chevron-right`
+- `row/chevronGlyph` nests `icon/chevron-right`
 
 | Property | Type | Default |
 | --- | --- | --- |

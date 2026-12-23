@@ -23,7 +23,7 @@
  * as is the masked value "••••••••".
  */
 import { ComponentDef } from '../component-schema';
-import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField } from './text-field';
+import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField, SMALL_INPUT_ON_TOUCH } from './text-field';
 import { withMirrors } from '../rtl-mirror';
 import { TILE_GLYPHS } from '../tile-glyphs';
 
@@ -193,6 +193,9 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
       'Set `autoComplete` to `current-password` or `new-password` on every password field',
       'Let the user paste, so a password manager can fill the field',
       'Return the field to hidden when its form submits',
+      'Hide the browser\'s own reveal button (input::-ms-reveal), so the field shows one',
+      'Set `spellcheck="false"` and `autocapitalize="none"`, so nothing checks or changes a password while it shows',
+      SMALL_INPUT_ON_TOUCH,
     ],
     dont: [
       'Use an eye icon inside the field instead of the Show/Hide button',

@@ -18070,6 +18070,21 @@
               "members": 10,
               "where": {}
             },
+            "closeLine": {
+              "members": 10,
+              "where": {}
+            },
+            "iconLine": {
+              "members": 8,
+              "where": {
+                "tone": [
+                  "danger",
+                  "info",
+                  "success",
+                  "warning"
+                ]
+              }
+            },
             "title": {
               "members": 10,
               "where": {}
@@ -22513,6 +22528,17 @@
             "glyph-size"
           ],
           "parts": {
+            "iconCell": {
+              "members": 8,
+              "where": {
+                "tone": [
+                  "danger",
+                  "info",
+                  "success",
+                  "warning"
+                ]
+              }
+            },
             "toneGlyph": {
               "members": 8,
               "where": {
@@ -23075,6 +23101,17 @@
                   "icon"
                 ]
               }
+            }
+          }
+        },
+        "banner": {
+          "keys": [
+            "close-size"
+          ],
+          "parts": {
+            "closeCell": {
+              "members": 10,
+              "where": {}
             }
           }
         },
@@ -29414,10 +29451,6 @@
             "row": {
               "members": 15,
               "where": {}
-            },
-            "trailCell": {
-              "members": 15,
-              "where": {}
             }
           }
         },
@@ -31726,6 +31759,21 @@
             "bodyText": {
               "members": 10,
               "where": {}
+            },
+            "closeLine": {
+              "members": 10,
+              "where": {}
+            },
+            "iconLine": {
+              "members": 8,
+              "where": {
+                "tone": [
+                  "danger",
+                  "info",
+                  "success",
+                  "warning"
+                ]
+              }
             }
           }
         },
@@ -35991,6 +36039,7 @@
         "color.text.primary",
         "container.min",
         "icon.size.md",
+        "icon.size.sm",
         "radius.md",
         "radius.none",
         "space.050",
@@ -38196,7 +38245,7 @@
       "drawnNotDeclared": []
     },
     "provider-logo": {
-      "members": 86,
+      "members": 90,
       "axes": {
         "name": [
           "button/apple-pay-black",
@@ -38247,6 +38296,7 @@
           "social/apple-mono",
           "social/discord",
           "social/discord-mono",
+          "social/discord-white",
           "social/dribbble",
           "social/dribbble-mono",
           "social/facebook",
@@ -38255,6 +38305,7 @@
           "social/figma-mono",
           "social/github",
           "social/github-mono",
+          "social/github-white",
           "social/google",
           "social/google-mono",
           "social/instagram",
@@ -38267,6 +38318,7 @@
           "social/messenger-mono",
           "social/pinterest",
           "social/pinterest-mono",
+          "social/pinterest-white",
           "social/reddit",
           "social/reddit-mono",
           "social/snapchat",
@@ -38279,6 +38331,7 @@
           "social/tumblr-mono",
           "social/twitch",
           "social/twitch-mono",
+          "social/twitch-white",
           "social/whatsapp",
           "social/whatsapp-mono",
           "social/x",

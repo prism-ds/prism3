@@ -59,7 +59,9 @@ export const STEP_ORDER: readonly StepKey[] = ['setup', 'theme', 'update', 'sets
 
 /** What the checklist reads when it opens: the file's sets, whether it is set up, and what the ledger says is due
  *  (`file-sets`). */
-export type FileSets = { readonly present: readonly string[]; readonly setUp: boolean; readonly error: string | null; readonly due: Readonly<Record<string, SetDueView>>;
+export type FileSets = { readonly present: readonly string[]; readonly setUp: boolean; readonly error: string | null;
+  /** #6013: a newer Prism3 wrote the file: `error` is the host's words for it, to show as they are. */
+  readonly newer?: true; readonly due: Readonly<Record<string, SetDueView>>;
   /** #3110: the host's answer at open, from the as-built ledger alone, before any page loaded: the sets the ledger names,
    *  not every set the file holds. A set it does not name reads Checking until the full read lands, and the checklist
    *  waits for that read. */

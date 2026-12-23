@@ -37,7 +37,10 @@ export const START_COPY = {
   // examples' line are the owner's DRAFT list (comment 7795302498); the design.md card keeps the dialog's title.
   fromColor: 'Start from a color',
   examples: 'Explore an example',
-  examplesHint: 'Opens in a new project. This file is not changed.',
+  // Q5484.6 A: what choosing one does today. Each sentence is said only where it is true: with no brand open there is none to
+  // replace, and the web has no Figma file.
+  examplesHint: (host: 'figma' | 'web', open: boolean): string =>
+    [open ? 'Replaces the brand open here.' : '', host === 'figma' ? 'The Figma file changes only when you update it.' : ''].filter(Boolean).join(' '),
   // #5979, DRAFT: in the add mode, under the ways in that open a new project rather than add a brand.
   replacesHint: 'Opens in a new project, in place of the open brand.',
   importMd: 'Import a design.md',
