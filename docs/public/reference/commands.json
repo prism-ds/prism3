@@ -1097,6 +1097,11 @@
         "code": "busy",
         "meaning": "A run of the same write was already going, the panel's or an agent's, so this one was not run (#1957).",
         "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.busy"
+      },
+      {
+        "code": "newer-file",
+        "meaning": "A newer release of Prism3 wrote this file, so this build writes nothing to it. The message names both and says how to update. The reads still answer.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.newer-file"
       }
     ],
     "commands": [

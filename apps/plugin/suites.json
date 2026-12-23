@@ -4,6 +4,7 @@
     { "file": "test-write.ts", "floor": 100, "shard": 2 },
     { "file": "test-apply-interrupted.ts", "floor": 7, "shard": 4 },
     { "file": "test-theme-record.ts", "floor": 22, "shard": 3 },
+    { "file": "test-newer-build.ts", "floor": 30, "shard": 1 },
     { "file": "test-weight-fallback.ts", "floor": 24, "shard": 3 },
     { "file": "test-readback.ts", "floor": 51, "shard": 3 },
     { "file": "test-persist.ts", "floor": 7, "shard": 3 },

@@ -17,6 +17,7 @@ It refuses, and writes nothing, when:
   `releaseCheck` in `apps/plugin/git-stamp.mjs`);
 - either build folder is missing a file, or a bundle's build stamp names another commit, so the zips would not be the
   bytes that were published;
+- either build was made without `PRISM3_PUBLISH=1` (#6013);
 - the tag `studio-r<N>` exists already.
 
 It writes `tools/release/out/studio-r<N>/`, which git ignores:
@@ -34,8 +35,8 @@ git push origin studio-r<N>
 gh release create studio-r<N> --draft --title "Prism3 Studio r<N>" --notes-file <note> <zip> <zip>
 ```
 
-**Rollback** is a new publish of the previous record's zip: import its `manifest.json` in Figma and publish it as a new
-version, with a note that says "rollback to r<N>".
+**Rollback** is a rebuild of the previous record's tag, published as a new version (`apps/plugin/README.md`,
+"Rollback"). Its zip as it is would refuse every file a later release wrote (#6013).
 
 It is a tool the owner runs, not a gate, so it is not in `ci.yml`. The check it shares with the release build is gated
 in `apps/plugin/test-git-stamp.ts`.

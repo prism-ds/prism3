@@ -305,7 +305,10 @@ export type AgentErrorCode =
   /** A bridge command reached the plugin after the owner switched the link off. */
   | 'link-off'
   /** A run of the same write was already going, the panel's or an agent's, so this one was not run (#1957). */
-  | 'busy';
+  | 'busy'
+  /** A newer release of Prism3 wrote this file, so this build writes nothing to it. The message names both and says how to
+   *  update. The reads still answer. */
+  | 'newer-file';
 export type AgentError = { code: AgentErrorCode; message: string };
 
 /** One `component-progress` reading, as the UI's pill receives it, with when it arrived. A `style-guide-progress`

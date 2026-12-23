@@ -943,7 +943,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const rereading = awaitingRead(r.fileSets, asked) && rechecking && !!ticks && !!shownFile;
     const f = rereading ? shownFile : r.fileSets;
     if (!rereading && awaitingRead(f, asked)) { queueN = 0; const rd0 = readingEl(); return { body: [...(rd0 ? [rd0] : []), hook(h('p', 'p3-upd-line', UPDATE_COPY.checking), 'update-checking')], foot: [] }; }
-    if (!f || f.error) { queueN = 0; return { body: [hook(h('p', 'p3-sg-error', UPDATE_COPY.readError), 'update-read-error')], foot: [] }; }
+    if (!f || f.error) { queueN = 0; return { body: [hook(h('p', 'p3-sg-error', f?.newer && f.error ? f.error : UPDATE_COPY.readError), 'update-read-error')], foot: [] }; }
     if (!rereading) { asked = undefined; shownFile = f; }
     if (!rereading && rechecking && ticks) { rechecking = false; ticks = { ...ticks, update: new Set(dueSetsOf(r.catalog, f)) }; }
     ticks ??= defaultTicks(r.catalog, f, r.queue, liveAtOpen, r.guides);

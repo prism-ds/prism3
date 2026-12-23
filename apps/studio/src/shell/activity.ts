@@ -184,7 +184,7 @@ export type UpdateReading = { readonly n: number; readonly steps: readonly Updat
   readonly took?: string | null };
 /** A write the main thread declined while another write held the file (#1957). `op`: the one asked for; `held`: the one
  *  holding it, when the host named it (#3760). `n` counts them, so each is a change. */
-export type Refusal = { readonly op: OpKey; readonly held?: OpKey; readonly message: string; readonly agent: boolean; readonly n: number };
+export type Refusal = { readonly op: OpKey; readonly held?: OpKey; /** #6013: a newer Prism3 wrote the file. */ readonly newer?: true; readonly message: string; readonly agent: boolean; readonly n: number };
 /** What `main.ts` lends: every operation by key, the result a page asked to show (a page's verdict
  *  pill clicked, or a bad verdict landing), `null` when none is, and the last refusal. Pure; no DOM. */
 export type ActivityReading = { readonly ops: Readonly<Record<OpKey, OpReading>>; readonly detail: OpKey | null; readonly refused: Refusal | null;
@@ -359,7 +359,7 @@ export const finishLine = (k: RowKey, o: Pick<OpReading, 'state' | 'verdict' | '
  *  one write holds the whole file, so the write asked for and the one holding it can differ. The line names the one
  *  holding it, as the row's own words do (`busyMessage(held)`, whose titles `test-agent-link.ts` keeps equal to
  *  `OP_TITLE`), so a screen-reader user hears what a sighted one reads; the asked one when the host names no holder. */
-export const refusedLine = (r: Pick<Refusal, 'op' | 'held'>): string => `${OP_TITLE[r.held ?? r.op]} already running; the second request was declined.`;
+export const refusedLine = (r: Pick<Refusal, 'op' | 'held'> & Partial<Pick<Refusal, 'newer' | 'message'>>): string => r.newer && r.message ? r.message : `${OP_TITLE[r.held ?? r.op]} already running; the second request was declined.`;
 
 /** #533 (Q110 A): a run's short line, for the completion notice shown while the panel is minimized: the status line's
  *  words (`finishLine`) without the reason, which stays in Activity. DRAFT, listed in the PR for the owner. */

@@ -66,6 +66,7 @@ import { componentDescription, type AnatomyPlan, type FigmaNodePlan, type Compon
 import { ENGINE_VERSION, formerDefIds } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { reaches } from './executor-reach';
+import { stampBuild } from './build-stamp';
 import { ownCopy, setOwnCopy, sharedCopy, writeRecord, type RecordNode } from './file-record';
 
 /** The root plugin-data key. */
@@ -307,6 +308,7 @@ export const recordSets = (root: DataRoot, entries: Ledger): void => {
   for (let i = 1; i < before; i++) setOwnCopy(root, partKey(i), '');
   setOwnCopy(root, LEDGER_KEY, '');
   setOwnCopy(root, MOVED_KEY, '1');
+  stampBuild(root, Object.keys(entries).map((id) => `set:${id}`)); // #6013
 };
 
 /** What moved between two prints, for the reason line: each part whose facets moved, each part added or dropped, and

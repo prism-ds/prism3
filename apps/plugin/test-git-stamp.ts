@@ -362,5 +362,34 @@ console.log('\n5. a release build refuses a dirty, unknown or behind checkout (#
   }
 }
 
+/* ── 6. when the source is from (#6013) ─────────────────────────────────────────────────────────────── */
+{
+  // Literals: the seconds git answers, and a build clock. MUTATIONS: `sourceTime` returning the build's clock →
+  // `source/commit`; reading `HEAD`'s time with no paths → `source/paths`; ignoring `rollback` → `source/rollback`.
+  const { sourceTime } = await import('./git-stamp.mjs') as unknown as { sourceTime(run: (a: string[]) => unknown, o?: { rollback?: boolean; now?: number }): number | null };
+  const asked: string[][] = [];
+  const git = (stdout: string, status: number | null = 0, shallow = 'false') => (a: string[]) => { asked.push(a); return a[0] === 'rev-parse' ? { status: 0, stdout: `${shallow}\n`, stderr: '' } : { status, stdout, stderr: '' }; };
+  const now = 1_800_000_000_000;
+  ok(sourceTime(git('1797984000 76a1636b\n'), { now }) === 1_797_984_000, '#6013 source/commit: the time is the last source commit\'s, not the build\'s');
+  const q = asked[0].join(' ');
+  ok(q.startsWith('log -1 --format=%ct %p -- ') && ['apps/plugin/src', 'apps/studio/src', 'packages/engine', ':(exclude)packages/engine/changes'].every((p) => q.includes(p)), `#6013 source/paths: only what Prism3 writes with is asked about (${q})`);
+  ok(sourceTime(git('1797984000 76a1636b'), { rollback: true, now }) === 1_800_000_000, '#6013 source/rollback: a rollback takes the build\'s time, so it is the newest');
+  // MUTATION: the shallow test dropped → `source/shallow`.
+  ok(sourceTime(git('1797984000 \n', 0, 'true'), { now }) === null && sourceTime(git('1797984000 76a1636b\n', 0, 'true'), { now }) === 1_797_984_000 && sourceTime(git('1797984000 \n'), { now }) === 1_797_984_000,
+    '#6013 source/shallow: where a shallow clone\'s history is cut, git says that commit touched every file, so its time is not used; a commit above the cut, and a repository\'s first, still count');
+  // Owner decision 2026-12-23: only a published release locks older versions out. MUTATIONS: `publishMark` without its
+  // `publish`, `ci`, `problems` or ancestor test → `publish mark/refused` names the case.
+  type Mark = { asked: boolean; marked: boolean };
+  const { publishMark } = await import('./git-stamp.mjs') as unknown as { publishMark(run: (a: string[]) => unknown, o: { publish: boolean; ci: boolean; problems: string[] }): Mark };
+  const onMain = (status: number | null) => (a: string[]) => { asked.push(a); return { status, stdout: '', stderr: '' }; };
+  const whole = { publish: true, ci: false, problems: [] as string[] };
+  ok(publishMark(onMain(0), whole).marked && asked.at(-1)!.join(' ') === 'merge-base --is-ancestor HEAD origin/main', '#6013 publish mark/given: a build asked for by name, clean, from a commit on origin/main, is marked');
+  const cases: Record<string, Mark> = { 'a release folder nobody asked to publish': publishMark(onMain(0), { ...whole, publish: false }), CI: publishMark(onMain(0), { ...whole, ci: true }), 'a dirty tree': publishMark(onMain(0), { ...whole, problems: ['dirty'] }), 'a branch': publishMark(onMain(1), whole), 'no git': publishMark(onMain(null), whole) };
+  const wrong = Object.keys(cases).filter((k) => cases[k].marked);
+  ok(wrong.length === 0, `#6013 publish mark/refused: a shared release folder, CI, a dirty tree, a branch's commit and no git are not (${wrong.join() || 'none marked'})`);
+  ok(cases['a branch'].asked && cases['no git'].asked && !cases.CI.asked, '#6013 publish mark/stops: asked for and not given stops the build; CI only leaves it unmarked');
+  ok([git('', 128), git('', null), git('')].every((run) => sourceTime(run, { now }) === null), '#6013 source/no git: null when git can\'t say, so nothing is stamped or compared');
+}
+
 console.log(failures ? `\n❌ ${failures} FAILED — ${executed} assertions executed` : `\n✅ ALL PASS — ${executed} assertions executed`);
 if (failures) process.exit(1);

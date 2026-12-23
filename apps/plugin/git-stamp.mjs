@@ -103,6 +103,39 @@ export const composeBuildId = (builtAt, treeToken, run, warn = console.warn) => 
 };
 
 /**
+ * WHEN THE SOURCE IS FROM (#6013), in seconds: the last commit that touched what Prism3 writes with. The plugin stamps it
+ * on what it writes, and an older build doesn't write over a newer one's (`src/build-stamp.ts`). It is the commit's time,
+ * not the build's: an old checkout rebuilt today is still old. Null when git can't say, and then nothing is stamped or
+ * compared. The same goes for the last commit a shallow clone holds: git says it touched every file, so its time says
+ * nothing, and a full clone of the same commit would read an earlier one. Commits that touch only tests, change notes or docs don't move it, so they don't lock anyone out.
+ *
+ * A ROLLBACK (`rollback`) is old source meant to replace newer source, so it takes the build's own time.
+ */
+const WRITES_WITH = ['apps/plugin/src', 'apps/studio/src', 'packages/engine', ':(exclude)packages/engine/changes', ':(exclude)packages/engine/test-arms', ':(exclude)packages/engine/test.ts'];
+export const sourceTime = (run, { rollback = false, now = Date.now() } = {}) => {
+  if (rollback) return Math.floor(now / 1000);
+  const r = run(['log', '-1', '--format=%ct %p', '--', ...WRITES_WITH]);
+  const [time, parent] = r.status === 0 ? r.stdout.trim().split(' ') : [];
+  if (time && !parent && run(['rev-parse', '--is-shallow-repository']).stdout.trim() !== 'false') return null;
+  const at = time ? Number(time) : NaN;
+  return Number.isInteger(at) && at > 0 ? at : null;
+};
+
+/**
+ * WHETHER A RELEASE BUILD IS THE ONE BEING PUBLISHED (#6013, owner decision 2026-12-23: only published releases lock older
+ * versions out). `--release` can't say so: its folders are also shared and imported without being published. So the
+ * publish steps ask for it by name, `PRISM3_PUBLISH=1` (a rollback, `PRISM3_ROLLBACK=1`, is a publish too), and it is
+ * given only to a build `releaseCheck` finds nothing wrong with, from a commit that is on `origin/main`. Never under `CI`,
+ * which publishes nothing. `asked` and not `marked` means the build must stop, rather than publish without its lock.
+ */
+export const publishMark = (run, { publish, ci, problems }) => {
+  const asked = publish && !ci;
+  return { asked, marked: asked && problems.length === 0 && run(['merge-base', '--is-ancestor', 'HEAD', 'origin/main']).status === 0 };
+};
+/** The first line of a main bundle built to be published, which `tools/release/prepare.ts` looks for. */
+export const PUBLISH_LINE = '/* prism3: built to be published */';
+
+/**
  * A RELEASE IS BUILT ONLY FROM A CLEAN, CURRENT COMMIT (#3147, the owner's Q3147.16 A). A dev build keeps #3239's
  * warnings; `--release` refuses to build when the commit field is `-dirty` or `NO_GIT`, or when the checkout is behind
  * `origin/main`, or when it cannot tell whether it is behind (`behind` null: no fetch, no count). A warning in a
