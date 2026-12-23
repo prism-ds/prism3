@@ -12905,6 +12905,7 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     const toSettings = page.locator('[data-p3="pane-toggle-settings"]'), toPreview = page.locator('[data-p3="pane-toggle-preview"]');
     const one = await toSettings.isVisible();
     if (one) await hooks.click(toSettings);
+    await openDetails(page);
     await hooks.click(page.locator(presetPick('move', 'own', 'duration')));
     await hooks.need(page, '[data-p3="value-picker"]');
     await pickPath(page, 'duration.slow');
@@ -16835,6 +16836,7 @@ const HEADING_FLOOR = {
  *  header. #2215 adds the Build style guides page's own title, the one page title the sweep reaches. */
 const HEADING_EXEMPT = [
   ['h1.p3-sg-title', 'a page title, not a section level: the rule (TY2 A) sets the levels inside a page and leaves page titles (the preview\'s, the dialogs\') as they are'],
+  ['.p3-mo-dtitle', 'the title of Motion\'s second view, over its sections as a page title is over a page\'s'],
   // #5484 (Q-MO7 A): the tables lent to Motion's All details keep the Style guide's own headings, as they do in every preview.
   ['[data-p3="motion-reference"] *', 'a preview\'s own headings, on the brand\'s page: legacy markup lent to the settings pane, outside the chrome\'s levels'],
 ];
