@@ -18368,6 +18368,8 @@ const RO_EXCEPTIONS = [
   'raised-surface-link',
   // #5428: Color › Contrast's line to the disabled colors only opens Color › Interactive on them.
   'disabled-colors-link',
+  // #5484: Motion's tiles and their "more" choose what the stage shows, and All details is navigation: none writes.
+  'motion-tile', 'motion-wall-more', 'motion-details', 'preset-tweak-details',
   'fills-continue', 'interactive-continue', 'contrast-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
 ];
 /** The studio's boxed note (RX2 A), by its classes. */
@@ -33708,15 +33710,16 @@ console.log(`\n#4186 — the Preview at 380 and 1280: no specimen past its groun
 /** The Durations sub-heading, typed here (`preview/motion.ts` owns it): the scroll box carries it as its name. */
 const DURATIONS_4186 = 'Durations';
 const PLACES_4186 = ['brand', 'color-fills', 'color-interactive', 'shape', 'motion', 'type'];
-const read4186 = () => {
-  const pane = document.querySelector('[data-p3="preview-body"]');
+/** `paneSel`: the preview, or Motion's reference tables in the settings pane (#5484, Q-MO7 A). */
+const read4186 = (paneSel) => {
+  const pane = document.querySelector(paneSel);
   const scrolls = (a) => ['auto', 'scroll'].includes(getComputedStyle(a).overflowX);
   const say = (n) => `${String(n.className).trim().split(/\s+/)[0] || n.tagName.toLowerCase()} "${(n.textContent ?? '').trim().slice(0, 24)}"`;
   // The elements #4186 names, and only those: the text color tables, the Base and Inverse tiles, the button and link rows,
   // the Interactive blocks' header rows, the type sample's lines and the Durations table. Motion's own specimens at 380 and
   // the Brand page's shape row are #5286's, read below over their own scope.
   const SCOPE = '.sg-tcg, .sg-grid.sg-g3, .sg-trow, .sg-phd, .tsm-row, table.mo-ramp';
-  const GRIDS_5286 = '.mo-grid, .sg-grid.sg-g5';
+  const GRIDS_5286 = '.sg-grid.sg-g5';
   // 1. What runs past its ground: every drawn element in scope inside a specimen ground, outside a scroll box, whose right
   //    edge is past the ground's content box. The outermost one is named; what it holds runs past with it.
   //    #5286 runs the same read over its own scope: Motion's speed and preset controls, its ramp foot (the stagger note),
@@ -33757,7 +33760,7 @@ const read4186 = () => {
   };
   for (const t of pane.querySelectorAll('.tsm-text')) if (t.checkVisibility()) words(t, /\S+/g);
   for (const g of pane.querySelectorAll('.sg-ground')) if (g.checkVisibility()) for (const p of g.querySelectorAll('[data-p3="token-pill"]')) if (p.closest(SCOPE)) words(p, /[^\s.\-]+/g);
-  // #5286 (Q5286.1 A): the same read over Motion's Transitions grid and the Foreground grid (`.sg-g5`), whose pills broke
+  // #5286 (Q5286.1 A): the same read over the Foreground grid (`.sg-g5`), whose pills broke
   // inside a segment at 380 because their two columns were each narrower than one segment.
   for (const g of pane.querySelectorAll('.sg-ground')) if (g.checkVisibility()) for (const p of g.querySelectorAll('[data-p3="token-pill"]')) if (p.closest(GRIDS_5286)) words(p, /[^\s.\-]+/g, broken5286);
   // #5286 (Q5286.2 A): a Type table's pinned Token cell is drawn at its column's width, its pill one line that elides to it
@@ -33783,7 +33786,7 @@ const read4186 = () => {
   const boxOf = (n) => { for (let a = n?.parentElement; a && a !== pane; a = a.parentElement) if (scrolls(a)) return a; return null; };
   const table = (n) => {
     if (!n || !n.checkVisibility()) return null;
-    const box = boxOf(n), card = n.closest('.psec');
+    const box = boxOf(n), card = n.closest('.psec') ?? pane;
     return { named: box?.getAttribute('role') === 'group' ? box.getAttribute('aria-label') : null, scrolls: box ? box.scrollWidth > box.clientWidth + 1 : null,
       right: Math.round((box ?? n).getBoundingClientRect().right), cardRight: card ? Math.round(card.getBoundingClientRect().right) : null };
   };
@@ -33808,8 +33811,15 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       await goPlace(page, place);
       if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       await settle(page); await settle(page);
-      const g = await page.evaluate(read4186);
       const at = `${where} ${place}`;
+      if (place === 'motion') {
+        const st = await page.evaluate(read4186, '[data-p3="preview-body"]');
+        ok(st.past.length === 0 && st.past5286.length === 0, `${at}: #5286 the stage's controls stay inside their ground (${[...st.past, ...st.past5286].slice(0, 4).join('; ') || 'none'})`);
+        if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+        await openDetails(page);
+        await settle(page);
+      }
+      const g = await page.evaluate(read4186, place === 'motion' ? '[data-p3="motion-reference"]' : '[data-p3="preview-body"]');
       if (SHOTS && host === 'figma') for (const [name, sel] of [['sample', '[data-sg-section="type-sample"]'], ['tcg', '.sg-tcg'], ['tiles', '.sg-grid.sg-g3'], ['buttons', '[data-p3="style-guide-palette"]'],
         ['links', '[data-p3="style-guide-link-row"]'], ['durations', '[data-p3="section-duration-ramp"]'], ['families', '[data-p3="faces-type-row"]']]) {
         const loc = name === 'families' ? page.locator('.mtbl', { has: page.locator('[data-p3="faces-type-row"]') }) : page.locator(`[data-p3="preview-body"] ${sel}`);
@@ -33821,7 +33831,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       // #5286 (its items 1 and 3). MUTATIONS, each → this arm, by name, at 380: the spring grid's `min(190px,100%)` back to
       // 190px (Motion); `.shp-field`'s `max-width:100%` dropped (Brand).
       ok(g.past5286.length === 0, `${at}: #5286 Motion's speed and preset controls, stagger note, spin line and spring cards, and the Brand shape row, stay inside their ground (${g.past5286.length ? g.past5286.slice(0, 4).join('; ') : 'none'})`);
-      ok(g.broken5286.length === 0, `${at}: #5286 Q5286.1 A no token-path segment in Motion's Transitions or the Foreground grid breaks mid-letter (${g.broken5286.length ? `${g.broken5286.length}: ${g.broken5286.slice(0, 4).join('; ')}` : 'none'})`);
+      ok(g.broken5286.length === 0, `${at}: #5286 Q5286.1 A no token-path segment in the Foreground grid breaks mid-letter (${g.broken5286.length ? `${g.broken5286.length}: ${g.broken5286.slice(0, 4).join('; ')}` : 'none'})`);
       ok(g.stickWide.length === 0 && g.stickWrap.length === 0, `${at}: #5286 Q5286.2 A each table's pinned Token cell is drawn at its 112px column, its pill on one line (${g.stickWide.length ? `wider: ${g.stickWide.slice(0, 3).join('; ')}` : ''}${g.stickWrap.length ? ` wrapped: ${g.stickWrap.slice(0, 3).join('; ')}` : ''}${g.stickWide.length + g.stickWrap.length ? '' : 'none'})`);
       ok(g.broken.length === 0, `${at}: #4186 no word in a type sample line, and no token-path segment in a specimen ground, breaks mid-letter (${g.broken.length ? g.broken.slice(0, 4).join('; ') : 'none'})`);
       // MUTATION: the header row's wrap (styles.css `.sg-phd`, #4186) dropped → this arm, by name, at 380 on Interactive.
@@ -33849,7 +33859,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       if (place === 'motion') {
         // MUTATION: the Durations table taken out of its `scrollBox` (duration-ramp.ts, #4186) → this arm, by name.
         const d = g.durations;
-        ok(!!d && d.named === DURATIONS_4186 && d.right <= d.cardRight + 1,
+        ok(!!d && d.named === DURATIONS_4186 && d.cardRight !== null && d.right <= d.cardRight + 1,
           `${at}: #4186 the Durations table sits in a scroll box named "${DURATIONS_4186}", which ends inside its card (${JSON.stringify(d)})`);
       }
       if (place === 'type') {
@@ -33858,7 +33868,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
         if (w === 1280) ok(!!f && f.scrolls === false && g.specCut.length === 0, `${at}: #4186 the Font family table fits its card, and no specimen is cut (${JSON.stringify(f)}; cut ${JSON.stringify(g.specCut)})`);
         else ok(!!f && f.named === 'Font family for each text type' && f.right <= f.cardRight + 1, `${at}: #4186 the Font family table scrolls inside its named box, which ends inside its card (${JSON.stringify(f)})`);
       }
-      if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+      if (w <= 560 && place !== 'motion') await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
