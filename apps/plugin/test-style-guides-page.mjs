@@ -236,8 +236,8 @@ console.log('\nopening Documentation, and a file not set up (Q667 A, Q2909.21 A,
   const { page, errors } = await openPage();
   await posted(page, 'style-guide-catalog-request', 1);
   let st = await read(page);
-  ok(st.heading === 'Docs' && st.layout === 'page' && JSON.stringify(st.docTabs) === JSON.stringify(['Style guides*', 'Usage panels', 'Cover', 'Specs']),
-    `Q667 A, Q2909.21 A: the rail opens Documentation, full width, tabs Style guides · Usage panels · Cover · Specs, Style guides first (${JSON.stringify({ heading: st.heading, layout: st.layout, tabs: st.docTabs })})`);
+  ok(st.heading === 'Docs' && st.layout === 'page' && JSON.stringify(st.docTabs) === JSON.stringify(['Style guides*', 'Usage', 'Cover', 'Specs']),
+    `Q667 A, Q2909.21 A: the rail opens Documentation, full width, tabs Style guides · Usage · Cover · Specs, Style guides first (${JSON.stringify({ heading: st.heading, layout: st.layout, tabs: st.docTabs })})`);
   ok(sentOf(st, 'style-guide-catalog-request').length === 1, `the page asks the main thread for the file's catalog once, on open (${sentOf(st, 'style-guide-catalog-request').length})`);
   await post(page, { type: 'style-guide-catalog', catalog: { ...CAT, setUp: false } });
   await until(page, 'the not-set-up warning drawn', () => !!document.querySelector('[data-p3="sg-setup-warning"]'));
@@ -677,7 +677,7 @@ console.log('\nthe retired tables, in Update file › Clean up (Q668 A, Q412 A)'
     retired: [{ id: '12:34', name: 'Style guide — Inverse' }, { id: '12:99', name: 'Style guide — Legacy' }] });
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
-  // #5198 slice 4 (the q5-cleanup board): each table is its own row in the "Style-guide tables" group, named, with the
+  // #5198 slice 4 (the q5-cleanup board): each table is its own row in the "Style guides" group, named, with the
   // board's second line and Retired; the one Remove takes the checked ones.
   await until(page, 'the retired tables listed', () => !!document.querySelector('[data-p3="clean-row-tables"]'));
   const offer = await page.evaluate(() => ({ group: document.querySelector('[data-p3="clean-group-tables"]') ? 'listed' : null,
@@ -711,10 +711,10 @@ console.log('\nthe Usage panels add and the Cover switch (#4809, #2977)');
   await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
   await hooks.need(page, '[data-p3="docs-panels-add"]');
   await post(page, { type: 'file-sets', present: ['badge', 'tag', 'divider'], setUp: true, queued: [], due: {}, addablePanels: 3 });
-  await until(page, 'the add counted', () => document.querySelector('[data-p3="docs-panels-add"]')?.textContent === 'Add 3 panels to file');
+  await until(page, 'the add counted', () => document.querySelector('[data-p3="docs-panels-add"]')?.textContent === 'Add 3 sheets to file');
   const first = await page.evaluate(() => ({ add: document.querySelector('[data-p3="docs-panels-add"]')?.textContent ?? null, shown: !!document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility(),
     sw: !!document.querySelector('[data-p3="docs-panels"] [role="switch"]') }));
-  ok(first.add === 'Add 3 panels to file' && first.shown && !first.sw, `#4809 not added: Usage panels offers "Add 3 panels to file" (DRAFT), and no switch (${JSON.stringify(first)})`);
+  ok(first.add === 'Add 3 sheets to file' && first.shown && !first.sw, `#4809 not added: Usage panels offers "Add 3 sheets to file" (DRAFT), and no switch (${JSON.stringify(first)})`);
   await hooks.click(page.locator('[data-p3="docs-panels-add"]'));
   await posted(page, 'doc-settings-save', 1);
   let st = await read(page);
@@ -901,7 +901,7 @@ console.log('\nNone, All or Chosen, for specs and usage panels (#5410, #5411, #5
   await posted(page, 'draw-specs', 1);
   let st = await read(page);
   ok(canon(sentOf(st, 'draw-specs')) === canon([{ type: 'draw-specs', due: true }]) && !sentOf(st, 'build-components').length && !sentOf(st, 'apply-theme').length, `#4876 step: the run posts the Specs step alone (${JSON.stringify(st.sent.map((m) => m.type))})`);
-  await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 2 spec panels', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
+  await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 2 specs sheets', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
   await until(page, 'the run ended', () => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-busy') !== 'true');
   // Specs on None: Clean up counts the drawn ones once, lists each, and removes what is checked, holding the rest.
   await post(page, { type: 'doc-settings', settings: { panels: false, cover: false, styleGuide: null, usage: { choice: 'none', list: [] }, specs: { choice: 'none', list: ['badge', 'divider'] } } });
@@ -916,7 +916,7 @@ console.log('\nNone, All or Chosen, for specs and usage panels (#5410, #5411, #5
   st = await read(page);
   ok(sentOf(st, 'panels-clean').filter((m) => m.of === 'specs').length === 1 && sentOf(st, 'panels-clean').every((m) => m.confirm !== true), `#5411 clean: opening Clean up asks for the specs' count once, and removes nothing (${JSON.stringify(sentOf(st, 'panels-clean'))}; ${n} reads)`);
   const list = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="clean-row-specs"]')].map((r) => [r.querySelector('.p3-upd-setname')?.textContent, r.querySelector('[data-p3="clean-row-line"]')?.textContent, r.querySelector('[data-p3="clean-row-word"]')?.textContent]), note: document.querySelector('[data-p3="clean-specs-keep"]')?.textContent ?? null }));
-  ok(canon(list) === canon({ rows: [['Badge', 'Spec · specs are set to None in Docs', 'Set to None'], ['Divider', 'Spec · specs are set to None in Docs', 'Set to None']], note: 'Specs edited by hand stay. Choosing components in Docs draws the rest back.' }), `#5411 clean: each unedited spec is a row, and the edited one is said to stay (${JSON.stringify(list)})`);
+  ok(canon(list) === canon({ rows: [['Badge', 'Specs sheet · set to None in Docs', 'Set to None'], ['Divider', 'Specs sheet · set to None in Docs', 'Set to None']], note: 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.' }), `#5411 clean: each unedited spec is a row, and the edited one is said to stay (${JSON.stringify(list)})`);
   await hooks.click(page.locator('[data-p3="clean-row-specs"] [data-p3="clean-pick"]').nth(1));
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
   await until(page, 'the removal posted', () => window.__sent.some((m) => m.type === 'panels-clean' && m.confirm === true));
@@ -987,7 +987,7 @@ console.log('\nthe file\'s choice: None, All tables, Chosen tables (#5410, #5411
   await until(page, 'the tables listed', () => !!document.querySelector('[data-p3="clean-row-tables"]'));
   const offer = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="clean-row-tables"]')].map((n) => ['.p3-upd-setname', '[data-p3="clean-row-line"]', '[data-p3="clean-row-word"]'].map((q) => n.querySelector(q)?.textContent ?? null)),
     keep: document.querySelector('[data-p3="clean-tables-keep"]')?.textContent ?? null, go: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null }));
-  ok(canon(offer) === canon({ rows: [['Style guide — Text', 'Style-guide table · style guides are set to None in Docs', 'Set to None']], keep: 'Tables changed by hand stay, and aren’t listed here.', go: 'Remove 1 item' }),
+  ok(canon(offer) === canon({ rows: [['Style guide — Text', 'Style guide · set to None in Docs', 'Set to None']], keep: 'Style guides edited by hand stay, and aren’t listed here.', go: 'Remove 1 item' }),
     `#5411 panel: Clean up offers the table nobody changed, and says the others stay (${JSON.stringify(offer)})`);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/none.png` });
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));

@@ -607,9 +607,9 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     `#5198 s4 rows: a mode's second line names its collection (${at('mode=color/wireframe')?.line})`);
   ok(at('furn=button')?.line === '2 canvas labels Prism3 no longer draws' && at('furn=button')?.word === 'Stale' && same(at('furn=button')?.tile, { comp: 'button' }),
     `#5198 s4 rows: a set's canvas labels, counted, its own glyph for its tile (${at('furn=button')?.line})`);
-  ok(at('panel=1:2')?.name === 'Checkbox' && at('panel=1:9')?.name === 'Slider' && at('panel=1:2')?.line === 'Usage panel · panels are off in Docs' && at('panel=1:2')?.word === 'Panels off',
+  ok(at('panel=1:2')?.name === 'Checkbox' && at('panel=1:9')?.name === 'Slider' && at('panel=1:2')?.line === 'Usage sheet · set to None in Docs' && at('panel=1:2')?.word === 'Set to None',
     `#5198 s4 rows: a usage panel row per set, named as the file names the set (${JSON.stringify(items.filter((x) => x.group === 'panels').map((x) => x.name))})`);
-  ok(at('table=9:1')?.line === 'Style-guide table Prism3 no longer draws' && at('table=9:1')?.word === 'Retired',
+  ok(at('table=9:1')?.line === 'Style guide Prism3 no longer draws' && at('table=9:1')?.word === 'Retired',
     `#5198 s4 rows: a retired table reads Retired (${at('table=9:1')?.line})`);
   ok(cleanItemsOf({ groups: null, panels: { removable: 4 }, tables: [], setName: String }).length === 0
     && cleanItemsOf({ groups: null, panels: { removable: 0, sets: [] }, tables: [], setName: String }).length === 0,
@@ -619,7 +619,7 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     && UPDATE_COPY.cleanSlideNote === 'A collection is removed as a whole. Keep it with its checkbox.',
     '#5198 s4 copy: the held line, the master, the foot and the slide-over, as the board draws them');
   // #5392: Pages, last (DRAFT).
-  ok(same(CLEAN_GROUPS.map((g) => UPDATE_COPY.cleanKind[g]), ['Styles', 'Variables', 'Modes', 'Canvas labels and backdrops', 'Usage panels', 'Specs', 'Style-guide tables', 'Pages']),
+  ok(same(CLEAN_GROUPS.map((g) => UPDATE_COPY.cleanKind[g]), ['Styles', 'Variables', 'Modes', 'Canvas labels and backdrops', 'Usage', 'Specs', 'Style guides', 'Pages']),
     '#5198 s4 copy: the group labels in the board\'s order');
   // Holds: what is counted, and what each removal is told.
   const held = new Set(['style=text/Display/XL', 'furn=tag']);

@@ -4,7 +4,7 @@
  *
  *   npx tsx apps/plugin/test-update-doc-block.ts
  *
- * The owner's run built five sets "with problems", each for one reason: "No usage panels drawn: this file has no
+ * The owner's run built five sets "with problems", each for one reason: "No usage sheets drawn: this file has no
  * _Doc-block component". Set up file, the run's first step, cannot build `_Doc-block` until Badge, Tag, List item and
  * Divider exist. The owner chose A: with Documentation's usage panels on and no `_Doc-block`, Update file's run also
  * builds those four first (listed as "Also builds"), then `_Doc-block`, before the queued sets, so every queued set gets
@@ -185,9 +185,9 @@ const send = async (msg: unknown, kinds: readonly string[], ms = 120_000): Promi
 const said = (r: any): string => (r ? JSON.stringify({ type: r.type, ok: r.ok, completed: r.completed, headline: r.headline ?? r.message }) : 'no answer in 120 s');
 
 
-const DOC_BLOCK_LINE = 'No usage panels drawn: this file has no _Doc-block component. Run Set up file, then build again';
+const DOC_BLOCK_LINE = 'No usage sheets drawn: this file has no _Doc-block component. Run Set up file, then build again';
 // #3467 (Q5 A): the line names the fix for the file as the build left it. Link nests Icon and Focus Ring, none of the four.
-const LINK_NOTE_LINE = 'No usage panels drawn: this file has no _Doc-block component. Build badge, tag, list-item, divider, then run Set up file and build again';
+const LINK_NOTE_LINE = 'No usage sheets drawn: this file has no _Doc-block component. Build badge, tag, list-item, divider, then run Set up file and build again';
 const placeOf = (id: string) => { const at = leafForDef(id); return at ? { page: at.leaf.page, section: at.section.header } : null; };
 const catalog = catalogOf(componentDefs, (d) => figmaAnatomySet(d, { swapTarget: CATALOG_SWAP_TARGET }), placeOf);
 const rows = groupsOf(catalog).flatMap((s) => s.rows);
@@ -489,7 +489,7 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   // #3467 (Q2 A): that is a note. The set was built correctly, so the run stays ok and ✓, and says it once as a note.
   ok(r?.ok === true && r?.completed === true && String(r?.headline).startsWith('✓'),
     `#3467 note: a missing _Doc-block leaves the build ok and ✓ (${said(r)})`);
-  ok(JSON.stringify(r?.causes) === JSON.stringify([{ kind: 'note', subject: null, what: 'No usage panels drawn: this file has no _Doc-block component.', reasons: ['Build badge, tag, list-item, divider, then run Set up file and build again.'] }]),
+  ok(JSON.stringify(r?.causes) === JSON.stringify([{ kind: 'note', subject: null, what: 'No usage sheets drawn: this file has no _Doc-block component.', reasons: ['Build badge, tag, list-item, divider, then run Set up file and build again.'] }]),
     `#3467 note: its one cause is the note, with this file's fix (${JSON.stringify(r?.causes)})`);
   // `_Label` keeps Q284.3 A's warning: the same build with the label template gone is ⚠, not ok, for `_Label`.
   const fc = pages.find((p) => p.name === '↳ File Components');
@@ -728,7 +728,7 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   const note = shim.createFrame() as any; note.name = 'Review note'; note.resize(200, 80); set.parent.appendChild(note); note.x = old.x; note.y = old.y;
   const u1 = await update();
   ok(mine().length === 1 && mine()[0] === old && set.parent.children.includes(note), `#5898 blocked: with a note over it, the panel stays (${mine().length} live, the same one: ${mine()[0] === old})`);
-  ok((u1?.lines ?? []).some((l: string) => l.includes('The usage panel for badge stays as it was: "Review note" sits right of the set, where the panel goes. Move it, then build again or run Update file')), `#5898 blocked, said: the run says the panel stays and what to move (${JSON.stringify(u1?.lines)})`);
+  ok((u1?.lines ?? []).some((l: string) => l.includes('The usage sheet for badge stays as it was: "Review note" sits right of the set, where the sheet goes. Move it, then build again or run Update file')), `#5898 blocked, said: the run says the panel stays and what to move (${JSON.stringify(u1?.lines)})`);
   // The panel is behind, so the file goes on listing the set, on a run that finds the note still there too.
   // Mutations (`main.ts`): `owed` always false → `#5898 blocked, listed` and `#5898 refused, listed`; `panelBeside`'s
   // record dropped → `#5898 built, listed`.
@@ -744,7 +744,7 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   refuse = { get createFrame() { return onPages().some((n) => n.name === old.name && !readPanelTag(n as unknown as PNode)) ? 'always' as const : undefined; } };
   const u2 = await update();
   refuse = undefined;
-  ok(mine().length === 1 && mine()[0] === old && (u2?.lines ?? []).some((l: string) => l.includes('The usage panel for badge stays as it was: Figma refused the write (')), `#5898 refused: with the draw refused partway, the panel stays (${mine()[0] === old}; ${JSON.stringify(u2?.lines)})`);
+  ok(mine().length === 1 && mine()[0] === old && (u2?.lines ?? []).some((l: string) => l.includes('The usage sheet for badge stays as it was: Figma refused the write (')), `#5898 refused: with the draw refused partway, the panel stays (${mine()[0] === old}; ${JSON.stringify(u2?.lines)})`);
   ok(ids() === before, `#5898 refused, nothing left: no half-drawn layer is on any page (${before.split(',').length} then ${ids().split(',').length} layers on the pages)`);
   const d3 = await dueNow();
   ok(d3 === '{"state":"due","reason":"panel"}', `#5898 refused, listed: the set stays listed for its panel (${d3})`);
