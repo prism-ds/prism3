@@ -1487,6 +1487,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       none.append(hook(h('h3', 'p3-upd-runtitle', UPDATE_COPY.empty), 'update-empty'), hook(h('p', 'p3-sub', UPDATE_COPY.emptyLead), 'update-empty-lead'));
       const last = hook(h('section', 'p3-upd-lastcheck'), 'update-group-left');
       const out = updating.length + blocked.length;
+      last.dataset.tone = out ? 'warn' : 'ok';
       const text = h('div', 'p3-upd-qtext');
       text.append(hook(h('h3', 'p3-upd-runtitle', UPDATE_COPY.lastCheck), 'update-group-title'));
       if (f.present.length) text.append(hook(h('p', 'p3-sub', out ? UPDATE_COPY.setsOutOfDate(out) : UPDATE_COPY.setsUpToDate(f.present.length - unrec.length - offSets.length)), 'update-last-sets'));
@@ -1637,8 +1638,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #5198 slice 2: the Theme slide-over takes the Queue's place, under the same tabs and over the same foot (the board).
     const det = slide ? themeDetailShown(liveAtOpen) : null;
     if (slide && !det) slide = null;
-    // #5867: with nothing to write and nothing in the way of writing, there is no foot, so no button that can't be pressed.
-    return { body: slide && det ? slideBody(det, slide) : body, foot: empty && !r.off && !after.length ? [] : footOf([...after, ...messages], [cancel, go]) };
+    // #5867: with nothing to write there is no foot, so no button that can't be pressed. Sets that can't update, or icons
+    // offered for removal, keep it: it says why nothing runs, or waits for the tick.
+    return { body: slide && det ? slideBody(det, slide) : body, foot: empty && !blocked.length && iconKey === null && !r.off && !after.length ? [] : footOf([...after, ...messages], [cancel, go]) };
   };
   /** #5198 slice 2: open a level of the slide-over; focus goes to its back control, the level's first control. The Queue's
    *  scroll is kept for the way back. */

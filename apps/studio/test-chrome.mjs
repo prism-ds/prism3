@@ -29420,7 +29420,7 @@ for (const w of [1280, 380]) {
     await postMsg(page, R_CHECK);
     await hooks.need(page, '[data-p3="update-group-icons"]', WAIT);
     const o = await rRead(page);
-    ok(o.on === 'false' && o.go === null, `${where}: opens unticked, so nothing is to be written and no Update file button shows (#5867) (${JSON.stringify([o.on, o.go])})`);
+    ok(o.on === 'false' && o.go === false, `${where}: opens unticked, and Update file has nothing to write (${JSON.stringify([o.on, o.go])})`);
     ok(o.title === 'Unused icons' && o.name === 'Remove unused icons' && o.boxName === 'Remove unused icons' && o.tile === 'icon' && JSON.stringify(o.lines) === JSON.stringify([
       'icon/plus, icon/minus, icon/check, icon/eye-filled · Prism3 no longer builds them for this brand',
       'After the update, each one is removed only if nothing in this file uses it.',
@@ -33205,6 +33205,8 @@ for (const theme of ['light', 'dark']) {
         handChoice: !!document.querySelector('[data-p3="update-hand-choice"]'),
         go: document.querySelector('[data-p3="update-go"]')?.disabled ?? null,
         why: document.querySelector('[data-p3="update-go-why"]')?.textContent ?? null,
+        // The last check's mark and the blocked row's, by what each draws and its ink (#5867).
+        marks: ['[data-p3="update-group-left"] .p3-upd-lead-mark > svg', '[data-p3="update-blocked-mark"]'].map((q) => { const n = document.querySelector(q); return n ? [n.dataset.glyph ?? n.querySelector('svg')?.dataset.glyph, getComputedStyle(n).color].join(' ') : null; }),
       }));
     };
     // 1. Theme ticked, Select blocked only by what Theme writes (#3421): Select rides the run, a Due row, not blocked.
@@ -33218,6 +33220,8 @@ for (const theme of ['light', 'dark']) {
       `${where}: #3757 premise: Theme unticked and both sets blocked, Update file is disabled (${JSON.stringify(b)})`);
     ok(!b.saves && b.why === 'Nothing to write: Button and Select can’t be updated yet.',
       `${where}: #3757 no saves line: with every Due set blocked, no line says a version is saved first, and the foot says why nothing runs (${JSON.stringify(b)})`);
+    // MUTATION: the last check's tone dropped (`last.dataset.tone`) → this arm, by name: its warning is drawn in the ok ink.
+    ok(b.marks[0] !== null && b.marks[0].startsWith('warn ') && b.marks[0] === b.marks[1], `${where}: #5867 the last check that found sets out of date has the warning mark, in the ink the blocked row's has (${JSON.stringify(b.marks)})`);
     ok(!b.handChoice, `${where}: #3757 no hand choice: a blocked set with hand edits offers no hand-edits choice, since it writes nothing (${JSON.stringify(b)})`);
     // 3. Button runnable but taken out of the queue, Select blocked: nothing runs because the queue is empty, not Select's fault.
     const c = await opening(false, [SET_3757('button'), SET_3757('select', BLOCK_3757)], async () => {
@@ -33239,7 +33243,7 @@ for (const theme of ['light', 'dark']) {
     await postMsg(page, NONE_3757);
     await page.waitForFunction(() => !!document.querySelector('[data-key="add-item=theme"]'), null, { timeout: 5000 }).catch(() => {});
     const d0 = await goNow();
-    ok(d0 === true, `${where}: #3757 premise: nothing due and Theme unticked, Update file is disabled before the toggle (${JSON.stringify(d0)})`);
+    ok(d0 === null, `${where}: #3757 premise: nothing due and Theme unticked, no Update file button shows before the toggle (#5867) (${JSON.stringify(d0)})`);
     await page.evaluate(() => { window.__m3757.length = 0; });
     await hooks.click(page.locator('[data-key="add-item=theme"]'));
     await page.waitForFunction(() => window.__m3757.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
