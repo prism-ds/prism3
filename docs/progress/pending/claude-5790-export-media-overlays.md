@@ -7,3 +7,5 @@
 **Not in the set.** `<brand>.web.base.tokens.json` and `<brand>.css-only.json` stay the CSS build's own inputs: the first is the base with web font stacks, the second isn't DTCG. With *Include build metadata* on, the media overlays still carry none, because they are built as aliases with nothing to describe.
 
 **After the ZIP (#4303).** The set downloads as one ZIP, Prism3's of 14 files. A light-only brand's download is now three files, its base and the two media overlays, so it is a ZIP too where it was one plain file. `test-export-parity.mjs` lists its downloads instead of mapping them by name, so a second copy of the same ZIP is seen (found in #5889's review).
+
+**Exporting again.** A mode loses its phone-size file when its phone sizes stop differing from the base's. The CLI removes the old one by name. `export_theme` also removes it, but only when the file has the whole form Prism3 writes (`isModeMobileMedia`), since its folder is the caller's and the file carries no mark. The result lists what it removed. Neither route removes files for a mode the brand no longer has.
