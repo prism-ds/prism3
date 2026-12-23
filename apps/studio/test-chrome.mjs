@@ -32858,16 +32858,21 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-scope-${w}.png`), fullPage: true });
       step = 'a whole file, stopped';
       await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
-      await hooks.click(page.locator('[data-p3="review-from-file"]'));
+      // MUTATION: the focus step dropped from Start's `draw` (`start-area.ts`) → both focus arms, by name.
+      const focused = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null);
+      await page.locator('[data-p3="review-from-file"]').focus();
+      await page.keyboard.press('Enter');
       await hooks.need(page, '[data-p3="review-stop"]', WAIT);
+      ok(await focused() === 'review-stop', `#5563 ${where}: Scan pressed from the keyboard hands focus to Stop (${await focused()})`);
       await page.evaluate(() => { document.querySelector('[data-p3="review-stop"]').dataset.kept = 'yes'; });
       await postMsg(page, { type: 'scan-progress', from: 'whole-file', frames: 4, layers: 1200, page: 2, pages: 6 });
       await page.waitForFunction(() => /page 2/.test(document.querySelector('[data-p3="review-scope"]')?.textContent ?? ''), null, WAIT).catch(() => {});
       const c5 = await page.evaluate(() => ({ line: document.querySelector('[data-p3="review-scope"]')?.textContent, kept: document.querySelector('[data-p3="review-stop"]')?.dataset.kept ?? null }));
       ok(c5.line === 'Reading the whole file: page 2 of 6, 1200 layers' && c5.kept === 'yes', `#5563 ${where}: a reading names the page, and leaves Stop in place under the pointer (${JSON.stringify(c5)})`);
-      await hooks.click(page.locator('[data-p3="review-stop"]'));
+      await page.keyboard.press('Enter');
       await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE_2075 ?? '{}'), fileName: 'Checkout Redesign', partial: true });
       await hooks.need(page, '[data-p3="review-partial"]', WAIT);
+      ok(await focused() === 'review-title', `#5563 ${where}: the review a scan ends in takes focus from Stop, at its title (${await focused()})`);
       const c6 = await readStart(page);
       ok(c6.save === false && JSON.stringify(await page.evaluate(() => window.__5563.slice(1))) === JSON.stringify([{ type: 'scan-file', scope: { from: 'whole-file' } }, { type: 'scan-stop' }]),
         `#5563 ${where}: Scan asks for the whole file, Stop stops it, and the review says it is part of a scan and does not save it (${JSON.stringify([c6.save, await page.evaluate(() => window.__5563)])})`);

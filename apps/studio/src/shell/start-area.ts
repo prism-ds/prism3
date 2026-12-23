@@ -145,7 +145,17 @@ const valueText = (p: ReviewPick): string => {
 export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[]): void => {
   const page = hook(h('div', 'p3-docs p3-review'), 'review-page');
   into.append(page);
-  const draw = (): void => page.replaceChildren(...render(lend));
+  // #5563: a scan's screens follow each other under the keyboard: Scan hands focus to Stop, and what the scan ends in takes
+  // it from there. Only focus the redraw took away is moved.
+  let shown = state.phase;
+  const draw = (): void => {
+    const held = page.contains(document.activeElement), from = shown;
+    page.replaceChildren(...render(lend));
+    shown = state.phase;
+    if (!held || page.contains(document.activeElement) || (from !== 'scanning' && shown !== 'scanning') || from === shown) return;
+    const to = { scanning: 'review-stop', review: 'review-title', error: 'review-scan-again', pick: 'review-from-file', added: 'review-title' }[shown];
+    page.querySelector<HTMLElement>(`[data-p3="${to}"]`)?.focus();
+  };
   listeners.add(draw);
   cl.push(() => { listeners.delete(draw); waiting = null; readGen++; adding = false; scopes?.destroy(); scopes = null; });
   draw();
@@ -158,7 +168,9 @@ const btn = (role: string, label: string, cls: 'p3-btn' | 'p3-btn p3-btn-primary
 };
 
 const render = (lend: StartLend): Node[] => {
-  const out: Node[] = [hook(h('h1', 'p3-docs-cardtitle', adding ? START_COPY.addTitle : START_COPY.title), 'review-title')];
+  const title = hook(h('h1', 'p3-docs-cardtitle', adding ? START_COPY.addTitle : START_COPY.title), 'review-title');
+  title.tabIndex = -1;
+  const out: Node[] = [title];
   // DRAFT (#5345): the add mode's one line, the owner's A2 wording.
   if (adding && state.phase === 'pick') out.push(hook(h('p', 'p3-review-hint', START_COPY.addHint), 'start-add-hint'));
   if (state.phase === 'pick') out.push(...sources(lend));
