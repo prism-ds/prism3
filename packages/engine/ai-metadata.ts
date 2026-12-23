@@ -21,6 +21,7 @@ import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
 import { resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS } from './modes';
 import { composite, contrast, emittedAlpha, floorRatio, hexToRgb } from './color';
+import { ICON_SIZE_USE, iconSizeUse, sizeHeightUse } from './scale';
 
 /** One contrast contract. `requirement` is the one place the sidecar carries an RFC 2119 keyword
  *  (#1623 AI/C-1, owner decision: `.ai.json` is the payload channel of `docs/voice-standard.md` §4).
@@ -652,6 +653,23 @@ const shadowConsume = (seg: string[], node: any): string => {
   const what = seg[1] === 'inset' ? 'Consumable — apply the inner shadow directly' : `Consumable — ${SHADOW_USE[seg[1]] ?? `the ${seg[1]} step`}. Apply it directly`;
   return dir ? `${what} (mode-aware: ${dir}).` : `${what}.`;
 };
+/** A breakpoint or a page width (#5743): no role stands in front of either, so it says what the token bounds and to apply it
+ *  directly. The breakpoint's sentence reads its
+ *  own width, because the first one starts at 0 and needs no media query. */
+const CONTAINER_USE: Record<string, string> = {
+  max: 'the widest the content of a page goes; below it the content is fluid. Apply it directly as a maximum width',
+  narrow: 'the widest a column of running text goes. Apply it directly as a maximum width',
+  min: 'the narrowest a column goes, the width a page has to reflow to (WCAG 1.4.10). Apply it directly as a minimum width',
+};
+const layoutConsume = (seg: string[], node: any): string | undefined => {
+  if (seg[0] === 'container' && CONTAINER_USE[seg[1]]) return `Consumable — ${CONTAINER_USE[seg[1]]}.`;
+  if (seg[0] !== 'breakpoint') return undefined;
+  const from = parseFloat(String(node.$value?.value ?? node.$value));
+  const grid = `The page grid from this width up is \`grid.${seg[1]}.*\`.`;
+  return from === 0
+    ? `Consumable — the base layout, from 0px up, so it needs no media query. ${grid}`
+    : `Consumable — a layout change happens at this width. Apply it directly as the minimum width of a media query. ${grid}`;
+};
 const primMeaning = (seg: string[], node?: any): string => {
   if (seg[0] === 'palette') {
     if (seg[1] === 'white' || seg[1] === undefined) return 'Pure white primitive';
@@ -807,6 +825,17 @@ const SHADOW_USE: Record<string, string> = {
   xl: 'a dialog, the deepest shadow a component uses. A menu, popover or toast uses `shadow.lg`',
   '2xl': 'the largest lift, one step above a dialog. No component uses it; a dialog uses `shadow.xl`',
 };
+/** #5741: the shared sentence part, then where the choice is made. The step a brand setting moves away from says where to. */
+const iconWhen = (step: string): string => `${cap(iconSizeUse(step))}.${ICON_SIZE_USE[step]?.icon?.some((u) => u.byDefault)
+  ? ' Where the brand sets the medium button\'s label and icon to Small, that button takes `icon.size.2xs`.' : ''} Inside a component, its spec sets this step.`;
+/** #5837: a control height, by who takes it. The two end steps have no control: `xs` nothing, `xl` a labeled vertical divider. */
+const sizeWhen = (step: string, prop: string): string => {
+  const use = prop === 'height' ? sizeHeightUse(step) : undefined;
+  if (use) return `The height of ${use}.${step === 'md' ? ' In code a medium text field keeps a tap area of `size.md.min-height`, 44px or more at every density.' : ''}`;
+  if (prop === 'height' && step === 'xs') return 'A height below a small button\'s. No component uses it; a small button uses `size.sm.height`.';
+  if (prop === 'height' && step === 'xl') return 'A height above a large button\'s. No control uses it: only a vertical divider with a label is this tall.';
+  return `The ${prop} of the ${step} control size.`;
+};
 /** #4204 D4: what a space step is for, by the size band it sits in. */
 const spaceUse = (step: string): string => {
   const n = Number(step);
@@ -832,13 +861,13 @@ const thinRole = (path: string): { tier: 'layout' | 'motion' | 'typography'; mea
   if (s[0] === 'focus' && s[1] === 'ring') return { tier: 'layout', meaning: `Focus-ring geometry — ${tail(2)}`, when: FOCUS_RING_USE[tail(2)] ?? `The ${tail(2)} of the focus ring.` };
   // #689, #5742: `min-height` is the touch-target floor, not a step's own height. Fields draw at their own step since #5976.
   if (s[0] === 'size' && last === 'min-height') return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: 'The smallest height of a touch target, 44px or more at every density. A menu item, a navigation item and a slider take it, so each keeps a full-size target. A button and a field take the height of their own step, such as `size.md.height`, and in code a medium field keeps a tap area this tall.' };
-  if (s[0] === 'size' && s.length === 3) return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: `The ${s[2]} of a button, field or other control at the ${s[1]} size step. Take every dimension of one control from the same step.` };
+  if (s[0] === 'size' && s.length === 3) return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: sizeWhen(s[1], s[2]) };
   if (s[0] === 'control' && s[1] === 'size') return { tier: 'layout', meaning: `Selection-control geometry, ${s[2]} step — ${tail(3)}`, when: `${CONTROL_PART[tail(3)] ?? `The ${tail(3)} of a selection control`} at the ${s[2]} step.` };
   // #2586 (Q282 A): the one non-composite leaf under `type.*`, a baked line box beside the composites it measures.
   // Layout tier, beside its body twin `control.size.*.line-box`: it is a box height, a dimension and not a type
   // style, so it carries no composite and no `avoid_when` the typography tier requires.
   if (s[0] === 'type' && s.length === 4 && last === 'line-box') return { tier: 'layout', meaning: `${cap(s[1])} line height, ${s[2]} — one line of the ${s[1]} ${s[2]} type`, when: s[1] === 'body' ? 'The least height of the box a control beside a body label sits in (an option row\'s control cell), so the control stays on the label\'s first line.' : s[1] === 'caption' ? 'The box a mark beside a caption centers in, such as a small inline status dot, so it stays on the caption\'s first line.' : 'The box a glyph beside a title centers in, so it stays on the title\'s first line.' };
-  if (s[0] === 'icon' && s[1] === 'size') return { tier: 'layout', meaning: `Icon size step ${last}`, when: 'The rendered size of an icon glyph.' };
+  if (s[0] === 'icon' && s[1] === 'size') return { tier: 'layout', meaning: `Icon size step ${last}`, when: iconWhen(last) };
   if (s[0] === 'grid' && s.length === 3) return { tier: 'layout', meaning: `Layout grid ${s[2]} at the ${s[1]} breakpoint`, when: `The ${s[2]} of the page layout grid from the ${s[1]} breakpoint up.` };
   if (s[0] === 'motion') {
     // The spinner's turn is a loop period, not a transition, and its reduced value is SLOWER, not shorter (#1670).
@@ -1111,7 +1140,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
         // #3555 Q-MD3 A: a duration step is the value a role resolves to, never a binding. prism3-motion R1 and
         // lint-motion-literals refuse it, so the sidecar points at the roles instead of calling it consumable.
         : seg[0] === 'motion' && seg[1] === 'duration-ms' ? 'Private primitive — reference a `motion.duration.*` role (or its `motion.duration-reduced.*` twin), not the raw step.'
-        : CONSUME[seg[0]] ?? 'Private primitive — prefer a semantic token.',
+        : layoutConsume(seg, node) ?? CONSUME[seg[0]] ?? 'Private primitive — prefer a semantic token.',
     };
     const by = aliasedBy[path];
     if (by && by.length) p.aliased_by = [...new Set(by)].sort();
