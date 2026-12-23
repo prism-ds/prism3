@@ -333,8 +333,8 @@ Figma-target rendering (role→scopes, name transform, per-mode alias) lives in 
 - **Shadow + gradient — ✅ BUILT (2026-07-02).** `engine/emit-figma.ts` → `out/figma/ref-legacy/`
   `shadow-styles.json` (14 Effect Style specs) + `gradient-styles.json` (0 for Ref Legacy — opt-in).
   Shadow emits TWO style sets per step (`shadow/xs..2xl + shadow/inset` for light-mode
-  canonical; `shadow-dark/xs..2xl + shadow-dark/inset` for the reduced-alpha dark surface-lift
-  pattern) because Figma Effect Styles don't support modes — a plugin/component swaps the
+  canonical; `shadow-dark/xs..2xl + shadow-dark/inset` for dark, reduced-alpha
+  then and black at 2.5 times light's strength since #5792) because Figma Effect Styles don't support modes — a plugin/component swaps the
   pair at mode transition. Every effect layer parsed to Figma primitives: `type` (INNER_SHADOW
   for `inset`, DROP_SHADOW for the ramp), `{r,g,b,a}` float32 colour, `offset {x,y}`, `radius`,
   `spread`, `visible: true`, `blendMode: 'NORMAL'`. Gradient is opt-in: Ref Legacy has none (empty
@@ -444,7 +444,7 @@ border-width). The **4** uncovered — `motion`, `breakpoint`, `grid`, `containe
 3. **Shadow → Effect Style + gradient → Paint Style — ✅ DONE (2026-07-02, #35).** Styles,
    not variables (§08 §5 variable-type ceiling). Shadow emits **two style sets** per step
    because Figma Effect Styles don't support modes: `shadow/xs..2xl + shadow/inset` (light) +
-   `shadow-dark/*` (dark, reduced-alpha surface-lift). Ref Legacy → 14 Effect Styles. Gradient is
+   `shadow-dark/*` (dark: black, 2.5 times light's strength, #5792). Ref Legacy → 14 Effect Styles. Gradient is
    opt-in per brand: Ref Legacy emits empty (consistent shape), aurora emits 2 Paint Styles (brand +
    glow) with 2 canonical stops + 5 `sampledStops` (sRGB pre-sample of the OKLCH curve;
    Figma interpolates in sRGB only) + a11y worst-on-white/black ratios per style. 14 new

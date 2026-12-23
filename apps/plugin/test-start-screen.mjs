@@ -1678,7 +1678,7 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
 // none of it. Outgoing messages are read off the bus (the UI's `parent.postMessage` lands on this top-level window), so
 // "the X loads no brand" is asserted twice: nothing a brand drives is drawn, and nothing a brand drives is posted.
 console.log('\n9. a library file opens to the library home; the X opens the file without a brand (#2879)');
-const LIB = { name: 'Product Library', versions: ['0.237.0'], instances: 12, bindings: 0 };
+const LIB = { name: 'Product Library', versions: ['0.237.0'], instances: 12, bindings: 0, styles: 0 };
 const readHome = (page) => page.evaluate(() => {
   const q = (s) => document.querySelector(s);
   return {
@@ -1742,6 +1742,10 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await page.waitForFunction(() => document.querySelector('[data-p3="home"]')?.dataset.kind === 'library', null, { timeout: 4000 }).catch(() => {});
   await hooks.click(page.locator('[data-p3="home-start"]'));
   const w = await waitStart(page, true); const rh = await readHome(page); ok(w && rh.layout !== 'home', `the library home's button leaves the home for Start — ${JSON.stringify({ w, rh })}`);
+  // The file uses the library's theme and holds none, so Start offers its scan and claims no theme (Q-SR1 A).
+  const s = await page.evaluate(() => ({ scan: !!document.querySelector('[data-p3="review-from-file"]'), themed: document.querySelector('[data-p3="review-themed"]')?.textContent ?? null, focus: document.activeElement?.getAttribute('data-p3') ?? null }));
+  ok(s.scan && s.themed === null, `from the library home, Start offers "From this Figma file" and does not say the file has a theme — ${JSON.stringify(s)}`);
+  ok(s.focus === 'rail-start', `the home's button hands focus to Start's tile, not to the page body — ${JSON.stringify(s)}`);
   await page.close();
 }
 {
@@ -1756,6 +1760,21 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   const r = await readHome(page);
   ok(r.layout !== 'home' && r.editorTabs > 0 && (r.brandSel ?? '').toLowerCase().includes('aurora'),
     `a library answer after a choice keeps the chosen brand, no home — ${JSON.stringify(r)}`);
+  await page.close();
+}
+{
+  // What the page uses, in the home's words, per kind of evidence. Typed here.
+  const { page } = await openPanel();
+  for (const [use, want] of [
+    [{ instances: 142, bindings: 318, styles: 6 }, 'This page uses 142 instances, 318 variable bindings and 6 styles from it. The file has no Prism3 variables of its own.'],
+    [{ instances: 12, bindings: 0, styles: 1 }, 'This page uses 12 instances and 1 style from it. The file has no Prism3 variables of its own.'],
+    [{ instances: 0, bindings: 0, styles: 2 }, 'This page uses 2 styles from it. The file has no Prism3 variables of its own.'],
+  ]) {
+    await post(page, { type: 'restore-input-library', library: { ...LIB, ...use } });
+    const got = await page.waitForFunction((w) => document.querySelector('[data-p3="home-line"]')?.textContent === w, want, { timeout: 2000 }).then(() => want, () => page.locator('[data-p3="home-line"]').textContent());
+    ok(got === want, `the library home says "${want}" — got "${got}"`);
+    await page.reload(); await page.waitForSelector('[data-p3="frame"]');
+  }
   await page.close();
 }
 {

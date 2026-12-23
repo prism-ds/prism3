@@ -492,6 +492,59 @@ no fork) and mounts the Agent toggle into the rail's `rail-agent` slot, Minimize
 and the library home's Agent link switch into `home-agent`, which only the plugin's frame renders, so the web build
 carries none of it.
 
+## Scope (#2879 — a file that uses a published Prism3 library)
+
+- ✅ **Detection** (`src/file-kind.ts`) — in a file with no saved brand, the plugin reads the local collections and the
+  current page, for at most 1.5 s, before it opens anything. It opens the library home when an instance, a bound
+  variable or a style on the page is remote and carries a stamp Prism3 wrote (`memberStamp`, `modes:owned`, `owned`), and
+  the file has no Prism3 collection of its own. Anything it can't confirm, a failed read and a check that runs out of
+  time all open Start. Gate: `test-file-kind.ts`, which also opens a library file through the real `main.ts`.
+- ✅ **The library's name** comes from the enabled-library list, by the key of a stamped collection that a layer or a
+  Prism3 instance binds to. With no such collection, with two Prism3 libraries in use, or with a lookup that fails or
+  outlasts the budget, the home says "Prism3 library". The name never changes which window opens.
+- ⏭ **Not measured in Figma** (#2979): whether those stamps travel with a published library, and how long the check takes
+  on a large page. If they don't travel, a real library file opens Start.
+
+**Checking it in a real file.** It needs a published Prism3 library, a second file that has it enabled, and the
+development build (`run-code` isn't in the release).
+
+1. In the library file, run Update file, then publish. In the second file, on one page, place two or three of its
+   components, bind a frame's fill to one of its colors, and give a text layer one of its text styles.
+2. Open the plugin in the second file. Note which opens: the library home, with its name and version, or Start.
+3. Turn on the Agent link and have the agent send `run-code` with the body below. It only reads. Post the answer on
+   #2979: `memberStamp`, `modesOwned` and `styleOwned` are the first stamp of each kind found on something remote, `''`
+   means it was remote with no stamp, and `null` means nothing remote of that kind was found.
+4. Repeat steps 2 and 3 on the largest page of a real product file. `ms` past 1500 means the check gives up there and opens Start.
+
+```js
+const t = Date.now(), out = { instances: 0, memberStamp: null, modesOwned: null, styleOwned: null, libraries: null, layers: 0 };
+const read = (n, k) => n.getSharedPluginData('prism3', k);
+const seen = new Set();
+const fresh = (id) => !seen.has(id) && !!seen.add(id);
+const stack = [...figma.currentPage.children];
+while (stack.length) {
+  const n = stack.pop(); out.layers++;
+  for (const v of Object.values(n.boundVariables ?? {}).flat()) {
+    if (out.modesOwned || v?.type !== 'VARIABLE_ALIAS' || !fresh(v.id)) continue;
+    const x = await figma.variables.getVariableByIdAsync(v.id);
+    if (x?.remote) out.modesOwned = read(await figma.variables.getVariableCollectionByIdAsync(x.variableCollectionId), 'modes:owned');
+  }
+  for (const f of ['fillStyleId', 'strokeStyleId', 'textStyleId', 'effectStyleId', 'gridStyleId']) {
+    if (out.styleOwned || typeof n[f] !== 'string' || !n[f] || !fresh(n[f])) continue;
+    const s = await figma.getStyleByIdAsync(n[f]);
+    if (s?.remote) out.styleOwned = read(s, 'owned');
+  }
+  if (n.type === 'INSTANCE') {
+    const m = await n.getMainComponentAsync();
+    if (m?.remote) { out.instances++; out.memberStamp = out.memberStamp || read(m, 'memberStamp'); continue; }
+  }
+  if (n.children) for (const c of n.children) stack.push(c);
+}
+out.ms = Date.now() - t;
+try { out.libraries = (await figma.teamLibrary.getAvailableLibraryVariableCollectionsAsync()).length; } catch (e) { out.libraries = String(e); }
+return out;
+```
+
 ## Scope (#4469 — the component manifest, for agents)
 
 - ✅ **`src/component-manifest.ts`** — after Build, Update file and Set up file, the plugin keeps a list of the
