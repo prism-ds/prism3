@@ -328,7 +328,7 @@ import { figmaInstances, fixHostMethods, makeShim, STYLE_FONT, type Node, type P
 import { setUpToDate, adoptMembers, causeSink, breakingClause, breakingLine, breakingOf, breaksConsumers, consumerLines, breakingSection, breakingSummary, captureBaselines, checkedSetOf, dryRunSet, hostPorts, previewLine, previewUpdate, previewVerdict, readSetView, readSingleView, type Breaking, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { drawnFaults, faultLine, varsById } from './src/drawn';
 import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember } from './src/member-baseline';
-import { READBACK_FIELDS as FIELDS } from '@prism3/engine/harness';
+import { READBACK_FIELDS as FIELDS, uncelled } from '@prism3/engine/harness';
 import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, heldOf, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
@@ -6706,7 +6706,7 @@ section('banner placement — a Banner built before #5047 moves its action and f
 // `#5047 update/body text`; its move of a kept child into a frame the plan inserts (`adoptions`, #2595) skipped, or a slot
 // matched by its layer's name (`layerPart`, #5839) → `#5047 update/ids kept`.
 {
-  const DEF = 'banner', def = componentDefs.find((x) => x.id === DEF)!, P = def.anatomy!.parts;
+  const DEF = 'banner', def = uncelled(componentDefs.find((x) => x.id === DEF)!), P = def.anatomy!.parts;
   const { textColumn: _column, ...keep } = P;
   const box = (direction: 'row' | 'column', more: object) => ({ kind: 'box', role: 'presentation', ...more, layout: { direction, align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' }, ...((more as { layout?: object }).layout ?? {}) } });
   const old = { ...def, anatomy: { ...def.anatomy!, parts: {
@@ -6753,14 +6753,23 @@ section('banner placement — a Banner built before #5047 moves its action and f
   const after = identityOf(w.set()), layers1 = idName();
   const lost = layers0.flatMap((m, i) => [...m].filter(([id, name]) => layers1[i]?.get(id) !== name).map(([, name]) => `member ${i + 1}: ${name}`));
   const added = layers1.flatMap((m, i) => [...m].filter(([id]) => !layers0[i]?.has(id)).map(([, name]) => name));
-  ok(count0 === 118 && lost.length === 0 && added.length === 10 && added.every((n) => n === 'textColumn') && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key),
-    `#5047 update/ids kept: the set, its members and all ${count0} of its layers keep their ids, the 10 slots included, and the one new layer per member is the text column (lost: ${lost.slice(0, 3).join('; ') || 'none'}; added: ${[...new Set(added)].join(', ')} ×${added.length})`);
+  ok(count0 === 118 && lost.length === 0 && [...new Set(added)].sort().map((n) => `${n} ${added.filter((x) => x === n).length}`).join() === 'closeCell 10,closeLine 10,iconCell 8,iconLine 8,textColumn 10' && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key),
+    `#5047 update/ids kept: the set, its members and all ${count0} of its layers keep their ids, the 10 slots included, and the new layers are the text column and the two cells with their lines (lost: ${lost.slice(0, 3).join('; ') || 'none'}; added: ${[...new Set(added)].join(', ')} ×${added.length})`);
   const kids = (n: Node | undefined): string => ((n?.children as Node[] | undefined) ?? []).map(spelled).join('+');
   const order = (m: Node): string => `${kids(m)} / ${kids(under(m, 'bodyRow'))}`;
   const misplaced = membersOf(w.set()).filter((m) => { const c = under(m, 'content'), t = under(m, 'textColumn'); return !(kids(c) === 'textColumn+actions' && c?.layoutMode === 'HORIZONTAL' && c.layoutWrap === 'WRAP' && c.counterAxisAlignItems === 'CENTER' && t?.minWidth === 200 && t.layoutGrow === 1 && kids(t) === 'titleBox+bodyRow+body content' && !(under(m, 'actions')?.boundVariables as Record<string, unknown> | undefined)?.paddingTop && !under(m, 'actions')?.paddingTop); });
   ok(misplaced.length === 0, `#5047 update/placement: on all 10 members the row wraps, the text column keeps 200px and holds the title, the body and the slot in that order, before the action, and the action's old space above is gone (${misplaced.map((m) => String(m.name)).slice(0, 2).join('; ') || 'none off'})`);
   const orders = [...new Set(membersOf(w.set()).map(order))].sort().join(' | ');
-  ok(orders === 'content+close / bodyText+link | toneGlyph+content+close / bodyText+link', `#5047 update/layer order: glyph, content, close, and the link after the body text, in every member (${orders})`);
+  ok(orders === 'content+closeCell / bodyText+link | iconCell+content+closeCell / bodyText+link', `#5047 update/layer order: glyph, content, close, and the link after the body text, in every member (${orders})`);
+  // ONE-LINE CENTERING on a file built before it: the kept glyph and close move into their cells, over the invisible line, and the
+  // cell takes the switch each of them has, so a hidden icon or close leaves no gap. The layer keeps its own link to the same
+  // switch and agrees with the cell: on a real host, writing a linked layer against its switch may move the switch itself.
+  const ref = (n: Node | undefined): string => String(((n?.componentPropertyReferences ?? {}) as Record<string, string>).visible ?? '-').split('#')[0]!;
+  const uncentered = membersOf(w.set()).filter((m) => {
+    const cell = (c: string, line: string, glyph: string, prop: string): boolean => { const x = under(m, c), l = under(m, line), g = under(m, glyph); return kids(x) === `${line}+${glyph}` && ref(x) === prop && ref(g) === prop && x?.visible === g?.visible && g?.layoutPositioning === 'ABSOLUTE' && l?.opacity === 0 && l?.characters === 'x'; };
+    return m.counterAxisAlignItems !== 'BASELINE' || !cell('closeCell', 'closeLine', 'close', 'close') || (!/tone=neutral/.test(String(m.name)) && !cell('iconCell', 'iconLine', 'toneGlyph', 'icon'));
+  });
+  ok(uncentered.length === 0, `#5047 update/first line: on all 10 members the row aligns on the baseline, and the glyph and the close button sit in cells on the same switches (${uncentered.map((m) => String(m.name)).slice(0, 3).join('; ') || 'none off'})`);
   const narrow = membersOf(w.set()).filter((m) => { const t = under(m, 'bodyText'), r = under(m, 'bodyRow'); return typeof t?.maxWidth === 'number' || t?.textAutoResize !== 'HEIGHT' || t?.layoutAlign !== 'STRETCH' || r?.layoutMode !== 'VERTICAL' || r?.layoutWrap === 'WRAP'; });
   ok(narrow.length === 0, `#5047 update/body text: on all 10 members the body text lost its old max width and fills the column, in a row that no longer wraps (${narrow.map((m) => `${String(m.name)}: ${String(under(m, 'bodyText')?.maxWidth)}`).slice(0, 2).join('; ') || 'none off'})`);
   ok(keptValues().length === 0 && Object.keys(defsOf()).join() === keys0, `#5047 update/overrides kept: the placed banner keeps its typed title and body, and its action, close and rich body stay on (moved: ${keptValues().join(', ') || 'none'})`);

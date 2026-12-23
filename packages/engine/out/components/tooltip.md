@@ -56,11 +56,11 @@ Use a Tooltip to name an icon-only control or to add a short description to a co
 
 ## Accessibility
 
-- **Keyboard:** Tab to the control shows the tooltip at once. Escape hides it and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.
+- **Keyboard:** Tab to the control shows the tooltip at once. Escape hides it, closes nothing else and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.
 - **Focus:** Focus stays on the control. The tooltip never takes focus and holds nothing focusable.
 - **Screen readers:** `role="tooltip"`. It never takes focus. By default the control it belongs to points at it with `aria-describedby`; on an icon-only control the control points at it with `aria-labelledby` instead, and the tooltip is its name.
 
-  role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an inactive control use aria-disabled="true", never the native disabled attribute. The text is translatable; start and end swap sides in right-to-left text.
+  role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an inactive control use aria-disabled="true", never the native disabled attribute. It blocks nothing by itself: cancel the click with event.preventDefault() and don't run the action. The text is translatable; start and end swap sides in right-to-left text.
 
 ### WCAG
 
@@ -94,6 +94,12 @@ Short and plain: the name of the action or one fact about it. No punctuation at 
   - a tooltip on a natively disabled control
 
 ## Building it in code
+
+- Keep the tooltip beside its control in the page and show it in the top layer (`popover="manual"`), so nothing clips it. Moved to the end of the page, it is inert under a modal dialog, and an icon-only control there loses its name
+- Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough
+- Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color
+- Under @media (forced-colors: active), fill the arrow with CanvasText, so it still shows
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
 
 ### Props
 

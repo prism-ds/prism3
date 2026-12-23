@@ -76,6 +76,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { BAR_IN_CONTRAST_THEMES, LONG_WORDS_BREAK } from '../shared-rules';
 
 export const sliderThumb: ComponentDef = {
   id: '_slider-thumb',
@@ -253,6 +254,7 @@ export const sliderThumb: ComponentDef = {
     implementation: [
       'Extend its hit area in code to at least 44×44px at every size, with a transparent ::before inset outward',
       'Let the Slider name each thumb, so a range announces "Minimum" and "Maximum", not "slider, slider"',
+      'Capture the pointer when a drag starts (`setPointerCapture`), so the thumb keeps following when the pointer leaves the track',
     ],
     dont: ['Place a thumb outside a Slider — the Slider gives it its name, value and size', 'Put the focus ring on the track instead of the thumb — the thumb is what the arrow keys move'],
     contentGuidelines: 'No copy of its own.',
@@ -746,6 +748,8 @@ export const slider: ComponentDef = {
     ],
     implementation: [
       'Bind costly work, such as a network filter, to `onChangeEnd`',
+      LONG_WORDS_BREAK,
+      BAR_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Use a slider for a precise value over a wide range; a 300px track cannot reach every value',

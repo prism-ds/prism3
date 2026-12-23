@@ -14,6 +14,8 @@
  *   due/…        what the dry run reads: missing, stale for a new engine or name, current, and their lines.
  *   refresh/…    an unedited cover is refreshed in place: the same node, its place kept, the version and name set,
  *                placeholders bound once the theme's variables exist.
+ *   readback/…   a text's bound font reads back as an array of aliases, as Figma lists it (#6185): just bound is current,
+ *                an older record still reads as unedited, and a face that isn't installed is not due.
  *   logo/…       a logo pasted into the slot is not a hand edit: the name and the version keep updating, and the
  *                logo and the name are both kept.
  *   name/…       the name shown: `name`, else the id made readable (Q5 A), and the lines say no display name is set.
@@ -96,6 +98,9 @@ const host = (o: { vars?: Var[]; refuseFonts?: string[]; thumb?: N | null; thumb
           const next = { ...n.fontName, [field === 'fontFamily' ? 'family' : 'style']: v.value };
           if (!loaded.has(key(next))) throw new Error(`unloaded font ${key(next)}`);
           n._font = next;
+          // Figma lists a text's bound field as an array of aliases, one per run (#6185).
+          n.boundVariables[field] = [{ type: 'VARIABLE_ALIAS', id: v.id }];
+          return;
         }
         n.boundVariables[field] = { type: 'VARIABLE_ALIAS', id: v.id };
       },
@@ -199,9 +204,9 @@ section('cover — a first draw on a themed file (direction A)');
   const ver = part(fr[0], 'version')!;
   ok(fillVar(nm) === 'V:brand', `cover/the name's ink bound to text/brand (${fillVar(nm)})`);
   ok(fillVar(sub) === 'V:sec' && fillVar(ver) === 'V:sec', `cover/the subtitle's and the version's ink bound to text/secondary (${fillVar(sub)}, ${fillVar(ver)})`);
-  ok(nm.boundVariables.fontFamily?.id === 'V:dfam' && nm.boundVariables.fontStyle?.id === 'V:dsty' && eq(nm.fontName, { family: 'Clash Display', style: 'Semibold' }),
+  ok(nm.boundVariables.fontFamily?.[0]?.id === 'V:dfam' && nm.boundVariables.fontStyle?.[0]?.id === 'V:dsty' && eq(nm.fontName, { family: 'Clash Display', style: 'Semibold' }),
     `cover/the name in the display face, bound (${JSON.stringify(nm.boundVariables)}; ${JSON.stringify(nm.fontName)})`);
-  ok([sub, ver].every((t) => t.boundVariables.fontFamily?.id === 'V:bfam' && t.boundVariables.fontStyle?.id === 'V:bsty'), 'cover/the subtitle and the version in the body face, bound');
+  ok([sub, ver].every((t) => t.boundVariables.fontFamily?.[0]?.id === 'V:bfam' && t.boundVariables.fontStyle?.[0]?.id === 'V:bsty'), 'cover/the subtitle and the version in the body face, bound');
   // The wireframe's numbers: the name 120 px, 110 % leading, −1 % tracking, centered inside a 240 px inset; the
   // subtitle 36 px, 28 px under it; the pair centered on the frame (120 + 28 + 36 = 184 tall here, so 448 down).
   ok(nm.fontSize === 120 && eq(nm.lineHeight, { value: 110, unit: 'PERCENT' }) && eq(nm.letterSpacing, { value: -1, unit: 'PERCENT' }) && nm.textAlignHorizontal === 'CENTER',
@@ -326,6 +331,44 @@ section('refresh — an unedited cover is kept current in place');
   // A name that now wraps: the block is centered again (three lines, 360 + 28 + 36 = 424 tall, so 328 down).
   await drawCover(f.api, f.root, { brand: 'Harbor Fleet Services International Partners', engine: '0.237.0' });
   ok(part(fr, 'brand')!.y === 328 && part(fr, 'subtitle')!.y === 716, `refresh/a longer name: the block centered again (${part(fr, 'brand')!.y}, ${part(fr, 'subtitle')!.y})`);
+}
+
+/* ── read back (#6185) ───────────────────────────────────────────────────────────────────────────────── */
+section('read back — a bound font as Figma lists it (#6185)');
+{
+  const drawn = async (o: Parameters<typeof host>[0] = {}) => {
+    const f = host({ vars: themeVars(), ...o });
+    await drawCover(f.api, f.root, { brand: 'Harbor', engine: '0.237.0' });
+    return { f, fr: tagged(f.cover)[0], due: () => coverDue(f.root, { brand: 'Harbor', engine: '0.237.0', api: f.api }) };
+  };
+  const a = await drawn();
+  ok(Array.isArray(part(a.fr, 'brand')!.boundVariables.fontFamily) && eq(await a.due(), { state: 'current' }), `readback/a cover just bound is current, not due to bind (${JSON.stringify(await a.due())})`);
+  // A theme that moves the display face: Figma re-faces the bound text, and that is not a hand edit.
+  part(a.fr, 'brand')!._font = { family: 'Proof Serif', style: 'Bold' };
+  ok(eq(await a.due(), { state: 'current' }), `readback/a theme's new face on a bound text is not a hand edit (${JSON.stringify(await a.due())})`);
+  // A face set by hand detaches the binding, and is one.
+  const own = await drawn();
+  const nm = part(own.fr, 'brand')!;
+  nm.boundVariables = {}; nm._font = { family: 'Inter', style: 'Regular' };
+  ok(eq(await own.due(), { state: 'current', edited: true }), `readback/a face set by hand is still an edit (${JSON.stringify(await own.due())})`);
+  // A face set on some of its letters: the other run is still bound, so the field still lists an alias.
+  const run = await drawn();
+  part(run.fr, 'brand')!._font = Symbol('figma.mixed');
+  ok(eq(await run.due(), { state: 'current', edited: true }), `readback/a face set on some letters is an edit (${JSON.stringify(await run.due())})`);
+  // Covers recorded before #6185 carry the print of each text's face. FACE_PRINT is this cover's, computed once by
+  // `coverPrint` at faa931a5 on this host and pasted here.
+  const FACE_PRINT = 'd9a22b756723325d';
+  const old = await drawn();
+  const rec = JSON.parse(old.fr.getSharedPluginData(COVER_NS, COVER_KEY));
+  old.fr.setSharedPluginData(COVER_NS, COVER_KEY, JSON.stringify({ ...rec, print: FACE_PRINT }));
+  ok(rec.print !== FACE_PRINT && eq(await old.due(), { state: 'current' }), `readback/a cover recorded before #6185 is not an edit (${JSON.stringify(await old.due())}; ${coverPrint(old.fr as never, true)})`);
+  await drawCover(old.f.api, old.f.root, { brand: 'Harbor', engine: '0.238.0' });
+  ok(JSON.parse(old.fr.getSharedPluginData(COVER_NS, COVER_KEY)).print === coverPrint(old.fr as never), 'readback/its next refresh records it as read now');
+  // A brand face that isn't installed: the write keeps the placeholder and says so, so the check must not call it due.
+  const m = await drawn({ refuseFonts: ['Clash Display|Semibold'] });
+  ok(!part(m.fr, 'brand')!.boundVariables.fontFamily && eq(await m.due(), { state: 'current' }), `readback/a brand face that isn't installed leaves nothing to bind (${JSON.stringify(await m.due())})`);
+  m.f.api.loadFontAsync = own.f.api.loadFontAsync;
+  ok(eq(await m.due(), { state: 'stale', bind: true }), `readback/once it is installed, the bind is due (${JSON.stringify(await m.due())})`);
 }
 
 /* ── logo ────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -620,6 +663,16 @@ section('update — through a real Update in the component shim');
     `update/cover only: renamed, no version (${v3.headline} | ${v3.lines.join(' | ')})`);
   const again = await previewUpdate(host, targets);
   ok(again.cover?.state === 'current' && previewVerdict(again).headline === '✓ All sets up to date', `update/converges (${previewVerdict(again).headline})`);
+  // #6185: the brand's font variables arrive, and one Update binds the cover's texts to them. The check straight after
+  // finds nothing to do, over text fields the shim lists as Figma does.
+  const listed = api.variables.getLocalVariablesAsync;
+  const fonts = themeVars().filter((x) => x.name.includes('/font/')).map((x) => ({ ...x, resolveForConsumer: () => ({ value: x.value }) }));
+  api.variables.getLocalVariablesAsync = async () => [...(await listed()), ...fonts];
+  const toBind = await previewUpdate(host, targets);
+  const didBind = applyVerdict(await applyUpdate(host, api as never, targets, previewHashOf(toBind), { today: '2026-10-22' }));
+  const afterBind = await previewUpdate(host, targets);
+  ok(toBind.cover?.state === 'stale' && didBind.lines.includes('Cover: bound to the theme.') && afterBind.cover?.state === 'current' && previewVerdict(afterBind).headline === '✓ All sets up to date',
+    `update/bound once: the check straight after an Update that bound the cover reads up to date (${didBind.lines.join(' | ')} → ${previewVerdict(afterBind).lines.join(' | ')})`);
   // A SET CHANGE WHILE THE COVER IS DUE saves the one version (#2828): the set's display name in the title, the cover
   // in the description, never the title. Mutations: the Update save drops `cover` → no " Cover."; drops `nameOf` →
   // "updated tag".
