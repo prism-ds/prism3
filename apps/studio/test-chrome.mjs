@@ -16281,7 +16281,7 @@ const LEVEL_TYPE = {
 const EXPECT_HEADINGS = {
   brand: {
     L1: ['Identity', 'Personality', 'Modes'],
-    L2: ['Brand name', 'Token namespace', 'Personality words', 'Modes on', 'Custom modes'],
+    L2: ['Brand name', 'Token namespace', 'Personality words', 'Modes on', 'Brands in this file'],
   },
   'color-palettes': {
     // #2175 (PN1 B) folded the Pinned neutral section and its Pin a neutral lever into Neutrals' source choice.
