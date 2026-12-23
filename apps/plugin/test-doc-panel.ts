@@ -4247,5 +4247,13 @@ section('clean/per set — Clean up names each set\'s panels and keeps a held se
     `#5198 clean/held set stays: the held set's panel stays and the other two are removed (${JSON.stringify(r)}; left ${JSON.stringify(left)})`);
 }
 
+// #4882 PR 1: a kept hand edit, said in Docs' words (typed here by hand).
+{
+  const bare = { def: 'badge', drawn: true, sets: [], replaced: 0, kept: ['badge (edited)'], skipped: [], misses: [] };
+  const usage = panelItems(bare as never).join(' '), specs = specItems(bare as never).join(' ');
+  ok(usage.startsWith('The usage sheet for badge was edited by hand, so it is kept as "badge (edited)" below the new one.'), `#4882 words: a usage sheet edited by hand is named a usage sheet ("${usage}")`);
+  ok(specs.startsWith('The specs sheet for badge was edited by hand, so it is kept as "badge (edited)" below the new one'), `#4882 words: a specs sheet edited by hand is named a specs sheet ("${specs}")`);
+}
+
 if (failed) { console.error(`\n✗ ${failed} doc panel check(s) failed`); process.exit(1); }
 console.log(`\n✓ doc panel: every check passed — ${executed} assertions executed`);

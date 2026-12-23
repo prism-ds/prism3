@@ -224,5 +224,14 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   ok(two.tone === 'warn' && two.sub === 'File partly set up, Theme applied. Details in History.', `#6016 two steps: it is said once, beside what did happen (${J(two)})`);
 }
 
+// #4882 PR 1: each of Docs' steps goes by its output's name in Docs.
+{
+  const said = (['guides', 'specs', 'cover'] as const).map((k) => {
+    const v = stripView({ read: null, run: startStripRun(T0), step: { step: k, stopping: false, queue: null }, now: T0 + 1000, nameOf });
+    return v.kind === 'running' ? v.what : v.kind;
+  });
+  ok(J(said) === J(['Style guides', 'Specs', 'Cover']), `#4882 words: a run's Docs steps read Style guides, Specs and Cover (${J(said)})`);
+}
+
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
