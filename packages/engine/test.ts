@@ -50146,19 +50146,20 @@ arm: {
     '    placeholder "Section content. Replace this with the text or components the section holds."',
     '  divider -> divider',
   ]);
-  // The link follows the last word of the body text, so it is on its left.
+  // The action is at the left end of the row; the link is on its own line under the body text, at the right.
   expectTree('Banner', memberOf(rtlSet(defOf('banner')), 'tone=info', 'edge=contained'), [
     'container row MAX/MIN pad space/200|space/200',
     '  close -> flush-icon-button-neutral',
-    '  content column MIN/MAX',
-    '    titleBox column MIN/MIN',
-    '      title "Title"',
-    '    bodyRow row MAX/BASELINE',
-    '      link -> link',
-    '      bodyText "Body text. Say what happened and what to do next."',
-    '    body content column MIN/MAX',
+    '  content row MAX/CENTER',
     '    actions row MIN/CENTER',
     '      action -> button',
+    '    textColumn column MIN/MIN',
+    '      titleBox column MIN/MIN',
+    '        title "Title"',
+    '      bodyRow column MIN/MAX',
+    '        bodyText "Body text. Say what happened and what to do next."',
+    '        link -> link',
+    '      body content column MIN/MAX',
     '  toneGlyph -> icon/status-info-solid',
   ]);
   expectTree('Breadcrumbs on a small screen', memberOf(rtlSet(defOf('breadcrumbs')), 'path=parent', 'separator=chevron', 'size=medium'), [
