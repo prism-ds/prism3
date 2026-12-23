@@ -28,7 +28,7 @@ export const CLAIM_KEY = 'writeClaim';
 export const BEAT_MS = 5_000;
 export const LEASE_MS = 150_000;
 export const DEAD_MS = 600_000;
-export const SETTLE_MS = 1_000;
+export const SETTLE_MS = 1_100;
 /** How long after its last write this window still counts as the one at work: long enough for a run's next step, too short
  *  for a person to press again. */
 export const QUIET_MS = 1_000;

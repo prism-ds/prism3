@@ -262,7 +262,7 @@ const main = await import('./src/main');
 // `timers` below stays the poll loop's. The `holder` section fires a beat by hand where it needs one.
 const beats = new Map<number, () => void>();
 g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) { setImmediate(fn); return 0; }
-  if (ms === SETTLE_MS) { queueMicrotask(fn); return 0; } // a write's wait for its claim to land (#5894): nothing here waits on it
+  if (ms === SETTLE_MS) { queueMicrotask(fn); return 0; } // a write's wait for its claim to land (#5894), told by its length, which no other timer has: nothing here waits on it
   if (ms === BEAT_MS) return 0; // the claim's refresh, which never falls due here
   const id = ++timerSeq; (ms === MAILBOX.beatMs ? beats : timers).set(id, fn); return id; }) as unknown as typeof setTimeout;
 g.clearTimeout = ((id: number) => { timers.delete(id); beats.delete(id); }) as unknown as typeof clearTimeout;

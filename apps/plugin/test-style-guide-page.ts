@@ -110,7 +110,7 @@ g.PRISM3_BUILD = '2026-10-05T00:00:00Z tree-test0000';
 const realSetTimeout = globalThis.setTimeout;
 const held: (() => void)[] = [];
 g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) { held.push(fn); return 0; }
-  if (ms === SETTLE_MS) { queueMicrotask(fn); return 0; } // a write's wait for its claim to land (#5894)
+  if (ms === SETTLE_MS) { queueMicrotask(fn); return 0; } // a write's wait for its claim to land (#5894), told by its length, which no other timer has
   return realSetTimeout(fn, ms); }) as unknown as typeof setTimeout;
 const main = await import('./src/main');
 const settle = () => new Promise<void>((r) => setImmediate(r));
