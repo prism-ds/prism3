@@ -7,7 +7,7 @@
     { "file": "test-palette-input.ts", "floor": 19 },
     { "file": "test-add-a-color.ts", "floor": 20 },
     { "file": "test-export-settings.ts", "floor": 230 },
-    { "file": "test-download-pacing.ts", "floor": 7 },
+    { "file": "test-zip.ts", "floor": 9 },
     { "file": "test-error-bar-line.ts", "floor": 6 },
     { "file": "test-component-specs-download.ts", "floor": 7 },
     { "file": "test-build-identity.ts", "floor": 152 },
