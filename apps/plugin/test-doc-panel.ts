@@ -264,6 +264,7 @@ import { componentDefs, docSections, MAINTAINER_REGISTER, NAMES_A_TOOL, type Com
 import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
+import { fontLoader, tailFinder } from './src/host-lookups';
 import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, rerecordDocPanels, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
 import { RELEASES } from './src/library-about';
@@ -370,6 +371,27 @@ const wrapOf = (text: string, width: number, em = 14): { lines: number; broken: 
   }
   return { lines, broken };
 };
+/**
+ * EVERY WRITE COUNTED, SO ONE CAN BE REFUSED (#5898), on while an arm sets it. A node made then hands each write to
+ * `onWrite` before it lands: a property set, and each call that changes the file (creating, placing, removing, resizing,
+ * writing text ranges, properties and plugin data). What the host does inside such a call is its own, and is not counted.
+ */
+let onWrite: ((what: string) => void) | undefined;
+let inHost = 0;
+const HOST_KEYS = new Set(['parent', 'removed', 'swapped', 'pinned', 'children']);
+const CHANGES = /^(appendChild|insertChild|remove|resize|createInstance|set[A-Z]\w*)$/;
+const asHost = <T>(what: string, f: () => T): T => { if (!inHost) onWrite?.(what); inHost++; try { return f(); } finally { inHost--; } };
+const counted = (n: N): N => {
+  const self: N = new Proxy(n, {
+    set: (t, k, v) => { if (typeof k === 'string' && !k.startsWith('_') && !HOST_KEYS.has(k) && !inHost) onWrite?.(`${String(t.name)}.${k}`); return Reflect.set(t, k, v); },
+    get: (t, k) => {
+      const v = Reflect.get(t, k) as unknown;
+      return typeof k === 'string' && typeof v === 'function' && CHANGES.test(k) ? (...a: unknown[]) => asHost(`${String(t.name)}.${k}()`, () => (v as (...x: unknown[]) => unknown).apply(t, a)) : v;
+    },
+  });
+  n._self = self;
+  return self;
+};
 const mk = (type: string, name: string, children: N[] = [], extra: Record<string, unknown> = {}): N => {
   const data = new Map<string, string>();
   const n = {
@@ -420,9 +442,9 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
       // Under `strictHeight`, a resize fixes an auto-layout node's height at `h` until it is told to hug again (#4883).
       if (strictHeight && (n as N).layoutMode) (n as N).layoutSizingVertical = 'FIXED';
     },
-    appendChild(c: N) { detach(c); c.parent = n; n.children.push(c); hostReset(c); },
-    insertChild(i: number, c: N) { detach(c); c.parent = n; n.children.splice(i, 0, c); hostReset(c); },
-    remove() { detach(n); n.removed = true; },
+    appendChild(c: N) { detach(c); c.parent = n._self ?? n; n.children.push(c); hostReset(c); },
+    insertChild(i: number, c: N) { detach(c); c.parent = n._self ?? n; n.children.splice(i, 0, c); hostReset(c); },
+    remove() { detach((n._self ?? n) as N); n.removed = true; },
     getSharedPluginData: (ns: string, k: string) => data.get(`${ns}/${k}`) ?? '',
     setSharedPluginData: (ns: string, k: string, v: string) => { data.set(`${ns}/${k}`, v); },
     ...extra,
@@ -446,7 +468,7 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
     n.setRangeListOptions = (s0: number, e0: number, o: unknown) => { range(s0, e0, 'setRangeListOptions'); (n._lists as unknown[]).push({ s: s0, e: e0, o }); };
     n.setRangeTextDecoration = (s0: number, e0: number, d: unknown) => { range(s0, e0, 'setRangeTextDecoration'); (n._decos as unknown[]).push({ text: String(n.characters).slice(s0, e0), d }); };
   }
-  return n;
+  return onWrite ? counted(n) : n;
 };
 /**
  * A WIDTH WRITTEN TO A LAYER INSIDE AN INSTANCE IS DROPPED (measured, the owner's live run of 0.205.0, 2026-09-29: "Figma
@@ -2221,6 +2243,126 @@ const buildOn = async (p: N, id: string) => {
   for (const c of walk(set)) Object.defineProperty(c, 'id', { value: `${id}/${String(c.id)}`, configurable: true, writable: true });
   return { plans, set };
 };
+/* ── #5898: a draw Figma refuses at any one write ───────────────────────────────────────────────────────────────── */
+section('#5898 … — refused at any one write, the set keeps the panel it had, and nothing half-drawn is left');
+{
+  // The review of #5926 refused a redraw's writes one at a time: in every draw that stopped, the earlier panel was already
+  // gone, and a half-drawn panel or loose layers stayed. Here Badge's redraw is counted write by write, then refused at one
+  // write after another, and the page is read after each. The suite takes each kind of write once, the last forty and one in
+  // twenty between for a plain redraw, and the last forty and one in fifty for the rest. `PRISM3_SWEEP=<part of a sweep's
+  // name>` refuses every write of it (about a minute each). The page and the layers the host made are what is read, never
+  // the draw's own list.
+  // Mutations (`doc-panel.ts`): the earlier panels removed before the draw, `wholeDraw` taking nothing back, or a template
+  // block or a text not listed → every `#5898 sweep`; the first earlier panel's removal caught with the later steps →
+  // `#5898 sweep (an unedited panel)`; every earlier panel removed before those steps → `#5898 sweep (two …)`; those steps
+  // not caught, or the plan written before them → `#5898 sweep (edited …)`; the old panel removed without `removeOwn`,
+  // or `surelyOwn` answering true → `#5898 sweep (a designer's copy …)`; the template's own frames left on the list → `#5898 template`.
+  const d = componentDefs.find((x) => x.id === 'badge')!;
+  const born: N[] = [];
+  type World = { p: N; set: N; api: PanelApi & FurnitureApi; earlier: N[] };
+  /** Draw with write number `at` refused (0: none): each write asked for, what the draw returned, and whether it threw. */
+  const draw = async (w: World, at: number) => {
+    const did: string[] = [];
+    let r: Awaited<ReturnType<typeof drawDocPanel>> | undefined;
+    born.length = 0;
+    onWrite = (what) => { did.push(what); if (did.length === at) throw new Error(`in ${what}: refused`); };
+    try { r = await drawDocPanel(w.api, w.set, d, { names }); } catch { /* read off the page */ } finally { onWrite = () => {}; }
+    return { did, r };
+  };
+  const plan = planDocPanel(d, { modes: ['light', 'dark'], names });
+  // A designer's copy carries the panel's tag (#5897); it is never counted as one of Prism3's here.
+  const live = (p: N) => panelsOn(p).filter((n) => tagOf(n).state === 'live' && n.name !== 'Copy');
+  const open = async (more?: (w: World) => Promise<void>): Promise<World> => {
+    onWrite = () => {};
+    const p = page('\u21b3 #5898'), set = fakeSet(p, 'badge'), base = host([p]) as unknown as Record<'createFrame' | 'createText', () => N>;
+    const make = (k: 'createFrame' | 'createText') => () => asHost(k, () => { const n = base[k](); born.push(n); return n; });
+    const w: World = { p, set, api: { ...base, createFrame: make('createFrame'), createText: make('createText') } as unknown as World['api'], earlier: [] };
+    // A block from the template is one the draw makes too.
+    for (const m of (w.api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as unknown as N[]).find((n) => n.name === '_Doc-block')!.children) { const raw = m.createInstance as () => N; m.createInstance = () => { const i = raw(); born.push(i); return i; }; }
+    await draw(w, 0);
+    await more?.(w);
+    w.earlier = live(p);
+    return w;
+  };
+  /** What the page holds that a stopped draw must not touch: each layer on it, and each panel's place, name, words and tags. */
+  const held = (p: N): string => JSON.stringify(p.children.map((n) => [n.id, n.name, n.x, n.y, n.removed, n.name === 'Copy' ? '' : n.getSharedPluginData!('prism3', 'docPanel'), n.getSharedPluginData!('prism3', 'docPanelPrint'), texts(n)]));
+  const top = (n: N): N | null => { let q = n; for (;;) { if (q.removed) return null; const up = q.parent as N | undefined; if (!up || up.type === 'PAGE') return up ? q : n; q = up; } };
+  /** Refuse `w`'s redraw at each point, a fresh page after each draw that lands; every point where the page is wrong, named. */
+  const sweep = async (label: string, more: ((w: World) => Promise<void>) | undefined, edited: number, blocked = false): Promise<void> => {
+    const all = !!process.env.PRISM3_SWEEP && label.includes(process.env.PRISM3_SWEEP);
+    let w = await open(more);
+    const { did } = await draw(w, 0);
+    const kinds = new Set<string>(), points = did.flatMap((what, i) => { const k = what.replace(/\d+/g, 'n'), first = !kinds.has(k); kinds.add(k); return all || i >= did.length - 40 || (more ? i % 50 === 0 : first || i % 20 === 0) ? [i + 1] : []; });
+    w = await open(more);
+    const wrong: string[] = [];
+    let stopped = 0, landed = 0, said = 0;
+    for (const at of points) {
+      const before = held(w.p), was = w.earlier;
+      const copy = w.p.children.find((n) => n.name === 'Copy');
+      const { did: ran, r } = await draw(w, at);
+      const bad = (what: string): void => { wrong.push(`write ${at}, ${ran[at - 1]}: ${what}`); };
+      const now = live(w.p).filter((n) => !was.includes(n));
+      const loose = born.filter((n) => { const t = top(n); return t && !now.includes(t); });
+      if (loose.length) bad(`${loose.length} layers left, ${loose[0].name} first`);
+      if (!r || blocked) {
+        stopped++;
+        if (held(w.p) !== before) bad(`the page changed (${panelsOn(w.p).map((n) => n.name).join(' | ')})`);
+        continue;
+      }
+      landed++;
+      const said0 = r.skipped.some((l) => l.includes('The new usage panel for badge is drawn, but Figma refused the last step. Run Update file again'));
+      if (said0) said++;
+      if (!r.drawn || now.length !== 1 || !(await panelUnedited(w.api, now[0]))) bad(`${now.length} new panels, drawn ${r.drawn}`);
+      if (!edited && was.length === 1 && !was[0].removed) bad('the old panel is still under the new one');
+      if (was.some((n) => !n.removed && tagOf(n).state === 'live') && !said0) bad('an earlier panel is still live, and the run does not say so');
+      if (docPanelDue(w.api, w.set, plan) !== (said0 ? 1 : 0)) bad(`the next check reads the panel ${said0 ? 'up to date' : 'due'}`);
+      // Named before the panel it copies went, so it is never the only live panel beside the set and taken for Prism3's.
+      if (copy && was.some((n) => n.removed) && (tagOf(copy) as { id?: string }).id === undefined) bad("the designer's copy was not named");
+      // The next update, with nothing refused: one panel, each of the designer's there, and none on another.
+      await draw(w, 0);
+      if (copy && (copy.removed || !w.p.children.includes(copy) || !texts(copy).includes('Copy.'))) bad("the designer's copy is gone");
+      const end = panelsOn(w.p), mine = end.filter((n) => texts(n).includes('Mine.'));
+      if (live(w.p).length !== 1 || mine.length !== edited || end.some((n, i) => end.slice(i + 1).some((m) => overlap(n, m)))) bad(`the next update leaves ${live(w.p).length} live and ${mine.length} of ${edited} edited, ${end.map((n) => JSON.stringify(boxOf(n))).join(' ')}`);
+      w = await open(more);
+    }
+    ok(!wrong.length && stopped > 20 && (blocked || landed > 0) && (blocked ? said === 0 : said > 0),
+      `#5898 sweep (${label}): of ${did.length} writes, ${points.length} refused one at a time: ${stopped} stopped the draw and left the page as it was, ${landed} left one new panel, ${said} of them saying to run it again`, wrong.slice(0, 5).join('; ') || `stopped ${stopped}, landed ${landed}, said ${said}`);
+  };
+  const edit = (n: N): void => { walk(n).find((c) => c.type === 'TEXT' && c.name === 'text' && String(c.characters).length > 20)!.characters = 'Mine.'; };
+  await sweep('an unedited panel', undefined, 0);
+  await sweep('edited, beside one set aside before and a spec panel', async (w) => {
+    edit(live(w.p)[0]); await draw(w, 0); edit(live(w.p)[0]);
+    const spec = mk('FRAME', 'Badge specs', [], { x: Number(live(w.p)[0].x) + 40, y: 0, _w: 200, _h: 100 });
+    spec.setSharedPluginData!('prism3', 'specPanel', JSON.stringify({ v: 1, def: 'badge', set: w.set.id, state: 'live' }));
+    w.p.appendChild!(spec);
+  }, 2);
+  await sweep('two earlier panels', async (w) => {
+    const one = live(w.p)[0], tag = one.getSharedPluginData!('prism3', 'docPanel'), x = one.x;
+    one.setSharedPluginData!('prism3', 'docPanel', ''); one.x = 9000;
+    await draw(w, 0);
+    one.setSharedPluginData!('prism3', 'docPanel', tag); one.x = x;
+  }, 0);
+  // Both tagged before a tag carried its frame's id, so only where each sits tells them apart (`surelyOwn`).
+  await sweep("a designer's copy beside it, tagged before the id", async (w) => {
+    const own = live(w.p)[0], { id: _id, ...tag } = JSON.parse(own.getSharedPluginData!('prism3', 'docPanel')) as Record<string, unknown>;
+    const copy = mk('FRAME', 'Copy', [mk('TEXT', 'text', [], { characters: 'Copy.' })], { x: 9000, y: 0, _w: 200, _h: 100 });
+    for (const n of [own, copy]) n.setSharedPluginData!('prism3', 'docPanel', JSON.stringify(tag));
+    w.p.appendChild!(copy);
+  }, 0);
+  await sweep('a note in the way', async (w) => { const at = live(w.p)[0]; w.p.appendChild!(mk('FRAME', 'Review note', [], { x: at.x, y: at.y, _w: 200, _h: 80 })); }, 0, true);
+  {
+    // A template built before #5250 has no label cell: the draw adds one, and a refusal later must not take it back.
+    const w = await open();
+    const rows = (w.api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as unknown as N[]).find((n) => n.name === '_Doc-block')!.children.flatMap((m) => m.children.filter((c) => c.name === 'row'));
+    for (const row of rows) { const cell = row.children.find((c) => c.name === 'label-cell')!; row.insertChild!(0, cell.children[0]); cell.remove!(); }
+    const { did } = await draw(await open(), 0);
+    const r = await draw(w, did.length - 60);
+    const kept = rows.filter((row) => row.children[0].name === 'label-cell' && !row.children[0].removed && row.children[0].children[0]?.name === 'label').length;
+    ok(!r.r && rows.length > 0 && kept === rows.length, `#5898 template: a refused draw leaves the shared template's ${rows.length} repaired labels in their cells (${kept})`);
+  }
+  onWrite = undefined;
+}
+
 /** Labels as the furniture tests measure them: a Top label 37 high, a Left label 16 high, 7px a character. */
 const label = (): N => { const t = mk('TEXT', 'text'); t.fontName = { family: 'Inter', style: 'Medium' }; const l = mk('INSTANCE', '_Label', [t], { _w: 60, _h: 37 }); l.layoutSizingHorizontal = 'HUG'; return l; };
 const labelHost = (base: PanelApi & FurnitureApi): FurnitureApi => ({
@@ -3855,6 +3997,16 @@ const specPage = async (name: string) => {
   const bad = await drawSpecPanel(noFace, set, def('button'));
   const named = bad.misses.filter((m) => m.endsWith(' unavailable')).length;
   ok(named === 1 && refused > 100, `lookups/refused font: a refused font is asked for by each text and named once (${named} named, ${refused} loads refused)`);
+
+  // The two lookups themselves (the review of #6228): one family's two styles are two fonts, and a name matches only from
+  // a slash. Mutations: a font remembered by its family alone → `lookups/two styles`; the slash left out of the match →
+  // `lookups/whole step`.
+  const wanted: string[] = [];
+  const load = fontLoader({ loadFontAsync: async (f) => { wanted.push(`${f.family} ${f.style}`); } });
+  for (const style of ['Regular', 'Bold', 'Regular']) await load({ family: 'Inter', style });
+  ok(JSON.stringify(wanted) === '["Inter Regular","Inter Bold"]', `lookups/two styles: each style of a family is loaded, once (${wanted.join(', ')})`);
+  const at = tailFinder([{ name: 'zz/xcolor/text' }, { name: 'zz/color/text/on' }, { name: 'zz/color/text' }, { name: 'color/text' }]);
+  ok(at('color/text')?.name === 'zz/color/text' && at('color/none') === undefined, `lookups/whole step: a name that only ends in the same letters is passed over (${at('color/text')?.name})`);
 }
 {
   const { p, set, api, usage } = await specPage('↳ Specs blocked');
