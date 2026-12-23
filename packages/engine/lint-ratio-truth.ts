@@ -356,8 +356,7 @@ let committedOnStep = 0;
 const committedRead = new Set<string>();
 
 /** A ground that is a palette STEP (`neutral.050`) rather than a role — a real, intentional form. */
-// An off-white page's tiers (#5976) are named by tier, not number: `off-white.secondary`.
-const isPaletteStep = (s: string): boolean => /^[a-z][a-z0-9-]*\.\d+$/.test(s) || /^(?:[a-z0-9-]+-)?off-white\.(primary|secondary|tertiary)$/.test(s);
+const isPaletteStep = (s: string): boolean => /^[a-z][a-z0-9-]*\.\d+$/.test(s);
 
 /**
  * For an OVERRIDE case: the ground that was overridden, and the roles as they stood WITHOUT it.

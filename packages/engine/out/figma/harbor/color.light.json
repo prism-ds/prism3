@@ -18,7 +18,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/off-white/primary"
+        "name": "hds/core/palette/off-white/025"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-background-primary)"
@@ -40,7 +40,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/off-white/secondary"
+        "name": "hds/core/palette/off-white/050"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-background-secondary)"
@@ -62,7 +62,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/off-white/tertiary"
+        "name": "hds/core/palette/off-white/100"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-background-tertiary)"
@@ -106,7 +106,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/off-white/primary"
+        "name": "hds/core/palette/off-white/025"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-foreground-secondary)"
@@ -128,7 +128,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/off-white/tertiary"
+        "name": "hds/core/palette/off-white/100"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-foreground-tertiary)"

@@ -2151,7 +2151,7 @@ for (const b of brands) {
   const HARBOR = () => structuredClone(exampleBrands()['harbor']) as BrandInput;
   const ARMS: Array<{ label: string; input: () => BrandInput; mode: 'light' | 'dark'; role: string; step: string; floorRef: string; floor: string; page: string; file: string; path: string }> = [
     { label: 'prism3/dark (neutral.850 floor)', input: PRISM3, mode: 'dark', role: 'foreground.brand', step: '400', floorRef: 'neutral.850', floor: '#212223', page: '#171718', file: 'prism3.tokens.json', path: 'pds3.core.palette.neutral.850' },
-    { label: 'harbor/light (off-white floor)', input: HARBOR, mode: 'light', role: 'foreground.brand', step: '500', floorRef: 'off-white.secondary', floor: '#f3f0ec', page: '#fbf7f4', file: 'harbor.tokens.json', path: 'hds.core.palette.off-white.secondary' },
+    { label: 'harbor/light (off-white floor)', input: HARBOR, mode: 'light', role: 'foreground.brand', step: '500', floorRef: 'off-white.050', floor: '#f3f0ec', page: '#fbf7f4', file: 'harbor.tokens.json', path: 'hds.core.palette.off-white.050' },
     // One of the roles #2032's change note did not name (#2034 item 3): 6.69 on the page before, 5.51 on the floor now.
     { label: 'prism3/light text.brand', input: PRISM3, mode: 'light', role: 'text.brand', step: '600', floorRef: 'neutral.050', floor: '#e9e9e9', page: '#ffffff', file: 'prism3.tokens.json', path: 'pds3.core.palette.neutral.050' },
   ];
@@ -16646,12 +16646,12 @@ arm: {
     ok(let_.length === 0 && schema({ ...OFF, tint: 0.02 }) === 0 && schema({ ...OFF, tint: 0.021 }) > 0 && schema({ base: 'offwhite' }) > 0 && schema({ secondary: 'off-white' }) > 0,
       `#5976 off-white page (e): a dark mode, a tint past 0.02, a brand color of the same name and a misspelling are refused by name, and the schema agrees (let through: ${let_.join('; ') || 'none'})`);
 
-    const names = (t: Theme) => { const p = (buildTree(t).tree as any)[t.root].core.palette; return Object.keys(p).filter((k) => k.endsWith('off-white')).flatMap((k) => Object.keys(p[k]).map((s) => `${k}.${s}`)).join(); };
+    const names = (t: Theme) => { const p = (buildTree(t).tree as any)[t.root].core.palette; return Object.keys(p).filter((k) => k.endsWith('off-white')).flatMap((k) => Object.keys(p[k]).sort().map((s) => `${k}.${s}`)).join(); };
     const two = of(OFF, { customModes: [{ name: 'two-light', base: 'light', brand: 'two' }], surfaces: { light: OFF, 'two-light': { ...OFF, tint: 0 } } });
     const fig = buildFigmaColor(of(OFF)), figPage = fig.color.find((f) => f.$mode === 'light')!.variables.find((v) => v.name.endsWith('color/background/primary'))!;
-    ok(names(of(undefined)) === '' && names(of({ base: 50 })) === '' && names(of(OFF)) === 'off-white.primary,off-white.secondary,off-white.tertiary'
-      && names(two) === 'off-white.primary,off-white.secondary,off-white.tertiary,two-off-white.primary,two-off-white.secondary,two-off-white.tertiary'
-      && rolesOf(two)['background.primary']!.hex === '#fbf7f4' && rolesOf(two, 'two-light')['background.primary']!.hex === '#f8f8f8' && /palette\/off-white\/primary$/.test(figPage.alias?.name ?? ''),
+    ok(names(of(undefined)) === '' && names(of({ base: 50 })) === '' && names(of(OFF)) === 'off-white.025,off-white.050,off-white.100'
+      && names(two) === 'off-white.025,off-white.050,off-white.100,two-off-white.025,two-off-white.050,two-off-white.100'
+      && rolesOf(two)['background.primary']!.hex === '#fbf7f4' && rolesOf(two, 'two-light')['background.primary']!.hex === '#f8f8f8' && /palette\/off-white\/025$/.test(figPage.alias?.name ?? ''),
       `#5976 off-white page (f): three names, only for a brand that uses the page, and a second brand's page has its own three (got ${names(of(undefined)) || 'none'} | ${names(of(OFF))} | ${names(two)})`);
   }
   const BORDER: [string, string, string, string][] = [

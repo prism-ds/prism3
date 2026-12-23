@@ -1615,7 +1615,20 @@
           }
         },
         "off-white": {
-          "primary": {
+          "100": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.9255,
+                0.9098,
+                0.898
+              ],
+              "hex": "#ece8e5"
+            },
+            "$description": "Off-white — the page's third tier"
+          },
+          "025": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
@@ -1628,7 +1641,7 @@
             },
             "$description": "Off-white — the page, lighter than any gray and tinted like them"
           },
-          "secondary": {
+          "050": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
@@ -1640,19 +1653,6 @@
               "hex": "#f3f0ec"
             },
             "$description": "Off-white — the page's second tier, for sunken areas"
-          },
-          "tertiary": {
-            "$type": "color",
-            "$value": {
-              "colorSpace": "srgb",
-              "components": [
-                0.9255,
-                0.9098,
-                0.898
-              ],
-              "hex": "#ece8e5"
-            },
-            "$description": "Off-white — the page's third tier"
           }
         },
         "black-alpha": {
@@ -2738,17 +2738,17 @@
       "background": {
         "primary": {
           "$type": "color",
-          "$value": "{hds.core.palette.off-white.primary}",
+          "$value": "{hds.core.palette.off-white.025}",
           "$description": "Page surface — the canvas / base"
         },
         "secondary": {
           "$type": "color",
-          "$value": "{hds.core.palette.off-white.secondary}",
+          "$value": "{hds.core.palette.off-white.050}",
           "$description": "Page surface, second tier — a band one step off the base (equal to the base in high-contrast modes)"
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{hds.core.palette.off-white.tertiary}",
+          "$value": "{hds.core.palette.off-white.100}",
           "$description": "Page surface, third tier"
         }
       },
@@ -2760,12 +2760,12 @@
         },
         "secondary": {
           "$type": "color",
-          "$value": "{hds.core.palette.off-white.primary}",
+          "$value": "{hds.core.palette.off-white.025}",
           "$description": "A second surface — a panel / nested container"
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{hds.core.palette.off-white.tertiary}",
+          "$value": "{hds.core.palette.off-white.100}",
           "$description": "A third surface step"
         },
         "raised": {

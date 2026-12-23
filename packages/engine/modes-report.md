@@ -4845,9 +4845,9 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 
 | role | → step | contrast | floor | result |
 |---|---|---|---|---|
-| background.primary | off-white.primary | — | — | · |
-| background.secondary | off-white.secondary | — | — | · |
-| background.tertiary | off-white.tertiary | — | — | · |
+| background.primary | off-white.025 | — | — | · |
+| background.secondary | off-white.050 | — | — | · |
+| background.tertiary | off-white.100 | — | — | · |
 | inverse.background.primary | neutral.950 | — | — | · |
 | inverse.background.secondary | neutral.900 | — | — | · |
 | inverse.background.tertiary | neutral.850 | — | — | · |
@@ -4862,8 +4862,8 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | veil.light.strong | white-alpha.60 | — | — | · |
 | veil.light.clear | white-alpha.0 | — | — | · |
 | foreground.primary | white | — | — | · |
-| foreground.secondary | off-white.primary | — | — | · |
-| foreground.tertiary | off-white.tertiary | — | — | · |
+| foreground.secondary | off-white.025 | — | — | · |
+| foreground.tertiary | off-white.100 | — | — | · |
 | foreground.raised | white | — | — | · |
 | inverse.foreground.primary | neutral.900 | — | — | · |
 | inverse.foreground.secondary | neutral.850 | — | — | · |

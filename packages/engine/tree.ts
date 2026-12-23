@@ -668,7 +668,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
     palette[p.palette] = node;
   }
   // The off-white page (#5976): its three colors, minted only for a brand that asks for the page.
-  const offWhiteLine = { primary: 'the page, lighter than any gray and tinted like them', secondary: 'the page\'s second tier, for sunken areas', tertiary: 'the page\'s third tier' };
+  const offWhiteLine = { '025': 'the page, lighter than any gray and tinted like them', '050': 'the page\'s second tier, for sunken areas', '100': 'the page\'s third tier' };
   for (const page of Object.values(theme.offWhite ?? {}))
     palette[page.palette] = Object.fromEntries(page.steps.map((s) => [s.key, baseLeaf(theme, s.rgb, `Off-white — ${offWhiteLine[s.key]}`, 'Highlights')]));
   // alpha colour ramps — black/white at increasing opacity, for scrims/overlays

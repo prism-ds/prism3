@@ -344,7 +344,7 @@ at 050 was a mid gray with a darker card on it.
   0.02, or at a `tint` of its own from 0 to 0.02. Its second and third tiers are 95.6% and 93.4% at the same strength.
 - **Above it.** Cards are white, and so are dialogs and menus by default. A panel inside a card sinks to the page's color,
   and the third surface is the page's third tier, so a skeleton shows on the page (1.14:1). The page is only 1.06:1 from the card, so the card's border and shadow carry it.
-- **The names.** `core.palette.off-white.{primary,secondary,tertiary}`, only for a brand that uses the page. An added
+- **The names.** `core.palette.off-white.{025,050,100}`, the page and its two tiers, only for a brand that uses the page. An added
   brand's page has its own, `<brand>-off-white`. They are not in the guaranteed set.
 - **The floor** is the page's second tier. The divider never falls under its 1.4:1 target here.
 - **Light only.** High contrast light is what a white page gives, floor included, and a dark mode refuses the word.

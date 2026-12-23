@@ -604,9 +604,11 @@ export type SurfaceSpec = 'white' | 'black' | number;
 // `'off-white'` (#5976, owner Q-P4.7 A and .8 A) is the PAGE's own word, in a light mode only: lighter than any neutral
 // step, holding the grays' tint, with white cards above it (`offWhitePage`, theme-color.ts).
 export type PageSpec = SurfaceSpec | 'off-white';
+/** The off-white family's steps, numbered as a ramp's are: the page, its second tier and its third. */
+export type OffWhiteStep = '025' | '050' | '100';
 /** The colors an off-white page is made of: the page and the two sunken tiers under it. `palette` is the family they ship
  *  under, `off-white` for the file's own light and `<brand>-off-white` for an added brand's, which has its own page (#1946). */
-export type OffWhitePage = { palette: string; hue: number; chroma: number; steps: { key: 'primary' | 'secondary' | 'tertiary'; rgb: RGB; hex: string }[] };
+export type OffWhitePage = { palette: string; hue: number; chroma: number; steps: { key: OffWhiteStep; rgb: RGB; hex: string }[] };
 // `{ palette, step }` (#898) names a NON-neutral, NON-status palette + step, so a brand's dark hero band
 // can be brand navy or a custom deep accent rather than a near-black neutral. `palette` must be a declared
 // palette that is not a status hue (success/warning/danger/info) — `surfacePaletteError` gates that; status

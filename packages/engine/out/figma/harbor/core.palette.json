@@ -2094,7 +2094,7 @@
       }
     },
     {
-      "name": "hds/core/palette/off-white/primary",
+      "name": "hds/core/palette/off-white/025",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Off-white — the page",
@@ -2107,11 +2107,11 @@
       "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
-        "WEB": "var(--hds-core-palette-off-white-primary)"
+        "WEB": "var(--hds-core-palette-off-white-025)"
       }
     },
     {
-      "name": "hds/core/palette/off-white/secondary",
+      "name": "hds/core/palette/off-white/050",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Off-white — the page's second tier, for sunken areas",
@@ -2124,11 +2124,11 @@
       "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
-        "WEB": "var(--hds-core-palette-off-white-secondary)"
+        "WEB": "var(--hds-core-palette-off-white-050)"
       }
     },
     {
-      "name": "hds/core/palette/off-white/tertiary",
+      "name": "hds/core/palette/off-white/100",
       "resolvedType": "COLOR",
       "scopes": [],
       "description": "Off-white — the page's third tier",
@@ -2141,7 +2141,7 @@
       "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
-        "WEB": "var(--hds-core-palette-off-white-tertiary)"
+        "WEB": "var(--hds-core-palette-off-white-100)"
       }
     },
     {

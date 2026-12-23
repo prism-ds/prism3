@@ -29,7 +29,7 @@
  * All pairs is showing repaints that view in place, its numbers moved, and `revealEdit` finds no section and returns
  * false. Chosen, Sections reveals as it always did.
  */
-import { brandState, currentMode, rp, setCurrentMode, setPage, subscribe, theme } from '../state/store';
+import { brandState, currentMode, paletteStepHex, rp, setCurrentMode, setPage, subscribe, theme } from '../state/store';
 import { resolvedModes, verdictOf } from '../state/verdict';
 import { h, hook } from '../shell/dom';
 import { FOREGROUND_FILLS_DESC, pageOf, placeOfPage } from '../shell/pages';
@@ -85,7 +85,7 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
     const cur: string = rolesByMode.has(currentMode) ? currentMode : rp.modes[0];
     const c = sgContext({
       rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges: true,
-      paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
+      paletteHex: paletteStepHex,
     });
     const page = SG_SURFACES[0];
     // #1971 (GR2): Foreground on the contrast floor, the step `foreground.*` is measured against in this mode.

@@ -59,7 +59,7 @@
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
 import { RGB, contrast, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
 import { Step } from './ramp';
-import { Theme, OffWhitePage, PageSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps } from './theme';
+import { Theme, OffWhitePage, OffWhiteStep, PageSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps } from './theme';
 
 // The five built-in appearance modes — the closed set the engine ships with autocomplete.
 export type BuiltinModeName = 'light' | 'dark' | 'hc-light' | 'hc-dark' | 'wireframe';
@@ -420,8 +420,8 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     // THE OFF-WHITE PAGE (#5976): three colors of its own under a white card. `brandTheme` built them, and refuses the word
     // anywhere but a light page.
     const off = cfg.base === 'off-white' ? must(offWhite[mode], `surfaces.${mode}'s off-white page`) : undefined;
-    const offTier = (t: keyof SurfSet): Cand => cand(`${ns}.${off!.palette}.${t}`, must(off!.steps.find((s) => s.key === t), `off-white ${t}`).rgb);
-    const offSet: SurfSet | undefined = off && { primary: offTier('primary'), secondary: offTier('secondary'), tertiary: offTier('tertiary') };
+    const offTier = (t: OffWhiteStep): Cand => cand(`${ns}.${off!.palette}.${t}`, must(off!.steps.find((s) => s.key === t), `off-white ${t}`).rgb);
+    const offSet: SurfSet | undefined = off && { primary: offTier('025'), secondary: offTier('050'), tertiary: offTier('100') };
     const baseSpec = cfg.base === 'off-white' ? OFF_WHITE_NUM : cfg.base ?? defBase;
     const baseS = specToSurf(baseSpec as InverseSurfaceSpec);
     // The contrast FLOOR is always a neutral step. For a numeric/object base it sits one step past the

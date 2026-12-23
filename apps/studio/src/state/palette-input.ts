@@ -50,6 +50,7 @@ export const anchorStepFor = (palette: string): number | null => {
 export const rolesByPalette = (): Record<string, string[]> => {
   const out: Record<string, string[]> = {};
   for (const [role, pal] of Object.entries(theme.roleToPalette)) (out[pal] ??= []).push(role);
+  for (const page of Object.values(theme.offWhite ?? {})) out[page.palette] = ['page'];
   return out;
 };
 

@@ -21,7 +21,7 @@
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier.
  */
 import { redrawKept } from '../ui/lever-kit';
-import { currentMode, lastGoodInput, rebuild, rp, subscribe, theme } from '../state/store';
+import { currentMode, lastGoodInput, rebuild, paletteStepHex, rp, subscribe, theme } from '../state/store';
 import { motionDefaultInput } from '../state/motion-default';
 import { everywhereReach, presetEverywhere, resetTrack, setTrackField, trackSet } from '../state/track-input';
 import { isDerived, resolvedModes } from '../state/verdict';
@@ -179,7 +179,7 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
     const cur: string = rolesByMode.has(currentMode) ? currentMode : must(rp.modes[0], 'the first mode');
     const c = sgContext({
       rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges: false,
-      paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
+      paletteHex: paletteStepHex,
     });
     const page = SG_SURFACES[0];
     const mo = theme.motion;

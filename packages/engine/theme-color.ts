@@ -61,7 +61,7 @@ export const neutralRamp = (n: BrandInput['neutral'], primary: OKLCH, palette = 
 };
 /** The off-white page (#5976, owner Q-P4.7 A): lighter than any gray step, which loses its tint toward white. Each tier is
  *  the grays' hue at one held strength; cards above the page are white. */
-const OFF_WHITE_L = { primary: 0.978, secondary: 0.956, tertiary: 0.934 } as const;
+const OFF_WHITE_L = { '025': 0.978, '050': 0.956, '100': 0.934 } as const;
 /** The strongest tint the page takes (owner Q-P4.9 A), whether it follows the grays or `surfaces.<mode>.tint` sets it. */
 export const OFF_WHITE_TINT_MAX = 0.02;
 /** The palette family an off-white page ships under: the file's own brand's, or an added brand's, named as its other palettes
@@ -69,7 +69,7 @@ export const OFF_WHITE_TINT_MAX = 0.02;
 export const offWhiteFamily = (brand?: string): string => (brand ? `${brand}-off-white` : 'off-white');
 export const offWhitePage = (brand: string | undefined, grays: { hue: number; chroma: number }, tint?: number): OffWhitePage => {
   const chroma = Math.min(tint ?? grays.chroma, OFF_WHITE_TINT_MAX);
-  const steps = (['primary', 'secondary', 'tertiary'] as const).map((key) => {
+  const steps = (['025', '050', '100'] as const).map((key) => {
     const l = OFF_WHITE_L[key], rgb = oklchToRgb({ l, c: Math.min(chroma, maxChroma(l, grays.hue)), h: grays.hue });
     return { key, rgb, hex: hex(rgb) };
   });

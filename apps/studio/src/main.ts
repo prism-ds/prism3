@@ -98,6 +98,7 @@ import {
   firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
   subscribe, invalidate, postedInput, sessionBrandWords, putInput,
   type Mode,
+  paletteStepHex,
 } from './state/store';
 import { brandWords, mergeWords } from './state/report';
 
@@ -823,7 +824,7 @@ const renderPreviewStyleGuide = (host: HTMLElement, repaint: () => void): void =
   const opp = oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m));
   const c = sgContext({
     rolesByMode, cur, opp, namespace: theme.namespace, modeLabel: (m) => MODE_LABEL[m] ?? m, badges: false,
-    paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
+    paletteHex: paletteStepHex,
   });
   const { paint } = c;
   // With `badges: false` a chip is the pill alone, exactly the node this page drew before the lift.

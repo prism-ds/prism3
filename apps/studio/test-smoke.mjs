@@ -1799,7 +1799,8 @@ const EXPECT_STRIPS = {
   // prism3 adds Brand B's two ramps (#1729), the palettes its custom mode swaps in.
   prism3: strips2(['primary', 'accent', 'brand-b-primary', 'brand-b-accent', 'neutral', 'success', 'warning', 'danger', 'info']),
   aurora: strips2(['primary', 'accent', 'neutral', 'success', 'warning', 'danger', 'info']),
-  harbor: strips2(['primary', 'neutral', 'success', 'warning', 'danger', 'info']),
+  // Harbor's off-white page (#5976): three steps, one strip, after its grays.
+  harbor: strips2(['primary', 'neutral', 'success', 'warning', 'danger', 'info']).flatMap((s) => (s === 'neutral-2' ? [s, 'off-white-1'] : [s])),
 };
 /** A brand's emitted ramps, step → hex, from its committed emission (the oracle). */
 const emittedRamps = async (brand) => {
@@ -3012,7 +3013,9 @@ s4eArm: for (const brand of BRANDS) {
   const emission = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
   const root = Object.keys(emission)[0];
   const wasAlias = emission[root]?.color?.background?.secondary?.$value ?? '';
-  const wasStep = (/\.neutral\.([0-9]+)\}$/.exec(wasAlias) ?? [])[1] ?? null;
+  // Harbor's page is off-white (#5976), so its second tier is that family's; the others' is a neutral step.
+  const wasPal = brand.toLowerCase() === 'harbor' ? 'off-white' : 'neutral';
+  const wasStep = (new RegExp(`\\.${wasPal}\\.([0-9]+)\\}$`).exec(wasAlias) ?? [])[1] ?? null;
   // The floor's Auto label, in full: since FL1 A (#2197) the floor's picker button shows "Auto · ‹step›" and carries the
   // full sentence, the tier it follows included, as its tooltip (each read below is with the floor on Auto, as the brand loads).
   // #4804: read on Color › Contrast, the floor's page, then back to Surfaces & fills, where the arm edits.
@@ -3045,8 +3048,8 @@ s4eArm: for (const brand of BRANDS) {
   const before = await inputAt(page);
   const autoBefore = await floorAuto(), groundBefore = await groundOf(`S4e ${brand}: before the pick`);
   if (deadPages.has(page)) continue s4eArm;
-  ok(wasStep !== null && wasStep !== '200' && autoBefore === `Auto · follows background.secondary (neutral ${wasStep})` && groundBefore === `neutral.${wasStep}`,
-    `S4e ${brand}: before, the floor's Auto follows background.secondary at the emission's neutral ${wasStep}, and text.secondary is measured on neutral.${wasStep} — read ${JSON.stringify(autoBefore)}, ${JSON.stringify(groundBefore)}`);
+  ok(wasStep !== null && wasStep !== '200' && autoBefore === `Auto · follows background.secondary (${wasPal} ${wasStep})` && groundBefore === `${wasPal}.${wasStep}`,
+    `S4e ${brand}: before, the floor's Auto follows background.secondary at the emission's ${wasPal} ${wasStep}, and text.secondary is measured on ${wasPal}.${wasStep} — read ${JSON.stringify(autoBefore)}, ${JSON.stringify(groundBefore)}`);
   if (!await pickStep(`S4e ${brand}: the Secondary pick`, 'secondary', '200') && deadPages.has(page)) continue s4eArm;
   const after = await inputAt(page);
   ok(after?.surfaces?.light?.secondary === 200 && JSON.stringify(after?.overrides) === JSON.stringify(before?.overrides) && JSON.stringify(after?.surfaces?.dark) === JSON.stringify(before?.surfaces?.dark),
@@ -3090,7 +3093,7 @@ s4eArm: for (const brand of BRANDS) {
   for (const k of ['secondary', 'tertiary']) {
     const pals = await pickerPalettes(k);
     if (deadPages.has(page)) continue s4eArm;
-    ok(wasPalette === 'neutral' && JSON.stringify(pals) === JSON.stringify(['neutral']),
+    ok(wasPalette === wasPal && JSON.stringify(pals) === JSON.stringify(['neutral']),
       `S4e ${brand}: the ${k} picker offers the neutral palette only (the emission draws background.secondary on ${wasPalette}) — read ${JSON.stringify(pals)}`);
   }
   for (const k of ['inverse-secondary', 'inverse-tertiary']) {
