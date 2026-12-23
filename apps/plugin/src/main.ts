@@ -1731,6 +1731,8 @@ let holdCover = false;
 const panelsAddedNow = async (): Promise<OutputChoice> => {
   if (readStoredPanels(figma.root) !== 'legacy') return usageOf(docSettingsNow());
   try { legacyHasPanels = livePanels(await panelRootYielding()).length > 0; } catch { legacyHasPanels = false; }
+  // #6013: a check asks this too, and a check in a newer build's file writes nothing: the census answers for this run alone.
+  if (newerFileMessage(figma.root)) return usageOf(docSettingsNow());
   // #4809 review must-fix 1: and Docs is told, so it never holds a stale "not added" for a file whose record now says added
   // (its next save could not lower it, `saveDocSettings`, but it would show the add meanwhile).
   try { writeDocSettings(figma.root, docsBase()); postToUi({ type: 'doc-settings', settings: docSettingsNow() }); } catch { /* decided again by the next run */ }

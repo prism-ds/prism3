@@ -106,15 +106,18 @@ export const composeBuildId = (builtAt, treeToken, run, warn = console.warn) => 
  * WHEN THE SOURCE IS FROM (#6013), in seconds: the last commit that touched what Prism3 writes with. The plugin stamps it
  * on what it writes, and an older build doesn't write over a newer one's (`src/build-stamp.ts`). It is the commit's time,
  * not the build's: an old checkout rebuilt today is still old. Null when git can't say, and then nothing is stamped or
- * compared. Commits that touch only tests, change notes or docs don't move it, so they don't lock anyone out.
+ * compared. The same goes for the last commit a shallow clone holds: git says it touched every file, so its time says
+ * nothing, and a full clone of the same commit would read an earlier one. Commits that touch only tests, change notes or docs don't move it, so they don't lock anyone out.
  *
  * A ROLLBACK (`rollback`) is old source meant to replace newer source, so it takes the build's own time.
  */
 const WRITES_WITH = ['apps/plugin/src', 'apps/studio/src', 'packages/engine', ':(exclude)packages/engine/changes', ':(exclude)packages/engine/test-arms', ':(exclude)packages/engine/test.ts'];
 export const sourceTime = (run, { rollback = false, now = Date.now() } = {}) => {
   if (rollback) return Math.floor(now / 1000);
-  const r = run(['log', '-1', '--format=%ct', '--', ...WRITES_WITH]);
-  const at = r.status === 0 ? Number(r.stdout.trim()) : NaN;
+  const r = run(['log', '-1', '--format=%ct %p', '--', ...WRITES_WITH]);
+  const [time, parent] = r.status === 0 ? r.stdout.trim().split(' ') : [];
+  if (time && !parent && run(['rev-parse', '--is-shallow-repository']).stdout.trim() !== 'false') return null;
+  const at = time ? Number(time) : NaN;
   return Number.isInteger(at) && at > 0 ? at : null;
 };
 

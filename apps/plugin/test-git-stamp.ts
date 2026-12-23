@@ -368,12 +368,15 @@ console.log('\n5. a release build refuses a dirty, unknown or behind checkout (#
   // `source/commit`; reading `HEAD`'s time with no paths → `source/paths`; ignoring `rollback` → `source/rollback`.
   const { sourceTime } = await import('./git-stamp.mjs') as unknown as { sourceTime(run: (a: string[]) => unknown, o?: { rollback?: boolean; now?: number }): number | null };
   const asked: string[][] = [];
-  const git = (stdout: string, status: number | null = 0) => (a: string[]) => { asked.push(a); return { status, stdout, stderr: '' }; };
+  const git = (stdout: string, status: number | null = 0, shallow = 'false') => (a: string[]) => { asked.push(a); return a[0] === 'rev-parse' ? { status: 0, stdout: `${shallow}\n`, stderr: '' } : { status, stdout, stderr: '' }; };
   const now = 1_800_000_000_000;
-  ok(sourceTime(git('1797984000\n'), { now }) === 1_797_984_000, '#6013 source/commit: the time is the last source commit\'s, not the build\'s');
+  ok(sourceTime(git('1797984000 76a1636b\n'), { now }) === 1_797_984_000, '#6013 source/commit: the time is the last source commit\'s, not the build\'s');
   const q = asked[0].join(' ');
-  ok(q.startsWith('log -1 --format=%ct -- ') && ['apps/plugin/src', 'apps/studio/src', 'packages/engine', ':(exclude)packages/engine/changes'].every((p) => q.includes(p)), `#6013 source/paths: only what Prism3 writes with is asked about (${q})`);
-  ok(sourceTime(git('1797984000'), { rollback: true, now }) === 1_800_000_000, '#6013 source/rollback: a rollback takes the build\'s time, so it is the newest');
+  ok(q.startsWith('log -1 --format=%ct %p -- ') && ['apps/plugin/src', 'apps/studio/src', 'packages/engine', ':(exclude)packages/engine/changes'].every((p) => q.includes(p)), `#6013 source/paths: only what Prism3 writes with is asked about (${q})`);
+  ok(sourceTime(git('1797984000 76a1636b'), { rollback: true, now }) === 1_800_000_000, '#6013 source/rollback: a rollback takes the build\'s time, so it is the newest');
+  // MUTATION: the shallow test dropped → `source/shallow`.
+  ok(sourceTime(git('1797984000 \n', 0, 'true'), { now }) === null && sourceTime(git('1797984000 76a1636b\n', 0, 'true'), { now }) === 1_797_984_000 && sourceTime(git('1797984000 \n'), { now }) === 1_797_984_000,
+    '#6013 source/shallow: where a shallow clone\'s history is cut, git says that commit touched every file, so its time is not used; a commit above the cut, and a repository\'s first, still count');
   ok([git('', 128), git('', null), git('')].every((run) => sourceTime(run, { now }) === null), '#6013 source/no git: null when git can\'t say, so nothing is stamped or compared');
 }
 

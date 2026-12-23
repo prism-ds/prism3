@@ -50,10 +50,11 @@ export const readStamps = (root: RecordNode): Record<string, BuildStamp> => {
   } catch { return {}; }
 };
 
-/** Say that this build wrote each record in `names`. */
+/** Say that this build wrote each record in `names`. Never in a file that names a newer build: a write already going when
+ *  that build wrote would take its name off, and the file would read as this build's to write. */
 export const stampBuild = (root: RecordNode, names: readonly string[]): void => {
   const mine = thisBuild();
-  if (!mine || !names.length) return;
+  if (!mine || !names.length || newerBuild(root, mine)) return;
   try { writeRecord(root, BUILT_BY_KEY, JSON.stringify({ ...readStamps(root), ...Object.fromEntries(names.map((n) => [n, mine])) })); } catch { /* a note about the write */ }
 };
 

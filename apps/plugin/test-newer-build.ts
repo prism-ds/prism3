@@ -19,6 +19,8 @@
  *   · the dispatcher's `refuse` not asking → `#6013 agent/code`;
  *   · `asNewer` returning the read as it is → `#6013 older/not due`;
  *   · `stampBuild` dropped from Apply Theme → `#6013 newer/stamped`; from `recordSets` → `record/sets`;
+ *   · `panelsAddedNow` saving in a newer file → `#6013 check/writes nothing`;
+ *   · `stampBuild` lowering a stamp → `#6013 record/never lowered`; both together → `#6013 check/still held` (the review's case);
  *   · `isStamp` letting anything through, or a future date → `#6013 open/malformed`;
  *   · `unknownFields` dropped → `#6013 docs/unknown kept`.
  */
@@ -186,6 +188,25 @@ as(NEWER + 1);
 r = await ask({ type: 'apply-theme', input: B }, ['apply-result']);
 ok(r?.ok === true && stamps().theme?.at === NEWER + 1, `#6013 updated/later: so does a later one, a rollback included, and its stamp takes over (${j(stamps().theme)})`);
 
+console.log('\ncheck — an older build\'s update check writes nothing, so the lock holds');
+{
+  // The review's four steps: only Docs holds the newer stamp, on a record that never said whether usage panels are added.
+  for (const k of [BUILT_BY_KEY, DOC_SETTINGS_KEY]) data.delete(`prism3/${k}`);
+  as(OLDER);
+  await ask({ type: 'apply-theme', input: A }, ['apply-result']);
+  as(NEWER);
+  await ask({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } }, ['doc-settings']);
+  as(OLDER);
+  const first = await ask({ type: 'apply-theme', input: B }, ['apply-result']);
+  dataWrites.length = 0;
+  const check = await ask({ type: 'update-check-request', defs: ['divider'], input: B }, ['update-check']);
+  const wrote = dataWrites.join();
+  const again = await ask({ type: 'apply-theme', input: B }, ['apply-result']);
+  ok(first?.code === 'newer-file' && check !== null && wrote === '' && stamps().docs?.at === NEWER,
+    `#6013 check/writes nothing: the check answers and leaves the Docs record and its stamp alone (${j(check?.type)}; ${wrote || 'no write'}; ${j(stamps().docs)})`);
+  ok(again?.code === 'newer-file', `#6013 check/still held: Theme is refused after the check as before it (${j(again?.code ?? again?.headline)})`);
+}
+
 console.log('\nrecord — sets and Docs are stamped, each by name; fields nobody here knows are kept');
 {
   const d2 = new Map<string, string>();
@@ -197,6 +218,9 @@ console.log('\nrecord — sets and Docs are stamped, each by name; fields nobody
   ok(s['set:tag']?.at === NEWER && s['set:button']?.at === OLDER && Object.keys(readLedger(node as never)).length === 2, `#6013 record/sets: each set names the build that last recorded it (${j(s)})`);
   as(OLDER);
   ok(newerFileMessage(node as never) !== null, '#6013 record/any: one newer record is enough to hold the file');
+  // A run already going when a newer build writes ends by recording what it wrote: it never takes the newer name off.
+  recordSets(node as never, { tag: entry });
+  ok(readStamps(node as never)['set:tag']?.at === NEWER, `#6013 record/never lowered: an older build's write leaves a newer stamp (${j(readStamps(node as never)['set:tag'])})`);
   as(NEWER);
   d2.set(`prism3/${DOC_SETTINGS_KEY}`, JSON.stringify({ panels: true, panelsAdded: true, cover: true, coverAdded: true, styleGuide: null, later: { keep: ['me'] } }));
   saveDocSettings(node as never, { panels: true, cover: true, styleGuide: { view: null } });
