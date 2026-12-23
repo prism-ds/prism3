@@ -313,5 +313,35 @@ const fOff = await send({ type: 'file-sets-request' }, ['file-sets']);
 ok(tagOff?.panel === undefined && tagOff?.changed === undefined && fOff?.due?.tag?.state === 'current' && (fOff?.unpaneled ?? []).includes('tag'),
   `main/panel read once per run: an update that drew no panel records no panel format, so tag is listed for its panel (${JSON.stringify({ panel: tagOff?.panel, changed: tagOff?.changed, due: fOff?.due?.tag, unpaneled: fOff?.unpaneled })})`);
 
+// 8. #5891 — EDITS MADE AFTER A STOPPED UPDATE. Tag is made due again (every stamp on another plan), the run stops inside
+// its build pass as in 2b, and a designer then works on two variants it hadn't finished: a red stroke on one, a layer of
+// their own on another. The next check must count both, and Keep must leave both. EXPECTED is typed; ACTUAL is what
+// main.ts posts and the set's own nodes. Mutation: the record of how a stop left each variant dropped (`leaveMembers` a
+// no-op) → `#5891 main/check`, `#5891 main/kept`.
+const tagMembers = (): any[] => setOf('tag').children as any[];
+const stampOf = (m: any): string => m.getSharedPluginData('prism3', 'memberStamp');
+for (const m of tagMembers()) m.setSharedPluginData('prism3', 'memberStamp', stampOf(m).replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
+const cAgain = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
+let left = 0;
+for (const n of below(setOf('tag'))) {
+  const real = (n as any).unlockAspectRatio as (() => void) | undefined;
+  if (real) (n as any).unlockAspectRatio = () => { if (++left === STOP_AT) throw new Error('in unlockAspectRatio: the host stopped'); real.call(n); };
+}
+const uAgain = await send({ type: 'update-sets', defs: ['tag'], previewHash: cAgain?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+const cClean = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
+ok(String(uAgain?.headline) === '✗ update stopped at tag' && cClean?.sets?.[0]?.handEdited === cAgain?.sets?.[0]?.handEdited,
+  `#5891 main/no false edit: after a stop, the check reads none of the update's own writes as a hand edit (${uAgain?.headline}; ${cAgain?.sets?.[0]?.handEdited} before, ${cClean?.sets?.[0]?.handEdited} after)`);
+const unfinished = tagMembers().filter((m) => m.getSharedPluginData('prism3', 'memberUpdating'));
+const [reachedOne, lastOne] = [unfinished[0], unfinished[unfinished.length - 1]];
+reachedOne.strokes = [{ ...RED }];
+const badge = shim.createFrame(); badge.name = 'my badge'; lastOne.appendChild(badge);
+const cEdits = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
+ok(cEdits?.sets?.[0]?.handEdited === (cClean?.sets?.[0]?.handEdited ?? 0) + 2, `#5891 main/check: the next check counts both variants as edited by hand (${cEdits?.sets?.[0]?.handEdited} of ${unfinished.length} unfinished)`);
+const uEdits = await send({ type: 'update-sets', defs: ['tag'], previewHash: cEdits?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+ok(JSON.stringify(reachedOne.strokes).includes('"r":0.8') && (lastOne.children as Node[]).some((c) => c.name === 'my badge'),
+  `#5891 main/kept: with Keep, the next run leaves the red stroke and the added layer (${JSON.stringify(reachedOne.strokes).slice(0, 60)}; ${(lastOne.children as Node[]).map((c) => c.name).join(', ')}; ${uEdits?.lines?.[0]})`);
+ok(tagMembers().filter((m) => m !== lastOne).every((m) => !m.getSharedPluginData('prism3', 'memberUpdating') && !m.getSharedPluginData('prism3', 'memberLeftAt')),
+  '#5891 main/finished: every other variant is finished, with no mark and no record of the stop left on it');
+
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

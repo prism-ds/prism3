@@ -1,0 +1,46 @@
+/**
+ * PICTURES OF THE DOCS PARTS AND SHEETS (#4488): `npx tsx tools/docs-sheets/draw.ts <out dir> [brand …]`. Draws with the
+ * plugin's own code into `apps/plugin/docs-shim.ts` over a brand's committed emission, then screenshots each node through
+ * `html.ts`. Not a gate: a picture is looked at, and `apps/plugin/test-docs-parts.ts` holds what can be asserted.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { brandFile } from '../../apps/plugin/docs-shim';
+import { badgePart, ensureDocsParts, examplePart, headerPart, rowPart, sectionPart, stagePart, textPart } from '../../apps/plugin/src/docs-parts';
+import { htmlOf } from './html';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const [out = 'docs-sheets-out', ...brands] = process.argv.slice(2);
+/** Fonts no open source serves, and the face that stands in for each. */
+const STAND = { 'Clash Display': 'Syne' };
+
+const shots: { name: string; html: string }[] = [];
+for (const b of brands.length ? brands : ['harbor', 'aurora']) {
+  const host = brandFile((f) => JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma', b, f), 'utf8')));
+  const page = host.page('↳ File Components');
+  const got = await ensureDocsParts(host.api, page, [headerPart, sectionPart, stagePart, examplePart, rowPart, badgePart, textPart]);
+  if (got.misses.length) console.log(`${b}: not found: ${got.misses.join('; ')}`);
+  shots.push({ name: `parts-${b}`, html: `<div style="background:#d4d4d2;padding:40px;display:grid;gap:40px;justify-items:start;width:max-content">${Object.values(got.parts).map((n) => `<div style="background:${b === 'harbor' ? '#E9E9E8' : '#fff'}">${htmlOf(host, n, STAND)}</div>`).join('')}</div>` });
+  // Each stage holds what it is for, an example and the badges, so a caption is seen on its own ground, in Light and in Dark.
+  const [stage, example, badge] = [got.parts.stage, got.parts.example, got.parts.badge] as any[], color = host.cols.find((c) => c.name === 'color')!; // eslint-disable-line @typescript-eslint/no-explicit-any
+  for (const [i, c] of stage.children.entries()) for (const k of [example.children[i], ...(i ? [] : badge.children)]) c.appendChild(k.createInstance());
+  for (const mode of color.modes.slice(0, 2)) {
+    stage.setExplicitVariableModeForCollection(color, mode.modeId);
+    shots.push({ name: `stages-${b}-${mode.name}`, html: `<div style="width:max-content">${htmlOf(host, stage, STAND)}</div>` });
+  }
+}
+mkdirSync(out, { recursive: true });
+const { chromium } = createRequire(import.meta.url)('playwright') as typeof import('playwright');
+const browser = await chromium.launch();
+await Promise.all(shots.map(async ({ name, html }) => {
+  const p = await browser.newPage({ viewport: { width: 2400, height: 1200 } });
+  const file = join(out, `${name}.html`);
+  writeFileSync(file, `<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Syne:wght@500;700&family=JetBrains+Mono&display=swap"><body style="margin:0">${html}`);
+  await p.goto(pathToFileURL(resolve(file)).href);
+  await p.evaluate(() => document.fonts.ready);
+  await (await p.$('body > *'))!.screenshot({ path: join(out, `${name}.png`) });
+}));
+await browser.close();
+console.log(shots.map((s) => join(out, `${s.name}.png`)).join('\n'));
