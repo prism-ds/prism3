@@ -422,7 +422,7 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   post no verdict (their value is `result.data`) and write nothing: `test-agent-link.ts` and `test-agent-bridge.ts` run
   each over its transport against `NodeShim` (`file-shim.ts`), whose write log must stay empty, and compare the data
   with the literals in `agent-read-fixture.ts`. Walks are capped, and a layer that throws on read is listed
-  `unreadable` while its siblings are still read. The write commands (Phase 2b) are not here yet.
+  `unreadable` while its siblings are still read.
 - ✅ **`size-usage`** (#5556) — how many instances each size of each component has in the open file, and where
   (`src/size-usage.ts`), so a brand can see which sizes are unused before `componentSizes` turns one off. It never lets a
   size read as unused when a person uses it: slot content, a nested layer changed from its component's, a duplicate of a
@@ -431,6 +431,12 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   which means "not known to be unused". One search per page, then each sized variant's own `getInstancesAsync`, a batch at
   a time; only a panel that holds one is walked. Files that use the library can't be counted, and every answer says so.
   Held by `test-agent-link.ts`'s `sizes/*` arms.
+- ✅ **Guarded layer writes** (#5316 and #5317, #3147 Phases 2b and 2c) — `set-properties`, `swap-instances` and
+  `restyle-text` (`src/agent-writes.ts`), and `rename-layers`, `set-layout`, `annotate` and `set-text`
+  (`src/agent-layer-writes.ts`). All write only through `src/agent-write-guard.ts`: a named version first, only the listed
+  layers, never a FINAL page, a locked layer or an `Original · …` copy, and no spec override on an instance. They share one
+  operation, Layer edits. The last four preview first, and a confirm must echo the preview's `previewHash`.
+  `test-agent-writes.ts` and `test-agent-layer-writes.ts` hold them.
 - ✅ **`activity`** (#3309) — History's runs this session (the Activity drawer's until #4992 S4), newest first, so an agent can read the result of a
   run the owner started from the panel: op, time, verdict, headline, lines, each set built with problems and its
   reasons, and the build stamp. Read from `src/activity-log.ts`, the main thread's memory of every verdict it posted to

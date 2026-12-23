@@ -182,13 +182,15 @@ Merges Prism2's role/weight composites with Ref Legacy's viewport handling. Thre
 
 ### 4.8 Motion (adopt + extend Ref Legacy)
 - **Core:** `core.duration.<step>`, `core.easing.{standard,enter,exit,emphasized,linear}`.
-- **Semantic:** `motion.duration.{instant,fast,normal,moderate,slow}` + **`*-reduced` variants** (non-vestibular halved; vestibular → 0ms). `motion.easing.*`. Optional brand **motion personality** as a 6th-input override.
+- **Semantic:** `motion.duration.{instant,fast,normal,moderate,slow}` + **`*-reduced` variants**. `motion.easing.*`. Optional brand **motion personality** as a 6th-input override.
+
+> **As built** (see README "Motion axis"): `motion.duration.*` has nine steps and two loop periods, and `motion.duration-reduced.*` is the shorter of each step and 100ms, never 0; the loops slow to 2600ms. The first plan here (halve small motion, drop large motion to 0ms) wasn't kept. `motion.preset.*`, `motion.easing-role.*`, `motion.spring.*` and `motion.delay.*` came later.
 
 ### 4.9 Layout & breakpoint (adopt Ref Legacy)
 - **Core:** `core.breakpoint.<step>`.
 - **Semantic:** `layout.container.{narrow,default,max}`, `layout.grid.{columns,gutter,margin}` per breakpoint, `layout.breakpoint.*`.
 
-> **As built** (see README "Layout axis"): `breakpoint.*` (5–6 t-shirt min-width floors, count-aware names), `grid.*` per breakpoint (a 4/8/12 column ladder emitted as a **design artifact, not the code contract** — build with CSS Grid), and `container.{fluid,max,narrow}` (fluid-first + a 1280 cap + a ~720 reading container, collapsing Prism2's fluid-vs-fixed duplication). **Gutter and margin alias the spacing scale** (`{space.*}`) rather than standing as independent tokens. Breakpoint-keyed values are tagged for a separate Figma layout collection (modes = breakpoints).
+> **As built** (see README "Layout axis"): `breakpoint.*` (5–6 t-shirt min-width floors, count-aware names), `grid.*` per breakpoint (a 4/8/12 column ladder emitted as a **design artifact, not the code contract** — build with CSS Grid), and `container.{max,narrow,min}` (fluid-first + a 1440px default cap + a 720px reading container + a 320px floor, collapsing Prism2's fluid-vs-fixed duplication). **Gutter and margin alias the spacing scale** (`{space.*}`) rather than standing as independent tokens. Breakpoint-keyed values are tagged for a separate Figma layout collection (modes = breakpoints).
 
 ### 4.10 Utility
 - `core.opacity.<step>`, `z-index.<role>` (`base,raised,overlay,modal,toast,tooltip`), `target-size.min` (a11y floor — an invariant, lives in Global Foundations).

@@ -267,6 +267,8 @@ export class NodeShim {
     libraryStyles?: Record<string, { id: string; name: string; type?: string; fontName?: { family: string; style: string }; fontSize?: number } | 'hang' | 'refuse'>;
     /** #5316 part 2: the font faces `loadFontAsync` can load, as `family|style`; absent, every face loads. */
     fonts?: string[];
+    /** #5317: the file's local number variables, which `variables.getLocalVariablesAsync` lists. */
+    numbers?: Array<{ id: string; name: string; value: number }>;
   } = {}) {
     this.pages = pages.map((p) => this.make({ ...p, type: 'PAGE' }, null));
   }
@@ -321,6 +323,21 @@ export class NodeShim {
       if (st.lineHeight !== undefined) raw.lineHeight = st.lineHeight;
       if (st.letterSpacing !== undefined) raw.letterSpacing = st.letterSpacing;
     };
+    // #5317: a layer's `setBoundVariable`, as the host does it under dynamic-page access: a Variable, never its id. The field
+    // then reads as the variable's value, bound to it.
+    raw.setBoundVariable = (field: string, v: any) => {
+      if (typeof v === 'string') throw new Error('in setBoundVariable: Cannot call with documentAccess: dynamic-page. Pass a Variable');
+      raw.boundVariables = { ...(raw.boundVariables as object | undefined), [field]: { type: 'VARIABLE_ALIAS', id: v.id } };
+      raw[field] = shim.extra.numbers?.find((n) => n.id === v.id)?.value;
+    };
+    // #5317: the text's style runs: the spec's `runs`, else one.
+    // A field the host does not know throws, as in Figma (the list is the typings' `StyledTextSegment`).
+    // A fixture that gives its own keeps it.
+    raw.getStyledTextSegments ??= (fields: string[]) => {
+      const bad = fields.find((f) => !['fontSize', 'fontName', 'fontWeight', 'textDecoration', 'textCase', 'lineHeight', 'letterSpacing', 'fills', 'textStyleId', 'fillStyleId', 'listOptions', 'indentation', 'hyperlink', 'boundVariables', 'openTypeFeatures', 'paragraphIndent', 'paragraphSpacing', 'listSpacing', 'textWrapStyle', 'textStyleOverrides', 'textDecorationStyle', 'textDecorationOffset', 'textDecorationThickness', 'textDecorationColor', 'textDecorationSkipInk', 'fontStyle'].includes(f));
+      if (bad) throw new Error(`in getStyledTextSegments: unknown field ${bad}`);
+      return (spec.runs as unknown[] | undefined) ?? [{ characters: raw.characters, textStyleId: raw.textStyleId }];
+    };
     // #5316: an instance's `setProperties`, as the host does it: each key must be one of its component properties, and a
     // variant value one of its set's options, or the whole call throws and nothing of it lands.
     raw.setProperties = (props: Record<string, unknown>) => {
@@ -344,7 +361,18 @@ export class NodeShim {
         }
         return v;
       },
-      set(t, prop, v) { shim.writes.push(`set ${spec.id}.${String(prop)}`); return Reflect.set(t, prop, v); },
+      set(t, prop, v) {
+        shim.writes.push(`set ${spec.id}.${String(prop)}`);
+        // #5317: what the host refuses of an assignment: text whose font is not loaded, a field the spec's
+        // `hostRefuses` names, and an annotation with its text given twice.
+        if (spec.hostRefuses === prop) throw new Error(`in set_${String(prop)}: refused by the host`);
+        const f = t.fontName as { family: string; style: string } | undefined;
+        if (prop === 'characters' && !shim.loaded.has(`${f?.family}|${f?.style}`)) throw new Error(`in set_characters: unloaded font "${f?.family} ${f?.style}"`);
+        if (prop === 'annotations' && (v as Array<{ label?: string; labelMarkdown?: string }>).some((a) => a.label !== undefined && a.labelMarkdown !== undefined)) throw new Error('in set_annotations: label and labelMarkdown cannot both be set');
+        // #5317: a text layer that names itself after its text is renamed by new characters (`autoRename`).
+        if (prop === 'characters' && spec.autoRename) t.name = v;
+        return Reflect.set(t, prop, v);
+      },
       defineProperty(t, prop, d) { shim.writes.push(`define ${spec.id}.${String(prop)}`); return Reflect.defineProperty(t, prop, d); },
       deleteProperty(t, prop) { shim.writes.push(`delete ${spec.id}.${String(prop)}`); return Reflect.deleteProperty(t, prop); },
     });
@@ -369,6 +397,11 @@ export class NodeShim {
   }
   /** #5316 part 2: the faces `loadFontAsync` loaded. */
   loaded = new Set<string>();
+  /** #5317: the file's number variables, as `figma.variables` gives them to `set-layout`. */
+  variables = {
+    getLocalVariablesAsync: async (_type?: string): Promise<any[]> => (this.extra.numbers ?? []).map((n) => ({ id: n.id, name: n.name, resolvedType: 'FLOAT' })),
+    getVariableByIdAsync: async (id: string): Promise<{ name: string } | null> => this.extra.numbers?.find((n) => n.id === id) ?? this.getVariableByIdAsync(id),
+  };
   async getVariableByIdAsync(id: string): Promise<{ name: string } | null> { const n = this.extra.variables?.[id]; return n ? { name: n } : null; }
   /** #5316: the host's named version, logged in `writes` in the order it happens, so a test can read it before a write. */
   async saveVersionHistoryAsync(title: string, description?: string): Promise<{ id: string }> {

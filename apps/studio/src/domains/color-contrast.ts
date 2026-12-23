@@ -25,7 +25,7 @@ import { normalizeDisabledStrategy } from '@prism3/engine';
 import { brandState, currentMode, getPath, inMode, searchQuery, setPage, setSearchHits, subscribe } from '../state/store';
 import {
   SURFACE_TOKENS, clearFloorReset, hasSubtleInks, floorAutoFollows, floorAutoLabel, floorAutoShortLabel, floorGroundSteps, floorGroups, floorResetNotice, rolesIn,
-  setSurfaceFloor, stepHex, stepOfPath, stepsOf, surfaceSourceOf,
+  setSurfaceFloor, stepHex, stepOfPath, stepsOf, surfaceSourceOf, floorModeOf,
 } from '../state/fills-input';
 import { DISABLED_ROWS, setLandOnDisabledColors, setLever, setStrictInteractiveContrast, setStatusSubtleInks } from '../state/interactive-input';
 import { homeLine } from '../ui/home-line';
@@ -96,7 +96,8 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
   // (`setSurfaceFloor`, the step's number), and Return to Auto what its Auto option wrote (`''`, which unsets `floorStep`).
   const floor = (): Item[] => {
     const { source: m, editable } = surfaceSourceOf(currentMode);
-    const roles = rolesIn(m);
+    const fm = floorModeOf(currentMode);
+    const roles = rolesIn(fm);
     const cur = brandState.surfaces?.[m];
     const nPal = inMode('neutral', m);
     const flr = hook(h('div', 'p3-fillrows'), 'surface-floor-rows');
@@ -106,8 +107,8 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
     const floorKey = cur?.floorStep == null ? null : floorSteps.find((s) => Number(s) === Number(cur.floorStep)) ?? String(cur.floorStep);
     const autoFloor = stepOfPath(`palette.${roles['foreground.brand']?.against ?? ''}`);
     const floorAt = floorKey != null ? { palette: nPal, step: floorKey } : autoFloor && autoFloor.palette === nPal ? autoFloor : null;
-    const now = floorKey != null ? `${nPal} ${floorKey}` : floorAutoShortLabel(m);
-    const follows = floorKey != null ? null : floorAutoFollows(m);
+    const now = floorKey != null ? `${nPal} ${floorKey}` : floorAutoShortLabel(fm);
+    const follows = floorKey != null ? null : floorAutoFollows(fm);
 
     // The row, in the background rows' grid: swatch, name, and the picker on the right (#2179).
     const wrap = h('div', 'p3-fillrow-wrap');
@@ -131,7 +132,7 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
     // The accessible name starts with the visible label's heading, word for word (WCAG 2.5.3), and an Auto floor on a
     // tier's step adds the role it follows (owner, option 1 on #2193). The tooltip is the floor's full sentence (FL1 A).
     btn.setAttribute('aria-label', `${FLOOR_COPY.heading}, ${modeLabel(currentMode)}: ${now}${follows ? `, follows ${follows}` : ''}. Pick a step`);
-    btn.title = floorKey != null ? `${nPal} ${floorKey}` : floorAutoLabel(m);
+    btn.title = floorKey != null ? `${nPal} ${floorKey}` : floorAutoLabel(fm);
     btn.append(h('span', 'p3-btn-label', now), glyph('chev'));
     btn.disabled = !editable;
     btn.onclick = () => {

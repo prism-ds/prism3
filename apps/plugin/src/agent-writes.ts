@@ -42,10 +42,10 @@ import { HostRefused, openWriteGuard, type Refused, type TextStyleLike, type Wri
 /** How long one import by key may take before its edit is refused. */
 export const IMPORT_TIMEOUT_MS = 20_000;
 
-const errText = (e: unknown): string => (e as Error)?.message ?? String(e);
+export const errText = (e: unknown): string => (e as Error)?.message ?? String(e);
 
 /** `p`, or a rejection after `ms`. The timer is cleared either way. */
-const within = <T>(p: Promise<T>, ms: number): Promise<T> => new Promise<T>((resolve, reject) => {
+export const within = <T>(p: Promise<T>, ms: number): Promise<T> => new Promise<T>((resolve, reject) => {
   const t = setTimeout(() => reject(new Error(`no answer after ${ms} ms`)), ms);
   p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
 });
@@ -337,6 +337,8 @@ const shown = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringif
 /** The props whose missing value means it could not be read: a swap's old component, and a spacing that was mixed. */
 const UNREADABLE_PROPS: ReadonlySet<string> = new Set(['component', 'lineHeight', 'letterSpacing']);
 const cell = (prop: string, v: unknown): string => {
+  // #5317: an annotation added has no text before, and one removed has none after.
+  if (prop === 'annotation' && (v === null || v === undefined)) return LAYER_EDITS_COPY.noAnnotation;
   if (v === null || v === undefined) return prop === 'textStyle' ? LAYER_EDITS_COPY.noStyle : UNREADABLE_PROPS.has(prop) ? LAYER_EDITS_COPY.unreadable : shown(v);
   const u = v as { unit?: unknown; value?: unknown };
   if (typeof v === 'object' && typeof u.unit === 'string') {
@@ -360,6 +362,8 @@ export const LAYER_EDITS_COPY = {
   /** A row value where a layer had no text style, or a swap's old component could not be read. */
   noStyle: 'No style',
   unreadable: "Couldn't read",
+  /** DRAFT (#5317): an annotation's missing side, when it was added or removed. */
+  noAnnotation: 'None',
   /** An automatic line height, where a restyle changed one. */
   auto: 'Auto',
   /** Approved 2026-12-14 (#5329): the headline of a run whose write threw. Its summary and line are `write failed: <detail>`, a head the report knows (`DETAIL_HEADS`). */
