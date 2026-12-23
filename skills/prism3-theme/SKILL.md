@@ -142,8 +142,8 @@ Arabic too.
   heights and weights are set only here.
 - `sizes: { body: { md: 18 } }`, `lineHeights: { body: 1.55 }` and `weights: { strong: 700 }` inside `arabic` replace
   those values. A size is a step on the size ladder, and a line height a step on its own.
-- Body lines are 1.45 times the size, which keeps a medium field at 44px but lets lines with full vowel marks touch.
-  For long Arabic text, set `lineHeights: { body: 1.55 }`; medium fields then grow to 46px.
+- Body lines are 1.45 times the size, which keeps a field as tall as its button but lets lines with full vowel marks touch.
+  For long Arabic text, set `lineHeights: { body: 1.55 }`; at compact density, medium fields then grow from 36 to 38px.
 - In Figma, a frame set to the `arabic` mode of the `script` collection shows it. The token files and CSS don't carry the
   Arabic values yet.
 

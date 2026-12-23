@@ -913,7 +913,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // density runs the control below 44. Bound by `select` (#1426), whose control IS the tap target: the plain
   // `size.md.height` it used before rendered 36px on a compact brand — clearing SC 2.5.8 (24) but not the
   // 2.5.5 enhanced target. Small buttons stay a knowing exception below the floor (owner, 2026-09-15); a
-  // field control is not, so it binds this. Placed INSIDE the `md` rung group (not a new top-level `size.*`
+  // field control bound it too until #5976 (owner Q-BL3.2 A), when it took the button's height and kept 44 as a tap area in code. Placed INSIDE the `md` rung group (not a new top-level `size.*`
   // key) so the rung-iterating gates see the existing shape unchanged. Scoped to `md` — the field-control
   // rung — rather than minted for every rung, per the minimum-code rule (#1437 tracks the family rollout).
   const mdStep = theme.dims.sizes.find((z) => z.name === 'md')!;
