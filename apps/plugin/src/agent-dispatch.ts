@@ -205,7 +205,7 @@ type Deps = {
   /** A valid command the plugin declines before it runs (#1957): a write whose operation is already
    *  running. Asked before `onStart`, so a declined command is never shown as running; what it returns is
    *  the error the agent gets and the message the panel is sent. */
-  refuse?(c: ValidCommand): { message: string; post: MainToUi } | null;
+  refuse?(c: ValidCommand): { message: string; post: MainToUi; code?: 'newer-file' } | null;
   /** #4992 S5 (board B9): whether a person stopped run `id` short from the Updates drawer (`agent-stop.ts`), read once,
    *  after the run and its `onFinish`. Its answer is the result's `stopped`, and the result is then not `ok`. */
   stopped?(id: string): { by: 'person'; at: string } | null;
@@ -395,7 +395,7 @@ export const createDispatcher = (deps: Deps) => {
     const refused = deps.refuse?.(c) ?? null;
     if (refused) {
       try { deps.forward?.(refused.post); } catch { /* a reader; see `forward` */ }
-      return failedResult({ id: c.id, cmd: c.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt }, { code: 'busy', message: refused.message });
+      return failedResult({ id: c.id, cmd: c.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt }, { code: refused.code ?? 'busy', message: refused.message });
     }
     const verdicts: MainToUi[] = [];
     const progress: AgentProgress[] = [];
