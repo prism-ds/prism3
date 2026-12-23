@@ -2261,7 +2261,7 @@
       "motion": {
         "enter": "None of its own.",
         "exit": "None.",
-        "reduceMotion": "The hover and pressed wash changes without a transition, so there is nothing to reduce."
+        "reduceMotion": "The hover and pressed wash changes on the motion.preset.state preset. A subtle press (scale 0.98), as on Button, and its wash run on the motion.preset.press preset and give tactile feedback; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve the scale to none and keep the wash change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable."
       },
       "composition": {
         "composesWith": [
@@ -2550,7 +2550,7 @@
       "motion": {
         "enter": "none (present on mount)",
         "exit": "none",
-        "reduceMotion": "State transitions (background, border) run on motion.duration.fast with motion.easing-role.default. A subtle press (scale 0.98), as on Button, gives tactile feedback. Under prefers-reduced-motion, resolve scale/translate to none but keep the color change, on motion.duration-reduced.fast, so the state stays perceivable; the pending spinner is functional and its busy state is carried by aria-busy regardless."
+        "reduceMotion": "State transitions (background, border) run on the motion.preset.state preset. A subtle press (scale 0.98), as on Button, and its color change run on the motion.preset.press preset and give tactile feedback; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve scale/translate to none but keep the color change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable; the pending spinner is functional and its busy state is carried by aria-busy regardless."
       },
       "composition": {
         "composesWith": [
@@ -2819,7 +2819,7 @@
       "motion": {
         "enter": "none (present on mount)",
         "exit": "none",
-        "reduceMotion": "State transitions (background, border) run on motion.duration.fast with motion.easing-role.default. A subtle press (scale 0.98), as on Button, gives tactile feedback. Under prefers-reduced-motion, resolve scale/translate to none but keep the color change, on motion.duration-reduced.fast, so the state stays perceivable; the pending spinner is functional and its busy state is carried by aria-busy regardless."
+        "reduceMotion": "State transitions (background, border) run on the motion.preset.state preset. A subtle press (scale 0.98), as on Button, and its color change run on the motion.preset.press preset and give tactile feedback; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve scale/translate to none but keep the color change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable; the pending spinner is functional and its busy state is carried by aria-busy regardless."
       },
       "composition": {
         "composesWith": [
@@ -3087,7 +3087,7 @@
       "motion": {
         "enter": "none (present on mount)",
         "exit": "none",
-        "reduceMotion": "State transitions (background, border) run on motion.duration.fast with motion.easing-role.default. A subtle press (scale 0.98), as on Button, gives tactile feedback. Under prefers-reduced-motion, resolve scale/translate to none but keep the color change, on motion.duration-reduced.fast, so the state stays perceivable; the pending spinner is functional and its busy state is carried by aria-busy regardless."
+        "reduceMotion": "State transitions (background, border) run on the motion.preset.state preset. A subtle press (scale 0.98), as on Button, and its color change run on the motion.preset.press preset and give tactile feedback; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve scale/translate to none but keep the color change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable; the pending spinner is functional and its busy state is carried by aria-busy regardless."
       },
       "composition": {
         "composesWith": [
@@ -15217,7 +15217,7 @@
       "category": "feedback",
       "status": "draft",
       "summary": "A persistent message in the page flow about an important state, with an optional action.",
-      "description": "A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button under the text, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone with no glyph for a message that carries no status. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).",
+      "description": "A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button beside the text, or under it when the banner is narrow, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone with no glyph for a message that carries no status. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).",
       "props": [
         {
           "name": "tone",
@@ -15280,13 +15280,13 @@
           "name": "actions",
           "type": "node, never with link",
           "required": false,
-          "description": "One text Button that resolves the message (Button.Neutral when the file has it), under the body. Name it by what it does (\"Retry\", \"Update billing\"). A banner carries one action at most, so a banner with actions takes no link."
+          "description": "One text Button that resolves the message (Button.Neutral when the file has it). It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower. Name it by what it does (\"Retry\", \"Update billing\"). A banner carries one action at most, so a banner with actions takes no link."
         },
         {
           "name": "link",
           "type": "{ label: string; href: string }, never with actions",
           "required": false,
-          "description": "A link at the end of the body sentence, for a one-line message whose action goes somewhere (\"Faster checkout by becoming a member. Join\"). It renders as an inline Link, underlined, appended to the body paragraph, and wraps under the text when the line has no room. A banner carries one action at most, so a banner with a link takes no actions. Name the outcome where it fits (\"Become a member\")."
+          "description": "A link at the end of the body sentence, for a one-line message whose action goes somewhere (\"Faster checkout by becoming a member. Join\"). It renders as an inline Link, underlined, appended to the body paragraph, and wraps with it. The design file shows it on its own line under the body text; in code it follows the last word. A banner carries one action at most, so a banner with a link takes no actions. Name the outcome where it fits (\"Become a member\")."
         },
         {
           "name": "dismissible",
@@ -15355,7 +15355,7 @@
         "errorPattern": "Say what went wrong, whether anything was lost, and how to fix it. Use danger only for an error that blocks the user."
       },
       "docs": {
-        "usage": "Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button under a longer message, or one that does something (\"Retry\"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.",
+        "usage": "Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something (\"Retry\"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.",
         "do": [
           "Match the tone to how serious the message is",
           "Name the issue in the title, and say what to do next in the body",
@@ -15373,7 +15373,8 @@
           "Let a dismissed banner come back on reload"
         ],
         "implementation": [
-          "Move focus to a sensible place after a dismiss"
+          "Move focus to a sensible place after a dismiss",
+          "Put the inline link after the last word of the body. The design file shows it on its own line under the text; code does not."
         ],
         "contentGuidelines": "Titles are short, specific and in sentence case, with no period. The body states the consequence and the fix in one or two sentences; for more, link to the details. Action labels are verbs."
       },
@@ -15449,6 +15450,10 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "responsive-layout",
@@ -15755,7 +15760,7 @@
             "medium",
             "large"
           ],
-          "description": "The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size."
+          "description": "The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the number inputs follow it. The 44px hit area stays the same at every size."
         },
         {
           "name": "showValue",

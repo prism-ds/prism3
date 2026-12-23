@@ -17,6 +17,7 @@
  * #2997 PR 2) proves that through Chromium's own parser, which shares no code with this file. A value with alpha
  * keeps it in the `oklch(L C H / NN%)` form shadcn uses for its dark `border`.
  */
+import { cssFontName } from './font-name';
 import { hexToRgb, rgbToOklch } from './color';
 import { ENGINE_VERSION } from './version';
 import {
@@ -51,8 +52,9 @@ export const brandSlug = (id: unknown): string => String(id || 'brand').trim().r
 
 /**
  * A handoff from the consumer set's files as objects: the base file (`{ <root>: … }`) and each mode's overlay file, as
- * `buildOverlaySet` returns them and as `<brand>.base.tokens.json` and its overlays hold them. Every mode shadcn needs
- * must have its overlay, and the base must have one root; either missing throws, naming the brand.
+ * `buildOverlaySet` returns them and as `<brand>.base.tokens.json` and its overlays hold them. The base must have one
+ * root; more or fewer throws, naming the brand. A brand with Dark off has no dark overlay, and its themes carry light
+ * alone (#5978). A reader of files on disk checks for a missing overlay itself (`emit-shadcn.ts` `readHandoff`).
  */
 export const handoffOf = (
   brand: string, base: unknown, overlays: ReadonlyArray<{ mode: string; tree: unknown }>, cssOnly: unknown = {},
@@ -66,14 +68,21 @@ export const handoffOf = (
   for (const m of Object.values(SHADCN_MODES)) {
     if (!m) continue;
     const t = byMode.get(m);
-    if (!t) throw new Error(`${brand}: no ${brand}.${m}.overlay.tokens.json in the handoff`);
-    out[m] = (t[root] ?? {}) as Tree;
+    if (t) out[m] = (t[root] ?? {}) as Tree;
   }
   const css = (cssOnly ?? {}) as Tree;
   const cssRoots = Object.keys(css);
   if (cssRoots.some((r) => r !== root)) throw new Error(`${brand}.css-only.json: expected the root ${root}, found ${cssRoots.join(', ')}`);
   return { brand: brandSlug(brand), root, base: baseFile[root] as Tree, overlays: out, cssOnly: (css[root] ?? {}) as Tree };
 };
+
+/** Whether the brand has a Dark mode, so its themes carry a dark half (#5978). */
+const hasDark = (h: Handoff): boolean => h.overlays[SHADCN_MODES.dark] !== undefined;
+
+/** What a light-only brand's theme says where a person reads it, in the CSS header and the registry item's `docs`, and
+ *  what the CLI and the MCP say beside it (#5978); null for a brand with Dark. DRAFT copy. */
+export const LIGHT_ONLY_THEME = 'Light only: this brand has no Dark mode, so the theme sets no dark colors, and a project keeps any it already has. Turn on Dark in the brand to add them.';
+export const lightOnlyNote = (h: Handoff): string | null => (hasDark(h) ? null : LIGHT_ONLY_THEME);
 
 /** A brand's handoff, built in memory from its token tree (`buildTree(theme).tree`) with the consumer set's own
  *  `buildOverlaySet` and `buildCssOnly`, no metadata: the same files the token export downloads and regen commits. */
@@ -177,9 +186,8 @@ export const fontValue = (h: Handoff, key: string, role: string): string => {
   const { type, value } = resolveRole(h, role, 'light');
   const families = (Array.isArray(value) ? value : [value]).map(String);
   if (type !== 'fontFamily' || !families.length) throw new Error(`${h.brand}: ${role} is not a font family (${type})`);
-  const quote = (f: string): string => (/^[A-Za-z-]+$/.test(f) ? f : `"${f.replace(/"/g, '\\"')}"`);
   const fallback = SHADCN_FONT_FALLBACK[key];
-  return [...families.map(quote), ...(fallback ? [fallback] : [])].join(', ');
+  return [...families.map(cssFontName), ...(fallback ? [fallback] : [])].join(', ');
 };
 
 /** An emitted duration as a CSS time: the string the handoff writes (`"160ms"`, `"0.2s"`), passed through, or a DTCG
@@ -248,8 +256,9 @@ export const shadcnCss = (h: Handoff): string => {
     `${sel} {\n${vars.map(([k, v]) => `  --${k}: ${v};`).join('\n')}\n}\n`;
   return [
     `/* ${stamp(h.brand)} Do not edit: regenerate. */\n`,
+    ...(hasDark(h) ? [] : [`/* ${LIGHT_ONLY_THEME} */\n`]),
     block(':root', shadcnModeVars(h, 'light')),
-    block('.dark', shadcnModeVars(h, 'dark')),
+    ...(hasDark(h) ? [block('.dark', shadcnModeVars(h, 'dark'))] : []),
   ].join('\n');
 };
 
@@ -308,13 +317,13 @@ export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => ({
   cssVars: {
     theme: Object.fromEntries(shadcnThemeVars(h)),
     light: Object.fromEntries([...shadcnModeVars(h, 'light'), ...motionDurationVars(h, false)]),
-    dark: Object.fromEntries(shadcnModeVars(h, 'dark')),
+    ...(hasDark(h) ? { dark: Object.fromEntries(shadcnModeVars(h, 'dark')) } : {}),
   },
   css: {
     ...SHADCN_BASE_CSS,
     [TAILWIND_REDUCED_MOTION_MEDIA]: { ':root': Object.fromEntries(motionDurationVars(h, true).map(([k, v]) => [`--${k}`, v])) },
   },
-  docs: SHADCN_DOCS,
+  docs: hasDark(h) ? SHADCN_DOCS : `${SHADCN_DOCS} ${LIGHT_ONLY_THEME}`,
 });
 
 /** A shadow layer as the handoff writes it: color and lengths in DTCG 2025.10 object forms (#4123), or a color alias. */
@@ -347,8 +356,9 @@ export const tailwindThemeCss = (h: Handoff): string => {
   const reduced = `${TAILWIND_REDUCED_MOTION_MEDIA} {\n  :root {\n${motionDurationVars(h, true).map(([k, v]) => `    --${k}: ${v};`).join('\n')}\n  }\n}\n`;
   return [
     `/* ${h.brand} — a Tailwind v4 theme generated by the Prism3 engine ${ENGINE_VERSION}, tailwind map ${TAILWIND_MAP_VERSION}. Do not edit: regenerate. */\n`,
+    ...(hasDark(h) ? [] : [`/* ${LIGHT_ONLY_THEME} */\n`]),
     block(':root', [...shadcnModeVars(h, 'light'), ...shadows('light'), ...motionDurationVars(h, false)]),
-    block('.dark', [...shadcnModeVars(h, 'dark'), ...shadows('dark')]),
+    ...(hasDark(h) ? [block('.dark', [...shadcnModeVars(h, 'dark'), ...shadows('dark')])] : []),
     reduced,
     block('@theme inline', theme),
   ].join('\n');
