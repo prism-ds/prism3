@@ -33058,6 +33058,8 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const at61 = await page.evaluate(() => { const a = document.activeElement; const d = document.querySelector('[data-pick="radiusScale"] [data-p3="review-why"]'); return { focus: [a?.closest('[data-pick]')?.getAttribute('data-pick') ?? null, a?.getAttribute('data-p3') ?? a?.tagName, a?.textContent], pressed: a?.getAttribute('aria-pressed'), why: d?.open ?? null }; });
     ok(JSON.stringify(at61) === JSON.stringify({ focus: ['radiusScale', 'review-radius', '0'], pressed: 'true', why: true }), `#6061 ${where}: a choice keeps focus on the control pressed and its Why open (${JSON.stringify(at61)})`);
     const typed61 = page.locator('[data-p3="review-pick"][data-pick="primary"] [data-p3="review-enter-color"]');
+    // Q5484.2 A: the field is under its row's "Enter a color", which stays open while what it holds is refused.
+    await hooks.click(page.locator('[data-p3="review-pick"][data-pick="primary"] [data-p3="review-type-color"] > summary'));
     await hooks.fill(typed61, 'red');
     await typed61.press('Tab');
     await page.waitForFunction(() => !!document.querySelector('[data-p3="review-color-error"]')?.textContent, null, WAIT).catch(() => {});
@@ -33065,7 +33067,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok(JSON.stringify(bad61) === JSON.stringify(['red', 'true', 'Enter a hex color as #rrggbb.']), `#6061 ${where}: a typed color that isn't one says why, on its field (${JSON.stringify(bad61)})`);
     await hooks.click(row61.locator('[data-p3="review-radius"]').last());
     const still61 = await typed61.evaluate((e) => [e.value, e.getAttribute('aria-invalid'), document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? null]);
-    ok(JSON.stringify(still61) === JSON.stringify(bad61), `#6061 ${where}: that color and its reason are still there after another choice (${JSON.stringify(still61)})`);
+    ok(JSON.stringify(still61) === JSON.stringify(bad61) && await typed61.isVisible(), `#6061 ${where}: that color and its reason are still there after another choice (${JSON.stringify(still61)})`);
     const picks61 = JSON.stringify((await readStart(page)).picks);
     await hooks.click(page.locator('[data-p3="review-over"]'));
     await hooks.need(page, '[data-p3="start-guard"]');
