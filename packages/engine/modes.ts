@@ -904,6 +904,43 @@ export const shownColors = (roles: Readonly<Record<string, { hex: string; alpha?
 export const contrastOnSurface = (ink: RGB, roles: Parameters<typeof shownColors>[0], key: string, format: Theme['colorFormat'] = 'hex'): number =>
   Math.min(...shownColors(roles, key, format).map((g) => contrast(ink, g)));
 
+/**
+ * #6027 — A PAGE NO SLIDER TRACK FITS IS REFUSED BY NAME. The track has to clear 3:1 against every page tier and against
+ * the slider's bar (#5196), so the third tier and the bar have to be 9:1 apart. Far enough in, no gray sits between them:
+ * the brand built, failed one check and was told only the ratio. The sentence names what to set, and each setting it names
+ * is tried here first. It is thrown while the modes resolve, not by `brandTheme`, so a saved brand that already has such
+ * a page still opens in the studio, with the fix in reach.
+ *
+ * Returns without throwing when the brand set no page of its own, or when its own override (not its page) is what leaves
+ * no step: those keep the report they had.
+ */
+const refuseTracklessPage = (mode: string, own: SurfacesConfig[string] | undefined, cfg: ModeCfg, bar: RGB, min: number, at: (num: number) => RGB, grays: RGB[]): void => {
+  if (!own || (own.base == null && own.secondary == null && own.tertiary == null) || cfg.baseNum === undefined) return;
+  const fits = (tiers: RGB[], ink = bar): boolean => grays.some((c) => [...tiers, ink].every((g) => contrast(c, g) >= min));
+  const { primary, secondary, tertiary } = cfg.bg;
+  if (fits([primary.rgb, secondary.rgb, tertiary.rgb])) return;
+  const dir = cfg.family === 'light' ? 1 : -1, page = cfg.baseNum;
+  const stepOf = (c: Cand): number => { const k = c.path.split('.').pop()!; return k === 'white' ? 0 : k === 'black' ? 1000 : Number(k); };
+  const say = (num: number): string => (num <= 0 ? 'white' : num >= 1000 ? 'black' : String(num));
+  /** The first step from `from` back toward the page's own extreme (white in light, black in dark) that `works`. */
+  const back = (from: number, end: number, works: (num: number) => boolean): number | undefined => {
+    for (let num = from - dir * 50; dir * (num - end) >= 0; num -= dir * 50) if (works(num)) return num;
+    return undefined;
+  };
+  const uses: string[] = [];
+  const third = back(stepOf(tertiary), page, (num) => fits([primary.rgb, secondary.rgb, at(num)]));
+  if (third !== undefined) uses.push(`set surfaces.${mode}.tertiary to ${say(third)}`);
+  const laddered = own.secondary == null && own.tertiary == null;
+  if (laddered) {
+    // Dark's bar is step 050 on a page dark enough to read it on (`mainInk`), so the page named has to hold a track under
+    // that bar too, not only under the stronger one a lighter page takes.
+    const base = back(page, dir > 0 ? 0 : 1000, (num) => { const tiers = [at(num), at(num + dir * 50), at(num + dir * 100)]; return fits(tiers) && (dir > 0 || fits(tiers, at(50))); });
+    if (base !== undefined) uses.push(`set surfaces.${mode}.base to ${say(base)} or ${dir > 0 ? 'lighter' : 'darker'}`);
+  } else if (fits([primary.rgb, at(page + dir * 50), at(page + dir * 100)])) uses.push(`remove ${[own.secondary != null && 'secondary', own.tertiary != null && 'tertiary'].filter(Boolean).map((k) => `surfaces.${mode}.${k}`).join(' and ')}`);
+  if (!uses.length) return;
+  throw new Error(`surfaces.${mode}.${laddered ? 'base' : own.tertiary != null ? 'tertiary' : 'secondary'}: with the page at ${say(page)} and its third tier at ${say(stepOf(tertiary))}, no gray can be a slider's track, which needs ${min}:1 against the page and against the slider's bar. To fix it, ${uses.join(', or ')}.`);
+};
+
 const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<string, Step[]>): ModeResult => {
   const ns = theme.namespace;
   const r2p = theme.roleToPalette;
@@ -2448,8 +2485,9 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // THE PICK. Of the neutral steps that clear all four pairs, the one nearest the page, so the rail stays as light as it
   // can and the ink keeps the most room on it. `against` names the surface it measures lowest on;
   // the ink pair is the role's `alsoAgainst`, measured on the final colors by the sweep at the end of this function.
-  // With no step clearing all four, the lightest that clears the page ships, the track's contract fails in the sweep and
-  // the CLI exits non-zero (it blocks on any failed mode contract).
+  // With no step clearing all four on a page the brand set, the page is refused and the message names the setting that
+  // works (#6027, `pageThatHoldsATrack`). Where a brand's own override is what leaves none, the lightest that clears the
+  // page ships, the track's contract fails in the sweep and the CLI exits non-zero (it blocks on any failed mode contract).
   //
   // No inverse twin: the slider is the only binder and has no inverse variant (`inverse-coverage.ts`).
   // Short names on purpose: the plugin bundle keeps identifiers, and its size budget is tight (#4233). `pickMinPass` over
@@ -2457,6 +2495,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const tMin = 3, tI = 'interactive.neutral.indicator.rest';   // the owner's 3:1, in every mode
   const tGs = [tI, 'background.primary', 'background.secondary', 'background.tertiary', ...(cfg.raised ? ['foreground.raised'] : [])].map((n) => [n, asGround(n, rgbByRole.get(n)!)] as const);
   const tOk = ramp.filter((c) => tGs.every(([, g]) => contrast(c.rgb, g) >= tMin));
+  if (!tOk[0] && cfg.kind === 'standard') refuseTracklessPage(mode, theme.surfaces?.[mode], cfg, rgbByRole.get(tI)!, tMin, (num) => (num <= 0 ? WHITE : num >= 1000 ? BLACK : pStep(r2p.neutral, num).rgb), ramp.map((c) => c.rgb));
   const tP = pickMinPass(tOk[0] ? tOk : ramp, baseRgb, tMin);
   const [tOn, tG] = tGs.slice(1).reduce((a, b) => (contrast(tP.rgb, b[1]) < contrast(tP.rgb, a[1]) ? b : a));
   put('track.fill', rated(tP, tG), `Control track — ${tMin}:1 on page surfaces and under its ink`, tOn, tMin);
