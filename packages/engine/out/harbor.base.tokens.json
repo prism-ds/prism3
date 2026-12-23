@@ -40,7 +40,7 @@
             "alpha": 0,
             "hex": "#000000"
           },
-          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any ground"
+          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any page or surface"
         },
         "primary": {
           "100": {
@@ -2698,7 +2698,7 @@
         "primary": {
           "$type": "color",
           "$value": "{hds.core.palette.neutral.050}",
-          "$description": "Page surface — the canvas / base"
+          "$description": "Page surface — the base page, behind everything placed on it"
         },
         "secondary": {
           "$type": "color",
@@ -3174,17 +3174,17 @@
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.10}",
-              "$description": "primary interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.hover`)"
+              "$description": "primary interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "primary interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.pressed`)"
+              "$description": "primary interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "primary interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.selected`)"
+              "$description": "primary interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.selected`)"
             }
           },
           "subtle-fill": {
@@ -3309,17 +3309,17 @@
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.10}",
-              "$description": "destructive interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.hover`)"
+              "$description": "destructive interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.pressed`)"
+              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "destructive interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.selected`)"
+              "$description": "destructive interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.selected`)"
             }
           }
         },
@@ -3458,17 +3458,17 @@
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.10}",
-              "$description": "neutral interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.hover`)"
+              "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.pressed`)"
+              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "neutral interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.selected`)"
+              "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)"
             }
           }
         }
@@ -3564,13 +3564,13 @@
         "fill": {
           "$type": "color",
           "$value": "{hds.core.palette.transparent}",
-          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the fill sits correctly on any ground. Kept themable — point it at a surface step for a filled field. Hover adds a translucent wash; the fill itself does not change"
+          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the field reads the same on any page or surface. Kept themable — point it at a surface step for a filled field. Hover strengthens the border and leaves the fill as it is"
         },
         "border": {
           "rest": {
             "$type": "color",
             "$value": "{hds.core.palette.neutral.500}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the ground it is gated on, not the page alone"
+            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
           },
           "hover": {
             "$type": "color",
@@ -3764,7 +3764,7 @@
           "tertiary": {
             "$type": "color",
             "$value": "{hds.core.palette.neutral.350}",
-            "$description": "Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder"
+            "$description": "Strongest border / divider on an inverse surface — stronger than `inverse.border.secondary`"
           },
           "brand": {
             "$type": "color",
@@ -4262,7 +4262,7 @@
             "rest": {
               "$type": "color",
               "$value": "{hds.core.palette.neutral.550}",
-              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the ground it is gated on"
+              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the inverse band it is measured on"
             },
             "hover": {
               "$type": "color",
@@ -6515,37 +6515,37 @@
         "2xs": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.16}",
-          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small control)"
+          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small button or text field)"
         },
         "xs": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.18}",
-          "$description": "`icon.size.xs` — 18px artboard (fixed grid; between 2xs and sm)"
+          "$description": "`icon.size.xs` — 18px artboard (fixed grid; the icon in a medium text field, and in a medium button by default)"
         },
         "sm": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.20}",
-          "$description": "`icon.size.sm` — 20px artboard (fixed grid; pairs with `size.sm`)"
+          "$description": "`icon.size.sm` — 20px artboard (fixed grid; the icon in a large button or text field, and in a small icon button)"
         },
         "md": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.24}",
-          "$description": "`icon.size.md` — 24px artboard (fixed grid; pairs with `size.md`)"
+          "$description": "`icon.size.md` — 24px artboard (fixed grid; the icon in a medium icon button)"
         },
         "lg": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.32}",
-          "$description": "`icon.size.lg` — 32px artboard (fixed grid; pairs with `size.lg`)"
+          "$description": "`icon.size.lg` — 32px artboard (fixed grid; the icon in a large icon button)"
         },
         "xl": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.40}",
-          "$description": "`icon.size.xl` — 40px artboard (fixed grid; pairs with `size.xl`)"
+          "$description": "`icon.size.xl` — 40px artboard (fixed grid; the box of a large avatar)"
         },
         "2xl": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.64}",
-          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; past the control ladder, an x-large avatar)"
+          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; the box of an x-large avatar)"
         }
       }
     },
@@ -6898,7 +6898,7 @@
         "offset-field": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.0}",
-          "$description": "focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)"
+          "$description": "focus ring offset, on the edge — 0px (the ring sits on the element's own edge, as on an accordion header or a navigation item, so nothing around it clips it)"
         },
         "style": {
           "$type": "strokeStyle",

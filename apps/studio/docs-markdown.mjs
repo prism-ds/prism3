@@ -100,7 +100,9 @@ export const renderMarkdown = (md, part) => {
         const item = /^(?:-|\d+\.) (.*)$/.exec(lines[i]);
         if (item) items.push(item[1]); else items[items.length - 1] += ` ${lines[i].trim()}`;
       }
-      out.push(`<${tag}>${items.map((t) => `<li>${inline(t)}</li>`).join('')}</${tag}>`);
+      // A numbered list a code block interrupted carries on from its own number.
+      const from = tag === 'ol' && m[1] !== '1.' ? ` start="${parseInt(m[1], 10)}"` : '';
+      out.push(`<${tag}${from}>${items.map((t) => `<li>${inline(t)}</li>`).join('')}</${tag}>`);
     } else {
       const para = [lines[i++].trim()];
       for (; i < lines.length && lines[i].trim() && !/^(#{1,3} |```|\||> |-\s|\d+\. |\*\[Screenshot placeholder|!\[)/.test(lines[i]); i++) para.push(lines[i].trim());
