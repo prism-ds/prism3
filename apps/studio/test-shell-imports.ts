@@ -496,7 +496,7 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   ok(strays.length === 0, `only preview/sections/ writes the shared-section marker${strays.length ? ` — also written by ${strays.join(', ')}` : ''}`);
   // S4f: Surfaces & fills' Scrim (QA-B10) and Fields (#2016) sections, each its own module and marker.
   for (const f of [...SECTION_FILES, 'disabled', 'interactive', 'links', 'focus-ring', 'weights-by-face', 'type-scale', 'line-spacing', 'building-blocks', 'type-sample', 'faces', 'scrim', 'fields',
-    'shadow-ramp', 'shadow-tint', 'duration-ramp', 'motion-curves', 'springs', 'motion-transitions', 'button-layout']) {
+    'shadow-ramp', 'shadow-tint', 'duration-ramp', 'motion-curves', 'springs', 'button-layout']) {
     const own = new RegExp(`\\.dataset\\.sgSection\\s*=\\s*'${f}'`).test(readFileSync(join(SRC, 'preview/sections', `${f}.ts`), 'utf8'));
     ok(own, `preview/sections/${f}.ts stamps its own root data-sg-section="${f}"`);
   }
@@ -911,6 +911,8 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   const depthCode = strip(readFileSync(join(SRC, 'preview/depth.ts'), 'utf8'));
   // #4571 (Q-ME3 A): the motion pieces moved to the Motion tab's preview and levers.
   const motionCode = strip(readFileSync(join(SRC, 'preview/motion.ts'), 'utf8'));
+  // #5484 (Q-MO7 A): the curves, durations and springs are lent to Motion's All details.
+  const refCode = strip(readFileSync(join(SRC, 'domains/motion-reference.ts'), 'utf8'));
   const leversSrc = readFileSync(join(SRC, 'domains/depth.ts'), 'utf8');
   const leversCode = strip(leversSrc);
   const motionLeversSrc = readFileSync(join(SRC, 'domains/motion.ts'), 'utf8');
@@ -922,9 +924,8 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
     ['durationRampSection', 'duration-ramp', 'the durations', 'motion'],
     ['motionCurvesSection', 'motion-curves', 'the curves', 'motion'],
     ['springsSection', 'springs', 'the Springs section', 'motion'],
-    ['motionTransitionsSection', 'motion-transitions', 'the traced transitions', 'motion'],
   ] as const) {
-    ok(new RegExp(`\\b${fn}\\(`).test(preview === 'depth' ? depthCode : motionCode), `src/preview/${preview}.ts draws ${what} through the shared ${fn}()`);
+    ok(new RegExp(`\\b${fn}\\(`).test(preview === 'depth' ? depthCode : refCode), `${preview === 'depth' ? 'src/preview/depth.ts' : 'src/domains/motion-reference.ts'} draws ${what} through the shared ${fn}()`);
     ok(!new RegExp(`\\b${fn}\\b`).test(mainCode), `src/main.ts no longer draws ${what} (${fn}): the legacy Elevation and Motion pages are gone`);
     ok(idx.includes(`from './${file}'`), `preview/sections/index.ts exports ${what} from ./${file}`);
   }
