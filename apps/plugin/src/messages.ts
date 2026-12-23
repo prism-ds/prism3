@@ -25,6 +25,7 @@
 import type { BrandInput } from '@prism3/engine';
 import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd } from './agent-protocol';
 import type { WriteCmd } from './run-guard';
+import type { LibraryFile } from './file-kind';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
 import type { ThemeDetail } from './theme-detail';
@@ -468,15 +469,6 @@ export type Cause = {
   readonly why?: string;
   readonly stays?: string;
   readonly todo?: string;
-};
-
-/** What the UI's library home is told: the evidence it states, never a guess. */
-export type LibraryFile = {
-  readonly name: string | null;
-  readonly versions: readonly string[];
-  readonly instances: number;
-  readonly bindings: number;
-  readonly styles: number;
 };
 
 /** Messages the main thread sends TO the UI iframe. */
