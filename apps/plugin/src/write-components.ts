@@ -1998,7 +1998,7 @@ const writeComponentSet = async (
   // #5890: what a person changes meanwhile, in an update. `asked` is every wait on Figma inside a member's own write: each
   // layer written so far is read first, so an edit made during the wait is told from Prism3's own writes.
   const during = opts.update?.during?.edits;
-  const asked = <T,>(wait: () => Promise<T>): Promise<T> => { during?.still(); return wait(); };
+  const asked = async <T,>(wait: () => Promise<T>, styled?: unknown): Promise<T> => { during?.still(); try { return await wait(); } finally { during?.woke(styled); } };
   // A font stays loaded for the run, so each face is waited for once. One that is refused is asked for again, and reported.
   const faces = new Set<string>();
   const loadFace = async (f: { family: string; style: string }): Promise<void> => {
@@ -2459,7 +2459,7 @@ const writeComponentSet = async (
           // applied here too, it changed nothing, and is one more wait for a person's edit to land in (#5890).
           if (ex && node.textStyleId === st.id) appliedStyle = st;
           else {
-            try { await asked(() => node.setTextStyleIdAsync!(st.id)); appliedStyle = st; }
+            try { await asked(() => node.setTextStyleIdAsync!(st.id), node); appliedStyle = st; }
             catch (err) { misses.push(`${n.name}.textStyle -> ${n.textStyle} REFUSED (${failureDetail(err)})`); }
             if (changed(true)) return undefined;
             if (ex) during?.wrote(ex);
@@ -2534,13 +2534,13 @@ const writeComponentSet = async (
       }
       // IN PLACE, a style the plan no longer names is cleared, so the node does not keep one by default.
       if (ex && !n.textStyle && typeof node.textStyleId === 'string' && node.textStyleId) {
-        try { await asked(async () => node.setTextStyleIdAsync?.('')); }
+        try { await asked(async () => node.setTextStyleIdAsync?.(''), node); }
         catch (err) { misses.push(`${n.name}.textStyle -> could not be cleared (${failureDetail(err)})`); }
         if (changed(true)) return undefined;
         during?.wrote(ex);
       }
       if (ex && !n.effectStyle && typeof (node as { effectStyleId?: unknown }).effectStyleId === 'string' && (node as { effectStyleId?: string }).effectStyleId) {
-        try { await asked(async () => node.setEffectStyleIdAsync?.('')); }
+        try { await asked(async () => node.setEffectStyleIdAsync?.(''), node); }
         catch (err) { misses.push(`${n.name}.effectStyle -> could not be cleared (${failureDetail(err)})`); }
         if (changed(true)) return undefined;
         during?.wrote(ex);
@@ -2549,7 +2549,7 @@ const writeComponentSet = async (
         const ef = effectByName.get(n.effectStyle);
         if (!ef) misses.push(`${n.name}.effectStyle -> ${n.effectStyle}`);
         else if (!(ex && (node as { effectStyleId?: unknown }).effectStyleId === ef.id)) {
-          try { await asked(async () => node.setEffectStyleIdAsync?.(ef.id)); }
+          try { await asked(async () => node.setEffectStyleIdAsync?.(ef.id), node); }
           catch (err) { misses.push(`${n.name}.effectStyle -> ${n.effectStyle} REFUSED (${failureDetail(err)})`); }
           if (changed(true)) return undefined;
           if (ex) during?.wrote(ex);
@@ -2977,6 +2977,11 @@ const writeComponentSet = async (
     // A fresh frame's offered children stay its in-place parent's to remove: one that did not fit is removed there.
     // Nor is one Prism3 never read, or one somebody changed since (#5890).
     if (ex) for (const k of pool) if (!paired.has(k) && (!during?.knows(ex) || during.mayDrop(k, at$(layerPart(k))))) k.remove?.();
+    // #5890: every pass below places children built above, with waits since. One somebody changed meanwhile stays where they put it.
+    if (ex && during) {
+      for (const kid of byPart.values()) if (during.theirs(kid)) held.add(kid);
+      for (const list of [centered, absolutes, pinned, atNext, insets]) for (let i = list.length; i--;) if (held.has(list[i][1])) list.splice(i, 1);
+    }
     // A CENTERED absolute child (#612's pending spinner with no visual cell to take). NOT resized:
     // unlike the ring it keeps its own square size, and its `size` binding is already on it — `resize`
     // would clear that binding.
@@ -3265,7 +3270,7 @@ const writeComponentSet = async (
     // No `loadFontAsync` here: the style's font was loaded a few lines above, in this same call, and Figma's
     // loaded-font state is per RUN.
     if (appliedStyle && !kept) {
-      try { await asked(async () => node.setTextStyleIdAsync?.(appliedStyle.id)); }
+      try { await asked(async () => node.setTextStyleIdAsync?.(appliedStyle.id), node); }
       catch (err) { misses.push(`${n.name}.textStyle -> ${appliedStyle.name} could not be re-applied after the #865 defaults (${failureDetail(err)})`); }
       if (!changed(true) && ex) during?.wrote(ex);
       if (node.textStyleId !== appliedStyle.id)

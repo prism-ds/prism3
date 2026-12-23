@@ -17,7 +17,7 @@ import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, recordKeepsNow, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, type ApplyHost, type ApplyResult, type UpdateChoices } from './src/update-apply';
 import { LEFT_KEY, UPDATING_KEY } from './src/member-baseline';
-import { makeShim, type Node, type Page } from './component-shim';
+import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -46,12 +46,12 @@ type Layer = Node & { name: string; type: string; id: string; children: Layer[];
 const RED = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 }, opacity: 1, visible: true }];
 
 /** Every async call the run makes, with the edit fired inside the `nth` one named `call`, once. */
-const world = async (built = plansWas, all: readonly AnatomyPlan[] = [...plans, ...plansWas]) => {
+const world = async (built = plansWas, all: readonly AnatomyPlan[] = [...plans, ...plansWas], instances = false) => {
   const page: Page = { children: [] };
   const shim = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])], styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
     comps: [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => planComps(p.root))])],
-    page, liveRoot: true, identities: true, scaleConstrained: true,
+    page, liveRoot: true, identities: true, scaleConstrained: true, ...(instances ? { wrapNode: figmaInstances(page) } : {}),
   });
   // The shim's own methods can't be replaced, so a wait on the host is taken through this copy of it.
   const waits: { font?: () => void; pages?: () => void } = {};
@@ -320,6 +320,61 @@ for (const def of ['tooltip', 'image', 'progress'] as const) {
   // Mutation: any distance between two points passing → this.
   if (drawn) { ok(scaled.every((m) => [...r.outcomes[0].meanwhile?.left ?? [], ...r.outcomes[0].meanwhile?.kept ?? []].includes(m.name)), `redraw/scaled and redrawn (${def}): one whose first point somebody moves as well is (${JSON.stringify(r.outcomes[0].meanwhile ?? null)})`); continue; }
   ok(!r.outcomes[0].meanwhile && r.outcomes[0].updated.length === 4, `redraw/scaled (${def}): one Figma only scales with its frame isn't read as redrawn (${JSON.stringify(r.outcomes[0].meanwhile ?? null)})`);
+  }
+}
+
+console.log('Every layer, at every wait inside its variant (#5890, third review of #6142)');
+{
+  // One edit in one wait while the build is writing the variant, on Figma's instance model. A layer already written is the
+  // hard case: its parent goes on placing it. Mutations: `woke` finding nothing, or `still` not reading the written layers again
+  // → `each wait/…`; the passes that place pinned children not looking again → `each wait/pinned`, `each wait/lifted`; `since` read off the
+  // snapshot → `each wait/unbound`.
+  const all = (n: Layer): Layer[] => [n, ...(n.type === 'INSTANCE' ? [] : (n.children ?? []).flatMap(all))];
+  const EDITS: Record<string, { does: (n: any, w: World) => boolean; reads: (n: any) => unknown }> = {
+    lifted: { does: (n) => { if (n.type === 'COMPONENT') return false; n.layoutPositioning = n.layoutPositioning === 'ABSOLUTE' ? 'AUTO' : 'ABSOLUTE'; return true; }, reads: (n) => n.layoutPositioning },
+    pinned: { does: (n) => { if (n.type === 'COMPONENT') return false; n.constraints = { horizontal: 'MAX', vertical: 'STRETCH' }; return true; }, reads: (n) => n.constraints },
+    unbound: { does: (n) => { const k = Object.keys(n.boundVariables ?? {}).find((x) => !/fills|strokes/.test(x)); if (!k) return false; n.setBoundVariable(k, null); return true; }, reads: (n) => Object.keys(n.boundVariables ?? {}).filter((x) => !/fills|strokes/.test(x)).length },
+    // Figma gives the layers inside a swapped instance ids of their own.
+    swapped: { does: (n, w) => {
+      const c = n.type === 'INSTANCE' && w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }).find((x: any) => x.createInstance && x.name !== n.mainComponent?.name && !x.name.includes('='));
+      if (!c) return false;
+      n.swapComponent(c);
+      for (const x of [...(n.children ?? [])]) x.remove();
+      n.appendChild(Object.assign(w.api.createFrame(), { name: 'inner' }));
+      return true;
+    }, reads: (n) => n.mainComponent?.name },
+  };
+  for (const def of ['tab-item', 'text-field'] as const) {
+    const now = figmaAnatomySet(componentDefs.find((d) => d.id === def)!, { swapTarget: SWAP_TARGET }).filter((p) => JSON.stringify(p).includes(def === 'tab-item' ? '"focusRing"' : '"caret"')).slice(0, 1), older = spaced(now), t: UpdateTarget = { def, plans: now };
+    /** One run with `edit` made on the `li`th layer inside the `k`th wait. `k` 0: none is made. */
+    const go = async (k: number, li: number, edit: string) => {
+      const w = await world(older, [...now, ...older], true), m = w.members[0], node = all(m)[li] as any, E = EDITS[edit];
+      let n = 0, live = false, did = false, val = '';
+      const tick = (): void => {
+        if (!live || !m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[') || !m.getSharedPluginData('prism3', LEFT_KEY) || ++n !== k) return;
+        did = E.does(node, w); val = JSON.stringify(E.reads(node));
+      };
+      const deep = (x: Layer): Layer[] => [x, ...(x.children ?? []).flatMap(deep)];
+      for (const x of deep(w.set) as any[]) for (const f of ['setTextStyleIdAsync', 'setEffectStyleIdAsync', 'getMainComponentAsync']) {
+        const was = x[f] ?? (f === 'getMainComponentAsync' && x.type === 'INSTANCE' ? async () => x.mainComponent : undefined);
+        if (typeof was === 'function') Object.defineProperty(x, f, { configurable: true, writable: true, enumerable: false, value: async (...a: unknown[]) => { const r = await was.apply(x, a); tick(); return r; } });
+      }
+      w.waits.font = tick;
+      const { lines } = await run(w, { t, before: () => { live = true; } });
+      live = false;
+      const stays = (): boolean => !node.removed && all(m).includes(node) && JSON.stringify(E.reads(node)) === val;
+      const c = await check(w, t), at = `${node.name} at wait ${k}`;
+      const wrong = !did ? '' : !stays() ? `${at}: written over` : !line(lines, 'while the update').includes(m.name) ? `${at}: not named` : !c.edited.includes(m.name) ? `${at}: not counted` : '';
+      return { n, did, wrong, layers: all(m).length, quiet: !line(lines, 'while the update') && !c.edited.length };
+    };
+    const none = await go(0, 0, 'lifted');
+    ok(none.quiet && none.n >= 5 && none.layers >= 5, `each wait/nobody's edit (${def}): ${none.n} waits inside the variant, ${none.layers} layers, and nothing is named`);
+    for (const edit of Object.keys(EDITS)) {
+      const wrong: string[] = [];
+      let made = 0;
+      for (let li = 0; li < none.layers; li++) for (let k = 1; k <= none.n; k++) { const o = await go(k, li, edit); if (!o.did) break; made++; if (o.wrong) wrong.push(o.wrong); }
+      ok(made >= none.n && !wrong.length, `each wait/${edit} (${def}): in all ${made} runs the layer stays as it was put, the result names the variant, and the next check counts it (${wrong.length} wrong${wrong.length ? `: ${wrong.slice(0, 4).join('; ')}` : ''})`);
+    }
   }
 }
 

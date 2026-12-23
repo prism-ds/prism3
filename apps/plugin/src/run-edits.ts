@@ -255,8 +255,20 @@ export const createRunEdits = () => {
       const c = cur;
       if (!c) return;
       for (const [id, n] of c.dirty) { const at = c.expect.get(id); if (at && !isGone(n)) c.expect.set(id, { ...now(n), path: at.path, under: at.under }); }
+      for (const id of c.written) { const at = c.expect.get(id); if (at && !c.dirty.has(id) && !isGone(at.live)) { const { place, type, links, kids } = now(at.live); c.expect.set(id, { ...at, place, type, links, kids }); } }
       c.dirty.clear();
       c.waits++;
+    },
+    /** Right after a wait, before anything else runs: what Prism3 had already written, compared whole. */
+    woke(styled?: unknown): void {
+      const c = cur;
+      if (!c) return;
+      for (const id of c.written) {
+        const a = c.expect.get(id);
+        if (!a || isGone(a.live) || c.mine.has(id)) continue;
+        const b = now(a.live);
+        if (a.place !== b.place || a.links !== b.links || (a.type !== b.type && idOf(styled) !== id) || ((a.live as Live).type === 'INSTANCE' && a.kids !== b.kids)) { c.edits.changed.add(a.path); c.keep.add(a.path); c.short = true; }
+      }
     },
     knows: (node: unknown): boolean => !!cur?.expect.has(idOf(node)),
     /** Has somebody changed this layer since Prism3 last had it? Then it is kept from here on. `styled`: the wait was Prism3's
@@ -264,6 +276,7 @@ export const createRunEdits = () => {
      *  is replaced. */
     theirs(node: unknown, opt: { styled?: true; whole?: true } = {}): boolean {
       const c = cur, id = idOf(node), was = c?.expect.get(id);
+      if (c && was && c.edits.changed.has(was.path)) return true;
       if (!c || !was || c.dirty.has(id) || (c.seen.get(id) ?? 0) === c.waits) return false;
       const b = now(node);
       const inner = (): boolean => { const l = lookAt(node, false); return [...l].some(([k, x]) => { const y = c.expect.get(k); return k !== id && (!y || !same(y, x) || y.name !== x.name); }); };
@@ -331,9 +344,10 @@ export const createRunEdits = () => {
     /** A variant's prototype links: whether somebody changed them, and Prism3's own write of them. */
     moved: (node: unknown): boolean => { const was = rootOf(node); return !!was && was.moves !== liveLayer(node, true).at!.moves; },
     rewired: (node: unknown): void => { const was = rootOf(node); if (was) was.moves = liveLayer(node, true).at!.moves ?? ''; },
-    /** Every edit on a variant since Prism3 last had it, read off a snapshot of it, with any found before. */
+    /** Every edit on a variant since Prism3 last had it, with any found before. Read live: an edit made during the snapshot's
+     *  own waits is in part of it only, and would be recorded as Prism3's. */
     since(name: string, node: unknown, snap: SnapNode): Edits {
-      const was = lookFor(node), look = lookOf(snap);
+      const was = lookFor(node), look = isGone(node) ? lookOf(snap) : lookAt(node);
       const e = cur?.root === node ? join(cur!.edits, inside(cur!, look)) : was ? between(was, look) : none();
       if (any(e)) report(name, found.get(name)?.how ?? 'kept', e);
       return found.get(name)?.edits ?? e;
