@@ -380,7 +380,7 @@ export const counter: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.',
+    usage: 'Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. The label is hidden by default and still names the value; show it in a form, or where nothing around the counter says what it counts. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.',
     do: [
       'Set max when stock or a per-order limit exists, and state the limit in the message',
       'Name the buttons for the item in a list of line items ("Increase quantity, Trail runner")',
@@ -392,6 +392,7 @@ export const counter: ComponentDef = {
       'Under @media (forced-colors: active), add a 2px outline to the focused value: every edge takes one color there, so a thicker edge alone is hard to see',
     ],
     dont: [
+      'Turn on the label\'s required marker; a counter always holds a value, so it can\'t be left empty',
       'Use it for a large or precise number, such as a price or a measurement; use a number input',
       'Use it for a count shown on another element, such as unread messages; use Badge',
       'Put the minus and plus buttons in the Tab order; the arrow keys already step the value',
@@ -425,6 +426,7 @@ export const counter: ComponentDef = {
 
   notes: {
     contested: [
+      'The nested label\'s required marker stays in the Figma panel (#4555, owner decision C, 2026-12-22): Figma exposes a nested instance whole, so one setting can\'t be left out. The marker is off by default, code has no `required` prop, and the guidance says not to use it.',
       'Appearance order: `outline` first, as Q283.4 A spelled it, so the Figma default and the code default are outline, while the wireframe decision made ghost the MVP. If ghost should be what a designer inserts, the order flips (an owner call).',
       'The value in Figma defaults to "1", the Oct 9 draft, while the code default is min, which defaults to 0 (Q283.7). A product card usually starts at 1; the two defaults differ on purpose until the owner says otherwise.',
       'TWO NESTS EXPOSING `state` ON ONE HOST are built and exposed on the shim (`test-roundtrip.ts`), but untested on a real host, where Figma lists each exposed instance\'s properties under its layer name (decrement, increment).',

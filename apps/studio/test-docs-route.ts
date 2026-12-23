@@ -29,7 +29,8 @@
  * resolves`; the nav reversed → `nav lists the guides in index.md's order`; the site build writing its own render →
  * `public/docs/guides/<name>.html is what GET … answers, byte for byte`. Also read off the `.md` and `index.md`:
  * single-`*` italics left as stars → `converts every *italic* span`; numbered lists drawn as `<ul>` → `draws its N
- * numbered step(s) in an <ol>`; "On this page" not drawn → `draws "On this page" from its N ## heading(s)`;
+ * numbered step(s) in an <ol>`; the fenced-code branch removed → `guides/<name>.html draws its N code block(s) as
+ * written`; "On this page" not drawn → `draws "On this page" from its N ## heading(s)`;
  * Previous and Next swapped → `Previous and Next follow index.md's order`; the bold pass closing inside `***` →
  * `article tags nest well formed` (build-components).
  *
@@ -136,17 +137,26 @@ try {
   const names = readdirSync(GUIDES).filter((f) => f.endsWith('.md') && !f.startsWith('_')).map((f) => f.slice(0, -3)).sort();
   ok(names.length >= 10, `docs/public/guides holds ${names.length} guides (floor 10)`);
   const order = [...readFileSync(join(GUIDES, 'index.md'), 'utf8').matchAll(/^\d+\. \[[^\]]+\]\(([\w-]+)\.md\)/gm)].map((m) => `${m[1]}.html`);
-  ok(order.length === 8, `index.md lists ${order.length} guides in its numbered list (expected 8)`);
+  // Every guide on disk but the index itself and the feature reference, which the index links below its list.
+  const unlisted = names.filter((n) => !['index', 'features'].includes(n) && !order.includes(`${n}.html`));
+  ok(order.length >= 8 && unlisted.length === 0, `index.md's numbered list holds every guide (${order.length}, floor 8)`, `not listed: ${unlisted.join(', ')}`);
   const text = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<(\/?)(p|li|h\d|td|th|tr|figcaption|blockquote|div)\b[^>]*>/g, '\n').replace(/<[^>]+>/g, '')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
   const MARKDOWN = /\*\*|`|\]\(|^\s*#{1,6} |\|\s*:?-{3}|^\s*\|.*\|\s*$|^\s*> |\*\[|^\s*- |<!--/m;
   const pages = new Map<string, string>();
   for (const n of names) {
     const r = await get(`/docs/guides/${n}.html`);
-    const html = r.body.toString('utf8');
-    pages.set(n, html);
+    pages.set(n, r.body.toString('utf8'));
     ok(r.status === 200 && r.type.startsWith('text/html'), `GET /docs/guides/${n}.html answers 200 text/html`, `got ${r.status} ${r.type}`);
-    const md = readFileSync(join(GUIDES, `${n}.md`), 'utf8');
+    const source = readFileSync(join(GUIDES, `${n}.md`), 'utf8');
+    // A code block is compared whole, then set aside: what is inside one is not markdown.
+    const FENCE = /^```\w*\n([\s\S]*?)\n```$/gm;
+    const fences = [...source.matchAll(FENCE)].map((m) => m[1]);
+    const md = source.replace(FENCE, '');
+    const drawn = r.body.toString('utf8');
+    const blocks = [...drawn.matchAll(/<pre tabindex="0"><code>([\s\S]*?)<\/code><\/pre>/g)].map((m) => text(m[1]));
+    ok(JSON.stringify(blocks) === JSON.stringify(fences), `guides/${n}.html draws its ${fences.length} code block(s) as written`, `got ${blocks.length}`);
+    const html = drawn.replace(/<pre[\s\S]*?<\/pre>/g, '');
     const h1 = /^# (.+)$/m.exec(md)?.[1].replace(/[`*]/g, '') ?? '';
     const got = /<h1>([\s\S]*?)<\/h1>/.exec(html)?.[1].replace(/<[^>]+>/g, '') ?? '';
     ok(h1.length > 0 && got === h1, `guides/${n}.html's heading is the .md's "# ${h1}"`, `got "${got}"`);
@@ -202,7 +212,7 @@ try {
   for (const n of names) {
     const html = pages.get(n) ?? '';
     const broken: string[] = [];
-    for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
+    for (const [, href] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       if (/^[a-z]+:/.test(href)) continue;
       const url = new URL(href.replace(/&amp;/g, '&'), `http://docs.test/docs/guides/${n}.html`);
       let target = url.pathname === `/docs/guides/${n}.html` ? html : null;
@@ -215,11 +225,23 @@ try {
     }
     ok(broken.length === 0, `every link on guides/${n}.html resolves`, broken.join('; '));
   }
+  // A picture is drawn twice, light and dark, each a PNG no heavier than 100 KB, with its description on both.
+  for (const n of names) {
+    const want = [...readFileSync(join(GUIDES, `${n}.md`), 'utf8').matchAll(/^!\[([^\]]+)\]\((img\/[\w-]+)-light\.png\)$/gm)];
+    const html = pages.get(n) ?? '';
+    ok((html.match(/<img /g) ?? []).length === want.length * 2, `guides/${n}.html draws its ${want.length} picture(s), each in light and dark`);
+    for (const [, alt, src] of want) for (const theme of ['light', 'dark']) {
+      const r = await get(`/docs/guides/${src}-${theme}.png`);
+      ok(r.type === 'image/png' && r.body.length <= 100_000 && html.includes(`<img class="on-${theme}" src="${src}-${theme}.png" alt="${alt}"`), `guides/${src}-${theme}.png is a PNG of at most 100 KB, drawn with its description`, `got ${r.status} ${r.type}, ${r.body.length} bytes`);
+    }
+  }
   const tpl = await get('/docs/guides/_page.html');
   ok(tpl.status === 404, 'GET /docs/guides/_page.html is refused: the template is not a page', `got ${tpl.status}`);
   const landing = (await get('/docs/')).body.toString('utf8');
   const landingGuides = [...landing.matchAll(/<ul class="glist"[\s\S]*?<\/ul>/g)].flatMap((m) => [...m[0].matchAll(/href="guides\/([^"]+)"/g)].map((x) => x[1]));
   ok(JSON.stringify(landingGuides) === JSON.stringify(order), "the landing page lists the guide pages in index.md's order", `got ${landingGuides.join(', ')}`);
+  const nums = [...landing.matchAll(/<span class="g-num">(\d+)<\/span>/g)].map((m) => m[1]);
+  ok(nums.length === order.length && nums.every((x, i) => Number(x) === i + 1 && x.length === 2), 'the landing page numbers its guides 01, 02, … in order', `got ${nums.join(', ')}`);
 
   // ── Agent entry points (#5171) ───────────────────────────────────────────────────────────────────
   const llmsMd = readFileSync(join(REPO, 'docs/public/llms.txt'), 'utf8');

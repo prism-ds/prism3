@@ -373,13 +373,13 @@ export const radioControl: ComponentDef = {
   },
 
   accessibility: {
-    role: 'The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and roving-tabindex keyboard model to Radio.Group. A standalone use must supply role and name itself.',
+    role: 'The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and keyboard model to Radio.Group. A standalone use must supply role and name itself.',
     wcag: [
       '1.4.11 Non-text Contrast (the ring border, and the inner dot against the page)',
       '2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 — circular for this round host, as intent)',
       '4.1.2 Name, Role, Value (carried by the host; this atom is presentational when nested)',
     ],
-    keyboard: 'None of its own — the atom is not a tab stop. Focus, Space-to-select and the group\'s roving tabindex / arrow navigation belong to the host input and Radio.Group; the ring here renders the host\'s :focus-visible state.',
+    keyboard: 'None of its own — the atom is not a tab stop. Focus, Space-to-select and the group\'s single Tab stop and arrow keys belong to the host input and Radio.Group; the ring here renders the host\'s :focus-visible state.',
     focus: 'The nested focus ring surrounds the circle on :focus-visible, offset so an unbroken sliver of background separates the ring from the control\'s own border (WCAG 1.4.11). Circular, because the host is full-round. Keyboard traversal only.',
     aria: 'When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. The role is radio; a lone radio announces "radio button, 1 of N" with no indication of what is being chosen, which is why the group label is mandatory and lives on Radio.Group, not here. The danger ring at status=error comes from the group and is never the only signal: aria-invalid and the error message belong to the group, announced once.',
   },

@@ -76,7 +76,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **prop decorative** — decorative defaults differ over the same values — false in avatar; true in divider
 - **prop dismissible** — dismissible defaults differ over the same values — false in banner; true in toast
 - **prop headingLevel** — headingLevel defaults differ over the same values — 2 in banner; 3 in accordion
-- **prop hideLabel** — hideLabel defaults differ over the same values — false in search-field, slider; true in counter
+- **prop hideLabel** — hideLabel defaults differ over the same values — false in code-input, select; true in counter, search-field, slider
 - **prop label** — label defaults differ over the same values — Breadcrumb in breadcrumbs; Loading in spinner; Pagination in pagination
 - **prop max** — max defaults differ over the same values — 100 in progress, slider; 99 in badge
 - **prop placement** — placement defaults differ over the same values — bottom in menu, popover; top in tooltip
@@ -606,9 +606,11 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | slider | — | — |
 |  | text-field | — | — |
 |  | textarea | — | — |
-| hideLabel | counter | true | — |
-|  | search-field | false | — |
-|  | slider | false | — |
+| hideLabel | code-input | false | — |
+|  | counter | true | — |
+|  | search-field | true | — |
+|  | select | false | — |
+|  | slider | true | — |
 | href | breadcrumb-item | — | — |
 |  | button | — | — |
 |  | button-destructive | — | — |

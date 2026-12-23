@@ -176,7 +176,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // `required: true`. The icon-only case is a different component (icon-button), so on THIS def the
     // label is always required, and the prose now says so rather than contradicting the flag beside it.
     { name: 'label', type: 'node (label)', required: true, description: 'Visible label; verb-first, sentence case, ≤3 words. Always required here — an icon-only control is the separate icon-button, which requires an accessible name instead.' },
-    { name: 'onClick', type: 'function', required: false, description: 'Action handler. Suppressed while isPending or isInactive.' },
+    { name: 'onClick', type: 'function', required: false, description: 'Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn\'t submit and a link doesn\'t open.' },
     // #1223 — no `intent` prop. Intent is now the COMPONENT (Button = primary; Destructive Button;
     // Neutral Button), not a prop on one component. EMPHASIS IS STILL THE APPEARANCE AXIS: a form with
     // three actions is typically three of the SAME component at filled / outline / text, not three colors.

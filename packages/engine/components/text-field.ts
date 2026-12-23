@@ -98,7 +98,7 @@ export const FOCUS_EDGE_STATUS_NOTE =
  *     `toggle.pad-block`, the nested Button's zero block padding (#3347).
  * The Search field (#2888) adds three more, each spreading nothing when absent: `leading` and `trailing` start the glyph
  * slots at a named glyph (and `leading` may build its glyph shown), and `labelSwitch` puts the nested label behind a
- * Figma-only `label` switch.
+ * Figma-only `label` switch, off by default (#5577).
  * The Card number field (#2343 PR 4, #2429) adds a third edge:
  *   · `mark` — the box's trailing slot is a PAYMENT TILE, not a glyph: card-shaped (the tile's own proportion, through
  *     `aspectLock`), as tall as the icon rung (`size.{size}.mark-height`, the field's only added keys), keeping the
@@ -704,9 +704,9 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     //     a placed field shows no message line until a designer turns it on) and the `message` switch shows it.
     // Each shares its node with a swap where one exists (`visible` and `mainComponent` are different Figma fields).
     booleans: {
-      // The Search field's `label` switch (#2888, Q?4 A): Figma-only, because the code prop is `hideLabel`, which keeps
+      // The Search field's `label` switch (#2888, Q?4 A), off by default (#5577, owner decision 2026-12-22): Figma-only, because the code prop is `hideLabel`, which keeps
       // the label in the accessibility tree where the switch removes it from the member (the case is in `codeOnly`).
-      ...(spec.labelSwitch ? { showLabel: { part: 'label', figmaName: 'label', default: true, figmaOnly: true } } : {}),
+      ...(spec.labelSwitch ? { showLabel: { part: 'label', figmaName: 'label', default: false, figmaOnly: true } } : {}),
       leadingIcon: { part: 'leadingVisual', figmaName: 'leading icon', default: spec.leading?.shown ?? false },
       ...(toggle || markEdge ? {} : { trailingIcon: { part: 'trailingVisual', figmaName: 'trailing icon', default: false } }),
       // The tile's presence (`edge: 'mark'`), built shown: the field shows the generic tile before it knows the network.

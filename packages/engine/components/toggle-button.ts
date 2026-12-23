@@ -105,7 +105,7 @@ const PAINT_KEYS = ['{selection}.{appearance}.{slot}.{state}', '{selection}.{app
 const SELECTION_PROPS = [
   { name: 'selected', type: 'boolean', default: false, required: false, description: 'Whether the toggle is on, in a controlled toggle. Rendered as aria-pressed. While selected it takes a tint and a 2px outline, so the state never rests on color alone.' },
   { name: 'defaultSelected', type: 'boolean', default: false, required: false, description: 'Whether an uncontrolled toggle starts on.' },
-  { name: 'onSelectedChange', type: 'function', required: false, description: 'Called with the new value when the toggle is pressed. A controlled toggle without it never changes.' },
+  { name: 'onSelectedChange', type: 'function', required: false, description: 'Called with the new value when the toggle is pressed. A controlled toggle without it never changes. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and leave the value as it is.' },
 ];
 
 const STATE_PROPS = [
