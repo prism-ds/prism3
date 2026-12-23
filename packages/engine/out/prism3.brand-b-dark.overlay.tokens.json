@@ -60,7 +60,7 @@
         "raised": {
           "$type": "color",
           "$value": "{pds3.core.palette.neutral.850}",
-          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface"
+          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface"
         },
         "brand": {
           "$type": "color",
@@ -1730,12 +1730,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0314,
-              "hex": "#0c1420"
+              "alpha": 0.251,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1758,12 +1758,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0196,
-              "hex": "#0c1420"
+              "alpha": 0.149,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1792,12 +1792,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0392,
-              "hex": "#0c1420"
+              "alpha": 0.251,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1820,12 +1820,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0314,
-              "hex": "#0c1420"
+              "alpha": 0.1804,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1854,12 +1854,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0588,
-              "hex": "#0c1420"
+              "alpha": 0.302,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1882,12 +1882,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0392,
-              "hex": "#0c1420"
+              "alpha": 0.2,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1916,12 +1916,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0706,
-              "hex": "#0c1420"
+              "alpha": 0.302,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1944,12 +1944,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.051,
-              "hex": "#0c1420"
+              "alpha": 0.2,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -1978,12 +1978,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0902,
-              "hex": "#0c1420"
+              "alpha": 0.349,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -2006,12 +2006,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0706,
-              "hex": "#0c1420"
+              "alpha": 0.251,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -2040,12 +2040,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.1098,
-              "hex": "#0c1420"
+              "alpha": 0.349,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -2068,12 +2068,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.0902,
-              "hex": "#0c1420"
+              "alpha": 0.302,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,
@@ -2102,12 +2102,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0471,
-                0.0784,
-                0.1255
+                0,
+                0,
+                0
               ],
-              "alpha": 0.302,
-              "hex": "#0c1420"
+              "alpha": 0.2,
+              "hex": "#000000"
             },
             "offsetX": {
               "value": 0,

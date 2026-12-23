@@ -122,7 +122,8 @@ export const dialog: ComponentDef = {
   tokens: {
     // ── THE PANEL (the proposal's §7, approved by Q303 "all A"). Its own role over the scrim since #3049 (Q721 A,
     // Q3049.1 C): `foreground.raised` holds white in light (#3103) unless the brand's `raisedSurface` sets it to the
-    // card surface or the page, and it is always the card in dark, where the surface lift carries the elevation.
+    // card surface or the page, and it is always the card in dark, where the surface lift carries the elevation, and a
+    // gray lighter than the black card in hc-dark (#5792).
     'fill': 'color.foreground.raised',
     'shadow': 'shadow.xl',
     // ── INK. The title in primary text, the description in secondary text, the body's placeholder in primary text.
