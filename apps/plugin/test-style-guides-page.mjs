@@ -437,9 +437,9 @@ const runGuides = async (page, catalog = CAT) => {
   // The run's table list, as the main thread sends it before drawing (#2561 reads the verdict pill this run leaves).
   await post(page, { type: 'style-guide-tables', tables: [{ key: ALL_KEYS[1], title: 'Primary', page: '↳ Semantic tokens' }, { key: ALL_KEYS[3], title: 'Text', page: '↳ Semantic tokens' }] });
   await post(page, { type: 'style-guide-result', ok: true, headline: '✓ style guide: 2 tables', summary: '2 tables updated in place' });
-  await until(page, "Update file idle after the run's verdict", () => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-busy') !== 'true');
-  const busy = await page.evaluate(() => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-busy'));
-  ok(busy !== 'true', `the run ends with the style guide's verdict: Update file is idle again (aria-busy ${busy})`);
+  await until(page, "Update file idle after the run's verdict", () => !/, updating, /.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''));
+  const busy = await page.evaluate(() => /, updating, /.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? '') || null);
+  ok(busy === null, `the run ends with the style guide's verdict: Update file is idle again (its name says a run: ${busy})`);
   // #4762: the run drew both queued tables, so they leave the queue; the settings stay as saved.
   st = await read(page);
   ok(JSON.stringify(lastSave(st)?.styleGuide?.added) === '[]' && JSON.stringify(lastSave(st)?.styleGuide?.tables) === JSON.stringify([ALL_KEYS[1], ALL_KEYS[3]]) && lastSave(st)?.styleGuide?.opt?.tokenNames === 'short',
@@ -571,7 +571,7 @@ const runGuides = async (page, catalog = CAT) => {
   const n = (await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length;
   await post(page, { type: 'style-guide-tables', tables: CAT.tables.map((t) => ({ key: t.key, title: t.title, page: `↳ ${t.page}` })) });
   await post(page, { type: 'style-guide-result', ok: true, headline: '✓ style guide: 7 tables', summary: '7 tables updated in place' });
-  await until(page, "Update file idle after the run's verdict", () => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-busy') !== 'true');
+  await until(page, "Update file idle after the run's verdict", () => !/, updating, /.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''));
   let asked = false;
   try { await page.waitForFunction((k) => window.__sent.filter((m) => m.type === 'style-guide-catalog-request').length > k, n, { timeout: 3000 }); asked = true; } catch { /* reported below */ }
   ok(asked, `#4762 asked after the run: when the Style guides step ends the panel asks the main thread for the file's tables again (${(await read(page)).sent.filter((m) => m.type === 'style-guide-catalog-request').length - n} asked)`);
