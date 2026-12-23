@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A font style bound to a variable keeps its name.** A text style bound to
+  a style like `Light Condensed` exported only the weight, 300, and could
+  point at another style's variable of the same weight. The exact name and the
+  variable it is bound to are now in `$extensions.figma.fontStyle`, and the
+  variable's own token keeps its name in each mode. A file that binds no font
+  style exports as before.
 - **A motion distance exports as a dimension.** A number variable at a path
   like `motion/distance/nudge`, under any namespace, is now a `dimension`
   whatever its scope. With no scope, or with Figma's default All scopes, it

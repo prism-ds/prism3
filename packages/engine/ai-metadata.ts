@@ -262,7 +262,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
   // foreground — SURFACES & FILLS placed on the page
   if (group === 'foreground') {
     // #3049 (owner Q721 A, Q3049.1 C): the panel over the scrim, its own role so a brand can lift it off the card.
-    if (variant === 'raised') return { when_to_use: 'The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark modes it is always the card surface, so the panel keeps its lift.', avoid_when: 'Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
+    if (variant === 'raised') return { when_to_use: 'The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark it is always the card surface, so the panel keeps its lift, and in high contrast dark it is a gray lighter than the black card.', avoid_when: 'Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
     if (TIER_N[variant]) return { when_to_use: variant === 'primary' ? 'Cards — the default surface placed on the page.' : variant === 'secondary' ? 'Panels / nested containers.' : 'A deeper surface, such as a skeleton or an avatar with no image; text on it needs `text.primary`.', avoid_when: 'Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['border.primary'] };
     if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return { when_to_use: i === 'brand' ? 'Tint for a quiet brand banner or a selected row.' : `Tint for a quiet ${i} banner or badge.`, avoid_when: `Do not use as a solid ${i} fill (use ${q(`foreground.${i}`)}) or for ${i} ink (use ${q(`text.${i}`)}).`, carries: [`text.${i}`, `icon.${i}`] }; }
     if (intent) return { when_to_use: `Solid fill for a high-emphasis ${variant} badge or banner.`, avoid_when: `Do not use for ${variant} ink (use ${q(`text.${variant}`)}) or as a subtle tint (use ${q(`foreground.${variant}-subtle`)}).`, carries: [`text.on-${variant}`, `icon.on-${variant}`] };
@@ -351,7 +351,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
     if (variant === 'border') {
       // AI/A-10: "gated on the darkest permissible ground" named nothing an agent could resolve, and was
       // false on the darker steps. The clause names the real surfaces.
-      if (state === 'hover') { const c = surfaceClause(ctx, 'field.border.hover', ctx.min('field.border.hover') || 3); return { when_to_use: `The hover boundary of a form field — four ramp steps stronger than the resting border, and the field's only drawn hover cue: a field takes no hover fill. A perceivable border (SC 1.4.11) on pointer hover. ${c.text}`, avoid_when: `Do not use as the resting border (use \`field.border.rest\`), the focus ring (use \`border.focus\`), or ${validation}.`, ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['field.border.rest'] }; }
+      if (state === 'hover') { const c = surfaceClause(ctx, 'field.border.hover', ctx.min('field.border.hover') || 3); return { when_to_use: `The hover boundary of a form field — at least four ramp steps stronger than the resting border, and the field's only drawn hover cue: a field takes no hover fill. A perceivable border (SC 1.4.11) on pointer hover. ${c.text}`, avoid_when: `Do not use as the resting border (use \`field.border.rest\`), the focus ring (use \`border.focus\`), or ${validation}.`, ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['field.border.rest'] }; }
       const c = surfaceClause(ctx, 'field.border.rest', ctx.min('field.border.rest') || 3);
       return { when_to_use: `The resting boundary of a transparent-fill field, before focus (SC 1.4.11). ${c.text}`, avoid_when: `Do not use for the focus ring (use \`border.focus\`) or ${validation}.`, ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['field.placeholder'] };
     }
@@ -603,8 +603,8 @@ const CONSUME: Record<string, string> = {
   motion: 'Consumable — easing shapes and springs are used directly where no role fits; transitions compose them.',
   font: 'Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.',
 };
-// A shadow's `consume` reads its direction off the tree (#3555 F1): the elevation steps lighten in dark, where surface lift
-// carries elevation, but the inset's alpha RISES in dark, so one fixed sentence was false for one of the seven.
+// A shadow's `consume` reads its direction off the tree (#3555 F1): every step is stronger in dark
+// since #5792, and before it the inset's rose while the rest fell, so one fixed sentence was false for one of the seven.
 const alphaOf = (c: string): number => {
   const m = c.match(/^rgba?\(([^)]+)\)$/);
   if (m) return parseFloat(m[1].split(',')[3] ?? '1');
@@ -618,7 +618,7 @@ const shadowConsume = (seg: string[], node: any): string => {
   const pairs = dark ? light.map((l, i) => [alphaOf(String(l.color)), alphaOf(String(dark[i]?.color ?? l.color))]) : [];
   const dir = !dark ? '' : pairs.every(([l, d]) => d < l) ? 'a lighter shadow in dark' : pairs.every(([l, d]) => d > l) ? 'a stronger shadow in dark' : 'its own shadow in dark';
   const what = seg[1] === 'inset' ? 'Consumable — apply the inner shadow directly' : `Consumable — ${SHADOW_USE[seg[1]] ?? `the ${seg[1]} step`}. Apply it directly`;
-  return dir ? `${what} (mode-aware: ${dir}${seg[1] === 'inset' ? '' : ', where surface lift carries elevation'}).` : `${what}.`;
+  return dir ? `${what} (mode-aware: ${dir}).` : `${what}.`;
 };
 const primMeaning = (seg: string[], node?: any): string => {
   if (seg[0] === 'palette') {

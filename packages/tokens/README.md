@@ -51,9 +51,35 @@ unit too, since `parseFloat` alone gives `0.2`.
 |---|---|
 | `@prism3/tokens` (also `@prism3/tokens/prism3.css`) | every block, `:root` first |
 | `@prism3/tokens/prism3/base.css` | the light defaults, on `:root` and `[data-theme="light"]` |
-| `@prism3/tokens/prism3/<mode>.css` | one `[data-theme="<mode>"]` block: `brand-b-dark`, `brand-b-hc-dark`, `brand-b-hc-light`, `brand-b-light`, `dark`, `hc-dark`, `hc-light` (Brand B's four modes since #4472). `dark.css` also holds the system-preference block below |
+| `@prism3/tokens/prism3/<mode>.css` | one `[data-theme="<mode>"]` block: `brand-b-dark`, `brand-b-hc-dark`, `brand-b-hc-light`, `brand-b-light`, `dark`, `hc-dark`, `hc-light` (Brand B's four modes since #4472), and the same mode's `data-brand` rules. `dark.css` also holds the system-preference block below |
 | `@prism3/tokens/prism3/mobile.css` | the phone type sizes below. If you import blocks one by one, import it after every theme block |
 | `@prism3/tokens/prism3/reduced-motion.css` | the reduced-motion block below. Import it after every theme block too. It and `mobile.css` can go in either order |
+
+**Brand and color mode, separately (#4472).** The house package holds two brands, `prism3` and `brand-b`. Set
+`data-brand` for the brand and `data-theme` for the color mode, `light`, `dark`, `hc-light` or `hc-dark`. Each goes on
+any element, together or apart, and at any depth:
+
+```html
+<html data-brand="prism3" data-theme="dark">
+  <section data-brand="brand-b">               <!-- Brand B, dark -->
+    <div data-theme="light">                   <!-- Brand B, light -->
+      <aside data-brand="prism3">…</aside>     <!-- Prism3, light -->
+    </div>
+  </section>
+</html>
+```
+
+- **The nearest one wins.** An element takes its nearest brand in its nearest color mode, and shows the values Figma
+  shows for that brand and mode. With no `data-theme` above it, a brand follows the OS, as the page does.
+- **Import the whole file, or `base.css` with the blocks you use.** Each block holds its brand's rules for that mode, so
+  `data-brand="brand-b"` in dark needs `brand-b-dark.css`.
+- **Every `data-theme` name still works.** `data-theme="brand-b-dark"` is Brand B in dark, on its own.
+- **It needs `@scope`** (Chrome and Edge 118, Safari 17.4, Firefox 146). An older browser ignores `data-brand` and shows
+  Prism3. If you support one, use `data-theme="brand-b-dark"` there.
+- **Your own override of a token inside a brand** needs more weight than one attribute, because a rule in a scope wins a
+  tie. This one reaches the page and every themed or branded element:
+  `:is(:root, [data-theme], [data-brand]):not(#x) { --pds3-radius-md: 2px; }`. A page with no `data-brand` needs no change.
+- **A file with one brand has none of this,** and its CSS is unchanged.
 
 **Following the OS (#4140).** A page that sets no `data-theme` follows the system setting: the dark values also apply
 under `@media (prefers-color-scheme: dark)` on `:root:not([data-theme])`, with no script and no flash of light. A page
@@ -122,6 +148,10 @@ The same build makes the token CSS for any brand the engine emits (#5117):
 `<id>/reduced-motion.media.css`. `cli.ts --css` and the MCP's
 `export_theme` with `css` in `include` run it and write `css/<id>.css`. `check-package.mjs` builds
 `harbor`, a brand that isn't Prism3's, and holds every block of it to the same contract.
+A brand's file with an added brand gets `data-brand` too, from two more files the engine writes for it:
+`<id>.brands.json`, which mode is which brand's, and `<id>.brand-scope.json`, what can differ between them. The names are
+the `brand` collection's modes in Figma. `packages/engine/lint-brand-css.ts` nests both attributes in Chromium and checks
+every element.
 `check-package.mjs` holds the installed CSS to `packages/engine/schema/token-contract.json`: every
 guaranteed name, in every mode block. It also checks each name's value against the engine's value for
 that mode, read from `packages/engine/out/prism3.tokens.json`, which the build never reads (#3563).

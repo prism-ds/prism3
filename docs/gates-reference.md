@@ -349,7 +349,7 @@ The rationale is in the gate's own header: [`packages/engine/lint-guide-claims.t
 
 ### `npx tsx packages/engine/lint-release-notes.ts`
 
-every release's notes in docs/public/releases/ list exactly the changes git shows between its fold and the fold before (#2650), classified by docs/30's rule: a breaking change missing, a change claimed and not in the diff, a removal called a fix, a page that drifts from its JSON and a version from 0.234.0 on with no release each fail by name. The diff is re-derived from the committed records with the gate's own code, never the generator. Needs git history.
+every release's notes in docs/public/releases/ list exactly the changes git shows between its fold and the fold before (#2650), classified by docs/30's rule: a breaking change missing, a change claimed and not in the diff, a removal called a fix, a change note's reader summary dropped or reworded (#2875), a page that drifts from its JSON and a version from 0.234.0 on with no release each fail by name. The diff is re-derived from the committed records with the gate's own code, never the generator. Needs git history.
 
 ### `npx tsx packages/engine/lint-naming.ts`
 
@@ -430,6 +430,10 @@ The rationale is in the gate's own header: [`packages/engine/lint-shadcn-roundtr
 ### `npx tsx packages/engine/lint-mobile-type.ts`
 
 the token CSS gives a phone the phone type sizes (#4152), measured in Chromium: every `type.*` style's computed size, line height, letter spacing, slant and weight, at 767, 767.98, 768 and 1280px and at two widths browser zoom gives, in every theme and import order, for the example brands and two planted ones. EXPECTED is the canonical tree's own phone and desktop sizes. Needs Chromium (CI: the studio job).
+
+### `npx tsx packages/engine/lint-brand-css.ts`
+
+brand and color mode switch separately in the token CSS (#4472), measured in Chromium: `data-brand` and `data-theme` nested in each other up to six deep, in a light and a dark system, with reduced motion and on a phone, in both import orders, for Prism3 with Brand B and two planted files. Each element's computed values are its nearest brand's in its nearest mode, found by a walk down its ancestors; and Prism3's colors are the Figma emission's. Needs Chromium (CI: the studio job).
 
 ### `npx tsx packages/engine/lint-spec-supplement.ts`
 

@@ -15,6 +15,10 @@ export const outputChoiceOf = (v: unknown): OutputChoice | null => {
 };
 /** Whether the file keeps the output for component `id`. */
 export const keeps = (c: OutputChoice, id: string): boolean => c.choice === 'all' || (c.choice === 'chosen' && c.list.includes(id));
+/** The components an update keeps up to date (#5411, owner decision 2026-12-22, A): the kept ones, and under Chosen each one
+ *  already drawn (`drawn`), so narrowing All to a list leaves no drawing behind the rest. One deleted is not drawn, so it does
+ *  not come back; None keeps nothing up to date. */
+export const withDrawn = (c: OutputChoice, drawn: readonly string[]): OutputChoice => (c.choice === 'chosen' ? { ...c, list: [...new Set([...c.list, ...drawn])] } : c);
 /** The choice after components are picked or unpicked: Chosen. Picked from None the list starts again, so nothing unpicked comes
  *  back with it. Under All a pick changes nothing, and an unpick keeps every other of `every`. */
 export const withPicked = (c: OutputChoice, ids: readonly string[], on: boolean, every: readonly string[]): OutputChoice => {
