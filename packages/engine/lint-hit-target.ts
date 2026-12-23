@@ -49,7 +49,7 @@
  * arrive unscoped, and against literals below (#2443), so widening or narrowing either fails by name.
  *
  * THE UNDERLINE TAG (#2947). Every arm above reads a def as authored, which for Tag is the pill. Under the brand's
- * `tagStyle: underline` the tag hugs its content (owner Q585 A): 20 / 26 / 32px, its × slot only as wide as its glyph,
+ * `tagStyle: underline` the tag hugs its content (owner Q585 A): 20 / 24 / 29px, its × slot only as wide as its glyph,
  * and the 24px target (WCAG 2.5.8) moves to code, as Link's does. An arm materializes it through `applyTagStyle`, walks
  * each member's plan to the box it draws at every density, and holds each size, body and × slot apart, to 24px as
  * drawn or to a size `UNDERLINE_CODE_SIDE` names, both ways, with the named sizes stated in `codeOnly` by literal phrases.
@@ -1087,7 +1087,7 @@ if (compactMdPx === undefined) {
 
 // ── THE UNDERLINE TAG (#2947): the box the brand-level `tagStyle: underline` builds, against the 24px minimum ──
 // Every arm above reads a def as authored, which for Tag is the pill. `applyTagStyle(def, 'underline')` builds a tag
-// that hugs its content (owner Q585 A, #2945): 20 / 26 / 32px tall, its × slot only as wide as its glyph and no longer
+// that hugs its content (owner Q585 A, #2945): 20 / 24 / 29px tall, its × slot only as wide as its glyph and no longer
 // `innerTarget`, the 24px target moved to code as Link's is. So this arm materializes the underline tag at each
 // density, walks each member's plan to the height it draws (and the × slot's width and height), and holds each size
 // to WCAG 2.5.8's 24px either AS DRAWN or through a named code-side entry, both ways: a size under 24px that
@@ -1100,10 +1100,11 @@ const MIN_TARGET_PX = 24;
 const UNDERLINE_SIZES = ['small', 'medium', 'large'];
 /** The sizes whose underline box is below 24px by decision, each with the code-side phrases its `codeOnly` states. */
 const UNDERLINE_CODE_SIDE: Record<'tag' | 'slot', { sizes: string[]; rule: RegExp[] }> = {
-  // The tag body: a small tag (20px) only. Medium (26) and large (32) clear 24px as drawn.
+  // The tag body: a small tag (20px) only. Medium (24) and large (29) reach 24px as drawn.
   tag: { sizes: ['small'], rule: [/hit-target expansion, Underline/, /a small tag, 20px/, /reaches 24px/] },
-  // The × slot, as wide as its glyph: 16 and 20px at small and medium; large (24) clears as drawn.
-  slot: { sizes: ['small', 'medium'], rule: [/hit-target expansion, Underline/, /× slot is only as wide as its glyph/, /reaches 24px on both axes/] },
+  // The × slot, as wide as its glyph: 16, 18 and 20px at small, medium and large, all below 24px.
+  // Large joined with #4017: the × is 20px there, where it was 24.
+  slot: { sizes: ['small', 'medium', 'large'], rule: [/hit-target expansion, Underline/, /× slot is only as wide as its glyph/, /reaches 24px on both axes/] },
 };
 type PlanBox = { name: string; type?: string; layoutMode?: string; textStyle?: string; bound?: Record<string, string>; children?: PlanBox[] };
 /** The height a plan node draws, in px: a bound height, else the hug of its children on its own layout axis plus its

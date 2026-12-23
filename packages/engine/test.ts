@@ -10143,18 +10143,18 @@ arm: {
   // independent model of Figma's hugging row over the PLAN — the flow children only (a hidden or absolutely placed
   // node takes no cell), plus the padding, one gap between cells and the root's literal floor; the strokes are
   // drawn inside and take no width — with each variable's px read from the brand's built tree. EXPECTED is
-  // literal, at medium on comfortable density, the owner's arithmetic, with the glyph one rung below the control
-  // since #2725 (owner Q337 A: 16 / 20 / 24, so 20px at medium, where it was 24):
+  // literal, at medium on comfortable density, the owner's arithmetic, with the glyph at 16 / 18 / 20
+  // since #4017 (owner Q-FG3 A), so 18px at medium, where it was 20:
   //   · a 24px label alone: 12+24+12 = 48, under the 64px floor, so 64 (the content centers in it);
-  //   · a 24px label and the 20px check: 12+24+6+20+12 = 74;
-  //   · a 67px label, the 20px leading icon and the check: 12+20+8+67+6+20+12 = 145;
-  //   · the check widens a tag above its floor by one glyph and one gap, 20+6 = 26, and not at all with it off.
+  //   · a 24px label and the 18px check: 12+24+6+18+12 = 72;
+  //   · a 67px label, the 18px leading icon and the check: 12+18+8+67+6+18+12 = 141;
+  //   · the check widens a tag above its floor by one glyph and one gap, 18+6 = 24, and not at all with it off.
   // and the DISMISSIBLE tag at every size (owner, 2026-09-29, decision N): padding-x, then the icon, the content
   // gap and the label row's 4px leading inset, then the label, no inset before the × slot (decision M), and the
   // square slot. The content gap is the icon→label less 4 (2/4/4), so the icon→label reads 6/8/8:
   //   · small, 20px label: 8+4+20+0+36 = 68; with the 16px icon: 8+16+2+4+20+36 = 86;
-  //   · medium, 24px label: 12+4+24+0+44 = 84; with the 20px icon: 12+20+4+4+24+44 = 108;
-  //   · large, 24px label: 16+4+24+0+56 = 100; with the 24px icon: 16+24+4+4+24+56 = 128.
+  //   · medium, 24px label: 12+4+24+0+44 = 84; with the 18px icon: 12+18+4+4+24+44 = 106;
+  //   · large, 24px label: 16+4+24+0+56 = 100; with the 20px icon: 16+20+4+4+24+56 = 124.
   {
     const widthBrands: [string, any][] = loadedRows([['ref-legacy', refLegacyTheme()], ...(['aurora', 'harbor', 'prism3'] as const).map((b) => [b, exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput))] as [string, any])]);
     for (const [b, th] of widthBrands) {
@@ -10185,17 +10185,17 @@ arm: {
         widen: widthOf(set(sel, 'leadingVisual', false), 67) - widthOf(set(un, 'leadingVisual', false), 67),
         widenOff: widthOf(set(set(sel, 'leadingVisual', false), 'checkGlyph', false), 67) - widthOf(set(un, 'leadingVisual', false), 67),
       };
-      const WANT = { alone: 64, check: 74, full: 145, widen: 26, widenOff: 0 };
+      const WANT = { alone: 64, check: 72, full: 141, widen: 24, widenOff: 0 };
       ok(JSON.stringify(got) === JSON.stringify(WANT),
-        `tag rendered width (${b}, medium, comfortable): the owner's worked examples for a select tag — label alone 64 (the floor), label + check 74, icon + 67px label + check 145, and the check widens a tag above its floor by 26 and by 0 when switched off (got ${JSON.stringify(got)})`);
+        `tag rendered width (${b}, medium, comfortable): the owner's worked examples for a select tag — label alone 64 (the floor), label + check 72, icon + 67px label + check 141, and the check widens a tag above its floor by 24 and by 0 when switched off (got ${JSON.stringify(got)})`);
       const DIS_LABEL: Record<string, number> = { small: 20, medium: 24, large: 24 };
       const gotDis = Object.fromEntries(['small', 'medium', 'large'].map((sz) => {
         const dis = rest('dismissible', 'unselected', sz);
         return [sz, `${widthOf(set(dis, 'leadingVisual', false), DIS_LABEL[sz])}/${widthOf(set(dis, 'leadingVisual', true), DIS_LABEL[sz])}`];
       }));
-      const WANT_DIS = { small: '68/86', medium: '84/108', large: '100/128' };
+      const WANT_DIS = { small: '68/86', medium: '84/106', large: '100/124' };
       ok(JSON.stringify(gotDis) === JSON.stringify(WANT_DIS),
-        `tag dismissible rendered width (${b}, comfortable): label alone / with the leading icon — small 68/86 (20px label), medium 84/108, large 100/128 (24px label), the label row inset 4px and the icon→label 6/8/8 (got ${JSON.stringify(gotDis)})`);
+        `tag dismissible rendered width (${b}, comfortable): label alone / with the leading icon — small 68/86 (20px label), medium 84/106, large 100/124 (24px label), the label row inset 4px and the icon→label 6/8/8 (got ${JSON.stringify(gotDis)})`);
     }
   }
   // THE DISMISSIBLE ICON→LABEL, per size and density (owner, 2026-09-29, decision N), read off the PROJECTED
@@ -21688,7 +21688,9 @@ arm: {
       // literal (cc86c0325476…), so only the placeholder's name moved.
       // Re-pinned by #4017: the 16px icon step's name is `2xs`, what was `xs`. Measured when re-pinned: the new plans with
       // `icon/size/2xs` swapped back hash to the #5123 literal (83ee93b78ce5…), so only the name moved.
-      ok(pillHash === '944b847cef26319bae9ba7f2a6a18551118679a1d999c167446ff438a929f656',
+      // Re-pinned by #4017 (owner Q-FG3 A): the glyph is 16 / 18 / 20px. Measured when re-pinned: the new plans with
+      // `size.medium.icon` and `size.large.icon` put back hash to the literal before it (944b847cef26…), so only they moved.
+      ok(pillHash === 'ca4e3df655778c1d6af634dc66c9359137a5a749f8e2d848477c6b6c297c21c9',
         `tag pill unchanged (#2945): the 45 pill members, materialized at the null brand, are byte-identical to main before the underline hug, its code-tier prose and #3346's selection mark aside (sha256 ${pillHash.slice(0, 12)}…)`);
       // #2946 review: after the hug the rung heights (28 / 36 / 44 / 56px) and "1.5 times its height" hold under Pill only, so
       // every shipped Tag string (everything but the maintainer-only `notes`) that states one names the style it is true of.
@@ -21719,7 +21721,7 @@ arm: {
 
       // THE PROJECTION. Every member of the 45, read off the plan.
       const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
-      const GLYPH: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
+      const GLYPH: Record<string, string> = { small: '2xs', medium: 'xs', large: 'sm' };
       const INSET: Record<string, string> = { small: 'space/050', medium: 'space/075', large: 'space/100' };
       const LINE_COLOR: Record<string, Record<string, string>> = {
         // #2945 (owner Q589, Q589.1 A): the unselected line is the primary border too, stepping on hover and pressed.
@@ -21792,13 +21794,15 @@ arm: {
       // expected numbers come from the decision (the inset, typed above as px) and the brand's own emitted glyph size and
       // label line box (`type.label.{rung}.line-box`), never off the plan.
       const INSET_PX: Record<string, number> = { small: 4, medium: 6, large: 8 };
-      // #2945 (owner Q585 A): the hug height per size, the glyph row (16 / 20 / 24, taller than every example brand's label
-      // line box) plus the inset. Literals from the decision and the wireframe, never read off the def or the plan.
-      const HUG_PX: Record<string, number> = { small: 20, medium: 26, large: 32 };
+      // #2945 (owner Q585 A): the hug height per size, the taller of the glyph (16 / 18 / 20 since #4017) and the
+      // label's line box (14 / 16 / 21 in most brands) plus the inset. Literals from the decisions, never read off the def or the plan.
+      const HUG_PX: Record<string, number> = { small: 20, medium: 24, large: 29 };
+      // One example brand's large label has a 22px line box, so its large tag is 1px taller. Typed.
+      const HUG_LARGE: Record<string, number> = { 'ref-legacy-redesign.design.md': 30 };
       // #2945 (owner Q592 A, Q592.1 A, Q592.2 A): the line spans the content. No inline padding anywhere on the path from
       // the frame's edge to the first and last glyph, no width floor, the × slot as wide as its glyph, and icon → label
       // and label → × both the dismissible visible distance. Literals from the decisions and the wireframe, in px.
-      const SLOT_W_PX: Record<string, number> = { small: 16, medium: 20, large: 24 };
+      const SLOT_W_PX: Record<string, number> = { small: 16, medium: 18, large: 20 };
       const DISMISS_GAP_PX: Record<string, number> = { small: 6, medium: 8, large: 8 };
       const SELECT_GAP_PX: Record<string, number> = { small: 6, medium: 8, large: 12 };
       const gap: string[] = [];
@@ -21838,10 +21842,11 @@ arm: {
           const slotH = !slot ? 0 : slot.bound?.height ? pxVar(slot.bound.height) : pxVar(slotGlyph?.bound?.height) + pxVar(slot.bound?.paddingTop) + pxVar(slot.bound?.paddingBottom);
           const frameH = Math.max(pxVar(r.bound?.minHeight), pxVar(r.bound?.height), lcH + pxVar(content?.bound?.paddingTop) + pxVar(content?.bound?.paddingBottom), slotH);
           const checkBottom = check ? inset + (lcH - pxVar(check.bound?.height)) / 2 : undefined;
-          const want = INSET_PX[size] + (icon - lineBox) / 2;
+          const want = INSET_PX[size] + Math.max(0, icon - lineBox) / 2;
           measured++;
           if (!(Math.abs(labelBottom - want) <= 0.01)) gap.push(`${f} ${size} ${type} ${selection}: label bottom ${labelBottom} (want ${want})`);
-          if (frameH !== HUG_PX[size]) gap.push(`${f} ${size} ${type} ${selection}: height ${frameH} (want ${HUG_PX[size]}; the pill's rung is ${H})`);
+          const hug = size === 'large' ? HUG_LARGE[f] ?? HUG_PX.large : HUG_PX[size];
+          if (frameH !== hug) gap.push(`${f} ${size} ${type} ${selection}: height ${frameH} (want ${hug}; the pill's rung is ${H})`);
           const minW = figmaAnatomyPlan(applyMinWidthRatio(uDef, (ref) => px(ref)), size, { type, selection, state: 'rest' } as never).root.minWidth;
           if (minW !== undefined) gap.push(`${f} ${size} ${type} ${selection}: min width ${minW} (want none, Q592.1 A)`);
           // Every inline inset between the frame's edges and the outermost glyphs, in px: the frame, the content row, the
@@ -21859,7 +21864,7 @@ arm: {
         }
       }
       ok(exampleThemes.length === 5 && measured === 5 * 9 && gap.length === 0,
-        `#2887 underline label sits on its inset: in every example brand at every size, the label's line box ends inset + (glyph − line box) ÷ 2 above the frame's bottom, the tag hugs at 20 / 26 / 32px (#2945, Q585 A) with no width floor and no inline inset, the × slot 16 / 20 / 24px wide and icon → label and label → × 6 / 8 / 8px on a dismissible tag (Q592 A, Q592.1 A, Q592.2 A), and the check clears a 2px line by ≥ 2px (${exampleThemes.length} brands, ${measured} members; ${gap.slice(0, 3).join('; ') || 'ok'})`);
+        `#2887 underline label sits on its inset: in every example brand at every size, the label's line box ends inset + (glyph − line box) ÷ 2, or the inset where the line is the taller, above the frame's bottom, the tag hugs at 20 / 24 / 29px (30 in one brand; #2945, Q585 A; #4017) with no width floor and no inline inset, the × slot 16 / 18 / 20px wide and icon → label and label → × 6 / 8 / 8px on a dismissible tag (Q592 A, Q592.1 A, Q592.2 A), and the check clears a 2px line by ≥ 2px (${exampleThemes.length} brands, ${measured} members; ${gap.slice(0, 3).join('; ') || 'ok'})`);
 
       // CONTRAST (SC 1.4.11): the line is the tag's only boundary, so every line that marks a state clears 3:1 against the
       // page in every mode of every example brand, plus the focus ring. Recomputed from the roles' own colors.
@@ -26015,23 +26020,26 @@ arm: {
     }
   }
 
-  // ---- #2725: THE TEXT-BEARING CONTROLS STEP THEIR GLYPH DOWN ONE RUNG — owner decision Q337 A (2026-10-15) ----
-  // Segmented control, Tab and Tag step down one rung: small 16, medium 20, large 24 (`icon.size.2xs` / `sm` / `md`).
-  // They followed Button, which has since moved to 16 / 18 / 20 (#4017, owner decision 3 of 2026-12-22), typed below.
+  // ---- #4017: THE CONTROLS WITH A LABEL AND AN ICON DRAW A BUTTON'S ICON — owner decision Q-FG3 A (2026-12-22) ----
+  // Button (decision 3), then Toggle button, Tag, Tab, Segment, Pagination item, Accordion indicator (its own arm, `#2417 #4017`) and Sign-in button:
+  // small 16, medium 18, large 20 (`icon.size.2xs` / `xs` / `sm`), where #2725 (Q337 A) and its followers had 16 / 20 / 24.
   // Icon button keeps its 1:1 rung (20 / 24 / 32); Flush icon button its own (20 / 20 / 24, asserted above). EXPECTED is
   // the decision, transcribed here as literals (the variable name AND the px), never read off a def or the icon ladder
   // (docs/34). ACTUAL is every projected member's glyph parts, at any depth, with each bound variable's px read from the
-  // brand's built tree, so a def reverted to the 1:1 rung, a rung slipped two down, or a ladder that moved under the name
+  // brand's built tree, so a def reverted to an old rung, a rung slipped further down, or a ladder that moved under the name
   // each fail one named arm. On Tag the one rung sizes the leading icon, the check and the ×, so all three are read.
   {
-    const STEP_DOWN: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/sm', 20], large: ['icon/size/md', 24] };
+    const LABEL_ICONS: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/xs', 18], large: ['icon/size/sm', 20] };
     const ONE_TO_ONE: Record<string, [string, number]> = { small: ['icon/size/sm', 20], medium: ['icon/size/md', 24], large: ['icon/size/lg', 32] };
-    const BUTTON_ICONS: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/xs', 18], large: ['icon/size/sm', 20] };
-    const GLYPH_CASES: Array<{ id: string; parts: string[]; want: Record<string, [string, number]> }> = [
-      ...['button', 'button-destructive', 'button-neutral'].map((id) => ({ id, parts: ['leadingVisual', 'trailingVisual', 'spinner'], want: BUTTON_ICONS })),
-      { id: 'segmented-control-segment', parts: ['leadingVisual'], want: STEP_DOWN },
-      { id: 'tab-item', parts: ['leadingVisual'], want: STEP_DOWN },
-      { id: 'tag', parts: ['leadingVisual', 'checkGlyph', 'closeGlyph'], want: STEP_DOWN },
+    const GLYPH_CASES: Array<{ id: string; parts: string[]; want: Record<string, [string, number]>; axes?: ('width' | 'height')[] }> = [
+      ...['button', 'button-destructive', 'button-neutral'].map((id) => ({ id, parts: ['leadingVisual', 'trailingVisual', 'spinner'], want: LABEL_ICONS })),
+      { id: 'toggle-button', parts: ['leadingVisual'], want: LABEL_ICONS },
+      { id: 'segmented-control-segment', parts: ['leadingVisual'], want: LABEL_ICONS },
+      { id: 'tab-item', parts: ['leadingVisual'], want: LABEL_ICONS },
+      { id: 'tag', parts: ['leadingVisual', 'checkGlyph', 'closeGlyph'], want: LABEL_ICONS },
+      { id: 'pagination-item', parts: ['previousGlyph', 'nextGlyph', 'gapGlyph'], want: LABEL_ICONS },
+      // A provider's mark binds its height only; its width follows the artwork's proportion.
+      { id: 'sign-in-button', parts: ['mark'], want: LABEL_ICONS, axes: ['height'] },
       { id: 'icon-button', parts: ['icon'], want: ONE_TO_ONE },
       { id: 'icon-button-destructive', parts: ['icon'], want: ONE_TO_ONE },
       { id: 'icon-button-neutral', parts: ['icon'], want: ONE_TO_ONE },
@@ -26042,9 +26050,9 @@ arm: {
       for (const c of n.children ?? []) findAll(c, names, out);
       return out;
     };
-    for (const { id, parts, want } of GLYPH_CASES) {
+    for (const { id, parts, want, axes = ['width', 'height'] } of GLYPH_CASES) {
       const def = componentDefs.find((d) => d.id === id)!;
-      ok(!!def, `#2725 ${id} is a registered def`);
+      ok(!!def, `#2725 #4017 ${id} is a registered def`);
       if (!def) continue;
       const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
       const seenParts = new Set<string>(), seenSizes = new Set<string>();
@@ -26062,17 +26070,17 @@ arm: {
           const [wantVar, wantPx] = want[String(p.size)] ?? ['?', NaN];
           for (const g of findAll(p.root, parts)) {
             seenParts.add(g.name); seenSizes.add(String(p.size));
-            if (g.bound?.width !== wantVar || g.bound?.height !== wantVar) wrongName.push(`${planComponentName(p)} ${g.name} (${g.bound?.width}×${g.bound?.height}, want ${wantVar})`);
-            if (px(g.bound?.width) !== wantPx || px(g.bound?.height) !== wantPx) wrongPx.push(`${b} ${planComponentName(p)} ${g.name} (${px(g.bound?.width)}×${px(g.bound?.height)}px, want ${wantPx})`);
+            if (axes.some((x) => g.bound?.[x] !== wantVar)) wrongName.push(`${planComponentName(p)} ${g.name} (${g.bound?.width}×${g.bound?.height}, want ${wantVar})`);
+            if (axes.some((x) => px(g.bound?.[x]) !== wantPx)) wrongPx.push(`${b} ${planComponentName(p)} ${g.name} (${px(g.bound?.width)}×${px(g.bound?.height)}px, want ${wantPx})`);
           }
         }
       }
       const label = Object.keys(want).map((s) => want[s][1]).join(' / ');
       // SCOPE FLOOR: every glyph part named above is drawn at all three sizes, so a part that stops projecting cannot pass by absence.
       ok(parts.every((n) => seenParts.has(n)) && ['small', 'medium', 'large'].every((s) => seenSizes.has(s)),
-        `#2725 ${id}: every glyph part [${parts.join(', ')}] projects at small, medium and large (seen parts [${[...seenParts].join(', ')}], sizes [${[...seenSizes].join(', ')}])`);
-      ok(wrongName.length === 0, `#2725 ${id}'s glyph binds ${Object.values(want).map((w) => w[0]).join(' / ')} at small / medium / large (Q337 A)${wrongName.length ? ` — ${wrongName.slice(0, 4).join('; ')}` : ''}`);
-      ok(wrongPx.length === 0, `#2725 ${id}'s glyph is ${label}px at small / medium / large in every brand (Q337 A)${wrongPx.length ? ` — ${wrongPx.slice(0, 4).join('; ')}` : ''}`);
+        `#2725 #4017 ${id}: every glyph part [${parts.join(', ')}] projects at small, medium and large (seen parts [${[...seenParts].join(', ')}], sizes [${[...seenSizes].join(', ')}])`);
+      ok(wrongName.length === 0, `#2725 #4017 ${id}'s glyph binds ${Object.values(want).map((w) => w[0]).join(' / ')} at small / medium / large${wrongName.length ? ` — ${wrongName.slice(0, 4).join('; ')}` : ''}`);
+      ok(wrongPx.length === 0, `#2725 #4017 ${id}'s glyph is ${label}px at small / medium / large in every brand${wrongPx.length ? ` — ${wrongPx.slice(0, 4).join('; ')}` : ''}`);
     }
   }
 
@@ -48182,12 +48190,12 @@ arm: {
   const nestsRenamed = componentDefs.flatMap((d) => Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.nests && renamedDefs.has(p.nests) && p.nesting).map(([n, p]) => `${d.id}.${n} → ${p.nests}`));
   ok(renamedDefs.has('accordion') && nestsRenamed.length === 0,
     `#2571 nesting: no def nests a def whose variant axes carry Figma display names (not supported yet)${nestsRenamed.length ? ` — NESTS: ${nestsRenamed.join(', ')}` : ''}`);
-  // THE GLYPH SIZES (owner QA, 2026-10-12, superseding Q241.3): one rung below the control's, 16/20/24 at small,
-  // medium and large. EXPECTED is the rung names, typed here; the old 20/24/32 rungs back fail here by name.
-  const RUNG: Record<string, string> = { small: 'icon/size/2xs', medium: 'icon/size/sm', large: 'icon/size/md' };
+  // THE GLYPH SIZES (#4017, owner Q-FG3 A of 2026-12-22, superseding the owner QA's 16/20/24): 16/18/20 at small, medium
+  // and large. EXPECTED is the rung names, typed here; the old rungs back fail here by name.
+  const RUNG: Record<string, string> = { small: 'icon/size/2xs', medium: 'icon/size/xs', large: 'icon/size/sm' };
   const sizes = indPlans.map((p) => ({ size: coord(p).size, w: (p.root as PN).bound?.width, h: (p.root as PN).bound?.height }));
   ok(sizes.length === 12 && sizes.every((g) => g.w === RUNG[g.size] && g.h === RUNG[g.size]),
-    `#2417 accordion glyphs (owner QA): 16/20/24, icon/size/2xs, sm and md at small, medium and large (got ${[...new Set(sizes.map((g) => `${g.size} ${g.w}`))].join(', ')})`);
+    `#2417 #4017 accordion glyphs: 16/18/20, icon/size/2xs, xs and sm at small, medium and large (got ${[...new Set(sizes.map((g) => `${g.size} ${g.w}`))].join(', ')})`);
   const GLYPH: Record<string, string> = { 'chevron/collapsed': 'chevron-down', 'chevron/expanded': 'chevron-up', 'plus-minus/collapsed': 'plus', 'plus-minus/expanded': 'minus' };
   ok(indPlans.length === 12 && indPlans.every((p) => { const c = coord(p); const shown = (p.root as PN).children.map((k) => k.name); return shown.length === 1 && shown[0] === { 'chevron-down': 'chevronDownGlyph', 'chevron-up': 'chevronUpGlyph', plus: 'plusGlyph', minus: 'minusGlyph' }[GLYPH[`${c.indicator}/${c.expansion}`]]; }),
     `#2417 accordion indicator: 12 members, each showing exactly the one glyph for its pair and state (Q183)`);
@@ -48624,8 +48632,8 @@ arm: {
   const items = figmaAnatomySet(itemDef, { swapTarget: 'placeholder' });
   const pags = figmaAnatomySet(pagDef, { swapTarget: 'placeholder' });
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
-  // Q428 A: the chevrons and the gap icon one icon-size rung under IconButton's glyph rung (RUNG), at every size. Typed.
-  const GLYPH: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
+  // #4017 (owner Q-FG3 A): the chevrons and the gap icon are a button's icon, 16 / 18 / 20px (Q428 A had 16 / 20 / 24). Typed.
+  const GLYPH: Record<string, string> = { small: '2xs', medium: 'xs', large: 'sm' };
   const SIZES = ['medium', 'small', 'large'];
 
   // (1) THE ITEM'S 87 MEMBERS (calls 7 A and 3 A, Q381 2 A, Q414 A): every page state unselected, rest and focus-visible
