@@ -76,7 +76,7 @@ import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi,
 import { clearOrphanSpecPanels, drawSpecPanel, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
 import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComponentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
@@ -1959,7 +1959,9 @@ const PRINT_MEMO_MAX = 256;
 const restampQuiet = (): void => {
   try {
     const ledger = readLedger(figma.root);
-    const now = ledgerNow();
+    // #5919: with no panel fields. This reads no page, so it can't tell a set with no panel from one whose panel is behind;
+    // the entry keeps its own (`recordSets`), so a panel that is behind still reads due.
+    const now = ledgerNow(undefined, NONE_KEPT);
     const stale = Object.keys(ledger).filter((id) => { const e = now(id); return !!e && outdated(ledger[id], e); });
     if (!stale.length) return;
     const print = printNow();
@@ -3683,11 +3685,20 @@ onUiMessage((msg: UiToMain) => {
  *  usage panels on for this file, the sets whose update checks a panel (`updateTargets`' `doc`); nothing on any other.
  *  The file's switch is read once per call, unless the caller hands in the value its run already read (#3870). Defined
  *  here, at the end, so the lines public guides cite above stay put; it is called only once the module has loaded. */
-const panelFormatOf = (panels?: OutputChoice): ((def: string) => { panel?: number; changed?: string; line?: string }) => {
+const panelFormatOf = (panels?: OutputChoice): ((def: string) => { panel?: number; changed?: string; line?: string; text?: string }) => {
   const on = panels ?? usageOf(docSettingsNow());
   // #5250: and the first lines the template sets, read once a call, so a type change makes the lead sets due.
   let line: string | undefined;
   const lineNow = (): string => (line ??= firstLineKey(figma as unknown as PanelApi));
+  // #5918: and the words it shows, so a def whose words moved makes the set due only when its panel would read differently.
   // #2889: and the text of its "Last changed in" block, so a fold that moves it makes the set due (owner decision A).
-  return (id) => (leadsPanel(id) && keeps(on, id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id), line: lineNow() } : {});
+  return (id) => (leadsPanel(id) && keeps(on, id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id), line: lineNow(), text: panelTextOf(id) } : {});
+};
+/** #5918: the hash of what `id`'s usage panel says, as `updateTargets`' `doc` plans it. A def's words are fixed for the
+ *  session, so each is worked out once. */
+const panelTexts = new Map<string, string>();
+const panelTextOf = (id: string): string => {
+  let t = panelTexts.get(id);
+  if (t === undefined) { const d = componentDefs.find((x) => x.id === id); panelTexts.set(id, t = d ? planDocPanel(d, { names: defName }).hash : ''); }
+  return t;
 };
