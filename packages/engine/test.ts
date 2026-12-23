@@ -46835,6 +46835,28 @@ arm: {
   }
 }
 
+// #6044 — `--help` prints the usage and runs nothing, in `verify.ts` and in `draw.ts`, which used to take a flag as its
+// output folder. The flags are written here, not read from verify.ts. `--list` is beside `--help` for the reason above.
+{
+  const repo = resolve(HERE, '..', '..');
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-6044-'));
+  const run = (script: string, ...args: string[]) => spawnSync(process.execPath, [...process.execArgv, join(repo, script), ...args], { cwd: dir, encoding: 'utf8' });
+  try {
+    for (const flag of ['--help', '-h']) {
+      const r = run('verify.ts', flag, '--list');
+      ok(r.status === 0 && r.stdout.startsWith('usage: npx tsx verify.ts') && ['<gate id>', '--list', '--unsharded', '--verbose', '--artifact-floor'].every((w) => r.stdout.includes(w)) && !r.stdout.includes('in run order:'),
+        `#6044: \`verify.ts ${flag}\` prints the usage and starts nothing (exit ${r.status}: ${`${r.stdout}${r.stderr}`.trim().split('\n')[0]})`);
+    }
+    for (const [flag, exit, said] of [['--help', 0, 'usage: '], ['--lst', 1, 'unknown flag: --lst']] as const) {
+      const r = run('tools/docs-sheets/draw.ts', flag, 'no-such-brand');
+      ok(r.status === exit && `${r.stdout}${r.stderr}`.startsWith(said) && readdirSync(dir).length === 0,
+        `#6044: \`draw.ts ${flag}\` draws nothing and makes no folder (exit ${r.status}, made: ${readdirSync(dir).join(', ') || 'nothing'}: ${`${r.stdout}${r.stderr}`.trim().split('\n')[0]})`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // ------------------------------------------------------------------- component renames (#2265)
 // The ledger an in-place update reads to tell a renamed member from a dropped one plus an added one, and
 // the accounting `lint-component-renames.ts` runs over it. Hand-built inputs throughout: the lint's
