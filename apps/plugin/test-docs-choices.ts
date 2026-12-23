@@ -852,8 +852,9 @@ for (const tags of ['with an id', 'from before'] as const) {
  * Popover, Menu and Page nav: their builds now draw, and on a deleted set clear, a usage panel. #5923's rule for a copy must
  * hold there: an unedited copy beside the panel or on a handbook page stays, the panel tagged as drawn now or as before #5897.
  * EXPECTED typed here: the copy is the same layer, still named as it was, and Prism3 keeps one panel of its own.
- * MUTATIONS, each failing by name: `removeOwn` writing no id → `#4953 copies, …: set deleted, …`; `clearOrphanPanels` not asking
- * `ownPanel` → the same; a deleted set's panel cleared only for sets with labels (`|| leadsPanel` dropped) → `… set deleted …`.
+ * MUTATIONS, each failing by name: `clearOrphanPanels` not asking `ownPanel` → `… deleted at once: set deleted before any
+ * redraw …`; `removeOwn` writing no id → `#4953 copies, …`. The build clearing a deleted set's panel is `test-build-completed.ts`'s
+ * (`q4953/set deleted`).
  */
 for (const def of ['popover', 'menu', 'page-nav']) {
   for (const [tags, deletedAtOnce] of [['with an id', false], ['from before', false], ['from before', true]] as const) {
