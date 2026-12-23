@@ -106,6 +106,8 @@ Label = noun phrase, sentence case. Helper = the length and where the code went.
 
 - Accept a pasted or autofilled code in full, ignoring spaces and hyphens
 - With width auto, keep the row inside its container (max-inline-size: 100%) and give each cell its own inline-size, min-inline-size: 32px and flex: 0 1 auto. Don't put the width in the flex basis: a row that hugs its cells then draws them all at 32px. Six medium cells need 328px, and a 320px page with 16px margins has 288px, so without this the last digit runs off the screen. The height and the gap stay. Eight cells at 32px need 312px
+- Leave out the native maxlength: it cuts a pasted "123-456" to "123-45" before the hyphen is dropped. Keep the length in script
+- Hide the input's own characters with color: transparent and `forced-color-adjust: none`, or a contrast theme shows them over the first cell
 
 ### Props
 

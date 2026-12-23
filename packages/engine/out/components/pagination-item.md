@@ -107,6 +107,8 @@ Numbers only on a page. The accessible name adds "Page". Previous and next read 
 ## Building it in code
 
 - Let Pagination set the current page and the ellipses
+- A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
 

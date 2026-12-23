@@ -1751,7 +1751,8 @@ const PROBE = (opt) => {
       barOnLevers: layers.bar && layers.levers ? fl(ratio(layers.bar, layers.levers)) : null,
       oneDirection: (L(layers.levers) - L(layers.page)) * (L(layers.bar) - L(layers.levers)) > 0,
       paneMatchesRow: JSON.stringify(layers.leversPane) === JSON.stringify(layers.levers),
-      bodyMatchesHead: JSON.stringify(layers.body) === JSON.stringify(layers.page),
+      // Q5484.3 A: a Theme preview's body is the levers panel's gray; Motion's, and Components', is still the head's page.
+      bodyOnGround: JSON.stringify(layers.body) === JSON.stringify(place === 'motion' || place === 'components' ? layers.page : layers.leversPane),
     },
     overflowX: document.documentElement.scrollWidth - window.innerWidth,
   };
@@ -1892,7 +1893,8 @@ const FOCUS_RING_READ = ([all, skipIn, pinned]) => {
   if (hc && hc.a >= 0.999 && parseFloat(halo[2]) > offset + width) g = { ...hc, a: 1 };
   const box = el.getBoundingClientRect();
   return { hook: el.getAttribute('data-p3') ?? `${el.tagName.toLowerCase()}.${el.className}`, inFrame: !!el.closest('[data-p3="frame"]'),
-    pinnedLight: !!el.closest(pinned.join(', ')), width, hex, kind, offset, box: { x: box.x, y: box.y, w: box.width, h: box.height }, r: c ? Math.floor(ratio(over(c, g), g) * 100) / 100 : 0 };
+    // Q5484.3 A: in a Theme preview only the cards are pinned light; Brand's ground menu and Contrast's views stand on the pane.
+    pinnedLight: !!el.closest(pinned.join(', ')) && !(el.closest('.p3-groups') && !el.closest('.sg-ground')), width, hex, kind, offset, box: { x: box.x, y: box.y, w: box.width, h: box.height }, r: c ? Math.floor(ratio(over(c, g), g) * 100) / 100 : 0 };
 };
 
 /** Tab through the chrome from the top of the page, reading the ring each control draws: its width, its color as
@@ -2261,7 +2263,7 @@ const check = (m, where, column, floor = FLOORS[column], { state = 'page', extra
   const L = m.layers;
   ok(L.leversOnPage !== null && L.leversOnPage >= LAYER_STEP && L.barOnLevers >= LAYER_STEP && L.oneDirection,
     `${where}: IA-2 layers: levers-bg on bg-page ${L.leversOnPage}:1, bar-bg on levers-bg ${L.barOnLevers}:1, each at least ${LAYER_STEP}:1 and in one direction${L.oneDirection ? '' : ' (they turn back)'}`);
-  ok(L.paneMatchesRow && L.bodyMatchesHead, `${where}: the levers pane takes the tab row's ground and the preview body the preview head's`);
+  ok(L.paneMatchesRow && L.bodyOnGround, `${where}: the levers pane takes the tab row's ground, and the preview body the levers pane's (Motion's and Components' the preview head's)`);
 };
 
 const report = (m, where) => {
@@ -5127,6 +5129,18 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
     const rowsN = () => pins.locator('[data-p3="pin-row"]').count();
     const addBtn = pins.locator('[data-p3="pin-add"]');
     ok(await rowsN() === 0 && await addBtn.isEnabled(), '#5534 add: a brand with no extra pins shows no pin row and an enabled Add a color');
+    // Q5484.5 A: every Add a color is text alone, at the start of the line under its color, and Add brand color is the only
+    // add in a box. MUTATION: `p3-addrow` back on the button (`color-palettes.ts`) → this arm, by name.
+    const adds = await page.evaluate(() => [...document.querySelectorAll('[data-p3="pin-add"], [data-p3="brand-color-add"]')].filter((b) => b.checkVisibility()).map((b) => {
+      const cs = getComputedStyle(b), r = b.getBoundingClientRect(), line = b.parentElement.getBoundingClientRect(), clear = 'rgba(0, 0, 0, 0)';
+      return { role: b.getAttribute('data-p3'), text: b.textContent, boxed: cs.borderTopColor !== clear || cs.backgroundColor !== clear, start: Math.round(r.left - line.left), whole: r.width >= line.width };
+    }));
+    ok(adds.filter((a) => a.role === 'pin-add').length > 1 && adds.every((a) => a.role === 'pin-add' ? a.text === 'Add a color' && !a.boxed && a.start === 0 && !a.whole : a.boxed) && adds.some((a) => a.role === 'brand-color-add'),
+      `#5484 every Add a color is a text button under its color, and Add brand color is the only boxed one (${JSON.stringify(adds)})`);
+    // Under the primary the words are said once, by the button, with the lever's ⓘ beside it. MUTATION: the heading kept
+    // (`pinList`'s `head?.remove()` dropped) → this arm, by name.
+    const once = await pins.evaluate((el) => ({ said: el.innerText.split('Add a color').length - 1, info: el.querySelector('[data-p3="lever-info"]')?.checkVisibility() ?? false }));
+    ok(once.said === 1 && once.info, `#5484 the primary says Add a color once, its info button beside it (${JSON.stringify(once)})`);
     await hooks.click(addBtn);
     await page.waitForFunction(() => document.querySelectorAll('[data-p3="lever-primary-pins"] [data-p3="pin-row"]').length === 1, null, { timeout: 5000 }).catch(() => {});
     const step1 = await pins.locator('[data-p3="pin-row"] .p3-colorfield-meta').first().textContent();
@@ -6406,12 +6420,15 @@ const fillsGrounds = (page) => page.evaluate(() => {
     labels: Object.fromEntries([...(host?.querySelectorAll('.psec') ?? [])].map((x) => [x.querySelector('.psec-t')?.textContent ?? '?', x.querySelector('.sg-ground [data-p3="ground-label"]')?.textContent ?? null])),
     levers: hex(groundOf(document.querySelector('[data-p3="levers-pane"]'))) };
 });
-/** Q24 (S4c): each section container in the preview takes the levers panel's gray. EXPECTED from the TOKEN, not
+/** Q24 (S4c), and Q5484.3 A since 2026-12-23: each group in a Theme preview stands on the levers panel's gray. EXPECTED from the TOKEN, not
  *  from the page or `chrome/spec.mjs`: IA-2 puts the levers panel on neutral 025 in the light theme, and the
  *  preview's sections sit in a host pinned light, so in either chrome theme their containers composite to
  *  the emission's own `core.palette.neutral.025`. In the light theme the rendered levers panel is held to the
  *  same value, so the expectation is also the panel the owner compared against. */
 const LEVERS_GRAY = String(OUT[OUT_ROOT]?.core?.palette?.neutral?.['025']?.$value ?? '').toLowerCase();
+/** Q5484.3 A: a Theme preview's group stands on the pane itself, so in the light theme that is the same token, and in dark it
+ *  is the levers panel's own dark gray, read from the panel (another node, another rule). */
+const paneGray = (g, theme) => (theme === 'light' ? LEVERS_GRAY : g.levers);
 if (runs('18-readonly')) {
 ok(/^#[0-9a-f]{6}$/.test(LEVERS_GRAY) && LEVERS_GRAY !== '#ffffff', `the oracle read the levers panel's light gray from the emission's neutral 025 (${LEVERS_GRAY})`);
 for (const host of ['web', 'figma']) {
@@ -6469,9 +6486,9 @@ for (const host of ['web', 'figma']) {
       ok(offFloor.length === 0, `#1971 GR2 surfaces & fills ${where}: the Foreground section, on the contrast floor, badges each bold fill with its emitted ratio against that floor${offFloor.length ? ` — ${offFloor.join(' | ')}` : ''}`);
       const unlisted = g.roots.filter((x) => !EXPECT_FILLS_SPECIMENS.includes(x.name)).map((x) => x.name);
       ok(unlisted.length === 0, `specimen ground: surfaces & fills ${where}: every section ground drawn is a listed specimen${unlisted.length ? ` — unlisted ${unlisted.join(', ')}` : ''}`);
-      const offGray = g.sections.filter((x) => x.bg !== LEVERS_GRAY).map((x) => `${x.name} on ${x.bg}`);
+      const offGray = g.sections.filter((x) => x.bg !== paneGray(g, theme)).map((x) => `${x.name} on ${x.bg}`);
       ok(g.sections.length >= EXPECT_FILLS_SPECIMENS.length && offGray.length === 0,
-        `Q24 section containers: surfaces & fills ${where}: every section container is the levers panel's gray ${LEVERS_GRAY} (${g.sections.length} read)${offGray.length ? ` — ${offGray.join(', ')}` : ''}`);
+        `Q24 section containers: surfaces & fills ${where}: every group stands on the levers panel's gray ${paneGray(g, theme)} (${g.sections.length} read)${offGray.length ? ` — ${offGray.join(', ')}` : ''}`);
       if (theme === 'light') ok(g.levers === LEVERS_GRAY, `Q24 section containers: ${where}: the levers panel itself is ${LEVERS_GRAY} in the light theme (rendered ${g.levers})`);
     }
     await ctx.close();
@@ -9418,7 +9435,8 @@ const sectionGrounds = (page, hk) => page.evaluate((hostHook) => {
   const host = document.querySelector(`[data-p3="preview-body"] [data-p3="${hostHook}"]`);
   const grounds = [...(host?.querySelectorAll('.sg-ground') ?? [])];
   return { card: host ? hex(groundOf(host)) : null, roots: grounds.map((g) => ({ name: g.closest('.psec')?.querySelector('.psec-t')?.textContent ?? '?', root: g.getAttribute('data-p3') === 'specimen', ground: hex(groundOf(g)) })),
-    sections: [...(host?.querySelectorAll('.psec') ?? [])].map((x) => ({ name: x.querySelector('.psec-t')?.textContent ?? '?', bg: hex(groundOf(x)) })) };
+    sections: [...(host?.querySelectorAll('.psec') ?? [])].map((x) => ({ name: x.querySelector('.psec-t')?.textContent ?? '?', bg: hex(groundOf(x)) })),
+    levers: hex(groundOf(document.querySelector('[data-p3="levers-pane"]'))) };
 }, hk);
 // Specimen grounds and Q24's gray containers: both hosts, both themes, every mode.
 if (runs('20')) {
@@ -9440,9 +9458,9 @@ for (const host of ['web', 'figma']) {
         }
         const unlisted = g.roots.filter((x) => !EXPECT_TYPE_SPECIMENS.includes(x.name)).map((x) => x.name);
         ok(unlisted.length === 0, `specimen ground: type ${where}: every section ground drawn is a listed specimen${unlisted.length ? ` — unlisted ${unlisted.join(', ')}` : ''}`);
-        const offGray = g.sections.filter((x) => x.bg !== LEVERS_GRAY).map((x) => `${x.name} on ${x.bg}`);
+        const offGray = g.sections.filter((x) => x.bg !== paneGray(g, theme)).map((x) => `${x.name} on ${x.bg}`);
         ok(g.sections.length >= EXPECT_TYPE_SPECIMENS.length && offGray.length === 0,
-          `Q24 section containers: type ${where}: every section container is the levers panel's gray ${LEVERS_GRAY} (${g.sections.length} read)${offGray.length ? ` — ${offGray.join(', ')}` : ''}`);
+          `Q24 section containers: type ${where}: every group stands on the levers panel's gray ${paneGray(g, theme)} (${g.sections.length} read)${offGray.length ? ` — ${offGray.join(', ')}` : ''}`);
       }
     } catch (e) {
       ok(false, `S6.2 specimen grounds ${host} ${theme}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -11945,9 +11963,11 @@ for (const host of ['web', 'figma']) {
         }
         const unlisted = g.roots.filter((x) => !SPECS.includes(x.name)).map((x) => x.name);
         ok(unlisted.length === 0, `specimen ground: ${pg} ${where}: every section ground drawn is a listed specimen${unlisted.length ? ` — unlisted ${unlisted.join(', ')}` : ''}`);
-        const offGray = g.sections.filter((x) => x.bg !== LEVERS_GRAY).map((x) => `${x.name} on ${x.bg}`);
+        // Motion keeps its container, on the token itself in either chrome theme (the host is pinned light).
+        const gray = pg === 'motion' ? LEVERS_GRAY : paneGray(g, theme);
+        const offGray = g.sections.filter((x) => x.bg !== gray).map((x) => `${x.name} on ${x.bg}`);
         ok(g.sections.length === SPECS.length && offGray.length === 0,
-          `Q24 section containers: ${pg} ${where}: every section container is the levers panel's gray ${LEVERS_GRAY} (${g.sections.length} read)${offGray.length ? ` — ${offGray.join(', ')}` : ''}`);
+          `Q24 section containers: ${pg} ${where}: every group stands on the levers panel's gray ${gray} (${g.sections.length} read)${offGray.length ? ` — ${offGray.join(', ')}` : ''}`);
       }
       }
     } catch (e) {
@@ -13329,9 +13349,9 @@ for (const host of ['web', 'figma']) {
         }
         const unlisted = g.roots.filter((x) => !EXPECT_SHAPE_SPECIMENS.includes(x.name)).map((x) => x.name);
         ok(unlisted.length === 0, `specimen ground: shape ${where}: every section ground drawn is a listed specimen${unlisted.length ? ` — unlisted ${unlisted.join(', ')}` : ''}`);
-        const offGray = g.sections.filter((x) => x.bg !== LEVERS_GRAY).map((x) => `${x.name} on ${x.bg}`);
+        const offGray = g.sections.filter((x) => x.bg !== paneGray(g, theme)).map((x) => `${x.name} on ${x.bg}`);
         ok(g.sections.length >= EXPECT_SHAPE_SPECIMENS.length && offGray.length === 0,
-          `Q24 section containers: shape ${where}: every section container is the levers panel's gray ${LEVERS_GRAY} (${g.sections.length} read)${offGray.length ? ` — ${offGray.join(', ')}` : ''}`);
+          `Q24 section containers: shape ${where}: every group stands on the levers panel's gray ${paneGray(g, theme)} (${g.sections.length} read)${offGray.length ? ` — ${offGray.join(', ')}` : ''}`);
         // D2 A: every radius sample and control-shape sample is drawn in the brand's own roles for the mode.
         const fill = shapeRgb(EMITTED_ROLE('foreground.secondary', mode)), edge = shapeRgb(EMITTED_ROLE('border.primary', mode));
         const sw = await page.evaluate(() => [...document.querySelectorAll('[data-p3="shape-style-guide"] :is([data-p3="radius-row"] .shp-sw, [data-p3="control-shape"] .shp-bar)')]
@@ -24665,7 +24685,7 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
     ok(theme.headShown, `${where}: a Theme page (Brand) draws its preview header (${JSON.stringify(theme)})`);
     // #4192 F2's oracle, read on this Theme page: the levers ground and the preview's page ground as drawn.
     const grounds = await page.evaluate(() => ({ levers: getComputedStyle(document.querySelector('[data-p3="levers-pane"]')).backgroundColor,
-      preview: getComputedStyle(document.querySelector('[data-p3="preview-body"]')).backgroundColor }));
+      preview: getComputedStyle(document.querySelector('[data-p3="preview-head"]')).backgroundColor }));
     if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
     step = 'Components';
     await goPlace(page, 'components');
@@ -25660,12 +25680,12 @@ if (runs('3553-me')) {
 } // 3553-me
 // #3553 Q-UI12 AND Q-UI14 (the owner's A on each): BRAND'S STYLE GUIDE SECTIONS AND SHOW ADVANCED. Q-UI12: Brand's Style
 // guide drew its sections white, so previewing Dark showed the dark sample in a stray white panel in the dark chrome;
-// they now take Q24's levers gray (`p3-sgsec`), as every other preview's sections do, the card still pinned light.
+// they stand on the levers gray as every other Theme preview's groups do (Q24, then Q5484.3 A's `groupCards`).
 // Held: each Brand section's ground is the ground Surfaces & fills' sections are drawn on, read from that page (another
 // renderer). Q-UI14: Shape's Show advanced sat below the cards at page level while Depth & motion's sits in Elevation;
 // both then sat in the card they belong to, Base radius in Radius. #4812 retired both folds: held now, Base radius and
 // Shadow tint are sections of their own, with no Show advanced, and Base radius keeps its approved words. Both hosts, both themes, at 1280 and 380. MUTATIONS (each after a `wip:`
-// commit): the `p3-sgsec` loop dropped from `preview/brand.ts` → `#3553 Q-UI12 … Brand's style guide sections take the
+// commit): `groupCards` dropped from `preview/brand.ts` → `#3553 Q-UI12 … Brand's style guide sections take the
 // levers gray`; Shape's fold put back at page level (`unhosted = adv`) → `#3553 Q-UI14 … Show advanced sits in its card`.
 if (runs('3553-cards')) {
   console.log(`\nBrand's style guide sections and Show advanced (#3553 Q-UI12, Q-UI14)\n${'='.repeat(78)}`);
@@ -25676,14 +25696,15 @@ if (runs('3553-cards')) {
     try {
       if (w === 1280) {
         await goPlace(page, 'color-fills');
-        await hooks.need(page, '.p3-sgsec');
-        const want = await page.evaluate(() => getComputedStyle(document.querySelector('.p3-sgsec')).backgroundColor);
+        await hooks.need(page, '[data-p3="surfaces-style-guide"] .psec');
+        const onPane = (q) => page.evaluate((k) => [...document.querySelectorAll(k)].map((n) => { let a = n; while (a && getComputedStyle(a).backgroundColor === 'rgba(0, 0, 0, 0)') a = a.parentElement; return getComputedStyle(a).backgroundColor; }), q);
+        const [want] = await onPane('[data-p3="surfaces-style-guide"] .psec');
         step = 'brand';
         await goPlace(page, 'brand');
         await hooks.need(page, '[data-p3="brand-style-guide"] .psec');
         await pickMode(page, 'dark');
         await settle(page);
-        const got = await page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-style-guide"] > .psec')].map((n) => getComputedStyle(n).backgroundColor));
+        const got = await onPane('[data-p3="brand-style-guide"] > .psec');
         ok(got.length > 0 && got.every((c) => c === want), `#3553 Q-UI12 ${where}: Brand's style guide sections take the levers gray Surfaces & fills' sections are drawn on (${want}), previewing Dark (read ${JSON.stringify([...new Set(got)])})`);
         if (SHOTS && theme === 'dark' && host === 'web') await page.screenshot({ path: join(SHOTS, `s3553-cards-${host}-brand-dark.png`) });
         await pickMode(page, 'light');
@@ -29091,6 +29112,7 @@ const s5Read = (page) => page.evaluate(() => {
       return { h: Math.round(hd.height), name: getComputedStyle(nm).fontSize, line: getComputedStyle(ln).fontSize, off: [mark, wd, chev].map((n) => Math.round(mid(n) - (hd.top + hd.bottom) / 2)),
         mark: Math.round(box(mark).left - day.left), title: Math.round(box(r.closest('[data-p3="history-day"]').querySelector('[data-p3="history-day-label"]')).left - day.left), chev: Math.round(day.right - box(chev).right) };
     }),
+    leads: body ? [...body.querySelectorAll('[data-p3="history-receipt-row"]')].map((r) => [r.dataset.tone, r.querySelector('.p3-upd-lead-mark > svg')?.dataset.glyph ?? null].join(' ')) : null,
     marks: body ? [...body.querySelectorAll('[data-p3="history-receipt-row"][data-tone="blocked"]')].map((r) => [...r.querySelectorAll('svg')].map((n) => n.dataset.glyph)) : null,
   };
 });
@@ -29199,6 +29221,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(r0.receipt?.groups) === JSON.stringify(['Can’t update', 'Components · out of date'])
       && JSON.stringify(r0.receipt?.rows) === JSON.stringify([['Popover', 'Can’t update', 'blocked'], ['Button', 'Updated', 'ok'], ['Tag', 'Held', 'held']]) && r0.receipt?.sub === '1 of 1 done · took 1:04',
       `${where}: #5198 s5 Update file's receipt draws its rows in the Queue's groups, Held and Can't update among them, under "1 of 1 done · took 1:04" (${JSON.stringify([r0.receipt?.groups, r0.receipt?.rows, r0.receipt?.sub])})`);
+    // MUTATION: a held row given the check (`ROW_MARK.held` 'check') → this arm, by name.
+    ok(JSON.stringify(r0.leads) === '["blocked warn","ok check","held dash"]', `${where}: #5867 each receipt row's mark says how it went: a warning for Can't update, a check for Updated, a dash for Held (${JSON.stringify(r0.leads)})`);
     // MUTATION: the Can't update row's mark a lock again (`ROW_MARK.blocked` 'lock') beside its lock tile → this arm, by name.
     ok(JSON.stringify(r0.marks) === '[["warn","lock"]]', `${where}: #5198 s5, #5867 a Can't update receipt row draws the Queue's warning, and its lock once, as its tile (${JSON.stringify(r0.marks)})`);
     step = 'History hidden and shown again';
@@ -29305,6 +29329,8 @@ for (const theme of ['light', 'dark']) {
   const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
   try {
     await postMsg(page, { ...S5_KEPT, runs: [...S5_KEPT.runs.map((r) => (r.op === 'update' ? { ...r, agent: true } : r)),
+      // A second run the same day, a minute before the first.
+      { ...S5_KEPT.runs[1], at: new Date(Date.parse(S5_AT.today) - 60000).toISOString() },
       // Enough older runs to scroll the list, each with a receipt taller than the pane.
       ...[1, 2, 3].map((d) => ({ ...S5_KEPT.runs[2], lines: Array.from({ length: 40 }, (_, n) => `line ${n}`), at: new Date(Date.parse(S5_AT.older) - d * 86400000).toISOString() }))] });
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
@@ -29331,6 +29357,17 @@ for (const theme of ['light', 'dark']) {
     await settle(page);
     const top = await page.evaluate(() => Math.round(document.querySelector('[data-p3="update-body"]').scrollTop));
     ok(was > 0 && top === 0, `${where}: #5867 a receipt opens at its top, however far the list was scrolled (list ${was}px, receipt ${top}px)`);
+    // A run that isn't its day's first: a line divides it from the run above in the list, and none sits above its receipt.
+    // MUTATION: `.p3-hist-day[data-receipt="true"] .p3-hist-run`'s `border-top: 0` dropped → this arm, by name.
+    const second = page.locator('[data-p3="activity-op"][data-op="components"]').first();
+    await hooks.click(page.locator('[data-p3="history-back"]:visible'), WAIT);
+    await settle(page);
+    const rule = () => second.evaluate((n) => getComputedStyle(n).borderTopWidth);
+    const inList = await rule();
+    await hooks.click(second.locator('[data-p3="op-head"]'), WAIT);
+    await settle(page);
+    const inReceipt = await rule();
+    ok(inList === '1px' && inReceipt === '0px', `${where}: #5867 the second run of a day has a line above it in the list, and none above its receipt (${JSON.stringify([inList, inReceipt])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -33139,6 +33176,21 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const c1 = await page.evaluate(() => ({ text: document.querySelector('[data-p3="start-guard"]')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
     ok(/aurora-edited/.test(c1.text) && /1 edit/.test(c1.text) && c1.brand === 'aurora-edited', `#5345 ${where}: a pick over an edit asks first, naming the brand and the edit, and loads nothing yet (${JSON.stringify(c1)})`);
     ok((await startFocus()) === 'start-guard-cancel', `#5345 ${where}: the confirm takes focus on Cancel`);
+    // Q5484.6 A: the words are true of today's behavior, and the question opens under the button pressed, in view. EXPECTED is
+    // typed here. MUTATIONS, each → its arm, by name: the question put back above the sources (`choiceSources`) → the place
+    // arms; `examplesHint` as it was (`start-review.ts`) → the words arm.
+    const said = await page.evaluate(() => document.querySelector('[data-p3="start-examples-hint"]')?.textContent ?? null);
+    ok(said === (host === 'figma' ? 'Replaces the brand open here. The Figma file changes only when you update it.' : 'Replaces the brand open here.'),
+      `#5484 ${where}: Explore an example says it replaces the open brand (${JSON.stringify(said)})`);
+    const under = (sel) => page.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(), g = document.querySelector('[data-p3="start-guard"]').getBoundingClientRect(); return { gap: Math.round(g.top - b.bottom), inView: g.top >= 0 && g.bottom <= innerHeight, cards: document.querySelectorAll('[data-p3="start-guard"]').length }; }, sel);
+    const near = (u) => u.gap >= 0 && u.gap <= 96 && u.inView && u.cards === 1;
+    const at1 = await under('[data-p3="start-example"][data-example="harbor"]');
+    ok(near(at1), `#5484 ${where}: an example's question opens under that example, in view (${JSON.stringify(at1)})`);
+    await hooks.click(page.locator('[data-p3="start-go"]'));
+    const at2 = await under('[data-p3="start-go"]');
+    ok(near(at2), `#5484 ${where}: a color's question opens under its button, in view (${JSON.stringify(at2)})`);
+    await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
+    await hooks.need(page, '[data-p3="start-guard"]');
     // S5 (owner): Discard wears Prism3's destructive button, its fill and label read from the emission. MUTATION: the
     // `p3-btn-danger` line dropped in `start-area.ts` -> this arm, by name.
     const dsc = await page.evaluate(() => { const d = document.querySelector('[data-p3="start-guard-discard"]'); const cs = d ? getComputedStyle(d) : null; return cs ? { bg: cs.backgroundColor, ink: cs.color, edge: cs.borderTopColor } : null; });
@@ -33204,6 +33256,24 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Q5484.6 A: with no brand open yet there is none to replace, so Start doesn't say it is. EXPECTED is typed here.
+// MUTATION: `open` always true (`main.ts`'s `StartLend`) → both arms, by name.
+for (const host of ['web', 'figma']) {
+  const where = `#5484 first run ${host}`;
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  try {
+    await page.goto(host === 'web' ? `${ORIGIN}/index.html` : `${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+    await watchStalls(page);
+    if (host === 'figma') await postMsg(page, { type: 'restore-input-empty' });
+    await hooks.need(page, '[data-p3="start-source-examples"]');
+    const said = await page.evaluate(() => document.querySelector('[data-p3="start-examples-hint"]')?.textContent ?? null);
+    ok(said === (host === 'figma' ? 'The Figma file changes only when you update it.' : null), `${where}: Explore an example claims no open brand (${JSON.stringify(said)})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // #6061: an opened scan that lacks a part the review draws is refused by name, and Start is still there afterwards; and a
@@ -33456,7 +33526,8 @@ const read4186 = () => {
   const lines = [...pane.querySelectorAll('[data-p3="type-sample-line"]')].filter((r) => r.checkVisibility()).map((r) => {
     const t = r.querySelector('.tsm-text');
     const size = r.querySelector('[data-p3="type-sample-size"]');
-    return { token: r.dataset.token, drawn: parseFloat(getComputedStyle(t).fontSize), own: Number(t.dataset.px ?? NaN), size: size?.checkVisibility() ? size.textContent : null };
+    return { token: r.dataset.token, rows: new Set([...(() => { const q = document.createRange(); q.selectNodeContents(t); return q.getClientRects(); })()].map((b) => Math.round(b.top))).size, words: t.textContent.split(' ').length,
+      drawn: parseFloat(getComputedStyle(t).fontSize), own: Number(t.dataset.px ?? NaN), size: size?.checkVisibility() ? size.textContent : null };
   });
   // 4. The Durations table and the Font family table: the box each sits in, its name, whether it scrolls, and whether the
   //    box ends inside its card.
@@ -33469,7 +33540,11 @@ const read4186 = () => {
   };
   const fam = [...pane.querySelectorAll('[data-p3="faces-type-row"]')].find((r) => r.checkVisibility());
   const specs = fam ? [...pane.querySelectorAll('[data-p3="faces-type-row"] .mtbl-spec-t')].filter((x) => x.checkVisibility()) : [];
+  // 5. Q5484.3 A: what is drawn round each group's card inside the pane: a node with an edge or a ground of its own.
+  const cards = [...pane.querySelectorAll('.psec > .sg-ground')].filter((x) => x.checkVisibility());
+  const framed = cards.flatMap((x) => { const out = []; for (let a = x.parentElement; a && a !== pane; a = a.parentElement) { const c = getComputedStyle(a); if (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(c.borderTopWidth) > 0) out.push(say(a)); } return out; });
   return {
+    cards: cards.length, framed,
     past: past.map((p) => `${say(p.n)} +${p.by}px`), past5286: past5286.map((p) => `${say(p.n)} +${p.by}px`), broken, broken5286, stickWide, stickWrap, cut, lines,
     durations: table(pane.querySelector('table.mo-ramp')), families: table(fam?.closest('table')),
     specCut: specs.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
@@ -33506,7 +33581,15 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       ok(g.broken.length === 0, `${at}: #4186 no word in a type sample line, and no token-path segment in a specimen ground, breaks mid-letter (${g.broken.length ? g.broken.slice(0, 4).join('; ') : 'none'})`);
       // MUTATION: the header row's wrap (styles.css `.sg-phd`, #4186) dropped → this arm, by name, at 380 on Interactive.
       ok(g.cut.length === 0, `${at}: #4186 no token pill in an Interactive block's header row or a text color table is cut to fit (${g.cut.length ? g.cut.slice(0, 4).join('; ') : 'none'})`);
+      // Q5484.3 A: one card for each group, nothing round it; Motion's own frames are its design round's to change.
+      // MUTATION: `groupCards` doing nothing (`sections/kit.ts`) → this arm, by name.
+      if (place === 'motion') ok(g.framed.length > 0, `${at}: #5484 Motion's preview keeps its frames (${g.cards} grounds)`);
+      else if (g.cards) ok(g.framed.length === 0, `${at}: #5484 each group is one card on the pane, with no frame round it (${g.cards} cards; ${g.framed.slice(0, 3).join('; ') || 'no frame'})`);
       if (g.lines.length) {
+        // Q5484.3 A: the large sample is one line, of at least two words. MUTATION: `one` always false (`type-sample.ts`) →
+        // this arm, by name.
+        const big = g.lines[0];
+        ok(/^type\.display\./.test(big.token) && big.rows === 1 && big.words >= 2, `${at}: #5484 the large type sample is one line (${JSON.stringify(big)})`);
         // 4186.1. MUTATION: the fit in `type-sample.ts` dropped → the past-its-ground arm above, by name, at 380: a word too
         // wide now runs on whole, as `.tsm-text` no longer breaks inside one.
         const wrong = g.lines.filter((l) => !(l.drawn <= l.own) || (l.drawn < l.own) !== (l.size !== null) || (l.size !== null && !(l.size.includes(`${l.own}px`) && l.size.includes(`${Math.round(l.drawn)}px`))));

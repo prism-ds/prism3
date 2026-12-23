@@ -307,7 +307,7 @@ export const markCounts = (text: string): CountClaim[] => claimsBy(MARK_RES, tex
   }
 }
 const markProse = iconProse(providerLogo);
-const markFloor = floorMisses(markProse, SURFACES(2, 3, 3));
+const markFloor = floorMisses(markProse, [...SURFACES(2, 3, 3), ['docs.implementation', 1]]);
 if (markFloor.length) {
   console.error('\n❌ the provider-logo count check read less of the provider-logo def than it promised to:\n');
   for (const p of markFloor) console.error(`    ${p}`);
