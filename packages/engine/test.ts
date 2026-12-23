@@ -16253,8 +16253,8 @@ arm: {
   //   (7) Rule 1, the card ladder: the first three ramp steps past the page. White page 025 / 050 / 100 (was 050 / 100 /
   //       150); a 900 dark page (#5792) 850 / 800 / 750; Harbor's 050 page 100 / 150 / 200. MUTATION: `fgLadder` back to base + 50
   //       → the White-page rows fail by name (050 / 100 / 150).
-  //   (8) Rule 2, the subtle tints: the first step past the family's page. White 025 (hc-light too, its family's step);
-  //       HC dark 850, on its raised panel (#5792); Harbor's 050 page 100. Dark itself is see-through since #5792 (its own arm, below). Prism3's 050 override is gone since #5185 slice E, so it derives 025. MUTATION: `tintStep`
+  //   (8) Rule 2, the subtle tints: the first step past the family's page. White 025, and hc-light on its own white
+  //       page whatever light's page is (#6023, its own arm below); HC dark 850, on its raised panel (#5792); Harbor's 050 page 100. Dark itself is see-through since #5792 (its own arm, below). Prism3's 050 override is gone since #5185 slice E, so it derives 025. MUTATION: `tintStep`
   //       back to 100 / 900 → the 025 rows fail by name (100).
   //   (9) Rule 4, status borders: the lowest step clearing the mode's non-text bar on the CONTRAST FLOOR (#5212, owner
   //       2026-12-09), the ground every ink is rated against, and the page; the three field statuses also on the inset,
@@ -16275,10 +16275,28 @@ arm: {
     ok(got === want, `#5185 rule 1: ${b} ${m} foreground.primary/secondary/tertiary is ${want}, the first three steps past the page (got ${got})`);
   }
   const TINT: [string, string, string][] = [['ref-legacy', 'light', '025'], ['ref-legacy', 'hc-light', '025'], ['aurora', 'light', '025'], ['aurora', 'hc-light', '025'],
-    ['ref-legacy', 'hc-dark', '850'], ['aurora', 'hc-dark', '850'], ['harbor', 'light', '100'], ['harbor', 'hc-dark', '850'], ['prism3', 'light', '025'], ['prism3', 'brand-b-light', '025']];
+    ['ref-legacy', 'hc-dark', '850'], ['aurora', 'hc-dark', '850'], ['harbor', 'light', '100'], ['harbor', 'hc-light', '025'], ['harbor', 'hc-dark', '850'], ['prism3', 'light', '025'], ['prism3', 'brand-b-light', '025']];
   for (const [b, m, want] of TINT) {
     const got = ['brand', 'success', 'warning', 'danger', 'info'].map((sem) => key(b, m, `foreground.${sem}-subtle`));
-    ok(got.every((g) => g === want), `#5185 rule 2: ${b} ${m} foreground.<status|brand>-subtle sits on ${want}, the first step past its family\'s page (got ${got.join(', ')})`);
+    ok(got.every((g) => g === want), `#5185 rule 2: ${b} ${m} foreground.<status|brand>-subtle sits on ${want}, the first step past its page (got ${got.join(', ')})`);
+  }
+  // #6023 — HIGH CONTRAST LIGHT'S PAGE IS WHITE, so its quiet status fills are the 025 step however dark a brand sets its
+  // light page. They kept the light page's step: vivid mint, orange, pink and sky on white. Read from the emitted tree, over
+  // every page a brand can set, and in an added brand's own high contrast. Light's own fills must still climb with its page,
+  // so this cannot pass by pinning every mode. MUTATION: `hcMk` handed `r.tintNum` in light → every row fails by name.
+  {
+    const input = { id: 'page6023', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
+    const loud: string[] = []; let read = 0;
+    const steps = (inp: object, mode: string): string[] => {
+      const t = brandTheme(inp as unknown as BrandInput), f = (buildTree(t).tree as any)[t.root].color.foreground;
+      return ['brand', 'success', 'warning', 'danger', 'info'].map((sem) => String(f[`${sem}-subtle`].$extensions.prism3.modes?.[mode]?.$value ?? f[`${sem}-subtle`].$value).replace(/[{}]/g, '').split('.').pop()!);
+    };
+    for (const base of ['white', 25, 50, 100, 150]) { const got = steps({ ...input, surfaces: { light: { base } } }, 'hc-light'); read += got.length; if (got.some((g) => g !== '025')) loud.push(`light page ${base}: ${got.join('/')}`); }
+    const added = steps({ ...input, customModes: [{ name: 'two-light', base: 'light', brand: 'two' }], surfaces: { 'two-light': { base: 100 } } }, 'two-hc-light');
+    read += added.length; if (added.some((g) => g !== '025')) loud.push(`an added brand's light page 100: ${added.join('/')}`);
+    ok(read === 30 && loud.length === 0, `#6023 (a): high contrast light's quiet status fills are step 025 on its white page, whatever the light page is, across ${read} (loud: ${loud.join('; ') || 'none'})`);
+    const lightOwn = steps({ ...input, surfaces: { light: { base: 100 } } }, 'light');
+    ok(lightOwn.every((g) => g === '150'), `#6023 (b): light's own quiet status fills still step from its page, 150 on a 100 page (got ${lightOwn.join('/')})`);
   }
   // #5792 (owner Q5792.5 B, 2026-12-22): IN DARK A QUIET STATUS BACKGROUND IS THE SOLID STATUS COLOR AT 20%. Read from the
   // resolved roles and from the emitted tree and Figma file; the ratios are measured on the blend, over the page and a card.
@@ -17218,8 +17236,8 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   // Three derivation rules replace hand-built steps, the same stance as #352's bold fills:
   //   Rule 1 — the light card ladder starts from the FIRST step past the White page: 025 / 050 / 100 (1.07 / 1.22 / 1.38 on
   //            white), not 050 / 100 / 150. Dark is absent: on a 950 page the first steps past it ARE 900 / 850 / 800.
-  //   Rule 2 — a subtle status tint sits on that same first step past the page: 025 in light and in hc-light (high
-  //            contrast takes its family's step). Dark and hc-dark are absent: 900 is already the first step past 950.
+  //   Rule 2 — a subtle status tint sits on that same first step past the page: 025 in light and in hc-light (both
+  //            pages are white here). Dark and hc-dark are absent: 900 is already the first step past 950.
   //            Its consequence CLOSES twelve rows of the first and sixth groups: the authored 550 status, brand and link
   //            inks clear a 025 tint, so light `text|icon.{brand,success,danger,info}` and `link.{default,focused}` match.
   //   Rule 4 — a status border is the lowest step clearing its bar on every ground it is drawn on. Its rows are in the
