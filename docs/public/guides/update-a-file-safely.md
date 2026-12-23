@@ -128,7 +128,7 @@ The update saves a version and writes the sets first. Then it reads each size ag
 - an instance of it is on any page, or inside a component or another instance, with where they are;
 - a component property starts on one of its variants or lists it as a preferred value;
 - one of its variants was edited by hand, has a description or a documentation link, has no record of how Prism3 built it, or couldn't be counted;
-- the record of one of its variants can't show whether it was edited: an edit was accepted as baseline, you built the variant and Prism3 adopted it, it was recorded only after it was built or by an early version, or an update that didn't finish was writing it;
+- the record of one of its variants can't show whether it was edited: an edit was accepted as baseline, you built the variant and Prism3 adopted it, it was recorded only after it was built, or by an early version, or an update that didn't finish was writing it;
 - you added a variant of that size yourself, or one with a name Prism3 can't read;
 - a component's properties couldn't be read, so one of them might name it;
 - one of its variants changed while the update was reading it.
@@ -142,7 +142,7 @@ Some changes leave no trace in that record. The row names the likeliest, and a v
 - **Prototype:** a link on a layer inside the variant, or the timing or web address of the variant's own link.
 - **Notes and handoff:** an annotation, a dev status, a dev resource, an export setting, a comment, or another plugin's data.
 - **Variables:** a variable mode set on the variant or a layer, or a variable bound to visibility, text or a font.
-- **Earlier choices:** an edit accepted as baseline, or a variant adopted and then updated, before the plugin started marking them.
+- **Earlier choices:** what is left of an edit you chose to overwrite; or, from before the plugin marked them, an edit accepted as baseline, or a variant updated with no record or after Prism3 adopted it.
 
 A prototype link isn't counted: if a layer's own interaction changes to a variant of a size you turned off, and nothing else uses that size, it is removed and the link points at nothing. Check those links first.
 

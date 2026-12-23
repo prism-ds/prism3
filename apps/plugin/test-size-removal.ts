@@ -41,8 +41,9 @@
  *     `property/edited inside`; the wiring the build adds not passed over → `property/retyped`;
  *   · a property the update neither adds nor retypes passed over too → `property/own, <case>, ticked` and `unticked`
  *     (six); no references and an empty list read as different (`faceOf`) → `property/added to a bare layer`;
- *   · an accepted edit not marked (`markUnproven` in `applySet`) → `doubt/accepted`; an adopted variant not marked →
- *     `doubt/adopted`, `doubt/adopted, then updated`; the mark not read (`unproven` in `recordKeeps`) → those three and
+ *   · an accepted edit not marked (`markUnproven` in `applySet`) → `doubt/accepted`, one with no
+ *     record not marked there → `doubt/no record, then updated`; an adopted variant not marked →
+ *     `doubt/adopted, then updated`; the mark not read (`unproven` in `recordKeeps`) → those three, `doubt/adopted` and
  *     `doubt/captured`; an upgrade's unproven paths not read → `doubt/upgraded`; a record silent on links trusted →
  *     `doubt/links`; an unfinished update's differences passed over → `doubt/unfinished`;
  *   · a description or a documentation link not read (`theirs`) → `doubt/description`, `doubt/documentation link`;
@@ -680,6 +681,12 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
       const u = await send({ type: 'update-sets', defs: T, previewHash: (await check(T)).previewHash, handEdits: 'accept' }, 'component-update-result');
       w.arm();
       if (m.opacity !== 0.5 || row(await check(T), 'tag').handEdited !== 0) throw new Error(`premise: the edit is there and accepted (${m.opacity}; ${u.headline})`);
+    });
+    await doubt('no record, then updated', EARLY, 'a variant with no record that an update then wrote', async (m) => {
+      m.setSharedPluginData(NS, BASELINE_KEY, '');
+      m.setSharedPluginData(NS, STAMP_KEY, m.getSharedPluginData(NS, STAMP_KEY).replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
+      await update(await check(T), null, T);
+      if (!m.getSharedPluginData(NS, BASELINE_KEY)) throw new Error('premise: the update recorded it');
     });
     const orphan = (m: any): void => { for (const k of [STAMP_KEY, BASELINE_KEY]) m.setSharedPluginData(NS, k, ''); };
     const adopt = async (m: any): Promise<void> => {

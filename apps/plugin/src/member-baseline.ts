@@ -130,7 +130,7 @@ export const BASELINE_KEY = 'memberAsBuilt';
 export const UPDATING_KEY = 'memberUpdating';
 /** A MEMBER WHOSE RECORD PROVES NOTHING (#4100): Prism3 recorded it as it stood, so the record can hold a person's edit as
  *  built. Written before that record is: by `capture-baseline`, by an update of the icons (`holdUnproven`), and, for the
- *  sizes a brand turns off (#5556), by an update that accepts a hand edit as baseline and by Adopt. A key of its own, never
+ *  sizes a brand turns off (#5556), by an update that accepts a hand edit as baseline or writes a member with no record, and by Adopt. A key of its own, never
  *  in the record, because the executor writes a new record on each member it updates. Only the two deletes read it, the
  *  icons' and the sizes', and nothing takes it off. */
 export const UNPROVEN_KEY = 'memberUnproven';

@@ -878,8 +878,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
         const coord = toCoord(String(c.name ?? ''));
         const entry = work.members.get(movedTo.get(coord) ?? coord);
         if (entry) c.setSharedPluginData?.(NS, UPDATING_KEY, JSON.stringify([...entry.keep]));
-        // #5556: from here its record holds a person's edit as built, so only this says it is there.
-        if (entry?.accept && entry.keep.size) markUnproven(c);
+        // #5556: from here its record holds an accepted edit as built, or, with no record (`edited` absent), whatever a person
+        // did that the plan doesn't write over. Only this says so.
+        if (entry && (entry.accept ? entry.keep.size : !entry.edited)) markUnproven(c);
       }
     } catch (err) {
       out.stopped = failureDetail(err);
