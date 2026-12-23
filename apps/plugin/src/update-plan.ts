@@ -60,6 +60,7 @@ import { FURNITURE_KEY, FURNITURE_NS, furnitureDue, furnitureDueCount, furniture
 import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
+import { withDocBlock } from './doc-block';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
@@ -2013,7 +2014,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
       // draw was blocked by what still sits there. Then it is due only if this update moves every blocker (below).
       if (t.doc) {
         const plan = planDocPanel(t.doc.def, { modes: (await modes()).modes, names: t.doc.names });
-        const panels = docPanelDue(host as unknown as Pick<PanelApi, 'root'>, v.set as unknown as PNode, plan);
+        const panels = docPanelDue(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, true), v.set as unknown as PNode, plan);
         if (panels) due.panels = panels;
         else {
           const by = docPanelBlockers(host as unknown as Pick<PanelApi, 'root'>, v.set as unknown as PNode, plan);
@@ -2070,7 +2071,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // #2831: what each published set's update breaks for library consumers, once everything above has named its changes.
   for (const p of out.sets) { const b = p.updatesOff ? [] : breakingOf(p); if (b.length) p.breaking = b; }
   // #2542: the sets that move on their pages, read once every set has been.
-  const moves = pageSetMoves(found.map((f) => ({ name: f.preview.set, set: f.set, blocked: f.preview.blockers.length > 0 || !!f.off, lead: f.lead })), undefined, docPanelReaches(host as unknown as Pick<PanelApi, 'root'>));
+  const moves = pageSetMoves(found.map((f) => ({ name: f.preview.set, set: f.set, blocked: f.preview.blockers.length > 0 || !!f.off, lead: f.lead })), undefined, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
   for (const f of found) { const m = moves.get(f.preview.set); if (m) f.preview.setMove = m; }
   // A BLOCKED PANEL THIS UPDATE CLEARS (#846): every node in its way is, or belongs to, a set this update moves, and the
   // move spaces that set past the panel. Then it is due, and the apply draws it once the sets have moved.

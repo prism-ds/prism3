@@ -20,7 +20,8 @@
  *   6. `older file`: a record from before the choice, in a file holding a spec, reads as Chosen with that spec's component; opening
  *      writes nothing; the next run settles it, and a spec deleted after that is drawn again.
  *   7. `first run`: All in a file with no template: one run builds it and draws every spec, those of the sets it built too.
- *   8. `together`: the cover, style guides, usage panels and specs in one Update.
+ *   8. `together`: the cover, style guides, usage panels and specs in one Update. #5826: before anything is asked for, Set up file
+ *      builds none of the parts they are drawn from; that Update builds them.
  *   9. `copy`: a designer's copy of a usage panel and of a spec stays through a redraw and Clean up, tagged with its frame's id
  *      or before it (#5897), and a version is saved before either writes.
  *
@@ -30,7 +31,8 @@
  * MUTATIONS, each failing by name: `specsRefusal` returning null -> `none: agent, one component`, `chosen: another component`; the
  * template not built (`specTemplate` skipped) -> `chosen: the step draws`; `keeps` reading All as the list -> `all: a set built
  * later`; `specPanelUnedited` answering true -> `none again: the edited spec`; `legacySpecs` left null -> `older file: reads`;
- * `settleSpecs` not saving -> `older file: settled`; `tagIsOwn` answering true -> `copy, tagged with an id: …`; `surelyOwn` answering
+ * `settleSpecs` not saving -> `older file: settled`; Set up file building the cells or `_Doc-block` whatever Docs keeps ->
+ * `… set up: no part`; the style-guide run given no `buildCells`, or the update's `templateNow` dropped -> `… everything due`; `tagIsOwn` answering true -> `copy, tagged with an id: …`; `surelyOwn` answering
  * true -> `copy, tagged from before: …`.
  */
 import { makeShim } from './component-shim';
@@ -514,6 +516,73 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   ok(n > FRAMES && (r?.ok || r?.completed) && specs().badge !== was && !onPages().includes(was) && (await fileRead())?.specs === undefined, `refused: the next run draws it, and nothing is due after (${said(r)}; ${n} frames)`);
 }
 
+/* -- 7c. the parts only Docs uses, the first time they are needed (#5826 and its review) -- */
+{
+  const setup = async (): Promise<any> => send({ type: 'file-setup' }, ['file-setup-result']), ids = (): string => onPages().map((n) => n.id).join(' ');
+  /** `run` on a host with `own` in place of its methods: the host's own are read-only, as Figma's are. */
+  const on = async <T>(own: Record<string, unknown>, run: () => Promise<T>): Promise<T> => { g.figma = facade(shim, own); try { return await run(); } finally { g.figma = shim; } };
+  freshFile();
+  // SETUP STOPPED once its pages are made. (mutation: `isSetUp` reading the pages alone → `setup stopped`)
+  const bad = await on({ createComponent: () => { throw new Error('in createComponent: refused'); } }, setup);
+  const half = await fileRead();
+  ok(bad?.ok === false && pages.some((p) => p.name === '\u21b3 Primitive tokens') && half?.setUp === false, `setup stopped: with the pages made and nothing else, the file is not set up (${said(bad)}; ${half?.setUp})`);
+  await setup();
+  ok((await fileRead())?.setUp === true, 'setup stopped: run again, it is');
+
+  // THE FIRST USAGE PANELS, in a file with the sets the template is made from. Tag.Group stands where Tag's panel goes.
+  // (mutations: `withDocBlock` answering `api` → `first panels: the check`, `… refused` and `… one run`; its room not kept in the
+  // plan → `first panels: room`)
+  persistInput(root as never, brand);
+  const SETS = ['badge', 'divider', 'tag', 'tag-group'];
+  for (const id of ['focus-ring', 'list-item', ...SETS]) await build(id);
+  await update(SETS); await update(SETS);
+  /** Where the update's check would move Tag.Group, or null: its whole answer, which the panel's own message leaves out. */
+  const beside = async (): Promise<any> => { const d: any = {}; await actions.updateComponents(SETS, null, undefined, undefined, { post: () => undefined, data: (x: object) => Object.assign(d, x) }); return d.update?.sets?.find((x: any) => x.set === 'tag-group')?.setMove ?? null; };
+  const still = await beside();
+  await agent('docs-select', { output: 'usage-panels', choice: 'all' });
+  const check = await agent('update-file'), before = ids();
+  ok(!setNamed('_Doc-block') && check.verdict?.headline !== '\u2713 all sets up to date' && check.data?.updateFile?.sets?.filter((x: any) => SETS.includes(x.def)).every((x: any) => !x.upToDate), `first panels: the check says each set changes (${said(check.verdict)})`);
+  const planned = await beside();
+  ok(still === null && planned?.to?.x > planned?.from?.x, `first panels: room: the check moves Tag.Group right, to make room for Tag's panel (${JSON.stringify(still)}, then ${JSON.stringify(planned)})`);
+  const refused = await on({ saveVersionHistoryAsync: async () => { throw new Error('refused'); } }, () => update(SETS));
+  ok(refused?.ok === false && ids() === before, `first panels: refused a version, the update writes nothing (${said(refused)})`);
+  const saved: boolean[] = [];
+  const first = await on({ saveVersionHistoryAsync: async (...a: unknown[]) => { saved.push(setNamed('_Doc-block')); return shim.saveVersionHistoryAsync(...a); } }, () => update(SETS));
+  ok(eq(saved, [false]) && !/already up to date/.test(String(first?.headline)) && first?.completed === true, `first panels: one version, saved before the template is built, and the run says what it drew (${JSON.stringify(saved)}; ${said(first)})`);
+  ok(setNamed('_Doc-block') && names(usagePanels()) === 'badge,divider,tag' && !(await fileRead())?.unpaneled?.some((id: string) => SETS.includes(id)), `first panels: one run draws every one, Tag's (which is Tag.Group's too) with Tag.Group beside it (${names(usagePanels())})`);
+
+  // UPDATES OFF on every set, in a file with no template: the update leaves them, and builds and draws nothing. (mutation: `settle`
+  // drawing beside a set that is off → `updates off`)
+  freshFile();
+  await setup();
+  persistInput(root as never, brand);
+  const OFF = ['badge', 'divider', 'tag'];
+  for (const id of ['focus-ring', 'list-item', ...OFF]) await build(id);
+  await update(OFF); await update(OFF);
+  for (const id of OFF) await agent('updates-off', { def: id, off: true });
+  await agent('docs-select', { output: 'usage-panels', choice: 'all' });
+  const was = ids(), versions: unknown[] = [];
+  const left = await on({ saveVersionHistoryAsync: async (...a: unknown[]) => { versions.push(a); return shim.saveVersionHistoryAsync(...a); } }, () => update(OFF));
+  ok(ids() === was && !setNamed('_Doc-block') && names(usagePanels()) === '' && !versions.length, `updates off: the update leaves every layer as it was, with no template, no panel and no version (${said(left)}; ${names(usagePanels()) || 'no panels'}; ${versions.length} versions)`);
+  for (const id of OFF) await agent('updates-off', { def: id, off: false });
+  await update(OFF);
+  ok(names(usagePanels()) === 'badge,divider,tag', `updates off: turned back on, the next update draws them (${names(usagePanels())})`);
+
+  // SET UP FILE AND `_Doc-block`. (mutations: `docBlockKept` reading the usage panels alone → `setup, specs kept`; Set up file
+  // skipping one that is there while nothing is kept → `setup, nothing kept`)
+  freshFile();
+  await setup();
+  for (const id of ['focus-ring', 'list-item', 'badge', 'divider', 'tag']) await build(id);
+  await agent('docs-select', { output: 'specs', add: ['badge'] });
+  await setup();
+  ok(setNamed('_Doc-block'), 'setup, specs kept: with a spec kept and no usage panel, Set up file builds _Doc-block');
+  await agent('docs-select', { output: 'specs', choice: 'none' });
+  const pad = (onPages().find((n) => n.name === '_Doc-block')!.children as Node[])[0].children![0] as any;
+  pad.layoutSizingHorizontal = 'FIXED';
+  await setup();
+  ok(pad.name === 'top-padding' && pad.layoutSizingHorizontal === 'FILL' && onPages().filter((n) => n.name === '_Doc-block').length === 1, `setup, nothing kept: Set up file still repairs the _Doc-block it finds (${pad.name}: ${pad.layoutSizingHorizontal})`);
+}
+
 /* -- 8. the cover, style guides, usage panels and specs in one Update, by a person and by an agent -- */
 /**
  * Each driver, on a new file and on one an older version set up: with everything due, one run draws all four and leaves nothing
@@ -557,18 +626,23 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
     return v?.ok || v?.completed ? [] : [said(v)];
   };
   const SET_IDS = ['badge', 'divider', 'focus-ring', 'tag'];
+  /** The parts only Docs' drawings use: the panels' and specs' blocks, and the style guides' cells (#5826). */
+  const DOCS_PARTS = ['_Doc-block', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells'];
   for (const [who, run] of [['person', person], ['agent', byAgent]] as const) for (const age of ['new', 'older'] as const) {
     const at = `together, ${who}, ${age} file`;
     freshFile();
     await send({ type: 'file-setup' }, ['file-setup-result']);
     persistInput(root as never, brand);
     for (const id of ['focus-ring', 'tag', 'list-item', 'badge', 'divider']) await build(id);
-    // The template usage panels are drawn from: Set up file builds it once the sets it is made from are in the file.
-    await send({ type: 'file-setup' }, ['file-setup-result']);
-    ok(setNamed('_Doc-block'), `fixture: ${at}: the usage panels' template is built`);
+    // #5826: with every set the template is made from in the file and nothing asked for in Docs, Set up file builds no part only
+    // Docs uses, says nothing of one, and the drawer lists nothing missing.
+    const again0 = await send({ type: 'file-setup' }, ['file-setup-result']), read0 = await fileRead();
+    ok(again0?.ok === true && !DOCS_PARTS.some(setNamed) && !/_Doc-block|style-guide/.test(again0.summary) && read0?.setUp === true && !('setupIncomplete' in read0),
+      `${at}: set up: no part only Docs uses is built or asked for (${DOCS_PARTS.filter(setNamed).join(', ') || 'none'}; ${JSON.stringify(read0?.setupIncomplete ?? null)}; ${again0?.summary})`);
     const empty4 = (await listed()).rows;
     ok(eq(empty4, { cover: null, guides: [], panels: [], specs: [] }) && await run().then((b) => !b.length) && !covers().length && names(specs()) === '' && names(usagePanels()) === '' && !Object.keys(guides()).length,
       `${at}: nothing added: nothing is listed, and a run draws none of the four (${JSON.stringify(empty4)})`);
+    ok(!DOCS_PARTS.some(setNamed), `${at}: nothing added: and the run builds no part only Docs uses (${DOCS_PARTS.filter(setNamed).join(', ') || 'none'})`);
     // Everything chosen: the cover in the panel, the rest by whoever drives.
     await save({ cover: true });
     if (who === 'person') { await save({ usage: { choice: 'all', list: [] } }); await save({ panels: true, specs: { choice: 'all', list: [] } }); await save({ panels: true, styleGuide: withChoice(await cat(), readSaved(record()?.styleGuide) ?? readSaved({})!, 'all') }); }
@@ -580,6 +654,7 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
       `${at}: everything due: all four are listed, the panel's and an agent's lists the same (${JSON.stringify(all4.rows)})`);
     ok(eq(all4.steps, ['update', 'guides', 'specs', 'cover']), `${at}: steps: the run goes panels, style guides, specs, cover (${all4.steps.join(', ')})`);
     const bad = await run(), left = (await listed()).rows;
+    ok(DOCS_PARTS.every((n) => onPages().filter((x) => x.type === 'COMPONENT_SET' && x.name === n).length === 1), `${at}: everything due: the run builds each part it draws from, once (${DOCS_PARTS.filter((n) => !setNamed(n)).join(', ') || 'none missing'})`);
     ok(!bad.length && covers().length === 1 && eq(Object.keys(guides()).sort(), [...GUIDES].sort()) && names(usagePanels()) === SET_IDS.join(',') && names(specs()) === SET_IDS.join(',') && eq(left, { cover: null, guides: [], panels: [], specs: [] }),
       `${at}: everything due: one run draws all four and leaves nothing listed (${JSON.stringify({ bad, left, covers: covers().length, guides: Object.keys(guides()), panels: names(usagePanels()), specs: names(specs()) })})`);
 
