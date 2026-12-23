@@ -91,7 +91,7 @@ import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMo
 import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-modes';
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
-import { materializeForBrand, materializerFor } from './brand-def';
+import { materializeForBrand, materializerFor, sizePlanFor } from './brand-def';
 import { propertyKeys, readMade, recordMade } from './made-properties';
 import { dueOf, entryFor, formerEntry, needsPrint, outdated, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
 import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
@@ -114,9 +114,12 @@ import { AGENT_COMMANDS, failedResult } from './agent-protocol';
 import { dropFor as dropViewsFor, dropViews, keepView, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } from './member-views';
 import { breakingOf, type CheckProgress } from './update-plan';
 import { isRetired, retireNames } from './icon-retire';
+import { sizesLeftOut, sizesOfferOf } from './size-removal';
 import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
+import { scanLayers } from './layer-scan';
+import type { ScopeChoice } from './file-facts-figma';
 
 /** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
  *  boot log read the define itself, which `test-build-identity.ts` holds them to. */
@@ -2273,7 +2276,7 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
   const found = targets.filter((t) => !r.missing.includes(t.def) && !r.refused.some((x) => x.def === t.def));
   const previewHash = previewHashOf(r);
   issued.sets.add(previewHash);
-  return { r, check: { previewHash, missing: r.missing, refused: r.refused, ...(r.retire ? { retire: r.retire } : {}), sets: r.sets.map((p, i) => checkedSetOf(p, found[i]?.def ?? p.set)) } };
+  return { r, check: { previewHash, missing: r.missing, refused: r.refused, ...(r.retire ? { retire: r.retire } : {}), ...sizesOfferOf(r.sets.map((p, i) => ({ p, def: found[i]?.def ?? p.set }))), sets: r.sets.map((p, i) => checkedSetOf(p, found[i]?.def ?? p.set)) } };
 };
 
 /**
@@ -2328,7 +2331,7 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
         mode: 'check', previewHash: check.previewHash, updates,
         groups: { toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, kept, off: offSetsOf(componentDefs, f), notChecked: unrecordedOf(componentDefs, f), panels, guides: guides?.keys ?? [], specs, cover: coverOwed },
         due: Object.fromEntries([...due, ...kept, ...offSetsOf(componentDefs, f)].map((id) => [id, f.due[id]])),
-        sets: check.sets, missing: check.missing, refused: check.refused, ...(check.retire ? { retire: check.retire } : {}),
+        sets: check.sets, missing: check.missing, refused: check.refused, ...(check.retire ? { retire: check.retire } : {}), ...(check.sizes ? { sizes: check.sizes } : {}),
         ...(leftOut ? { panelsLeftOut: leftOut } : {}),
       } });
       postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, noted);
@@ -2399,6 +2402,7 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
   let panels = await panelsAddedNow();
   if (panels.choice === 'chosen') try { const frames: SearchNode[] = []; panels = withDrawn(panels, panelCensus(await searchPagesYielding(['COMPONENT_SET'], undefined, frames), frames).paneled); } catch { /* the chosen alone */ }
   const materialize = materializerFor(brandInput);
+  const sizing = sizePlanFor(brandInput); // #5556
   // #3354: the hand-back is the run's (#4476), so while a hidden window throttles it the projection stretches its pace as
   // the apply does; a plain `pacer` waited a whole minute for each 50 ms of a set's members.
   const log = (globalThis as { PRISM3_OPEN_TIMINGS?: unknown }).PRISM3_OPEN_TIMINGS;
@@ -2411,7 +2415,8 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
       const m = materialize(d);
       const plans: AnatomyPlan[] = [];
       for (const p of figmaAnatomyMembers(m, { swapTarget: SWAP_TARGET })) { plans.push(p); await tick(); }
-      targets.push({ def: d.id, plans: checkAnatomySet(m, plans), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(leadsPanel(d.id) && keeps(panels, d.id) ? { doc: { def: d, names: defName } } : {}) });
+      const sizes = await sizesLeftOut(d, sizing, plans, tick); // #5556
+      targets.push({ def: d.id, plans: checkAnatomySet(m, plans), ...(sizes ? { sizes } : {}), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(leadsPanel(d.id) && keeps(panels, d.id) ? { doc: { def: d, names: defName } } : {}) });
     } catch (e) { refused.push({ def: d.id, reason: `the engine could not plan it (${failureDetail(e)})` }); }
     if (Array.isArray(log)) log.push({ stage: 'target', ms: 0, def: d.id });
   }
@@ -2830,20 +2835,36 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
   }
 };
 
-/** #2075 S2: whether Start's scan is running; a second `scan-file` while it runs is dropped. */
+/** #2075 S2: whether a scan is running (Start's, or #5563's layer scan); another asked for while it runs is dropped. */
 let panelScanning = false;
+/** #5563: set by `scan-stop`, read by the running scan at each pause. Cleared when a scan starts. */
+let scanStop = false;
 /** #2075 S2 (Q-SR1 A, Q-SA11 A): Start's scan of the selection or the current page (`panel-scan.ts`), its readings
  *  posted as it goes and the report at the end. It only reads. */
-const panelScan = async (): Promise<void> => {
+const panelScan = async (choice?: ScopeChoice): Promise<void> => {
   if (panelScanning) return;
   panelScanning = true;
+  scanStop = false;
   try {
-    const report = await scanForPanel(figma, (p) => postToUi({ type: 'scan-progress', ...p }));
+    const { report, partial } = await scanForPanel(figma, (p) => postToUi({ type: 'scan-progress', ...p }), { stopped: () => scanStop, ...(choice ? { choice } : {}) });
     let fileName: string | null = null;
     try { fileName = figma.root.name; } catch { /* the draft's id falls back to `untitled` */ }
-    postToUi({ type: 'scan-result', report, fileName });
+    postToUi({ type: 'scan-result', report, fileName, ...(partial ? { partial: true as const } : {}) });
   } catch (e) {
     postToUi({ type: 'scan-error', message: (e as Error)?.message ?? String(e) });
+  } finally {
+    panelScanning = false;
+  }
+};
+/** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
+const layerScan = async (choice: ScopeChoice): Promise<void> => {
+  if (panelScanning) return;
+  panelScanning = true;
+  scanStop = false;
+  try {
+    postToUi({ type: 'layer-scan-result', scan: await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) }) });
+  } catch (e) {
+    postToUi({ type: 'layer-scan-error', message: (e as Error)?.message ?? String(e) });
   } finally {
     panelScanning = false;
   }
@@ -3326,6 +3347,7 @@ const addNoticeOf = (kind: AddKind): void => { addNotice = showAddNotice((m, o) 
 const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS, 'scan-facts']);
 const dispatch = createDispatcher({
   actions: ACTIONS,
+  fileName: () => figma.root.name,
   // Streamed to the panel, which forwards them to the desktop bridge for the commands it delivered.
   onProgress: (id, progress, item) => postToUi({ type: 'agent-progress', id, progress, ...(item ? { item } : {}) }),
   onLog: (id, line) => postToUi({ type: 'agent-log', id, line }),
@@ -3575,7 +3597,7 @@ onUiMessage((msg: UiToMain) => {
       // agent's confirmed `update-components` is: the same action.
       // #3421 (Q39 A): a Kept edits set's own choice rides `sets` (`UpdateChoices.sets`), over the one for every set.
       void ACTIONS.updateComponents(msg.defs, msg.previewHash, { handEdits: msg.handEdits, ...(keptChoices(msg.sets) ? { sets: keptChoices(msg.sets) } : {}),
-        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}) }, msg.input, uiSink);
+        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(Array.isArray(msg.dropSizes) ? { dropSizes: msg.dropSizes.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}) }, msg.input, uiSink);
       return;
     case 'update-stop':
       // #3170 Q3170.4 A: read by the panel's running update at its next set boundary; nothing running, nothing to stop.
@@ -3641,7 +3663,14 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'scan-file':
       // #2075 S2 — Start's "From this Figma file": the selection, or the current page. A read: never guarded.
-      void panelScan();
+      void panelScan(msg.scope);
+      return;
+    case 'layer-scan':
+      // #5563 — which layers hold each value. A read: never guarded.
+      void layerScan(msg.scope);
+      return;
+    case 'scan-stop':
+      scanStop = true;
       return;
     case 'style-guide-cleanup':
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.
@@ -3678,7 +3707,7 @@ onUiMessage((msg: UiToMain) => {
       if (!agentLink.state().on) {
         const id = typeof (msg.command as { id?: unknown })?.id === 'string' ? (msg.command as { id: string }).id : '';
         const cmd = typeof (msg.command as { cmd?: unknown })?.cmd === 'string' ? (msg.command as { cmd: string }).cmd : '';
-        postToUi({ type: 'agent-result', result: failedResult({ id, cmd, transport: 'bridge', engineVersion: ENGINE_VERSION, at: new Date().toISOString() }, { code: 'link-off', message: 'the agent link is off in this plugin session' }) });
+        postToUi({ type: 'agent-result', result: failedResult({ id, cmd, transport: 'bridge', engineVersion: ENGINE_VERSION, at: new Date().toISOString(), fileName: figma.root.name }, { code: 'link-off', message: 'the agent link is off in this plugin session' }) });
         return;
       }
       void dispatch(msg.command, 'bridge').then((result) => {

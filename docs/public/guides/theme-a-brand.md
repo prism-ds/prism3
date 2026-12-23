@@ -7,7 +7,7 @@ Everything in this guide works in both places. Writing the brand to a Figma file
 
 ## Start a brand
 
-The first time Studio opens, it opens on Start, which offers three ways in (and, on the web, opening a scan). <!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."out.push(c3)"#daaeb833 -->
+The first time Studio opens, it opens on Start, which offers three ways in (and, on the web, opening a scan). <!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."out.push(c3)"#dc093a6a -->
 
 In Figma, a file that uses a published Prism3 library and has no Prism3 theme of its own can open on the library home instead. It names the library when it can, says what the page uses from it, and has the **Agent link** switch. To give the file its own brand, choose **Set up a brand in this file…**, which opens Start. If the plugin can't confirm the library from the current page, it opens on Start. <!-- src: apps/studio/src/shell/home.ts@"export const HOME_COPY".."unnamed: 'Prism3 library'," -->
 
@@ -54,7 +54,7 @@ Under **Brand** › **Languages**, turn on **Arabic**. Every text style except c
 Arabic starts with Noto Sans Arabic, and **Arabic font** changes it. A font that isn't installed is saved with a warning. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
 
 Sizes, line heights and weights come from Prism3. To change one, set it under `typography.scripts.arabic` in the brand's `design.md`; Studio keeps it and says how many are set. Turning Arabic off removes its settings, and asks first if any came from `design.md`. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
-The preview doesn't show Arabic text yet. <!-- src: apps/studio/src/preview/brand.ts@"export const mountBrandPreview".."lend.styleGuide(card, paint);"#96d5995d -->
+The preview doesn't show Arabic text yet. <!-- src: apps/studio/src/preview/brand.ts@"export const mountBrandPreview".."lend.styleGuide(card, paint);"#1e6ae9bb -->
 
 ## Read the preview
 

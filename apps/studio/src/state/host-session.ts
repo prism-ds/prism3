@@ -20,7 +20,7 @@
  */
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import { brandTheme, type BrandInput } from '@prism3/engine';
-import type { IconOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
+import type { IconOfferView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
 import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { joinSeed, withRecovered, type SeedOutcome } from '../provenance';
@@ -318,7 +318,7 @@ export interface HostSession {
     /** #5011: the defs the check refused (two or more sets of a name), and why. */
     readonly refused?: readonly { readonly def: string; readonly reason: string }[];
     /** #4100: the icons nothing builds any more. */
-    readonly retire?: IconOfferView } | 'pending' | null;
+    readonly retire?: IconOfferView; readonly sizes?: SizesOfferView } | 'pending' | null;
   /** #3302 Q3302.1–.3 A: while `updateCheck` is pending, how far it has got (null until every set is found): `done` of
    *  `total`, the set being checked now, and each set checked so far, as its own check read it. */
   readonly updateProgress: UpdateProgress | null;
@@ -592,7 +592,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'hand-edits-done':
       return { ...s, handPass: 'done' };
     case 'update-check':
-      return { ...s, updateCheck: { previewHash: m.previewHash, sets: m.sets, missing: m.missing, error: m.error, refused: m.refused, ...(m.retire ? { retire: m.retire } : {}) }, updateProgress: null };
+      return { ...s, updateCheck: { previewHash: m.previewHash, sets: m.sets, missing: m.missing, error: m.error, refused: m.refused, ...(m.retire ? { retire: m.retire } : {}), ...(m.sizes ? { sizes: m.sizes } : {}) }, updateProgress: null };
     case 'update-check-progress':
       // Only while a check is out: a reading that lands after its answer says nothing the answer does not.
       if (s.updateCheck !== 'pending') return s;
