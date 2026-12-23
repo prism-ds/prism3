@@ -181,6 +181,8 @@ export type Dims = {
   // height whose px differs from light carries a per-mode override.
   // Absent when no modeLevers.density → byte-identical.
   sizesByMode?: Record<string, SizeStep[]>;
+  // Each such mode's density, so its descriptions say it (#6026). Set with `sizesByMode`, one entry for one entry.
+  densityByMode?: Record<string, Density>;
   // Per-mode CONTROL tiers (#900) — the same seam, for the same reason. A mode running a different
   // density re-derives its control ladder via the SAME `controlSizes(density)` buildDims uses. Wired
   // rather than deferred because the alternative is the #708 shape: the box would keep the baseline
