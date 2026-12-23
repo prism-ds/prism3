@@ -165,13 +165,13 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   /** A row's card: its name, what it is, and its state in this file. */
   const row = (o: DocsOutput): { readonly card: HTMLElement; readonly headRow: HTMLElement } => {
     const card = hook(h('section', 'p3-docs-card'), `docs-${o}`);
-    const title = h('h2', 'p3-docs-cardtitle', DOCS_ROW_COPY.name[o]);
+    const title = h('h2', 'p3-lsec-title', DOCS_ROW_COPY.name[o]);
     title.id = `p3-docs-${o}-h`;
     card.setAttribute('aria-labelledby', title.id);
     const headRow = h('div', 'p3-docs-cardrow');
     headRow.append(title);
     const list = hook(h('ul', 'p3-docs-state'), `docs-${o}-state`);
-    card.append(headRow, h('p', 'p3-sub', DOCS_COPY.desc[o]), list);
+    card.append(headRow, h('p', 'p3-sub p3-lsec-desc', DOCS_COPY.desc[o]), list);
     page.append(card);
     let said = '';
     paints.push(() => {
@@ -376,7 +376,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     mGo.onclick = () => { if (lend.manifest.read() !== 'pending') lend.manifest.export(); };
     const mLine = hook(h('p', 'p3-upd-summary', ''), 'docs-manifest-result');
     mLine.setAttribute('aria-live', 'polite');
-    mCard.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.manifest), h('p', 'p3-sub', DOCS_COPY.manifestDesc), mGo, mLine);
+    mCard.append(h('h2', 'p3-lsec-title', DOCS_COPY.manifest), h('p', 'p3-sub p3-lsec-desc', DOCS_COPY.manifestDesc), mGo, mLine);
     page.append(mCard);
     paints.push(() => {
       const ms = lend.manifest.read();

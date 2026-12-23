@@ -2743,7 +2743,7 @@ const SG_RING_CATALOG = {
 const openGuideOptions = async (page, wait) => {
   await hooks.click(page.locator('[data-p3="rail-documentation"]'), wait);
   await hooks.need(page, '[data-p3="docs-guides"]', wait);
-  await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
+  for (const m of [{ type: 'doc-settings', settings: { panels: false, cover: true, styleGuide: null } }, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG }]) await page.evaluate((x) => window.postMessage({ pluginMessage: x }, '*'), m);
   await hooks.click(page.locator('[data-p3="docs-guides-options"]'), wait);
   await hooks.need(page, '[data-p3="sg-opt-font-sample"]', wait);
 };
@@ -16515,9 +16515,8 @@ const HEADING_PROBE = ({ strong, big, exempt, paneSel }) => {
   for (const n of pane.querySelectorAll('.p3-icol-title')) if (vis(n)) add('L2', n, 'group title', n.closest('.p3-icol-head'));
   for (const n of pane.querySelectorAll('.p3-lgrid-name > b')) if (vis(n)) add('L2', n, 'breakpoint name', n.parentElement);
   for (const n of pane.querySelectorAll('.p3-field-label')) if (vis(n)) { const th = !!n.closest(TABLE_HEADS); add(th ? 'TH' : 'L3', n, th ? 'table header' : 'field label', n.closest('.p3-slider-head') ?? n); }
-  // The Build style guides page (#2215): a card's title is L1, an option group's title L2, a field's name L3. Its page
+  // The Build style guides page (#2215): the row's title is an L1 as any section's is; an option group's title L2. Its page
   // title (`.p3-sg-title`) is not a level: it is in HEADING_EXEMPT, with its reason.
-  for (const n of pane.querySelectorAll('.p3-docs-cardtitle')) if (vis(n)) add('L1', n, 'card title', n);
   for (const n of pane.querySelectorAll('.p3-sg-ogroup-title')) if (vis(n)) add('L2', n, 'option group title', n);
   // A lever's name inside an option group is L3 (SH1 A). Its row is the lever's first grid row: the name, and beside it the
   // control unless the lever is wide. The space after is measured from that row to the next box in the lever (a wide
@@ -27949,6 +27948,7 @@ for (const theme of ['light', 'dark']) {
       await hooks.click(page.locator('[data-p3="rail-documentation"]'));
       await hooks.need(page, '[data-p3="docs-guides"]');
       await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
+      await postMsg(page, { type: 'doc-settings', settings: { panels: false, cover: true, styleGuide: null } });
       step = 'a sheet to choose';
       await hooks.click(page.locator('[data-p3="docs-guides-choice-chosen"]'));
       await hooks.need(page, '[data-p3="docs-guides-pick"]');
@@ -28015,11 +28015,13 @@ console.log(`\n#4864 — Docs' choices that add are marked new, and the add noti
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
     await hooks.need(page, '[data-p3="docs-guides"]');
     await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
+    await postMsg(page, { type: 'spec-page', defs: [], leads: ['badge', 'button'] });
     const presses = [
-      ['Style guides on None, a setting', 'docs-guides-choice-none', '["setting"]'],
-      ['Style guides on All, an add', 'docs-guides-choice-all', '["setting","new"]'],
-      ['Usage on All, an add', 'docs-usage-choice-all', '["setting","new","new"]'],
-      ["Cover's switch, a setting", 'docs-cover-switch', '["setting","new","new","setting"]'],
+      ['Style guides on All, an add', 'docs-guides-choice-all', '["new"]'],
+      ['Style guides back on None, a setting', 'docs-guides-choice-none', '["new","setting"]'],
+      ['Style guides on All again, an add', 'docs-guides-choice-all', '["new","setting","new"]'],
+      ['Usage on All, an add', 'docs-usage-choice-all', '["new","setting","new","new"]'],
+      ["Cover's switch, a setting", 'docs-cover-switch', '["new","setting","new","new","setting"]'],
     ];
     for (const [name, role, want] of presses) {
       step = name;

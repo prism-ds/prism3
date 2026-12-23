@@ -1956,7 +1956,9 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
   display: grid; gap: var(--p3-space-075); padding: var(--p3-space-200); border: var(--p3-bw-hairline) solid var(--p3-line-1);
   border-radius: var(--p3-radius-xl); background: var(--p3-bg-page);
 }
-.p3-docs-cardrow { display: flex; align-items: center; justify-content: space-between; gap: var(--p3-space-200); }
+/* One line of the title high, its control centered in it and free to overhang; the description space-050 under it (the L1 rule). */
+.p3-docs-cardrow { display: flex; align-items: center; justify-content: space-between; gap: var(--p3-space-200); height: calc(var(--p3-fs-16) * var(--p3-lh-compact)); }
+.p3-docs-card > .p3-lsec-desc { margin: calc(var(--p3-space-050) - var(--p3-space-075)) 0 0; }
 .p3-docs-cardtitle { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-snug); line-height: var(--p3-lh-compact); }
 .p3-docs-card > p { margin: 0; }
 .p3-docs-card > [hidden] { display: none; }
