@@ -25,7 +25,7 @@ Shown on the default member: surface `default`, offset `control`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `surface` | `default`, `inverse` | once, when authored | The ground the ring is drawn against. default for a normal surface; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one, where the default ring can fall below 3:1. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on an inverse band is the inverse ring. |
+| `surface` | `default`, `inverse` | once, when authored | The ground the ring is drawn against. default for a normal surface; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one, where the default ring can fall below 3:1. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on an inverse band is the inverse ring. |
 | `offset` | `control`, `field` | once, when authored | How far outside the host the ring sits. control is the standard gap of about 2px; field is 0, because an input's own border already supplies the separation and a gap there reads as a double border. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field). |
 
 ## Usage guidelines
@@ -85,7 +85,7 @@ The ring carries no text of its own. The accessible name and any message shown o
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the ring is drawn against. default for a normal surface; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one, where the default ring can fall below 3:1. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on an inverse band is the inverse ring. |
+| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the ring is drawn against. default for a normal surface; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one, where the default ring can fall below 3:1. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on an inverse band is the inverse ring. |
 | `offset` | enum: 'control' \| 'field' | `control` | no | How far outside the host the ring sits. control is the standard gap of about 2px; field is 0, because an input's own border already supplies the separation and a gap there reads as a double border. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field). |
 
 ## Specs

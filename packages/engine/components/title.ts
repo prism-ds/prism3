@@ -40,7 +40,7 @@ export const title: ComponentDef = {
     { name: 'ramp', type: "enum: 'body' | 'label'", values: ['body', 'label'], default: 'body', required: false, description: 'The type styles the text uses: body for a sentence, label for a short title over other text.' },
     { name: 'size', type: "enum: 'x-small' | 'small' | 'medium' | 'large'", values: ['x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'The step within the ramp. x-small is for body only.' },
     { name: 'weight', type: "enum: 'regular' | 'bold'", values: ['regular', 'bold'], default: 'regular', required: false, description: 'How heavy the text reads. bold is the heaviest weight the brand ships for the ramp.' },
-    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the text sits on: default for a normal page, inverse for ${INVERSE_BAND}. On a band filled with foreground.brand it falls below 4.5:1 in dark, and in light for some brands.` },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the text sits on: default for a normal page, inverse for ${INVERSE_BAND}. On a band filled with foreground.brand it can fall below 4.5:1, in light or dark.` },
   ],
 
   states: [],

@@ -671,7 +671,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the ring is drawn against. default for a normal surface; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one, where the default ring can fall below 3:1. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on an inverse band is the inverse ring."
+          "description": "The ground the ring is drawn against. default for a normal surface; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one, where the default ring can fall below 3:1. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on an inverse band is the inverse ring."
         },
         {
           "name": "offset",
@@ -873,7 +873,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the button sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the button binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
+          "description": "The ground the button sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the button binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
         },
         {
           "name": "inset",
@@ -1228,7 +1228,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the button sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the button binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
+          "description": "The ground the button sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the button binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
         },
         {
           "name": "inset",
@@ -1582,7 +1582,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the button sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the button binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
+          "description": "The ground the button sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the button binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
         },
         {
           "name": "inset",
@@ -2435,7 +2435,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the icon button sits on, as on Button. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the control binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
+          "description": "The ground the icon button sits on, as on Button. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the control binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
         },
         {
           "name": "isPending",
@@ -2704,7 +2704,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the icon button sits on, as on Button. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the control binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
+          "description": "The ground the icon button sits on, as on Button. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the control binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
         },
         {
           "name": "isPending",
@@ -2974,7 +2974,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the icon button sits on, as on Button. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the control binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
+          "description": "The ground the icon button sits on, as on Button. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the control binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
         },
         {
           "name": "isPending",
@@ -3232,7 +3232,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
+          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
         },
         {
           "name": "isInactive",
@@ -3473,7 +3473,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
+          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
         },
         {
           "name": "isInactive",
@@ -3715,7 +3715,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
+          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
         },
         {
           "name": "isInactive",
@@ -5679,7 +5679,7 @@
         "implementation": [
           "Nest this from Checkbox.Row rather than redrawing the box per host",
           "Let the host row expose selection and state and follow its size, so the nested control tracks the row",
-          "A contrast theme removes fills, so on and off look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check and the on thumb in HighlightText, the off thumb and every edge in ButtonText, and a disabled control in GrayText"
+          "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas"
         ],
         "contentGuidelines": "The atom has no copy of its own; all label, description and error text belongs to the row and the group that compose it."
       },
@@ -6392,7 +6392,7 @@
         "implementation": [
           "Nest this from Radio.Row rather than redrawing the circle per host",
           "Let the host row expose selection and state and follow its size, so the nested control tracks the row",
-          "A contrast theme removes fills, so on and off look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check and the on thumb in HighlightText, the off thumb and every edge in ButtonText, and a disabled control in GrayText",
+          "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas",
           "Let the inner circle and the ring recolor carry the selection; the ring border stays constant in weight across states, taking the action color (not a thicker stroke) on select"
         ],
         "contentGuidelines": "The atom has no copy of its own; all label, description and error text belongs to the row and the group that compose it."
@@ -7068,7 +7068,7 @@
         "implementation": [
           "Nest this from Switch.Row rather than redrawing the track per host",
           "Let the host row pass selection and state through, and follow its size, so the nested control tracks the row",
-          "A contrast theme removes fills, so on and off look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check and the on thumb in HighlightText, the off thumb and every edge in ButtonText, and a disabled control in GrayText"
+          "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas"
         ],
         "contentGuidelines": "The atom has no copy of its own; all label, description and error text belongs to the row that composes it."
       },
@@ -11463,7 +11463,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the link sits on: default for the page, inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one. Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there."
+          "description": "The ground the link sits on: default for the page, inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1."
         },
         {
           "name": "isExternal",
@@ -18567,7 +18567,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the text sits on: default for a normal page, inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one. On a band filled with foreground.brand it falls below 4.5:1 in dark, and in light for some brands."
+          "description": "The ground the text sits on: default for a normal page, inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one. On a band filled with foreground.brand it can fall below 4.5:1, in light or dark."
         }
       ],
       "states": [],

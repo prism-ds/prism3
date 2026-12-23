@@ -43092,7 +43092,8 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
   const FAMILY = (id: string) => [id, `${id}-destructive`, `${id}-neutral`];
   const BUTTONS = [...FAMILY('button'), ...FAMILY('icon-button'), ...FAMILY('flush-icon-button')];
   const RULES_CONTRAST: [rule: string, ids: string[], phrase: string][] = [
-    ['#6038 checked-in-contrast-themes', ['checkbox-control', 'radio-control', 'switch-control'], 'draw a checked fill, the radio dot and the on track in Highlight, the check and the on thumb in HighlightText'],
+    ['#6038 checked-in-contrast-themes', ['checkbox-control', 'radio-control', 'switch-control'], 'draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText'],
+    ['#6038 disabled-mark-in-contrast-themes', ['checkbox-control', 'radio-control', 'switch-control'], 'Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas'],
     ['#6038 inactive-in-contrast-themes', [...BUTTONS, 'menu-item', 'pagination-item', 'toggle-button', 'toggle-icon-button'], 'Under @media (forced-colors: active), set its text, icon and edge to GrayText'],
     ['#6038 current-in-contrast-themes', ['nav-item', 'pagination-item'], 'draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas'],
     ['#6038 divider-in-contrast-themes', ['divider'], 'Draw the line as a border, or give it background: CanvasText'],
@@ -43107,8 +43108,8 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6038 wallet-slot', ['wallet-button'], 'a slot of at least 150px'],
     ['#6038 sign-in-script', ['sign-in-button'], "Keep the button inactive until the provider's script has loaded"],
     ['#6039 inverse-band', [...BUTTONS, 'focus-ring', 'link', 'title'], 'inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one'],
-    ['#6039 not-on-brand', [...BUTTONS, 'focus-ring', 'link'], 'Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there'],
-    ['#6039 title-on-brand', ['title'], 'On a band filled with foreground.brand it falls below 4.5:1 in dark, and in light for some brands'],
+    ['#6039 not-on-brand', [...BUTTONS, 'focus-ring', 'link'], 'Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1'],
+    ['#6039 title-on-brand', ['title'], 'On a band filled with foreground.brand it can fall below 4.5:1, in light or dark'],
   ];
   const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
   const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
@@ -43129,14 +43130,16 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     return !theme ? [] : resolveAllModes(theme).filter((m) => m.mode === 'light' || m.mode === 'dark').map((m) => {
       const c = (role: string) => hexToRgb((m.roles as Record<string, { hex: string }>)[role].hex);
       const on = (band: string, ink: string) => contrast(c(ink), c(band));
-      return { at: `${brand} ${m.mode}`, brand: Math.max(...INKS.map((i) => on('foreground.brand', i))), inverse: Math.min(...INKS.map((i) => on('inverse.background.primary', i))), title: on('foreground.brand', 'inverse.text.primary'), dark: m.mode === 'dark' };
+      return { at: `${brand} ${m.mode}`, brand: Math.max(...INKS.map((i) => on('foreground.brand', i))), inverse: Math.min(...INKS.map((i) => on('inverse.background.primary', i))), title: on('foreground.brand', 'inverse.text.primary'), neutral: on('foreground.brand', 'inverse.interactive.neutral.text.rest'), dark: m.mode === 'dark' };
     });
   });
   const seen = cells.filter((x) => x.brand >= 2), weak = cells.filter((x) => x.inverse < 4.5);
   ok(cells.length >= 6 && seen.length === 0, `#6039 on foreground.brand the inverse label, link and ring stay below 2:1 in light and dark (${cells.length} cells; at 2:1 or more: ${seen.map((x) => `${x.at} ${x.brand.toFixed(2)}`).join(', ') || 'none'})`);
   ok(cells.length >= 6 && weak.length === 0, `#6039 on inverse.background.primary they clear 4.5:1 (${weak.map((x) => `${x.at} ${x.inverse.toFixed(2)}`).join(', ') || 'none below'})`);
-  const darkTitles = cells.filter((x) => x.dark && x.title >= 4.5), lightTitles = cells.filter((x) => !x.dark && x.title < 4.5);
-  ok(darkTitles.length === 0 && lightTitles.length > 0, `#6039 an inverse title on foreground.brand falls below 4.5:1 in dark, and in light for some brands (dark at 4.5 or more: ${darkTitles.map((x) => x.at).join(', ') || 'none'}; light below: ${lightTitles.map((x) => x.at).join(', ') || 'none'})`);
+  const low = (dark: boolean) => cells.filter((x) => x.dark === dark && x.title < 4.5).map((x) => `${x.at} ${x.title.toFixed(2)}`);
+  ok(low(false).length > 0 && low(true).length > 0, `#6039 an inverse title on foreground.brand can fall below 4.5:1, in light or dark (light: ${low(false).join(', ') || 'none'}; dark: ${low(true).join(', ') || 'none'})`);
+  const neutral = cells.map((x) => x.neutral), lowest = Math.min(...neutral);
+  ok(cells.length >= 6 && lowest >= 2 && lowest < 4.5, `#6039 on foreground.brand a neutral inverse label can fall below 4.5:1, and never below 2:1 (${lowest.toFixed(2)} to ${Math.max(...neutral).toFixed(2)}:1)`);
 }
 
 // ---- #5185 slice C (owner decisions, 2026-12-08): the component fixes the other arms do not already name -------------
