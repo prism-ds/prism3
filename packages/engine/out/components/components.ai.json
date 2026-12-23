@@ -5813,7 +5813,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Restated only for the caveat: <input type=\"checkbox\"> has no working readonly — only disabled — so a genuinely read-only checkbox needs aria-readonly plus a prevented toggle, or is better rendered as static text. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not."
+          "description": "Restated only for the caveat: <input type=\"checkbox\"> has no working readonly — only disabled — so a genuinely read-only checkbox needs aria-readonly and its click canceled with event.preventDefault(), or is better rendered as static text. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not."
         },
         {
           "name": "validation",
@@ -6493,7 +6493,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Restated for the caveat Checkbox.Row carries: <input type=\"radio\"> has no working readonly, only disabled, and ARIA doesn't support aria-readonly on a radio. Set aria-readonly on the group and prevent the change, or show the chosen value as text. This prop is usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not."
+          "description": "Restated for the caveat Checkbox.Row carries: <input type=\"radio\"> has no working readonly, only disabled, and ARIA doesn't support aria-readonly on a radio. Set aria-readonly on the group and cancel each option's click with event.preventDefault(), because canceling the change event does nothing, or show the chosen value as text. This prop is usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not."
         },
         {
           "name": "size",
@@ -7175,14 +7175,14 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "A first-class state here, because an immediate change can still wait on the network. Locks input, swaps the thumb for a spinner and announces aria-busy. The practice ships optimistic-by-default — flip instantly, revert and message on failure — with this as the alternative for high-latency or critical toggles where an inconsistent intermediate is genuinely harmful."
+          "description": "A first-class state here, because an immediate change can still wait on the network. Locks input (set aria-disabled=\"true\" and cancel the click with event.preventDefault(), or the native checkbox still flips), swaps the thumb for a spinner and announces aria-busy. The practice ships optimistic-by-default — flip instantly, revert and message on failure — with this as the alternative for high-latency or critical toggles where an inconsistent intermediate is genuinely harmful."
         },
         {
           "name": "readOnly",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Supported, which is not obvious for a toggle. Enterprise dashboards need users to review permission sets and system config they lack authority to change, and disabling those drops them from the tab order while swapping to static text hides the setting from screen readers. So: aria-readonly=\"true\", focusable and in the tab order, at full WCAG contrast (unlike disabled), and visually distinct from disabled."
+          "description": "Supported, which is not obvious for a toggle. Enterprise dashboards need users to review permission sets and system config they lack authority to change, and disabling those drops them from the tab order while swapping to static text hides the setting from screen readers. So: aria-readonly=\"true\" with the click canceled by event.preventDefault(), or the native checkbox still flips, focusable and in the tab order, at full WCAG contrast (unlike disabled), and visually distinct from disabled."
         },
         {
           "name": "validation",
@@ -7286,7 +7286,7 @@
         "implementation": [
           "In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name",
           "Default to optimistic: flip immediately, then revert and say what failed if the effect did not take",
-          "Guard the re-toggle race: until the effect resolves, set `aria-disabled=\"true\"` and ignore presses, as Button does. Don't use the native disabled attribute, which drops keyboard focus"
+          "Guard the re-toggle race: until the effect resolves, set `aria-disabled=\"true\"`, which blocks nothing by itself, and cancel the click with `event.preventDefault()`, or the native checkbox still flips. Don't use the native disabled attribute, which drops keyboard focus"
         ],
         "contentGuidelines": "The label names the setting and never changes. The description says what turning it on will do. Async failures say what did not happen and that it reverted."
       },

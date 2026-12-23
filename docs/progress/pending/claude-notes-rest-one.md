@@ -10,6 +10,8 @@
 
 **Where a sentence sits.** `get_component` serves props and not the accessibility block, so a rule about a prop is in that prop's description, in plain text: the register test (#2714) allows no code span there.
 
+**Locked native inputs cancel the click.** On a native switch, ignoring the press or canceling `change` still flipped it on Space and on a label click, and ArrowDown still moved a native radio. Canceling the click held all of them, and the switch kept focus.
+
 **Left for the owner, unchanged.** Social links on a dark page, Code input at 320px, the Segmented control pill in high contrast, a `surface` prop on the brand buttons, and a read-only Tag.
 
 **Traps.**
