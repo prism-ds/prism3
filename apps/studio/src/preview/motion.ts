@@ -12,6 +12,11 @@
  * never play by themselves, and the section says "Reduced motion is on: playing once on request."; Play still plays
  * them once. The Slow motion choice is view state, kept here across repaints, and never written to the brand (#574).
  *
+ * WHAT THE STAGE SHOWS (#5484): the preset last edited on the levers or chosen on the stage (`state/motion-view.ts`).
+ *
+ * LOOP (#5484): the stage plays again each time it ends, until it is turned off. Turning it on is the request, so it plays at
+ * once; it is off on every visit and held under reduced motion, so nothing loops unasked.
+ *
  * THE STAGE'S TWO SWITCHES (#4571 PR 4, §3.3, §3.4): Reduced motion and Compare are view state like Slow motion, kept here
  * across repaints and never written to the brand. A switch repaints as a mode change does, so it plays nothing by itself.
  * Compare's default is the engine run on `motionDefaultInput(lastGoodInput)`, built only while Compare is on.
@@ -23,6 +28,7 @@
 import { redrawKept } from '../ui/lever-kit';
 import { currentMode, lastGoodInput, rebuild, rp, subscribe, theme } from '../state/store';
 import { motionDefaultInput } from '../state/motion-default';
+import { homePattern, motionView } from '../state/motion-view';
 import { everywhereReach, presetEverywhere, resetTrack, setTrackField, trackSet } from '../state/track-input';
 import { isDerived, resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
@@ -84,16 +90,15 @@ export const MOTION_PREVIEW_COPY = {
     play: 'Play', replay: 'Replay', slow: 'Slow motion', off: 'Off',
     reduced: 'Reduced motion is on: playing once on request.',
   } satisfies TransitionsCopy,
-  /** #4571 PR 3: the stage. The owner approved these on #4665 (2026-11-28): A throughout, the description trimmed,
-   *  the delay suffix B, and the Used by chips in human labels as in wireframe A. */
+  /** #4571 PR 3: the stage. The owner approved these on #4665 (2026-11-28): the delay suffix B, and the Used by chips in
+   *  human labels as in wireframe A. Its own title and description went with #5484: the stage opens the section. */
   stage: {
-    title: 'In motion',
-    desc: 'Each preset playing on the patterns that use it.',
     preset: 'Preset',
     usedBy: 'Used by',
     specimen: 'No pattern uses this preset yet, so it plays on a sample.',
     timeline: 'Timeline',
     play: 'Play', replay: 'Replay', slow: 'Slow motion', off: 'Off',
+    transport: 'Playback', loop: 'Loop',                               // DRAFT (#5484)
     reduced: 'Reduced motion is on: playing once on request.',
     ms: (ms: number) => `${ms}ms`,
     delay: (ms: number) => `${ms}ms delay`,
@@ -129,10 +134,6 @@ const reducedMotion = (): boolean => typeof matchMedia === 'function' && matchMe
 
 /** The Slow motion divisor: view state, kept for the session (a page visit never resets it), never a token. */
 let slowmo = 1;
-/** The stage's preset and pattern (#4571 PR 3): view state, kept for the session, never written to the brand. A
- *  pattern of null plays the preset's first user. */
-let stagePreset: string | null = null;
-let stagePattern: string | null = null;
 /** The Reduced motion and Compare switches (#4571 PR 4, §3.3, §3.4): view state, kept for the session, never written to
  *  the brand. Reduced motion starts off whatever the OS says: the OS decides only whether the stage plays by itself. */
 let reducedView = false;
@@ -171,6 +172,8 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
   let lastDrawn: string | null = null;
   let lastMode: string | null = null;
   let play: () => void = () => {};
+  /** Whether the stage plays again each time it ends (#5484). Off on every visit, so nothing loops unasked. */
+  let loop = false;
 
   const paint = (why: 'mount' | 'brand' | 'mode'): void => redrawKept(card, () => draw(why));
   const draw = (why: 'mount' | 'brand' | 'mode'): void => {
@@ -193,13 +196,14 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
       onSlowmo: (v) => { slowmo = v; paint('mode'); },
       onPlay: () => { played = true; },
     }, C.transitions);
-    if (!stagePreset || !mo.presets.some((p) => p.preset === stagePreset)) stagePreset = mo.presets[0]?.preset ?? '';
+    if (!mo.presets.some((p) => p.preset === motionView.preset)) motionView.preset = mo.presets[0]?.preset ?? '';
     const base = compare ? defaultTheme() : null;
     // The default side is offered whatever the switch says; it is built only once Compare is on.
     const stage = motionStageSection(c, { mo, distancePx: distancePxOf(theme) },
       base ? { mo: base.motion, distancePx: distancePxOf(base) } : { mo, distancePx: distancePxOf(theme) }, cur, {
-        preset: stagePreset, pattern: stagePattern, slowmo, reduced, played, reducedView, compare,
-        onPick: (preset, pattern) => { stagePreset = preset; stagePattern = pattern; stageTrack = null; paint('mode'); },
+        preset: motionView.preset, pattern: motionView.pattern ?? homePattern(mo.patterns ?? [], motionView.preset), slowmo, reduced, played, reducedView, compare, loop: loop && !reduced,
+        onPick: (preset, pattern) => { motionView.preset = preset; motionView.pattern = pattern; stageTrack = null; paint('mode'); },
+        onLoop: (on) => { loop = on; if (on) played = true; paint('mode'); },
         onSlowmo: (v) => { slowmo = v; paint('mode'); },
         onPlay: () => { played = true; },
         onReducedView: (on) => { reducedView = on; paint('mode'); },
@@ -232,6 +236,8 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
       card.querySelector<HTMLElement>('[data-p3="motion-play"]')!.textContent = C.transitions.replay;
       card.querySelector<HTMLElement>('[data-p3="motion-stage-play"]')!.textContent = C.stage.replay;
     }
+    // A repaint draws a new stage, so a stage that was looping picks up again on it.
+    else if (loop && !reduced) stage.play();
     lastDrawn = drawn;
     lastMode = cur;
   };

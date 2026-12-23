@@ -12728,6 +12728,101 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     }
   }
 }
+// #5484 (Q-MO1 A and the build brief's steps 1 and 2): THE STAGE FOLLOWS THE PRESET BEING EDITED, AND ONE TRANSPORT ROW.
+// It opens on surface, a dialog. A pick on a preset's row puts that preset on the stage, on a pattern that plays the half
+// just edited, on its home component; a second edit it can already show doesn't move it; a tempo edit doesn't either.
+// Loop plays the pattern again each time it ends, until it is turned off, writes nothing, and is held under reduced motion.
+// With the panel at 760 and 380, 800 high, the scene is whole in view under its controls, nothing scrolled.
+// Independence (docs/34): the preset and pattern each edit shows are typed here; a pass is counted from the browser's own
+// `transitionstart` events on the scene's scrim, never from the stage's state.
+// Mutations this fails by name: `followPreset` dropped from the levers' `editPreset` → `#5484 … editing pop puts pop on the
+// stage`; Loop's branch dropped from the stage's timer → `#5484 … with Loop on, the stage plays again each time it ends`;
+// the narrow stage's chip row dropped (`styles.css`) → `#5484 … the scene is whole in view`.
+const FOLLOW_5484 = [
+  // [preset, half, slot, the path picked, the pattern then on the stage]
+  ['pop', 'own', 'duration', 'duration.normal', 'popover/open'], ['fade', 'own', 'duration', 'duration.moderate', 'toast/enter'],
+  ['fade', 'exit', 'duration', 'duration.instant', 'toast/exit'], ['move', 'own', 'easing', 'easing-role.emphasized', 'switch/toggle'],
+];
+const stageNow = (page) => page.evaluate(() => ({ preset: document.querySelector('[data-p3="motion-stage-preset"]')?.value ?? null, pattern: document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern ?? null }));
+const passes5484 = (page) => page.evaluate(() => window.__passes5484);
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const where = `#5484 ${host}`;
+  try {
+    await openMotion(page);
+    const first = await stageNow(page);
+    ok(first.preset === 'surface' && first.pattern === 'dialog/enter', `${where}: the stage opens on surface, a dialog arriving (${JSON.stringify(first)})`);
+    // Loop first, on the pattern it opens on.
+    if (host === 'figma') await recordPosts(page);
+    const b0 = await persisted(page);
+    await page.evaluate(() => {
+      window.__passes5484 = 0;
+      document.addEventListener('transitionstart', (e) => { if (e.target.dataset?.motionElement === 'scrim' && e.propertyName === 'opacity') window.__passes5484++; }, true);
+    });
+    await hooks.click(page.locator('[data-p3="motion-stage-loop"]'));
+    await page.waitForFunction(() => window.__passes5484 >= 3, null, { timeout: 15000 }).catch(() => {});
+    const on = await passes5484(page);
+    ok(on >= 3, `${where}: with Loop on, the stage plays again each time it ends (${on} passes)`);
+    await hooks.click(page.locator('[data-p3="motion-stage-loop"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="motion-stage-loop"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 });
+    const off = await passes5484(page);
+    await page.waitForTimeout(2000);   // two passes' worth: a loop still running would play in it
+    ok(await passes5484(page) === off, `${where}: with Loop off again, the stage stops (${off} passes, then ${await passes5484(page)})`);
+    const px = host === 'figma' ? await settlePosts(page) : [];
+    ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0) && px.length === 0, `${where}: Loop writes nothing to the brand (posted ${JSON.stringify(px)})`);
+    // The edits, each on its own row.
+    for (const [preset, half, slot, path, pattern] of FOLLOW_5484) {
+      if (half === 'exit') await hooks.click(page.locator(`[data-p3="preset-exit-toggle"][data-preset="${preset}"]`));
+      await hooks.click(page.locator(presetPick(preset, half, slot)));
+      await hooks.need(page, '[data-p3="value-picker"]');
+      await pickPath(page, path);
+      await page.waitForFunction((p) => document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern === p, pattern, { timeout: 5000 }).catch(() => {});
+      const s = await stageNow(page);
+      ok(s.preset === preset && s.pattern === pattern, `${where}: editing ${preset}${half === 'exit' ? "'s exit" : ''} puts ${preset} on the stage, on ${pattern} (${JSON.stringify(s)})`);
+      await page.keyboard.press('Escape');
+    }
+    // The viewer moves to the tabs, which play move too: a second move edit stays there, and so does a tempo edit.
+    await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="tabs/select"]'));
+    await hooks.click(page.locator(presetPick('move', 'own', 'duration')));
+    await hooks.need(page, '[data-p3="value-picker"]');
+    await pickPath(page, 'duration.slow');
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="tempo-relaxed"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="tempo-relaxed"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 });
+    const kept = await stageNow(page);
+    ok(kept.preset === 'move' && kept.pattern === 'tabs/select', `${where}: an edit the pattern on the stage already plays, and a tempo edit, leave the stage where it is (${JSON.stringify(kept)})`);
+    // Under the viewer's reduced motion, Loop is held off, so nothing repeats.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="switch/toggle"]'));
+    const held = await page.evaluate(() => { const b = document.querySelector('[data-p3="motion-stage-loop"]'); return { disabled: b?.disabled, on: b?.getAttribute('aria-checked') }; });
+    ok(held.disabled === true && held.on === 'false', `${where}: under reduced motion, Loop is held off (${JSON.stringify(held)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 380]) {
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 800 });
+  const where = `#5484 figma ${theme} ${w}`;
+  try {
+    await openMotion(page);
+    if (await page.locator('[data-p3="pane-toggle-preview"]').isVisible()) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    await hooks.need(page, '[data-p3="motion-scene"]');
+    const at = await page.evaluate(() => {
+      const r = (q) => document.querySelector(q).getBoundingClientRect(), body = document.querySelector('[data-p3="preview-body"]');
+      const b = body.getBoundingClientRect(), row = document.querySelector('[data-p3="motion-transport"]');
+      return { scrolled: body.scrollTop, top: b.top, bottom: Math.min(b.bottom, innerHeight), play: r('[data-p3="motion-stage-play"]').top, scene: [r('[data-p3="motion-scene"]').top, r('[data-p3="motion-scene"]').bottom],
+        controls: [...row.querySelectorAll('button, select')].map((n) => n.dataset.p3), wide: row.scrollWidth - row.clientWidth, rowRight: row.getBoundingClientRect().right,
+        right: Math.max(...[...row.querySelectorAll('button, select')].map((n) => n.getBoundingClientRect().right)) };
+    });
+    ok(at.scrolled === 0 && at.play >= at.top && at.scene[0] > at.play && at.scene[1] <= at.bottom, `${where}: the scene is whole in view under Play, with nothing scrolled (${JSON.stringify(at)})`);
+    ok(JSON.stringify(at.controls) === JSON.stringify(['motion-stage-play', 'motion-stage-loop', 'motion-stage-slowmo', 'motion-stage-compare', 'motion-stage-reduced-view']) && at.right <= at.rowRight + 0.5,
+      `${where}: one transport holds Play, Loop, Slow motion, Compare and Reduced motion, inside its row (${JSON.stringify([at.controls, at.right, at.rowRight])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 
 // =============================================================================================
 // 4693. Motion: the stage's Loops row and the progress sweep's durations line (#4693, #2790, owner decisions A and A,
