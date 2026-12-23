@@ -116,7 +116,8 @@ import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVer
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 
-/** This bundle's build label. Read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is, and it was fifteen times. */
+/** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
+ *  boot log read the define itself, which `test-build-identity.ts` holds them to. */
 const BUILD_LABEL: string = PRISM3_BUILD;
 
 // Show the UI iframe. `__html__` is the bundled shared-UI HTML Figma injects from `manifest.ui`
@@ -318,7 +319,7 @@ figma.showUI(__html__, { ...DEFAULT_SIZE, themeColors: true });
  * previous build's variables to this one — the precise confusion #836 is about, inverted.
  */
 const postVerdict = (m: Extract<MainToUi, { type: 'apply-result' | 'component-result' | 'component-update-result' }>, sink: ActionSink): void => {
-  sink.post({ ...m, summary: appendBuildNote(m.summary, BUILD_LABEL), lines: withBuildLine(m.lines) });
+  sink.post({ ...m, summary: appendBuildNote(m.summary, PRISM3_BUILD), lines: withBuildLine(m.lines) });
   // #4881: a components write can land a set on the page in view, so Docs › Specs hears the page again after each one.
   if (m.type !== 'apply-result') postSpecPage();
 };
@@ -386,7 +387,7 @@ const uiSink: ActionSink = { post: (m) => { try { activityLog.post(m, 'panel', n
 // and carries the identity on a FAILING run, and the chip settles it once you already suspect a mismatch
 // and scroll. Neither is a substitute for this line. Do not "optimize" the chip on the belief that it is
 // the detector — measure the window first (`docs/00-progress.md`, 2026-08-26, and #1107).
-console.log(`[prism3 #836] ${buildNote(BUILD_LABEL) ?? `PRISM3_BUILD is '${BUILD_LABEL}' — no source tree in it.`}`);
+console.log(`[prism3 #836] ${buildNote(PRISM3_BUILD) ?? `PRISM3_BUILD is '${BUILD_LABEL}' — no source tree in it.`}`);
 
 /** Reopen at the size the designer last dragged to (#144). `clientStorage` is async and `showUI`
  *  is not, so the window opens at the default and resizes a tick later — the alternative (awaiting
