@@ -42252,7 +42252,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
   const CENTRE_OK: Record<string, string> = {
     // #4007: the shortcut is one short line that never wraps; centered in the 20px trailing cell, it sits on the chevron's
     // middle, which the top-aligned row keeps on the label's first line.
-    'menu-item.trailCell': 'a one-line shortcut beside a 20px chevron, inside a top-aligned row',
+    'menu-item.trailCell': 'a one-line shortcut in a cell at least 20px tall, inside a top-aligned row beside a 20px chevron',
     'button.container': buttonCentreReason,
     // #1223 split the semantic intents into sibling components that share Button's exact anatomy, so the
     // same design fact exempts them — a Destructive or Neutral button label is the same short action phrase.

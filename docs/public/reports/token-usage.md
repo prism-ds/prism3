@@ -3625,7 +3625,6 @@ Type: dimension. Bound by 42 component(s).
 | menu-group | `heading-top` | headingCell | every member (1 of 1) |
 | menu-item | `gap` | leadCell | every member (15 of 15) |
 |  |  | row | every member (15 of 15) |
-|  |  | trailCell | every member (15 of 15) |
 | nav-item | `gap` | container | every member (48 of 48) |
 |  |  | content | every member (48 of 48) |
 | pagination-item | `padding-x` | container | every member (87 of 87) |

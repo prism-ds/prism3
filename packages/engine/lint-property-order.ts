@@ -99,7 +99,6 @@ const EMPTY_BOXES: Readonly<Record<string, string>> = {
   'toast/controls': 'recorded as fine (#5441): the band shows only on a one-line message, and only when Close goes off before Action',
   'banner/content/textColumn': 'recorded as fine (#5441): a banner with every text, slot and action off says nothing. With only the action on, the column keeps its 200px beside it (#5047): asked on #5577, 2026-12-22',
   'popover/header/titleBox': 'recorded as fine (#5441): the box holds Close at the end edge, so hiding it would move Close to the start',
-  'menu-item/trailCell': 'recorded as fine (#5441): the shortcut is a switch, but the chevron is drawn only by the submenu variant',
 };
 
 /** The switches that show a native slot, by panel name, read off the def as authored. */
