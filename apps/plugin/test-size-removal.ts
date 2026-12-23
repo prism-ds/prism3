@@ -501,6 +501,8 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   const older = async (change: (st: any, key: (bare: string) => string) => void): Promise<void> => {
     const st = set('tag');
     change(st, (bare) => Object.keys(st.componentPropertyDefinitions).find((k) => k.startsWith(`${bare}#`))!);
+    // Prism3 made every property on it (#5895's record), so an update may remove or retype them.
+    st.setSharedPluginData(NS, 'madeProperties', j(Object.keys(st.componentPropertyDefinitions).filter((k) => st.componentPropertyDefinitions[k].type !== 'VARIANT')));
     // Figma's instances list their overrides, so a record names a nested property by its id, which a rename keeps (#3623).
     for (const i of kids('tag-group').flatMap(flat) as any[]) if (i.type === 'INSTANCE') i.overrides = [];
     for (const c of [...kids('tag'), ...kids('tag-group')]) await writeBaseline(c);
