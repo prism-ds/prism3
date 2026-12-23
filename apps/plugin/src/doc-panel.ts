@@ -80,7 +80,7 @@ import { NS } from './persist-figma';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { readTag } from './canvas-furniture';
-import { readSpecTag } from './spec-tag';
+import { readSpecTag, nameCopies, removeOwn, surelyOwn, tagIsOwn } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
 import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './doc-block';
 import { contrast, formatRatio, type RGB } from '@prism3/engine';
@@ -602,19 +602,20 @@ export interface PanelApi {
 
 /** The tag on a panel. `live` is the panel the plugin keeps drawn; `kept` is one a designer edited, set aside. `def` is
  *  the family's lead and `set` its set; `family` names the taxonomy page the panel covers (#2927), absent on a panel
- *  drawn before one panel per family. */
-export interface PanelTag { v: 1; def: string; set: string; state: 'live' | 'kept'; family?: string }
+ *  drawn before one panel per family. `id` is the frame's own (#5897), so a copy of it reads as no panel (`tagIsOwn`);
+ *  absent on a panel drawn before it. */
+export interface PanelTag { v: 1; def: string; set: string; state: 'live' | 'kept'; family?: string; id?: string }
 export const readPanelTag = (n: PNode): PanelTag | null => {
   try {
     const raw = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_KEY);
     if (!raw) return null;
     const t = JSON.parse(raw) as Partial<PanelTag>;
-    return t && t.v === 1 && typeof t.def === 'string' && typeof t.set === 'string' && (t.state === 'live' || t.state === 'kept') ? (t as PanelTag) : null;
+    return t && t.v === 1 && typeof t.def === 'string' && typeof t.set === 'string' && (t.state === 'live' || t.state === 'kept') && tagIsOwn(n, t) ? (t as PanelTag) : null;
   } catch { return null; }
 };
 /** A panel the plugin keeps drawn: it follows its set when the update spaces the sets. */
 export const isLivePanel = (n: PNode): boolean => readPanelTag(n)?.state === 'live';
-const writeTag = (n: PNode, t: PanelTag): void => n.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_KEY, JSON.stringify(t));
+const writeTag = (n: PNode, t: PanelTag): void => n.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_KEY, JSON.stringify({ ...t, id: String(n.id ?? '') }));
 
 /** What drawing did for one set. */
 export interface PanelOutcome {
@@ -764,14 +765,17 @@ export const panelModes = async (api: Pick<PanelApi, 'variables'>): Promise<{ mo
 const allPanels = (api: Pick<PanelApi, 'root'>): { node: PNode; tag: PanelTag }[] =>
   (api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: DOC_PANEL_NS, keys: [DOC_PANEL_KEY] } }) as readonly PNode[])
     .flatMap((node) => { const tag = readPanelTag(node); return tag && !node.removed ? [{ node, tag }] : []; });
-/** This set's live panels: by its id anywhere in the file, its def's on its parent whose set is gone, and, on its
+/** Whether a live panel is surely Prism3's, never a copy that may be a designer's (#5897, `surelyOwn`). */
+export const ownPanel = (n: PNode, tag: PanelTag, setGone = false): boolean => surelyOwn(n, tag, readPanelTag, (s) => [panelSpot(s)], setGone);
+/** This set's live panels: by its id (a panel from before #5897 only beside it), its def's on its parent whose set is gone, and, on its
  *  parent, the panels its family's other members carried before one panel per family (#2927): the family's panel
  *  replaces them, so they go as an earlier panel of this set does (removed unedited, kept aside edited). */
 const earlierPanels = (api: Pick<PanelApi, 'root'>, set: PNode, defId: string): PNode[] => {
   const setIds = new Set((api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).map((s) => String(s.id ?? '')));
   const others = new Set((panelFamily(defId)?.members ?? []).filter((m) => m !== defId));
   return allPanels(api).filter(({ node, tag }) => tag.state === 'live'
-    && (tag.set === String(set.id ?? '') || (node.parent === set.parent && ((tag.def === defId && !setIds.has(tag.set)) || others.has(tag.def))))).map((p) => p.node);
+    && (tag.set === String(set.id ?? '') || (node.parent === set.parent && ((tag.def === defId && !setIds.has(tag.set)) || others.has(tag.def))))
+    && ownPanel(node, tag, !setIds.has(tag.set))).map((p) => p.node);
 };
 
 /**
@@ -920,6 +924,45 @@ export const printV4 = async (n: PNode): Promise<string> => `${PRINT_V4}${await 
  */
 const PRINT_V5 = '5:';
 export const panelPrint = async (n: PNode): Promise<string> => `${PRINT_V5}${await fingerprintOf(ownView(n as unknown as SgNode, specimenView), { bindings: true })}`;
+/** The bold and italic `n`'s runs list over their text style, each with where it sits when `at`. Links and underlines are
+ *  left out: the draw sets those itself. Empty on a host that cannot list them. */
+const emphasisOf = (n: PNode, at?: boolean): string[] => {
+  let runs: unknown;
+  try { runs = (n as unknown as SgNode).getStyledTextSegments?.(['textStyleOverrides']); } catch { /* read as none */ }
+  return (Array.isArray(runs) ? runs as { start: number; end: number; textStyleOverrides?: { type: string }[] }[] : [])
+    .flatMap((r) => (r.textStyleOverrides ?? []).filter((o) => o.type.startsWith('SEMANTIC')).map((o) => (at ? `${o.type} ${r.start}-${r.end}` : o.type)));
+};
+/**
+ * A BOLD OR ITALIC A PERSON SET ON THE PANEL (#4513). Cmd+B or Cmd+I over a whole styled line can keep the line's text style
+ * and list the change as an override of it (`textStyleOverrides`), so the fifth form, which reads a styled text as its
+ * style, does not see it. Neither draw, this file's or the spec panel's, writes a weight or an italic over a style, so it
+ * is read off the panel itself, whatever form its print is in, which covers every panel already in a file. A specimen is
+ * the documented set's, and is not read.
+ *
+ * ONE THE PANEL INHERITS IS NOT ONE. A text in a block shows what the block's component holds, so a label made bold in
+ * `_Doc-block` or in List item is bold on every panel, a fresh one included, and would leave a copy at every redraw. So
+ * each is read against the same layer in the block's main component: Figma names an instance's layer `I<instance>;<layer>`,
+ * and one nested deeper `I<instance>;<nested>;<layer>`, which the main holds as `I<nested>;<layer>`. Only a kind that layer
+ * lacks is a person's; while the two hold the same words, where it sits counts too. A layer that cannot be found leaves
+ * nothing to inherit from, so its bold is a person's: the safe direction.
+ */
+const emphasized = async (panel: PNode): Promise<boolean> => {
+  const found: { t: PNode; block?: PNode }[] = [];
+  const walk = (n: PNode, block?: PNode): void => {
+    if (n.type === 'INSTANCE' && n.name === 'specimen') return;
+    if (n.type === 'TEXT' && emphasisOf(n).length) found.push({ t: n, block });
+    for (const c of n.children ?? []) walk(c, block ?? (n.type === 'INSTANCE' ? n : undefined));
+  };
+  walk(panel);
+  for (const { t, block } of found) {
+    const layer = String(t.id).slice(`I${block?.id};`.length), id = layer.includes(';') ? `I${layer}` : layer;
+    let twin: PNode | null | undefined;
+    try { twin = (await (block as unknown as { getMainComponentAsync(): Promise<{ findOne(p: (n: PNode) => boolean): PNode | null } | null> }).getMainComponentAsync())?.findOne((n) => n.id === id); } catch { /* nothing to inherit from */ }
+    const at = twin?.characters === t.characters, theirs = twin ? emphasisOf(twin, at) : [];
+    if (emphasisOf(t, at).some((e) => !theirs.includes(e))) return true;
+  }
+  return false;
+};
 /**
  * Whether `n` still prints as `print`, read in the form it was recorded in. A print in the fourth form (#4070) is compared
  * in that form: a panel drawn before #4470 still matches until its theme's fonts change, and then reads as edited, as it
@@ -929,7 +972,7 @@ export const panelPrint = async (n: PNode): Promise<string> => `${PRINT_V5}${awa
  * rebuild from a hand edit, so nothing a designer did is drawn over. Once redrawn, a panel carries this form.
  */
 export const printMatches = async (n: PNode, print: string): Promise<boolean> =>
-  !!print && (print.startsWith(PRINT_V5) ? (await panelPrint(n)) === print : print.startsWith(PRINT_V4) ? (await printV4(n)) === print : print.startsWith(PRINT_V3) ? (await printV3(n)) === print : print.startsWith(PRINT_V2) ? (await printV2(n)) === print : false);
+  !!print && !(await emphasized(n)) && (print.startsWith(PRINT_V5) ? (await panelPrint(n)) === print : print.startsWith(PRINT_V4) ? (await printV4(n)) === print : print.startsWith(PRINT_V3) ? (await printV3(n)) === print : print.startsWith(PRINT_V2) ? (await printV2(n)) === print : false);
 /**
  * A PANEL THAT READS UNEDITED, RECORDED AGAIN IN THE CURRENT FORM (#4097, owner decision Q4097 A). A print written in
  * the second, third or fourth form is compared in that form (`printMatches`), so a panel drawn before #4470 reads as
@@ -1033,7 +1076,7 @@ const legacyUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode, print: stri
  *  print recorded before `printView` is read as `legacyUnedited` reads it. */
 export const panelUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode): Promise<boolean> => {
   const print = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT) ?? '';
-  if (!print) return false;
+  if (!print || await emphasized(n)) return false;
   return print.startsWith(PRINT_V5) || print.startsWith(PRINT_V4) || print.startsWith(PRINT_V3) || print.startsWith(PRINT_V2) ? printMatches(n, print) : legacyUnedited(api, n, print);
 };
 
@@ -1047,11 +1090,11 @@ export const docPanelDue = (api: Pick<PanelApi, 'root'>, set: PNode, plan: Panel
   if (!findDocBlock(api) || !set.parent) return 0;
   // Blocked when last drawn, and the spot is still taken: the draw would be refused again (`docPanelBlockers`).
   if (docPanelBlockers(api, set, plan).length) return 0;
-  const live = allPanels(api).filter(({ node, tag }) => tag.state === 'live' && tag.set === String(set.id ?? '') && node.parent === set.parent);
+  const live = allPanels(api).filter(({ node, tag }) => tag.state === 'live' && tag.set === String(set.id ?? '') && node.parent === set.parent && ownPanel(node, tag));
   if (live.length !== 1) return 1;
   // A panel a family member still carries from before one panel per family (#2927): the draw replaces it.
   const others = new Set((panelFamily(plan.def)?.members ?? []).filter((m) => m !== plan.def));
-  if (allPanels(api).some(({ node, tag }) => tag.state === 'live' && others.has(tag.def) && node.parent === set.parent)) return 1;
+  if (allPanels(api).some(({ node, tag }) => tag.state === 'live' && others.has(tag.def) && node.parent === set.parent) && earlierPanels(api, set, plan.def).length > 1) return 1;
   const p = live[0].node;
   const at = panelSpot(set);
   const near = (a: number | undefined, b: number) => Math.abs((a ?? 0) - b) <= 0.5;
@@ -1356,7 +1399,7 @@ export const drawDocPanel = async (
   // fresh panel to land, and stay exactly as they are if it cannot.
   const edited: PNode[] = [];
   for (const p of earlierPanels(api, set, def.id)) {
-    if (await panelUnedited(api, p)) { p.remove?.(); out.replaced++; }
+    if (await panelUnedited(api, p)) { removeOwn(p, DOC_PANEL_KEY); out.replaced++; }
     else edited.push(p);
   }
 
@@ -1951,6 +1994,7 @@ export const drawDocPanel = async (
     if (overlaps({ ...box(panel), width: (panel.width ?? 0) + SPEC_GAP }, box(sp))) sp.x = (panel.x ?? 0) + (panel.width ?? 0) + SPEC_GAP;
   }
   for (const e of edited) {
+    nameCopies(e, DOC_PANEL_KEY);
     if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? `${def.name} usage`} (edited)`;
     writeTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept', ...family });
     if (e.parent === parent) below(e);
@@ -1968,9 +2012,8 @@ export const drawDocPanel = async (
 export const clearOrphanPanels = async (api: Pick<PanelApi, 'root'>, page: unknown, defId: string): Promise<number> => {
   const setIds = new Set((api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).map((s) => String(s.id ?? '')));
   let n = 0;
-  for (const { node, tag } of allPanels(api)) {
-    if (tag.state !== 'live' || tag.def !== defId || node.parent !== page || setIds.has(tag.set)) continue;
-    if (await panelUnedited(api, node)) { node.remove?.(); n++; }
+  for (const p of allPanels(api).filter(({ node, tag }) => tag.state === 'live' && tag.def === defId && node.parent === page && !setIds.has(tag.set) && ownPanel(node, tag, true))) {
+    if (await panelUnedited(api, p.node)) { removeOwn(p.node, DOC_PANEL_KEY); n++; }
   }
   return n;
 };

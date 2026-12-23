@@ -21778,6 +21778,21 @@
             }
           }
         },
+        "card-number-field": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
         "code-input-cell": {
           "keys": [
             "size.small.caret-height"
@@ -21979,6 +21994,44 @@
             }
           }
         },
+        "password-field": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "search-field": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
         "segmented-control-segment": {
           "keys": [
             "size.small.icon"
@@ -21986,6 +22039,29 @@
           "parts": {
             "leadingVisual": {
               "members": 10,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "select": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "chevronCell": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 28,
               "where": {
                 "size": [
                   "small"
@@ -22097,6 +22173,29 @@
             },
             "leadingVisual": {
               "members": 15,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "text-field": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 28,
               "where": {
                 "size": [
                   "small"
@@ -22357,77 +22456,6 @@
     "icon.size.md": {
       "type": "dimension",
       "components": {
-        "_accordion-indicator": {
-          "keys": [
-            "size.large.icon"
-          ],
-          "parts": {
-            "chevronDownGlyph": {
-              "members": 1,
-              "where": {
-                "expansion": [
-                  "collapsed"
-                ],
-                "indicator": [
-                  "chevron"
-                ],
-                "size": [
-                  "large"
-                ]
-              }
-            },
-            "chevronUpGlyph": {
-              "members": 1,
-              "where": {
-                "expansion": [
-                  "expanded"
-                ],
-                "indicator": [
-                  "chevron"
-                ],
-                "size": [
-                  "large"
-                ]
-              }
-            },
-            "frame": {
-              "members": 4,
-              "where": {
-                "size": [
-                  "large"
-                ]
-              }
-            },
-            "minusGlyph": {
-              "members": 1,
-              "where": {
-                "expansion": [
-                  "expanded"
-                ],
-                "indicator": [
-                  "plus-minus"
-                ],
-                "size": [
-                  "large"
-                ]
-              }
-            },
-            "plusGlyph": {
-              "members": 1,
-              "where": {
-                "expansion": [
-                  "collapsed"
-                ],
-                "indicator": [
-                  "plus-minus"
-                ],
-                "size": [
-                  "large"
-                ]
-              }
-            }
-          }
-        },
         "avatar": {
           "keys": [
             "glyph.large",
@@ -22735,70 +22763,6 @@
             }
           }
         },
-        "pagination-item": {
-          "keys": [
-            "size.large.icon"
-          ],
-          "parts": {
-            "gapGlyph": {
-              "members": 1,
-              "where": {
-                "labeled": [
-                  "false"
-                ],
-                "selection": [
-                  "unselected"
-                ],
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "rest"
-                ],
-                "style": [
-                  "border"
-                ],
-                "type": [
-                  "ellipsis"
-                ]
-              }
-            },
-            "nextGlyph": {
-              "members": 10,
-              "where": {
-                "selection": [
-                  "unselected"
-                ],
-                "size": [
-                  "large"
-                ],
-                "style": [
-                  "border"
-                ],
-                "type": [
-                  "next"
-                ]
-              }
-            },
-            "previousGlyph": {
-              "members": 10,
-              "where": {
-                "selection": [
-                  "unselected"
-                ],
-                "size": [
-                  "large"
-                ],
-                "style": [
-                  "border"
-                ],
-                "type": [
-                  "previous"
-                ]
-              }
-            }
-          }
-        },
         "progress": {
           "keys": [
             "header-min",
@@ -22878,28 +22842,13 @@
           ],
           "parts": {}
         },
-        "segmented-control-segment": {
+        "select": {
           "keys": [
-            "size.large.icon"
+            "size.large.chevron"
           ],
           "parts": {
-            "leadingVisual": {
-              "members": 10,
-              "where": {
-                "size": [
-                  "large"
-                ]
-              }
-            }
-          }
-        },
-        "sign-in-button": {
-          "keys": [
-            "size.large.mark"
-          ],
-          "parts": {
-            "mark": {
-              "members": 32,
+            "chevronGlyph": {
+              "members": 28,
               "where": {
                 "size": [
                   "large"
@@ -22968,82 +22917,6 @@
             }
           }
         },
-        "tab-item": {
-          "keys": [
-            "size.large.icon"
-          ],
-          "parts": {
-            "leadingVisual": {
-              "members": 10,
-              "where": {
-                "size": [
-                  "large"
-                ]
-              }
-            }
-          }
-        },
-        "tag": {
-          "keys": [
-            "size.large.icon"
-          ],
-          "parts": {
-            "checkGlyph": {
-              "members": 5,
-              "where": {
-                "selection": [
-                  "selected"
-                ],
-                "size": [
-                  "large"
-                ],
-                "type": [
-                  "select"
-                ]
-              }
-            },
-            "closeGlyph": {
-              "members": 5,
-              "where": {
-                "selection": [
-                  "unselected"
-                ],
-                "size": [
-                  "large"
-                ],
-                "type": [
-                  "dismissible"
-                ]
-              }
-            },
-            "leadingVisual": {
-              "members": 15,
-              "where": {
-                "size": [
-                  "large"
-                ]
-              }
-            }
-          }
-        },
-        "toggle-button": {
-          "keys": [
-            "size.large.icon"
-          ],
-          "parts": {
-            "leadingVisual": {
-              "members": 20,
-              "where": {
-                "leading": [
-                  "true"
-                ],
-                "size": [
-                  "large"
-                ]
-              }
-            }
-          }
-        },
         "toggle-icon-button": {
           "keys": [
             "size.medium.icon"
@@ -23084,7 +22957,7 @@
       "components": {
         "_accordion-indicator": {
           "keys": [
-            "size.medium.icon"
+            "size.large.icon"
           ],
           "parts": {
             "chevronDownGlyph": {
@@ -23097,7 +22970,7 @@
                   "chevron"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ]
               }
             },
@@ -23111,7 +22984,7 @@
                   "chevron"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ]
               }
             },
@@ -23119,7 +22992,7 @@
               "members": 4,
               "where": {
                 "size": [
-                  "medium"
+                  "large"
                 ]
               }
             },
@@ -23133,7 +23006,7 @@
                   "plus-minus"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ]
               }
             },
@@ -23147,7 +23020,7 @@
                   "plus-minus"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ]
               }
             }
@@ -23348,7 +23221,7 @@
         },
         "card-number-field": {
           "keys": [
-            "icon-size",
+            "size.large.icon",
             "size.medium.mark-height",
             "size.small.mark-height"
           ],
@@ -23363,8 +23236,12 @@
               }
             },
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -23694,7 +23571,7 @@
         },
         "pagination-item": {
           "keys": [
-            "size.medium.icon"
+            "size.large.icon"
           ],
           "parts": {
             "gapGlyph": {
@@ -23707,7 +23584,7 @@
                   "unselected"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "state": [
                   "rest"
@@ -23727,7 +23604,7 @@
                   "unselected"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "style": [
                   "border"
@@ -23744,7 +23621,7 @@
                   "unselected"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "style": [
                   "border"
@@ -23758,12 +23635,16 @@
         },
         "password-field": {
           "keys": [
-            "icon-size"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -23775,29 +23656,37 @@
         },
         "search-field": {
           "keys": [
-            "icon-size"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             },
             "trailingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
         "segmented-control-segment": {
           "keys": [
-            "size.medium.icon"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
               "members": 10,
               "where": {
                 "size": [
-                  "medium"
+                  "large"
                 ]
               }
             }
@@ -23805,29 +23694,46 @@
         },
         "select": {
           "keys": [
-            "icon-size"
+            "size.large.icon",
+            "size.medium.chevron"
           ],
           "parts": {
+            "chevronCell": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
+            },
             "chevronGlyph": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
             },
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
         "sign-in-button": {
           "keys": [
-            "size.medium.mark"
+            "size.large.mark"
           ],
           "parts": {
             "mark": {
               "members": 32,
               "where": {
                 "size": [
-                  "medium"
+                  "large"
                 ]
               }
             }
@@ -23895,14 +23801,14 @@
         },
         "tab-item": {
           "keys": [
-            "size.medium.icon"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
               "members": 10,
               "where": {
                 "size": [
-                  "medium"
+                  "large"
                 ]
               }
             }
@@ -23910,7 +23816,7 @@
         },
         "tag": {
           "keys": [
-            "size.medium.icon"
+            "size.large.icon"
           ],
           "parts": {
             "checkGlyph": {
@@ -23920,7 +23826,7 @@
                   "selected"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "type": [
                   "select"
@@ -23934,7 +23840,7 @@
                   "unselected"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "type": [
                   "dismissible"
@@ -23945,7 +23851,7 @@
               "members": 15,
               "where": {
                 "size": [
-                  "medium"
+                  "large"
                 ]
               }
             }
@@ -23953,16 +23859,24 @@
         },
         "text-field": {
           "keys": [
-            "icon-size"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             },
             "trailingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -23983,7 +23897,7 @@
         },
         "toggle-button": {
           "keys": [
-            "size.medium.icon"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
@@ -23993,7 +23907,7 @@
                   "true"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ]
               }
             }
@@ -24177,6 +24091,77 @@
     "icon.size.xs": {
       "type": "dimension",
       "components": {
+        "_accordion-indicator": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "chevronDownGlyph": {
+              "members": 1,
+              "where": {
+                "expansion": [
+                  "collapsed"
+                ],
+                "indicator": [
+                  "chevron"
+                ],
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "chevronUpGlyph": {
+              "members": 1,
+              "where": {
+                "expansion": [
+                  "expanded"
+                ],
+                "indicator": [
+                  "chevron"
+                ],
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "frame": {
+              "members": 4,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "minusGlyph": {
+              "members": 1,
+              "where": {
+                "expansion": [
+                  "expanded"
+                ],
+                "indicator": [
+                  "plus-minus"
+                ],
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "plusGlyph": {
+              "members": 1,
+              "where": {
+                "expansion": [
+                  "collapsed"
+                ],
+                "indicator": [
+                  "plus-minus"
+                ],
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
         "button": {
           "keys": [
             "size.medium.icon"
@@ -24318,11 +24303,190 @@
             }
           }
         },
+        "card-number-field": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
         "icon": {
           "keys": [
             "size.x-small"
           ],
           "parts": {}
+        },
+        "pagination-item": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "gapGlyph": {
+              "members": 1,
+              "where": {
+                "labeled": [
+                  "false"
+                ],
+                "selection": [
+                  "unselected"
+                ],
+                "size": [
+                  "medium"
+                ],
+                "state": [
+                  "rest"
+                ],
+                "style": [
+                  "border"
+                ],
+                "type": [
+                  "ellipsis"
+                ]
+              }
+            },
+            "nextGlyph": {
+              "members": 10,
+              "where": {
+                "selection": [
+                  "unselected"
+                ],
+                "size": [
+                  "medium"
+                ],
+                "style": [
+                  "border"
+                ],
+                "type": [
+                  "next"
+                ]
+              }
+            },
+            "previousGlyph": {
+              "members": 10,
+              "where": {
+                "selection": [
+                  "unselected"
+                ],
+                "size": [
+                  "medium"
+                ],
+                "style": [
+                  "border"
+                ],
+                "type": [
+                  "previous"
+                ]
+              }
+            }
+          }
+        },
+        "password-field": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
+        "search-field": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
+        "segmented-control-segment": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 10,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
+        "select": {
+          "keys": [
+            "size.medium.icon",
+            "size.small.chevron"
+          ],
+          "parts": {
+            "chevronCell": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "chevronGlyph": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
+        "sign-in-button": {
+          "keys": [
+            "size.medium.mark"
+          ],
+          "parts": {
+            "mark": {
+              "members": 32,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
         },
         "spinner": {
           "keys": [
@@ -24342,6 +24506,105 @@
               "where": {
                 "size": [
                   "x-small"
+                ]
+              }
+            }
+          }
+        },
+        "tab-item": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 10,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
+        "tag": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "checkGlyph": {
+              "members": 5,
+              "where": {
+                "selection": [
+                  "selected"
+                ],
+                "size": [
+                  "medium"
+                ],
+                "type": [
+                  "select"
+                ]
+              }
+            },
+            "closeGlyph": {
+              "members": 5,
+              "where": {
+                "selection": [
+                  "unselected"
+                ],
+                "size": [
+                  "medium"
+                ],
+                "type": [
+                  "dismissible"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 15,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
+        "text-field": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
+        "toggle-button": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 20,
+              "where": {
+                "leading": [
+                  "true"
+                ],
+                "size": [
+                  "medium"
                 ]
               }
             }
@@ -26614,16 +26877,14 @@
         },
         "card-number-field": {
           "keys": [
-            "size.medium.height",
-            "size.small.height"
+            "size.medium.height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26653,16 +26914,14 @@
         },
         "password-field": {
           "keys": [
-            "size.medium.height",
-            "size.small.height"
+            "size.medium.height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26670,16 +26929,14 @@
         },
         "search-field": {
           "keys": [
-            "size.medium.height",
-            "size.small.height"
+            "size.medium.height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26687,16 +26944,14 @@
         },
         "select": {
           "keys": [
-            "size.medium.min-height",
-            "size.small.min-height"
+            "size.medium.min-height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26715,16 +26970,14 @@
         },
         "text-field": {
           "keys": [
-            "size.medium.height",
-            "size.small.height"
+            "size.medium.height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26772,6 +27025,21 @@
           "parts": {
             "container": {
               "members": 192,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "card-number-field": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
               "where": {
                 "size": [
                   "small"
@@ -26924,6 +27192,21 @@
             }
           }
         },
+        "password-field": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
         "radio-row": {
           "keys": [
             "size.small.min-height"
@@ -26939,6 +27222,21 @@
             }
           }
         },
+        "search-field": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
         "segmented-control-segment": {
           "keys": [
             "size.small.height"
@@ -26946,6 +27244,21 @@
           "parts": {
             "container": {
               "members": 10,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "select": {
+          "keys": [
+            "size.small.min-height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
               "where": {
                 "size": [
                   "small"
@@ -27023,6 +27336,21 @@
                 ],
                 "type": [
                   "dismissible"
+                ]
+              }
+            }
+          }
+        },
+        "text-field": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
                 ]
               }
             }
@@ -27150,7 +27478,9 @@
         "accordion": {
           "keys": [
             "size.large.panel-pad-top",
+            "size.large.title-offset",
             "size.medium.panel-pad-top",
+            "size.medium.title-offset",
             "size.small.panel-pad-top"
           ],
           "parts": {
@@ -27160,6 +27490,15 @@
               "hiddenAt": {
                 "expansion": [
                   "collapsed"
+                ]
+              }
+            },
+            "titleBox": {
+              "members": 32,
+              "where": {
+                "size": [
+                  "large",
+                  "medium"
                 ]
               }
             }
@@ -27688,14 +28027,16 @@
       "components": {
         "accordion": {
           "keys": [
-            "size.large.title-offset",
-            "size.medium.title-offset",
             "size.small.title-offset"
           ],
           "parts": {
             "titleBox": {
-              "members": 48,
-              "where": {}
+              "members": 16,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
             }
           }
         },
@@ -27829,6 +28170,28 @@
                 ],
                 "size": [
                   "small"
+                ]
+              }
+            }
+          }
+        },
+        "card-number-field": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -27983,6 +28346,28 @@
             }
           }
         },
+        "password-field": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "radio-row": {
           "keys": [
             "description-gap"
@@ -27994,6 +28379,28 @@
             }
           }
         },
+        "search-field": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "segmented-control-segment": {
           "keys": [
             "inset"
@@ -28002,6 +28409,28 @@
             "container": {
               "members": 30,
               "where": {}
+            }
+          }
+        },
+        "select": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
             }
           }
         },
@@ -28116,6 +28545,28 @@
             }
           }
         },
+        "text-field": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "toast": {
           "keys": [
             "controls-gap"
@@ -28213,28 +28664,6 @@
             }
           }
         },
-        "card-number-field": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
         "checkbox-row": {
           "keys": [
             "size.small.pad-y"
@@ -28281,28 +28710,6 @@
             }
           }
         },
-        "password-field": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
         "progress": {
           "keys": [
             "gap"
@@ -28329,28 +28736,6 @@
             }
           }
         },
-        "search-field": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
         "segmented-control-segment": {
           "keys": [
             "size.small.gap"
@@ -28361,28 +28746,6 @@
               "where": {
                 "size": [
                   "small"
-                ]
-              }
-            }
-          }
-        },
-        "select": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
                 ]
               }
             }
@@ -28502,28 +28865,6 @@
               "where": {
                 "size": [
                   "medium"
-                ]
-              }
-            }
-          }
-        },
-        "text-field": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
                 ]
               }
             }
@@ -30139,17 +30480,14 @@
         },
         "select": {
           "keys": [
+            "size.large.pad-x",
             "size.medium.pad-x",
             "size.small.pad-x"
           ],
           "parts": {
             "control": {
-              "members": 40,
+              "members": 60,
               "where": {
-                "size": [
-                  "medium",
-                  "small"
-                ],
                 "state": [
                   "disabled",
                   "filled",
@@ -30242,17 +30580,14 @@
         },
         "textarea": {
           "keys": [
+            "size.large.pad-x",
             "size.medium.pad-x",
             "size.small.pad-x"
           ],
           "parts": {
             "control": {
-              "members": 160,
+              "members": 240,
               "where": {
-                "size": [
-                  "medium",
-                  "small"
-                ],
                 "state": [
                   "disabled",
                   "filled",
@@ -30571,28 +30906,6 @@
             }
           }
         },
-        "select": {
-          "keys": [
-            "size.large.pad-x"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
         "sign-in-button": {
           "keys": [
             "size.large.apple.padding-x",
@@ -30614,28 +30927,6 @@
                   "blue",
                   "outline",
                   "white"
-                ]
-              }
-            }
-          }
-        },
-        "textarea": {
-          "keys": [
-            "size.large.pad-x"
-          ],
-          "parts": {
-            "control": {
-              "members": 80,
-              "where": {
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
                 ]
               }
             }
@@ -35222,8 +35513,8 @@
       "tokens": [
         "color.interactive.neutral.icon.rest",
         "icon.size.2xs",
-        "icon.size.md",
-        "icon.size.sm"
+        "icon.size.sm",
+        "icon.size.xs"
       ],
       "declaredNotDrawn": [],
       "drawnNotDeclared": []
@@ -36037,12 +36328,15 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.md",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
-        "space.075",
+        "size.sm.height",
+        "space.050",
         "space.100",
         "space.200",
         "type.body.lg.default",
@@ -37499,8 +37793,8 @@
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.2xs",
-        "icon.size.md",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.md",
         "size.lg.height",
         "size.md.height",
@@ -37564,12 +37858,15 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
+        "size.sm.height",
         "space.0",
-        "space.075",
+        "space.050",
         "space.100",
         "space.200",
         "type.body.lg.default",
@@ -37913,11 +38210,14 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
-        "space.075",
+        "size.sm.height",
+        "space.050",
         "space.100",
         "space.200",
         "type.body.lg.default",
@@ -37980,8 +38280,8 @@
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.2xs",
-        "icon.size.md",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.height",
@@ -38043,14 +38343,17 @@
         "color.text.primary",
         "color.text.secondary",
         "focus.ring.width",
+        "icon.size.2xs",
+        "icon.size.md",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
-        "space.075",
+        "size.sm.height",
+        "space.050",
         "space.100",
         "space.200",
-        "space.300",
         "type.body.lg.default",
         "type.body.md.default",
         "type.body.sm.default"
@@ -38093,8 +38396,8 @@
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.2xs",
-        "icon.size.md",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.md",
         "size.lg.height",
         "size.md.height",
@@ -38436,8 +38739,8 @@
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.2xs",
-        "icon.size.md",
         "icon.size.sm",
+        "icon.size.xs",
         "size.lg.height",
         "size.md.height",
         "size.sm.height",
@@ -38527,8 +38830,8 @@
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.2xs",
-        "icon.size.md",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.round",
         "size.lg.height",
         "size.md.height",
@@ -38606,11 +38909,14 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
-        "space.075",
+        "size.sm.height",
+        "space.050",
         "space.100",
         "space.200",
         "type.body.lg.default",
@@ -38676,7 +38982,6 @@
         "space.075",
         "space.100",
         "space.200",
-        "space.300",
         "type.body.lg.default",
         "type.body.md.default",
         "type.body.sm.default",
@@ -38812,8 +39117,8 @@
         "focus.ring.offset",
         "focus.ring.width",
         "icon.size.2xs",
-        "icon.size.md",
         "icon.size.sm",
+        "icon.size.xs",
         "motion.preset.press.duration",
         "motion.preset.press.duration-reduced",
         "motion.preset.press.easing",

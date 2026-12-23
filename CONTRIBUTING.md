@@ -45,7 +45,8 @@ other (the progress log's 2026-09-30 entry, "Merge independence"). So:
   change to the log itself fails (`lint-progress-order.ts`). Format, the fold exemption and how a
   correction travels: [`docs/progress/pending/README.md`](docs/progress/pending/README.md).
 - **The engine bump**, when one is owed, is a change note, `packages/engine/changes/<slug>.md`, that
-  declares a class and never picks a number. **Do not edit `ENGINE_VERSION`, its changelog
+  declares a class and never picks a number. It can end with a line for people using the library, saying what they
+  will see ("The reader summary" in the README below). **Do not edit `ENGINE_VERSION`, its changelog
   (`packages/engine/CHANGELOG.md`), the version stamps in `out/`, or a note another PR merged**
   (`lint-emission-version.ts`). Format and the class policy:
   [`packages/engine/changes/README.md`](packages/engine/changes/README.md).
@@ -222,6 +223,8 @@ npx tsx packages/engine/lint-push-base.ts      # on main's push run the merge ba
 npx tsx apps/plugin/lint-executor-revision.ts
                                                     # the component executor's code (write-components
 npx tsx apps/plugin/lint-executor-reach.ts         # each new EXECUTOR_REVISION's entry in
+npx tsx apps/plugin/lint-older-file-due.ts         # a set whose plans changed is due in a file the base
+                                                    # built (#5879): the base's record, read by this tree
 npx tsx packages/engine/lint-materialization-renames.ts
                                                     # a materialization rename — one the CONTRACT
 npx tsx packages/engine/lint-axis-values.ts          # every axis VALUES set is declared in
@@ -289,6 +292,7 @@ npx tsx packages/engine/lint-shadcn-contract.ts     # the shadcn map follows the
 npx tsx packages/engine/lint-shadcn-contrast.ts     # the shadcn theme clears its contrast floors (#2997),
 npx tsx packages/engine/lint-shadcn-roundtrip.ts    # every shadcn oklch() lands on its emitted 8-bit color
 npx tsx packages/engine/lint-mobile-type.ts         # the token CSS gives a phone the phone type sizes (#4152),
+npx tsx packages/engine/lint-brand-css.ts           # brand and color mode switch separately in the token CSS (#4472),
 npx tsx packages/engine/lint-spec-supplement.ts     # the spec supplement lines up with Spectacular (#2996):
 ```
 

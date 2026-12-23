@@ -115,6 +115,8 @@ private convertFigmaTextDecoration(figmaTextDecoration: string): 'none' | 'under
 - Text styles may or may not have bound variables for properties
 - If `boundVars.fontWeight` exists → resolve to `{variable.reference}`
 - If `boundVars.fontWeight` is missing → use raw value (700, 400, etc.)
+- If `boundVars.fontStyle` exists → keep its exact name and reference in `$extensions.figma.fontStyle`, and point
+  `fontWeight` at it when it exports as a weight and no weight is bound (prism3 #1489)
 - **This is correct behavior** - not all properties are linked to variables in Figma
 
 **Debug Pattern Used**:

@@ -270,6 +270,13 @@ jobs:
       - name: "Each EXECUTOR_REVISION names every set it redraws (#3101)"
         run: npx tsx apps/plugin/lint-executor-reach.ts
 
+      # Update file reads what is due from the record the build left, not from the layers, so a change that moves a
+      # set's plans and nothing the record holds is never offered (#5672's Badge). This writes the record with the
+      # base's own code, reads it with this tree's, and fails a set whose plans moved and which does not read due.
+      # Needs history. About 15 seconds.
+      - name: "A changed plan reaches a file the base built (#5879)"
+        run: npx tsx apps/plugin/lint-older-file-due.ts
+
       # The token-NAME contract (#464). Deliberately NOT part of `regen`: regen rewrites every
       # generated artifact, so if the baseline were regenerated a deleted token would rewrite the
       # baseline to agree with the deletion and both gates would go green. The baseline is only
@@ -1301,6 +1308,12 @@ jobs:
       # edge (767.98), at two zoomed widths, in every theme and import order. Here because it is where the browser is.
       - name: The token CSS gives a phone the phone type sizes, in Chromium (#4152)
         run: npx tsx packages/engine/lint-mobile-type.ts
+
+      # #4472 — the same shipped CSS for a file with an added brand (Prism3 with Brand B, and two planted files): `data-brand`
+      # and `data-theme` nested in each other up to six deep, with a dark system, reduced motion and a phone. Each element
+      # shows its nearest brand in its nearest mode, and Prism3's colors are the ones the Figma emission holds.
+      - name: Brand and color mode switch separately in the token CSS, in Chromium (#4472)
+        run: npx tsx packages/engine/lint-brand-css.ts
 
       # The studio's DOM/interaction coverage (#767, deciding #333) — and the ONLY step in this
       # workflow that runs a browser. It loads every page in every mode across both corpus brands

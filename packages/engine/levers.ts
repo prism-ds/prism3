@@ -227,6 +227,11 @@ export const leverManifest: Lever[] = [
   { key: 'componentSizes', group: 'form', kind: 'structural', label: 'Sizes', control: 'object', itemLabel: 'component id: sizes kept',
     tip: 'The sizes each component keeps. Medium is always kept; every size token stays.',
     description: 'The sizes each component keeps, as a list per component. A component not listed keeps every size, and medium is always kept. The other sizes build no design-file member and leave the brand\u2019s component docs; every size token stays. A size another component nests is kept for it.' },
+  // #5510 (owner decision 2026-12-21, Q3 A: the name). A `value` lever: in code one component serves both directions. Its
+  // control in the Studio is a later step of the plan. The label, tip and description are DRAFT.
+  { key: 'rtlComponents', group: 'form', kind: 'value', label: 'Right-to-left components', control: 'list', itemLabel: 'component id',
+    tip: 'The components that also get a right-to-left version in Figma.',
+    description: 'The components that also get a right-to-left version in Figma, for Arabic. Text field, Select, Textarea, Password field, Card number field, and the Checkbox and Radio rows and groups can have one. The parts each needs come with it. It needs Arabic type to be set first. Code uses the same component for both directions. The plugin doesn’t build these versions yet.' },
   // #3086 (owner Q816 A, no new token) — label, option labels and description are a DRAFT for the owner. It moves token
   // values, not a binding: Radio binds `control.size.{sm,md,lg}.dot`, and this sets what those hold. Nothing else follows
   // it: List bullets were sized to the text (#3155, Q3155.1 A) and Badge's presence dot to `space.100` (#3226, Q3226.1 A).

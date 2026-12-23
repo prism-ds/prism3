@@ -20,7 +20,7 @@
  * combination is caught and surfaced with the last-good render preserved.
  */
 import { brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, deref, subNode, numOf, remPxOf, familyOf, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
-import { paced } from './download-pacing';
+import { packaged, type NamedText } from './zip';
 import { refusalLine } from './error-bar-line';
 import { componentSpecsFileNames, downloadComponentSpecs } from './state/component-specs-export';
 import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
@@ -87,7 +87,7 @@ import {
   type Origin,
 } from './provenance';
 import {
-  ARTIFACTS, METADATA_OPTION, FORMAT_OPTION, FORMAT_DESC, defaultSettings, visibleSettings, exportDtcg, exportFileNames, exportPreview,
+  ARTIFACTS, METADATA_OPTION, FORMAT_OPTION, FORMAT_DESC, defaultSettings, visibleSettings, exportDtcg, exportFileNames, exportPreview, filesCap,
   type ArtifactId, type SettingsState, type ExportSource, type ExportFormat,
 } from './export-settings';
 // The BrandInput session — the working input, the resolved theme, the last-good rule, the viewed mode
@@ -425,8 +425,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (m.kind === 'component-manifest' && m.text) download(MANIFEST_FILE, m.text, 'application/json');
   // #2075 S2: Start's scan goes to Start; the restore's answer says whether the file holds a Prism3 theme (Q-SR1 A).
   if (m.kind === 'scan-progress' || m.kind === 'scan-result' || m.kind === 'scan-error') startHostMessage(m);
-  if (m.kind === 'restore-input' || m.kind === 'restore-input-library' || m.kind === 'restore-input-error') fileThemed = true;
-  else if (m.kind === 'restore-input-empty') fileThemed = false;
+  // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
+  if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
+  else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
   else if (m.kind === 'apply-result' && m.ok) fileThemed = true;
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
@@ -874,7 +875,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
     const canShort = s.ns.length === 1;
     const cols = s.hasModes ? modeLabels : ['Value'];
     // The primitive blurb used to assert "one value, no modes" unconditionally — true of 9 of the 10
-    // primitive categories and FALSE of shadow, whose 7 leaves each carry a reduced dark variant and
+    // primitive categories and FALSE of shadow, whose 7 leaves each carry a dark variant and
     // which renders per-mode columns directly beneath that sentence. It now reads `hasModes`, like
     // the semantic blurb below it already did.
     const sec = palSection(s.cat.charAt(0).toUpperCase() + s.cat.slice(1),
@@ -1206,8 +1207,9 @@ const mountView = (view: RootView): void => {
         logo: () => el('span', 'logo'),
         // S13.1: the top bar's brand menu, Export and the plugin's dialogs, drawn by the shell over this file's state.
         bar: { read: barRead, exportView, act: barActions },
-        // #2879: a home's start button opens the start window over it.
-        startBrand: () => { home = null; setPage('start'); build(); },
+        // #2879: the home's button opens Start in its place (Q5345.7 A). The button goes with the home, so focus moves to
+        // Start's tile, which names the page now open.
+        startBrand: () => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); },
       });
     }
     chromeHost = frame.head;
@@ -1432,16 +1434,19 @@ subscribe('origin', syncLeaving);
  *  file's ids, and the name stays free of a file's or a client's name wherever the copy goes. */
 const MANIFEST_FILE = 'component-manifest.json';
 
-/** Trigger a client-side file download (Blob → object URL → anchor click). Paced (`download-pacing.ts`, #4508): Chromium
- *  drops downloads past 10 in a burst without an error, so a larger set starts over a few seconds instead. */
-const download = (filename: string, text: string, mime: string): void => {
-  void paced(() => {
-    const url = URL.createObjectURL(new Blob([text], { type: mime }));
-    const a = document.createElement('a');
-    a.href = url; a.download = filename;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
-  });
+/** Trigger a client-side file download (Blob → object URL → anchor click). */
+const download = (filename: string, body: string | Uint8Array<ArrayBuffer>, mime: string): void => {
+  const url = URL.createObjectURL(new Blob([body], { type: mime }));
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+};
+/** An export's one download (#4303, owner decision #2425 A): a single file as itself, more than one as `<slug>.<kind>.zip`
+ *  (`zip.ts`). One download also keeps a set of any size clear of Chromium's cap of 10 in a burst (#4508). */
+const downloadSet = (files: readonly NamedText[], name: string, kind: string): void => {
+  const d = packaged(files, `${name}.${kind}.zip`);
+  download(d.name, d.body, d.mime);
 };
 
 // L-11: a design.md pasted with a bare numeric `id:` (e.g. `id: 2026`) parses `id` as a
@@ -1472,15 +1477,12 @@ const exportDesignMd = (): void => { const b = briefInput(); if (b) download(`${
  *  committed base + overlay files, which `test:export-parity` holds in both hosts. The single-file tree is never
  *  written: it keeps every mode but the default inside `$extensions`, so it is internal (`export-settings.ts`).
  *
- *  The set, and a split, write several files, which browsers deliver as several downloads, paced under Chromium's
- *  burst cap (#4508). Not zipped yet: owner decision #2425 A asks for a zip once there is more than one file (#4303),
- *  and the file list in the dialog is what makes the count expected rather than surprising. */
+ *  The set, and a split, write several files, which download as one ZIP (`downloadSet`, #4303); a light-only brand's
+ *  single base file stays a plain file. */
 const exportTokens = (): void => {
   ensureThemeFresh();                   // #1196 — re-resolve if the namespace drifted since the last rebuild, so the tree's root and its refs agree
   const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
-  for (const file of exportDtcg(tree, slug(), exportSettings, exportMetadata)) {
-    download(file.name, file.text, 'application/json');
-  }
+  downloadSet(exportDtcg(tree, slug(), exportSettings, exportMetadata), slug(), 'tokens');
 };
 
 /** #3425 — Export component specs: the component-defs export for the brand on screen (its component settings resolved)
@@ -1488,7 +1490,7 @@ const exportTokens = (): void => {
  *  exporter the host provides (`state/component-specs-export.ts`): the plugin's at once, the web's from its chunk,
  *  loaded on this click (#3429). Off the last-good input, like the tokens, so a failing edit cannot reach it, and that
  *  input and the slug are read at the click, so an edit made while the chunk loads does not change what downloads.
- *  One download per file, as the token set (three since #1325). A chunk that fails to load downloads nothing and is
+ *  One ZIP, as the token set (three files since #1325). A chunk that fails to load downloads nothing and is
  *  logged; the dialog has no words for it yet (#3429, held for the owner). */
 /** The shadcn/ui or Tailwind theme for the brand on screen (the lane after #2997): `web-themes.ts`, the projector regen
  *  writes `out/shadcn/**` and `out/tailwind/**` with, over the same consumer set the token download writes
@@ -1501,10 +1503,10 @@ const webThemeFilesOf = (which: 'shadcn' | 'tailwind'): WebThemeFile[] => {
 };
 const exportWebTheme = (which: 'shadcn' | 'tailwind'): void => {
   if (restoreFailure) return;
-  for (const f of webThemeFilesOf(which)) download(f.name, f.text, f.name.endsWith('.json') ? 'application/json' : 'text/css');
+  downloadSet(webThemeFilesOf(which), slug(), which);
 };
 
-const exportComponentSpecs = (): Promise<void> => downloadComponentSpecs(lastGoodInput, slug(), download);
+const exportComponentSpecs = (): Promise<void> => downloadComponentSpecs(lastGoodInput, slug(), (files, name) => downloadSet(files, name, 'component-specs'));
 
 // design.md import (#160): the check, the file reader and the picker's types live in `state/start-input.ts` (S12), so
 // the brand menu's paste and the start window's paste are held by one check.
@@ -1579,8 +1581,8 @@ const barChanged = (): void => {
 
 /** An added brand's swatch: its primary palette's color, else the file's own primary. The palette's name is the engine's
  *  naming rule, `brandPaletteName` (`brand-mode.ts`, `<slug>-primary`), which the engine's public entry does not export. */
-const brandSwatch = (slug: string): string =>
-  hex(oklchToRgb(brandState.brandColors?.find((c) => c.name === `${slug}-primary`)?.oklch ?? brandState.primary));
+const brandSwatch = (slug: string, mode: string): string =>
+  hex(oklchToRgb(brandState.brandColors?.find((c) => c.name === (theme.modePalettes?.[mode]?.swaps.primary ?? `${slug}-primary`))?.oklch ?? brandState.primary));
 
 /** The bar's view of this file's state: the brand menu, the import box, the pending load, the dialogs. */
 const barRead = (): BarView => ({
@@ -1590,7 +1592,7 @@ const barRead = (): BarView => ({
   // #5345 step 2: this file's brands. On an empty file no brand has been chosen, so none is listed.
   brands: firstRun() ? [] : fileBrands(rp.modes as readonly string[], theme.customModes, shownName(brandState)).flatMap((b) => b.mode === null ? [] : [{
     key: b.mode, label: b.name, current: b.members.includes(currentMode),
-    hex: b.slug ? brandSwatch(b.slug) : hex(oklchToRgb(brandState.primary)),
+    hex: b.slug ? brandSwatch(b.slug, b.mode) : hex(oklchToRgb(brandState.primary)),
     desc: `${b.main ? 'Main brand · ' : ''}${b.modes} ${b.modes === 1 ? 'mode' : 'modes'}`,   // "1 mode" is DRAFT (#5345): the list has "4 modes" and "2 modes"
   }]),
   confirm: pendingLoad && pendingLoad.origin.kind === 'new' ? { text: overwriteText(pendingLoad) } : null,
@@ -1614,14 +1616,14 @@ const exportView = (): ExportView => {
   const themeFmt = themeOn();
   if (themeFmt) {
     const names = webThemeFilesOf(themeFmt).map((f) => f.name);
-    right.push({ kind: 'cap', text: names.length === 1 ? '1 file' : `${names.length} files` });
+    right.push({ kind: 'cap', text: filesCap(names.length) });
     right.push({ kind: 'files', text: names.join('\n') });
     if (restoreFailure) right.push({ kind: 'note', text: THEME_NONE, hook: 'export-restore-note' });
   } else if (exportArtifact === 'dtcg') {
     ensureThemeFresh();                   // #1196 — the preview must show the current namespace, same as the download
     const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
     const files = exportFileNames(tree, slug(), exportSettings, exportMetadata);
-    right.push({ kind: 'cap', text: files.length === 1 ? '1 file' : `${files.length} files` });   // #4190 V5 A: the system's voice
+    right.push({ kind: 'cap', text: filesCap(files.length) });   // #4190 V5 A: the system's voice
     // Every name, up to a point, then a count; `title` keeps the full list one hover away.
     right.push({ kind: 'files', text: files.length <= 4 ? files.join('\n') : `${files.slice(0, 3).join('\n')}\n+${files.length - 3} more`, title: files.join('\n') });
     if (restoreFailure) right.push({ kind: 'note', text: TOKENS_NONE, hook: 'export-restore-note' });
@@ -1632,7 +1634,7 @@ const exportView = (): ExportView => {
   } else if (exportArtifact === 'component-specs') {
     const names = componentSpecsFileNames(slug());
     if (names) {
-      right.push({ kind: 'cap', text: `${names.length} files` });
+      right.push({ kind: 'cap', text: filesCap(names.length) });
       right.push({ kind: 'files', text: names.join('\n') });
     } else right.push({ kind: 'note', text: SPECS_WEB_OFF });
     if (restoreFailure) right.push({ kind: 'note', text: SPECS_NONE, hook: 'export-restore-note' });
@@ -2344,7 +2346,8 @@ const startStep = (): void => {
 const keepGuides = (drawn: readonly string[]): void => {
   const d = host.docSettings, c = host.styleGuideCatalog;
   const rec = d && c && !c.error ? recordAfter(c.catalog, readSaved(d.styleGuide), drawn) : null;
-  if (d && rec) commit.saveDocSettings({ panels: d.panels, cover: null, styleGuide: rec });
+  // #5817: `guidesDrawn`: the file keeps its own style-guide settings, less these tables from its queue.
+  if (d && rec) commit.saveDocSettings({ panels: d.panels, cover: null, styleGuide: rec, guidesDrawn: drawn });
 };
 const STEP_OF_OP: Partial<Record<OpKey, StepKey>> = { filesetup: 'setup', apply: 'theme', components: 'sets', styleguide: 'guides', specs: 'specs' };
 const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void => {

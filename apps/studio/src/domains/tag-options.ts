@@ -13,7 +13,7 @@
  */
 import type { TagStyle } from '@prism3/engine';
 import { currentMode, lastError, rebuild, subscribe } from '../state/store';
-import { isDerived } from '../state/verdict';
+import { editableInstead, isDerived } from '../state/verdict';
 import { brandTagStyle, setTagStyle } from '../state/shape-input';
 import { TAG_DESC } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
@@ -59,7 +59,7 @@ export const mountTagOptions = (hostEl: HTMLElement, cleanups: (() => void)[], m
     const derived = isDerived(currentMode);
     if (derived) {
       const note = hook(h('p', 'p3-sg-note p3-sg-warn'), 'tag-options-derived');
-      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', BUTTON_OPTIONS_COPY.derived(modeName(currentMode))));
+      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', BUTTON_OPTIONS_COPY.derived(modeName(currentMode), editableInstead(currentMode))));
       parts.push(note);
     }
     parts.push(tagStyle());

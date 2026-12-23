@@ -99,8 +99,8 @@
  * answer. Mutation: `withRoot` put back as a `Proxy` → `capture/fixed`, `adopt/fixed`.
  *
  * #5713, THE READ-BACK AT OPEN, over a real theme (the stand-in above holds no variable, so its read ends at once): the
- * example brand is applied to a `FileShim`, whose variables the host then answers with. `open/links`: with a size step
- * and a font weight deleted, the panel's `seed-info` fails and names both checks, and an agent's facts name the rows.
+ * example brand is applied to a `FileShim`, whose variables the host then answers with. `open/links`: with a size step,
+ * a font weight and a motion step (#5736) deleted, the panel's `seed-info` fails and names all three checks, and an agent's facts name the rows.
  * `open/links-calls`: the read asks for the collections once and the variables once, and makes no more host calls than
  * `SEED_CALLS`, broken links or none. Mutations failing by name: `seedFromFile` back on `verifyReadback` → `open/links`;
  * a second `readFigmaVariables` for the added checks → `open/links-calls`.
@@ -497,7 +497,7 @@ await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [] }, 'st
   type Tagged = Node & { setSharedPluginData(ns: string, k: string, v: string): void };
   const panel = (on: number, def: string): Tagged => {
     const n = mkNode('FRAME', `${def} usage`) as Tagged;
-    n.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def, set: `SET:${def}`, state: 'live' }));
+    n.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def, set: `SET:${def}`, state: 'live', id: String(n.id ?? '') }));
     pages[on].children.push(n);
     n.parent = pages[on] as unknown as Node;
     return n;
@@ -1288,14 +1288,15 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   };
   try {
     const whole = await seed();
-    f.vars = f.vars.filter((v) => v.name !== 'pds3/core/dimension/28' && v.name !== 'pds3/core/font/weight/700');
+    f.vars = f.vars.filter((v) => v.name !== 'pds3/core/dimension/28' && v.name !== 'pds3/core/font/weight/700' && v.name !== 'pds3/motion/duration-ms/200');
     const broken = await seed();
     ok(whole.msg?.present === true && whole.msg.ok === true && whole.msg.failed === 0 && whole.data?.ok === true,
       `open/links premise (#5713): the file as applied reads back clean (${whole.msg?.summary})`);
-    ok(broken.msg?.ok === false && broken.msg.failed === 2 && broken.msg.summary.includes(' — FAILED: sizeAliasesResolve, fontAliasesResolve')
+    ok(broken.msg?.ok === false && broken.msg.failed === 3 && broken.msg.summary.includes(' — FAILED: sizeAliasesResolve, fontAliasesResolve, motionAliasesResolve')
       && broken.data?.details?.sizeDanglingAliases?.includes('pds3/size/xs/height @Default -> a variable not in this file')
-      && broken.data?.details?.fontDanglingAliases?.includes('pds3/brand/core/font/weight-role/max @prism3 -> a variable not in this file'),
-      `open/links (#5713): a deleted size step and font weight fail the read-back at open, both named (${broken.msg?.failed} failed; ${broken.msg?.summary})`);
+      && broken.data?.details?.fontDanglingAliases?.includes('pds3/brand/core/font/weight-role/max @prism3 -> a variable not in this file')
+      && broken.data?.details?.motionDanglingAliases?.includes('pds3/motion/duration/normal @Default -> a variable not in this file'),
+      `open/links (#5713, #5736): a deleted size step, font weight and motion step fail the read-back at open, each named (${broken.msg?.failed} failed; ${broken.msg?.summary})`);
     ok([whole, broken].every((r) => r.lists === '1/1' && r.calls <= SEED_CALLS),
       `open/links-calls (#5713): the read-back asks for the collections once and the variables once, in at most ${SEED_CALLS} host calls (lists ${whole.lists} and ${broken.lists}, calls ${whole.calls} and ${broken.calls})`);
     console.log(`    the read-back at open: ${whole.ms.toFixed(1)} ms whole, ${broken.ms.toFixed(1)} ms with broken links, ${f.vars.length} variables`);

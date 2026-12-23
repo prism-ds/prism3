@@ -37,7 +37,7 @@ import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_D
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, supersededBrandModesItem, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
+import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
 import { darkHasOwnType, isRefusal, rootOf } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
@@ -73,10 +73,10 @@ import { ensureFurnitureTemplates } from './furniture-templates';
 import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, LISTED_WAIT_MS, type DocBlockApi, type DocBlockResult } from './doc-block';
 import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
-import { clearOrphanSpecPanels, drawSpecPanel, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
-import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
+import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
+import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
 import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComponentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
@@ -91,7 +91,8 @@ import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-m
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
 import { materializeForBrand, materializerFor } from './brand-def';
-import { dueOf, entryFor, formerEntry, needsPrint, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
+import { propertyKeys, readMade, recordMade } from './made-properties';
+import { dueOf, entryFor, formerEntry, needsPrint, outdated, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
 import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
 import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError, SWAP_TARGET, labelAfterBuilds } from './build-deps';
@@ -115,6 +116,10 @@ import { isRetired, retireNames } from './icon-retire';
 import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
+
+/** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
+ *  boot log read the define itself, which `test-build-identity.ts` holds them to. */
+const BUILD_LABEL: string = PRISM3_BUILD;
 
 // Show the UI iframe. `__html__` is the bundled shared-UI HTML Figma injects from `manifest.ui`
 // (the inlined `apps/studio/src` app; declared for the sandbox global in `figma-env.d.ts`). The shared
@@ -342,18 +347,18 @@ const watchPage = (): void => {
 /** The build clause as the last of a verdict's lines (#2177): the note `appendBuildNote` adds to the summary, whole, so
  *  the two say the same words. */
 const withBuildLine = (lines: string[]): string[] => {
-  const note = buildNote(PRISM3_BUILD);
+  const note = buildNote(BUILD_LABEL);
   return note === null ? lines : [...lines, note];
 };
 /** #5006: `line` added to a verdict `postVerdict` has finished, as the last line of its summary (what an agent reads)
  *  and of its lines (the Activity drawer's), ahead of the build clause, which stays last in each (#2177). */
 const withNoteAhead = <M extends { summary: string; lines: string[] }>(m: M, line: string): M => {
-  const note = buildNote(PRISM3_BUILD);
+  const note = buildNote(BUILD_LABEL);
   const built = note !== null && m.summary.endsWith(note);
   const body = built ? m.summary.slice(0, -note.length).trimEnd() : m.summary;
   const at = note !== null && m.lines[m.lines.length - 1] === note ? m.lines.length - 1 : m.lines.length;
   const summary = body === '' ? line : `${body}\n${line}`;
-  return { ...m, summary: built ? appendBuildNote(summary, PRISM3_BUILD) : summary, lines: [...m.lines.slice(0, at), line, ...m.lines.slice(at)] };
+  return { ...m, summary: built ? appendBuildNote(summary, BUILD_LABEL) : summary, lines: [...m.lines.slice(0, at), line, ...m.lines.slice(at)] };
 };
 
 /**
@@ -365,8 +370,8 @@ const withNoteAhead = <M extends { summary: string; lines: string[] }>(m: M, lin
  */
 /** #3309: what the Activity drawer is told this session, for the agent link's read-only `activity` command
  *  (`activity-log.ts`). The panel's verdicts are recorded as `uiSink` posts them, an agent's as `forward` does. */
-const buildId = parseBuildId(PRISM3_BUILD);
-const activityLog = createActivityLog({ now: () => new Date(), commit: buildId.kind === 'tree' ? buildId.commit : buildId.kind === 'commit' ? buildId.commit : null, build: PRISM3_BUILD });
+const buildId = parseBuildId(BUILD_LABEL);
+const activityLog = createActivityLog({ now: () => new Date(), commit: buildId.kind === 'tree' ? buildId.commit : buildId.kind === 'commit' ? buildId.commit : null, build: BUILD_LABEL });
 const uiSink: ActionSink = { post: (m) => { try { activityLog.post(m, 'panel', null); } catch { /* a reader */ } postToUi(m); }, data: () => undefined };
 
 // THE PRIMARY CHANNEL — measured, not assumed, and this ordering is the opposite of how #836 framed it.
@@ -383,7 +388,7 @@ const uiSink: ActionSink = { post: (m) => { try { activityLog.post(m, 'panel', n
 // and carries the identity on a FAILING run, and the chip settles it once you already suspect a mismatch
 // and scroll. Neither is a substitute for this line. Do not "optimize" the chip on the belief that it is
 // the detector — measure the window first (`docs/00-progress.md`, 2026-08-26, and #1107).
-console.log(`[prism3 #836] ${buildNote(PRISM3_BUILD) ?? `PRISM3_BUILD is '${PRISM3_BUILD}' — no source tree in it.`}`);
+console.log(`[prism3 #836] ${buildNote(PRISM3_BUILD) ?? `PRISM3_BUILD is '${BUILD_LABEL}' — no source tree in it.`}`);
 
 /** Reopen at the size the designer last dragged to (#144). `clientStorage` is async and `showUI`
  *  is not, so the window opens at the default and resizes a tick later — the alternative (awaiting
@@ -758,7 +763,11 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     // The plans, exactly as `applyTheme` builds them (`themePlans`) — the plan is what defines "stale". No write. Since
     // #4472 the same call, so a two-brand file's `brand` collection and its regrouped modes are planned here too: built
     // apart, a brand's internal modes would read as planned and the layer as stranded.
-    const { colorFiles, colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan, textPlan, stylesPlan, gridPlan } = themePlans(held);
+    const { theme, colorFiles, colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan, textPlan, stylesPlan, gridPlan } = themePlans(held);
+    const cols = await figma.variables.getLocalVariableCollectionsAsync();
+    const styles = await localStyles();
+    // #5642: a mode an earlier version wrote on `color` is still the file's only copy until Theme moves it into `brand`.
+    const unmoved = withOldNames(unmovedModesOf(theme, cols.find((c) => c.name === brandPlan[0]?.name)?.modes.map((m) => m.name) ?? []), renames);
     // `motion` (#2412) — out of the FLOAT plan, so it must be named here or Prune reads the collection as stranded.
     const varPlans = [...fontPlan, ...motionPlan, ...brandPlan];
     const plannedVariables = plannedVariableNamesOf({ colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan });
@@ -774,7 +783,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     // "stale" means the same thing for a grid style as it does for a variable.
     const plannedStyles = {
       text: textPlan.map((r) => r.name),
-      effect: withOldNames(stylesPlan.effects.map((r) => r.name), renames),
+      effect: [...withOldNames(stylesPlan.effects.map((r) => r.name), renames), ...styles.effect.map((s) => (typeof s === 'string' ? s : s.name)).filter((n) => unmoved.some((m) => n.startsWith(`shadow-${m}/`)))],
       paint: stylesPlan.paints.map((r) => r.name),
       grid: gridPlan.map((r) => r.name),
     };
@@ -788,12 +797,11 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
       ...[...new Set(colorFiles.color.map((c) => c.$collection))].map((collection) => ({ collection, modes: wp.color.modes })),
       ...floatPlan.map((p) => ({ collection: p.name, modes: p.modes })),
       ...varPlans.map((p) => ({ collection: p.name, modes: p.modes })),
-    ].map((p) => ({ ...p, modes: withOldNames(p.modes, renames) }));
+    ].map((p) => ({ ...p, modes: [...withOldNames(p.modes, renames), ...unmoved] }));
     // The brand root every emitted variable carries — read positionally off any planned name (#1097), so
     // no prefix is spelled here. Empty (no planned vars) disables the namespace guard, which prunes nothing.
     const root = rootOf(plannedVariables[0] ?? '');
 
-    const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const vars = await figma.variables.getLocalVariablesAsync();
     const namesByCollectionId = new Map<string, string[]>();
     for (const c of cols) namesByCollectionId.set(c.id, []);
@@ -813,7 +821,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
       // `description` as well as `name` (#1577): the engine writes one on every style it emits, so it is
       // what recognizes a style a designer RENAMED out of the plan's group. Reduced to plain data here
       // rather than passed as live nodes, so `computePrunePlan` stays pure over a snapshot.
-      styles: await localStyles(),
+      styles,
       plannedVariables,
       plannedCollections,
       plannedStyles,
@@ -824,7 +832,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     // decision 2026-12-14): a mode the plan would offer is kept, named, while a layer still pins it, since removing it
     // drops the pin. The plan is read once with no pins to find the modes it offers; only those are looked for, so a
     // file with no stale mode reads no pins. Pages load first so the pins (and the furniture below) are read file-wide.
-    const brands = brandPlan[0]?.modes.slice(1) ?? [];
+    const brands = oldModeNamesOf(theme, brandPlan[0]?.modes.slice(1) ?? []);
     const first = computePrunePlan({ ...snapshot, brands });
     const idOf = new Map(cols.map((c) => [c.name, c.id] as const));
     const wanted = first.modes.flatMap((g) => g.modes.map((m) => ({ collection: g.collection, collectionId: idOf.get(g.collection) ?? '', modeId: m.modeId })));
@@ -1151,6 +1159,10 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           await clearOrphanSpecPanels(figma as unknown as PanelApi, page, target.id);
         }
       }
+      // #5895: the set this build finds, as the build finds it, and what it held before. Read now: after the build, a property
+      // it added can't be told from one that was there.
+      const prior = (targetPage ?? (figma.currentPage as unknown as CompPageTarget)).findOne((n) => n.type === 'COMPONENT_SET' && n.name === target.id);
+      const before = prior ? propertyKeys(prior) : [], recordable = !prior || !!readMade(prior);
       const built = await applyComponentPlan(project(target), figma, {
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).
         targetPage,
@@ -1184,7 +1196,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           // widening the message contract in `messages.ts` never agreed to, and one that reads as intentional.
           sink.post({ type: 'component-progress', phase: p.phase, done: p.done, total: p.total, chunkMs: p.chunkMs, ...(hand.throttled ? { throttled: true as const } : {}) });
         },
-      });
+      }).catch((err: unknown) => { if (prior && recordable) recordMade(prior, project(target), before); throw err; });
       // THE AS-BUILT LEDGER (#2909 Q2909.8 A): a set this build landed whole, every member fresh or already this plan's,
       // is recorded as built from the def it was materialized to. A set holding a member from another plan (`stale`) is
       // not: it still is what it was, and its entry says so. CAUGHT: the set is built, and the record is bookkeeping.
@@ -1192,6 +1204,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // its components do (`emittedComponents`). The file's read counts it present (`readPresent`), so unrecorded here it
       // read "not checked yet: built before Prism3 kept a record" on a fresh file.
       if ((built.id || built.emittedComponents !== undefined) && built.stale === 0) { try { recordSets(figma.root, { [target.id]: { ...entryFor(materializeForBrand(target, brandInput), project(target)), ...panelFormatOf(usage)(target.id) } }); } catch { /* read as unrecorded */ } }
+      // #5895: the properties Prism3 made on the set, so a later update can tell them from a designer's. A set that was
+      // already there with no record gets none here: a build removes nothing, so its first record is its next update's. CAUGHT, as the ledger is.
+      if (built.id && recordable && !target.figmaProperties?.emitAsComponents) { try { recordMade(await figma.getNodeByIdAsync(built.id), project(target), before); } catch { /* no record: an update keeps what it can't place */ } }
       // #3129 Q833 A: and its add-queue key is cleared in the same place, so a set that fails, or is stopped before it
       // runs, stays queued. A set made first as a nested set (#1633), or by the agent's build, clears here too.
       if (built.id && built.stale === 0) { try { clearQueued(queueRoot(), [target.id]); } catch { /* cleared by the next queue write */ } }
@@ -1526,7 +1541,7 @@ const movedNow = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'names'
       const node = [id, ...formerDefIds(id)].map((x) => sets.get(x)).find((x) => x !== undefined);
       if (node) byDef.set(id, node as MarkNode);
     }
-    const panels = livePanelsOf(read.frames as readonly PNode[]).map(({ node, tag }) => ({ node: node as MarkNode, set: tag.set }));
+    const panels = livePanelsOf(read.frames as readonly PNode[]).filter(({ node, tag }) => ownPanel(node, tag)).map(({ node, tag }) => ({ node: node as MarkNode, set: tag.set }));
     // #5012 review should-fix 1: the panel half only while panels are added, the switch `unpaneledNow` reads.
     return await movedSetsOf(byDef, panels, async (id) => (await figma.getNodeByIdAsync(id)) as unknown as MarkNode | null, docSettingsNow().panels);
   } catch { return []; }
@@ -1626,7 +1641,7 @@ const panelCensus = (found: Found, frames: readonly SearchNode[]): { paneled: st
     // The types as the read kept them (#3301): reading `.type` here would read every component again in one turn.
     const setIds = new Set(found.nodes.filter((_, i) => found.kinds[i] === 'COMPONENT_SET').map((n) => String((n as { id?: string }).id ?? '')));
     const live = livePanels({ findAllWithCriteria: () => frames } as unknown as CensusRoot);
-    return { paneled: paneledOf(live.map((x) => x.tag), setIds), any: live.length > 0 };
+    return { paneled: paneledOf(live.filter((x) => ownPanel(x.node, x.tag)).map((x) => x.tag), setIds), any: live.length > 0 };
   } catch { return { paneled: [], any: false }; }
 };
 /** #3137 Q3137.7 A: the usage panels in the file, collected a page per turn by `searchPagesYielding`, as a root Clean up's
@@ -1662,7 +1677,7 @@ const liveSpecsOf = (nodes: readonly PNode[]): LiveSpec[] => nodes.flatMap((node
 /** Read every lead's spec state from a full read; only a drawn spec's plan is laid, a component at a time. CAUGHT: nothing due. */
 const readSpecs = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'frames'>, input?: BrandInput): Promise<void> => {
   try {
-    const live = liveSpecsOf(read.frames as readonly PNode[]);
+    const live = liveSpecsOf(read.frames as readonly PNode[]).filter(({ node, tag }) => ownSpec(node, tag));
     legacySpecs = live.length ? { choice: 'chosen', list: [...new Set(live.map((x) => x.tag.def))] } : NONE_KEPT;
     const setIds = new Set(read.nodes.filter((_, i) => read.kinds[i] === 'COMPONENT_SET').map((n) => String((n as { id?: string }).id ?? '')));
     const materialize = materializerFor(brandOf(input)), tick = handBack();
@@ -1675,8 +1690,9 @@ const readSpecs = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'frame
     specStates = out;
   } catch { specStates = new Map(); }
 };
-/** The components whose spec is kept and is to draw or behind: Update file's Specs row, and what its step draws. */
-const specsDue = (): string[] => { const c = docSettingsNow().specs ?? NONE_KEPT; return [...specStates].filter(([id, s]) => s !== 'current' && keeps(c, id)).map(([id]) => id); };
+/** The components whose spec is kept and is to draw, or drawn and behind, outside Chosen too (#5411): Update file's Specs row, and
+ *  what its step draws. */
+const specsDue = (): string[] => { const kept = docSettingsNow().specs ?? NONE_KEPT, c = withDrawn(kept, [...specStates].filter(([, s]) => s !== 'missing').map(([id]) => id)); return [...specStates].filter(([id, s]) => s !== 'current' && keeps(c, id)).map(([id]) => id); };
 const specsRow = (): { specs?: string[] } => { const due = specsDue(); return due.length ? { specs: due } : {}; };
 /** #5410: a run that writes keeps the older file's answer in its record, so a spec deleted later is known to be missing. */
 const settleSpecs = (): void => {
@@ -1941,27 +1957,31 @@ const printYielding = async (print: Printer, ids: readonly string[]): Promise<vo
 };
 /** #3096 into #3090: a set's plans are a function of its materialized def alone (the engine's code is fixed for the
  *  session), so its print is kept by that def's JSON, whatever brand produced it. Projecting is the costly part of a
- *  read under a moved engine (about 0.85 s for every def in Node): the ledger read at open, the full read after it and
+ *  read under a moved engine or another build (1.2 to 1.4 s for every def in Node): the ledger read at open, the full read after it and
  *  each recount the badge asks would otherwise project the same stale sets again. Bounded, oldest out first. */
 const printMemo = new Map<string, PlanPrint | null>();
 const PRINT_MEMO_MAX = 256;
 /**
- * THE QUIET RE-RECORD (#3082 Q811 A), after a write: each set whose entry names another engine or (#3101) another
- * revision (or carries no print, an entry from before Q811 A) and whose plans print now as they did when it was drawn is recorded again under today's
+ * THE QUIET RE-RECORD (#3082 Q811 A), after a write: each set whose entry names another engine, (#3101) another
+ * revision or (#5879) another build (or carries no print, an entry from before Q811 A) and whose plans print now as they did when it was drawn is recorded again under today's
  * engine, against the file's stored brand, which the write has just left. Never at load: a read that wrote the file's
  * root would make opening the plugin an edit of the document, refused on a file the person can only view, and the
  * panel's read carries a brand not yet applied. Until a write records it, the read prints the set and calls it current.
- * One root read; a set's plans are projected only when its entry is stale. CAUGHT: the write is done, and this is
- * bookkeeping.
+ * One root read; a set's plans are projected only when its entry is stale. A set whose plans the read at open has yet to
+ * compare is left for a later write (#5879): printing those here held the thread for all of them in one turn (1.3 s for
+ * 76 sets in Node, after another build). CAUGHT: the write is done, and this is bookkeeping.
  */
 const restampQuiet = (): void => {
   try {
     const ledger = readLedger(figma.root);
-    const now = ledgerNow();
-    const stale = Object.keys(ledger).filter((id) => { const e = now(id); return !!e && (e.engine !== ledger[id].engine || e.rev !== ledger[id].rev || !ledger[id].print); });
+    // #5919: with no panel fields. This reads no page, so it can't tell a set with no panel from one whose panel is behind;
+    // the entry keeps its own (`recordSets`), so a panel that is behind still reads due.
+    const now = ledgerNow(undefined, NONE_KEPT);
+    const stale = Object.keys(ledger).filter((id) => { const e = now(id); return !!e && outdated(ledger[id], e); });
     if (!stale.length) return;
     const print = printNow();
-    recordSets(figma.root, quietOf(ledger, dueOf(ledger, stale, now, print), (id) => { const e = now(id); const p = print(id); return e && p ? { ...e, print: p } : null; }));
+    const unread = new Set(needsPrint(ledger, stale, now).filter((id) => !print.held(id)));
+    recordSets(figma.root, quietOf(ledger, dueOf(ledger, stale.filter((id) => !unread.has(id)), now, print), (id) => { const e = now(id); const p = print(id); return e && p ? { ...e, print: p } : null; }));
   } catch { /* read as current by print until the next write */ }
 };
 /** `fn`, then the quiet re-record (Q811 A): for Theme and the build, two writes Update file runs. The in-place update
@@ -2024,7 +2044,7 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     // #3082 Q811 A: a set whose engine moved is printed, a set at a time with the thread handed back, and is due only
     // when its plans moved.
     const ledger = readLedger(figma.root);
-    const now = ledgerNow(input);
+    const now = ledgerNow(input, withDrawn(usageOf(docSettingsNow()), read.paneled));   // #5411
     const print = printNow(input);
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
@@ -2128,7 +2148,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     // #3096 into #3090: printed as `fileSets` prints, against the panel's brand, or an engine-moved set whose drawing
     // changed would read `unrecorded` and the badge would not count it while the checklist lists it as Due.
     const ledger = readLedger(figma.root);
-    const now = ledgerNow(input);
+    const now = ledgerNow(input, withDrawn(usageOf(docSettingsNow()), paneled));   // #5411
     const print = printNow(input);
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
@@ -2359,7 +2379,10 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
   const targets: UpdateTarget[] = [];
   const refused: { def: string; reason: string }[] = [];
   // #2909, #4809: a set's usage panel rides its update only while usage panels are added in this file.
-  const panels = await panelsAddedNow();
+  // #5411: and each one already drawn outside Chosen, by the read's census taken again, so one deleted since stays
+  // gone, and a panel whose set is gone counts for none.
+  let panels = await panelsAddedNow();
+  if (panels.choice === 'chosen') try { const frames: SearchNode[] = []; panels = withDrawn(panels, panelCensus(await searchPagesYielding(['COMPONENT_SET'], undefined, frames), frames).paneled); } catch { /* the chosen alone */ }
   const materialize = materializerFor(brandInput);
   // #3354: the hand-back is the run's (#4476), so while a hidden window throttles it the projection stretches its pace as
   // the apply does; a plain `pacer` waited a whole minute for each 50 ms of a set's members.
@@ -2574,9 +2597,11 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
     const api = figma as unknown as SpecApi;
     const pick = (): ReturnType<typeof specTargets> => {
       const all = specTargets(api, defId, scope === 'page' ? figma.currentPage : undefined), due = scope === 'due' ? specsDue() : null;
-      return { targets: all.targets.filter(({ def }) => keeps(kept, def.id) && (!due || due.includes(def.id))), skipped: all.skipped };
+      return { targets: all.targets.filter(({ def }) => (due ? due.includes(def.id) : keeps(kept, def.id))), skipped: all.skipped };
     };
     let { targets, skipped } = pick();
+    // #5897: a version before the first write, the template's included; a host that refuses ends the run in the catch below.
+    if (targets.length) await saveVersion(figma, { run: 'specs', sets: targets.map(({ def }) => ({ set: def.id, name: def.name })) });
     // Picked again after it: under All the sets the template is made from are kept too, so this run draws theirs (#5804 review).
     if (targets.length && !findDocBlock(api)) { await specTemplate(); await readSpecs(await readPresent()); ({ targets, skipped } = pick()); }
     const drawn: string[] = [], items: string[] = [...skipped];
@@ -2720,9 +2745,9 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     await noteManifest(() => []);
     const summary = `pages: ${scaffold.created.length} created${scaffold.created.length ? ` (${scaffold.created.slice(0, 4).join(', ')}${scaffold.created.length > 4 ? '…' : ''})` : ' (all present)'}${assetNote}${movesNote}${coverNote ? `\n${coverNote}` : ''}`;
     sink.data({ fileSetup: { pagesCreated: scaffold.created, fileComponentsPage: page ? true : false, assets, cover, ...(relocated ? { relocated } : {}) } });
-    sink.post({ type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: appendBuildNote(summary, PRISM3_BUILD) });
+    sink.post({ type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL) });
   } catch (e) {
-    sink.post({ type: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: appendBuildNote(`file setup failed: ${failureDetail(e)}`, PRISM3_BUILD) });
+    sink.post({ type: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: appendBuildNote(`file setup failed: ${failureDetail(e)}`, BUILD_LABEL) });
   }
 };
 
@@ -2780,11 +2805,11 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
     // The contract note is one more item, joined by `. ` like the rest (#2177).
     const summary = contractNote ? `${v.summary}. ${contractNote}` : v.summary;
     const lines = withBuildLine(contractNote ? [...v.lines, contractNote] : v.lines);
-    sink.post({ type: 'style-guide-result', ok: v.ok, headline: v.headline, summary: appendBuildNote(summary, PRISM3_BUILD), lines, ...(result.stopped ? { stopped: result.stopped } : {}),
+    sink.post({ type: 'style-guide-result', ok: v.ok, headline: v.headline, summary: appendBuildNote(summary, BUILD_LABEL), lines, ...(result.stopped ? { stopped: result.stopped } : {}),
       ...(result.retired?.length ? { retired: result.retired } : {}) });
   } catch (e) {
     const failure = `style guide failed: ${failureDetail(e)}`;
-    sink.post({ type: 'style-guide-result', ok: false, headline: '✗ style guide failed', summary: appendBuildNote(failure, PRISM3_BUILD), lines: withBuildLine([failure]) });
+    sink.post({ type: 'style-guide-result', ok: false, headline: '✗ style guide failed', summary: appendBuildNote(failure, BUILD_LABEL), lines: withBuildLine([failure]) });
   } finally {
     styleGuideStop = false;
   }
@@ -2843,7 +2868,7 @@ const readStyleGuideCatalog = async () => {
 
 /**
  * Boot read-back (#109): read the current file's variables + verify the materialisation contract
- * (the colors, and every size and font link, #5713), and hand the UI a summary. Informational — reports that an
+ * (the colors, and every size, font and motion link, #5713, #5736), and hand the UI a summary. Informational — reports that an
  * existing themed file's contract holds; the actual knob-rehydration is `restoreToUi` (#131), which is independent.
  */
 const seedFromFile = async (sink: ActionSink): Promise<void> => {
@@ -2904,12 +2929,13 @@ const restoreToUi = (): void => {
 };
 
 /** The plugin API slice `file-kind.ts` reads: the local collections, the current page (Q613 2 A: that page only), the
- *  variable and collection lookups, and the enabled-library list, which needs the `teamlibrary` permission (Q613 1 A). */
+ *  variable, collection and style lookups, and the enabled-library list, which needs the `teamlibrary` permission (Q613 1 A). */
 const fileKindApi = (): FileKindApi => ({
   getLocalVariableCollectionsAsync: () => figma.variables.getLocalVariableCollectionsAsync(),
   page: figma.currentPage as unknown as FileKindApi['page'],
   getVariableByIdAsync: (id) => figma.variables.getVariableByIdAsync(id),
   getVariableCollectionByIdAsync: (id) => figma.variables.getVariableCollectionByIdAsync(id),
+  getStyleByIdAsync: (id) => figma.getStyleByIdAsync(id),
   // Read inside the call: without the permission, reaching `figma.teamLibrary` throws, and the probe's own catch turns
   // that into "no name" rather than "no decision".
   libraryCollections: () => figma.teamLibrary.getAvailableLibraryVariableCollectionsAsync(),
@@ -3012,7 +3038,8 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
 /**
  * #3137 Q3137.7 A: UPDATE FILE › CLEAN UP'S USAGE PANELS, while Documentation has panels off. A count reads the live
  * panels and how many still hold what was drawn; a removal re-reads the file and removes those (`removeUneditedPanels`),
- * never a panel edited by hand. It only removes, as Prune stale does, and like it saves no version. Not a verdict in
+ * never a panel edited by hand or one that may be a designer's copy. It saves a named version before the first removal
+ * (#5897), and removes nothing if the host refuses the save. Not a verdict in
  * Activity: the Clean up tab shows its own line.
  */
 const panelsClean = async (confirm: boolean, hold: readonly string[], specs: boolean, sink: ActionSink): Promise<void> => {
@@ -3028,6 +3055,7 @@ const panelsClean = async (confirm: boolean, hold: readonly string[], specs: boo
       sink.post({ type: 'panels-clean-result', ...of, ok: true, applied: false, drawn: c.drawn, removable: c.removable, removed: 0, kept: 0, sets: c.sets });
       return;
     }
+    if ((await panelsCleanCount(api, kind)).sets.some((s) => !hold.includes(s.set))) await saveVersion(figma, { run: 'panels', specs });
     // #5198 slice 4: the sets Clean up held keep their panels.
     const r = await removeUneditedPanels(api, new Set(hold), kind);
     sink.data({ panelsClean: r });
@@ -3039,7 +3067,7 @@ const panelsClean = async (confirm: boolean, hold: readonly string[], specs: boo
 };
 
 /** #5411: the specs, as Clean up counts and removes them: only while the file keeps none. */
-const SPECS: PanelKind = { live: (root) => liveSpecsOf(root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: DOC_PANEL_NS, keys: [SPEC_PANEL_KEY] } } as never) as readonly PNode[]), unedited: (_api, n) => specPanelUnedited(n) };
+const SPECS: PanelKind = { live: (root) => liveSpecsOf(root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: DOC_PANEL_NS, keys: [SPEC_PANEL_KEY] } } as never) as readonly PNode[]).filter(({ node, tag }) => ownSpec(node, tag)), unedited: (_api, n) => specPanelUnedited(n) };
 
 /**
  * #3394 (Q3394.1–.7 all A): THE AGENT LINK'S COLOR OVERRIDES. A preview plans the changes against the brand the file holds
@@ -3381,7 +3409,7 @@ const dispatch = createDispatcher({
     return {
       status: {
         engineVersion: ENGINE_VERSION,
-        build: PRISM3_BUILD,
+        build: BUILD_LABEL,
         file: { name: figma.root.name, currentPage: figma.currentPage.name, brandInput: brand, colorVars, themed: (colorVars ?? 0) > 0 },
         link: agentLink.state(),
         // #2530: a dev build answers its dev command too; a release build's list has none.
@@ -3395,7 +3423,7 @@ export const agentLink = createAgentLink({
   fileName: () => figma.root.name,
   dispatch: (raw, transport) => dispatch(raw, transport),
   engineVersion: ENGINE_VERSION,
-  build: PRISM3_BUILD,
+  build: BUILD_LABEL,
   commands: () => acceptedCommands(),
   schedule: (fn, ms) => setTimeout(fn, ms),
   cancel: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
@@ -3677,11 +3705,20 @@ onUiMessage((msg: UiToMain) => {
  *  usage panels on for this file, the sets whose update checks a panel (`updateTargets`' `doc`); nothing on any other.
  *  The file's switch is read once per call, unless the caller hands in the value its run already read (#3870). Defined
  *  here, at the end, so the lines public guides cite above stay put; it is called only once the module has loaded. */
-const panelFormatOf = (panels?: OutputChoice): ((def: string) => { panel?: number; changed?: string; line?: string }) => {
+const panelFormatOf = (panels?: OutputChoice): ((def: string) => { panel?: number; changed?: string; line?: string; text?: string }) => {
   const on = panels ?? usageOf(docSettingsNow());
   // #5250: and the first lines the template sets, read once a call, so a type change makes the lead sets due.
   let line: string | undefined;
   const lineNow = (): string => (line ??= firstLineKey(figma as unknown as PanelApi));
+  // #5918: and the words it shows, so a def whose words moved makes the set due only when its panel would read differently.
   // #2889: and the text of its "Last changed in" block, so a fold that moves it makes the set due (owner decision A).
-  return (id) => (leadsPanel(id) && keeps(on, id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id), line: lineNow() } : {});
+  return (id) => (leadsPanel(id) && keeps(on, id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id), line: lineNow(), text: panelTextOf(id) } : {});
+};
+/** #5918: the hash of what `id`'s usage panel says, as `updateTargets`' `doc` plans it. A def's words are fixed for the
+ *  session, so each is worked out once. */
+const panelTexts = new Map<string, string>();
+const panelTextOf = (id: string): string => {
+  let t = panelTexts.get(id);
+  if (t === undefined) { const d = componentDefs.find((x) => x.id === id); panelTexts.set(id, t = d ? planDocPanel(d, { names: defName }).hash : ''); }
+  return t;
 };

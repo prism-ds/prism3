@@ -208,7 +208,8 @@ review. `background` is the canvas; `foreground` is what sits on it:
 
 Elevation is **not** a color group: a component composes a `foreground` tier + a
 `shadow` step. In high contrast the neutral surface ladders flatten to the base —
-HC carries elevation by **border** (escalated to ≥4.5:1), not by faint tints.
+HC carries elevation by **border** (escalated to ≥4.5:1), not by faint tints. One surface
+steps: in high contrast dark the raised panel is `neutral.850`, off a pure black page and card.
 
 **Harshness — no pure extremes in standard modes.** Pure black reads muddy and
 pure white halates on a dark ground (KB 31 §halation/§tint-not-black), so the
@@ -239,8 +240,8 @@ disabled state) covering the disabled case for any intent. Role keys nest
 **Contrast is measured against the floor surface, not the pure extreme.** The
 saturated, contract-bearing foregrounds (action + states, vivid semantic text,
 secondary/tertiary text) clear their ratio against the most-tinted supported
-surface — `neutral.50` in light/hc-light (a step off white), `neutral.950` in
-dark/hc-dark (a step off black) — because pure white is the *most forgiving*
+surface — `neutral.50` in light/hc-light (a step off white), `neutral.850` in
+dark/hc-dark (a step off dark's `neutral.900` page, and hc-dark's raised panel) — because pure white is the *most forgiving*
 light background and a color that only passes there fails on a `neutral.50`
 card. Passing the floor implies passing the base surface, so colors hold across
 the elevation range.
@@ -251,7 +252,7 @@ tinted base floors one step further toward mid, and the engine flags the choice
 in notes for confirmation. Aurora exercises this: its light page is `neutral.50`,
 so the floor is `neutral.100` and `interactive.primary.fill.rest` resolves to
 `accent.500` (3.76:1 on that page) — a step off the naive white-only pick. Ref Legacy sets no
-surface override, so it keeps the white/`neutral.950` defaults unchanged.
+surface override, so it keeps the white/`neutral.900` defaults unchanged.
 
 ## DTCG output (`out/*.tokens.json`)
 
@@ -314,20 +315,30 @@ equality, not ΔE: **23/23** (18 space + 5 radius) from `spaceBase=8` /
 `radius.scale=1`. Aurora runs a different form factor (soft corners) through
 the identical code path.
 
-## Motion axis (duration · easing · spring · transition)
+## Motion axis (duration · easing · spring · delay · preset)
 
-Mode-invariant, generated from one personality lever — `motionPersonality.tempo`
-(snappy/standard/relaxed) scales a non-linear **duration** ramp; **easing** ships
-field-verified beziers split into a curve tier, named for shape (`standard`/
-`decelerate`/`accelerate`/`expressive`, plus a `calm` accessibility curve) and a
-role tier, named for use, that points at one (`default`→standard, `enter`→
-decelerate, `exit`→accelerate, `emphasized`→expressive); **spring** tokens
-(`snappy`/`gentle`/`bouncy`) carry M3 spatial params by perceptual outcome;
-**composite `transition.*`** tokens bundle a duration + easing (the Atlassian
-"intent" layer); and **reduce-motion is derived** (`duration-reduced`: informational
-motion preserved/floored, vestibular → 0 — Apple "substitute, don't delete").
-Beats a fixed single-brand ramp via the lever, composites, the `calm` curve, and
-derived reduce-motion. Grounded in KB `18-motion-foundations` + a 7-system survey.
+Generated from one personality lever: `motionPersonality.tempo` (snappy/standard/
+relaxed) scales a non-linear **duration** ramp of nine steps. The two loop periods
+(`spin`, `sweep`) and the **delays** don't scale. The values are the same in every
+mode unless a brand gives a mode its own tempo or easing roles.
+
+- **Easing** has two tiers. Curves are named for shape (`linear`, `standard`,
+  `decelerate`, `accelerate`, `expressive` and `calm`), and roles are named for use
+  and point at one (`default`→standard, `enter`→decelerate, `exit`→accelerate,
+  `emphasized`→expressive).
+- **Springs** (`snappy`, `gentle`, `bouncy`, `effects`) carry M3 parameters. The
+  first three move things; `effects` moves opacity and color and never overshoots.
+- **Presets** (`motion.preset.<name>`) time one kind of change as a whole. Each has a
+  duration, an easing and a delay, `motion.preset.<name>.transition` bundles the
+  three, and an arriving preset has an `exit` half.
+- **Reduced motion is derived, never typed.** Each step's twin in
+  `motion.duration-reduced` is the shorter of its full value and 100ms, never 0, so
+  movement becomes a short fade and code that waits for the end still hears it. The
+  two loops slow to 2600ms instead of stopping.
+
+A brand re-points a preset or a role by name, never by a number. Grounded in KB
+`18-motion-foundations` + a 7-system survey; how to use the tokens is the
+`prism3-motion` skill.
 
 ## Typography axis (font primitives · composite text styles)
 
@@ -372,9 +383,9 @@ Grounded in KB `23-typography-tokenization` + a Carbon/Utopia/Material survey.
 A six-step `shadow` ladder (`xs…2xl`) plus an `inset`, each a **two-layer**
 DTCG `shadow` composite (a tight **key** + a soft **ambient**), color a **tinted
 near-black** (not pure black — pure black reads gray and muddy). One `softness`
-lever scales blur/spread. Dark mode is **mode-aware**: the shadow is *reduced*
-(carried under `$extensions.prism3.modes.dark`) because **surface lift** does the
-dark-mode elevation work — neither Ref Legacy's heavier-dark shadow nor a null. Emits as a
+lever scales blur/spread. Dark mode is **mode-aware**: the shadow is **black
+at 2.5 times light's strength** (carried under `$extensions.prism3.modes.dark`), unless
+a dark mode sets its own `tint` (#5792). High contrast dark takes the same. Emits as a
 Figma **Effect Style** (color + numerics bindable per layer).
 
 **Elevation is not a color group.** A component composes a `foreground` surface
@@ -391,8 +402,9 @@ emitted as a **design artifact, not the code contract** (build with CSS Grid +
 container queries) — a 4/8/12 column ladder per breakpoint. **Gutter and margin
 alias the spacing scale** (`{space.*}`, 16/24/32 · 16/24/48), not independent
 tokens — the single most load-bearing finding. Containers collapse Prism2's
-fluid-vs-fixed duplication into **fluid-first + a `container.max` cap (1280) + a
-`narrow` reading container (~720)**. Breakpoint-keyed values are tagged for a
+fluid-vs-fixed duplication into **fluid-first + a `container.max` cap (1440px by
+default; a brand can set its own) + a `narrow` reading container (720px) + a `min`
+floor (320px)**. Breakpoint-keyed values are tagged for a
 *separate* Figma layout collection (modes = breakpoints, composing independently
 with color light/dark). Lever = the breakpoint floor array + base column count.
 Grounded in the `2026-06-28-layout-grid-breakpoints` research + a 11-system survey.
@@ -438,10 +450,10 @@ gamut-aware chroma; **contrast-role-targeted placement** (Mid-Tone 500 pinned to
 the dual-side AA luminance pivot so all band contracts pass); band classification;
 WCAG contract checks; **the dimension axis** (grid + numbered space + radius +
 density-driven component sizes, 23/23 exact vs Prism2 space + Ref Legacy radius); **the
-motion axis** (tempo-generated durations + easing/spring/composite-transition +
-derived reduce-motion); **the typography axis** (curated rem ladder + weight-role
+motion axis** (tempo-generated durations + easings, springs and presets +
+derived reduced motion); **the typography axis** (curated rem ladder + weight-role
 tier + role composites + size-dependent fluid); **shadow & two-axis elevation**
-(key+ambient, tinted, mode-aware reduced-dark); **the layout axis** (t-shirt
+(key+ambient, tinted, mode-aware, stronger in dark); **the layout axis** (t-shirt
 breakpoints + grid-as-artifact + spacing-aliased gutter/margin + fluid containers);
 **opt-in OKLCH gradients** (DTCG composite + ramp-aliased stops + sRGB pre-sample
 for Figma + worst-case-stop contrast); border-width, focus, opacity/alpha + scrim

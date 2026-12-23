@@ -119,6 +119,8 @@ Runtime composition (code) is attribute switching on the root; the brand package
 <html data-brand="acme" data-theme="dark" data-density="compact">
 ```
 
+`data-theme` and, in a file with more than one brand, `data-brand` ship in the token CSS (`47` §3 step 8). `data-density` doesn't.
+
 **Authoring model (Figma / source):**
 - **Global Foundations** — one read-only collection of brand-*invariants*: the spacing scale *steps* (not values), timing functions, target-size floors, status-color *meaning*, the naming taxonomy itself. Brand teams cannot edit this.
 - **Brand layer (per brand)** — generated. Holds the brand's `core.*` values + the semantic aliases derived from them. Theme and density live as modes *inside* this layer.
@@ -175,20 +177,22 @@ Merges Prism2's role/weight composites with Ref Legacy's viewport handling. Thre
 ### 4.6 Elevation / shadow
 - **Semantic composite:** `elevation.{0,1,2,3,4}` multi-layer shadows, with `default` and `inverse` (dark-surface) variants. Generated from a tier curve, not hand-placed. Figma sync via effect `styleId` (variables can't hold shadow objects).
 
-> **As built** (see README "Shadow axis"): a six-step `shadow` ladder (`xs…2xl` + `inset`), each a **two-layer** key+ambient composite with a **tinted near-black** colour (not pure black) and one `softness` lever. Dark mode **reduces** the shadow (surface lift carries dark elevation) rather than shipping a heavier "inverse". **Elevation is NOT a colour group** — a component composes a `foreground` surface tier + a `shadow` step. (A `elevation.*` colour ladder was briefly shipped then removed in the surface & content model rework — see `06-surface-and-content-color-model.md`.)
+> **As built** (see README "Shadow axis"): a six-step `shadow` ladder (`xs…2xl` + `inset`), each a **two-layer** key+ambient composite with a **tinted near-black** colour (not pure black) and one `softness` lever. Dark mode paints it **black at 2.5 times light's strength** (#5792; it was reduced until then). **Elevation is NOT a colour group** — a component composes a `foreground` surface tier + a `shadow` step. (A `elevation.*` colour ladder was briefly shipped then removed in the surface & content model rework — see `06-surface-and-content-color-model.md`.)
 
 ### 4.7 Focus (adopt Ref Legacy)
 - `focus.ring.{width,offset,color,color-inverse}` — first-class, not an afterthought. Width/offset from `core.dimension.*`; color is the luminance-aware focus token.
 
 ### 4.8 Motion (adopt + extend Ref Legacy)
 - **Core:** `core.duration.<step>`, `core.easing.{standard,enter,exit,emphasized,linear}`.
-- **Semantic:** `motion.duration.{instant,fast,normal,moderate,slow}` + **`*-reduced` variants** (non-vestibular halved; vestibular → 0ms). `motion.easing.*`. Optional brand **motion personality** as a 6th-input override.
+- **Semantic:** `motion.duration.{instant,fast,normal,moderate,slow}` + **`*-reduced` variants**. `motion.easing.*`. Optional brand **motion personality** as a 6th-input override.
+
+> **As built** (see README "Motion axis"): `motion.duration.*` has nine steps and two loop periods, and `motion.duration-reduced.*` is the shorter of each step and 100ms, never 0; the loops slow to 2600ms. The first plan here (halve small motion, drop large motion to 0ms) wasn't kept. `motion.preset.*`, `motion.easing-role.*`, `motion.spring.*` and `motion.delay.*` came later.
 
 ### 4.9 Layout & breakpoint (adopt Ref Legacy)
 - **Core:** `core.breakpoint.<step>`.
 - **Semantic:** `layout.container.{narrow,default,max}`, `layout.grid.{columns,gutter,margin}` per breakpoint, `layout.breakpoint.*`.
 
-> **As built** (see README "Layout axis"): `breakpoint.*` (5–6 t-shirt min-width floors, count-aware names), `grid.*` per breakpoint (a 4/8/12 column ladder emitted as a **design artifact, not the code contract** — build with CSS Grid), and `container.{fluid,max,narrow}` (fluid-first + a 1280 cap + a ~720 reading container, collapsing Prism2's fluid-vs-fixed duplication). **Gutter and margin alias the spacing scale** (`{space.*}`) rather than standing as independent tokens. Breakpoint-keyed values are tagged for a separate Figma layout collection (modes = breakpoints).
+> **As built** (see README "Layout axis"): `breakpoint.*` (5–6 t-shirt min-width floors, count-aware names), `grid.*` per breakpoint (a 4/8/12 column ladder emitted as a **design artifact, not the code contract** — build with CSS Grid), and `container.{max,narrow,min}` (fluid-first + a 1440px default cap + a 720px reading container + a 320px floor, collapsing Prism2's fluid-vs-fixed duplication). **Gutter and margin alias the spacing scale** (`{space.*}`) rather than standing as independent tokens. Breakpoint-keyed values are tagged for a separate Figma layout collection (modes = breakpoints).
 
 ### 4.10 Utility
 - `core.opacity.<step>`, `z-index.<role>` (`base,raised,overlay,modal,toast,tooltip`), `target-size.min` (a11y floor — an invariant, lives in Global Foundations).

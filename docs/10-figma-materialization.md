@@ -109,9 +109,25 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
 - **Body is 1.45, not the 1.55 first approved** (owner, 2026-12-22): 20, 23, 26 and 29px for x-small to large. A medium
   field then stays 44px beside a 44px Button. The cost: 1.45 only just clears bold text, and lines can touch with full
   vowel marks. A brand with long Arabic text can set `lineHeights.body` itself, and its medium fields then grow.
-- **The setting names (Q3 A):** `scripts` for type, and `rtlComponents` for the right-to-left components, not built yet.
+- **The setting names (Q3 A):** `scripts` for type, and `rtlComponents` for the right-to-left components, below.
 - **Every brand in a file uses the file's own Arabic font.** Adding a brand that sets another names it as not kept.
 - **The token files and CSS don't carry the Arabic values yet.** That is a later PR of the same plan.
+
+#### Decided (2026-12-22, #5510): right-to-left components are sets of their own, made from the left-to-right ones
+
+- **A brand lists them in `rtlComponents`** (Q3 A), and needs `scripts` first. Nine can be listed (Q2 A, Q-RC3 A):
+  Text field, Select, Textarea, Password field, Card number field, Checkbox row and group, Radio row and group. With
+  their parts that is 269 variants.
+- **A card number and a typed password sit at the right,** under their label, with the card tile at the left (Q-RC3 A).
+  The digits keep their normal order.
+- **Separate sets, not a direction property.** Each is named `rtl/<component>` and sits in the core library. The parts they
+  need are `_rtl/<component>`, which Figma leaves out of a published library.
+- **States and footers are cut.** Fields come at rest, filled and disabled. Textarea has no footer, or the message and the
+  counter together.
+- **The sets aren't in the component registry,** because in code one component serves both directions.
+- **The property panel keeps the left-to-right order,** leading icon first (Q-RC1 A). Placeholder text stays in English for
+  the first release (Q-RC2 A).
+- **The plugin doesn't build them yet.** `rtl-plan.ts` holds the rules and plans them.
 
 A **plain custom mode** with its own family, weight or italic default adds a second mode to the font file
 (`core.font.<mode>.json`). **Dark never does** (#5642, owner decision Q3 A, 2026-12-21): Figma uses Light's type in
@@ -317,8 +333,8 @@ Figma-target rendering (role→scopes, name transform, per-mode alias) lives in 
 - **Shadow + gradient — ✅ BUILT (2026-07-02).** `engine/emit-figma.ts` → `out/figma/ref-legacy/`
   `shadow-styles.json` (14 Effect Style specs) + `gradient-styles.json` (0 for Ref Legacy — opt-in).
   Shadow emits TWO style sets per step (`shadow/xs..2xl + shadow/inset` for light-mode
-  canonical; `shadow-dark/xs..2xl + shadow-dark/inset` for the reduced-alpha dark surface-lift
-  pattern) because Figma Effect Styles don't support modes — a plugin/component swaps the
+  canonical; `shadow-dark/xs..2xl + shadow-dark/inset` for dark, reduced-alpha
+  then and black at 2.5 times light's strength since #5792) because Figma Effect Styles don't support modes — a plugin/component swaps the
   pair at mode transition. Every effect layer parsed to Figma primitives: `type` (INNER_SHADOW
   for `inset`, DROP_SHADOW for the ramp), `{r,g,b,a}` float32 colour, `offset {x,y}`, `radius`,
   `spread`, `visible: true`, `blendMode: 'NORMAL'`. Gradient is opt-in: Ref Legacy has none (empty
@@ -428,7 +444,7 @@ border-width). The **4** uncovered — `motion`, `breakpoint`, `grid`, `containe
 3. **Shadow → Effect Style + gradient → Paint Style — ✅ DONE (2026-07-02, #35).** Styles,
    not variables (§08 §5 variable-type ceiling). Shadow emits **two style sets** per step
    because Figma Effect Styles don't support modes: `shadow/xs..2xl + shadow/inset` (light) +
-   `shadow-dark/*` (dark, reduced-alpha surface-lift). Ref Legacy → 14 Effect Styles. Gradient is
+   `shadow-dark/*` (dark: black, 2.5 times light's strength, #5792). Ref Legacy → 14 Effect Styles. Gradient is
    opt-in per brand: Ref Legacy emits empty (consistent shape), aurora emits 2 Paint Styles (brand +
    glow) with 2 canonical stops + 5 `sampledStops` (sRGB pre-sample of the OKLCH curve;
    Figma interpolates in sRGB only) + a11y worst-on-white/black ratios per style. 14 new

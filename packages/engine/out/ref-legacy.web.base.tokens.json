@@ -1666,20 +1666,20 @@
             "$description": "neutral.025 at 70% — alpha, a glass fill the brand adds"
           }
         },
-        "neutral-900-alpha": {
+        "neutral-850-alpha": {
           "70": {
             "$type": "color",
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.0824,
-                0.0902,
-                0.098
+                0.1216,
+                0.1333,
+                0.1412
               ],
               "alpha": 0.7,
-              "hex": "#151719"
+              "hex": "#1f2224"
             },
-            "$description": "neutral.900 at 70% — alpha, a glass fill the brand adds"
+            "$description": "neutral.850 at 70% — alpha, a glass fill the brand adds"
           }
         }
       },
@@ -2529,7 +2529,7 @@
         "raised": {
           "$type": "color",
           "$value": "{refds.core.palette.white}",
-          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface"
+          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface"
         },
         "brand": {
           "$type": "color",

@@ -22,6 +22,8 @@ export const DEPTH_PREVIEW_COPY = {
     full: 'Full strength',                                            // DRAFT
     painted: 'As painted, 12%',                                       // DRAFT
     note: 'Shadows use this color at 10–14% opacity, so the hue looks subtler than the swatch.',
+    paintedDark: 'As painted, 30%',                                   // DRAFT (#5792)
+    noteDark: 'In dark, shadows use this color at 25–35% opacity.',   // DRAFT (#5792)
   },
 } as const;
 

@@ -15,7 +15,7 @@
  * WHAT THIS STYLES: the frame (`src/shell/frame.ts`), meaning the top bar, the tab row with Color's
  * sub-row, the notices row and the two panes (S1.2); the
  * preview header, the mode control, the verdict and Inspect (`src/shell/preview.ts`, S1.3); and the
- * Activity button and drawer, the Figma menu and the plugin's Agent switch (S1.4, T7; #3083); the levers panel, the
+ * Activity button and drawer, the Figma menu and the plugin's Agent toggle (S1.4, T7; #5866); the levers panel, the
  * Palettes preview and the step picker (S2: `src/domains/`, `src/preview/`, `src/ui/`); the brand menu, the
  * export and prune dialogs and the error strip (S13.1: `src/shell/bar.ts`, `src/shell/notices.ts`). The
  * legacy views lent into Inspect and the previews keep `styles.css` and are pinned light with `data-theme="light"`
@@ -51,7 +51,9 @@
 /* ── the top bar ─────────────────────────────────────────────────────────────────────────── */
 .p3-bar {
   display: flex; align-items: center; gap: var(--p3-space-100); min-height: var(--p3-bar-h);
-  padding: var(--p3-space-050) var(--p3-space-400) var(--p3-space-050) var(--p3-space-300); background: var(--p3-bar-bg);
+  /* #5866: the hairline under the bar is matched over it, so its controls start on a whole pixel (12, not 11.5). At a half
+     pixel the browser rounds a control's text up but not its shapes, and the Updates count sat high in its circle. */
+  padding: calc(var(--p3-space-050) + var(--p3-bw-hairline)) var(--p3-space-400) var(--p3-space-050) var(--p3-space-300); background: var(--p3-bar-bg);
   border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1);
 }
 /* The bar's last control ends where the page content does (owner, S13.1 review): the right padding is the preview
@@ -595,7 +597,7 @@
 .p3-frame[data-w="narrow"] .p3-brand > .p3-swatch { display: none; }
 .p3-frame[data-w="narrow"] .p3-brandwrap { min-width: calc(2 * (var(--p3-bw-hairline) + var(--p3-space-100)) + var(--p3-icon-xs)); }
 /* And the bar's spacer takes back the second gap it adds, so it costs the row one gap, not two: with the swatch gone the
-   plugin's row was still 4px short of the whole name beside Reset, the Agent switch and Update file. Nothing moves while
+   plugin's row was still 4px short of the whole name beside Reset, the Agent switch (on the rail since #5866) and Update file. Nothing moves while
    the row has room, since the spacer grows into it; `fitBar` counts the margin. */
 .p3-frame[data-w="narrow"] .p3-bar-main > .p3-spacer { margin-inline-end: calc(-1 * var(--p3-space-075)); }
 .p3-frame[data-w="narrow"] .p3-btn-icon { min-width: var(--p3-ctl-h-xs); }
@@ -785,57 +787,23 @@
 
 /* The Figma menu (S1.4, plugin only). At 380 it spans the top row, under it, like the Agent popover. */
 
-/* ── the Agent switch (S1.4, IA-3; #3083, the owner's Q3083.5 B, Q3083.6 A and Q3083.7 B, 2026-10-28; plugin only) ── */
+/* ── the Agent toggle's slot, Minimize's and the pairing prompt (plugin only; the toggle itself is with the rail's tiles) ── */
 .p3-agent-slot { display: inline-flex; }
 .p3-agent-slot:empty { display: none; }
-/* A bare "Agent" and the chrome's switch, on the bar ground with no control around them (Q3083.5 B): it replaced the
-   Agent tile, its green dot and the on mark's fill and edge (Q738 A, Q788 C). The word is a `<label>` for the switch, so a
-   click on either turns it, and the switch stays the chrome's one track-and-knob kind (#2183). The switch's own target is
-   its track's width by the bar's control height, 32px at 1280 (`ctl-h-sm`) and 28 at 380 (`ctl-h-xs`, below), where the
-   label drops and the switch stands alone (Q3083.6 A), its name still "Agent". The switch is the bar-only size
-   (Q3083.7 B): a 36 × 20 track and a 16px knob, from `bar-track-w`, `bar-track-h`, `bar-thumb` and `bar-thumb-inset`. On
-   the bar ground, off, the track's edge is `edge-bar` (`edge` is 2.92:1 on the dark bar), and on, `inv-bg` and its hover
-   `inv-bg-2`, each a declared pair on `bar-bg` (`spec.mjs`). The knob keeps the page switch's roles on the track's fill. */
-.p3-agent-slot > .p3-popwrap { align-items: center; gap: var(--p3-space-100); }
-.p3-agent-switch-label {
-  color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-emphasis); white-space: nowrap; cursor: pointer;
-}
-.p3-switch.p3-agent-switch { min-height: var(--p3-ctl-h-sm); border-radius: var(--p3-radius-lg); }
-.p3-agent-switch .p3-switch-track { width: var(--p3-bar-track-w); height: var(--p3-bar-track-h); border-color: var(--p3-edge-bar); }
-.p3-agent-switch .p3-switch-knob {
-  top: calc(var(--p3-bar-thumb-inset) - var(--p3-bw-hairline)); left: calc(var(--p3-bar-thumb-inset) - var(--p3-bw-hairline));
-  width: var(--p3-bar-thumb); height: var(--p3-bar-thumb);
-}
-/* One class over the page switch's on rule, which comes later in this file at the same weight. */
-.p3-switch.p3-agent-switch[aria-checked="true"] .p3-switch-knob { transform: translateX(calc(var(--p3-bar-track-w) - var(--p3-bar-thumb) - 2 * var(--p3-bar-thumb-inset))); }
-/* #3553 Q-UI10 A: the label stays at the narrow tier, where Q3083.6 A had dropped it and left a bare toggle: there it is the
-   agent glyph rather than the word, so the brand switcher keeps its room. Only the wide bar's fit steps drop it, with the
-   other bar labels. */
-.p3-agent-switch-label { display: inline-flex; align-items: center; }
-/* #4808 (owner decision 2026-12-03): the glyph takes the bar's one resting icon ink, `icon-2`, as every other bar glyph
-   does (Reset, the switcher's chevron); `icon` drew it darker than Restore beside it. */
-.p3-agent-switch-label > .p3-ico { display: none; color: var(--p3-icon-2); }
-.p3-frame[data-w="wide"][data-bar-fit] .p3-agent-switch-label { display: none; }
-.p3-frame[data-w="narrow"] .p3-agent-switch-label > .p3-ico { display: block; }
-.p3-frame[data-w="narrow"] .p3-agent-switch-word { display: none; }
-/* #2368 (owner decision A): the busy mark beside the Agent switch while an agent's command that writes the file runs.
-   The chrome's spinner and "Running", which drops at the narrow tier with the switch's word. Look approved as built by
-   the owner, 2026-11-18. #5145 (the owner, 2026-12-14): in the bar's primary ink, `--p3-text` (text-1, the recommended
-   ink); the secondary ink, text-2, read 4.16:1 on the bar in dark, under the 4.5:1 floor. */
-.p3-agent-busy { display: inline-flex; align-items: center; gap: var(--p3-space-075); color: var(--p3-text);
-  font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); white-space: nowrap; }
-.p3-agent-busy[hidden] { display: none; }
-.p3-agent-busy .p3-spin::before { border-top-color: var(--p3-text); }
-.p3-frame[data-w="narrow"] .p3-agent-busy-word { display: none; }
-.p3-frame[data-w="narrow"] .p3-switch.p3-agent-switch { min-height: var(--p3-ctl-h-xs); }
+.p3-agent-slot > .p3-popwrap { color: var(--p3-text); font-family: var(--p3-font-ui); }
 /* Minimize (#2949, the owner's Q600 A): a tile at the rail's foot (Q731; on the top bar under #2909), drawn whether the
    agent link is on or off. */
 .p3-btn.p3-tile.p3-agent-min[hidden] { display: none; }
-/* #3204 (Q3204.1 A): the desktop bridge's pairing prompt, under the Agent switch while the bridge asks for a code. The
+/* #3204 (Q3204.1 A): the desktop bridge's pairing prompt, beside the Agent toggle (#5866) while the bridge asks for a code. The
    theme menu's surface (`.p3-menu`), its parts in one column: the title, one line, the code field with Pair and Not now,
-   and the field's error line. It hangs from the bar's right edge, not the switch's: the switch sits near the right of
-   the bar, and at 380 a box anchored to it would leave the window. */
-.p3-agent-slot > .p3-popwrap { position: static; }
+   and the field's error line. At the narrow tier it takes the More menu's place, held between the rail and the window's
+   right edge. */
+.p3-frame[data-shell="rail"][data-w="narrow"] .p3-rail .p3-menu.p3-agent-pair {
+  position: fixed; left: calc(var(--p3-rail-w) + var(--p3-space-050)); right: var(--p3-space-150); bottom: var(--p3-space-100);
+  width: auto; max-width: calc(var(--p3-l-col) * 4);
+}
+/* Beside the rail, not the tile: the tile is narrower than the rail and centered in it. */
+.p3-frame[data-shell="rail"]:not([data-w="narrow"]) .p3-rail .p3-menu.p3-agent-pair { left: calc(50% + var(--p3-rail-w) / 2 + var(--p3-space-050)); }
 .p3-menu.p3-agent-pair {
   gap: var(--p3-space-100); padding: var(--p3-space-200); min-width: 0;
   width: calc(var(--p3-l-col) * 4);
@@ -2010,11 +1978,29 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-label { color: var(--p3-text); }
 /* #5135 R1: the current area, the blue tint, the blue icon and the bold label in full ink. These tie the hover rules on
    specificity (the hover rule's `:hover` against `[aria-current]`; its `:where()` counts nothing), and win by coming
-   later in the file, so a hovered current tile stays selected: keep them after the hover rules. The Agent tile's on
-   fill and its edge on the top bar (Q738 A, Q788 C) went with the tile, for the Agent switch (#3083). */
+   later in the file, so a hovered current tile stays selected: keep them after the hover rules. */
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark { background-color: var(--p3-rail-sel-fill); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark > .p3-ico { color: var(--p3-rail-sel-ink); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-label { color: var(--p3-text); font-weight: var(--p3-fw-strong); }
+/* #5866 (the owner, 2026-12-22): the Agent toggle, its box outlined while the link is off and solid while it is on, with its
+   word under it. One press turns it. It has no hover wash: the outline darkens, or the fill steps lighter. */
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked] > .p3-tile-mark { border: var(--p3-bw-hairline) solid var(--p3-edge); background-color: transparent; }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked]:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-mark { border-color: var(--p3-field-edge-hover); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark { border-color: var(--p3-inv-bg); background-color: var(--p3-inv-bg); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"]:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-mark { border-color: var(--p3-inv-bg-2); background-color: var(--p3-inv-bg-2); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark > .p3-ico { color: var(--p3-inv-text); }
+/* A code is still needed (Q5866.8 A): a "!" in a solid circle on the box's corner, ringed in the rail's ground. */
+.p3-agent-needs {
+  position: absolute; top: calc(-1 * var(--p3-space-050)); right: calc(-1 * var(--p3-space-075)); box-sizing: content-box; display: grid; place-items: center;
+  width: calc(var(--p3-space-150) + var(--p3-space-025)); height: calc(var(--p3-space-150) + var(--p3-space-025));
+  border: var(--p3-bw-thick) solid var(--p3-bg-page); border-radius: var(--p3-radius-pill); background: var(--p3-warn-icon); color: var(--p3-bg-page);
+  font-size: var(--p3-fs-10); font-weight: var(--p3-fw-strong); line-height: 1;
+}
+.p3-agent-needs[hidden] { display: none; }
+/* A short window drops the word (`rail.ts` `fit`), and the tooltip takes it. With the word drawn the tooltip would only
+   repeat it, so it shows while it has a line of its own. */
+.p3-frame[data-shell="rail"] .p3-rail[data-wordless="true"] .p3-agent-tile > .p3-tile-label { display: none; }
+.p3-frame[data-shell="rail"] .p3-rail:not([data-wordless="true"]) .p3-agent-tile:not([data-says]) > .p3-tile-tip { display: none; }
 .p3-frame[data-shell="rail"] .p3-rail .p3-tile-tip { top: 0; right: auto; left: calc(100% + var(--p3-space-050)); }
 /* A menu a rail tile opens (Appearance, at the rail's foot) opens beside the rail, to the right of its tile and level with
    its bottom, so it stays in the window: under the tile it ran past the window's bottom edge, and right-aligned past its left. */
@@ -2094,11 +2080,14 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-review-why > summary, .p3-review-more > summary { cursor: pointer; }
 .p3-review-whysum { font-size: var(--p3-fs-12); }
 .p3-review-why, .p3-review-more, .p3-review-control { display: grid; gap: var(--p3-space-075); }
-.p3-review-control > .p3-btn, .p3-review-control > label { justify-self: start; }
+.p3-review-control > .p3-btn { justify-self: start; }
+/* The chosen option takes the selected look the steps and the value picker draw (`.p3-step`, `.p3-vpick`): the thick
+   selected edge, its added width taken out of the padding so the option keeps its size. */
+.p3-review-control .p3-btn[aria-pressed="true"] { border: var(--p3-bw-thick) solid var(--p3-ctl-edge); padding-inline: calc(var(--p3-space-200) - var(--p3-bw-thick) + var(--p3-bw-hairline)); }
+.p3-review-control .p3-review-pbtn[aria-pressed="true"] { padding-inline: calc(var(--p3-space-150) - var(--p3-bw-thick) + var(--p3-bw-hairline)); }
 .p3-review-swatch { gap: var(--p3-space-075); }
 .p3-review-chip { display: inline-block; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border: var(--p3-bw-hairline) solid var(--p3-line-2); border-radius: var(--p3-radius-md); }
 .p3-review-corner { display: inline-block; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border-top: var(--p3-bw-thick) solid var(--p3-icon-2); border-left: var(--p3-bw-thick) solid var(--p3-icon-2); }
-.p3-review-field { min-height: var(--p3-ctl-h-sm); padding: 0 var(--p3-space-100); border: var(--p3-bw-hairline) solid var(--p3-field-edge); border-radius: var(--p3-radius-md); font-family: var(--p3-font-mono); }
 .p3-review-field[aria-invalid="true"] { border-color: var(--p3-bad-icon); }
 .p3-review-fail { display: grid; gap: var(--p3-space-050); }
 .p3-review-fail > .p3-review-line { color: var(--p3-bad-text); }
@@ -2130,9 +2119,10 @@ details.p3-review-section > summary { cursor: pointer; }
 /* ── Export as an area (#2909): the export dialog's parts as a page, never modal ─────────────────────── */
 .p3-export-host { display: contents; }
 .p3-bardlg.p3-export-page { max-width: none; width: auto; margin: 0; border: 0; border-radius: 0; max-height: none; box-sizing: border-box; flex: 1 1 auto; min-height: 0; }
+/* The body takes the page's height, so Download sits at the foot however little a tab holds. */
+.p3-export-page > .p3-bardlg-body { flex: 1 1 auto; }
 
 /* ── Update file (#2909): the overlay's tabs, items and sets ─────────────────────────────────────── */
-.p3-upd-tabs { flex: none; padding: 0 var(--p3-space-300); margin: 0; border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
 .p3-upd-body { flex: 1 1 auto; min-height: 0; padding: var(--p3-space-150) var(--p3-space-300); gap: var(--p3-space-100); overflow: auto; }
 .p3-upd-body p { margin: 0; }
 .p3-upd-sub { padding-left: var(--p3-space-400); }
@@ -2159,32 +2149,27 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-disclose[aria-expanded="true"] > .p3-ico { transform: rotate(90deg); }
 .p3-upd-sets[hidden] { display: none; }
 .p3-upd-line, .p3-upd-summary { color: var(--p3-text); }
-.p3-btn.p3-upd-btn { flex: none; position: relative; }
-/* #4992 S1: the top bar's Updates button, drawn pressed while its drawer is open (the expanded picker's edge, as the
-   chrome draws an open control); its count, " · N", is text in the button's own ink, kept with the label. */
-.p3-btn.p3-upd-btn[aria-expanded="true"] { border-color: var(--p3-ctl-edge); }
-/* #5251 (the owner, 2026-12-10): the count stands `space-100` from the label. It is its own box, so its copy's leading
-   space (" · N") falls at the start of its line and is not drawn: the gap is the margin alone. */
-.p3-upd-badge { display: inline-block; margin-inline-start: var(--p3-space-100); white-space: nowrap; }
-/* #4992 S4 (B12): a result not yet seen, its mark and " · Done", in the count's place; and History's dot, the Activity
-   tile's (running, a failure, a result nobody has opened). */
-.p3-upd-result { white-space: pre; }
-.p3-upd-result[hidden] { display: none; }
-.p3-upd-result > .p3-ico { display: inline-block; vertical-align: text-bottom; color: var(--p3-ok-icon); }
-.p3-upd-result[data-kind="warn"] > .p3-ico { color: var(--p3-warn-icon); }
-.p3-upd-result[data-kind="bad"] > .p3-ico { color: var(--p3-bad-icon); }
-/* #5251 (the owner, 2026-12-10): History's dot sits at the button's own top end corner (the glyph holds no position, so
-   the button is the dot's box), and a result nobody has opened is the tiles' ok green (D-RED A), as on the rail. */
-.p3-upd-glyph { display: inline-flex; }
-.p3-upd-glyph > .p3-dot { position: absolute; inset-block-start: calc(-1 * var(--p3-space-025)); inset-inline-end: calc(-1 * var(--p3-space-025)); }
-.p3-upd-glyph > .p3-status-dot[data-state="unread"] { background: var(--p3-ok-icon); }
-/* At the narrow tier the bar's row is tight (the brand name is the first to give way, #2262), so Updates drops its glyph
-   and keeps its words and count, the width Update file took before it. */
-.p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph > .p3-ico { display: none; }
-/* With its glyph hidden the wrapper takes no gap: the dot then sits at the button's own top end corner. */
-.p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph { display: contents; }
-.p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph > .p3-dot { inset-block-start: var(--p3-space-025); inset-inline-end: var(--p3-space-025); }
-.p3-upd-badge[hidden] { display: none; }
+/* #5866 (owner decisions, 2026-12-22): the top bar's Updates button, its one black button, a step lighter while its drawer
+   is open. Its count is a solid circle in the button's ink, its digits in the button's fill. */
+.p3-btn.p3-upd-btn { flex: none; }
+.p3-btn.p3-upd-btn[aria-expanded="true"] { background-color: var(--p3-inv-bg-2); border-color: var(--p3-inv-bg-2); }
+/* The digits are centered by what they draw, not by their line: `text-box` trims the box to the digits' top and baseline.
+   That is exact in the panel's own font; a fallback face can still sit under 1px high. */
+.p3-upd-badge {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: calc(var(--p3-space-200) + var(--p3-space-025)); height: calc(var(--p3-space-200) + var(--p3-space-025));
+  padding: 0 var(--p3-space-050); border-radius: var(--p3-radius-pill); background: var(--p3-inv-text); color: var(--p3-inv-bg);
+  font-size: var(--p3-fs-11); font-weight: var(--p3-fw-strong); line-height: 1; text-box: trim-both cap alphabetic; white-space: nowrap;
+}
+.p3-upd-badge[hidden], .p3-upd-result[hidden] { display: none; }
+/* #4992 S4 (B12), #5866: a result not yet seen, its mark and "Done" or "Failed", in the count's place and in its solid pill. */
+.p3-upd-result {
+  box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--p3-space-050); height: calc(var(--p3-space-200) + var(--p3-space-025));
+  padding: 0 var(--p3-space-075); border-radius: var(--p3-radius-pill); background: var(--p3-inv-text); color: var(--p3-inv-bg);
+  font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); line-height: 1; white-space: nowrap;
+}
+.p3-btn.p3-upd-btn .p3-upd-result > .p3-ico { color: var(--p3-ok-icon); }
+.p3-btn.p3-upd-btn .p3-upd-result[data-kind="warn"] > .p3-ico { color: var(--p3-warn-icon); }
+.p3-btn.p3-upd-btn .p3-upd-result[data-kind="bad"] > .p3-ico { color: var(--p3-bad-icon); }
 /* #4992 S1, #5198 slice 1 (owner, 2026-12-09): the Updates drawer, fixed to the window's right edge, over the page and a
    scrim that dims it; the page no longer gives up its width. About 540 wide (4.25 dialog units, 544), never wider than the
    window less the rail's width, so at the narrow tier it still covers the page. */
@@ -2198,76 +2183,89 @@ details.p3-review-section > summary { cursor: pointer; }
 }
 .p3-upd-drawer:focus { outline: none; }
 .p3-upd-head { flex: none; padding: var(--p3-space-100) var(--p3-space-150) var(--p3-space-100) var(--p3-space-200); }
-/* #5134 (the owner, 2026-12-07): the head is the top bar's height, so their bottom edges are one line; the tab row under
-   it, its tabs `bar-h` tall as the preview's title row is (Q2), then meets the modes bar's edges too. Vertical only, so
-   it holds under dir="rtl". At the narrow tier the drawer covers the whole page, top bar and all, so the head keeps its
-   own height there. */
+/* #5134 (the owner, 2026-12-07): the head is the top bar's height, so their bottom edges are one line. #5867 (owner decision
+   Q5867.1 A): the tab row under it is 44px. At the narrow tier the tabs take the title row's place, 48px, with the drawer's
+   control at their end. */
 .p3-frame:not([data-w="narrow"]) .p3-upd-drawer > .p3-upd-head { min-height: var(--p3-bar-h); }
-.p3-upd-drawer .p3-upd-tabs { padding: 0 var(--p3-space-200); }
+.p3-upd-tabrow { flex: none; display: flex; align-items: center; min-width: 0; padding-inline: var(--p3-space-200) var(--p3-space-150); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-upd-drawer .p3-upd-tabs { flex: 1 1 auto; gap: var(--p3-space-250); margin-inline: calc(-1 * var(--p3-space-075)) 0; padding-inline: var(--p3-space-075); border-bottom: 0; }
+.p3-upd-tabs > .p3-tab { min-height: calc(var(--p3-ctl-h) + var(--p3-space-100)); }
+.p3-frame[data-w="narrow"] .p3-upd-tabrow { padding-inline: var(--p3-space-150) var(--p3-space-100); }
+.p3-frame[data-w="narrow"] .p3-upd-tabs { gap: var(--p3-space-200); }
+.p3-frame[data-w="narrow"] .p3-upd-tabs > .p3-tab { min-height: calc(var(--p3-space-500) + var(--p3-space-100)); }
+/* A count beside its label, muted: a tab's, a group's, a master checkbox's. */
+.p3-upd-count { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
+.p3-upd-subtitle > .p3-upd-count { margin-inline-start: var(--p3-space-050); }
+.p3-tab > .p3-upd-count { margin-inline-start: var(--p3-space-100); }
 /* #5824 (owner decision, 2026-12-22): the History tab's mark while it holds a result nobody has seen, now that the drawer
-   opens on the Queue: the Updates button's green dot, or the failure glyph, a shape as well as a color, for a failure. */
+   opens on the Queue: a green dot, or the failure glyph, a shape as well as a color, for a failure. */
 .p3-upd-tabmark { margin-inline-start: var(--p3-space-075); }
 .p3-upd-tabmark.p3-status-dot[data-state="unread"] { background: var(--p3-ok-icon); }
 .p3-upd-tabmark.p3-ico { color: var(--p3-bad-icon); }
 .p3-upd-drawer .p3-upd-body { padding: var(--p3-space-150) var(--p3-space-200); }
+.p3-frame[data-w="narrow"] .p3-upd-drawer .p3-upd-body { padding: var(--p3-space-100); }
 .p3-upd-drawer .p3-upd-foot { flex: none; padding: var(--p3-space-150) var(--p3-space-200); }
-/* The Queue's groups: a small-capital title, then its rows, each a name, its lines, and its Remove (✕) or Add back. */
-.p3-upd-qgroup { display: grid; gap: var(--p3-space-025); }
-.p3-upd-qgroup + .p3-upd-qgroup { padding-top: var(--p3-space-100); }
+/* #5867 (owner decision Q5867.1 A): each group is a white card on the soft gray, as Theme's settings are (`.p3-lsec`'s
+   surface, hairline and radius): its title and count, then its rows, split by the light line. Two edges run down the
+   drawer: titles, checkboxes and dividers start on one, tiles on the next. The end padding is `space-100`, so ⋯, a 28px
+   button, sets its dots on the text's own edge, `space-200` in; what has no button at its end takes the rest itself. */
+.p3-upd-qgroup {
+  display: grid; grid-template-columns: minmax(0, 1fr); flex: none; padding: var(--p3-space-100) var(--p3-space-100) var(--p3-space-100) var(--p3-space-200);
+  border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
+.p3-frame[data-w="narrow"] .p3-upd-qgroup:not(.p3-upd-subgroup, .p3-upd-qend) { padding-inline-start: var(--p3-space-150); }
+.p3-upd-qgroup > :is(.p3-sub, .p3-sg-error, .p3-upd-handrow) { margin: 0; padding-block: var(--p3-space-075); padding-inline: 0 var(--p3-space-100); }
+.p3-upd-qgroup > .p3-btn { margin-block: var(--p3-space-075); margin-inline-start: 0; }
 /* #5252 (the owner's option D, 2026-12-11): Components' subgroup of the sets that update after Theme, set off from the list
    above it as the mock had it. */
-.p3-upd-qgroup > .p3-upd-subgroup { margin-top: var(--p3-space-200); }
+.p3-upd-qgroup > .p3-upd-subgroup { margin-block-start: var(--p3-space-075); padding: var(--p3-space-075) 0 0; border-width: var(--p3-bw-hairline) 0 0; border-radius: 0; }
 .p3-upd-qgroup .p3-upd-subtitle { margin: 0; padding: 0; font-size: inherit; }
 /* #5198 slice 1: the Queue's group labels are small and in sentence case, as on the Q4 board (Figma's Publish dialog),
    not the cards' tracked capitals. */
-.p3-upd-qgroup .p3-card-title.p3-upd-subtitle { font-size: var(--p3-fs-12); text-transform: none; letter-spacing: normal; }
+.p3-upd-qgroup .p3-card-title.p3-upd-subtitle { font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); text-transform: none; letter-spacing: normal; }
 .p3-upd-qgroup .p3-upd-grouphead { min-height: var(--p3-ctl-h-xs); }
-.p3-upd-qgroup > .p3-upd-sub { padding: 0; }
-.p3-upd-qlist { display: grid; }
+.p3-upd-qlist { display: grid; grid-template-columns: minmax(0, 1fr); }
 .p3-upd-qrow { display: flex; align-items: flex-start; gap: var(--p3-space-100); padding: var(--p3-space-050) 0; }
-.p3-upd-qrow + .p3-upd-qrow { border-top: var(--p3-bw-hairline) solid var(--p3-line-2); }
+.p3-upd-qrow + .p3-upd-qrow { border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
 .p3-upd-qtext { display: grid; gap: var(--p3-space-025); flex: 1 1 auto; min-width: 0; padding-top: var(--p3-space-025); }
 .p3-upd-qtext > .p3-upd-setline { padding-left: 0; }
 .p3-upd-qtext > .p3-upd-disclose { justify-self: start; margin-left: calc(-1 * var(--p3-space-100)); min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); }
-/* #5198 slice 1 (owner, 2026-12-09): the Queue as Figma's Publish dialog. Each row 40px at least: its checkbox, its group's
-   tile (a stand-in until slice 3's glyphs), its name at 14px (the owner, 2026-12-09: the chrome's 14 step, `fs-16`) over
-   an 11px muted line, a `space-050` gap between them so the name's descenders clear the line, and a plain status word at
-   its end. A held row stays in its group, dimmed. Logical properties only, so a row mirrors under dir="rtl". */
-.p3-upd-pick { align-items: flex-start; min-height: var(--p3-space-500); padding-block: var(--p3-space-100); gap: var(--p3-space-100); }
-.p3-upd-qrow.p3-upd-pick + .p3-upd-qrow.p3-upd-pick { border-top: 0; }
-.p3-btn.p3-check.p3-upd-box { flex: none; width: auto; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); padding: 0; justify-content: center; }
-.p3-upd-boxgap { flex: none; width: var(--p3-ctl-h-xs); }
+/* #5198 slice 1 (owner, 2026-12-09): the Queue as Figma's Publish dialog: a row's checkbox, its group's tile, its name at
+   14px (`fs-16`) over a muted line, and what is said or done at its end. #5867 (owner decision Q5867.1 A): the row is 48px
+   at least, its name medium and its line 12px, and every part centers on the row's text, whether that is one line or three.
+   A row with more under it than its line (`data-tall`) keeps them at its top, beside its name. Logical properties only, so
+   a row mirrors under dir="rtl". */
+.p3-upd-pick { box-sizing: border-box; align-items: center; min-width: 0; min-height: calc(var(--p3-space-500) + var(--p3-space-100)); padding-block: var(--p3-space-075); gap: var(--p3-space-150); }
+.p3-frame[data-w="narrow"] .p3-upd-pick { gap: var(--p3-space-100); }
+.p3-upd-pick + .p3-upd-pick { min-height: calc(var(--p3-space-500) + var(--p3-space-100) + var(--p3-bw-hairline)); }
+.p3-upd-pick:not(:has(> :is(.p3-upd-more, .p3-upd-morebtn, .p3-upd-slidebtn))) { padding-inline-end: var(--p3-space-100); }
+/* The checkbox is a 28px target drawn 16px: the target hangs outside the edge the box sits on. */
+.p3-btn.p3-check.p3-upd-box { flex: none; width: auto; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); padding: 0; justify-content: center;
+  margin-inline: calc((var(--p3-space-200) - var(--p3-ctl-h-xs)) / 2); }
+.p3-upd-boxgap { flex: none; display: inline-flex; width: var(--p3-space-200); }
+.p3-upd-boxgap > .p3-ico { width: var(--p3-icon-xs); height: var(--p3-icon-xs); color: var(--p3-warn-icon); }
 .p3-upd-tile { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--p3-space-300); height: var(--p3-space-300);
-  border-radius: var(--p3-radius-md); background: var(--p3-fill-1); color: var(--p3-icon-2); }
-.p3-upd-pick > .p3-upd-qtext { gap: var(--p3-space-050); padding-top: 0; }
-/* #5252 (the owner, 2026-12-10): rows stand 16px apart (`space-100` above and below each), and every part of a row
-   centers on the name's first line, not on the whole text block, so a wrapped second line never moves the checkbox off
-   the name. The line is the checkbox's height (`ctl-h-xs`): the tile and the name's line are set down to its center, the
-   status word, the chevron, a choice and ⋯ are that tall. */
-.p3-upd-pick > .p3-upd-tile { margin-top: calc((var(--p3-ctl-h-xs) - var(--p3-space-300)) / 2); }
-.p3-upd-pick > .p3-upd-qtext { padding-top: calc((var(--p3-ctl-h-xs) - var(--p3-fs-16) * var(--p3-lh-compact)) / 2); }
+  border-radius: var(--p3-radius-md); background: var(--p3-fill-2); color: var(--p3-icon-2); }
+.p3-upd-pick > .p3-upd-qtext { gap: 0; padding-top: 0; }
+.p3-upd-pick[data-tall="true"] { align-items: flex-start; }
+.p3-upd-pick[data-tall="true"] > :is(.p3-upd-boxgap, .p3-upd-tile) { margin-block-start: var(--p3-space-075); }
+.p3-upd-pick[data-tall="true"] > :is(.p3-upd-box, .p3-upd-more, .p3-upd-keptsel) { margin-block-start: var(--p3-space-050); }
 .p3-upd-pick > :is(.p3-upd-word, .p3-upd-chev) { display: inline-flex; align-items: center; min-height: var(--p3-ctl-h-xs); }
-.p3-upd-pick .p3-upd-setname { font-size: var(--p3-fs-16); line-height: var(--p3-lh-compact); color: var(--p3-text); }
+.p3-upd-pick .p3-upd-setname { font-size: var(--p3-fs-16); font-weight: var(--p3-fw-emphasis); line-height: var(--p3-lh-compact); color: var(--p3-text); overflow-wrap: anywhere; }
+/* #5770, #5867 (owner decision Q5867.2 A): a held row steps back by its name's ink and weight alone; nothing is faded. */
+.p3-upd-pick[data-held="true"] .p3-upd-setname { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
 /* A Kept edits row (the owner, 2026-12-09): "Hand-edited" is a quiet badge right after the name, on its line, wrapping
    with it. */
 .p3-upd-nameline { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--p3-space-100); row-gap: var(--p3-space-025); min-width: 0; }
 .p3-upd-nameline > .p3-upd-setname { flex: 0 1 auto; min-width: 0; }
-/* The badge itself (the owner's option B, 2026-12-09): the top bar's hairline pill, its own class (#5251: it shared the
-   top bar count's `.p3-upd-badge` before, which drew that count as a pill), inked in the muted
-   secondary color, `text-2`, measured at 5.15:1 light and 4.64:1 dark on the drawer's body (`fill-1`). The bar's badge
-   keeps `text` because `text-2` falls to 4.16:1 on the dark bar; this one never sits there. One type role down from the
-   name's neighbors (the owner's decision B, 2026-12-10, #5245): `fs-11` with `0 space-075` padding. */
+/* The badge itself (the owner's option B, 2026-12-09): a hairline pill of its own class (#5251), in the muted ink, one type
+   role under the name (the owner's decision B, 2026-12-10, #5245). #5867: its edge is the light line, as every other is. */
 .p3-upd-handbadge {
-  flex: none; padding: 0 var(--p3-space-075); border: var(--p3-bw-hairline) solid var(--p3-line-2); border-radius: var(--p3-radius-pill);
+  flex: none; padding: 0 var(--p3-space-075); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-pill);
   color: var(--p3-text-2); font-family: var(--p3-font-ui); font-size: var(--p3-fs-11); line-height: var(--p3-lh-cozy); white-space: nowrap;
 }
-.p3-upd-pick .p3-upd-qtext > .p3-upd-setline { font-size: var(--p3-fs-11); line-height: var(--p3-lh-compact); color: var(--p3-text-2); overflow-wrap: anywhere; }
-/* A row never widens its list past the body: a long unbroken second line (a Kept edits row's token path) wraps in its
-   row rather than growing the grid's track, at every width (#5200 review S5, measured at 1280 too). */
-.p3-upd-qlist > .p3-upd-pick { min-width: 0; }
+.p3-upd-pick .p3-upd-qtext > .p3-upd-setline { font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); color: var(--p3-text-2); overflow-wrap: anywhere; }
 .p3-upd-word { flex: none; color: var(--p3-text-2); font-size: var(--p3-fs-12); white-space: nowrap; }
 .p3-upd-chev { flex: none; display: inline-flex; color: var(--p3-icon-2); }
-.p3-upd-pick[data-held="true"] > :is(.p3-upd-tile, .p3-upd-qtext, .p3-upd-word, .p3-upd-chev) { opacity: 0.5; }
 /* #5207 (the q4-running board): while a run goes, a row's state sits in the status word's place, its mark before its
    word, in S2's marks and tones (owner call 12): the check, the warning or the error once done, the spinner while it
    runs, an empty ring while it waits. */
@@ -2283,68 +2281,59 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-more > .p3-upd-menu { inset-inline-end: 0; inset-inline-start: auto; z-index: 46; min-width: 0; width: max-content;
   max-width: calc(var(--p3-dlg-unit) * 2); }
 .p3-upd-menu > .p3-menu-item { white-space: normal; }
-.p3-upd-pick > .p3-selwrap.p3-upd-keptsel { flex: none; width: calc(var(--p3-l-col) * 2.5); }
-/* Above the narrow tier, a Kept edits row is a grid: its choice stands alone in the status column, on the name's line,
-   and its second lines run under it to the row's end, so they keep the row's full width (the owner, 2026-12-09). */
-.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) {
-  display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: var(--p3-space-100); row-gap: var(--p3-space-050); align-items: start; }
-.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) > .p3-upd-qtext { display: contents; }
-.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) > :is(.p3-upd-box, .p3-upd-boxgap, .p3-upd-tile) { grid-row: 1 / span 2; }
-.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) > .p3-upd-qtext > .p3-upd-nameline { grid-column: 3; grid-row: 1; align-self: center; }
-.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) > .p3-upd-qtext > :not(.p3-upd-nameline) { grid-column: 3 / -1; }
-.p3-frame:not([data-w="narrow"]) .p3-upd-pick > .p3-selwrap.p3-upd-keptsel { grid-column: 4; grid-row: 1; }
-/* #5252: a due row with hand edits is the same grid, its ⋯ in a column of its own after the choice. */
-.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel):has(> .p3-upd-more) { grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
-.p3-frame:not([data-w="narrow"]) .p3-upd-pick:has(> .p3-upd-keptsel) > .p3-upd-more { grid-column: 5; grid-row: 1; }
-/* At the narrow tier a Kept edits row's choice wraps onto its own line under the name, full width, so the Queue never
-   scrolls sideways at 380 (the rule the checklist's Kept rows had). */
-.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-keptsel) { flex-wrap: wrap; }
-.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-keptsel) > .p3-upd-qtext { flex-basis: 0; }
-.p3-frame[data-w="narrow"] .p3-upd-pick > .p3-selwrap.p3-upd-keptsel { margin-inline-start: calc(var(--p3-ctl-h-xs) + var(--p3-space-300) + 2 * var(--p3-space-100));
-  width: calc(100% - var(--p3-ctl-h-xs) - var(--p3-space-300) - 2 * var(--p3-space-100)); }
-/* #5252: a due row's ⋯ stays beside its choice on that line, the choice giving up ⋯'s width and a gap. */
-.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-more) > .p3-selwrap.p3-upd-keptsel {
-  width: calc(100% - 2 * var(--p3-ctl-h-xs) - var(--p3-space-300) - 3 * var(--p3-space-100)); }
-.p3-upd-keptsel .p3-select { min-height: var(--p3-ctl-h-xs); font-size: var(--p3-fs-12); padding-inline-start: var(--p3-space-150); }
+/* A set's hand-edits choice (#3421, #5200, #5252) hugs the words it shows, before ⋯. #5867: at the narrow tier it stands on
+   its own line under the name, so ⋯ keeps the drawer's one end edge and the Queue never scrolls sideways at 380. */
+.p3-upd-pick > .p3-selwrap.p3-upd-keptsel { flex: none; max-width: 100%; }
+.p3-upd-keptsel > .p3-select { field-sizing: content; width: auto; max-width: 100%; min-height: var(--p3-ctl-h-xs); padding-inline: var(--p3-space-100) var(--p3-space-300); color: var(--p3-text-2); font-size: var(--p3-fs-12); }
+.p3-upd-keptsel > .p3-ico { right: var(--p3-space-075); }
+.p3-frame[data-w="narrow"] .p3-upd-pick:has(> .p3-upd-keptsel) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: var(--p3-space-075); }
+.p3-frame[data-w="narrow"] .p3-upd-pick > .p3-selwrap.p3-upd-keptsel { grid-column: 3 / -1; grid-row: 2; justify-self: start; margin-block-start: 0; }
 /* #5198 slice 2 (the q4-theme-slide board): the Theme row's chevron, a ghost icon button in the row's end column; and the
    slide-over that takes the Queue's place. Its head is back, the level's title and its counts on the right, ruled off
    from the list; its rows are the Queue's 40px rows (tile, name, then the right-hand column), with no checkbox. A value's
    pair is old → new: two swatches for a color, or the values as text ("16 → 18"). Logical properties, so it mirrors. */
 .p3-btn.p3-btn-icon.p3-upd-slidebtn { flex: none; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); }
-.p3-upd-slidehead { display: flex; align-items: center; gap: var(--p3-space-100); padding-block-end: var(--p3-space-100);
-  border-block-end: var(--p3-bw-hairline) solid var(--p3-line-2); }
+.p3-upd-slidehead { display: flex; align-items: center; gap: var(--p3-space-100); padding-block-end: var(--p3-space-150); }
 .p3-btn.p3-btn-icon.p3-upd-slideback { flex: none; min-width: var(--p3-ctl-h-xs); min-height: var(--p3-ctl-h-xs); }
 .p3-upd-slidetitle { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-emphasis); color: var(--p3-text); overflow-wrap: anywhere; }
 .p3-upd-slidesum { flex: 0 1 auto; min-width: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); text-align: end; }
-.p3-upd-slidelist { display: grid; padding-block-start: var(--p3-space-050); }
+/* #5867: a level's list is a card, as a group is. */
+.p3-upd-slidelist { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: var(--p3-space-050); padding-inline: var(--p3-space-150);
+  border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
 .p3-btn.p3-upd-slidelink { display: flex; align-items: center; justify-content: flex-start; gap: var(--p3-space-100); width: 100%;
   min-height: var(--p3-space-500); padding-block: var(--p3-space-050); padding-inline: var(--p3-space-050); font-weight: normal; text-align: start; }
 .p3-upd-slidelink > .p3-upd-setname { flex: 1 1 auto; min-width: 0; font-size: var(--p3-fs-16); line-height: var(--p3-lh-compact); color: var(--p3-text); overflow-wrap: anywhere; }
 .p3-upd-sliderow { align-items: center; min-height: var(--p3-space-500); padding-block: var(--p3-space-050); padding-inline: var(--p3-space-050); }
-.p3-upd-qrow.p3-upd-sliderow + .p3-upd-qrow.p3-upd-sliderow { border-top: 0; }
 .p3-upd-sliderow > .p3-upd-qtext { gap: var(--p3-space-050); padding-top: 0; }
 .p3-upd-sliderow .p3-upd-setname { font-size: var(--p3-fs-16); line-height: var(--p3-lh-compact); color: var(--p3-text); overflow-wrap: anywhere; }
-.p3-upd-sliderow .p3-upd-qtext > .p3-upd-setline { font-size: var(--p3-fs-11); line-height: var(--p3-lh-compact); color: var(--p3-text-2); }
+.p3-upd-sliderow .p3-upd-qtext > .p3-upd-setline { font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); color: var(--p3-text-2); }
 .p3-upd-pair { flex: none; display: inline-flex; align-items: center; }
 .p3-upd-pairdrawn { display: inline-flex; align-items: center; gap: var(--p3-space-075); color: var(--p3-text-2); font-size: var(--p3-fs-12); white-space: nowrap; }
 .p3-upd-pair[data-kind="text"] .p3-upd-pairdrawn { white-space: normal; overflow-wrap: anywhere; max-width: calc(var(--p3-l-col) * 2); text-align: end; }
 .p3-upd-arrow { color: var(--p3-icon-2); }
-.p3-upd-slidenote { margin: var(--p3-space-100) 0 0; padding-block-start: var(--p3-space-150); border-block-start: var(--p3-bw-hairline) solid var(--p3-line-2);
-  color: var(--p3-text-2); font-size: var(--p3-fs-12); }
-/* The master's own row (the owner, 2026-12-09): above every group, a hairline rule under it, as the rows' own rule. */
-.p3-upd-masterrow { display: flex; padding-block-end: var(--p3-space-100); border-block-end: var(--p3-bw-hairline) solid var(--p3-line-2); }
-/* #5198 slice 4 (the q5-cleanup board): Clean up's master, "Remove" bold and its count muted; a group's footnote under
-   its rows (Usage panels'), set in to the row's text. */
-.p3-upd-mastercount { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
-.p3-upd-mastertext > b { font-weight: var(--p3-fw-emphasis); }
-.p3-upd-groupnote { margin: var(--p3-space-050) 0 0; }
-.p3-btn.p3-check.p3-upd-master { justify-content: flex-start; width: auto; padding-inline: 0; gap: var(--p3-space-100); font-size: var(--p3-fs-14); }
-/* The master's box sits in the rows' box column, so every box lines up. */
-.p3-upd-master > .p3-check-box { margin-inline: calc((var(--p3-ctl-h-xs) - var(--p3-space-200)) / 2); }
-.p3-btn.p3-upd-disclose.p3-upd-endhead { justify-self: start; margin-inline-start: calc(-1 * var(--p3-space-100)); }
+.p3-upd-slidenote { margin: 0; padding: var(--p3-space-150) calc(var(--p3-bw-hairline) + var(--p3-space-200)) 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); }
+/* The master's own row (the owner, 2026-12-09): above every group, on the gray. #5867: its box on the cards' checkbox edge
+   (a card's hairline and its padding), its words on their tiles'. */
+.p3-upd-deck > .p3-upd-slidenote { padding-block-start: 0; }
+.p3-frame[data-w="narrow"] .p3-upd-slidenote { padding-inline: calc(var(--p3-bw-hairline) + var(--p3-space-150)); }
+.p3-upd-masterrow { display: flex; flex: none; padding-inline-start: calc(var(--p3-bw-hairline) + var(--p3-space-200)); }
+.p3-frame[data-w="narrow"] .p3-upd-masterrow { padding-inline-start: calc(var(--p3-bw-hairline) + var(--p3-space-150)); }
+.p3-upd-mastertext { font-weight: var(--p3-fw-emphasis); }
+/* #5198 slice 4 (the q5-cleanup board): a group's footnote under its rows (Usage panels'). */
+.p3-upd-groupnote { margin: 0; }
+.p3-btn.p3-check.p3-upd-master { justify-content: flex-start; width: auto; min-height: var(--p3-hit-min); padding: 0; border: 0; gap: var(--p3-space-150); font-size: var(--p3-fs-14); }
+.p3-frame[data-w="narrow"] .p3-btn.p3-upd-master { gap: var(--p3-space-100); }
+/* A disclosure at the Queue's end: its chevron in the checkboxes' column, its rows a card. */
+.p3-upd-qgroup.p3-upd-qend { padding: 0; border: 0; background: none; }
+.p3-frame[data-w="narrow"] .p3-btn.p3-upd-endhead { margin-inline-start: calc(var(--p3-bw-hairline) + var(--p3-space-050)); }
+.p3-frame[data-w="narrow"] .p3-upd-qend > .p3-upd-qlist { padding-inline-start: var(--p3-space-150); }
+.p3-btn.p3-upd-disclose.p3-upd-endhead { justify-self: start; margin: 0; margin-inline-start: calc(var(--p3-bw-hairline) + var(--p3-space-100)); padding-inline: var(--p3-space-100); gap: var(--p3-space-100); }
+.p3-upd-qend > .p3-upd-qlist { margin-block-start: var(--p3-space-050); padding: 0 var(--p3-space-100) 0 var(--p3-space-200); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
 .p3-upd-endhead[aria-expanded="true"] > .p3-ico { transform: rotate(90deg); }
 .p3-upd-qend .p3-upd-qlist[hidden] { display: none; }
-.p3-upd-qtext > .p3-upd-sets { padding-left: 0; }
+.p3-upd-qtext > .p3-upd-sets { padding: var(--p3-space-050) 0 0; }
+.p3-upd-qtext > .p3-upd-sets > .p3-upd-addrow { min-height: 0; padding-left: 0; }
+.p3-upd-pick .p3-upd-sets .p3-upd-setname { font-size: var(--p3-fs-12); font-weight: var(--p3-fw-default); line-height: var(--p3-lh-cozy); }
 .p3-upd-qtext > .p3-upd-sets[hidden] { display: none; }
 .p3-upd-empty { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-tighter); }
 .p3-btn.p3-upd-again { justify-self: start; margin-top: var(--p3-space-050); }
@@ -2359,7 +2348,16 @@ details.p3-review-section > summary { cursor: pointer; }
 /* #5198 slice 5: History, one row per run under a day label (owner, 2026-12-09): the Queue's row (the mark, a tile, the
    name, a muted second line, a plain word on the right) with the run's time and a chevron. The run's receipt shows in the
    list's place: every other row, every day label and the open row's own head are hidden while it does. */
-.p3-hist-day + .p3-hist-day { padding-top: var(--p3-space-100); }
+/* #5867: History keeps the look it had until step 4 redraws its rows: no cards on its day or receipt groups, its own
+   dividers and tiles, and no added width taken from a row's text (#5872). The narrow selector outranks the Queue's. */
+.p3-upd-history .p3-upd-qgroup, .p3-frame[data-w="narrow"] .p3-upd-history .p3-upd-qgroup {
+  gap: var(--p3-space-025); padding: 0; border: 0; border-radius: 0; background: none; }
+.p3-upd-history .p3-upd-qgroup + .p3-upd-qgroup,
+.p3-frame[data-w="narrow"] .p3-upd-history .p3-upd-qgroup + .p3-upd-qgroup { padding-top: var(--p3-space-100); }
+.p3-upd-history .p3-upd-qgroup .p3-card-title.p3-upd-subtitle { font-weight: var(--p3-fw-emphasis); }
+.p3-upd-history .p3-upd-qrow + .p3-upd-qrow { border-top-color: var(--p3-line-2); }
+.p3-upd-history .p3-upd-tile { background: var(--p3-fill-1); }
+.p3-upd-history .p3-upd-slidehead { padding-block-end: var(--p3-space-100); border-block-end: var(--p3-bw-hairline) solid var(--p3-line-2); }
 .p3-op.p3-hist-run { border: 0; border-radius: 0; }
 .p3-hist-run + .p3-hist-run { border-top: var(--p3-bw-hairline) solid var(--p3-line-2); }
 .p3-op-head.p3-hist-row { align-items: flex-start; gap: var(--p3-space-100); padding: var(--p3-space-050) 0; }
@@ -2420,9 +2418,6 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-linkline > .p3-ico, .p3-upd-linkline > .p3-drawer-link-dot { flex: none; margin-top: var(--p3-space-025); }
 .p3-upd-agentrow .p3-op-agent { flex: none; }
 .p3-upd-agentrow > .p3-upd-agentstop { flex: none; align-self: center; }
-/* #4992 S5 (B8): at the narrow tier the button's "· Agent" is not drawn: it took the brand switcher's room, and the Agent
-   switch's busy mark beside it already marks the run there. The button's name still says it. */
-.p3-frame[data-w="narrow"] .p3-upd-runcount[data-agent="true"] { display: none; }
 /* #4992 S4: the read after open (or an agent's Capture baseline or Adopt) heads the Queue while it goes (History too until #5824). */
 .p3-upd-reading { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
 .p3-upd-reading > p { margin: 0; }
@@ -2448,11 +2443,6 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-ringfill { stroke: var(--p3-tool-accent); }
 .p3-upd-ringcount { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: var(--p3-fs-10); font-weight: var(--p3-fw-emphasis); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .p3-upd-railnow { flex: 0 1 auto; min-height: 0; margin: 0; writing-mode: vertical-rl; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text-2); font-variant-numeric: tabular-nums; }
-.p3-upd-runcount:empty { display: none; }
-/* #4992 S2, owner call 8 (2026-12-06): the run's count in tabular digits, its width reserved for the widest it can read in
-   this run (`data-max`, a zero-height line under it), so the button keeps one width as the rows finish. */
-.p3-upd-runcount { display: inline-flex; flex-direction: column; font-variant-numeric: tabular-nums; white-space: pre; }
-.p3-upd-runcount::after { content: attr(data-max); height: 0; overflow: hidden; visibility: hidden; }
 /* The polite line sits beside the drawer, outside its repaint, so it takes the drawer's face itself. */
 .p3-upd-layer > .p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); }
 .p3-upd-setline { padding-left: var(--p3-space-400); color: var(--p3-text-2); }
@@ -2469,15 +2459,18 @@ details.p3-review-section > summary { cursor: pointer; }
    Inside an open card each group is an inset, a step lighter than the fill gray since 2026-11-17 (below), with Palettes' small-capital title
    (`.p3-card-title`), its rows split by hairlines. One indent for every line that explains a box: the box's label's
    left edge (the check's hairline, its box and its gap), so a line starts where the text it explains starts (audit S3). */
-.p3-upd-deck { background: var(--p3-levers-bg); gap: var(--p3-space-100); }
-.p3-upd-deck > .p3-upd-lead, .p3-upd-deck > .p3-upd-sub { padding: 0; color: var(--p3-text-2); }
+.p3-upd-deck { background: var(--p3-levers-bg); gap: var(--p3-space-150); }
+.p3-frame[data-w="narrow"] .p3-upd-deck { gap: var(--p3-space-100); }
+/* A line on the gray starts on the cards' first edge, as their titles do (#5867). */
+.p3-upd-deck > :is(.p3-upd-lead, .p3-upd-empty) { padding: 0 calc(var(--p3-bw-hairline) + var(--p3-space-200)); }
+.p3-upd-deck > .p3-upd-lead { color: var(--p3-text-2); }
+.p3-frame[data-w="narrow"] .p3-upd-deck > :is(.p3-upd-lead, .p3-upd-empty) { padding-inline: calc(var(--p3-bw-hairline) + var(--p3-space-150)); }
 .p3-upd-card { display: grid; gap: var(--p3-space-050); padding: var(--p3-space-100) var(--p3-space-150) var(--p3-space-150) var(--p3-space-200);
   border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
 .p3-upd-card[data-open="false"] { padding-bottom: var(--p3-space-100); }
 .p3-upd-card > * { min-width: 0; }
 .p3-upd-cardtitle { font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-snugger); color: var(--p3-text); }
 .p3-upd-card > .p3-upd-sub { padding-left: calc(var(--p3-bw-hairline) + var(--p3-space-200) + var(--p3-space-150)); }
-.p3-upd-card > .p3-upd-saves { padding-top: var(--p3-space-050); }
 .p3-upd-card > .p3-upd-summary, .p3-upd-card > .p3-upd-line { padding: var(--p3-space-050) 0; }
 /* #4878: Clean up's rows, a list of disclosures (`.p3-upd-disclose`), each over its names' box (`.p3-upd-liblist`). */
 .p3-upd-cleanrows { display: grid; gap: var(--p3-space-050); margin: 0; padding: 0; list-style: none; }
@@ -2549,22 +2542,30 @@ details.p3-review-section > summary { cursor: pointer; }
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]),
   .p3-btn.p3-mcheck[aria-checked="true"],
   :is(.p3-step, .p3-vpick)[aria-pressed="true"],
-  .p3-combo-opt[aria-selected="true"] {
+  .p3-combo-opt[aria-selected="true"],
+  .p3-review-control .p3-btn[aria-pressed="true"] {
     background-color: Highlight; border-color: Highlight; color: HighlightText;
   }
+  /* #5484: the action palette's buttons fill and ink inline with the draft's colors, which the system's selection outranks. */
+  .p3-review-control .p3-review-pbtn[aria-pressed="true"] { background-color: Highlight !important; color: HighlightText !important; }
   /* HC1 B: the selected controls with a label opt out of the backplate; what they hold inks and edges in HighlightText. */
   .p3-btn.p3-chip[aria-pressed="true"],
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]),
   :is(.p3-step, .p3-vpick)[aria-pressed="true"],
-  .p3-combo-opt[aria-selected="true"] { forced-color-adjust: none; }
+  .p3-combo-opt[aria-selected="true"],
+  .p3-review-control .p3-btn[aria-pressed="true"] { forced-color-adjust: none; }
   :is(.p3-btn.p3-chip[aria-pressed="true"], .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]), .p3-btn.p3-mcheck[aria-checked="true"],
-    :is(.p3-step, .p3-vpick)[aria-pressed="true"], .p3-combo-opt[aria-selected="true"]) :not([data-content], [data-content] *) { color: HighlightText; border-color: HighlightText; }
+    :is(.p3-step, .p3-vpick)[aria-pressed="true"], .p3-combo-opt[aria-selected="true"], .p3-review-control .p3-btn[aria-pressed="true"]) :not([data-content], [data-content] *) { color: HighlightText; border-color: HighlightText; }
   /* A value's sample is brand content for its face, size or radius, never for its ink: on a selected value it inks and edges
      in HighlightText too, or the chrome's own ink would sit on the Highlight fill. */
   :is(.p3-step, .p3-vpick)[aria-pressed="true"] :is(.p3-vpick-sample, .p3-radius-sample) { color: HighlightText; border-color: HighlightText; }
   .p3-check:is([aria-checked="true"], [aria-checked="mixed"]) .p3-check-box { background-color: Highlight; border-color: Highlight; }
   .p3-check:is([aria-checked="true"], [aria-checked="mixed"]) .p3-check-box > .p3-ico { color: HighlightText; }
   .p3-switch-knob { background-color: CanvasText; }
+  /* #5866: the Agent toggle on, the system's own selected pair, so on and off differ by more than a fill that is dropped. */
+  .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark { background-color: Highlight; border-color: Highlight; forced-color-adjust: none; }
+  .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark > .p3-ico { color: HighlightText; }
+  .p3-agent-tile .p3-agent-needs { background: Canvas; border: var(--p3-bw-hairline) solid CanvasText; color: CanvasText; }
   .p3-switch[aria-checked="true"] .p3-switch-track { background-color: Highlight; border-color: Highlight; }
   .p3-switch[aria-checked="true"] .p3-switch-knob { background-color: HighlightText; }
   /* The selected tab's underline is its edge; the others' is hidden, as it is outside forced colors. */
@@ -2574,6 +2575,8 @@ details.p3-review-section > summary { cursor: pointer; }
      which state it is. Activity's running dot in the drawer stays a ring. */
   .p3-dot, .p3-status-dot[data-state], .p3-tile-mark > .p3-status-dot[data-state] { background-color: CanvasText; }
   .p3-status-dot[data-state="run"] { background-color: Canvas; }
+  /* #5866: the Updates button's count, and a result in its place, keep their shape once the fill is forced away. */
+  .p3-upd-badge, .p3-upd-result { border: var(--p3-bw-hairline) solid CanvasText; }
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) .p3-dot { background-color: HighlightText; }
   /* #5825: a progress fill is Highlight on Canvas, the system's own pair. The bar's track keeps an edge; the ring's track
      is a hairline under the full-width arc, so the two differ by weight as well as color. */

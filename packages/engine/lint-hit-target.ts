@@ -12,9 +12,9 @@
  * the same distinction). It governs the COMFORTABLE and SPACIOUS densities. There are TWO permanent,
  * owner-decided exceptions and NOTHING else:
  *
- *   1. SMALL SIZE — a small button, or a small tag (owner, 2026-09-27: "compact and small as named
- *      exceptions, as for Button"), knowingly sits below the floor; choosing it is choosing the smaller
- *      target.
+ *   1. SMALL SIZE — a small button, a small tag (owner, 2026-09-27: "compact and small as named
+ *      exceptions, as for Button"), or a small field or Select (owner, 2026-12-22, #4017), knowingly sits below the
+ *      floor and does not grow on touch; choosing it is choosing the smaller target.
  *   2. COMPACT DENSITY — a compact-density brand is a deliberate dense/desktop mode, allowed below the
  *      floor. The exception is scoped to compact ALONE: comfortable and spacious are NOT exempt.
  *
@@ -49,7 +49,7 @@
  * arrive unscoped, and against literals below (#2443), so widening or narrowing either fails by name.
  *
  * THE UNDERLINE TAG (#2947). Every arm above reads a def as authored, which for Tag is the pill. Under the brand's
- * `tagStyle: underline` the tag hugs its content (owner Q585 A): 20 / 26 / 32px, its × slot only as wide as its glyph,
+ * `tagStyle: underline` the tag hugs its content (owner Q585 A): 20 / 24 / 29px, its × slot only as wide as its glyph,
  * and the 24px target (WCAG 2.5.8) moves to code, as Link's does. An arm materializes it through `applyTagStyle`, walks
  * each member's plan to the box it draws at every density, and holds each size, body and × slot apart, to 24px as
  * drawn or to a size `UNDERLINE_CODE_SIDE` names, both ways, with the named sizes stated in `codeOnly` by literal phrases.
@@ -177,15 +177,15 @@ const INTERACTIVE: Record<string, Binding> = {
   // #4112 — the toggle pair: Button's box height and IconButton's square side.
   'toggle-button': { key: (s) => `size.${s}.height`, why: 'the button box height, Button\'s' },
   'toggle-icon-button': { key: (s) => `size.${s}.side`, why: 'the square side, IconButton\'s' },
-  // The two single-line fields are sized since #2266; each size binds the floor (`size.md.min-height`) or above.
-  'text-field': { key: (s) => `size.${s}.height`, why: 'the field control height — size.md.min-height, the interactive floor, at small and medium (#1437, #2266 Q6)' },
+  // The two single-line fields are sized since #2266; medium and large bind the floor (`size.md.min-height`) or above.
+  'text-field': { key: (s) => `size.${s}.height`, why: 'the field control height — size.md.min-height, the interactive floor, at medium (#1437), and the small Button\'s height at small (#4017)' },
   // #2317: the Password field is TextField's box, from the same factory, so it binds the same height rung.
   'password-field': { key: (s) => `size.${s}.height`, why: 'the field control height — TextField\'s, from the shared field factory (#2317)' },
   // #2888: the Search field is TextField's box too.
   'search-field': { key: (s) => `size.${s}.height`, why: 'the field control height — TextField\'s, from the shared field factory (#2888)' },
   // #2343 PR 4: the Card number field is TextField's box too; its tile is not a target.
   'card-number-field': { key: (s) => `size.${s}.height`, why: 'the field control height — TextField\'s, from the shared field factory (#2343 PR 4)' },
-  'select': { key: (s) => `size.${s}.min-height`, why: 'the select control floor — size.md.min-height, the interactive floor, at small and medium (#1437, #2266 Q6)' },
+  'select': { key: (s) => `size.${s}.min-height`, why: 'the select control floor — size.md.min-height, the interactive floor, at medium (#1437), and the small Button\'s height at small (#4017)' },
   'switch-row': { key: (s) => `size.${s}.min-height`, why: 'the labelled switch row floor' },
   'checkbox-row': { key: (s) => `size.${s}.min-height`, why: 'the labelled checkbox row floor' },
   'radio-row': { key: (s) => `size.${s}.min-height`, why: 'the labelled radio row floor' },
@@ -343,7 +343,8 @@ const ruleGap = (entries: readonly string[], rule: readonly RegExp[]): string[] 
 /** The defs carved out as a size-level exception: a small button (owner, #1443) and a small tag (owner,
  *  2026-09-27, "as for Button") sit below the floor on purpose. Kept as data so the walk asserts each is
  *  ACTUALLY below the floor. */
-const SMALL_SIZE = new Set(['button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'tag', 'tab-item', 'segmented-control-segment', 'pagination-item']);
+// The fields and Select since #4017 (owner decision 2026-12-22): small is the small Button's height, and stays it on touch.
+const SMALL_SIZE = new Set(['text-field', 'password-field', 'search-field', 'card-number-field', 'select', 'button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'tag', 'tab-item', 'segmented-control-segment', 'pagination-item']);
 
 // ── EXCLUDED: represented, with a stated reason (docs/34 — a hand-enumerated legitimate exclusion) ──
 const EXCLUDED: Record<string, string> = {
@@ -1000,9 +1001,10 @@ const bindGaps = (parts: Record<string, unknown>, binds: NestedHost['binds']): s
 // ── EXCEPTION 1: small size — asserted ACTUALLY below the floor on comfortable (self-justified) ──
 for (const id of SMALL_SIZE) {
   const def = componentDefs.find((d) => d.id === id)!;
-  const path = (def.tokens as Record<string, string>)['size.small.height'];
+  const key = INTERACTIVE[id]!.key('small');
+  const path = (def.tokens as Record<string, string>)[key];
   const px = path ? resolvePx(comfortable.tree, comfortable.root, path) : undefined;
-  if (px === undefined) { failures.push(`${id}/small: cannot measure size.small.height on the comfortable build — the small-size exception is unverifiable.`); continue; }
+  if (px === undefined) { failures.push(`${id}/small: cannot measure ${key} on the comfortable build — the small-size exception is unverifiable.`); continue; }
   const bad = violation(px, 'exception');
   rows.push(`${id}/small → ${path} = ${px}px (comfortable) [PERMANENT exception: small size]${bad ? '  ✗' : ''}`);
   if (bad) failures.push(`${id}/small (small size) ${bad} — the small-size exception exists because it is BELOW the floor; if it now meets it, drop the exception.`);
@@ -1025,7 +1027,7 @@ if (compactMdPx === undefined) {
 
 // ── THE UNDERLINE TAG (#2947): the box the brand-level `tagStyle: underline` builds, against the 24px minimum ──
 // Every arm above reads a def as authored, which for Tag is the pill. `applyTagStyle(def, 'underline')` builds a tag
-// that hugs its content (owner Q585 A, #2945): 20 / 26 / 32px tall, its × slot only as wide as its glyph and no longer
+// that hugs its content (owner Q585 A, #2945): 20 / 24 / 29px tall, its × slot only as wide as its glyph and no longer
 // `innerTarget`, the 24px target moved to code as Link's is. So this arm materializes the underline tag at each
 // density, walks each member's plan to the height it draws (and the × slot's width and height), and holds each size
 // to WCAG 2.5.8's 24px either AS DRAWN or through a named code-side entry, both ways: a size under 24px that
@@ -1038,10 +1040,11 @@ const MIN_TARGET_PX = 24;
 const UNDERLINE_SIZES = ['small', 'medium', 'large'];
 /** The sizes whose underline box is below 24px by decision, each with the code-side phrases its `codeOnly` states. */
 const UNDERLINE_CODE_SIDE: Record<'tag' | 'slot', { sizes: string[]; rule: RegExp[] }> = {
-  // The tag body: a small tag (20px) only. Medium (26) and large (32) clear 24px as drawn.
+  // The tag body: a small tag (20px) only. Medium (24) and large (29) reach 24px as drawn.
   tag: { sizes: ['small'], rule: [/hit-target expansion, Underline/, /a small tag, 20px/, /reaches 24px/] },
-  // The × slot, as wide as its glyph: 16 and 20px at small and medium; large (24) clears as drawn.
-  slot: { sizes: ['small', 'medium'], rule: [/hit-target expansion, Underline/, /× slot is only as wide as its glyph/, /reaches 24px on both axes/] },
+  // The × slot, as wide as its glyph: 16, 18 and 20px at small, medium and large, all below 24px.
+  // Large joined with #4017: the × is 20px there, where it was 24.
+  slot: { sizes: ['small', 'medium', 'large'], rule: [/hit-target expansion, Underline/, /× slot is only as wide as its glyph/, /reaches 24px on both axes/] },
 };
 type PlanBox = { name: string; type?: string; layoutMode?: string; textStyle?: string; bound?: Record<string, string>; children?: PlanBox[] };
 /** The height a plan node draws, in px: a bound height, else the hug of its children on its own layout axis plus its
@@ -1165,7 +1168,7 @@ if (failures.length) {
   console.error(`\n❌ ${failures.length} hit-target failure(s):`);
   for (const f of failures) console.error(`  · ${f}`);
   console.error(`\nInteractive controls adopt a ${FLOOR_PX}px hit-target floor (WCAG 2.2 SC 2.5.5) on comfortable and`);
-  console.error(`spacious densities — the TOUCH area, not the visual size. Two permanent exceptions: small button or tag,`);
+  console.error(`spacious densities — the TOUCH area, not the visual size. Two permanent exceptions: small button, tag, field or Select,`);
   console.error(`and compact density (a deliberate dense mode). See docs/28 and docs/34.`);
   process.exit(1);
 }

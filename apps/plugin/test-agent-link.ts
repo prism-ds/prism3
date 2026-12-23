@@ -373,7 +373,7 @@ section('status');
   // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
   const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
     'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage'];
+    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'];
   for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, [...release, 'scan-facts']]] as const) {
     g.PRISM3_DEV = dev;
     const { id: sid } = await send('status', {}, `cmds-${build}`);
@@ -1199,6 +1199,20 @@ section('layer-edits — the agent\'s node writes are one operation, "Layer edit
     ['swap-instances', { version: 'Before swap', swaps: [{ id: 'LE1', to: { localId: 'LC2' } }] }, "LE1 · component: Couldn't read → Pill", () => swappedTo === 'LC2'],
     ['restyle-text', { version: 'Before restyle', mode: 'match-style', ids: ['LT1'] }, 'LT1 · textStyle: No style → Body/md', () => label.textStyleId === 'S:lt'],
   ];
+  // #5317: a layer write's PREVIEW, through the real `main.ts`: it writes nothing, so it is not announced on the canvas and
+  // gets no row; its confirm joins below like the others. MUTATIONS: the command dropped from `PREVIEWS` →
+  // `layer-edits/preview-quiet`; its confirm run outside `a.layerEdits` → `layer-edits/joins (rename-layers)`.
+  {
+    posted.length = 0; notices.length = 0;
+    const rn = { version: 'Before renames', renames: [{ id: 'LT1', name: 'Pay label' }] };
+    const pgo = await send('rename-layers', rn, 'le-preview');
+    await tick();
+    const pr = (await read(pgo.id)) as AgentResult;
+    const hash = (pr.result?.data as { previewHash?: string } | undefined)?.previewHash;
+    ok(pr.ok === true && typeof hash === 'string' && label.name === 'Label' && notices.length === 0 && !posted.some((m) => m.type === 'layer-edits-result') && !posted.some((m) => m.type === 'agent-started' && m.busy === true),
+      `#5317 layer-edits/preview-quiet: a rename preview writes nothing, shows no notice and gets no row (${JSON.stringify({ err: pr.error, hash, name: label.name, notices })})`);
+    JOINS.push(['rename-layers', { ...rn, confirm: true, previewHash: hash }, 'LT1 · name: Label → Pay label', () => label.name === 'Pay label']);
+  }
   for (const [cmd, jargs, line, landed] of JOINS) {
     posted.length = 0; notices.length = 0;
     const releaseJ = hold();
@@ -2880,13 +2894,13 @@ section('doc-settings — Documentation\'s settings are kept in the file and rea
     `doc-settings/readback: ui-ready sends the file's record back — ${JSON.stringify(back)}`);
   // A malformed value reads as the default: the cover undecided until a read finds one or not (#5414), never turned off
   // by a save that did not say so. The save above turned it off, and that stands; usage panels not added (#4809), never added by a
-  // save that did not say so.
+  // save that did not say so. The style guides' settings stand too, for a save that says nothing of them (#5817).
   await toUi({ type: 'doc-settings-save', settings: { panels: 'no', cover: null } });
   posted.length = 0;
   await toUi({ type: 'ui-ready' });
   const def = posted.find((m) => m?.type === 'doc-settings');
-  ok(def?.settings?.panels === false && def?.settings?.cover === false && def?.settings?.styleGuide === null,
-    `doc-settings/defaults: a malformed save keeps the defaults, the cover as it was left (#5414) and #4809 panels not added — ${JSON.stringify(def)}`);
+  ok(def?.settings?.panels === false && def?.settings?.cover === false && def?.settings?.styleGuide?.view === 'Theme',
+    `doc-settings/defaults: a malformed save keeps the defaults, the cover (#5414) and the style guides (#5817) as they were left, and #4809 panels not added — ${JSON.stringify(def)}`);
 }
 
 /* ── strip-relaunch (#3416; review of #3420, S1) ─────────────────────────────────────────────────────── */
