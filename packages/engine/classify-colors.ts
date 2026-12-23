@@ -100,6 +100,22 @@ const roleOf = (token: string): ColorRole => {
   return 'unknown';
 };
 
+/** The names whose one swatch sets something. `neutral-*` is not here: every neutral swatch is read. */
+const ANCHOR_NAMES = new Set(['primary', 'secondary', 'tertiary', 'success', 'warning', 'error']);
+
+/** #6109: one line for each color the engine didn't use, in the file's order, so a name it doesn't read (`danger`, where
+ *  this format says `error`) doesn't pass for one it does. DRAFT wording. */
+export const unusedColorWarnings = ({ provided }: ColorClassification): string[] => {
+  const hasError = provided.some((p) => p.role === 'error');
+  return provided.filter((p) => !p.usedAsAnchor).map((p) => {
+    const why = p.token.toLowerCase() === 'danger' && !hasError ? `this format calls it 'error', so rename it to set the danger color`
+      : p.role === 'info' || p.role === 'white' || p.role === 'black' ? `Prism3 makes its own ${p.role}`
+      : p.role === 'variant' ? `Prism3 makes every shade of ${p.baseRamp ?? p.token.split('-')[0]} itself`
+      : `it isn't a color name this format reads`;
+    return `colors: '${p.token}' isn't used; ${why}`;
+  });
+};
+
 /**
  * Classify a flat `colors` map into engine anchors + a full provided-swatch list.
  * Deterministic and pure — no I/O.
@@ -118,10 +134,15 @@ export const classifyColors = (colors: Record<string, string>): ColorClassificat
   // Role lookup is case-insensitive (roleOf lowercases), so anchor EXTRACTION must be too —
   // otherwise `{ Primary: … }` / `{ Error: … }` classify correctly but their `colors[role]`
   // lookup misses, dropping the anchor silently (M-12). Map each canonical role → its hex and
-  // ORIGINAL token (for mark/log); a case collision keeps the last, matching the map's own semantics.
+  // ORIGINAL token (for mark/log). Two spellings of a name read here are refused (#6109): the later one used to win, so
+  // a stray `Primary` replaced the brand's color with nothing said. DRAFT wording.
   const lc: Record<string, string> = {};       // lowercase role → hex
   const origKey: Record<string, string> = {};  // lowercase role → original token
-  for (const [token, hex] of Object.entries(colors)) { const k = token.toLowerCase(); lc[k] = hex; origKey[k] = token; }
+  for (const [token, hex] of Object.entries(colors)) {
+    const k = token.toLowerCase();
+    if (origKey[k] !== undefined && ANCHOR_NAMES.has(k)) throw new Error(`colors: '${origKey[k]}' and '${token}' are the same color name, so only one can be used. Remove or rename one.`);
+    lc[k] = hex; origKey[k] = token;
+  }
 
   // --- primary anchor (required) ---
   if (!lc.primary) throw new Error("classify-colors: no 'primary' color in the map — cannot anchor the brand palette");

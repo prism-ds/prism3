@@ -48,8 +48,11 @@ export type StandardDesignMd = {
    *  the base spec ignores; brand-skills emits it verbatim from surfaces.md. Empty
    *  when absent — a plain spec file then compiles on engine defaults. */
   xPrism3: Record<string, unknown>;
+  /** The top-level keys this dialect doesn't read, in the file's order (#6109). */
+  otherKeys?: string[];
   prose: string;
 };
+const TOP_LEVEL_KEYS = ['version', 'name', 'colors', 'typography', 'rounded', 'spacing', 'elevation', 'x-prism3'];
 
 /** Split the `---`-fenced YAML frontmatter from the trailing prose. Mirrors the
  *  fence handling in `design-md.ts` (kept local so the shipped parser is
@@ -99,6 +102,7 @@ export const parseStandardDesignMd = (text: string): StandardDesignMd => {
     spacing: asRecord(raw.spacing),
     elevation: asRecord(raw.elevation) as Record<string, string>,
     xPrism3: asRecord(raw['x-prism3']),
+    otherKeys: Object.keys(raw).filter((k) => !TOP_LEVEL_KEYS.includes(k)),
     prose,
   };
 };
@@ -208,6 +212,13 @@ export const X_PRISM3_KEYS = ['radiusScale', 'personality', 'root', 'typeScale',
 export const xPrism3Warnings = (x: Record<string, unknown>): string[] =>
   Object.keys(x).filter((k) => !(X_PRISM3_KEYS as readonly string[]).includes(k)).map((k) => `x-prism3: ignored unknown setting '${k}'`);
 
+/** #6109: one warning per top-level key nothing reads. An engine setting at the top level, and a block named nearly
+ *  `x-prism3`, changed nothing and said nothing. DRAFT wording. */
+export const topLevelWarnings = (keys: readonly string[]): string[] => keys.map((k) =>
+  /^x?prism\d*$/.test(k.toLowerCase().replace(/[^a-z0-9]/g, '')) ? `ignored '${k}'; did you mean x-prism3?`
+    : (X_PRISM3_KEYS as readonly string[]).includes(k) ? `ignored '${k}' at the top level; put it inside x-prism3, as x-prism3: { ${k}: … }`
+    : `ignored '${k}'; this format doesn't read it`);
+
 /** #4137: one warning per typography token whose `fontFamily` no category reads, in the file's order, on the same
  *  channel as the skipped `x-prism3:` keys (#2678's rule: compile on what it carries, and say what it skipped). A token
  *  whose face IS read, under any name, is not named: nothing of it was lost. A second heading or body face is named
@@ -240,5 +251,5 @@ export const standardToBrandInput = (std: StandardDesignMd, id?: string): Standa
     typography: { families: deriveFamilies(std.typography) },   // typeScale via x-prism3 or engine default
   };
   const xApplied = Object.keys(std.xPrism3).length ? applyXPrism3(input, std.xPrism3) : [];
-  return { input, classification, xApplied, xWarnings: [...xPrism3Warnings(std.xPrism3), ...typeFaceWarnings(std.typography, input.typography?.families ?? {})] };
+  return { input, classification, xApplied, xWarnings: [...topLevelWarnings(std.otherKeys ?? []), ...xPrism3Warnings(std.xPrism3), ...typeFaceWarnings(std.typography, input.typography?.families ?? {})] };
 };
