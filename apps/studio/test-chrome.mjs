@@ -12866,7 +12866,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
     const ran = (n) => page.evaluate((p) => window.__tileRuns[p] ?? 0, n);
     ok(JSON.stringify(await wallNow(page)) === JSON.stringify(WALL_5484), `${where}: eight tiles in three groups (${JSON.stringify(await wallNow(page))})`);
     // Pointing at a tile, then reaching the next with the keyboard.
-    await tile('fade').hover();
+    await hooks.hover(tile('fade'));
     await page.waitForTimeout(400);
     const hovered = await ran('fade');
     await page.waitForTimeout(700);
@@ -12901,7 +12901,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
         `${where}: pressing pop puts it on the stage, on a popover, opens its stepper, keeps focus and writes nothing (${JSON.stringify(chosen)}, posted ${JSON.stringify(px)})`);
       if (host === 'web') {
         // The stepper's writes, read back from the persisted brand.
-        const press = (dir, half) => hooks.click(page.locator(`[data-p3="preset-${dir}-${half}"]`));
+        const press = (dir, half) => { const role = `preset-${dir}-${half}`; return hooks.click(page.locator(`[data-p3="${role}"]`)); };
         const slot = async () => (await persisted(page))?.motionPersonality?.presets ?? null;
         await press('longer', 'own');
         await waitPersisted(page, (b) => b.motionPersonality?.presets?.pop?.duration === 'duration.normal');
