@@ -501,6 +501,22 @@ no fork) and mounts the Agent toggle into the rail's `rail-agent` slot, Minimize
 and the library home's Agent link switch into `home-agent`, which only the plugin's frame renders, so the web build
 carries none of it.
 
+## Scope (#5563 — the scan a remap reads)
+
+`src/layer-scan.ts` reads chosen layers, the selection, a page or the whole file, and says which layers hold each value
+and what each uses it for: colors by the kind of layer they paint, spacing, corners, stroke width (#5631), whole text
+settings, and shadows. It is separate from the file facts scan behind Start, which counts values and forgets where they
+are; `test-layer-scan.ts` holds the two counts equal over one file.
+
+- **Every layer is read and marked, never skipped:** `instance`, `hidden`, `locked`, `original` (an `Original · …` copy)
+  and `final` (a page named FINAL). What to do with a marked layer is the caller's choice.
+- **Each layer names the variable modes in force on it**, so a value can be compared in its own mode and brand.
+- **It pauses at any layer** once about 50 ms of work has run (`scanTick`, `pace.ts`), so one very large frame does not
+  hold Figma, and it can be stopped: it then returns what it has, with `partial: true`. Start's scan pauses the same way.
+
+The messages are `layer-scan` (with a `scope`), answered by `layer-scan-progress` and `layer-scan-result` or
+`layer-scan-error`, and `scan-stop`. No screen sends them yet. It writes nothing.
+
 ## Scope (#2879 — a file that uses a published Prism3 library)
 
 - ✅ **Detection** (`src/file-kind.ts`) — in a file with no saved brand, the plugin reads the local collections and the

@@ -107,7 +107,7 @@ The accessible name is a short verb or noun naming the action or mode, constant 
 | `aria-labelledby` | string | — | one of `aria-label` or `aria-labelledby` | The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both. |
 | `selected` | boolean | `false` | no | Whether the toggle is on, in a controlled toggle. Rendered as aria-pressed. While selected it takes a tint and a 2px outline, so the state never rests on color alone. |
 | `defaultSelected` | boolean | `false` | no | Whether an uncontrolled toggle starts on. |
-| `onSelectedChange` | function | — | no | Called with the new value when the toggle is pressed. A controlled toggle without it never changes. |
+| `onSelectedChange` | function | — | no | Called with the new value when the toggle is pressed. A controlled toggle without it never changes. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and leave the value as it is. |
 | `appearance` | enum: 'outline' \| 'ghost' | `outline` | no | outline = a neutral border, for a toggle on its own; ghost = no border at rest, for a row of toggles in a toolbar. There is no filled appearance, so selected stays the strongest look. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Square control, as on IconButton: the height drives both dimensions. |
 | `isInactive` | boolean | `false` | no | Focusable disabled, as on Button: visually muted, keeps its place in the tab order, and surfaces the reason on focus. |
@@ -116,6 +116,8 @@ The accessible name is a short verb or noun naming the action or mode, constant 
 ## Specs
 
 Generated from the plan that builds the design-file component: 60 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

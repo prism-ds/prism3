@@ -585,6 +585,10 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "note": {
+                  "type": "string",
+                  "description": "What the shadcn or tailwind theme leaves out, when the brand has no Dark mode."
                 }
               },
               "required": [
@@ -885,7 +889,7 @@
         },
         {
           "name": "figma_run",
-          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, docs-select, style-guide-select, set-properties, swap-instances, restyle-text, size-usage, rename-layers, set-layout, annotate, set-text. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
+          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, docs-select, style-guide-select, set-properties, swap-instances, restyle-text, size-usage, rename-layers, set-layout, annotate, set-text. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
           "execution": {
             "taskSupport": "optional"
           },
@@ -1021,7 +1025,7 @@
       "source": "apps/plugin/src/agent-protocol.ts#AgentCommand"
     },
     "result": {
-      "shape": "{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result: { verdict, data, logs } | error: { code, message }, progress?, stopped?: { by: person, at } }",
+      "shape": "{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result: { verdict, data, logs } | error: { code, message }, progress?, stopped?: { by: person, at } }",
       "source": "apps/plugin/src/agent-protocol.ts#AgentResult"
     },
     "transports": {
@@ -1661,7 +1665,7 @@
       {
         "name": "set-layout",
         "args": "{ version: string; edits: Array<{ id: string; itemSpacing?: string; padding?: { top?: string; right?: string; bottom?: string; left?: string }; sizing?: { h?: 'FILL' | 'HUG' | 'FIXED'; v?: 'FILL' | 'HUG' | 'FIXED' } }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
-        "description": "Sets spacing and sizing on the listed auto layouts. `itemSpacing` and each side of `padding` take the exact name of a number variable in this file, such as space/16, and are bound to it; a raw number is refused `bad-args`. `sizing` takes FILL, HUG or FIXED for `h` and `v`. An instance, or anything inside one, is refused: spacing goes on the layout around it. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | in-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
+        "description": "Sets spacing and sizing on the listed auto layouts. `itemSpacing` and each side of `padding` take the exact name of a number variable in this file, from the brand's root: pds3/space/200 is Prism3's own 16px step, and another brand's root replaces pds3. Each is bound to it; a raw number is refused `bad-args`. `sizing` takes FILL, HUG or FIXED for `h` and `v`. An instance, or anything inside one, is refused: spacing goes on the layout around it. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | in-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-layout",
         "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, item spacing and padding bound to the number variables named, and horizontal and vertical sizing, on the listed auto layouts, after saving a named version titled by args.version. Never a raw number, never an instance or anything inside one; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
         "refuses": [],
@@ -2028,6 +2032,10 @@
         },
         {
           "text": "npx tsx verify.ts --list     # the authored list, run nothing",
+          "source": "verify.ts#header"
+        },
+        {
+          "text": "npx tsx verify.ts <id> ...   # only those gates; an id or flag it doesn't know is refused, and nothing runs (#6154)",
           "source": "verify.ts#header"
         }
       ],
