@@ -112,6 +112,8 @@ export type UpdateFileLend = {
     /** #3081 Q810 A: the badge's live recount against the panel's brand, or null before its first answer (and on the
      *  web, and after a failed restore, where nothing is asked). */
     readonly liveDue: LiveDue | null;
+    /** #6065: the brand changed since `liveDue` was counted, and the count that covers it hasn't answered yet. */
+    readonly counting: boolean;
     readonly catalog: Catalog;
     /** The run that is out, or null. */
     readonly run: UpdateRun | null;
@@ -355,6 +357,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #3422 Q44 A: the live recount as this opening found it. Theme's default and its state read it, and the first read
    *  asks against the brand it picks, so the button's count, the Queue and the counts agree for the whole opening. */
   let liveAtOpen: LiveDue | null = null;
+  /** #6065: `liveAtOpen` was counted before the brand's last change, so the next answer replaces it (`takeCount`). */
+  let countOut = false;
+  /** #6065: a checkbox or a hand-edit choice was changed in this opening, so an answer that lands leaves them alone. */
+  let touched = false;
   /** A Theme removal or Add asked the file again (#3023): its answer lists the due sets afresh. */
   let rechecking = false;
   /** The not-yet-recorded sets a check has already listed or left, so a removal by hand sticks. */
@@ -431,6 +437,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     ticks = null;
     guidesOwn = false;
     liveAtOpen = r.liveDue;
+    countOut = r.counting;
+    touched = false;
     if (!ask) return;
     // #3422 Q44 A: the brand Theme's default picks (#3023 Q701 B); a file not set up writes Theme always.
     lend.check(themeDueOf(liveAtOpen) || r.fileSets?.setUp === false);
@@ -566,7 +574,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     bx.setAttribute('aria-hidden', 'true');
     bx.append(glyph('check'));
     b.append(bx);
-    b.onclick = () => { refocus = to; onToggle(); paint(); };
+    b.onclick = () => { refocus = to; touched = true; onToggle(); paint(); };
     return b;
   };
   /** A list's master checkbox (#5198 slice 1): checked while every row is in, mixed while some are, clear while none is,
@@ -1025,7 +1033,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const ticked = [...t.update].filter((id) => !blocked.includes(id));
     // Theme's state words (#3422 Q44 A): "Up to date" only when the recount measured the file and found it matching
     // (Q44.2 A); "Differs from the brand" when it found it differing; nothing when nothing was compared.
-    const themeState = fresh ? null : themeMatchesOf(liveAtOpen) ? UPDATE_COPY.themeCurrent : themeDueOf(liveAtOpen) ? UPDATE_COPY.themeChanged : null;
+    const themeState = fresh || countOut ? null : themeMatchesOf(liveAtOpen) ? UPDATE_COPY.themeCurrent : themeDueOf(liveAtOpen) ? UPDATE_COPY.themeChanged : null;
     // #5198 slice 1: the queued sets this run builds: the queue less the ones held for a later update.
     const runQueue = queue.filter((id) => !heldAdd.has(id));
     const catalogHas = (id: string): boolean => r.catalog.some((e) => e.id === id);
@@ -1069,6 +1077,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       sel.onchange = () => {
         const next = new Map(t.kept);
         next.set(id, sel.value as HandEditChoice);
+        touched = true;
         ticks = { ...t, kept: next };
         onPick();
         paint();
@@ -1181,7 +1190,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const on = t.theme;
       if (themeChanges || on) counted.push(on);
       const state = themeState === UPDATE_COPY.themeCurrent ? hook(h('span', 'p3-upd-word', themeState), 'update-theme-current')
-        : null;
+        : countOut && !fresh ? hook(h('span', 'p3-upd-word', UPDATE_COPY.checkingSet), 'update-theme-counting') : null;
       const det = themeDetailShown(liveAtOpen);
       const chev = det ? btn('p3-btn p3-btn-ghost p3-btn-icon p3-upd-chev p3-upd-slidebtn', 'update-theme-open', 'theme-open', '', () => openSlide({ at: 'top' })) : null;
       if (chev) {
@@ -1477,6 +1486,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // covering Theme, Components and Docs, not as Theme's checkbox. Groups have no checkbox of their own.
       const { m, row: mrow } = masterBox('update-master', 'master', state, withCount(hook(h('span', 'p3-upd-mastertext', UPDATE_COPY.inUpdate), 'update-master-text'), UPDATE_COPY.countOf(k, n)));
       m.onclick = () => {
+        touched = true;
         const on = state !== 'on';
         const themeChanges = fresh || themeDueOf(liveAtOpen);
         const theme = on ? t.theme || !!themeChanges : false;
@@ -1503,7 +1513,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const at = body.findIndex((b) => !['update-stopped', 'update-reading'].includes(b.dataset.p3 ?? '') && !b.classList.contains('p3-upd-lead'));
       body.splice(at < 0 ? body.length : at, 0, mrow);
     }
-    const empty = n === 0 && items === 0;
+    const empty = n === 0 && items === 0 && !countOut;
     if (empty) {
       // Board B6: the empty Queue says so, says where items come from, then shows the last check. #5867: each a card, the
       // last check with its mark and Check again on its row, above Theme, which can still be written again.
@@ -1606,7 +1616,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const after: HTMLElement[] = [];
     // #3713 (3 of 4): a disabled Update file says why, and names it as its description. A set that can run but was held
     // makes it "the queue is empty", not the blocked sets' fault. The empty Queue says it in its own words above.
-    const why = goWhyOf({ off: r.off, waiting: waiting || rereading, steps: steps.length, blocked: updating.length ? [] : blocked.map(nameOf), agent: r.agent?.title ?? null });
+    const why = goWhyOf({ off: r.off, waiting: waiting || rereading, steps: steps.length, blocked: updating.length ? [] : blocked.map(nameOf), agent: r.agent?.title ?? null, counting: countOut });
     if (why) {
       const p = hook(h('p', 'p3-sub p3-upd-gowhy', why), 'update-go-why');
       p.id = 'p3-upd-gowhy';
@@ -1975,6 +1985,26 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #5866: what the Updates button draws, its count and an unseen result, held as it was when a run began until the run ends:
    *  the host recounts after each step, and the button changes only once nothing runs. */
   let drawn: { readonly parts: BadgeParts; readonly n: number; readonly unseenRun: Kind | null; readonly unseen: Kind | null } | null = null;
+  /** #6065: the count of the brand's last change, taken by an open Queue as it lands. Theme's state always follows it. Its
+   *  checkbox follows too, and the file is read again against the brand that picks, unless the person has changed a
+   *  checkbox: theirs then stay, and the Theme row says it differs. */
+  const takeCount = (r: ReturnType<UpdateFileLend['read']>): void => {
+    if (!open || r.run) return;
+    if (r.counting) { countOut = true; return; }
+    if (!countOut) return;
+    const was = themeDueOf(liveAtOpen), now = themeDueOf(r.liveDue);
+    countOut = false;
+    liveAtOpen = r.liveDue;
+    // With Theme not due before or after, the sets are measured against the file's own brand, which hasn't moved.
+    if (touched || !(was || now) || r.fileSets?.setUp === false) return;
+    // The read asked before this answer may still be out: it is passed over for the one asked now.
+    if (awaitingRead(r.fileSets, asked)) skipRead = true;
+    else asked = r.fileSets;
+    if (ticks) { ticks = { ...ticks, theme: now }; rechecking = true; }
+    checkedFor = null;
+    seen.clear();
+    lend.check(now);
+  };
   const paint = (): void => {
     if (removing.length) advance();
     const r = lend.read();
@@ -2026,6 +2056,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // run's: the run asks first, and its read is the quicker (it just wrote those sets). The answers carry no tag to tell
     // them apart (#5083).
     if (skipRead && asked !== undefined && r.fileSets && r.fileSets !== asked && !r.fileSets.partial) { skipRead = false; asked = r.fileSets; }
+    takeCount(r);
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
     const partsNow = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
     const nNow = partsNow.add + partsNow.due + (partsNow.theme ? 1 : 0) + (partsNow.panels ? 1 : 0) + (partsNow.guides ? 1 : 0);

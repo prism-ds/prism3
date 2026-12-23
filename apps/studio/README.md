@@ -126,8 +126,10 @@ Two smaller traps worth inheriting rather than rediscovering:
   file as `<brand>.component-defs.json` for one release, and the Specs projection. The web Studio builds them from a
   separate chunk, `dist/component-specs.js`, that it loads only when Download is clicked (#3429).
   Design tokens are the consumer set, since #2552: `<brand>.base.tokens.json` plus one
-  `<brand>.<mode>.overlay.tokens.json` per mode, with no `$extensions`. *Include build metadata*,
-  off by default, keeps them. Studio never offers the single-file tree, because it holds the
+  `<brand>.<mode>.overlay.tokens.json` per mode, with no `$extensions`, and since #5790 the
+  overlays a media query applies: `<brand>.reduced-motion.media.tokens.json` and
+  `<brand>.mobile.media.tokens.json`, with one per mode whose phone sizes differ. *Include build metadata*,
+  off by default, keeps the `$extensions`. Studio never offers the single-file tree, because it holds the
   other modes in `$extensions`. The files are built by pure engine functions, and the browser
   downloads them as Blobs.
 - ⏭ **Next:** a browser-safe schema validator. Import validation still relies on `brandTheme`

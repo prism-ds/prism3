@@ -978,6 +978,13 @@
       "title": "raised surfaces in high contrast dark are neutral 850, and dark shadows are black at 2.5 times light's strength",
       "doc": "docs/06-surface-and-content-color-model.md",
       "section": null
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 5577,
+      "title": "a field the user types into always shows its label; the other value controls can hide it",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.38"
     }
   ]
 }
