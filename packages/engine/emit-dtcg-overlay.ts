@@ -683,9 +683,9 @@ export const isModeMobileMedia = (text: string): boolean => {
   const isObject = (v: unknown): v is Node => !!v && typeof v === 'object' && !Array.isArray(v);
   const only = (v: unknown, keys: string): boolean => isObject(v) && Object.keys(v).sort().join() === keys;
   if (!isObject(tree) || text !== JSON.stringify(tree, null, 2) + '\n') return false;
-  const roots = Object.keys(tree);
-  if (roots.length !== 1 || !only(tree[roots[0]], 'type')) return false;
-  const core = `{${roots[0]}.core.font.`;
+  const [root, ...others] = Object.keys(tree);
+  if (root === undefined || others.length || !only(tree[root], 'type')) return false;
+  const core = `{${root}.core.font.`;
   const ours = (n: unknown): boolean => {
     if (!isObject(n) || !Object.keys(n).length) return false;
     if (!('$value' in n)) return Object.entries(n).every(([k, v]) => !k.startsWith('$') && ours(v));
@@ -693,7 +693,7 @@ export const isModeMobileMedia = (text: string): boolean => {
     return only(n, '$type,$value') && n.$type === 'typography' && isObject(value)
       && [value.fontFamily, value.fontSize].every((ref) => typeof ref === 'string' && ref.startsWith(core));
   };
-  return ours((tree[roots[0]] as Node).type);
+  return ours((tree[root] as Node).type);
 };
 
 /**
