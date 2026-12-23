@@ -248,7 +248,8 @@ for (const [when, at] of [['before its turn', 0], ['inside its write', 4], ['aft
     return { ...await run(w, { at: 5, edit: () => edit(m) }), w, m };
   };
   const words = (o: { lines: string[]; m: Layer }): boolean => [LEFT, KEPT].some((x) => line(o.lines, x).includes(o.m.name));
-  for (const [what, pick] of [['the label', text], ['the row around it', row]] as const) {
+  // Mutations on the last: `deleted` not told of a rename, or `mayDrop` not → `rename/kept`.
+  for (const [what, pick] of [['the label', text], ['the row around it', row], ['the last layer in it', (m: Layer) => row(m).children.at(-1)!]] as const) {
     let layer!: Layer, own = '';
     const o = await both((m) => { layer = pick(m); own = layer.name; layer.name = 'my layer'; });
     const there = (): boolean => !layer.removed && layer.name === 'my layer' && !!named(o.m, 'my layer') && !named(o.m, own);
