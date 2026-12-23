@@ -252,6 +252,12 @@ ok(!plan.collections.includes('My Tokens'),
 ok(!plan.collections.includes('legacy-empty'),
   'collection: an empty stranded collection is NOT pruned (provenance unreadable)');
 
+// #6156 M05: a collection the plan has dropped that holds one of Prism3's variables and one of the designer's.
+// BY-NAME MUTATION: `every` → `some` in the stranded-collection guard.
+const mixed = computePrunePlan({ ...synthInput, collections: [{ name: 'color.old', variableNames: ['refds/color/text/primary', 'my-brand/accent'], modes: modes('light') }] });
+ok(JSON.stringify(mixed.collections) === '[]',
+  `#6156 collection: a stranded collection that also holds a designer's variable is NOT offered (${JSON.stringify(mixed.collections)})`);
+
 // --- modes (#1570) ---
 ok(prunedModes('layout').join(',') === 'sm,lg',
   `mode: a shrunk plan-owned collection offers its stale modes — including the DUPLICATE \`sm\` the pre-fix apply left (got ${prunedModes('layout').join(',') || 'none'})`);

@@ -22,6 +22,11 @@ and crossing it repaints; a hidden pane keeps the class it had. The menu never c
 Play reserves the width of Replay from the start (review of #6240): the first press used to widen it, wrap Loop at 380 and
 drop the scene as it began to play.
 
+**Room in the web bundle.** `main` had grown to the web page's ceiling, and this put it 386 bytes over. The plugin's checklist words
+(`UPDATE_COPY`) were riding whole in the web build for the sake of six it shares, through one reference on a path only the plugin
+takes. Those six are constants of their own now, the reference is gated on `PRISM3_HOST`, and the page is 6 KB gzip smaller.
+`test-prod-bundle.ts` holds it there. A screen both hosts draw reads the constants, never `UPDATE_COPY`.
+
 **For the next lane.** `test:plays-the-data` compiles a third emission for this, the fixture at another tempo, and moves the tempo
 on the page: the Before side must play the emission the page opened on, and the brand the new one. The default side's hook is now
 `data-motion-side="base"` for either baseline. The words Before, Now, Off and "was 300ms" are DRAFT.
