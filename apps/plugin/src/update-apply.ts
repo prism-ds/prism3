@@ -69,7 +69,7 @@ import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { keepShown, keptDefaultLine, showing, type KeepNode, type KeptDefault } from './keep-default';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
-import { keepCarry, keptCarry, readCarry, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
+import { facesOf, keepCarry, keptCarry, readCarry, savedLine, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
 import { saveVersion } from './version-title';
 import type { Held, Ledger, LedgerEntry } from './as-built-ledger';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText } from './reactions';
@@ -1493,6 +1493,11 @@ export const applyUpdate = async (
     const again = (await rerecordDocPanels(live as unknown as PNode)) + (await rerecordSpecPanels(live as unknown as PNode));
     if (again) res.rerecorded = (res.rerecorded ?? 0) + again;
   }
+  // #5892: a carry loads the fonts of what it writes, each face once a run. The line for an instance Figma refused ends
+  // with where its content is now, which only the save after the fill knows.
+  const loadFont = (host as { loadFontAsync?(f: { family: string; style: string }): Promise<unknown> }).loadFontAsync;
+  const faces = facesOf(loadFont && ((f) => loadFont.call(host, f)));
+  const tellSaved = (c: { refused: string[] }, u: CarryUnkept | null): CarryUnkept | null => { c.refused = c.refused.map((l) => `${l} ${savedLine(u)}`); return u; };
   for (const [i, { t, p, live, stampOnly, carryOnly, descOnly }] of ready.entries()) {
     // #3170 Q3170.4 A: "Stop after <set>" is read at each boundary, so the set before it is finished and this one untouched.
     if (i > 0 && opts.stop?.()) { halt(i); break; }
@@ -1564,9 +1569,9 @@ export const applyUpdate = async (
     // already traded their rows for the slot, so a fill skipped here is content lost. Only an instance whose member
     // holds the slot is filled (`reachedOnly`); the rest keep their rows for the next run to read.
     if (mig && entry && !o.refused) {
-      o.carried = await fillSlots(p.set, entry, mig.live, mig.migration, opts.breathe, !!o.stopped);
+      o.carried = await fillSlots(p.set, entry, mig.live, mig.migration, opts.breathe, !!o.stopped, faces);
       o.content.push(...o.carried.misses);
-      note(keepCarry(fresh, 'rows', mig.migration, new Set(o.carried.pending)));
+      note(tellSaved(o.carried, keepCarry(fresh, 'rows', mig.migration, new Set(o.carried.pending))));
       if (unkept.length) o.unkept = unkept;
     }
     const tentry = slotTextMigrationOf(t.def, opts.ledger);
@@ -1574,22 +1579,22 @@ export const applyUpdate = async (
     // all or none; one with none is a named miss (`fillSlotText`), and its capture stays kept for the next run (#3761).
     if (tmig && tentry && !o.refused) {
       // The slot's layer may be renamed in this same update (its `part` entry), so the fill finds it by its new name.
-      o.carriedText = await fillSlotText(p.set, tentry, partRenames(t.def, opts.ledger).get(tentry.slot) ?? tentry.slot, tmig.live, tmig.migration, opts.breathe);
+      o.carriedText = await fillSlotText(p.set, tentry, partRenames(t.def, opts.ledger).get(tentry.slot) ?? tentry.slot, tmig.live, tmig.migration, opts.breathe, faces);
       o.content.push(...o.carriedText.misses);
-      note(keepCarry(fresh, 'text', tmig.migration, new Set(o.carriedText.pending)));
+      note(tellSaved(o.carriedText, keepCarry(fresh, 'text', tmig.migration, new Set(o.carriedText.pending))));
       if (unkept.length) o.unkept = unkept;
     }
     // #5094: the nested text, written onto the set's own property once the set holds it. A stopped set fills too, as the
     // slot text does: an instance whose set has no property yet is a named miss, and its capture stays kept (#3761).
     if (nmig && !o.refused) {
-      o.carriedNest = await fillNestText(p.set, nmig.live, nmig.carry, opts.breathe, !!o.stopped);
+      o.carriedNest = await fillNestText(p.set, nmig.live, nmig.carry, opts.breathe, !!o.stopped, faces);
       o.content.push(...o.carriedNest.misses);
       const { pending } = o.carriedNest;
       // #5718: an item whose label is written but that lost something is kept for its line alone, without the label, so a
       // later run names it and never writes that label over a newer edit.
       const unsaid = new Set(nmig.carry.instances.filter((c) => !c.owned && !pending.includes(c.id) && nestLossy(c)).map((c) => c.id));
       const left = { ...nmig.carry, instances: nmig.carry.instances.map((c) => (unsaid.has(c.id) ? reportOnly(c) : c)) };
-      note(keepCarry(fresh, 'nest', left, new Set([...pending, ...unsaid])));
+      note(tellSaved(o.carriedNest, keepCarry(fresh, 'nest', left, new Set([...pending, ...unsaid]))));
       // #5106: a lost arrow is only reported in the run's verdict, so it stays kept until the run ends. A stopped
       // set's lines don't name it, so there it stays kept for the run that finishes the set.
       if (!o.stopped && unsaid.size) reported.push(() => { keepCarry(fresh, 'nest', nmig.carry, new Set(pending)); });
@@ -1780,6 +1785,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     if (o.refused) { lines.push(`${o.set}: not updated. ${o.refused}.`); causes.push(cause('bad', o.def, CAUSE_WHAT.notUpdated, [`${o.refused}.`])); continue; }
     // #3796 review B1 (DRAFT wording): a slot carry this run could not keep on the set, so it carried it in memory only.
     for (const u of o.unkept ?? []) lines.push(unkeptLine(o.set, u));
+    // #5892, #5893 (DRAFT wording): each placed instance Figma refused, and each left alone because it changed since. Said
+    // for a stopped set too: a changed instance's saved copy is gone once this run ends.
+    for (const c of [o.carried, o.carriedText, o.carriedNest]) if (c) lines.push(...c.refused, ...c.left);
     if (o.stopped) {
       causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped]));
       lines.push(`${o.set}: stopped (${o.stopped}). ${n(o.updated.length, 'variant')} updated; the rest are unchanged and still read as out of date. Run Update file again to finish, or undo once to revert it.`);

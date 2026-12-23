@@ -10164,6 +10164,12 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     ok(thrown && !!resS.outcomes[0]?.stopped && hadNone && keptS.includes('"expansion":"collapsed"')
       && mainName(stay) === 'orientation=horizontal, selection=unselected, expansion=collapsed, state=rest' && !resT.outcomes[0]?.content.length && await settled(s),
       `nav-item menu arrow carry/stopped: a set that stops before it has the arrow's members keeps the arrow for the next run, which lands it (${resS.outcomes[0]?.stopped ?? 'not stopped'}; no collapsed member then: ${hadNone}; kept ${keptS.slice(0, 160)}; now ${mainName(stay)})`);
+    // #5893: an item someone opened since (`expansion=expanded`) isn't closed again by the saved arrow.
+    setS.setSharedPluginData('prism3', 'nestTextCarry', keptS);
+    (stay as unknown as { setProperties(p: Record<string, unknown>): void }).setProperties({ expansion: 'expanded' });
+    const { res: resO } = await confirm(s, [target]);
+    ok(mainName(stay).includes('expansion=expanded') && applyVerdict(resO).lines.some((x) => x.includes('stays as it is') && x.includes('expansion "collapsed"')),
+      `#5893 nav-item menu arrow/kept: an item opened since stays open and is named (${mainName(stay)})`);
   }
 
   // ANY OTHER VALUE A NAV ITEM CAN'T HOLD, NO CHEVRON (#5099): an item whose nested Link was set to `state` hover. Its
@@ -10214,6 +10220,21 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     const want = mode === 'refused' ? /^nav-item instance "PageNav\.Item": label -> REFUSED \(.*the host refuses this write.*\)$/ : /^nav-item instance "PageNav\.Item": label reads "Nav item", expected "Products"$/;
     ok(mine.length === 1 && want.test(mine[0]) && om?.carriedNest?.carried === 0 && lab === 'Nav item' && !applyVerdict(resm).headline.startsWith('✓'),
       `nav-item label carry/${mode}: a write the host ${mode === 'refused' ? 'refuses' : "doesn't keep"} is one named miss, nothing counted as carried, and the item reads the default, never a ✓ (${mine.join(' | ') || 'no miss'}; carried ${om?.carriedNest?.carried}; label ${JSON.stringify(lab)}; ${applyVerdict(resm).headline})`);
+    // #5892: the label stays saved and named, and the next run writes it. #5893: unless the item was typed into since.
+    // Mutations: a refused label not `pending` → `#5892 nav-item …/saved`; `changed` never set → `#5893 nav-item …/kept`.
+    const setM = wm.set() as unknown as { getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void };
+    const copy = setM.getSharedPluginData('prism3', 'nestTextCarry');
+    const told = applyVerdict(resm).lines.find((x) => x.includes('run Update file again to put it back')) ?? '';
+    ok(copy.includes('Products') && told.includes('"Products"'), `#5892 nav-item ${mode}/saved: the label stays saved on the set and the result names it (${copy.length} chars; ${told || 'no line'})`);
+    (item as unknown as { setProperties: unknown }).setProperties = real;
+    const labNow = (): unknown => Object.entries((item.componentProperties ?? {}) as Record<string, { value: unknown }>).find(([k]) => k.split('#')[0] === 'label')?.[1]?.value;
+    await confirm(wm, [{ def: 'nav-item', plans: next }]);
+    ok(labNow() === 'Products' && setM.getSharedPluginData('prism3', 'nestTextCarry') === '', `#5892 nav-item ${mode}/next run: the next run writes the label and nothing stays saved (${JSON.stringify(labNow())})`);
+    setM.setSharedPluginData('prism3', 'nestTextCarry', copy);
+    real.call(item, { [Object.keys(item.componentProperties as object).find((k) => k.split('#')[0] === 'label')!]: 'Typed since' });
+    const { res: since } = await confirm(wm, [{ def: 'nav-item', plans: next }]);
+    ok(labNow() === 'Typed since' && applyVerdict(since).lines.some((x) => x.includes('stays as it is') && x.includes('"Products"')) && setM.getSharedPluginData('prism3', 'nestTextCarry') === '',
+      `#5893 nav-item ${mode}/kept: a label typed since stays, and the result names the saved one (${JSON.stringify(labNow())}; ${applyVerdict(since).lines.find((x) => x.includes('stays as it is')) ?? 'no line'})`);
   }
 
   // AN ITEM WHOSE ONLY CHANGE IS ITS MENU ARROW (#5106 item 3): nothing to carry, but its lost arrow is still to report, so

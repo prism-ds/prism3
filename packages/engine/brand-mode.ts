@@ -71,26 +71,72 @@ export const brandModeSlug = (id: string): string => {
 export const brandModeName = (brand: BrandRef, appearance: LayerAppearance): string =>
   brand.isDefault ? appearance : `${brand.slug}-${appearance}`;
 
+/** The file's own brand as a slug: its id's, or its namespace where the id has no letter or digit to take (`日本`). */
+export const fileBrandSlug = (id: string, root: string): string => (/[a-z0-9]/i.test(id) ? brandModeSlug(id) : root);
+
 type BrandedMode = NonNullable<BrandInput['customModes']>[number];
-/** A brand's high-contrast mode the engine generates (#4472 phase 3, docs/47 §2.17): `from` is the brand's authored mode
- *  its palettes and non-color settings come from, and `surfaces` the one whose page it measures against (none: the
- *  appearance's default page, for a brand with no mode of that appearance). */
-export type GeneratedMode = { name: string; base: 'hc-light' | 'hc-dark'; brand: string; from: string; surfaces?: string };
+/** The first of `name`, `name-2`, `name-3`… that `taken` doesn't hold. */
+const freeName = (name: string, taken: ReadonlySet<string>): string => {
+  let free = name;
+  for (let n = 2; taken.has(free); n++) free = `${name}-${n}`;
+  return free;
+};
 /**
- * THE HIGH-CONTRAST MODES AN ADDED BRAND GETS, one per high-contrast mode the file has on (`fileModes`, docs/47 §2.3).
+ * EVERY ADDED MODE IS A BRAND (#5642, owner decision Q1 A, docs/47 §4.6). A custom mode with no record is given its own:
+ * the brand is named after the mode, as a slug (`a--b` is the brand `a-b`). A name the file's own brand or a recorded one
+ * has is theirs, so the mode's takes the next free number (`harbor-2`). Read on every resolve and never stored, so a
+ * saved file needs no edit. The mode keeps its own name, so its tokens and its selector do too.
+ */
+export const modesAsBrands = (customModes: readonly BrandedMode[], fileBrand: string): (BrandedMode & { brand: string })[] => {
+  const taken = new Set([fileBrand, ...customModes.flatMap((c) => c.brand ?? [])]);
+  return customModes.map((c) => {
+    const brand = c.brand ?? freeName(brandModeSlug(c.name), taken);
+    taken.add(brand);
+    return { ...c, brand };
+  });
+};
+
+/** A brand's mode the engine generates (docs/47 §2.17): `from` is the brand's authored mode its palettes and non-color
+ *  settings come from, and `surfaces` the one whose page it measures against (none: the appearance's default page, for a
+ *  brand with no mode of that appearance). */
+export type GeneratedMode = { name: string; base: LayerAppearance; brand: string; from: string; surfaces?: string };
+/**
+ * THE MODES A BRAND DOESN'T HOLD, GENERATED so it has every appearance the file has on (docs/47 §2.3, §2.17): the light or
+ * dark it wasn't given (#5642), then its high contrast. A light or dark one takes a free name where `taken` holds its
+ * own, and so does a high-contrast one of a brand in `unrecorded` (a mode `modesAsBrands` gave its record): neither is
+ * refused, since the file compiled before they were generated. A recorded brand's high contrast keeps its name (Q-HC2).
+ */
+export const generatedBrandModes = (customModes: readonly BrandedMode[], fileModes: readonly string[], taken: ReadonlySet<string> = new Set(), unrecorded: ReadonlySet<string> = new Set()): GeneratedMode[] => {
+  // Every recorded brand's high-contrast names are reserved before any name is picked, so a mode listed before that brand
+  // steps aside from them too.
+  const used = new Set([...taken, ...customModes.flatMap((c) => (c.brand && !unrecorded.has(c.brand)
+    ? (['hc-light', 'hc-dark'] as const).filter((b) => fileModes.includes(b)).map((b) => brandModeName({ slug: c.brand!, isDefault: false }, b)) : []))]);
+  return [...new Set(customModes.flatMap((c) => c.brand ?? []))].flatMap((brand) => {
+    const mode = (base: BrandAppearance): string | undefined => customModes.find((c) => c.brand === brand && c.base === base)?.name;
+    const make = (base: LayerAppearance, from: string, yields: boolean, surfaces?: string): GeneratedMode[] => {
+      if (!fileModes.includes(base)) return [];
+      const rule = brandModeName({ slug: brand, isDefault: false }, base), name = yields ? freeName(rule, used) : rule;
+      used.add(name);
+      return [{ name, base, brand, from, ...(surfaces ? { surfaces } : {}) }];
+    };
+    const sides = (['light', 'dark'] as const).flatMap((family) => {
+      const own = mode(family), from = own ?? mode(family === 'light' ? 'dark' : 'light');
+      return from === undefined ? [] : [{ family, own, from }];
+    });
+    return [
+      ...sides.flatMap((s) => (s.own ? [] : make(s.family, s.from, true))),
+      ...sides.flatMap((s) => make(`hc-${s.family}`, s.from, unrecorded.has(brand), s.own)),
+    ];
+  });
+};
+/**
+ * THE HIGH-CONTRAST MODES A RECORDED BRAND GETS, one per high-contrast mode the file has on (`fileModes`, docs/47 §2.3).
  * Generated on every resolve and never stored, so a saved file needs no edit and there is nothing to customize. HC light
  * comes from the brand's light and HC dark from its dark; a brand without one takes the other, so a light-only brand
- * still has an HC dark. Empty for a file with no added brand.
+ * still has an HC dark. Empty for a file with no recorded brand.
  */
 export const brandHighContrastModes = (customModes: readonly BrandedMode[], fileModes: readonly string[]): GeneratedMode[] =>
-  [...new Set(customModes.flatMap((c) => c.brand ?? []))].flatMap((brand) => {
-    const mode = (base: BrandAppearance): string | undefined => customModes.find((c) => c.brand === brand && c.base === base)?.name;
-    return (['light', 'dark'] as const).flatMap((family): GeneratedMode[] => {
-      const base = `hc-${family}` as const, own = mode(family), from = own ?? mode(family === 'light' ? 'dark' : 'light');
-      return from === undefined || !fileModes.includes(base) ? []
-        : [{ name: brandModeName({ slug: brand, isDefault: false }, base), base, brand, from, ...(own ? { surfaces: own } : {}) }];
-    });
-  });
+  generatedBrandModes(customModes, fileModes.filter((m) => m.startsWith('hc-')));
 
 /** The palette an added brand's color becomes in the file (`primary`, or one of its `brandColors`). */
 export const brandPaletteName = (brand: BrandRef, palette: string): string => `${brand.slug}-${palette}`;
@@ -260,6 +306,11 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const notAdded = hostModes.filter((m) => !(appearances as readonly string[]).includes(m));
   const taken = new Set<string>([...hostModes, 'wireframe', ...(host.customModes ?? []).map((c) => c.name),
     ...brandHighContrastModes(host.customModes ?? [], hostModes).map((c) => c.name)]);
+  // A custom mode with no record is already a brand, named after it (`modesAsBrands`). Adding a brand of that name would
+  // take its `brand` mode in Figma and move the custom mode to `<name>-2`, so frames set to it would show the added brand.
+  // Read with the file's records, not the host's: on a re-import the brand's own name is taken, so no mode has it.
+  const worn = modesAsBrands(file.customModes ?? [], fileBrand.slug).find((c, i) => c.brand === brand.slug && file.customModes![i]!.brand === undefined);
+  if (worn) throw new Error(`the file already has a mode named '${worn.name}', which is the brand '${brand.slug}', so ${incoming.id} is not added. Rename or remove that mode, then add ${incoming.id} again.`);
   // On a re-import, each appearance keeps the name the brand's mode has in the file.
   const modes = appearances.map((appearance) => ({ name: own.find((c) => c.base === appearance)?.name ?? brandModeName(brand, appearance), appearance }));
   // Its generated high-contrast modes take names too, and are refused in the same words.

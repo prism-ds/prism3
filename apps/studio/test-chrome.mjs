@@ -1050,7 +1050,7 @@ const CONTRAST_LEVERS_CONTROLS = ['[data-p3="surface-floor-pick"]', '[data-p3="s
  *  the way on to Color). */
 const BRAND_LEVERS_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]', '[data-p3="lever-info"]', '[data-p3="personality-word"]',
   '[data-p3="mode-on-dark"]', '[data-p3="mode-on-hc-light"]', '[data-p3="mode-on-hc-dark"]', '[data-p3="mode-on-wireframe"]',
-  '[data-p3="custom-mode-add"]', '[data-p3="brand-continue"]'];
+  '[data-p3="custom-mode-add"]', '[data-p3="language-arabic"]', '[data-p3="brand-continue"]'];
 /** Type in the two panes (S6.2): the controls its levers must render, by hook (Faces: the library's Add face, the
  *  face for each text type, Show advanced; the way on to Shape). The lent legacy region is `INSPECT_LEGACY`'s. */
 const TYPE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="face-add-input"]', '[data-p3="face-add"]', '[data-p3="family-select"]',
@@ -1441,8 +1441,9 @@ async function pickBarBrand(page, label) {
   await hooks.click(item);
   await page.waitForFunction(() => !document.querySelector('[data-p3="brand-menu"]'));
 }
-/** The brand of the default theme that holds `mode` (the file's own four, then Brand B's two custom modes, #4472). */
-const brandOfMode = (mode) => (mode.startsWith('brand-b-') ? 'Brand B' : 'Prism3');
+/** The brand of the default theme that holds `mode` (the file's own four, then Brand B's two custom modes, #4472), or the
+ *  brand a mode added in the run is (`custom-3` is Custom 3, #5642). */
+const brandOfMode = (mode) => (mode.startsWith('brand-b-') ? 'Brand B' : /^custom-\d+/.test(mode) ? `Custom ${/\d+/.exec(mode)[0]}` : 'Prism3');
 /** #5291, #5345 step 4: in a file with an added brand the segments are the picked brand's appearances; pick the brand that
  *  has `mode` in the top bar first, so its segment is drawn. A no-op where the segment is there, or in a one-brand file. */
 async function brandFor(page, mode) {
@@ -5723,7 +5724,9 @@ if (runs('16')) console.log(`\nBrand — the levers, the namespace, the modes (S
  *  decision (IA-1: Brand holds identity, personality and modes), never read from `pages.ts`. None is a
  *  manifest lever, so the hook rule is `leverHook`'s, applied here by hand. */
 const BRAND_LEVERS = [['name', '[data-p3="lever-name"]'], ['root', '[data-p3="lever-root"]'], ['personality', '[data-p3="lever-personality"]'],
-  ['modes', '[data-p3="lever-modes"]'], ['customModes', '[data-p3="lever-custom-modes"]']];
+  ['modes', '[data-p3="lever-modes"]'], ['customModes', '[data-p3="lever-custom-modes"]'],
+  // #5510: Languages, below Modes (owner decision 2026-12-22). Its font lever draws only while Arabic is on.
+  ['typography.scripts', '[data-p3="lever-typography-scripts"]']];
 /** The engine's personality words, in its order (`TRAITS`, `packages/engine/vocabulary.ts`), typed here. */
 const PERSONALITY = ['energetic', 'calm', 'premium', 'restrained', 'bold', 'generous', 'dense', 'soft', 'sharp'];
 /** What one word fills, by manifest key: `soft` sets radiusScale and shadow.softness to "soft" (vocabulary.ts). */
@@ -5750,7 +5753,8 @@ const removeBrandB = async (page) => {
   for (const m of ['brand-b-light', 'brand-b-dark']) {
     await hooks.click(page.locator('[data-p3="custom-mode-remove"]').first());
     if (await page.evaluate(() => !!document.querySelector('[data-p3="custom-mode-confirm"]'))) await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
-    await page.waitForFunction((x) => !document.querySelector(`[data-p3="mode-option"][data-mode="${x}"], [data-p3="mode-select"] option[value="${x}"]`), m, { timeout: 5000 });
+    // Its row, not the preview's list: until the second goes, the brand's missing appearance is generated from the other (#5642).
+    await page.waitForFunction((x) => ![...document.querySelectorAll('[data-p3="custom-mode-name"]')].some((n) => n.value === x), m, { timeout: 5000 });
   }
 };
 const checkState = (page, sel) => page.evaluate((x) => { const b = document.querySelector(x); return b ? { checked: b.getAttribute('aria-checked'), locked: b.getAttribute('aria-disabled') === 'true', note: b.querySelector('.p3-check-note')?.textContent } : null; }, sel);
@@ -5890,7 +5894,9 @@ for (const host of ['web', 'figma']) {
   ok(!wf.confirm && !wf.radio, `modes: wireframe turns on, and off again with no confirm (it drops nothing) (${JSON.stringify(wf)})`);
   // A custom mode: added, named, previewable, removed. Beside Brand B's two modes (#4472) the first is custom-3.
   await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="custom-3"]'));
+  // Every added mode is a brand (#5642), so its modes are in the whole list and its segments are its own brand's.
+  const listed = () => page.evaluate(() => [...(document.querySelector('[data-p3="mode-select"]')?.options ?? [])].map((o) => o.value));
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-select"] option[value="custom-3"]'));
   const cm = await page.evaluate(() => ({ name: [...document.querySelectorAll('[data-p3="custom-mode-name"]')].pop()?.value, focus: document.activeElement?.getAttribute('data-p3') }));
   ok(cm.name === 'custom-3' && cm.focus === 'custom-mode-name', `custom modes: Add custom mode adds custom-3, previewable, its name focused (${JSON.stringify(cm)})`);
   // #1946 O1 B (owner decision 2026-11-19): the source is asked at creation, and afterward only recorded. custom-3 was
@@ -5905,7 +5911,7 @@ for (const host of ['web', 'figma']) {
   // forced one, to say the change would be refused. Dark then comes back on for the rest of the case.
   await hooks.selectOption(page.locator('[data-p3="custom-mode-source"]'), 'dark');
   await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="custom-4"]'));
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-select"] option[value="custom-4"]'));
   const lastBase = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="custom-mode-base"]')].pop()?.textContent ?? null);
   const savedOn = await persisted(page);
   ok(await lastBase() === 'Started from Dark' && savedOn?.customModes?.at(-1)?.base === 'dark',
@@ -5918,9 +5924,9 @@ for (const host of ['web', 'figma']) {
   const offDone = await page.waitForFunction(() => document.querySelector('[data-p3="mode-on-dark"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).then(() => true, () => false);
   const afterOff = await page.evaluate(() => ({ refused: document.querySelector('[data-p3="lever-modes"]')?.dataset.refused ?? null, base: [...document.querySelectorAll('[data-p3="custom-mode-base"]')].pop()?.textContent ?? null,
     source: document.querySelector('[data-p3="custom-mode-source"]')?.value ?? null, darkOffered: !document.querySelector('[data-p3="custom-mode-source"] option[value="dark"]')?.disabled }));
-  const savedOff = await persisted(page);
-  ok(offDone && afterOff.refused !== 'true' && JSON.stringify(await modeRadios(page)) === '["light","hc-light","custom-3","custom-4"]',
-    `#1946: Dark off is taken with a custom mode based on dark, and the custom mode stays previewable (${JSON.stringify(afterOff)}, modes ${await modeRadios(page)})`);
+  const savedOff = await persisted(page), offList = await listed();
+  ok(offDone && afterOff.refused !== 'true' && JSON.stringify(await modeRadios(page)) === '["light","hc-light"]' && ['custom-3', 'custom-4', 'custom-4-light'].every((m) => offList.includes(m)) && !offList.includes('custom-3-dark'),
+    `#1946: Dark off is taken with a custom mode based on dark, and the custom mode stays previewable, in its own brand (${JSON.stringify(afterOff)}, modes ${offList})`);
   ok(afterOff.base === 'Started from Dark' && JSON.stringify(savedOff?.customModes) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},{"name":"custom-3","base":"light"},{"name":"custom-4","base":"dark"}]',
     `#1946: the custom mode keeps the record of where it started, on screen and saved (${afterOff.base}, ${JSON.stringify(savedOff?.customModes)})`);
   ok(afterOff.source === 'light' && !afterOff.darkOffered, `#1946 O1 B: with Dark off, Dark is not offered as a source (${JSON.stringify(afterOff)})`);
@@ -5930,8 +5936,8 @@ for (const host of ['web', 'figma']) {
   // the last remove button: the default theme's Brand B (#1729) holds the first row.
   await hooks.click(page.locator('[data-p3="custom-mode-remove"]').last());
   if (await page.evaluate(() => !!document.querySelector('[data-p3="custom-mode-confirm"]'))) await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
-  const custom4Gone = await page.waitForFunction(() => !document.querySelector('[data-p3="mode-option"][data-mode="custom-4"]'), null, { timeout: 5000 }).then(() => true, () => false);
-  ok(custom4Gone, `custom modes: removing custom-4 takes it out of the preview's modes (modes ${await modeRadios(page)})`);
+  const custom4Gone = await page.waitForFunction(() => !document.querySelector('[data-p3="mode-select"] option[value^="custom-4"]'), null, { timeout: 5000 }).then(() => true, () => false);
+  ok(custom4Gone, `custom modes: removing custom-4 takes it, and what was generated for it, out of the preview's modes (modes ${await listed()})`);
   // custom-3 holds a copy of light's per-mode input since #1946 (this theme sets a light surface), so removing it
   // drops that copy, and the confirm lists it first. The surface line is the confirm's own row format, typed here.
   await hooks.click(page.locator('[data-p3="custom-mode-remove"]').last());
@@ -5946,8 +5952,8 @@ for (const host of ['web', 'figma']) {
   await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
   // D10 (#2487 PR 5): a bounded wait whose result is the assertion, so a regression fails here by name instead of
   // timing out into the catch and skipping the rest of the Brand case.
-  const customGone = await page.waitForFunction(() => !document.querySelector('[data-p3="mode-option"][data-mode="custom-3"]'), null, { timeout: 5000 }).then(() => true, () => false);
-  ok(customGone, `custom modes: removing custom-3 takes it out of the preview's modes (modes ${await modeRadios(page)})`);
+  const customGone = await page.waitForFunction(() => !document.querySelector('[data-p3="mode-select"] option[value^="custom-3"]'), null, { timeout: 5000 }).then(() => true, () => false);
+  ok(customGone, `custom modes: removing custom-3 takes it, and what was generated for it, out of the preview's modes (modes ${await listed()})`);
 
   // The Style guide is lent, and its own control redraws it in place, inside the preview (never a legacy tier).
   const sg = () => page.evaluate(() => ({ ground: document.querySelector('[data-p3="brand-style-guide"] [data-p3="style-guide-ground"]')?.value ?? null, roots: document.querySelectorAll('[data-p3="preview-body"] [data-p3="brand-style-guide"] [data-p3="specimen"]').length }));
@@ -5968,10 +5974,152 @@ for (const host of ['web', 'figma']) {
     await ctx.close();
   }
 }
+
+// #5510 (PR 11a): Languages. Type's line lands on it; Arabic on draws the font; the font list, the warning, and off.
+// The strings are the approved wireframe's, typed here. Mutations, each failing here by name: `setLandOnLanguages(true)`
+// dropped from Type's link → `opens Brand at Languages`; `setArabicFont` writing `{ font }` alone → `keeps what design.md
+// sets`; the confirm skipped → `asks first`. The PR's review: the hidden warning's text kept → `the field's description`;
+// `open()` not scrolling → `the whole list is in view`; `aria-live` dropped → `announced`; the list's mousedown dropped →
+// `list's own edge`; Brand not subscribing to `fonts` → `the font list arriving`; the old field written back → `typing`;
+// the question's font line not synced → `follows a font`; `faces.ts` dropping languages → `typeface table`.
+for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 380, 700], ['figma', 'light', 380, 700], ['figma', 'dark', 1280, 900]]) {
+  const where = `#5510 ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h });
+  try {
+    if (host === 'figma') await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'font-list', families: ['Inter', 'Noto Kufi Arabic', 'Noto Sans Arabic'], styles: [18, 9, 9] } }, '*'));
+    const q = (r) => page.locator(`[data-p3="${r}"]`);
+    const text = (r) => page.evaluate((x) => { const n = document.querySelector(`[data-p3="${x}"]`); return n && n.getClientRects().length ? n.textContent : null; }, r);
+    const focus = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.textContent ?? null);
+    await goPlace(page, 'type');
+    ok(await page.evaluate(() => document.querySelector('[data-p3="type-arabic"] .p3-readout')?.textContent) === 'Off', `${where}: Type says Arabic is Off`);
+    await hooks.click(q('type-arabic-link'));
+    const landed = await page.waitForFunction(() => {
+      const t = document.activeElement, p = document.querySelector('[data-p3="levers-pane"]')?.getBoundingClientRect(), r = t?.getBoundingClientRect();
+      return t?.textContent === 'Languages' && r.top >= p.top && r.bottom <= p.bottom;
+    }, null, { timeout: 5000 }).then(() => true, () => false);
+    ok(landed, `${where}: Type's link opens Brand at Languages, focused and in view`);
+    ok(await q('language-font').count() === 0, `${where}: no font is asked for while Arabic is off`);
+    await hooks.click(q('language-arabic'));
+    await hooks.need(page, '[data-p3="language-font"]');
+    ok(await q('language-font').inputValue() === 'Noto Sans Arabic' && await focus() === 'language-arabic', `${where}: Arabic on starts from Noto Sans Arabic, and focus stays on the check`);
+    // The field's description as a screen reader reads it: a referenced line counts whether or not it is shown.
+    const described = () => page.evaluate(() => document.getElementById('p3-arabic-font').getAttribute('aria-describedby').split(' ')
+      .map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim());
+    const SIZES = 'Sizes, line heights and weights come from Prism3. To change one, edit the brand’s design.md.';
+    const listShows = () => page.evaluate(() => {
+      const l = document.querySelector('[data-p3="language-font-list"]')?.getBoundingClientRect(), p = document.querySelector('[data-p3="levers-pane"]').getBoundingClientRect();
+      return l ? { height: Math.round(l.height), shown: Math.round(Math.min(l.bottom, p.bottom, innerHeight) - Math.max(l.top, p.top, 0)) } : null;
+    });
+    if (host === 'figma') {
+      ok(await text('language-font-missing') === null, `${where}: a font this Figma has draws no warning`);
+      ok(await described() === SIZES, `${where}: and the field's description says only where the sizes come from (${await described()})`);
+      await hooks.click(q('language-font'));
+      const sh = await listShows();
+      ok(!!sh && sh.height > 0 && sh.shown >= sh.height - 1, `${where}: the whole list is in view when it opens (${JSON.stringify(sh)})`);
+      const edge = await q('language-font-list').boundingBox();
+      await page.mouse.move(edge.x + edge.width / 2, edge.y + 2);
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.waitForTimeout(100);
+      ok(await q('language-font-list').isVisible() && await focus() === 'language-font', `${where}: a press on the list's own edge leaves it open and the field focused`);
+      await hooks.fill(q('language-font'), 'kufi');
+      await hooks.click(q('language-font-option').first());
+      ok(await q('language-font').inputValue() === 'Noto Kufi Arabic' && await text('language-font-list') === null, `${where}: the list filters as you type, and a pick fills the field and closes it`);
+    }
+    // The live region the warning will appear in, held from before it does.
+    await page.evaluate(() => { window.__live = document.querySelector('[data-p3="language-font-missing"]').closest('[aria-live="polite"]'); });
+    await hooks.fill(q('language-font'), 'Absent Arabic');
+    await page.keyboard.press('Tab');
+    const says = host === 'figma' ? 'Not in this Figma: Absent Arabic. Arabic text can’t show until it’s installed.' : 'Not installed on this device: Absent Arabic. The brand still saves it.';
+    await page.waitForFunction((t) => document.querySelector('[data-p3="language-font-missing"]')?.textContent === t, says, { timeout: 5000 }).catch(() => {});
+    ok(await text('language-font-missing') === says, `${where}: a font that isn't here warns (${await text('language-font-missing')})`);
+    ok(await page.evaluate(() => !!window.__live?.isConnected && window.__live.contains(document.querySelector('[data-p3="language-font-missing"]'))),
+      `${where}: the warning is announced, in a live region that was there before it`);
+    ok((await described()).startsWith(says), `${where}: and the field's description carries it`);
+    const over = await page.evaluate(() => { const n = document.querySelector('[data-p3="lever-typography-scripts"]').closest('.p3-lsec'); return n.scrollWidth - n.clientWidth; });
+    ok(over <= 0, `${where}: Languages fits its card (${over}px over)`);
+    if (host === 'web') ok(JSON.stringify((await persisted(page))?.typography?.scripts) === '{"arabic":{"font":"Absent Arabic"}}', `${where}: the brand keeps the font and nothing else`);
+    await goPlace(page, 'type');
+    ok(/Used by Arabic/.test(await q('face-library').textContent()), `${where}: the typeface library says the font is Used by Arabic`);
+    const inTable = await page.evaluate(() => [...document.querySelectorAll('[data-p3="faces-library-row"]')].map((r) => [...r.children].map((c) => c.textContent))
+      .find((c) => c[1] === 'Absent Arabic')?.[3] ?? null);
+    ok(inTable === 'Arabic', `${where}: the preview's typeface table says Arabic uses it (${inTable})`);
+    await goPlace(page, 'brand');
+    await hooks.click(q('language-arabic'));
+    await page.waitForFunction(() => !document.querySelector('[data-p3="language-font"]'), null, { timeout: 5000 }).catch(() => {});
+    ok(await q('language-font').count() === 0 && await q('language-off-confirm').count() === 0, `${where}: with only a font set, Arabic turns off at once`);
+    if (host === 'web') {
+      ok((await persisted(page))?.typography?.scripts === undefined, `${where}: and nothing of it is kept`);
+      // A brand whose design.md sets its own Arabic values.
+      const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8')
+        .replace(/^typography:$/m, 'rtlComponents: [text-field, checkbox-group]\ntypography:\n  scripts: { arabic: { font: Noto Sans Arabic, sizes: { body: { md: 18 } }, lineHeights: { body: 1.55 } } }');
+      await hooks.click(q('rail-start'));
+      await hooks.need(page, '[data-p3="start-paste"]');
+      await hooks.fill(q('start-paste'), src);
+      await hooks.click(q('start-import'));
+      await page.waitForTimeout(150);
+      if (await q('start-guard-discard').count()) await hooks.click(q('start-guard-discard'));
+      await goPlace(page, 'brand');
+      ok(await text('language-sizes') === 'Set in design.md: 1 size, 1 line height. The rest come from Prism3.', `${where}: what design.md sets is counted (${await text('language-sizes')})`);
+      await hooks.fill(q('language-font'), 'Absent Arabic');
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(100);
+      ok(JSON.stringify((await persisted(page))?.typography?.scripts?.arabic) === '{"font":"Absent Arabic","sizes":{"body":{"md":18}},"lineHeights":{"body":1.55}}', `${where}: changing the font keeps what design.md sets`);
+      await hooks.click(q('language-arabic'));
+      ok(await q('language-off-confirm').count() === 1 && await focus() === 'language-off-confirm-go', `${where}: turning Arabic off asks first when design.md's settings go too`);
+      const drops = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="language-off-drops"] li')].map((n) => n.textContent));
+      ok(JSON.stringify(await drops()) === '["Arabic font: Absent Arabic","Set in design.md: 1 size, 1 line height","Right-to-left components: Text field, Checkbox group"]',
+        `${where}: the question lists the font, what design.md sets and the components (${JSON.stringify(await drops())})`);
+      ok((await q('language-off-confirm').textContent()).includes('Turning Arabic on again starts from Noto Sans Arabic, with no components.'), `${where}: and says it comes back with no components`);
+      await hooks.fill(q('language-font'), 'Other Arabic');
+      await page.keyboard.press('Tab');
+      await page.waitForFunction(() => document.querySelector('[data-p3="language-off-drops"] li')?.textContent === 'Arabic font: Other Arabic', null, { timeout: 5000 }).catch(() => {});
+      ok((await drops())[0] === 'Arabic font: Other Arabic', `${where}: the open question follows a font changed under it (${(await drops())[0]})`);
+      await hooks.click(q('language-off-confirm-cancel'));
+      ok(await q('language-font').count() === 1 && await focus() === 'language-arabic', `${where}: Cancel keeps it, and focus returns to the check`);
+      await hooks.click(q('language-arabic'));
+      await hooks.click(q('language-off-confirm-go'));
+      const after = await persisted(page);
+      ok(await q('language-font').count() === 0 && after?.typography?.scripts === undefined && after?.rtlComponents === undefined, `${where}: the confirm turns it off, settings, components and all`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
+  } finally {
+    await ctx.close();
+  }
+}
+// The font list can arrive after the page is drawn, and while someone is typing a name.
+for (const typing of [false, true]) {
+  const where = `#5510 figma, the font list arriving${typing ? ' while typing' : ''}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    const q = (r) => page.locator(`[data-p3="${r}"]`);
+    await goPlace(page, 'brand');
+    await hooks.click(q('language-arabic'));
+    await hooks.need(page, '[data-p3="language-font"]');
+    ok(await q('language-font').getAttribute('role') === null, `${where}: before it, the field lists nothing`);
+    if (typing) await hooks.fill(q('language-font'), 'Half ty');
+    await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'font-list', families: ['Inter', 'Noto Sans Arabic'], styles: [18, 9] } }, '*'));
+    const listed = await page.waitForFunction(() => document.querySelector('[data-p3="language-font"]')?.getAttribute('role') === 'combobox', null, { timeout: 5000 }).then(() => true, () => false);
+    ok(listed, `${where}: the page redraws with the list on the field`);
+    await page.waitForTimeout(150);
+    if (typing) {
+      const field = await q('language-font').inputValue();
+      const warn = await q('language-font-missing').textContent();
+      ok(warn === `Not in this Figma: ${field}. Arabic text can’t show until it’s installed.`, `${where}: the field shows the font the brand holds (field "${field}", warning "${warn}")`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
+  } finally {
+    await ctx.close();
+  }
+}
 } // 16
 
 // =============================================================================================
-// 17. S3 review: the mode control never clips an option, with 5 and 6 modes (a custom mode or two)
+// 17. S3 review: the mode control never clips an option, with a custom mode or two, each a brand of its own (#5642)
 // =============================================================================================
 if (runs('17')) {
 console.log(`\nThe mode control with 5 and 6 modes (S3 review)\n${'='.repeat(78)}`);
@@ -6026,8 +6174,10 @@ for (const { w, h } of WIDTHS) {
     // A new custom mode is numbered after the ones the brand has, so beside Brand B's two modes (#1729, #4472) the first is custom-3.
     for (const n of [3, 4]) {
       await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-      want.splice(-2, 0, `custom-${n}`);   // a brand's generated high contrast comes after every mode the brand holds (#4472)
-      await page.waitForFunction((m) => !!document.querySelector(`[data-p3="mode-control"] [data-p3="mode-option"][data-mode="${m}"]`), `custom-${n}`);
+      // Each is a brand (#5642): its own mode after the ones the file holds, and what is generated for it after the rest.
+      want.splice(6 + n - 3, 0, `custom-${n}`);
+      want.push(...['dark', 'hc-light', 'hc-dark'].map((a) => `custom-${n}-${a}`));
+      await page.waitForFunction((m) => !!document.querySelector(`[data-p3="mode-select"] option[value="${m}"]`), `custom-${n}`);
       if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       const c = await settled(page);
       const where = `web light ${w} / brand, ${want.length} modes`;
@@ -6035,7 +6185,7 @@ for (const { w, h } of WIDTHS) {
       if (c.split) {
         await pickMode(page, `custom-${n}`);
         const now = await page.evaluate(() => document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode);
-        ok(now === `custom-${n}`, `${where}: #5291 choosing custom-${n}, a mode of no appearance's own, in its segment previews it (${now})`);
+        ok(now === `custom-${n}`, `${where}: #5642 choosing custom-${n}, its own brand's Light, in its segment previews it (${now})`);
       }
       if (c.select) {
         await modeLook(page, `custom-${n}`);
@@ -9960,7 +10110,7 @@ for (const host of ['web', 'figma']) {
         const pane = document.querySelector('[data-p3="levers-pane"]');
         // The info buttons and Scale's Show advanced only disclose; they edit nothing, so they stay live (checked below).
         // RX1 A (#1984): the way to Layout only navigates, so it stays live with the info buttons and Show advanced.
-        const ctls = [...pane.querySelectorAll('[data-p3="lever-section"] :is(button, select, input)')].filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="type-fluid-layout"]'));
+        const ctls = [...pane.querySelectorAll('[data-p3="lever-section"] :is(button, select, input)')].filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="type-fluid-layout"], [data-p3="type-arabic-link"]'));
         return { n: ctls.length, enabled: ctls.filter((n) => !n.matches(':disabled')).map((n) => n.getAttribute('data-p3') ?? n.tagName), hooks: [...new Set(ctls.map((n) => n.getAttribute('data-p3')))],
           line: document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null };
       });
@@ -9984,7 +10134,7 @@ for (const host of ['web', 'figma']) {
     await hooks.click(page.locator(ADV), { timeout: 5000 }).catch(() => {});
     const fold1 = await page.evaluate(() => {
       const zones = [...document.querySelectorAll('[data-p3="type-card-advanced"], [data-p3="type-scale-advanced"]')];
-      const ctls = zones.flatMap((z) => [...z.querySelectorAll('button, select, input')]).filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="type-fluid-layout"]'));
+      const ctls = zones.flatMap((z) => [...z.querySelectorAll('button, select, input')]).filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="type-fluid-layout"], [data-p3="type-arabic-link"]'));
       return { on: document.querySelector('[data-p3="type-advanced"]')?.getAttribute('aria-checked'), zones: zones.length, n: ctls.length, enabled: ctls.filter((n) => !n.matches(':disabled') && n.getAttribute('aria-disabled') !== 'true').map((n) => n.getAttribute('data-p3') ?? n.tagName) };
     });
     ok(fold0.disabled === false && fold0.on === 'false' && fold0.rows === 0 && fold1.on === 'true' && fold1.zones >= 8 && fold1.n >= 40 && fold1.enabled.length === 0,
@@ -13371,7 +13521,7 @@ for (const host of ['web', 'figma']) {
 // could land before the fit: it read the select, the fit then hid it, and `selectOption` waited 30 s. Natural speed
 // hits that window only some of the time, so here every frame is slowed 600 ms from Brand on, which holds the fit
 // back (`data-fit-pending` set) when Shape opens, every run. EXPECTED: the window is there (the first check, so a
-// change that closes it is said, not passed), and `chooseAnyMode` still checks the custom mode's radio, since it
+// change that closes it is said, not passed), and `chooseAnyMode` still checks the fifth mode's radio, since it
 // settles first. ACTUAL: the drawn control.
 // MUTATION (after a `wip:` commit): `chooseAnyMode`'s `settleModes` call removed → `#3700: choosing custom-1 on shape,
 // the mode control is read only once the preview header's fit has run — data-fit-pending was still set` and `#3700 web
@@ -13394,10 +13544,12 @@ for (const host of ['web', 'figma']) {
     for (const m of ['brand-b-light', 'brand-b-dark']) {
       await hooks.click(page.locator('[data-p3="custom-mode-remove"]').first());
       await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
-      await page.waitForFunction((x) => !document.querySelector(`[data-p3="mode-option"][data-mode="${x}"], [data-p3="mode-select"] option[value="${x}"]`), m, { timeout: 5000 });
+      // Its row, not the preview's list: until the second goes, the brand's missing appearance is generated from the other (#5642).
+      await page.waitForFunction((x) => ![...document.querySelectorAll('[data-p3="custom-mode-name"]')].some((n) => n.value === x), m, { timeout: 5000 });
     }
-    await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-    await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="custom-1"]'));
+    // The fifth is wireframe: a custom mode is a brand of its own since #5642, and brings the split control, not a fifth radio.
+    await hooks.click(page.locator('[data-p3="mode-on-wireframe"]'));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="wireframe"]'));
     await settleModes(page);
     await page.evaluate(() => {
       const raf = window.requestAnimationFrame.bind(window);
@@ -13424,10 +13576,10 @@ for (const host of ['web', 'figma']) {
     await page.waitForFunction(() => window.__p3FitOwed !== null, null, { polling: 50, timeout: 10000 }).catch(() => {});
     const owed = await page.evaluate(() => window.__p3FitOwed ?? { fit: null, pending: false });
     ok(owed.fit === 'select' && owed.pending, `${where}: Type opens with Brand's select still shown and its fit still owed — fit ${owed.fit}, data-fit-pending ${owed.pending}`);
-    await chooseAnyMode(page, 'custom-1');
+    await chooseAnyMode(page, 'wireframe');
     const now = await page.evaluate(() => { const w = document.querySelector('[data-p3="mode-control"]')?.parentElement;
       return { fit: w?.dataset.fit ?? null, checked: document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode ?? null }; });
-    ok(now.fit === 'radios' && now.checked === 'custom-1', `${where}: the custom mode is chosen by its radio once the fit has run — fit ${now.fit}, checked ${now.checked}`);
+    ok(now.fit === 'radios' && now.checked === 'wireframe', `${where}: the fifth mode is chosen by its radio once the fit has run — fit ${now.fit}, checked ${now.checked}`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     if (!e?.reported) ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -17911,7 +18063,7 @@ const RO_EXCEPTIONS = [
   // #3079 (Q3079.2 A): Type's two folds became its one Show advanced settings switch, a disclosure too.
   'type-advanced',   // #4812: Shape & depth's two folds went
   'fills-jump-link', 'interactive-jump-link', 'type-jump-link',   // #5185: Type's jump links
-  'shape-see-components', 'components-density-link', 'type-fluid-layout',
+  'shape-see-components', 'components-density-link', 'type-fluid-layout', 'type-arabic-link',
   // #2909 Q2909.3 A: Control shape's read-only line on Shape only opens its home.
   'shape-control-shape-link',
   // #3093: the panel over the scrim's read-only row on Surfaces & fills only opens Dialog surface's home.
@@ -26173,7 +26325,8 @@ if (runs('3553-q1')) {
       for (const m of ['brand-b-light', 'brand-b-dark']) {
         await hooks.click(page.locator('[data-p3="custom-mode-remove"]').first());
         await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
-        await page.waitForFunction((x) => !document.querySelector(`[data-p3="mode-option"][data-mode="${x}"], [data-p3="mode-select"] option[value="${x}"]`), m, { timeout: 5000 });
+        // Its row, not the preview's list: until the second goes, the brand's missing appearance is generated from the other (#5642).
+        await page.waitForFunction((x) => ![...document.querySelectorAll('[data-p3="custom-mode-name"]')].some((n) => n.value === x), m, { timeout: 5000 });
       }
       for (const place of ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'motion', 'layout']) {
         step = place;
