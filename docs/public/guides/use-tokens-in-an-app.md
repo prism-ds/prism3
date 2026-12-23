@@ -13,7 +13,7 @@ You have a brand in Studio, or a ZIP a designer sent you. This page takes you to
 
 ## Before you export
 
-- Set the **Token namespace** under **Theme** › **Brand**. It starts every token name, so changing it later renames them all. <!-- src: apps/studio/src/domains/brand.ts@"label: 'Token namespace', forId" -->
+- Set the **Token namespace** under **Theme** › **Brand**: type it, choose **Rename namespace**, then **Rename every token path**. Until you do both, the files keep the old name. It starts every token name, so changing it later renames them all. <!-- src: apps/studio/src/domains/brand.ts@"action: 'Rename every token path',".."'Rename namespace'" -->
 - Turn on **Dark** under **Modes**, on the same tab. A brand started from a color has only Light, and then there is no dark theme to switch to.
 
 In **Export**, choose **Design tokens**, then the **Format** from the table, then download. **Brand brief** is a choice of its own, beside **Design tokens**. <!-- src: apps/studio/src/export-settings.ts@"label: 'Design tokens".."label: 'Brand brief'" -->
