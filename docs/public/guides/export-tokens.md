@@ -18,6 +18,7 @@ There are two ways to get token files out, and they start from different places:
 
 | Option | Choices |
 |---|---|
+| **Format** | **Token files** for a build that reads DTCG, or **shadcn/ui theme** or **Tailwind theme** for a web project. A theme has none of the options below. <!-- src: apps/studio/src/export-settings.ts@"export const FORMAT_OPTION".."def: 'dtcg'," --> |
 | **Token names** | `color.on-fill` or `color.on_fill` <!-- src: apps/studio/src/export-settings.ts@"key: 'tokenNameCase'".."options: [" --> |
 | **Grouping** | **Nested groups** or **One flat level** <!-- src: apps/studio/src/export-settings.ts@"key: 'formatDotNotation".."desc: 'Groups nest by" --> |
 | **Files** | **One per mode** or **One per group** <!-- src: apps/studio/src/export-settings.ts@"label: 'Files',".."]," --> |

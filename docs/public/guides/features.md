@@ -30,8 +30,8 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 |---|---|---|---|---|
 | [Write the theme](apply-a-theme.md): variables, modes and styles | – | ✓ Updates › Theme | ✓ `apply-theme` | – |
 | [Set up file](file-setup.md): pages and helper components | – | ✓ Updates › Set up file | ✓ `file-setup` | – |
-| [Add component sets](build-components.md) | – (lists the sets) <!-- src: apps/studio/src/preview/sections/component-sets.ts@"web: 'Building sets "#37b05aef --> | ✓ Components, then Updates › Components · added | ✓ `build-components` | – |
-| [Update sets in place](update-a-file-safely.md#update-sets-in-place) | – | ✓ Updates › Components · out of date | ✓ `update-file`, `update-components` | – |
+| [Add component sets](build-components.md) | – (lists the sets) <!-- src: apps/studio/src/preview/sections/component-sets.ts@"web: 'Building sets "#37b05aef --> | ✓ Components, then Updates › Components | ✓ `build-components` | – |
+| [Update sets in place](update-a-file-safely.md#update-sets-in-place) | – | ✓ Updates › Components | ✓ `update-file`, `update-components` | – |
 | [Draw style guides](style-guides.md) | – | ✓ Docs, then Updates › Style guides <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#aed5e5ff --> | ✓ `style-guide` | – |
 | [Remove what the brand no longer uses](update-a-file-safely.md#remove-what-the-brand-no-longer-uses), with a preview | – | ✓ Updates › Clean up | ✓ `prune` | – |
 | Draw specs | – | ✓ Docs › Specs <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#aed5e5ff --> | ✓ `draw-specs`, `docs-select`, `update-file` | – |
