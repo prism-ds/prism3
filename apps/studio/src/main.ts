@@ -77,13 +77,14 @@ import { displayNameOf, entryOf } from './state/component-groups';
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
 import { stillOffered, type UndoLoad } from './state/undo-load';
-import { leaveGuard, type LeaveGuard } from './state/leave-guard';
+import type { Saver } from './saving';
+import { leaveGuard, SAVE_FIRST, type LeaveGuard } from './state/leave-guard';
 import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
 // `domains/type.ts` (S6.1 to S6.3). Nothing here writes either any more.
 import {
-  needsOverwriteConfirm, isUnrecoverable, editCount, isDirty,
+  needsOverwriteConfirm, isUnrecoverable, editCount, isDirty, provenanceOf,
   type Origin,
 } from './provenance';
 import {
@@ -137,8 +138,15 @@ const syncErrorBar = (): void => {
   // and the refusal sits behind Details; the host's own words for an unreadable blob stay on the line.
   if (restoreFailure) globalErr.show(RESTORE_BAR[restoreFailure.kind](restoreFailure.reason), null, restoreFailure.kind === 'unreadable' ? null : restoreFailure.reason);
   // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix beside the line.
+  // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
+  else if (saving?.state() === 'other-tab') globalErr.show(SAVING_COPY.otherTab, [
+    { label: SAVING_COPY.open, run: openOtherTabs, hook: 'saving-open-other' },
+    { label: SAVING_COPY.keep, run: keepThisTabs, hook: 'saving-keep-this' },
+  ]);
   else if (lastError) globalErr.show(refusalLine(lastError),
     firstBreakpointFix(lastError));
+  // #6060: the last write was not kept (site data blocked, or no space left).
+  else if (saving?.state() === 'off') globalErr.show(SAVING_COPY.off, { label: SAVE_FIRST.brief, run: exportDesignMd, hook: 'saving-download' });
   // #3697 Q-R9.1 A: the offer taken over unsaved edits stages the load, and the usual replace confirm takes the offer's
   // place: the same sentence and the same two buttons the brand menu draws, under the same hooks.
   else if (heldRestore && pendingLoad?.origin.kind === 'file') globalErr.show(overwriteText(pendingLoad), [
@@ -1372,6 +1380,39 @@ const loadReplacing = (input: BrandInput, origin: Origin): void => {
   const keep = stashForLoad(shownName(brandState));
   loadBrand(input, origin);
   undoLoad = keep;
+  undoBy = 'load';
+  barChanged();
+};
+
+/** Whether this browser is keeping the brand (`saving.ts`), lent by the web's entry; null in the plugin, whose brand is
+ *  written to the file. */
+let saving: Saver | null = null;
+export const lendSaving = (s: Saver): void => { saving = s; };
+export const savingChanged = (): void => syncErrorBar();
+/** The strip's words when it isn't (#6055, #6060). DRAFT for the owner. */
+const SAVING_COPY = {
+  otherTab: 'Another tab has saved a newer brand, so this tab has stopped saving.',
+  open: 'Open the newer brand',
+  keep: 'Keep this one',
+  off: 'This browser isn’t saving your edits. Download design.md to keep them.',
+} as const;
+/** #6055, both answers leave a way back: Undo load holds the brand that was not picked. */
+const openOtherTabs = (): void => {
+  const s = saving!.takeOther();
+  // A brand this tab can't open: a reload says why, on the saved-brand notice, and the leave prompt guards edits here.
+  if (s.kind !== 'brand') { location.reload(); return; }
+  const mine: UndoLoad | null = firstRun() ? null : { input: structuredClone(brandState), provenance, lastGood: structuredClone(lastGoodInput), name: shownName(brandState) };
+  home = null;
+  replaceWorking(() => restoreInput(s.input, provenanceOf(s.origin, s.baseline), s.input));
+  undoLoad = mine;
+  undoBy = 'load';
+  barChanged();
+};
+const keepThisTabs = (): void => {
+  const s = saving!.takeOther();
+  saving!.keepMine(lastGoodInput, provenance);
+  if (s.kind !== 'brand') return;
+  undoLoad = { input: s.input, provenance: provenanceOf(s.origin, s.baseline), lastGood: s.input, name: shownName(s.input) };
   undoBy = 'load';
   barChanged();
 };

@@ -7083,6 +7083,99 @@ await hooks.arm('smoke arm 42 of 42', async () => {
 }
 });
 
+// ---- #6055: two tabs never replace each other's work unasked --------------------------------------------------------
+// Two pages in one context share its storage, as two tabs do. EXPECTED is typed here: the names each tab gives the brand.
+// Mutations that fail BY NAME: `save` (`src/saving.ts`) writing whatever another tab stored → `#6055 one edit in the
+// older tab …`; the entry's `storage` listener dropped → `#6055 the older tab says so …`.
+await hooks.arm('#6055 two tabs', async () => {
+{
+  const { ctx, page: a, drain } = await openBrand('harbor');
+  const tab = async () => { const p = await ctx.newPage(); await hooks.watch(p); await p.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await watchStalls(p); await hooks.need(p, '[data-p3="frame"]'); await tabClick(p, 'brand'); return p; };
+  const strip = (p) => p.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  const nameOf = async (p) => (await inputAt(p))?.name;
+  const nameField = (p) => p.locator('[data-p3="brand-name"]');
+  const said = (p) => p.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).then(() => true, () => false);
+  const b = await tab();
+  await tabClick(a, 'brand');
+  await hooks.fill(nameField(b), 'Made in B');
+  ok(await said(a) && /this tab has stopped saving/.test(await strip(a)) && await strip(b) === '', `#6055 the older tab says so as the newer one saves, and the newer says nothing ("${await strip(a)}")`);
+  await hooks.fill(nameField(a), 'One edit in A');
+  ok(await nameOf(a) === 'Made in B', `#6055 one edit in the older tab does not replace the newer one's work (stored ${await nameOf(a)})`);
+  // Open the newer brand: it is on screen, saving is on, and Undo load holds this tab's edit.
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  await tabClick(a, 'brand');
+  const opened = await nameField(a).inputValue();
+  await hooks.click(a.locator('[data-p3="undo-load"]'));
+  await tabClick(a, 'brand');
+  ok(opened === 'Made in B' && await nameField(a).inputValue() === 'One edit in A' && await strip(a) === '',
+    `#6055 the newer brand opens, and Undo load gives this tab's back (${opened}, then ${await nameField(a).inputValue()})`);
+  // The other tab hears of that in its turn, keeps its own, and Undo load there holds the one it replaced.
+  const told = await said(b);
+  await hooks.click(b.locator('[data-p3="saving-keep-this"]'));
+  const kept = await nameOf(b);
+  await hooks.click(b.locator('[data-p3="undo-load"]'));
+  await tabClick(b, 'brand');
+  ok(told && kept === 'Made in B' && await nameField(b).inputValue() === 'One edit in A',
+    `#6055 the other tab is told, keeps its own brand, and Undo load gives the other back (stored ${kept}, then ${await nameField(b).inputValue()})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6055 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6060: Studio opens with site data blocked, and says when an edit was not kept ----------------------------------
+// The three ways the browser's storage fails: reading it throws, a write throws, and an entry this build cannot read.
+// EXPECTED is typed here. Mutations that fail BY NAME: `openStore` (`src/saving.ts`) without its `try` → `#6060 with site
+// data blocked, Studio opens`; `persistInput` returning true whatever failed → `#6060 with storage full …`.
+await hooks.arm('#6060 storage that fails', async () => {
+for (const [how, breakIt] of [
+  ['site data blocked', () => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Access is denied for this document.', 'SecurityError'); } }); }],
+  ['storage full', () => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }],
+]) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
+  await ctx.addInitScript(breakIt);
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  const strip = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  const chip = page.locator('[data-p3="start-example"]').first();
+  const drew = await chip.waitFor({ timeout: 10000 }).then(() => true, () => false);
+  ok(drew && await strip() === '', `#6060 with ${how}, Studio opens on Start, with nothing to say yet (${drew ? 'drawn' : 'a blank page'})`);
+  if (drew) {
+    await hooks.click(chip);
+    await page.waitForFunction(() => /isn’t saving/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    const line = await strip();
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(page.locator('[data-p3="saving-download"]'))]);
+    ok(/^This browser isn’t saving your edits\. Download design\.md to keep them\./.test(line) && /\.design\.md$/.test(file?.suggestedFilename() ?? ''),
+      `#6060 with ${how}, the strip says edits aren't saved, and offers the design.md ("${line}", ${file?.suggestedFilename()})`);
+  }
+  const errs = drain();
+  ok(errs.length === 0, `#6060 0 console errors with ${how}${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
+  const old = '{"v":1,"input":{"name":"Old"}}';
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  await page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), old);
+  await page.reload({ waitUntil: 'networkidle' });
+  await hooks.need(page, '[data-p3="refused-brand"]');
+  const card = await page.locator('[data-p3="refused-brand"]').textContent();
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(page.locator('[data-p3="refused-brand-export"]'))]);
+  const got = file ? await readFile(await file.path(), 'utf8') : '';
+  ok(/another version of Studio saved it/.test(card) && got === old, `#6060 a saved brand of another version is said on Start and exports as its own text ("${card.slice(0, 140)}", ${got})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6060 0 console errors with a saved brand of another version${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
 // =============================================================================================
 await browser.close();
 server.close();
