@@ -3685,6 +3685,17 @@ const historyOpen = async (page, op = null) => {
 const queueItems = (page) => page.evaluate((rows) => Object.entries(rows).flatMap(([k, row]) => (document.querySelector(row) ? [[`update-check-${k}`, 'true']]
   : document.querySelector(`[data-p3="update-left-row"][data-id="${k}"]`) ? [[`update-check-${k}`, 'false']] : [])), ITEM_ROW);
 const postMsg = (page, msg) => page.evaluate((m) => window.postMessage({ pluginMessage: m }, '*'), msg);
+/** #6065: the host answers the panel's count of the brand just loaded, saying it couldn't read the file: nothing was
+ *  compared, so Theme opens unticked with no tag (Q44.2 A). The plugin answers every count; a case that plants none would
+ *  open its Queue on "Checking…". A later answer, with a higher `seq`, replaces it. */
+const countUnread = (page) => postMsg(page, { type: 'file-due', seq: 1e5, present: [], theme: false, due: {}, queued: [], error: 'not read' });
+/** #6065: the `seq` of the panel's next count, asked as it hears `file`: an answer has to carry it to be the one waited for. */
+const nextCount = async (page, file) => {
+  await page.evaluate(() => { window.__count = null; const on = (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request') { window.__count = m.seq; window.removeEventListener('message', on); } }; window.addEventListener('message', on); });
+  await postMsg(page, file);
+  await page.waitForFunction(() => window.__count !== null, null, { timeout: 5000 });
+  return page.evaluate(() => window.__count);
+};
 /** #2075 S2: press a rail foot tile, through More where the rail has folded it (#5095 S2 O1 A; Minimize too since #2075
  *  S2): the tile's own hook when it is drawn, else More, then its item. */
 const MORE_ITEM = { 'agent-minimize': 'more-minimize', 'docs-open': 'more-help', 'report-open': 'more-report' };
@@ -21557,8 +21568,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await postMsg(page, FILE);
       await page.waitForFunction(() => ![...(document.querySelector('[data-p3="cp-row"][data-set="tag"], [data-p3="cp-member"][data-set="tag"]')?.querySelectorAll('[data-p3="cp-status-tag"]') ?? [])].some((t) => t.dataset.status === 'kept'), null, { timeout: 5000 }).catch(() => {});
       // #3422 Q44 A: Theme opens ticked only when the badge's recount says the file differs from the brand. The Pill this
-      // case chose is not applied, so the recount says it differs (seq 0: every later ask's answer replaces it).
-      await postMsg(page, { type: 'file-due', seq: 0, present: FILE.present, theme: true, due: DUE });
+      // case chose is not applied, so the recount says it differs (the panel's own `seq`: every later ask's answer replaces it).
+      await postMsg(page, { type: 'file-due', seq: await nextCount(page, FILE), present: FILE.present, theme: true, due: DUE });
       // The checklist: it asks for the file's sets, then the full check for the due sets alone.
       step = 'the checklist';
       // #4762: the file has drawn its style guides and one is stale, so Update file lists Style guides, ticked, for the
@@ -28269,6 +28280,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   try {
     await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['add-queue', 'file-sets-request', 'update-check-request', 'update-sets', 'build-components'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
     await postMsg(page, U_FILE);
+    await countUnread(page);
     await page.waitForFunction(() => document.querySelector('[data-p3="update-badge"]')?.textContent === '3', null, { timeout: 5000 }).catch(() => {});
     const c0 = await uRead(page);
     ok(c0.label === 'Updates 3' && c0.count === '3' && c0.btnName === 'Updates, 2 to add, 1 due' && c0.expanded === 'false' && !c0.open,
@@ -29912,6 +29924,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.evaluate(() => { window.__s2 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'update-stop', 'build-components', 'file-sets-request', 'apply-theme'].includes(m.type)) window.__s2.push(m.type === 'file-sets-request' && m.input != null ? 'file-sets-request+brand' : m.type === 'build-components' ? `build:${m.def}` : m.type); }); });
     const sent = () => page.evaluate(() => window.__s2.splice(0));
     await postMsg(page, S2_FILE);
+    await countUnread(page);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await postMsg(page, S2_FILE);
@@ -31783,6 +31796,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       await settle(page);
     };
     await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
+    await countUnread(page);
     await openDrawer();
     await postMsg(page, S5_FILE);
     await page.waitForFunction(() => !!document.querySelector('[data-p3="update-empty"]'), null, WAIT).catch(() => {});
@@ -33450,9 +33464,10 @@ for (const theme of ['light', 'dark']) {
     await postMsg(page, FILE_3757);
     // One opening of the Queue: the file's sets asked and answered, then the check asked and answered with `sets`.
     // Theme opens ticked only when the recount says the file differs from the brand (#3422 Q44 A).
+    let count = 1e5;   // each opening's answer, newer than the last (#6065)
     const opening = async (themeDue, sets, before) => {
       await updatesClosed(page);
-      await postMsg(page, { type: 'file-due', seq: 0, present: FILE_3757.present, theme: themeDue, due: DUE_3757 });
+      await postMsg(page, { type: 'file-due', seq: ++count, present: FILE_3757.present, theme: themeDue, due: DUE_3757 });
       await page.evaluate(() => { window.__m3757.length = 0; });
       await updatesOpen(page);
       await page.waitForFunction(() => window.__m3757.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
@@ -33504,7 +33519,7 @@ for (const theme of ['light', 'dark']) {
     const sent = () => page.evaluate(() => window.__m3757.map((m) => ({ type: m.type, defs: m.defs ?? null })));
     const goNow = () => page.evaluate(() => document.querySelector('[data-p3="update-go"]')?.disabled ?? null);
     await updatesClosed(page);
-    await postMsg(page, { type: 'file-due', seq: 0, present: NONE_3757.present, theme: false, due: {} });
+    await postMsg(page, { type: 'file-due', seq: ++count, present: NONE_3757.present, theme: false, due: {} });
     await updatesOpen(page);
     await postMsg(page, NONE_3757);
     await page.waitForFunction(() => !!document.querySelector('[data-key="add-item=theme"]'), null, { timeout: 5000 }).catch(() => {});
@@ -33523,7 +33538,7 @@ for (const theme of ['light', 'dark']) {
     // 5. The scoped check waits for the new reading: none asked in the window, then asked for the new reading's scope.
     await updatesClosed(page);
     await postMsg(page, FILE_3757);
-    await postMsg(page, { type: 'file-due', seq: 0, present: FILE_3757.present, theme: true, due: DUE_3757 });
+    await postMsg(page, { type: 'file-due', seq: ++count, present: FILE_3757.present, theme: true, due: DUE_3757 });
     await updatesOpen(page);
     await postMsg(page, FILE_3757);
     await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-theme"] [data-key="remove-item=theme"]'), null, { timeout: 5000 }).catch(() => {});
@@ -33742,6 +33757,83 @@ for (const [name, file] of [['studio', join(REPO, 'apps/studio/dist/main.js')], 
 }
 } // 5827
 
+if (runs('6065')) {
+console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" while an edit waits to be counted\n${'='.repeat(78)}`);
+// The plugin's panel, with the host's answers planted as `main.ts` posts them, by the `seq` the panel asked with. Words
+// typed here. Mutations, each failing by name: `counting` always false → `#6065 before the count: …`; `takeCount` not
+// called → `#6065 the count lands: …`; `takeCount` ignoring `touched` → `#6065 a changed checkbox: …`.
+{
+  const where = 'figma light 1280';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    const F = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: { state: 'current' }, tag: { state: 'due', reason: 'definition' } } };
+    const CLEAN = { ...F, due: { button: { state: 'current' }, tag: { state: 'current' } } };
+    await page.evaluate(() => { window.__due6065 = []; window.__sets6065 = 0; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request') window.__due6065.push(m.seq); if (m?.type === 'file-sets-request') window.__sets6065++; }); });
+    const asked = (n) => page.waitForFunction((k) => window.__due6065.length >= k, n, { timeout: 5000 }).then(() => page.evaluate(() => window.__due6065.at(-1)));
+    const count = () => page.evaluate(() => window.__due6065.length);
+    const answer = (seq, theme, file) => postMsg(page, { type: 'file-due', seq, present: file.present, theme, due: file.due, queued: [] });
+    const read = () => page.evaluate(() => { const t = (k) => document.querySelector(`[data-p3="${k}"]`)?.textContent ?? null; const row = document.querySelector('.p3-upd-pick[data-id="theme"]');
+      return { word: row?.querySelector('.p3-upd-word')?.textContent ?? null, differs: t('update-theme-state'), on: row?.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') ?? null,
+        why: t('update-go-why'), empty: t('update-empty'), go: document.querySelector('[data-p3="update-go"]')?.disabled === false }; });
+    // The recounts a settled file still asks for (a `file-sets` answer asks one) are answered as matching.
+    const edit = async (hk) => { const n = await count(); await hooks.click(page.locator(hk)); return n; };
+    const openIt = async (file) => {
+      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+      await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+      await postMsg(page, file);
+      await hooks.need(page, '.p3-upd-pick[data-id="theme"]', WAIT);
+    };
+    const close = async () => { await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, { timeout: 5000 }); };
+
+    step = 'a settled file';
+    await goPlace(page, 'shape');
+    await edit('[data-p3="density-choice-compact"]');
+    await page.waitForTimeout(400);
+    await answer(await asked(1), false, CLEAN);
+    await openIt(CLEAN);
+    const settled = await read();
+    ok(settled.word === 'Up to date' && settled.why === null && settled.empty === 'Nothing queued', `#6065 ${where}: a counted file that matches still says so (${JSON.stringify(settled)})`);
+    await close();
+    await page.waitForTimeout(400);
+
+    step = 'before the count';
+    let n = await edit('[data-p3="density-choice-spacious"]');
+    await openIt(CLEAN);
+    const before = await read();
+    ok(before.word === 'Checking…' && before.why === 'Checking your last change…' && before.empty === null && !before.go, `#6065 before the count: ${where}: just after an edit, Theme and Update file say the change is being checked (${JSON.stringify(before)})`);
+
+    step = 'the count lands';
+    const seq = await asked(n + 1);
+    const reads = await page.evaluate(() => window.__sets6065);
+    await answer(seq, true, F);
+    await page.waitForFunction((k) => window.__sets6065 > k, reads, { timeout: 5000 }).catch(() => {});
+    await postMsg(page, F);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-due-row"]'), null, { timeout: 5000 }).catch(() => {});
+    const after = await read();
+    ok(after.differs === 'Differs from the brand' && after.on === 'true' && after.word === null, `#6065 the count lands: ${where}: the open drawer says Theme differs, and checks it (${JSON.stringify(after)})`);
+    ok(await page.evaluate(() => window.__sets6065) > reads && await page.locator('[data-p3="update-due-row"][data-id="tag"]').count() === 1, `#6065 the count lands: ${where}: the sets are read again against that brand, so Tag is listed`);
+    await close();
+    await page.waitForTimeout(400);
+
+    step = 'a changed checkbox';
+    n = await edit('[data-p3="density-choice-compact"]');
+    await openIt(F);
+    await hooks.click(page.locator('.p3-upd-pick[data-id="tag"] [role="checkbox"]'));
+    const box = () => page.locator('.p3-upd-pick[data-id="tag"] [role="checkbox"]').getAttribute('aria-checked');
+    const held = await box(), theme = (await read()).on;
+    await answer(await asked(n + 1), true, F);
+    await page.waitForTimeout(100);
+    await postMsg(page, F);   // a read the panel asked for again would tick Tag back on
+    await page.waitForTimeout(300);
+    const kept = await read();
+    ok(held === 'false' && await box() === 'false' && kept.on === theme && kept.word !== 'Up to date' && kept.why !== 'Nothing to write: the queue is empty.', `#6065 a changed checkbox: ${where}: the answer leaves the person's checkboxes, and Theme is never called up to date (${JSON.stringify([held, await box(), theme, kept])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6065 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6065
 if (runs('6064')) {
 console.log(`\n#6064, #6063 — a preview or Tokens control keeps focus when it is used, and Tokens prints every value\n${'='.repeat(78)}`);
 // Real key presses on each control the issue lists, on both hosts: after its key, focus is on the same control, never on
