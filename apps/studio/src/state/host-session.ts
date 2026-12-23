@@ -21,7 +21,7 @@
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import type { IconOfferView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
-import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups } from '../../../plugin/src/messages';
+import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups, DocsState } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { joinSeed, withRecovered, type SeedOutcome } from '../provenance';
 import type { HostTopic } from './store';
@@ -271,6 +271,9 @@ export interface HostSession {
   /** The file's Documentation settings (#2909, `apps/plugin/src/doc-settings.ts`), as the host last said them: `null`
    *  until it has (and always on the web). `error` is the host's words when a save was refused. */
   readonly docSettings: DocSettingsView | null;
+  /** #4882: what each Docs output is in the file, as the host last read it, with that answer's `seq`. `state` is the last one
+   *  read, kept while a write holds the file; `error`, why the last read gave none. `null` until the first answer. */
+  readonly docsState: { readonly seq: number; readonly state: DocsState | null; readonly error: string | null } | null;
   /** What Update file's checklist read when it opened (#2909): the def ids whose set the file holds, and whether Set up
    *  file has run. `null` until the first answer; `error` is the host's words when it could not read the file. */
   readonly fileSets: { readonly present: readonly string[]; readonly setUp: boolean; readonly error: string | null;
@@ -368,6 +371,7 @@ export const initialHostSession = (): HostSession => ({
   agentWrite: null,
   refused: null,
   docSettings: null,
+  docsState: null,
   fileSets: null,
   liveDue: null,
   panelsClean: { busy: false, count: null, verdict: null },
@@ -564,6 +568,12 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     // #4808: Reset's read is the brand session's, not the host's (`main.ts` resets with it), so the session is unchanged.
     case 'saved-input':
       return s;
+    case 'docs-state': {
+      // An answer older than the one held is dropped. While a write holds the file it reads nothing, so the last one stands.
+      const was = s.docsState;
+      if ((was && m.seq < was.seq) || (m.busy && was)) return s;
+      return { ...s, docsState: { seq: m.seq, state: m.state ?? was?.state ?? null, error: m.error } };
+    }
     case 'doc-settings':
       return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, ...(m.specs ? { specs: m.specs } : {}), ...(m.usage ? { usage: m.usage } : {}), error: m.error } };
     case 'file-sets':
@@ -669,6 +679,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'prune-result': return ['host'];
     case 'seed-info': return ['host'];
     case 'doc-settings': return ['host:docs'];
+    case 'docs-state': return next === prev ? [] : ['host:docstate'];
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
     case 'spec-page': return next === prev ? [] : ['host'];   // #4881: the same painter, which names the page's sets
     case 'saved-input': return [];   // #4808: the reset `main.ts` runs with it tells the store's own topics

@@ -687,7 +687,7 @@ export const mountFrame = (app: HTMLElement, opts: {
       menuFor = want;
       if (want === 'documentation' && PRISM3_HOST === 'figma' && opts.documentation) {
         menuCleanups = [];
-        mountDocumentation(menuPage, opts.documentation, () => root.dataset.w === 'narrow', menuCleanups);
+        mountDocumentation(menuPage, opts.documentation, menuCleanups);
       } else if (want === 'export' && exportPage) {
         menuCleanups = [];
         menuPage.append(exportPage);

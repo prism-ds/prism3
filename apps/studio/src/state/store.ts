@@ -129,6 +129,8 @@ export type HostTopic =
   | 'host:sgpage'
   /** #2909: the file's Documentation settings (`doc-settings`). */
   | 'host:docs'
+  /** #4882: what each Docs output is in the file (`docs-state`). */
+  | 'host:docstate'
   /** #2909: Update file's checklist read (`file-sets`). */
   | 'host:update'
   /** #3170: the status strip's reading (`run-progress`), and Update file's run starting, moving and ending. */

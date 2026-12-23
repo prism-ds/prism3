@@ -602,13 +602,3 @@ export const railAreas = (host: Host): readonly RailArea[] => (host === 'figma' 
 export const areaOfPage = (page: PageKey): AreaId => (page === 'components' ? 'components' : isMenuPage(page) ? page : 'theme');
 /** Theme's pages as a tab row on the rail (Q2909.1 A, Q2909.21 A): every tab but Components, which is a rail area. */
 export const THEME_TABS = TABS.filter((t) => t.id !== 'components');
-
-/** Documentation's tabs (Q2909.21 A), in order; a select at the narrow tier, as Theme's are. Specs is a placeholder for
- *  #2830. Labels are the round-4 drafts (Q2909.10 A). */
-export const DOC_TABS = [
-  { id: 'guides', label: 'Style guides' },
-  { id: 'panels', label: 'Usage panels' },
-  { id: 'cover', label: 'Cover' },
-  { id: 'specs', label: 'Specs' },
-] as const;
-export type DocTabId = (typeof DOC_TABS)[number]['id'];

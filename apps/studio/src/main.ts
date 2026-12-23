@@ -25,7 +25,7 @@ import { refusalLine } from './error-bar-line';
 import { componentSpecsFileNames, downloadComponentSpecs } from './state/component-specs-export';
 import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
 import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type HostSession, type OpKey } from './state/host-session';
-import type { PruneHold } from '../../plugin/src/messages';
+import type { PruneHold, StyleGuideOptions } from '../../plugin/src/messages';
 import type { HostFonts } from './ui/fonts';
 import { choice, selectField } from './ui/lever-kit';
 import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
@@ -35,7 +35,6 @@ import { gripGlyph } from './shell/dom';
 import { menu } from './preview/sections/kit';
 import { setStartAdding, startHoldsWork, startHostMessage, watchStart, type StartLend } from './shell/start-area';
 import { fileBrands } from './state/mode-label';
-import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
@@ -2076,45 +2075,27 @@ const runRefused = (message: string): void => {
  *  same variables an apply writes, so overlapping the two would race a delete against a create. */
 const pruneBlocked = (): boolean => pruneBusy() || applyBusy();
 
-/** The Build style guides page's reads and writes (S11.2), lent to the shell (`shell/style-guides.ts`). */
-const styleGuidesLend: StyleGuidesLend = {
-  read: () => ({
-    catalog: host.styleGuideCatalog,
-    run: host.styleGuideRun,
-    state: host.styleGuideState,
-    busy: host.styleGuideState === 'pending' || agentRunning('styleguide'),
-    progress: host.styleGuideState === 'pending' ? host.styleGuideProgress : null,
-    setupBusy: fileSetupBusy(),
-    writes: [host.applyState, host.fileSetupState],
-    off: writeOff(),
-    retired: host.styleGuideRetired,
-    cleanup: host.styleGuideCleanup,
-  }),
-  request: () => commit.requestStyleGuideCatalog(),
-  draw: (o) => {
-    // The previous run's list goes with the state, so the next one's starts empty (P1).
-    setHost({ styleGuideState: 'pending', styleGuideProgress: null, styleGuideRun: null, openDetail: null });
-    hostChanged();
-    commit.postStyleGuide(o);
-  },
-  cancel: () => commit.cancelStyleGuide(),
-  cleanUp: (ids) => {
-    setHost({ styleGuideCleanup: 'pending' });
-    hostChanged();
-    commit.cleanUpStyleGuide(ids);
-  },
-  setUp: () => runFileSetup(),
-  // Documentation's tab draws no Close (#2909); kept for the lend's shape.
-  close: () => setPage(pageOfTab('brand')),
-  showResult: () => { setHost({ openDetail: 'styleguide' }); hostChanged(); },
+/** Draw the style guides `o` names: Update file's step (#2909). The previous run's list goes with the state, so this one's starts empty (P1). */
+const drawGuides = (o: StyleGuideOptions): void => {
+  setHost({ styleGuideState: 'pending', styleGuideProgress: null, styleGuideRun: null, openDetail: null });
+  hostChanged();
+  commit.postStyleGuide(o);
+};
+/** Clean up's removal of style guides, by layer id (Q412 A). */
+const cleanUpGuides = (ids: readonly string[]): void => {
+  setHost({ styleGuideCleanup: 'pending' });
+  hostChanged();
+  commit.cleanUpStyleGuide(ids);
 };
 
 /** #2909: Documentation's reads and writes, plugin only: the file's settings, kept in the file through the host. */
 const documentationLend: DocumentationLend = {
   read: () => host.docSettings,
+  state: { read: () => host.docsState, open: (on) => { docsOpen = on; if (on) askDocsState(); } },
   off: () => writeOff(),
   save: (next, add) => commit.saveDocSettings(next, add),
-  styleGuides: styleGuidesLend,
+  // The style guides' tables, which their sheets, choice and options are read from.
+  guides: { read: () => host.styleGuideCatalog, ask: () => commit.requestStyleGuideCatalog() },
   leads: () => host.specLeads.map((id) => ({ id, name: setName(id) })),
   // #2830 Q2830.3 A: Draw specs, for the current page, under the build's guard: never beside another components write.
   specs: {
@@ -2133,20 +2114,7 @@ const documentationLend: DocumentationLend = {
     read: () => host.manifestExport,
     export: () => { setHost({ manifestExport: 'pending' }); hostChanged(); commit.requestManifest(); },
   },
-  // #3137 Q3137.6 A, Q3137.7 A: the sets with no usage panel (the live recount's, else the read's), and the panels drawn.
-  // #4809: and, while panels are not added, how many sets the add would give a panel.
-  panels: {
-    missing: () => {
-      const f = panelsRead();
-      return f?.unpaneled ? { n: f.unpaneled.length, all: f.unpaneled.length > 0 && f.unpaneled.length >= (f.panelLeads ?? Infinity) } : null;
-    },
-    addable: () => panelsRead()?.addablePanels ?? null,
-    drawn: () => host.panelsClean.count?.drawn ?? null,
-    count: () => panelsClean(false),
-  },
 };
-/** #3137: the file's last panels read: the live recount's, else the full read's. */
-const panelsRead = () => (liveShown() && host.liveDue && !host.liveDue.error ? host.liveDue : null) ?? (host.fileSets && !host.fileSets.error ? host.fileSets : null);
 /** #3137 Q3137.7 A: count the drawn usage panels, or remove the unedited ones (`panels-clean`). A removal waits while a
  *  write is out or after a failed restore; a count is a read. */
 const panelsClean = (confirm: boolean, hold?: readonly string[], specs = false): void => {
@@ -2313,7 +2281,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
     const rec = readSaved(host.docSettings?.styleGuide);
     const o = guidesDrawOptions(m.catalog, rec);
     guidesDrawn = o.tables ?? m.catalog.tables.map((t) => t.key);
-    styleGuidesLend.draw(o);
+    drawGuides(o);
     return;
   }
   if (step === 'guides' && !guidesWait && m.kind === 'style-guide-result') {
@@ -2344,6 +2312,9 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
  *  chosen (the boot placeholder before the host's restore answers, or the start moment), or after a failed restore, when
  *  the brand on screen is the demo's: the badge then keeps the read at load (`liveShown`). */
 let dueSeq = 0;
+/** #4882: whether Docs is on screen, which asks what each output is in the file as it opens and with each recount. */
+let docsOpen = false, docsSeq = 0;
+const askDocsState = (): void => { if (commit.isFigma) commit.requestDocsState(liveShown() ? posted() : undefined, ++docsSeq); };
 let dueTimer: ReturnType<typeof setTimeout> | null = null;
 // #3137: and Documentation's answer (the panels switch moves the Usage panels item) and Clean up's panels removal.
 const DUE_AFTER: ReadonlySet<string> = new Set(['file-sets', 'apply-result', 'component-result', 'component-update-result', 'file-setup-result', 'agent-finished', 'doc-settings', 'panels-clean-result', 'updates-off']);
@@ -2356,6 +2327,7 @@ const recountDue = (): void => {
     dueTimer = null;
     if (!liveShown()) return;
     commit.requestDue(posted(), ++dueSeq);
+    if (docsOpen) askDocsState();
   }, DUE_DEBOUNCE_MS);
 };
 /** #6065: the count that will cover the brand's last change. Until its answer lands, the one held is about the brand before
@@ -2533,7 +2505,7 @@ const updateFileLend: UpdateFileLend = {
   },
   pruneCheck: () => runPrune(),
   pruneDelete: deletePrune,
-  cleanUp: (ids) => styleGuidesLend.cleanUp(ids),
+  cleanUp: cleanUpGuides,
   countGuides: () => { if (commit.isFigma) commit.requestStyleGuideCatalog(); },
 };
 

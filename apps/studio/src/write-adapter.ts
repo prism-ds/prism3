@@ -17,7 +17,7 @@
  * PURE-adjacent: imports only TYPES (the plugin's wire contract) + DOM. No `node:*`.
  */
 import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choice';
-import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold } from '../../plugin/src/messages';
+import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold, DocsRow, DocsState, DocsWhy } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
 
@@ -117,6 +117,7 @@ export type HostMessage =
   | { kind: 'font-list'; families: string[]; styles: number[]; styleNames?: string[][] }
   // #2909 — the file's Documentation settings (`apps/plugin/src/doc-settings.ts`): the usage-panel and cover switches,
   // and the Style guides tab's choices as the panel last saved them (`null` until it has). `error` when a save was refused.
+  | { kind: 'docs-state'; seq: number; state: DocsState | null; busy: boolean; error: string | null }
   | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; error: string | null }
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
@@ -288,6 +289,8 @@ export interface HostCommit {
   /** #3081 Q810 A: the badge's live recount against `input`, the brand the panel holds (`due-request`), answered with
    *  the same `seq`. Figma only; inert on the web. */
   requestDue(input: unknown, seq: number): void;
+  /** #4882: ask what each Docs output is in the file (`docs-state-request`). Figma only; inert on the web. */
+  requestDocsState(input: unknown, seq: number): void;
   /** #3129 Q833 A: queue `ids` in the file's add queue (`on`), or take them out (`add-queue`). Figma only; inert on the
    *  web. `add`: Components' own add (a box turned on, Select all), which the host confirms with the add notice (#4940). */
   postAddQueue(ids: readonly string[], on: boolean, add?: boolean): void;
@@ -613,7 +616,7 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
     return str(x.key) && str(x.title) && str(x.page) && KINDS.includes(x.kind as StyleGuideKind) && count(x.rows) !== null
       ? [{ key: x.key, title: x.title, kind: x.kind as StyleGuideKind, page: x.page, rows: count(x.rows)!,
         // #4762: how the file holds the table; any other value reads as not drawn, so Update file never offers on it.
-        ...(x.drawn === 'current' || x.drawn === 'changed' ? { drawn: x.drawn } : {}) }] : [];
+        ...(x.drawn === 'current' || x.drawn === 'changed' ? { drawn: x.drawn } : {}), ...(str(x.group) && x.group ? { group: x.group } : {}) }] : [];
   });
   const collections: StyleGuideCatalogCollection[] = (o.collections as unknown[]).flatMap((col) => {
     const x = (col ?? {}) as Record<string, unknown>;
@@ -631,6 +634,28 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
   });
   const notes = Array.isArray(o.notes) ? (o.notes as unknown[]).filter(str) : [];
   return { setUp: o.setUp === true, collections, tables, notes };
+};
+
+/** #4882: a Docs state, checked row by row: an item, a reason or an edited layer that isn't one is dropped. */
+const DOCS_WHY: ReadonlySet<unknown> = new Set<DocsWhy>(['values', 'tokens', 'names', 'look', 'options', 'words', 'type', 'moved', 'component', 'version', 'name', 'theme', 'retry']);
+const docsStateOf = (v: unknown): DocsState | null => {
+  const o = (v ?? null) as Record<string, unknown> | null;
+  if (!o || typeof o !== 'object') return null;
+  const ids = (x: unknown): string[] => (Array.isArray(x) ? x.filter(str) : []);
+  const rows = (x: unknown): Record<string, unknown>[] => (Array.isArray(x) ? x.filter((y): y is Record<string, unknown> => !!y && typeof y === 'object') : []);
+  const rowOf = (x: unknown): DocsRow | null => {
+    const r = (x ?? null) as Record<string, unknown> | null;
+    if (!r || typeof r !== 'object' || !Array.isArray(r.drawn) || !Array.isArray(r.toDraw) || !Array.isArray(r.stale)) return null;
+    return {
+      ...(r.choice === 'none' || r.choice === 'all' || r.choice === 'chosen' ? { choice: r.choice } : {}), drawn: ids(r.drawn), toDraw: ids(r.toDraw),
+      stale: rows(r.stale).flatMap((y) => (str(y.id) ? [{ id: y.id, why: (Array.isArray(y.why) ? y.why : []).filter((w): w is DocsWhy => DOCS_WHY.has(w)) }] : [])),
+      ...(r.unknown ? { unknown: ids(r.unknown) } : {}), ...(r.off ? { off: ids(r.off) } : {}),
+      ...(r.failed ? { failed: rows(r.failed).flatMap((y) => (str(y.reason) ? [{ ...(str(y.id) ? { id: y.id } : {}), reason: y.reason }] : [])) } : {}),
+      ...(Array.isArray(r.edited) ? { edited: rows(r.edited).flatMap((y) => (str(y.layer) && str(y.id) ? [{ layer: y.layer, name: str(y.name) ? y.name : '', id: y.id, ...(y.aside === true ? { aside: true as const } : {}) }] : [])) } : {}),
+    };
+  };
+  const guides = rowOf(o.guides), usage = rowOf(o.usage), specs = rowOf(o.specs), cover = rowOf(o.cover);
+  return guides && usage && specs && cover ? { guides, usage, specs, cover } : null;
 };
 
 /** One entry per `MainToUi` kind, keyed by the union itself, so a kind added in `messages.ts` is a compile
@@ -682,8 +707,11 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null } : null),
   // #5563: the layer scan has no screen yet, so nothing here reads it.
   'layer-scan-progress': null, 'layer-scan-result': null, 'layer-scan-error': null,
-  // #4882: what each Docs output is in this file. No screen reads it until Docs is one page (build brief PR 3).
-  'docs-state': null,
+  // #4882: what each Docs output is in this file. An answer with a row that isn't one reads as no state, with no error.
+  'docs-state': (m) => {
+    const seq = count(m.seq);
+    return seq === null ? null : { kind: 'docs-state', seq, state: docsStateOf(m.state), busy: m.busy === true, error: str(m.error) && m.error ? m.error : null };
+  },
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
@@ -944,6 +972,9 @@ const figmaCommit = (): HostCommit => ({
   requestDue(input, seq) {
     post({ type: 'due-request', input: input as ApplyTheme['input'], seq });
   },
+  requestDocsState(input, seq) {
+    post({ type: 'docs-state-request', input: input as ApplyTheme['input'], seq });
+  },
   requestHandEdits() {
     post({ type: 'hand-edits-request' });
   },
@@ -1030,6 +1061,7 @@ const webCommit = (): HostCommit => ({
   requestSavedInput() {/* no file on web: Reset returns to the last load or import (#4808) */},
   requestFileSets() {/* no file on web (#2909) */},
   requestDue() {/* no file on web (#3081) */},
+  requestDocsState() {/* no file on web (#4882) */},
   requestHandEdits() {/* no file on web (#2909) */},
   postAddQueue() {/* no file on web (#3129 Q3129.12 A) */},
   postUpdatesOff() {/* no file on web */},

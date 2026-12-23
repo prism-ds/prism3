@@ -9,6 +9,10 @@
  *
  * Pure: no DOM. Every string is DRAFT until the owner has read it on the built page.
  */
+import { STYLE_GUIDE_GROUPS } from '@prism3/engine/style-guide-groups';
+import { guidesChoiceOf, withChoice, type GuidesChoice, type SavedStyleGuide } from './style-guides';
+import type { StyleGuideCatalog } from '../../../plugin/src/messages';
+import { withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
 import type { DocsOutput, DocsRow, DocsState, DocsWhy } from '../../../plugin/src/messages';
 
 export const DOCS_OUTPUTS: readonly DocsOutput[] = ['guides', 'usage', 'specs', 'cover'];
@@ -44,6 +48,34 @@ export type SheetOf = (table: string) => string;
 export const sheetsBy = (tables: readonly { readonly key: string; readonly group?: string }[]): SheetOf => {
   const at = new Map(tables.map((t) => [t.key, t.group ?? t.key]));
   return (k) => at.get(k) ?? k;
+};
+
+/** One thing Chosen picks: a sheet or a component, by the name people read. */
+export type DocsItem = { readonly id: string; readonly name: string };
+/** The sheets a file's tokens make, in the order they are drawn, each by its title; two of one title are told apart by page. */
+export const sheetItems = (cat: StyleGuideCatalog): DocsItem[] => {
+  const of = new Map<string, { title: string; page: string }>();
+  for (const t of cat.tables) if (!of.has(t.group ?? t.key)) of.set(t.group ?? t.key, { title: STYLE_GUIDE_GROUPS.find((g) => g.id === t.group)?.title ?? t.title, page: t.page });
+  const twice = (title: string): boolean => [...of.values()].filter((x) => x.title === title).length > 1;
+  return [...of].map(([id, x]) => ({ id, name: twice(x.title) ? `${x.title} (${x.page})` : x.title }));
+};
+/** The style guides' choice as sheets: Chosen's list holds a sheet while it holds any table of it. */
+export const sheetChoice = (cat: StyleGuideCatalog, rec: SavedStyleGuide | null): OutputChoice => {
+  const c = guidesChoiceOf(cat, rec), of = sheetsBy(cat.tables);
+  return { choice: c.choice, list: [...new Set(c.list.filter((k) => cat.tables.some((t) => t.key === k)).map(of))] };
+};
+/** The record after another choice, or after a sheet is picked or unpicked: its tables join or leave the list together. A
+ *  table left out leaves the queue too, so nothing unpicked is drawn. */
+export const withSheetChoice = (cat: StyleGuideCatalog, rec: SavedStyleGuide, choice: GuidesChoice): SavedStyleGuide => withChoice(cat, rec, choice);
+export const withSheetPicked = (cat: StyleGuideCatalog, rec: SavedStyleGuide, sheet: string, on: boolean): SavedStyleGuide => {
+  const of = sheetsBy(cat.tables), next = withPicked(guidesChoiceOf(cat, rec), cat.tables.map((t) => t.key).filter((k) => of(k) === sheet), on, cat.tables.map((t) => t.key));
+  return { ...rec, choice: next.choice, list: next.list, added: next.choice === 'none' ? [] : rec.added.filter((k) => next.choice === 'all' || next.list.includes(k)) };
+};
+/** The record after an option changes. Every table the file keeps and holds is drawn again with it (`added`), so an option
+ *  reaches the sheets already drawn with no second press. */
+export const withOption = (cat: StyleGuideCatalog, rec: SavedStyleGuide, opt: SavedStyleGuide['opt']): SavedStyleGuide => {
+  const drawn = guidesChoiceOf(cat, rec).choice === 'none' ? [] : cat.tables.filter((t) => t.drawn).map((t) => t.key);
+  return { ...rec, opt, added: [...new Set([...rec.added, ...drawn])] };
 };
 
 /** The style guides' row, counted in sheets. */
@@ -82,7 +114,8 @@ export const docsLines = (o: DocsOutput, r: DocsRow): DocsLine[] => {
   if (r.drawn.length) out.push(r.choice === 'none' ? { tone: 'none', text: c.drawn(count(o, r.drawn.length)) } : { tone: 'ok', text: c.upToDate(count(o, r.drawn.length)) });
   if (r.unknown?.length) out.push({ tone: 'none', text: c.unknown(count(o, r.unknown.length)) });
   if (r.off?.length) out.push({ tone: 'none', text: c.off(count(o, r.off.length), r.off.length) });
-  if (r.choice === 'none' && r.drawn.length) out.push({ tone: 'none', text: c.noneKeeps });
+  // Clean up doesn't offer a cover yet, so its row says nothing of it.
+  if (r.choice === 'none' && r.drawn.length && o !== 'cover') out.push({ tone: 'none', text: c.noneKeeps });
   return out.length ? out : [{ tone: 'none', text: c.notDrawn }];
 };
 
