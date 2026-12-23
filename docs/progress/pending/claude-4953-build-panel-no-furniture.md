@@ -8,4 +8,4 @@
 
 **A fixture that relied on the bug.** #4928's arm in `test-update-doc-block.ts` got its "Popover and Menu have no panel" file by building them with panels on. It now builds those two with the choice at None, then turns panels back on.
 
-**Where the tests are.** `test-update-doc-block.ts` builds the three sets, Popover first in a file with no `_Doc-block`. Its host finds no panel frame in a search, so the census, the second build and the deleted set are in `test-build-completed.ts`.
+**Where the tests are.** `test-update-doc-block.ts` builds the three sets, Popover first in a file with no `_Doc-block`. Its host finds no panel frame in a search, so the census, the second build and the deleted set are in `test-build-completed.ts`. A designer's copy of any of the three panels stays through a rebuild, a redraw, a deleted set and Clean up (#5897), held in `test-docs-choices.ts`.
