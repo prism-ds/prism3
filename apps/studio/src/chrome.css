@@ -2000,7 +2000,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* A short window drops the word (`rail.ts` `fit`), and the tooltip takes it. With the word drawn the tooltip would only
    repeat it, so it shows while it has a line of its own. */
 .p3-frame[data-shell="rail"] .p3-rail[data-wordless="true"] .p3-agent-tile > .p3-tile-label { display: none; }
-.p3-rail:not([data-wordless="true"]) .p3-agent-tile:not([data-says]) > .p3-tile-tip { visibility: hidden; }
+.p3-frame[data-shell="rail"] .p3-rail:not([data-wordless="true"]) .p3-agent-tile:not([data-says]) > .p3-tile-tip { display: none; }
 .p3-frame[data-shell="rail"] .p3-rail .p3-tile-tip { top: 0; right: auto; left: calc(100% + var(--p3-space-050)); }
 /* A menu a rail tile opens (Appearance, at the rail's foot) opens beside the rail, to the right of its tile and level with
    its bottom, so it stays in the window: under the tile it ran past the window's bottom edge, and right-aligned past its left. */
