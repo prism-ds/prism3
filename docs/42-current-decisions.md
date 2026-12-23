@@ -202,9 +202,9 @@ decision recorded there is correct prose forever and is not this file's subject 
 | white is the default Dialog surface, in light and high contrast light; Popover and Menu share it (amends Q3049.4, #3049), and so does the shadcn and Tailwind themes' `popover` (#5812) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` | #3103 |
 | the dark page starts at neutral 900 and its main text is neutral 050; supporting text in dark aims for 6:1, with the bar still 4.5:1 (Q5792.1 B, .2 B, .3 B) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` §6b | #5792 |
 | raised surfaces in high contrast dark are neutral 850, off a black page and card, and every dark shadow is black at 2.5 times light's strength (Q5792.6 B and F; changes #4131's "reduced" model, not its rule that high contrast dark takes dark's shadow) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` §6b | #5792 |
+| a field the user types into always shows its label; the other value controls can hide it | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.38 | #5577 |
 | on a gray light page, quiet status backgrounds are the status color at 10% over it; a white page keeps the solid 025 step (Q-R10.7 B, Q-BL3.1 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 | a light page can be `off-white`, tinted by the grays or by a number up to 0.02, with white cards above it; high contrast light stays white, and Harbor uses it (Q-P4.7 A to .10 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
-| a field the user types into always shows its label; the other value controls can hide it | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.38 | #5577 |
 
 ## Known gaps, named rather than silent
 

@@ -909,6 +909,9 @@ export const QUIET_STATUS_OPACITY_LIGHT = 10;
 /** The grounds a see-through status background sits on: the page, its second tier (the contrast floor by default), a card
  *  and the raised panel. An ink on the background is held to its bar over every one of them. */
 export const QUIET_STATUS_GROUNDS = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'] as const;
+/** A blend in whole channel values, as a screen paints it, so a ratio measured from it is the one a designer measures. The ink
+ *  picks and the contrast check both read it: an exact blend in one let an ink clear 4.5:1 there and read 4.4997 in the other. */
+const painted = (c: RGB): RGB => ({ r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b) });
 /** The color or colors a surface role shows as: its own when solid, or the blend over each of `QUIET_STATUS_GROUNDS` when
  *  it is a see-through surface, at the alpha that ships. The one place a surface's `hex` may be read as what is seen. */
 export const shownColors = (roles: Readonly<Record<string, { hex: string; alpha?: number; tint?: TintSource; model?: ContrastModel } | undefined>>, key: string, format: Theme['colorFormat'] = 'hex'): RGB[] => {
@@ -917,8 +920,6 @@ export const shownColors = (roles: Readonly<Record<string, { hex: string; alpha?
   const own = hexToRgb(r.hex);
   if (!r.tint || r.alpha === undefined || r.model === 'ink-on-composite') return [own];
   const a = emittedAlpha(r.alpha, format);
-  // Whole channel values, as a screen paints them, so a ratio printed from here is the one a designer measures.
-  const painted = (c: RGB): RGB => ({ r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b) });
   return QUIET_STATUS_GROUNDS.flatMap((g) => { const under = roles[g]; return under ? [painted(composite(hexToRgb(under.hex), own, a))] : []; });
 };
 /** An ink's lowest contrast on a surface role, over every color the surface shows as. */
@@ -1370,7 +1371,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const a = emittedAlpha(quietOpacity / 100, theme.colorFormat);
     const card = asGround('foreground.primary', cfg.fg.primary.rgb);
     const raised = raisedAs === 'white' ? WHITE : raisedAs === 'page' ? cfg.bg.primary.rgb : card;
-    return [pageGroundRgb(), asGround('background.secondary', cfg.bg.secondary.rgb), card, asGround('foreground.raised', raised)].map((g) => composite(g, fill.rgb, a));
+    return [pageGroundRgb(), asGround('background.secondary', cfg.bg.secondary.rgb), card, asGround('foreground.raised', raised)].map((g) => painted(composite(g, fill.rgb, a)));
   };
   // The see-through ones alone, for the walked ink states' guard. Empty in every mode whose tints are solid.
   const quietSeen = SEMANTICS.flatMap((r) => (quietFill(r) ? subtleTintShown(r) : []));
