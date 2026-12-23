@@ -1304,6 +1304,30 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const s = scan(d) ?? scan(-d) ?? deepestClearing ?? near(fromNum + d * 50 * steps);
     return cand(`${ns}.${pal}.${s.key}`, s.rgb);
   };
+  // HOVER AND PRESSED GO THE SAME WAY (#5976, owner Q-R10.11 B). Each state's `walk` turns round on its own when the ramp
+  // ends, so a near-black button got darker on hover and then much lighter when pressed. Where the two land on opposite
+  // sides of rest, or on one color, both take the side that has room for both: away from the page first, then the other.
+  // Where neither side has the full steps, they take the side with two distinct colors, however close. A pair already on
+  // one side is returned as it was, so no other brand moves. Links are not here: their three states space themselves (#1486).
+  const statePair = (palette: string, fromNum: number, rungs: (st: string) => number, d: number, guard?: { surf: RGB; min: number; seen?: RGB[] }): { hover: Cand; pressed: Cand } => {
+    const own = { hover: walk(palette, fromNum, rungs('hover'), d, guard), pressed: walk(palette, fromNum, rungs('pressed'), d, guard) };
+    const pal = palOf(palette), ramp = must(ramps.get(pal), `palette '${pal}'`);
+    const numOf = (c: Cand): number => must(ramp.find((x) => `${ns}.${pal}.${x.key}` === c.path), c.path).num;
+    const [h, p] = [numOf(own.hover) - fromNum, numOf(own.pressed) - fromNum];
+    if (h * p > 0 && h !== p) return own;
+    const holds = (c: RGB): boolean => !guard || (contrast(c, guard.surf) >= guard.min && (guard.seen ?? []).every((g) => contrast(c, g) >= Math.min(guard.min, BODY_TEXT_FLOOR)));
+    const side = (dd: number): Step[] => ramp.filter((x) => (x.num - fromNum) * dd > 0 && holds(x.rgb)).sort((a, b) => dd * (a.num - b.num));
+    const at = (x: Step): Cand => cand(`${ns}.${pal}.${x.key}`, x.rgb);
+    for (const dd of [d, -d]) {
+      const [h, p] = (['hover', 'pressed'] as const).map((st) => side(dd).find((x) => x.num === fromNum + dd * 50 * rungs(st)));
+      if (h && p) return { hover: at(h), pressed: at(p) };
+    }
+    for (const dd of [d, -d]) {
+      const room = side(dd), last = room[room.length - 1];
+      if (last && room.length >= 2) return { hover: at(room[Math.floor((room.length - 1) / 2)]!), pressed: at(last) };
+    }
+    return own;
+  };
   // #557 × #331: guard a walk ONLY when its ORIGIN actually cleared the floor.
   //
   // The walk's promise was "a walked state inherits rest's verified floor", and #557 is that the
@@ -1427,7 +1451,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // -------------------------------------------------------------- backgrounds
   // The canvas: thin, page-level, tonal in both modes. `inverse.background.*` is the
   // opposite-polarity ladder (a dark band on a light page). In HC every tier == the base.
-  putSurf('background.primary', cfg.bg.primary, 'Page surface — the canvas / base');
+  putSurf('background.primary', cfg.bg.primary, 'Page surface — the base page, behind everything placed on it');
   putSurf('background.secondary', cfg.bg.secondary, 'Page surface, second tier — a band one step off the base (equal to the base in high-contrast modes)');
   putSurf('background.tertiary', cfg.bg.tertiary, 'Page surface, third tier');
   putSurf('inverse.background.primary', cfg.bgInverse.primary, 'Inverse page surface — the opposite-polarity band (dark on a light page, light on a dark page)');
@@ -1671,7 +1695,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // the rest step itself, in every mode. `on-fill` is gated against that step, so the label clears there
     // by construction. Hover and pressed still walk: they are transient and exempt from the label floor
     // (owner, #1456 / #1626). The focus ring, not a fill shift, marks focus. The role NAMES stay.
-    return st === 'default' || st === 'focused' || st === 'selected' ? rest : walk(palette, rest.num, stateRungs(st), dir, g);
+    return st === 'hover' || st === 'pressed' ? statePair(palette, rest.num, stateRungs, dir, g)[st] : rest;
   };
 
   // The action palette's rest colour — the source for interactive.primary, the focus ring,
@@ -1817,7 +1841,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const inkGuard = name === 'primary' ? withQuiet(floorGuard) : floorGuard;
     for (const st of ['default', 'hover', 'pressed'] as const) {
       const stKey = st === 'default' ? 'rest' : st;
-      const c: Cand = (st === 'default' || !walkable) ? restCand : walk(palette, restNum, rungs(st), dir, inkGuard);
+      const c: Cand = (st === 'default' || !walkable) ? restCand : statePair(palette, restNum, rungs, dir, inkGuard)[st];
       put(`interactive.${name}.text.${stKey}`, rated(c, ground),
         `${name} interactive ink — ${stKey} (outline / text appearance)`, against, cfg.secondaryMin);
       // #1471 — the GLYPH ink, minted as its own role rather than borrowed from `text.*`. Its VALUE is the
@@ -2056,7 +2080,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     for (const st of ['default', 'hover', 'pressed'] as const) {
       const stKey = st === 'default' ? 'rest' : st;
       const c: Cand = st === 'default' ? textRest
-        : walk(walkPalette, textNum, stateRungs(st), -dir, guardFrom(contrast(textRest.rgb, textGround), textGround, cfg.secondaryMin));
+        : statePair(walkPalette, textNum, stateRungs, -dir, guardFrom(contrast(textRest.rgb, textGround), textGround, cfg.secondaryMin))[st];
       put(`inverse.interactive.${name}.text.${stKey}`, rated(c, textGround),
         `${name} interactive ink on an inverse surface — ${stKey} (outline / text on the inverse band)`, textAgainst, cfg.secondaryMin);
       // #1471 — the inverse GLYPH ink twin, value-identical to the inverse outline/text ink above (the
@@ -2275,7 +2299,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
         // shape the type forbids.
         putWash(`interactive.${color}.overlay.${st}`,
           { path: `${ns}.${overlayPal}.${step}`, rgb: overlayBase, ratio },
-          `${color} interactive overlay — ${st} (${step}% neutral wash for the page ground; the dark-band twin is inverse.interactive.${color}.overlay.${st})`,
+          `${color} interactive overlay — ${st} (${step}% neutral wash for the page; the inverse-band twin is inverse.interactive.${color}.overlay.${st})`,
           'background.primary', 'text.primary', cfg.secondaryMin, step / 100);
       }
     }
@@ -2375,7 +2399,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // it sits, so it never lands one step out of register against the page it is dropped on (a hard fill
   // is always wrong against SOME ground a white-label engine cannot know). The token is kept for
   // themability — a brand may still point it at a solid surface — only its DEFAULT value moves.
-  putSurf('field.fill', cand(`${ns}.transparent`, BLACK), 'Form field fill — transparent by default (no paint): the border is the field boundary, so the fill sits correctly on any ground. Kept themable — point it at a surface step for a filled field. Hover adds a translucent wash; the fill itself does not change');
+  putSurf('field.fill', cand(`${ns}.transparent`, BLACK), 'Form field fill — transparent by default (no paint): the border is the field boundary, so the field reads the same on any page or surface. Kept themable — point it at a surface step for a filled field. Hover strengthens the border and leaves the fill as it is');
   // #1341 — with a TRANSPARENT fill the border IS the field boundary, so it must clear the non-text floor
   // (SC 1.4.11) against the DARKEST PERMISSIBLE GROUND a field sits on, not just the page. That ground is
   // `background.secondary` — the inset tier the fill used to be, and the engine's own worst-case supported
@@ -2393,7 +2417,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const fieldGroundName = pageControls ? 'background.primary' : 'background.secondary';
   const fieldGroundRgb = pageControls ? pageGroundRgb() : asGround('background.secondary', cfg.bg.secondary.rgb);
   const fieldRest = rated(pickMinPass(ramp, panel[0] ?? fieldGroundRgb, cfg.nonTextMin), fieldGroundRgb);
-  put('field.border.rest', fieldRest, `Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at ${cfg.nonTextMin}:1 against \`${fieldGroundName}\`, the ground it is gated on${pageControls ? ', the page this brand places its controls on' : ', not the page alone'}`, fieldGroundName, cfg.nonTextMin);
+  put('field.border.rest', fieldRest, `Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at ${cfg.nonTextMin}:1 against \`${fieldGroundName}\`, ${pageControls ? 'the page this brand places its controls on' : 'the page tier it is measured on, not the base page alone'}`, fieldGroundName, cfg.nonTextMin);
   // Hover is a STATE DELTA expressed as a step offset from rest, not a second absolute ratio.
   //
   // It used to target `secondaryMin` — a TEXT constant — which is the same category error the bold
@@ -2488,7 +2512,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const fieldInvGroundName = pageControls ? 'inverse.background.primary' : 'inverse.background.secondary';
   const fieldInvGroundRgb = pageControls ? asGround('inverse.background.primary', invRgb) : asGround('inverse.background.secondary', cfg.bgInverse.secondary.rgb);
   const fieldInvRest = pickMinPass(ramp, fieldInvGroundRgb, cfg.nonTextMin);
-  put('inverse.field.border.rest', fieldInvRest, `Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at ${cfg.nonTextMin}:1 against \`${fieldInvGroundName}\`, the ground it is gated on`, fieldInvGroundName, cfg.nonTextMin);
+  put('inverse.field.border.rest', fieldInvRest, `Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at ${cfg.nonTextMin}:1 against \`${fieldInvGroundName}\`, the inverse band it is measured on`, fieldInvGroundName, cfg.nonTextMin);
   const fieldInvRestNum = neutral.find((s) => `${ns}.${r2p.neutral}.${s.key}` === fieldInvRest.path)!.num;
   put('inverse.field.border.hover', rated(walk(r2p.neutral, fieldInvRestNum, FIELD_HOVER_STEPS, -dir, guardFrom(contrast(fieldInvRest.rgb, fieldInvGroundRgb), fieldInvGroundRgb, cfg.nonTextMin)), fieldInvGroundRgb), `Form field hover border on an inverse surface — four ramp steps stronger than rest, gated at ${cfg.nonTextMin}:1 on \`${fieldInvGroundName}\`. A field draws no hover fill, so this border is its hover cue, with the pointer`, fieldInvGroundName, cfg.nonTextMin);
   put('inverse.field.placeholder', pickMinPass(textCands, asGround('inverse.background.secondary', cfg.bgInverse.secondary.rgb), cfg.secondaryMin), `Form field placeholder ink on an inverse surface — a readable hint, ${cfg.secondaryMin}:1 on \`inverse.background.secondary\` behind the transparent fill`, 'inverse.background.secondary', cfg.secondaryMin);
@@ -2858,7 +2882,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // `default` gets a DEPRECATIONS entry pointing at it.
   put('inverse.border.primary', pickClosest(ramp, invRgb, cfg.borderTarget), `Default border on an inverse surface — decorative, ~${cfg.borderTarget}:1`, 'inverse.background.primary', 0);
   put('inverse.border.secondary', pickClosest(ramp, invRgb, cfg.borderTarget * 2.2), 'Stronger border / divider on an inverse surface', 'inverse.background.primary', 0);
-  put('inverse.border.tertiary', pickClosest(ramp, invRgb, cfg.borderTarget * 2.2 * 2.2), 'Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder', 'inverse.background.primary', 0);
+  put('inverse.border.tertiary', pickClosest(ramp, invRgb, cfg.borderTarget * 2.2 * 2.2), 'Strongest border / divider on an inverse surface — stronger than inverse.border.secondary', 'inverse.background.primary', 0);
   for (const r of SEMANTICS)
     put(`inverse.border.${r}`, rated(chromatic(r2p[r], 500, invRgb, cfg.nonTextMin), invRgb), `${r} border on an inverse surface — SC 1.4.11 non-text contrast, ${cfg.nonTextMin}:1`, 'inverse.background.primary', cfg.nonTextMin);
   // The same ring as `border.focus`, for when it is drawn on an inverse surface. One ring cannot serve

@@ -27,6 +27,7 @@
  */
 
 import { iconComponentDescription } from './icon-slots';
+import { iconSizeUse } from './scale';
 
 /** The standard-mode body-text floor (WCAG 2.2 SC 1.4.3). Text roles gated below it carry the large-text limit. */
 export const BODY_TEXT_FLOOR = 4.5;
@@ -102,7 +103,7 @@ export const figmaColorDescription = (f: ColorFacts): string => {
 
   switch (seg[0]) {
     case 'background': {
-      if (seg[1] === 'primary') return inv ? 'Inverse page surface — the opposite-polarity band' : 'Page surface — the base canvas';
+      if (seg[1] === 'primary') return inv ? 'Inverse page surface — the opposite-polarity band' : 'Page surface — the base page';
       if (seg[1] === 'secondary') return inv ? 'Inverse page surface, second tier' : 'Page surface, second tier — one step off the base';
       if (seg[1] === 'tertiary') return inv ? 'Inverse page surface, third tier' : 'Page surface, third tier';
       return fail();
@@ -261,8 +262,7 @@ export const figmaRadiusDescription = (key: string, px: number): string =>
   key === 'none' ? 'No corner radius — 0px' : `${px}px corner radius${key === 'round' ? ' (pill)' : ''}`;
 export const figmaBorderWidthDescription = (px: number): string => (px ? `${px}px stroke` : 'No stroke — 0px');
 export const figmaIconSizeDescription = (px: number, rung: string): string =>
-  `${px}px icon artboard — ${rung === '2xl' ? 'an x-large avatar, past the control sizes'
-    : rung === '2xs' ? 'the icon in a small control' : rung === 'xs' ? 'between 2xs and sm' : `pairs with size/${rung}`}`;
+  `${px}px icon artboard — ${iconSizeUse(rung)}`;
 export const figmaOpacityDescription = (pct: number): string => `${pct}% opacity`;
 export const figmaBlurDescription = (key: string, px: number): string =>
   key === 'glass' ? `${px}px background blur — the glass effect style binds it` : `${px}px blur`;
@@ -364,7 +364,7 @@ export const figmaFocusDescription = (key: string, px: number): string => {
   switch (key) {
     case 'width': return `Focus ring width — ${px}px (WCAG 2.4.13, AAA focus appearance, as intent).`;
     case 'offset': return `Focus ring offset — ${px}px from the element edge`;
-    case 'offset-field': return `Focus ring offset on form fields — ${px}px, so the ring sits on the field edge`;
+    case 'offset-field': return `Focus ring offset on an accordion header or navigation item — ${px}px, on its own edge`;
     default: throw new Error(`figma-description: no Figma description for focus ring field '${key}'`);
   }
 };
