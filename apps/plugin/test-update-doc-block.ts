@@ -566,7 +566,7 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   freshFile();
   await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
   const before = await fileRead();
-  ok(before?.setUp === false && JSON.stringify(before?.setupIncomplete) === JSON.stringify(['↳ File Components', '_Section-header', '_Headings', '_Label', '_inverse-backdrop', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells']),
+  ok(before?.setUp === false && JSON.stringify(before?.setupIncomplete) === JSON.stringify(['↳ File Components', '_Section-header', '_Headings', '_Label', '_inverse-backdrop']),
     `setup incomplete/fresh: a fresh file is not set up, and the read lists every piece setup builds, _Doc-block not yet buildable (${JSON.stringify(before?.setupIncomplete)})`);
   await setUp('setup incomplete');
   const done = await fileRead();
@@ -576,17 +576,50 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   const ready = await fileRead();
   ok(ready?.setUp === true && JSON.stringify(ready?.setupIncomplete) === JSON.stringify(['_Doc-block']),
     `setup incomplete/doc block: with Badge, Tag, List Item, Divider and the theme in the file, _Doc-block is listed, and isSetUp is unchanged (${JSON.stringify({ setUp: ready?.setUp, list: ready?.setupIncomplete })})`);
+  // #5826: with usage panels set to None, no part of the file needs `_Doc-block`, so it is not listed; back to All, it is.
+  // (mutation: `docBlockKept` answering true → `setup incomplete/none kept`)
+  await send({ type: 'doc-settings-save', settings: { panels: false, usage: { choice: 'none', list: [] }, cover: null, styleGuide: null } }, ['doc-settings']);
+  const noneKept = await fileRead();
+  ok(noneKept?.setUp === true && !('setupIncomplete' in noneKept), `setup incomplete/none kept: with no usage panel and no spec kept, _Doc-block is not listed (${JSON.stringify(noneKept?.setupIncomplete)})`);
+  await send({ type: 'doc-settings-save', settings: { panels: true, usage: { choice: 'all', list: [] }, cover: null, styleGuide: null } }, ['doc-settings']);
   // Two of setup's pieces deleted: each is listed by name, and the file still counts as set up (P8).
   const fc = pages.find((p) => p.name === '↳ File Components');
-  for (const name of ['_Label', '_inverse-backdrop', '_style-guide-spacing-cells']) { const n = fc?.children.find((c) => c.name === name); if (n) detach(n); }
+  for (const name of ['_Label', '_inverse-backdrop']) { const n = fc?.children.find((c) => c.name === name); if (n) detach(n); }
   const gone = await fileRead();
-  ok(gone?.setUp === true && JSON.stringify(gone?.setupIncomplete) === JSON.stringify(['_Label', '_inverse-backdrop', '_style-guide-spacing-cells', '_Doc-block']),
-    `setup incomplete/deleted: a deleted template and cell set are listed in setup's order, and the file still counts as set up (${JSON.stringify({ setUp: gone?.setUp, list: gone?.setupIncomplete })})`);
+  ok(gone?.setUp === true && JSON.stringify(gone?.setupIncomplete) === JSON.stringify(['_Label', '_inverse-backdrop', '_Doc-block']),
+    `setup incomplete/deleted: deleted templates are listed in setup's order, and the file still counts as set up (${JSON.stringify({ setUp: gone?.setUp, list: gone?.setupIncomplete })})`);
   // Set up file puts them all back, and the read lists nothing again.
   await setUp('setup incomplete/again');
   const back = await fileRead();
-  ok(back?.setUp === true && !('setupIncomplete' in back) && ['_Label', '_inverse-backdrop', '_style-guide-spacing-cells', '_Doc-block'].every((n) => onPages().some((x) => x.name === n)),
+  ok(back?.setUp === true && !('setupIncomplete' in back) && ['_Label', '_inverse-backdrop', '_Doc-block'].every((n) => onPages().some((x) => x.name === n)),
     `setup incomplete/repaired: Set up file builds what was listed, and the read lists nothing (${JSON.stringify(back?.setupIncomplete)})`);
+}
+
+/* ── 6b. a build draws the panel of a set with no furniture (#4953) ───────────────────────────────────────────────── */
+// Popover, Menu and Page nav are each a set of one member that leads its family, with no canvas furniture, and `buildOne`
+// drew a panel only beside the furniture it drew: each built ✓ with no panel, listed as missing until the next Update
+// file. Popover comes first, in a file with no `_Doc-block`: its build makes the template, then draws its panel. The
+// defs, and the one panel each beside its set, are literals typed here. The census, a second build and a deleted set are
+// in `test-build-completed.ts` (`#4953 …`): this host's search finds no panel frame.
+// MUTATION: the build drawing a panel only beside furniture again (`beside` = `drawn`, `main.ts`) → `#4953 built: …` for
+// each set.
+{
+  freshFile();
+  await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
+  await setUp('#4953');
+  const setOf = (def: string): Node | undefined => onPages().find((n) => n.type === 'COMPONENT_SET' && n.name === def);
+  const panelsOf = (def: string): Node[] => onPages().filter((n) => { const t = readPanelTag(n as unknown as PNode); return t?.state === 'live' && t.def === def; });
+  const beside = (def: string): boolean => {
+    const set = setOf(def), ps = panelsOf(def);
+    return !!set && ps.length === 1 && readPanelTag(ps[0] as unknown as PNode)?.set === set.id && ps[0].parent === set.parent
+      && Number(ps[0].x) === Number(set.x) + Number(set.width) + 40 && Number(ps[0].y) === Number(set.y);
+  };
+  for (const id of ['popover', 'menu', 'page-nav']) {
+    const r = await build(id, true);
+    const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
+    ok(r?.completed === true && r?.ok === true && beside(id) && !lines.some((l) => l.startsWith('No usage panel')),
+      `#4953 built: ${id}'s build draws its one usage panel, 40 right of its set and top in line (${said(r)}; ${panelsOf(id).length} panels)`);
+  }
 }
 
 /* ── 7. Popover's and Menu's usage panels on an existing file (#4928, JOB 129 and JOB 132) ────────────────────────── */
@@ -615,7 +648,12 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   // the wall clock (`PACE_MS`), so the parent's as-built record could miss them and the check read every nested item as
   // edited by hand: green here, red on a slower or faster runner (the merge group of #4963). Each build its own message,
   // a turn passes between them. Checked both ways: `PACE_MS` set to 1e9 (never hands back) and to 5.
+  // #4953: Popover and Menu are built with the panels off, so the file holds them with no panel, as one built before
+  // #4953 does: their build now draws it.
+  const panelsSet = (on: boolean) => send({ type: 'doc-settings-save', settings: { panels: on, cover: true, styleGuide: null, usage: { choice: on ? 'all' : 'none', list: [] } } }, ['doc-settings']);
   for (const id of ['badge', 'spinner', 'button', 'flush-icon-button-neutral', 'button-group', 'menu-item', 'popover', 'menu', 'veil']) {
+    if (id === 'popover') await panelsSet(false);
+    if (id === 'veil') await panelsSet(true);
     const r = await build(id, true);
     ok(r?.completed === true && r?.ok === true, `#4928 fixture: ${id} built, clean (${said(r)})`);
   }

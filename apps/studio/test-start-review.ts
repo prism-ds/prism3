@@ -190,6 +190,19 @@ ok(Object.values(empty).every((c) => c.length === 0), '#5563 candidates: a file 
 const realCand = candidatesOf(report, rv);
 ok(realCand.families.map((c) => c.label).join() === 'Inter,Noto Sans JP', '#5563 candidates: over a real scan, the families match the file\'s', realCand.families);
 
+// #6061: a scan with the right format that lacks a part, or holds a row in the wrong form, is refused before the screen
+// draws it. MUTATION: the `PARTS` check dropped → the first arm, by name; the readings after it dropped → the second.
+const without = structuredClone(report) as unknown as { coverage?: unknown; usage: { radii?: unknown; spacing: unknown[] } };
+delete without.coverage; delete without.usage.radii;
+const lacking = reviewOfReport(without);
+ok('error' in lacking && lacking.error === 'it has no coverage or usage.radii', '#6061 an incomplete scan is refused, naming what it lacks', lacking);
+const counts = reviewOfReport({ ...structuredClone(report), coverage: {} });
+ok('error' in counts && counts.error === 'it has no coverage.layers or coverage.pages', '#6061 a coverage with no counts in it is refused by name', counts);
+const odd = structuredClone(report) as unknown as { usage: { spacing: unknown[] } };
+odd.usage.spacing.push(null);
+const oddly = reviewOfReport(odd);
+ok('error' in oddly && !/undefined|null|TypeError/.test(oddly.error), '#6061 a scan with a malformed row is refused in plain words', oddly);
+
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 51) { console.error(`expected 51 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 54) { console.error(`expected 54 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);
