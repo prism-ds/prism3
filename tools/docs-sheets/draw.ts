@@ -15,6 +15,14 @@ import { brandTheme, parseDesignMd, resolveAllModes } from '@prism3/engine';
 import { htmlOf } from './html';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+// #6044: a flag is refused, not taken as the output folder: `--help` used to make a folder of that name.
+const flag = process.argv.slice(2).find((a) => a.startsWith('-'));
+if (flag) {
+  const usage = 'usage: npx tsx tools/docs-sheets/draw.ts [<out dir> [<brand> ...]]';
+  const help = flag === '--help' || flag === '-h';
+  console[help ? 'log' : 'error'](help ? usage : `unknown flag: ${flag} — it takes none but --help\n${usage}`);
+  process.exit(help ? 0 : 1);
+}
 const [out = 'docs-sheets-out', ...brands] = process.argv.slice(2);
 /** Fonts no open source serves, and the face that stands in for each. */
 const STAND = { 'Clash Display': 'Syne' };
