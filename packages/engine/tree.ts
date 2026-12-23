@@ -24,7 +24,7 @@ import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastChecks } from './mo
 import { orderedRoleKeys } from './color-order';
 import { ENGINE_VERSION } from './version';
 import { springSettleMs, springLinearEasing } from './spring';
-import { brandInternalModes } from './emit-figma-brand';
+import { brandInternalModes, codeBrandsOf } from './emit-figma-brand';
 
 /** A value the caller has established is present (a key just walked, a list known non-empty); a named throw,
  *  not a silent `undefined` (#1182, `noUncheckedIndexedAccess`). */
@@ -1545,6 +1545,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // layer above it, so it is not a primitive in the sense this tier means — the same reason it is the
   // one ref-tier-looking collection that is NOT `hiddenFromPublishing` in Figma.
   const brand = { core: { palette, dimension, font }, color: colorRoles, opacity, motion, type: typeGroup, shadow, blur, icon, ...(Object.keys(gradient).length ? { gradient } : {}), breakpoint, grid, container, space, radius, 'border-width': borderWidth, focus, size, control };
+  const brands = codeBrandsOf(theme);
   const tree = {
     [root]: brand,
     $extensions: {
@@ -1552,7 +1553,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
       // produced this file", which is what you need when a value looks wrong. The name-surface
       // version lives in schema/token-contract.json — see engine/version.ts for why they differ.
       generator: { name: 'Prism3 engine', version: ENGINE_VERSION, method: 'OKLCH color + grid-derived dimension generation' },
-      prism3: { theme: theme.id, root, colorFormat: theme.colorFormat, decisions: theme.notes },
+      prism3: { theme: theme.id, root, colorFormat: theme.colorFormat, ...(brands ? { brands } : {}), decisions: theme.notes },
     },
   };
 

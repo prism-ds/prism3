@@ -7,7 +7,7 @@
  *   adding    addPin puts one pin in the palette, and the engine builds it at a step
  *   removing  removePin takes it out, and a palette with none holds no `pins` key at all
  *   the cap   a palette takes three extra pins and addPin refuses a fourth; the engine's own refusal agrees
- *   a refusal a pin the engine cannot place is kept in the brand, `lastError` carries the engine's words, `pinRefusal` finds them
+ *   a refusal a pin the engine cannot place goes back (#6053), `lastError` carries the engine's words, `pinRefusal` finds them
  *   an added brand  its grays take a pin and its status colors take none (#4472)
  *
  * INDEPENDENT OF WHAT IT CHECKS (docs/34). Every count is a literal typed here from the owner's decisions (cap 3, 2026-12-18);
@@ -66,17 +66,17 @@ store.brandState.primaryPins = [...P.pinsOf('primary'), { ...P.pinsOf('primary')
 store.rebuild();
 ok(/at most 3 beside its base/.test(store.lastError ?? ''), `the engine's own refusal of a fourth says at most 3 (${store.lastError})`);
 
-console.log('\n4. a refusal: a pin the engine cannot place is kept, and the engine says why');
+console.log('\n4. a refusal: a pin the engine cannot place goes back, and the engine says why');
 load();
 P.addPin('primary'); store.rebuild();
-const prim = P.hexOf(store.brandState.primary);
+const prim = P.hexOf(store.brandState.primary), placed = P.hexOf(P.pinsOf('primary')[0]!);
 const opposite = '#' + [1, 3, 5].map((i) => (255 - parseInt(prim.slice(i, i + 2), 16)).toString(16).padStart(2, '0')).join('');
 P.setPin('primary', 0, opposite); store.rebuild();
-ok(store.lastError !== null && P.pinsOf('primary').length === 1, 'the pin stays in the brand while the engine refuses it');
+ok(store.lastError !== null && P.pinsOf('primary').length === 1 && P.hexOf(P.pinsOf('primary')[0]!) === placed, `#6053 the pin is back at the color it had (${placed})`);
 const why = P.pinRefusal('primary', store.lastError);
 ok(why !== null && why.startsWith('primary: ') && why.includes(opposite.toUpperCase()), `pinRefusal returns the engine's words, naming the palette and the color (${why})`);
 ok(P.pinRefusal('neutral', store.lastError) === null, "another palette's pin list is not marked by it");
-ok(P.pinStepFor('primary', 0) === null, 'a refused pin has no step');
+ok(P.pinStepFor('primary', 0) !== null, 'the pin put back still says its step');
 P.removePin('primary', 0); store.rebuild();
 ok(store.lastError === null && P.pinRefusal('primary', store.lastError) === null, 'removing it clears the refusal');
 
