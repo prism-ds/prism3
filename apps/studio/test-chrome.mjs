@@ -28976,6 +28976,7 @@ const s5Look = (page) => page.evaluate(() => {
     lines: all('.p3-upd-qrow + .p3-upd-qrow').map((n) => css(n, 'border-top-color') === line2),
     tiles: all('.p3-upd-tile').map((n) => css(n, 'background-color') === fill1),
     titles: all('.p3-upd-subtitle').map((n) => css(n, 'font-weight')),
+    heads: all('.p3-upd-slidehead').map((n) => `${css(n, 'border-bottom-width')} ${css(n, 'border-bottom-color') === line2} ${css(n, 'padding-bottom')}`),
     spacing: all('.p3-upd-qgroup').map((n) => `${css(n, 'row-gap')} ${css(n, 'padding-top')}`),
   };
 });
@@ -29052,8 +29053,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     const r0 = await s5Read(page);
     const k1 = await s5Look(page);
-    ok(k1.groups.length === 5 && k1.groups.every((g) => g === bare) && k1.lines.length === 1 && k1.lines.every(Boolean) && k1.tiles.length === 3 && k1.tiles.every(Boolean),
-      `${where}: #5867 the receipt's groups are no cards either, its divider and tiles as before (${JSON.stringify(k1)})`);
+    ok(k1.groups.length === 5 && k1.groups.every((g) => g === bare) && k1.lines.length === 1 && k1.lines.every(Boolean) && k1.tiles.length === 3 && k1.tiles.every(Boolean)
+      && JSON.stringify(k1.heads) === '["1px true 8px"]',
+      `${where}: #5867 the receipt's groups are no cards either, its head rule, divider and tiles as before (${JSON.stringify(k1)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5198-S5-receipt-${theme}-${w}.png`) });
     // MUTATION: the other rows left showing beside the receipt (`el.root.hidden = …` never set) → this arm, by name.
     ok(r0.receipt?.op === 'update' && r0.receipt.others === 0 && r0.rows.length === 0 && r0.days.length === 0 && r0.receipt.title === 'Update file' && r0.receipt.back === 'Back to History' && r0.focus === 'history-back',

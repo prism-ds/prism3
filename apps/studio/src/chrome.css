@@ -2362,10 +2362,12 @@ details.p3-review-section > summary { cursor: pointer; }
    dividers and tiles, and no added width taken from a row's text (#5872). The narrow selector outranks the Queue's. */
 .p3-upd-history .p3-upd-qgroup, .p3-frame[data-w="narrow"] .p3-upd-history .p3-upd-qgroup {
   gap: var(--p3-space-025); padding: 0; border: 0; border-radius: 0; background: none; }
-.p3-upd-history .p3-upd-qgroup + .p3-upd-qgroup { padding-top: var(--p3-space-100); }
+.p3-upd-history .p3-upd-qgroup + .p3-upd-qgroup,
+.p3-frame[data-w="narrow"] .p3-upd-history .p3-upd-qgroup + .p3-upd-qgroup { padding-top: var(--p3-space-100); }
 .p3-upd-history .p3-upd-qgroup .p3-card-title.p3-upd-subtitle { font-weight: var(--p3-fw-emphasis); }
 .p3-upd-history .p3-upd-qrow + .p3-upd-qrow { border-top-color: var(--p3-line-2); }
 .p3-upd-history .p3-upd-tile { background: var(--p3-fill-1); }
+.p3-upd-history .p3-upd-slidehead { padding-block-end: var(--p3-space-100); border-block-end: var(--p3-bw-hairline) solid var(--p3-line-2); }
 .p3-op.p3-hist-run { border: 0; border-radius: 0; }
 .p3-hist-run + .p3-hist-run { border-top: var(--p3-bw-hairline) solid var(--p3-line-2); }
 .p3-op-head.p3-hist-row { align-items: flex-start; gap: var(--p3-space-100); padding: var(--p3-space-050) 0; }
