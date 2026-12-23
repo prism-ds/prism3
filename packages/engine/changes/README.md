@@ -49,6 +49,9 @@ Reader summary:
 The sentence then takes the place of "builds differently" on the release page, in the file's About this library
 frame, in each set's "Last changed in" line and in the publish description.
 
+- **A line speaks for the whole version.** It takes the place of "builds differently" for everything that changed
+  on that set since the last version, not only your change. Before you write one, run `--pending` and read the other
+  notes that moved the set, and the sets it nests. Say all of what shows, or leave the set out.
 - **It is optional.** Leave it out for a change a reader would not notice. `lint-component-surface.ts` names the sets
   your PR moved that have no line and prints a block to paste. That never fails the gate; on a PR it is also a
   notice on the checks page.
