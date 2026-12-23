@@ -3573,6 +3573,22 @@ for (const { w, h } of WIDTHS) {
     }
   }
 }
+// #6158 B5: an override that fails while Light stays chosen repaints Light's own chip, not only the bar. The edit goes through
+// the test hook, so nothing else redraws the control. BY-NAME MUTATION: the failing count left out of the chip's repaint key.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1600, h: 900, query: '?p3-test-hooks' });
+  await goPlace(page, 'color-fills');
+  await settleModes(page);
+  const chip = () => page.evaluate(() => { const b = document.querySelector('[data-p3="mode-option"][data-mode="light"]'); return [b?.getAttribute('aria-label'), b?.querySelector('.p3-mode-count')?.textContent ?? null]; });
+  const clean = await chip();
+  await page.evaluate(() => window.__prism3TestEdit('overrides.light', { ...JSON.parse(localStorage.getItem('prism3:brandInput') ?? '{}').input?.overrides?.light, 'icon.secondary': { palette: 'neutral', step: '300' } }));
+  await page.waitForFunction(() => /^1 of /.test(document.querySelector('[data-p3="verdict"]')?.dataset.line ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const missed = await chip();
+  ok(JSON.stringify(clean) === '["Light, all pairs at or above floor",null]' && JSON.stringify(missed) === '["Light, 1 below floor","1"]',
+    `#6158 B5: one failing pair in Light is on Light's chip at once (${JSON.stringify(clean)} → ${JSON.stringify(missed)})`);
+  ok(errors.length === 0, `#6158 B5: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  await ctx.close();
+}
 } // 9
 
 // =============================================================================================
@@ -13523,6 +13539,15 @@ for (const host of ['web', 'figma']) {
     ok((await layoutPersisted(page))?.containerMax === 1400 && w0 !== null && w1 !== null && w1 < w0,
       `T10: the Maximum width slider writes 1400 and moves its own bar, drawn against the widest breakpoint (${w0} → ${w1}px)`);
     ok(!!seen && seen.inView && seen.top > 0, `QA-B9: a Containers edit eases the preview to its Containers section — ${JSON.stringify(seen)}`);
+    // #6158 B8: the narrow slider writes its own key. 720 is the default and 20 its step, so one step left is 700.
+    // BY-NAME MUTATION: the Content container (narrow) slider writing `containerMax`.
+    await page.locator('[data-p3="container-narrow-range"]').focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.layout.containerNarrow === 700; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
+    const narrowed = await layoutPersisted(page);
+    const refusedBar = await page.locator('[data-p3="error-bar"]:visible').count();
+    ok(narrowed?.containerNarrow === 700 && narrowed?.containerMax === 1400 && refusedBar === 0,
+      `#6158 Layout: the narrow container slider writes containerNarrow 700, leaves containerMax at 1400 and raises no error (${JSON.stringify(narrowed)}, ${refusedBar} error bars)`);
     const pick = async (role, bp, value) => {
       await hooks.click(page.locator(`[data-p3="${role}"][data-bp="${bp}"]`));
       await hooks.click(page.locator(`[data-p3="value-picker-value"][data-value="${value}"]`));
@@ -29577,6 +29602,7 @@ const s5Read = (page) => page.evaluate(() => {
       return { h: Math.round(hd.height), name: getComputedStyle(nm).fontSize, line: getComputedStyle(ln).fontSize, off: [mark, wd, chev].map((n) => Math.round(mid(n) - (hd.top + hd.bottom) / 2)),
         mark: Math.round(box(mark).left - day.left), title: Math.round(box(r.closest('[data-p3="history-day"]').querySelector('[data-p3="history-day-label"]')).left - day.left), chev: Math.round(day.right - box(chev).right) };
     }),
+    leads: body ? [...body.querySelectorAll('[data-p3="history-receipt-row"]')].map((r) => [r.dataset.tone, r.querySelector('.p3-upd-lead-mark > svg')?.dataset.glyph ?? null].join(' ')) : null,
     marks: body ? [...body.querySelectorAll('[data-p3="history-receipt-row"][data-tone="blocked"]')].map((r) => [...r.querySelectorAll('svg')].map((n) => n.dataset.glyph)) : null,
   };
 });
@@ -29685,6 +29711,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(r0.receipt?.groups) === JSON.stringify(['Can’t update', 'Components · out of date'])
       && JSON.stringify(r0.receipt?.rows) === JSON.stringify([['Popover', 'Can’t update', 'blocked'], ['Button', 'Updated', 'ok'], ['Tag', 'Held', 'held']]) && r0.receipt?.sub === '1 of 1 done · took 1:04',
       `${where}: #5198 s5 Update file's receipt draws its rows in the Queue's groups, Held and Can't update among them, under "1 of 1 done · took 1:04" (${JSON.stringify([r0.receipt?.groups, r0.receipt?.rows, r0.receipt?.sub])})`);
+    // MUTATION: a held row given the check (`ROW_MARK.held` 'check') → this arm, by name.
+    ok(JSON.stringify(r0.leads) === '["blocked warn","ok check","held dash"]', `${where}: #5867 each receipt row's mark says how it went: a warning for Can't update, a check for Updated, a dash for Held (${JSON.stringify(r0.leads)})`);
     // MUTATION: the Can't update row's mark a lock again (`ROW_MARK.blocked` 'lock') beside its lock tile → this arm, by name.
     ok(JSON.stringify(r0.marks) === '[["warn","lock"]]', `${where}: #5198 s5, #5867 a Can't update receipt row draws the Queue's warning, and its lock once, as its tile (${JSON.stringify(r0.marks)})`);
     step = 'History hidden and shown again';
@@ -29791,6 +29819,8 @@ for (const theme of ['light', 'dark']) {
   const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
   try {
     await postMsg(page, { ...S5_KEPT, runs: [...S5_KEPT.runs.map((r) => (r.op === 'update' ? { ...r, agent: true } : r)),
+      // A second run the same day, a minute before the first.
+      { ...S5_KEPT.runs[1], at: new Date(Date.parse(S5_AT.today) - 60000).toISOString() },
       // Enough older runs to scroll the list, each with a receipt taller than the pane.
       ...[1, 2, 3].map((d) => ({ ...S5_KEPT.runs[2], lines: Array.from({ length: 40 }, (_, n) => `line ${n}`), at: new Date(Date.parse(S5_AT.older) - d * 86400000).toISOString() }))] });
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
@@ -29817,6 +29847,17 @@ for (const theme of ['light', 'dark']) {
     await settle(page);
     const top = await page.evaluate(() => Math.round(document.querySelector('[data-p3="update-body"]').scrollTop));
     ok(was > 0 && top === 0, `${where}: #5867 a receipt opens at its top, however far the list was scrolled (list ${was}px, receipt ${top}px)`);
+    // A run that isn't its day's first: a line divides it from the run above in the list, and none sits above its receipt.
+    // MUTATION: `.p3-hist-day[data-receipt="true"] .p3-hist-run`'s `border-top: 0` dropped → this arm, by name.
+    const second = page.locator('[data-p3="activity-op"][data-op="components"]').first();
+    await hooks.click(page.locator('[data-p3="history-back"]:visible'), WAIT);
+    await settle(page);
+    const rule = () => second.evaluate((n) => getComputedStyle(n).borderTopWidth);
+    const inList = await rule();
+    await hooks.click(second.locator('[data-p3="op-head"]'), WAIT);
+    await settle(page);
+    const inReceipt = await rule();
+    ok(inList === '1px' && inReceipt === '0px', `${where}: #5867 the second run of a day has a line above it in the list, and none above its receipt (${JSON.stringify([inList, inReceipt])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -30859,6 +30900,15 @@ for (const w of [1280, 380]) {
     const below = await page.evaluate(() => [...document.querySelectorAll('[data-p3="contrast-tile"]')].map((t) => [t.dataset.role, t.dataset.state]));
     ok(below.length === bar.fail && below.every(([, s]) => s === 'below') && JSON.stringify(below.map(([r]) => r).sort()) === '["icon.secondary","text.secondary"]',
       `#5095 ${where}: Below floor shows the bar's ${bar.fail}, the two the seeded miss moves (${JSON.stringify(below)})`);
+    // #6158 K1: the other three filters, clicked. Near floor is near and never below; Text and Non-text split the bands by kind,
+    // and the kind is read from the role's own name. BY-NAME MUTATION: Near floor listing the pairs below the floor too.
+    const filtered = async (sel) => { await hooks.click(page.locator(sel)); return page.evaluate(() => [...document.querySelectorAll('[data-p3="contrast-tile"]')].map((t) => [t.dataset.role, t.dataset.state])); };
+    const nearTiles = await filtered('[data-p3="contrast-filter-near"]'), textTiles = await filtered('[data-p3="contrast-filter-text"]'), restTiles = await filtered('[data-p3="contrast-filter-nontext"]');
+    ok(nearTiles.length > 0 && nearTiles.every(([, s]) => s === 'near'), `#6158 ${where}: Near floor shows only pairs near their floor, none below it (${nearTiles.length} drawn: ${[...new Set(nearTiles.map(([, s]) => s))].join(', ')})`);
+    const has = (list, role) => list.some(([r]) => r === role);
+    ok(has(textTiles, 'text.secondary') && !has(textTiles, 'icon.secondary') && has(restTiles, 'icon.secondary') && !has(restTiles, 'text.secondary') && textTiles.length + restTiles.length === g.tiles,
+      `#6158 ${where}: Text draws text.secondary and Non-text icon.secondary, neither draws the other's, and together they draw every tile (${textTiles.length} + ${restTiles.length} of ${g.tiles})`);
+    await hooks.click(page.locator('[data-p3="contrast-filter-below"]'));
     step = 'a tile by keyboard';
     const shut = await page.evaluate(() => { const t = document.querySelector('[data-p3="contrast-tile"][data-role="text.secondary"]'); return [t?.getAttribute('aria-expanded'), t?.getAttribute('aria-controls'), t?.hasAttribute('aria-pressed')]; });
     await page.locator('[data-p3="contrast-tile"][data-role="text.secondary"]').focus();
@@ -33625,6 +33675,21 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const c1 = await page.evaluate(() => ({ text: document.querySelector('[data-p3="start-guard"]')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
     ok(/aurora-edited/.test(c1.text) && /1 edit/.test(c1.text) && c1.brand === 'aurora-edited', `#5345 ${where}: a pick over an edit asks first, naming the brand and the edit, and loads nothing yet (${JSON.stringify(c1)})`);
     ok((await startFocus()) === 'start-guard-cancel', `#5345 ${where}: the confirm takes focus on Cancel`);
+    // Q5484.6 A: the words are true of today's behavior, and the question opens under the button pressed, in view. EXPECTED is
+    // typed here. MUTATIONS, each → its arm, by name: the question put back above the sources (`choiceSources`) → the place
+    // arms; `examplesHint` as it was (`start-review.ts`) → the words arm.
+    const said = await page.evaluate(() => document.querySelector('[data-p3="start-examples-hint"]')?.textContent ?? null);
+    ok(said === (host === 'figma' ? 'Replaces the brand open here. The Figma file changes only when you update it.' : 'Replaces the brand open here.'),
+      `#5484 ${where}: Explore an example says it replaces the open brand (${JSON.stringify(said)})`);
+    const under = (sel) => page.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(), g = document.querySelector('[data-p3="start-guard"]').getBoundingClientRect(); return { gap: Math.round(g.top - b.bottom), inView: g.top >= 0 && g.bottom <= innerHeight, cards: document.querySelectorAll('[data-p3="start-guard"]').length }; }, sel);
+    const near = (u) => u.gap >= 0 && u.gap <= 96 && u.inView && u.cards === 1;
+    const at1 = await under('[data-p3="start-example"][data-example="harbor"]');
+    ok(near(at1), `#5484 ${where}: an example's question opens under that example, in view (${JSON.stringify(at1)})`);
+    await hooks.click(page.locator('[data-p3="start-go"]'));
+    const at2 = await under('[data-p3="start-go"]');
+    ok(near(at2), `#5484 ${where}: a color's question opens under its button, in view (${JSON.stringify(at2)})`);
+    await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
+    await hooks.need(page, '[data-p3="start-guard"]');
     // S5 (owner): Discard wears Prism3's destructive button, its fill and label read from the emission. MUTATION: the
     // `p3-btn-danger` line dropped in `start-area.ts` -> this arm, by name.
     const dsc = await page.evaluate(() => { const d = document.querySelector('[data-p3="start-guard-discard"]'); const cs = d ? getComputedStyle(d) : null; return cs ? { bg: cs.backgroundColor, ink: cs.color, edge: cs.borderTopColor } : null; });
@@ -33690,6 +33755,24 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Q5484.6 A: with no brand open yet there is none to replace, so Start doesn't say it is. EXPECTED is typed here.
+// MUTATION: `open` always true (`main.ts`'s `StartLend`) → both arms, by name.
+for (const host of ['web', 'figma']) {
+  const where = `#5484 first run ${host}`;
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  try {
+    await page.goto(host === 'web' ? `${ORIGIN}/index.html` : `${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+    await watchStalls(page);
+    if (host === 'figma') await postMsg(page, { type: 'restore-input-empty' });
+    await hooks.need(page, '[data-p3="start-source-examples"]');
+    const said = await page.evaluate(() => document.querySelector('[data-p3="start-examples-hint"]')?.textContent ?? null);
+    ok(said === (host === 'figma' ? 'The Figma file changes only when you update it.' : null), `${where}: Explore an example claims no open brand (${JSON.stringify(said)})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // #6061: an opened scan that lacks a part the review draws is refused by name, and Start is still there afterwards; and a

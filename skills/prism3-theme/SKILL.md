@@ -142,8 +142,8 @@ Arabic too.
   heights and weights are set only here.
 - `sizes: { body: { md: 18 } }`, `lineHeights: { body: 1.55 }` and `weights: { strong: 700 }` inside `arabic` replace
   those values. A size is a step on the size ladder, and a line height a step on its own.
-- Body lines are 1.45 times the size, which keeps a medium field at 44px but lets lines with full vowel marks touch.
-  For long Arabic text, set `lineHeights: { body: 1.55 }`; medium fields then grow to 46px.
+- Body lines are 1.45 times the size, which keeps a field as tall as its button but lets lines with full vowel marks touch.
+  For long Arabic text, set `lineHeights: { body: 1.55 }`; at compact density, medium fields then grow from 36 to 38px.
 - In Figma, a frame set to the `arabic` mode of the `script` collection shows it. The token files and CSS don't carry the
   Arabic values yet.
 
@@ -181,7 +181,7 @@ modeLevers: { promo: { radius: 2, tempo: snappy } }
    outside the contrast pivot, or near white or black); read the message and change the
    color, or give it its own palette in `brandColors`. Nothing is moved for you.
 2. **Choose the neutral cast.** `neutral: { hue, chroma }` derives a gray with a hint of
-   the brand (low chroma — 0.004–0.01). Both take words too: `hue` is `warm` or `cool`; `chroma` is `pure`,
+   the brand (low chroma — 0.004–0.01; over 0.03 is refused). Both take words too: `hue` is `warm` or `cool`; `chroma` is `pure`,
    `subtle`, `tinted` or `saturated`. `auto: true` keeps the hue on the primary's; `hue` is still required. If the brand ships a *specific* gray, pin it with
    `neutral: { hue, chroma, anchor: {l,c,h} }`. `hue` and `chroma` are still required; the
    anchor overrides them, so set them to the anchor's own hue and chroma. More than one
