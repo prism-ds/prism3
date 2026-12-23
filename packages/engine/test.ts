@@ -10459,7 +10459,7 @@ arm: {
     // Measured in Chromium: without the first, a radio is named "ExpressNext day. $12." and described as the same again;
     // without the second, "Internationalization" runs 38px past a tile in two columns on a phone.
     const build = tileDef.docs.implementation ?? [];
-    ok(/`aria-labelledby` at the label text alone/.test(tileDef.accessibility.aria) && build.some((l) => /named by the label text alone through `aria-labelledby`/.test(l)) && build.some((l) => /`overflow-wrap: break-word`/.test(l)),
+    ok(/`aria-labelledby` at the label text alone/.test(tileDef.accessibility.aria) && build.some((l) => /named by the label text alone through `aria-labelledby`/.test(l)) && build.some((l) => /long word break onto the next line inside the tile/.test(l)),
       '#3102 choice-tile build guidance: the label text alone names the input, and a long word breaks inside the tile');
     const owned = ['checked', 'onChange', 'name', 'required', 'selectionMode'].filter((n) => names('choice-tile').includes(n));
     ok(owned.length === 0, `#3102 choice-tile props: what the group owns is not on the tile${owned.length ? ` — found: ${owned.join(', ')}` : ''}`);

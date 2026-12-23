@@ -7101,7 +7101,7 @@
         ],
         "implementation": [
           "Render one native input per tile, inside the tile's `<label>`, named by the label text alone through `aria-labelledby`",
-          "Let a long word break inside the tile, with `min-width: 0` and `overflow-wrap: break-word` on the text",
+          "Let a long word break onto the next line inside the tile, and give the text no minimum width, or the word runs past the edge on a phone",
           "Derive the checked look from the group's value; never hold it on the tile",
           "Draw the thicker selected outline inside the box, so selecting a tile moves nothing"
         ],
