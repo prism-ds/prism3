@@ -8,7 +8,7 @@
 import { theme } from '../state/store';
 import { motionContext } from '../preview/motion-context';
 import { durationRampSection, motionCurvesSection, springsSection, type DurationsCopy } from '../preview/sections/index';
-import { SG_SURFACES, ground } from '../preview/sections/kit';
+import { SG_SURFACES, el, ground } from '../preview/sections/kit';
 import { h, hook } from '../shell/dom';
 
 /** APPROVED (owner, 2026-10-04) unless marked DRAFT. */
@@ -44,7 +44,7 @@ export const motionReference = (): HTMLElement => {
   const sec = h('div');
   sec.append(motionCurvesSection(mo, cur, COPY.curves), durationRampSection(mo, cur, COPY.durations), springsSection(mo.spring, COPY.springs));
   // Under a settings section (h2) the tables' titles are the next level, not the preview's fourth.
-  for (const t of sec.querySelectorAll('h4')) { const n = h('h3', t.className, t.textContent ?? ''); t.replaceWith(n); }
+  for (const t of sec.querySelectorAll('h4')) { t.replaceWith(el('h3', t.className, t.textContent ?? '')); }
   card.append(ground(c, sec, SG_SURFACES[0]));
   return card;
 };
