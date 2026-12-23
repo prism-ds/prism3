@@ -2656,7 +2656,7 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
       panel: { def: 'dialog', drawn: false, sections: [], replaced: 0, kept: [], skipped: ['No usage sheet for dialog: skipped'], misses: [] } };
     const v = applyVerdict(await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish: async () => [skipped] }));
     ok(JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture) === JSON.stringify({ labels: 24, backdrops: 0, clear: 0, panels: 1 })
-      && v.lines[0] === 'dialog: 24 canvas labels drawn, 1 usage panel to draw.' && v.headline === '⚠ 1 to draw' && panelsOn(p).length === 1 && panelsOn(p)[0] === old,
+      && v.lines[0] === 'dialog: 24 canvas labels drawn, 1 usage sheet to draw.' && v.headline === '⚠ 1 to draw' && panelsOn(p).length === 1 && panelsOn(p)[0] === old,
       `#4954 panel not drawn: a usage panel the draw returned with drawn: false reads "to draw", never "drawn" (${JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture)}; ${v.lines[0]}; ${v.headline})`);
   }
   const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s, id) => drawDocPanel(uh, s as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));

@@ -303,6 +303,7 @@ ok(JSON.stringify(railAreas('figma').map((a) => a.id)) === JSON.stringify(['star
 ok(JSON.stringify(railAreas('figma').map((a) => a.label)) === JSON.stringify(['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export']), `#5095 S2: the rail's labels read Start, Theme, Components, Tokens, Docs, Export (${railAreas('figma').map((a) => a.label).join(', ')})`);
 ok((MENU_PAGES as readonly string[]).includes('tokens'), `#5095 S2: Tokens is a full-width page of its own, as Export is (menu pages: ${MENU_PAGES.join(', ')})`);
 ok(!('INSPECT' in PAGES_MODULE), `#5095 S2: the page data names no Inspect views (INSPECT ${'INSPECT' in PAGES_MODULE ? 'still exported' : 'gone'})`);
+ok(JSON.stringify(PAGES_MODULE.DOC_TABS.map((t) => t.label)) === JSON.stringify(['Style guides', 'Usage', 'Cover', 'Specs']), `#4882 words: Docs' tabs read Style guides, Usage, Cover and Specs (${PAGES_MODULE.DOC_TABS.map((t) => t.label).join(', ')})`);
 
 console.log(`\n${executed - failed}/${executed} page-data assertions passed.`);
 if (failed) process.exit(1);

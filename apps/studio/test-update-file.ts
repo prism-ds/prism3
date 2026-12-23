@@ -715,5 +715,9 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     '#5198 slice 2 words: the counts, the pair, the words and the note read as drawn on the q4-theme-slide board');
 }
 
+// #4882 PR 1: Docs' outputs in one set of words, typed here by hand.
+ok(UPDATE_COPY.groupDocs === 'Docs' && UPDATE_COPY.groupDocsOnly === 'Docs', `#4882 words: a run's group and the list's group both read Docs (${UPDATE_COPY.groupDocs}, ${UPDATE_COPY.groupDocsOnly})`);
+ok(UPDATE_COPY.panels === 'Usage' && UPDATE_COPY.panelsCount(1) === '1 component' && UPDATE_COPY.panelsCount(12) === '12 components', `#4882 words: the Usage row counts components (${UPDATE_COPY.panels}, ${UPDATE_COPY.panelsCount(12)})`);
+
 console.log(`\n${executed - failed}/${executed} passed`);
 if (failed) process.exit(1);
