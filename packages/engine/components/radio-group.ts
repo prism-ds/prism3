@@ -228,7 +228,7 @@ export const radioGroup: ComponentDef = {
       // carry eight fixed rows behind Figma-only booleans (#2344, the "hidden nested instances" pattern). In code it
       // is `items`, a children array of the row type. Stretches across the group, so its rows do too.
       items: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         // Owner decision Q307 A: at least one item, and only a radio-row (#2646's slot constraints).

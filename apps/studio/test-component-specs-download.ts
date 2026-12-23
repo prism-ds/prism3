@@ -21,7 +21,7 @@ const input = { id: 'sample' } as unknown as BrandInput;
 const rig = () => {
   const downloads: string[] = [], logs: string[] = [];
   return { downloads, logs,
-    download: (name: string) => { downloads.push(name); },
+    download: (files: { name: string }[], name: string) => { downloads.push(`${name}: ${files.map((f) => f.name).join(',')}`); },
     log: (message: string) => { logs.push(message); } };
 };
 /** Settles with the rejection if there is one, so an unhandled throw fails an assertion rather than the process. */
@@ -43,11 +43,11 @@ const run = async (r: ReturnType<typeof rig>): Promise<string | null> => {
   ok(r.downloads.length === 0, 'no file is downloaded');
   ok(r.logs.join('|') === 'component specs: the exporter threw', 'one log line names the exporter');
 
-  console.log('\n3. A working exporter still downloads every file, in order');
+  console.log('\n3. A working exporter hands over every file, in order, as one download (#4303)');
   provideComponentSpecsExporter({ fileNames: () => [], files: (_i, slug) => [{ name: `${slug}.a.json`, text: '{}' }, { name: `${slug}.b.json`, text: '{}' }] });
   r = rig();
   ok(await run(r) === null && r.logs.length === 0, 'no error, nothing logged');
-  ok(r.downloads.join(',') === 'sample.a.json,sample.b.json', 'both files, in order');
+  ok(r.downloads.join('|') === 'sample: sample.a.json,sample.b.json', 'both files, in order, in one download');
 
   console.log(`\n${executed - failed}/${executed} component-specs-download assertions passed.`);
   if (failed) process.exit(1);
