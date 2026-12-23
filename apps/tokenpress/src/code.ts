@@ -334,6 +334,7 @@ async function handleExport(options: ExportOptions): Promise<void> {
     let skippedGradientStyles: string[] = [];
     let skippedSolidPaintStyles: string[] = [];
     let skippedCssValues: string[] = [];
+    let failedCollections: string[] = [];
 
     if (additionalFormats.length > 0) {
       const multiFormatOptions: MultiFormatExportOptions = Object.assign({}, options, {
@@ -350,6 +351,7 @@ async function handleExport(options: ExportOptions): Promise<void> {
       skippedGradientStyles = multiExporter.getSkippedGradientStyles();
       skippedSolidPaintStyles = multiExporter.getSkippedSolidPaintStyles();
       skippedCssValues = multiExporter.getSkippedCssValues();
+      failedCollections = multiExporter.getFailedCollections();
     } else {
       // Use standard exporter for DTCG only
       const exporter = new TokenExporter(options);
@@ -361,6 +363,7 @@ async function handleExport(options: ExportOptions): Promise<void> {
       skippedGradientStyles = exporter.getSkippedGradientStyles();
       skippedSolidPaintStyles = exporter.getSkippedSolidPaintStyles();
       skippedCssValues = exporter.getSkippedCssValues();
+      failedCollections = exporter.getFailedCollections();
     }
 
     sendExportProgress(95, 'Finalizing export...');
@@ -387,6 +390,8 @@ async function handleExport(options: ExportOptions): Promise<void> {
         skippedSolidPaintStyles: skippedSolidPaintStyles,
         // prism3 #3886: a token the CSS format has no form for is left out of the CSS file; the panel names it.
         skippedCssValues: skippedCssValues,
+        // A collection whose file could not be written; the panel names it.
+        failedCollections: failedCollections,
       },
     });
   } catch (error) {

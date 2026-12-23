@@ -342,6 +342,9 @@ export type AgentResult = {
   finishedAt: string;
   engineVersion: string;
   transport: AgentTransport;
+  /** #6011: the open file's name, so an agent sees which file answered when the link is on in two. Null when the file
+   *  can't say. Added without a bump of `v`; a plugin from before it omits the field, and the bridge fills it in. */
+  fileName?: string | null;
   result?: AgentPayload;
   error?: AgentError;
   progress?: AgentProgress[];
@@ -800,11 +803,11 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
 
 /** A failed result for a command that was not run. */
 export const failedResult = (
-  p: { id: string; cmd: string; transport: AgentTransport; engineVersion: string; at: string },
+  p: { id: string; cmd: string; transport: AgentTransport; engineVersion: string; at: string; fileName?: string | null },
   error: AgentError,
 ): AgentResult => ({
   v: AGENT_PROTOCOL_VERSION, id: p.id, cmd: p.cmd, ok: false, startedAt: p.at, finishedAt: p.at,
-  engineVersion: p.engineVersion, transport: p.transport, error,
+  engineVersion: p.engineVersion, transport: p.transport, ...(p.fileName === undefined ? {} : { fileName: p.fileName }), error,
 });
 
 /* ── the file mailbox's layout ───────────────────────────────────────────────────────────────────────── */
