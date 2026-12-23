@@ -373,7 +373,7 @@ section('status');
   // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
   const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
     'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage'];
+    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'];
   for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, [...release, 'scan-facts']]] as const) {
     g.PRISM3_DEV = dev;
     const { id: sid } = await send('status', {}, `cmds-${build}`);
@@ -1199,6 +1199,20 @@ section('layer-edits — the agent\'s node writes are one operation, "Layer edit
     ['swap-instances', { version: 'Before swap', swaps: [{ id: 'LE1', to: { localId: 'LC2' } }] }, "LE1 · component: Couldn't read → Pill", () => swappedTo === 'LC2'],
     ['restyle-text', { version: 'Before restyle', mode: 'match-style', ids: ['LT1'] }, 'LT1 · textStyle: No style → Body/md', () => label.textStyleId === 'S:lt'],
   ];
+  // #5317: a layer write's PREVIEW, through the real `main.ts`: it writes nothing, so it is not announced on the canvas and
+  // gets no row; its confirm joins below like the others. MUTATIONS: the command dropped from `PREVIEWS` →
+  // `layer-edits/preview-quiet`; its confirm run outside `a.layerEdits` → `layer-edits/joins (rename-layers)`.
+  {
+    posted.length = 0; notices.length = 0;
+    const rn = { version: 'Before renames', renames: [{ id: 'LT1', name: 'Pay label' }] };
+    const pgo = await send('rename-layers', rn, 'le-preview');
+    await tick();
+    const pr = (await read(pgo.id)) as AgentResult;
+    const hash = (pr.result?.data as { previewHash?: string } | undefined)?.previewHash;
+    ok(pr.ok === true && typeof hash === 'string' && label.name === 'Label' && notices.length === 0 && !posted.some((m) => m.type === 'layer-edits-result') && !posted.some((m) => m.type === 'agent-started' && m.busy === true),
+      `#5317 layer-edits/preview-quiet: a rename preview writes nothing, shows no notice and gets no row (${JSON.stringify({ err: pr.error, hash, name: label.name, notices })})`);
+    JOINS.push(['rename-layers', { ...rn, confirm: true, previewHash: hash }, 'LT1 · name: Label → Pay label', () => label.name === 'Pay label']);
+  }
   for (const [cmd, jargs, line, landed] of JOINS) {
     posted.length = 0; notices.length = 0;
     const releaseJ = hold();

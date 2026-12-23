@@ -179,9 +179,11 @@ export type ModeCfg = {
   // are the upper rungs'. `border.tertiary` is also floored at `nonTextMin` on every page and surface ground.
   borderTarget: number; borderSecondaryTarget: number; borderTertiaryTarget: number; nonTextMin: number;
   // The step a subtle status tint sits on (#5185 rule 2, owner #5194 2026-12-09): the first ramp step past the
-  // family's own page, in its tonal direction. White: 025. A 050 page: 100. A 950 page: 900. High contrast takes its
+  // family's own page, in its tonal direction. White: 025. A 050 page: 100. A 900 page: 850. High contrast takes its
   // family's step. Optional only so a hand-built cfg keeps the old 100 / 900.
   tintNum?: number;
+  // The page's own step number (0 white, 1000 black), which dark's gray button and disabled fills follow (#5792).
+  baseNum?: number; pageDeclared?: boolean;
 };
 
 // `ratio` is the RAW WCAG contrast (un-rounded) — compare it directly against `min`; round
@@ -266,7 +268,7 @@ export type OverrideWarning = { role: string; ratio: number; min: number; agains
 // A contract a role carries beyond its own `against` (#1773): the page interactive fill's second ground,
 // `background.tertiary`. `tree.ts` counts each into `modeChecks` / `modePass` beside the per-role checks.
 export type TierCheck = { role: string; against: string; ratio: number; min: number };
-export type ModeResult = { mode: ModeName; surface: RGB; roles: Record<string, ResolvedRole>; tierChecks?: TierCheck[]; warnings?: OverrideWarning[] };
+export type ModeResult = { mode: ModeName; surface: RGB; roles: Record<string, ResolvedRole>; tierChecks?: TierCheck[]; warnings?: OverrideWarning[]; grayGuard?: { fill: RGB; ground: RGB } };
 
 /**
  * Which role family carries an outline/text control's hover fill, for the selected method — and
@@ -347,14 +349,21 @@ export type MinSet = Pick<ModeCfg, 'primaryMin' | 'secondaryMin' | 'tertiaryMin'
 export type ModeDescriptor = { name: ModeName; kind: 'standard' | 'hc' | 'wireframe'; family: 'light' | 'dark'; mins: MinSet; surfaces?: string };
 export const BUILTIN_MODES: ModeDescriptor[] = [
   { name: 'light',     kind: 'standard',  family: 'light', mins: { primaryMin: 7,  secondaryMin: 4.5, tertiaryMin: 3,   actionMin: 4.5, borderTarget: 1.4, borderSecondaryTarget: 2, borderTertiaryTarget: 3, nonTextMin: 3 } },
-  // Dark's `borderSecondaryTarget` is 2.4, not light's 2 (#2569, owner Q270.2): at 2 it lands one half step
-  // (700) from `border.primary`'s 750, which reads as the same line. 2.4 puts it a full 100 apart (650) and
-  // still under 3:1 on every ground; darkening `primary` to 800 instead was measured and drops it below 1.4:1.
+  // Dark's `borderSecondaryTarget` is 2.4, not light's 2 (#2569, owner Q270.2): at 2 it landed one half step
+  // from `border.primary`, which reads as the same line, and 2.4 put it a full 100 apart, still under 3:1 on every ground.
+  // On #5792's lighter page the two are 700 and 650, a half step again, as its approved table shows them.
   { name: 'dark',      kind: 'standard',  family: 'dark',  mins: { primaryMin: 7,  secondaryMin: 4.5, tertiaryMin: 3,   actionMin: 4.5, borderTarget: 1.8, borderSecondaryTarget: 2.4, borderTertiaryTarget: 3, nonTextMin: 3 } },
   { name: 'hc-light',  kind: 'hc',        family: 'light', mins: { primaryMin: 15, secondaryMin: 7,   tertiaryMin: 4.5, actionMin: 7,   borderTarget: 4.5, borderSecondaryTarget: 4.5 * 2.2, borderTertiaryTarget: 4.5 * 2.2 * 2.2, nonTextMin: 4.5 } },
   { name: 'hc-dark',   kind: 'hc',        family: 'dark',  mins: { primaryMin: 15, secondaryMin: 7,   tertiaryMin: 4.5, actionMin: 7,   borderTarget: 4.5, borderSecondaryTarget: 4.5 * 2.2, borderTertiaryTarget: 4.5 * 2.2 * 2.2, nonTextMin: 4.5 } },
   { name: 'wireframe', kind: 'wireframe', family: 'light', mins: { primaryMin: 7,  secondaryMin: 4.5, tertiaryMin: 3,   actionMin: 4.5, borderTarget: 1.4, borderSecondaryTarget: 2, borderTertiaryTarget: 3, nonTextMin: 3 } },
 ];
+
+/** Where a dark page starts when a brand declares none (#5792, owner Q5792.1 B, 2026-12-22). It was 950; one step lighter
+ *  leaves room under the cards and shadows. */
+export const DARK_PAGE_STEP = 900;
+/** What high contrast dark's ladder starts from when a brand declares no dark page. Its page is pure black, so only its
+ *  contrast floor and its status tint read this, and they stay one step past 950, where they were before #5792. */
+const HC_DARK_PAGE_STEP = 950;
 
 const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfaces: SurfacesConfig = {}, descriptors: ModeDescriptor[] = BUILTIN_MODES, palettes: { palette: string; steps: Step[] }[] = [{ palette: neutralPalette, steps: neutral }]): Record<ModeName, ModeCfg> => {
   const stepsByPalette = new Map(palettes.map((p) => [p.palette, p.steps]));
@@ -400,7 +409,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
 
   // `mode` names whose `surfaces.<mode>` entry is read: the family's own for light and dark, the custom
   // mode's own for a custom mode (#1946 — a custom mode is a snapshot, so it never reads its base's surfaces).
-  const resolve = (family: 'light' | 'dark', defBase: SurfaceSpec, mode: string = family): { base: Cand; floor: Cand; floorLabel: string; bg: SurfSet; fg: SurfSet; bgInverse: SurfSet; fgInverse: SurfSet; invRgb: RGB; tintNum: number } => {
+  const resolve = (family: 'light' | 'dark', defBase: SurfaceSpec, mode: string = family, hc = false): { base: Cand; floor: Cand; floorLabel: string; bg: SurfSet; fg: SurfSet; bgInverse: SurfSet; fgInverse: SurfSet; invRgb: RGB; tintNum: number; baseNum: number; pageDeclared: boolean } => {
     const cfg = surfaces[mode] ?? {};
     const baseSpec = cfg.base ?? defBase;
     const baseS = specToSurf(baseSpec);
@@ -408,8 +417,12 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     // base num; for white/black it is the near-extreme neutral (50 / 950), as before.
     const defFloor = baseSpec === 'white' ? 50 : baseSpec === 'black' ? 950
       : (family === 'light' ? baseS.num + 50 : baseS.num - 50);
-    const floorStep = cfg.floorStep ?? defFloor;
     const dir = family === 'light' ? +1 : -1;           // light steps darker; dark steps lighter
+    // A declared floor on the far side of a page the brand did NOT declare (`floorStep: 950` from when dark started
+    // there) meant "the floor is the page", so it still is: the page this mode starts from (#5792). With a page of the
+    // brand's own, a floor off that page is refused below, as before.
+    const farSide = cfg.floorStep != null && cfg.base == null && dir * (cfg.floorStep - baseS.num) < 0 && baseS.num > 0 && baseS.num < 1000;
+    const floorStep = farSide ? baseS.num : cfg.floorStep ?? defFloor;
     // A declared TIER (#1972) replaces one rung of the ladder below; an unset one keeps the ladder's own
     // step, so a brand that declares none emits exactly what it did before.
     const tier = (spec: InverseSurfaceSpec | undefined, derived: Cand): Cand => {
@@ -435,7 +448,9 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     // floor is a step no ground sits on, and refusing it would refuse the page choice itself, which Q57
     // did not decide. That case keeps naming `background.secondary`, as before.
     const onTier = tierOrder.find((t) => bgTiers[t].path === floor.path);
-    if (!onTier && cfg.floorStep != null) {
+    // High contrast flattens its page tiers to one color, so a floor no tier of ITS ladder holds is still a real step to
+    // measure on; the brand's own dark resolve has already refused one its dark page does not have.
+    if (!onTier && cfg.floorStep != null && !hc) {
       const offered = new Map<string, string>();
       for (const t of tierOrder) {
         const s = neutral.find((st) => `${ns}.${neutralPalette}.${st.key}` === bgTiers[t].path);
@@ -467,20 +482,23 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     return {
       base: surfAtP(baseS.pal, baseS.num), floor, floorLabel: `background.${onTier ?? 'secondary'}`,
       bg: bgTiers, fg: fgLadder(baseS.pal, baseS.num, dir),
-      bgInverse: { primary: bgInv.primary, secondary: tier(cfg.inverseSecondary, bgInv.secondary), tertiary: tier(cfg.inverseTertiary, bgInv.tertiary) },
+      bgInverse: { primary: bgInv.primary, secondary: tier(cfg.inverseSecondary, bgInv.secondary), tertiary: tier(cfg.inverseTertiary, bgInv.tertiary) }, baseNum: baseS.num, pageDeclared: cfg.base != null,
       fgInverse: fgLadder(invS.pal, invS.num, invDir),
       invRgb: surfAtP(invS.pal, invS.num).rgb,
       tintNum: stepsPast(neutralPalette, baseS.num, dir)[0] ?? (family === 'light' ? 100 : 900),
     };
   };
 
-  const resolved = { light: resolve('light', 'white'), dark: resolve('dark', 950) } as const;
+  const resolved = { light: resolve('light', 'white'), dark: resolve('dark', DARK_PAGE_STEP) } as const;
+  // High contrast reads its family's floor and tint. Dark's are resolved from their own start, so moving the dark page
+  // moves nothing in high contrast dark. A dark page, tier or floor the brand declares reaches it as before.
+  const hcResolved = { light: resolved.light, dark: resolve('dark', HC_DARK_PAGE_STEP, 'dark', true) } as const;
   // High contrast flattens the neutral surface ladders to a single base — HC carries
   // elevation by BORDER (escalated to ≥4.5:1), not by near-invisible surface tints.
   const flat = (c: Cand): SurfSet => ({ primary: c, secondary: c, tertiary: c });
 
   const mk = (r: ReturnType<typeof resolve>, kind: ModeCfg['kind'], family: 'light' | 'dark', mins: MinSet): ModeCfg =>
-    ({ surface: r.base, floor: r.floor, floorName: short(r.floor), floorLabel: r.floorLabel, bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, ...mins });
+    ({ surface: r.base, floor: r.floor, floorName: short(r.floor), floorLabel: r.floorLabel, bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, baseNum: r.baseNum, pageDeclared: r.pageDeclared, ...mins });
   const hcMk = (base: Cand, inv: Cand, floor: Cand, floorLabel: string, family: 'light' | 'dark', mins: MinSet, tintNum: number): ModeCfg =>
     ({ surface: base, floor, floorName: short(floor), floorLabel, bg: flat(base), bgInverse: flat(inv), fg: flat(base), fgInverse: flat(inv), inverseSurface: inv.rgb, family, kind: 'hc', tintNum, ...mins });
 
@@ -492,9 +510,12 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   // defaults (#1946), so the surfaces it was given at creation hold whatever later happens to its base's.
   const builtinNames = new Set<string>(BUILTIN_MODES.map((b) => b.name));
   for (const d of descriptors) {
-    // An added brand's high contrast names its source in `surfaces` (#4472), so it measures against the brand's own page.
-    const r = builtinNames.has(d.name) ? resolved[d.family] : resolve(d.family, d.family === 'light' ? 'white' : 950, d.surfaces ?? d.name);
-    out[d.name] = d.kind === 'hc'
+    // An added brand's high contrast names its source in `surfaces` (#4472), so it measures against the brand's own page, and
+    // high contrast dark keeps its own floor in every brand (#5792).
+    const hc = d.kind === 'hc';
+    const r = builtinNames.has(d.name) ? (hc ? hcResolved : resolved)[d.family]
+      : resolve(d.family, d.family === 'light' ? 'white' : hc ? HC_DARK_PAGE_STEP : DARK_PAGE_STEP, d.surfaces ?? d.name, hc);
+    out[d.name] = hc
       ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, r.floor, r.floorLabel, d.family, d.mins, r.tintNum)
       : mk(r, d.kind, d.family, d.mins);
   }
@@ -1100,11 +1121,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // instead of the anchor whenever the anchor happens to clear. With no step clearing every ground it falls back
   // to `anchorNum`, so `chromatic`'s fallback and the contrast sweep report the miss exactly as before. The pick
   // goes back through `chromatic` as an anchor that clears, so wireframe greyscales it at the same position.
-  const lowestStep = (palette: string, surf: RGB, min: number, dirToContent: number, alsoClear: RGB[] = []): number | undefined =>
+  const lowestStep = (palette: string, surf: RGB, min: number, dirToContent: number, alsoClear: RGB[] = [], alsoMin = min): number | undefined =>
     [...ramps.get(palette)!].sort((a, b) => dirToContent * (a.num - b.num))
-      .find((st) => contrast(st.rgb, surf) >= min && alsoClear.every((g) => contrast(st.rgb, g) >= min))?.num;
-  const lowestClearing = (palette: string, anchorNum: number, surf: RGB, min: number, dirToContent: number, alsoClear: RGB[] = []): RatedNum =>
-    chromatic(palette, lowestStep(palette, surf, min, dirToContent, alsoClear) ?? anchorNum, surf, min, false, alsoClear);
+      .find((st) => contrast(st.rgb, surf) >= min && alsoClear.every((g) => contrast(st.rgb, g) >= alsoMin))?.num;
+  const lowestClearing = (palette: string, anchorNum: number, surf: RGB, min: number, dirToContent: number, alsoClear: RGB[] = [], alsoMin = min): RatedNum =>
+    chromatic(palette, lowestStep(palette, surf, min, dirToContent, alsoClear, alsoMin) ?? anchorNum, surf, min, false, alsoClear, [], alsoMin);
   // Interactive-state direction: hover/pressed step the fill toward MORE contrast with the
   // page it sits on — darker in a light mode (dir +1 = higher/darker step), lighter in a dark
   // mode (dir -1). As the user engages (rest → hover → pressed) the control grows more prominent
@@ -1113,6 +1134,20 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // would overshoot and collapse the states onto one step — `walk` reflects inward there (L-01),
   // i.e. an action colour pinned at the far end steps the OTHER way rather than saturating.
   const dir = cfg.family === 'light' ? +1 : -1;
+  // MAIN TEXT IN DARK IS NEUTRAL 050 (#5792, owner Q5792.2 B): one step softer than the ramp's lightest, which glows on a
+  // near-black page. The strongest neutral everywhere else, and wherever a brand's own dark page is too light for 050 to
+  // clear the bar. `text.primary`, `icon.primary` and the neutral button's ink take it, on the page only.
+  const standardDark = cfg.family === 'dark' && cfg.kind === 'standard';
+  const mainInk = (): Rated => {
+    const soft = rated(pStep(r2p.neutral, 50), baseRgb);
+    return standardDark && soft.ratio >= cfg.primaryMin ? soft : pickMostExtreme(textCands, baseRgb);
+  };
+  // SUPPORTING TEXT IN DARK AIMS FOR 6:1 (#5792, owner Q5792.3 B): secondary text, placeholders, and the status and brand
+  // words take the first step that reaches it on the ground they are fitted on. An aim, not a bar: `min` stays 4.5:1, so
+  // that is what a check holds and what a brand's own pick is measured by. An ink held to 3:1 (icons under
+  // `iconContrast: '3:1'`) has no aim, and where no step reaches 6:1 the ink falls back to its bar.
+  const SUPPORTING_AIM = 6;
+  const aimOf = (min: number): number => (standardDark && min >= BODY_TEXT_FLOOR ? Math.max(min, SUPPORTING_AIM) : min);
   // ---- GENOME RUNGS PER INTERACTIVE STATE (#1281) ------------------------------------------------
   //
   // ONE rule, stated once, for every interactive state progression: fill, outline ink, and the
@@ -1275,7 +1310,14 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // the same thing for free.
   const guardFrom = (ratio: number, surf: RGB, min: number): { surf: RGB; min: number } | undefined =>
     ratio >= min ? { surf, min } : undefined;
-  const neutralLow = (): Cand => pStep(r2p.neutral, cfg.family === 'light' ? 200 : 750);
+  // DARK'S QUIET GRAY FILLS FOLLOW THE PAGE (#5792). The gray button and the disabled fill sit at 850 and 750 over a 950
+  // or black page, and two and four steps past a lighter one, or on the 900 page the button would be the card's own color.
+  // High contrast dark's page is black, so it keeps 850 and 750. Light keeps its literals.
+  const darkGray = (past: number): number => Math.min(950 - past, (cfg.baseNum ?? 1000) - past);
+  // On a page the brand set at 800 or lighter the button stays at 850: two steps past it is gray enough that the pressed
+  // label misses 4.5:1 (about 4.3 on an 800 page, 3.1 on a 700 one).
+  const darkGrayButton = (cfg.baseNum ?? 1000) <= 800 ? 850 : darkGray(100);
+  const neutralLow = (): Cand => pStep(r2p.neutral, cfg.family === 'light' ? 200 : darkGray(200));
   const tintStep = cfg.tintNum ?? (cfg.family === 'light' ? 100 : 900);   // subtle semantic SURFACE tint (#5185 rule 2)
   const mutedStep = cfg.family === 'light' ? 450 : 350;      // muted semantic INK
   // The subtle tint SURFACE for a semantic role, resolved once. `foreground.<r>-subtle` paints it and
@@ -1339,14 +1381,18 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // not the 600 the derived 100 tint would ask for (#5193 B1).
   const semanticInkOn = (r: Role, min: number, g: Ground, lowest = false): RatedNum => {
     const tintRgbs = g.tint(r);
-    const pick = lowest && r !== 'brand'
-      ? lowestClearing(r2p[r], theme.roleAnchorStep[r], g.floor, min, g.dir, tintRgbs)
-      : chromatic(r2p[r], theme.roleAnchorStep[r], g.floor, min, false, tintRgbs);
+    const pick = (floorMin: number): RatedNum => (lowest && r !== 'brand'
+      ? lowestClearing(r2p[r], theme.roleAnchorStep[r], g.floor, floorMin, g.dir, tintRgbs, min)
+      : chromatic(r2p[r], theme.roleAnchorStep[r], g.floor, floorMin, false, tintRgbs, [], min));
+    // The aim is for the floor; the tint keeps the bar. A ramp with no step that reaches it keeps the plain pick.
+    const aim = g.page ? aimOf(min) : min;
+    const aimed = pick(aim);
+    const ink = aimed.ratio >= aim ? aimed : pick(min);
     // A see-through background (more than one color seen) can lift the ink onto the muted ink's own step, which would make the
     // two the same color. It then takes the next step that clears (#5792), in every brand: turning the muted inks on
     // (`statusSubtleInks`) adds them and moves nothing else.
-    return tintRgbs.length > 1 && pick.num === g.mutedStep
-      ? chromatic(r2p[r], pick.num, g.floor, min, false, tintRgbs, [pick.rgb]) : pick;
+    return tintRgbs.length > 1 && ink.num === g.mutedStep
+      ? chromatic(r2p[r], ink.num, g.floor, min, false, tintRgbs, [ink.rgb]) : ink;
   };
 
   // Disabled-state contrast (theme-level). BOTH branches gate now: 'full' promises AA text at a
@@ -1746,7 +1792,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
    *  (off the ramp), the ramp step nearest it in luminance, so the reflection starts from the ramp's end. */
   const neutralStepNum = (c: Cand): number => (neutral.find((st) => `${ns}.${r2p.neutral}.${st.key}` === c.path)
     ?? neutral.reduce((a, b) => (Math.abs(luminance(b.rgb) - luminance(c.rgb)) < Math.abs(luminance(a.rgb) - luminance(c.rgb)) ? b : a))).num;
-  const iText = (name: string, restCand: Cand, palette: string, walkable: boolean, ground: RGB = baseRgb, against = 'background.primary'): Record<string, Cand> => {
+  const iText = (name: string, restCand: Cand, palette: string, walkable: boolean, ground: RGB = baseRgb, against = 'background.primary', rungs: (st: string) => number = stateRungs): Record<string, Cand> => {
     const restNum = (restCand as RatedNum).num;
     // A walk needs the rest's step number; without one the scan below never leaves the loop (#2324 found this
     // with neutral, whose candidates carried none). Refused by name rather than hung.
@@ -1757,7 +1803,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const inkGuard = name === 'primary' ? withQuiet(floorGuard) : floorGuard;
     for (const st of ['default', 'hover', 'pressed'] as const) {
       const stKey = st === 'default' ? 'rest' : st;
-      const c: Cand = (st === 'default' || !walkable) ? restCand : walk(palette, restNum, stateRungs(st), dir, inkGuard);
+      const c: Cand = (st === 'default' || !walkable) ? restCand : walk(palette, restNum, rungs(st), dir, inkGuard);
       put(`interactive.${name}.text.${stKey}`, rated(c, ground),
         `${name} interactive ink — ${stKey} (outline / text appearance)`, against, cfg.secondaryMin);
       // #1471 — the GLYPH ink, minted as its own role rather than borrowed from `text.*`. Its VALUE is the
@@ -1921,7 +1967,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // clears the non-text floor. Either way the LOAD-BEARING contract is the on-fill ink,
   // derived + gated to onMin, so a failing neutral pair can't ship.
   const neutralStrong = theme.neutralEmphasis === 'strong';
-  const neutralAnchor = neutralStrong ? (cfg.family === 'light' ? 800 : 150) : (cfg.family === 'light' ? 150 : 850);
+  const neutralAnchor = neutralStrong ? (cfg.family === 'light' ? 800 : 150) : (cfg.family === 'light' ? 150 : darkGrayButton);
   iFill('neutral', neutralStepR(neutralAnchor), r2p.neutral, neutralStrong ? cfg.nonTextMin : 0);
   // #576: neutral's border now FOLLOWS THE INK, like every colored family — the former special-case
   // mid-gray edge (`pickMinPass`, 400–550) is retired. The neutral ink is `pickMostExtreme` (near-black
@@ -1934,8 +1980,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // stateless ink is itself stateless, the same rule the colored families follow — their border walks
   // only because their ink does.
   // The strongest neutral, given its step number so it can walk (#2324; `neutralStepNum`).
-  const nRest = pickMostExtreme(textCands, baseRgb);
-  const nText = iText('neutral', { ...nRest, num: neutralStepNum(nRest) } as RatedNum, r2p.neutral, true);   // its states reflect inward (#2324)
+  const nRest = mainInk();
+  const nText = iText('neutral', { ...nRest, num: neutralStepNum(nRest) } as RatedNum, r2p.neutral, true, baseRgb, 'background.primary',
+    // Its states reflect inward (#2324), so in dark they dim. From neutral 050 (#5792) they take one step each, not two: at two
+    // the pressed label read 3.5:1 on a segmented control's track under the pressed wash, and 4.0:1 on a card.
+    standardDark ? (st) => stateRungs(st) / 2 : stateRungs);
   iBorder('neutral', nText, baseRgb, '', 'background.primary', '', r2p.neutral);
 
   // extensible interactive columns (docs/20 §3) — N opt-in `interactive.<name>.*` families, each
@@ -2196,7 +2245,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // pressed, as it always has. Unset, the steps are the constants this held before, so the bytes do not move.
     const wash = outlineWashSteps(theme.outlineInteraction, theme.outlineWash)!;
     const OVERLAY_ALPHA: [string, number][] = [['hover', wash.hover], ['pressed', wash.pressed], ['selected', wash.pressed]];
-    const contentRgb = asGround('text.primary', pickMostExtreme(textCands, baseRgb).rgb);   // text.primary — the strongest content ink
+    const contentRgb = asGround('text.primary', mainInk().rgb);   // text.primary — the page's main ink
     const overlayColors = ['primary', 'neutral', 'destructive', ...theme.interactivePalettes.map((p) => p.name)];
     for (const color of overlayColors) {
       for (const [st, step] of OVERLAY_ALPHA) {
@@ -2362,7 +2411,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // `background.secondary`, the darkest permissible ground behind the fill; under `secondaryTextGround: 'page'` it is
   // `background.primary`, in light and dark only.
   const placeholderOnPage = pageSecondary.name === 'background.primary';
-  put('field.placeholder', pickMinPass(textCands, pageSecondary.rgb, cfg.secondaryMin),
+  put('field.placeholder', pickMinPass(textCands, pageSecondary.rgb, aimOf(cfg.secondaryMin)),
     placeholderOnPage
       ? `Form field placeholder ink — a readable hint, ${cfg.secondaryMin}:1 on background.primary, the same ink as text.secondary (not a sub-AA placeholder)`
       : `Form field placeholder ink — a readable hint, ${cfg.secondaryMin}:1 on \`background.secondary\` behind the transparent fill (not a sub-AA placeholder)`,
@@ -2443,8 +2492,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // not true, so its sentence does not carry it. Icons are non-text (SC 1.4.11, 3:1) and carry none.
     const largeOnly = (pr: Profile, min: number): string =>
       pr.label === 'text' && min < BODY_TEXT_FLOOR ? `; ${LARGE_TEXT_ONLY}, below the ${BODY_TEXT_FLOOR}:1 body floor` : '';
-    T('primary', pickMostExtreme(textCands, g.base), `Primary ${p.label}${on} — strongest neutral`, g.baseName, cfg.primaryMin);
-    T('secondary', pickMinPass(textCands, g.secondary.rgb, p.secondaryMin), `Secondary ${p.label}${on} — ${p.secondaryMin}:1 on ${g.secondary.label}`, g.secondary.name, p.secondaryMin);
+    T('primary', g.page ? mainInk() : pickMostExtreme(textCands, g.base), `Primary ${p.label}${on} — strongest neutral`, g.baseName, cfg.primaryMin);
+    T('secondary', pickMinPass(textCands, g.secondary.rgb, g.page ? aimOf(p.secondaryMin) : p.secondaryMin), `Secondary ${p.label}${on} — ${p.secondaryMin}:1 on ${g.secondary.label}`, g.secondary.name, p.secondaryMin);
     T('tertiary', pickMinPass(textCands, g.floor, p.tertiaryMin), `Tertiary ${p.label}${on} — ${p.tertiaryMin}:1 on ${g.floorLabel}${largeOnly(p, p.tertiaryMin)}`, g.floorName, p.tertiaryMin);
     // (disabled ink is the cross-cutting disabled.text / disabled.icon, not a per-family role.)
     // Bold semantic ink. Gated against the WORSE of the two grounds it is actually placed on: the
@@ -3170,7 +3219,13 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     if (ratio < r.min) warnings.push({ role, ratio, min: r.min, against: 'background.tertiary' });
   }
 
-  return { mode, surface: baseRgb, roles, ...(tierChecks.length ? { tierChecks } : {}), ...(warnings.length ? { warnings } : {}) };
+  // THE GRAY WASH'S STRENGTH DOES NOT MOVE WITH DARK'S GRAY (#5792). The wash is one opacity step for every mode, picked so it
+  // shows in the faintest one, which was dark's 850 on its page. A lighter gray there would lower the step, and light's
+  // wash with it. So where the gray moved, `settleSolidTint` checks what it was picked on: 850, over the page it had.
+  const grayGuard = cfg.family === 'dark' && !neutralStrong && darkGrayButton !== 850
+    ? { fill: pStep(r2p.neutral, 850).rgb, ground: cfg.kind === 'standard' && !cfg.pageDeclared ? pStep(r2p.neutral, 950).rgb : baseRgb } : undefined;
+
+  return { mode, surface: baseRgb, roles, ...(grayGuard ? { grayGuard } : {}), ...(tierChecks.length ? { tierChecks } : {}), ...(warnings.length ? { warnings } : {}) };
 };
 
 /** How many genome rungs past `rest` a given interactive state sits: hover/focused 2, pressed/selected 4.
@@ -3359,7 +3414,8 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
       // published below measure the same wash.
       const shipped = (s: number) => emittedAlpha(s / 100, theme.colorFormat);
       const legible = (st: string, s: number) => cells(st).every((c) => !c.ink || contrast(c.ink, composite(c.ground, c.fill, shipped(s))) >= c.min);
-      const visible = (st: string, s: number) => cells(st).every((c) => deltaE2000(composite(c.ground, c.fill, shipped(s)), c.ground) >= TINT_VISIBLE_DE);
+      const seen = (c: { m: ModeResult; fill: RGB; ground: RGB }): { fill: RGB; ground: RGB } => (prefix === '' && color === 'neutral' ? c.m.grayGuard : undefined) ?? c;
+      const visible = (st: string, s: number) => cells(st).every((c) => { const { fill, ground } = seen(c); return deltaE2000(composite(ground, fill, shipped(s)), ground) >= TINT_VISIBLE_DE; });
 
       // hover: the text guard steps down; failing nothing, the visibility guard steps up under the text cap.
       // Both nominals are opacity steps (`OUTLINE_WASH_STEPS` or `TINT_NOMINAL`), so `indexOf` finds them; `stepAt`
