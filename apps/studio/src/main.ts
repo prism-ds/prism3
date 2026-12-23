@@ -1387,16 +1387,16 @@ const briefSlug = (): string => { const b = briefInput(); return String(b?.id ||
 /** Export the brief as design.md — round-trips straight back into Import. */
 const exportDesignMd = (): void => { const b = briefInput(); if (b) download(`${briefSlug()}.design.md`, toDesignMd(b), 'text/markdown'); };
 
-/** Export the last-good theme's tokens as the CONSUMER set (#2552): the base plus one overlay per mode, with no
+/** Export the last-good theme's tokens as the CONSUMER set (#2552): the base, one overlay per mode and the media overlays (#5790), with no
  *  `$extensions` unless "Include build metadata" is on, shaped by the dialog's settings (#723).
  *
  *  The SAME `exportDtcg` the preview renders — one function, so the files the user gets cannot differ from the
  *  sample they were shown. With every setting at its default the output is byte-identical to the engine's
- *  committed base + overlay files, which `test:export-parity` holds in both hosts. The single-file tree is never
+ *  committed base, overlay and media overlay files, which `test:export-parity` holds in both hosts. The single-file tree is never
  *  written: it keeps every mode but the default inside `$extensions`, so it is internal (`export-settings.ts`).
  *
- *  The set, and a split, write several files, which download as one ZIP (`downloadSet`, #4303); a light-only brand's
- *  single base file stays a plain file. */
+ *  The set, and a split, write several files, which download as one ZIP (`downloadSet`, #4303). A light-only
+ *  brand's set is three files, its base and the two media overlays (#5790), so it is a ZIP too. */
 const exportTokens = (): void => {
   ensureThemeFresh();                   // #1196 — re-resolve if the namespace drifted since the last rebuild, so the tree's root and its refs agree
   const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
