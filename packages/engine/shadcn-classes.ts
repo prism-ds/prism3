@@ -38,7 +38,7 @@ export type StyleClasses = {
   button: { variant: Record<string, string>; size: Record<string, string> };
   badge: { variant: Record<string, string> };
 };
-export type ShadcnClasses = { note: string; readOn: string; source: string; defaultStyle: string; styles: Record<string, StyleClasses> };
+export type ShadcnClasses = { readOn: string; source: string; defaultStyle: string; styles: Record<string, StyleClasses> };
 
 const byCodePoint = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 /** A class the theme's component rules may have to reach, whatever variants precede it. */
@@ -124,7 +124,6 @@ if (isEntry(import.meta.url)) {
   const styles = Object.fromEntries(SHADCN_STYLES.map((s) => [s, readStyle(join(dir, s))]));
   if (accept) {
     const pin: ShadcnClasses = {
-      note: 'Written by packages/engine/shadcn-classes.ts --accept only. The shadcn/ui classes the theme\'s component rules must reach, per style; that file says what each part is and how to refresh it.',
       readOn: after('--read-on') ?? new Date().toISOString().slice(0, 10),
       source: 'https://ui.shadcn.com/r/styles/<style>/<component>.json',
       defaultStyle: projectStyle(readFileSync(project!, 'utf8')), styles,

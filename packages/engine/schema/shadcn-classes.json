@@ -1,5 +1,4 @@
 {
-  "note": "Written by packages/engine/shadcn-classes.ts --accept only. The shadcn/ui classes the theme's component rules must reach, per style; that file says what each part is and how to refresh it.",
   "readOn": "2026-12-23",
   "source": "https://ui.shadcn.com/r/styles/<style>/<component>.json",
   "defaultStyle": "base-nova",
