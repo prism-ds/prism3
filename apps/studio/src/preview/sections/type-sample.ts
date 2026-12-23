@@ -71,19 +71,33 @@ const widestWord = (text: HTMLElement): number => {
   return widest;
 };
 
+/** A line's own width, as drawn on one line. */
+const lineWidth = (text: HTMLElement): number => {
+  const r = document.createRange();
+  r.selectNodeContents(text);
+  return r.getBoundingClientRect().width;
+};
+
 /** #4186 (owner decision 4186.1 A, 2026-11-20): a line is drawn at its style's size unless a word would not fit the pane;
  *  then at the largest whole pixel size at which every word fits, with the line under it saying both sizes. Measured, not
  *  capped by a ratio: a face's widest word in ems differs by face, case and tracking, and a cap that guessed would either
  *  break a word in a wide face or shrink a line that fits. */
-const fitLine = (text: HTMLElement, own: number, size: HTMLElement, room: number): void => {
+const fitLine = (text: HTMLElement, own: number, size: HTMLElement, room: number, one: boolean): void => {
   text.style.fontSize = `${own}px`;
   let shown = own;
-  const widest = widestWord(text);
+  const width = one ? lineWidth : widestWord;
+  if (one) {
+    // Q5484.3 A: the large line is one line: as many of the sentence's words as fit at its own size, and never fewer than two.
+    const words = TYPE_SAMPLE_TEXT.split(' ');
+    text.textContent = TYPE_SAMPLE_TEXT;
+    while (room > 0 && words.length > 2 && lineWidth(text) > room) { words.pop(); text.textContent = words.join(' '); }
+  }
+  const widest = width(text);
   if (room > 0 && widest > room) {
     shown = Math.max(1, Math.floor((own * room) / widest));
     text.style.fontSize = `${shown}px`;
     // Glyph advances round by size, so a computed size can land a pixel over: step down until every word fits.
-    while (shown > 1 && widestWord(text) > room) { shown -= 1; text.style.fontSize = `${shown}px`; }
+    while (shown > 1 && width(text) > room) { shown -= 1; text.style.fontSize = `${shown}px`; }
   }
   size.hidden = shown === own;
   size.textContent = shown === own ? '' : TYPE_SAMPLE_SHOWN(shown, own);
@@ -123,7 +137,9 @@ export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground
     Object.assign(size.style, { margin: '0', fontSize: '12.5px', lineHeight: '1.5', maxWidth: '100%' });
     size.hidden = true;
     row.append(size);
-    fits.push((room) => fitLine(text, own, size, room));
+    const one = comp.group === 'display';
+    if (one) text.style.whiteSpace = 'nowrap';
+    fits.push((room) => fitLine(text, own, size, room, one));
     if (note) {
       // Inked as the line above it, with the ground's own ink role, so it reads on either ground.
       const n = c.painted(specimen(hook(el('p', 'tsm-note', note), 'type-sample-note')), ground.ink, 'color');

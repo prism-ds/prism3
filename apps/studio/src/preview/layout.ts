@@ -23,7 +23,7 @@ import { h, hook } from '../shell/dom';
 import { DOMAINS, LAYOUT_LABELS, type PageData } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { breakpointsSection, containersSection, gridSection, layoutCtx, shapeBuildingBlocksSection, spacingSection, SHAPE_BUILDING_BLOCKS, SPACING_PREVIEW } from './sections/index';
-import { SG_SURFACES, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
+import { SG_SURFACES, ground, groupCards, oppositeOf, sgContext, type SgRole } from './sections/kit';
 import { must } from '../must';
 
 const PAGE = DOMAINS.find((d) => d.id === 'layout') as PageData;
@@ -64,9 +64,8 @@ export const mountLayoutPreview = (host: HTMLElement, cleanups: (() => void)[]):
       spacingSection(c, theme.dims, SPACING_PREVIEW),
       shapeBuildingBlocksSection(c, theme.dims, SHAPE_BUILDING_BLOCKS),
     ];
-    // Q24: each section's container on the levers panel's gray, as the other previews' are.
-    for (const s of secs) s.classList.add('p3-sgsec');
     card.replaceChildren(...secs.map((s) => ground(c, s, SG_SURFACES[0])));
+    groupCards(card);
   };
   cleanups.push(subscribe('brand', paint), subscribe('mode', paint));
   paint();

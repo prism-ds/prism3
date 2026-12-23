@@ -11,8 +11,8 @@
  *
  * LEGACY MARKUP IN A LIGHT-PINNED HOST, SPECIMENS ON THE BRAND'S PAGE (plan §9.1), as `preview/type.ts`: each
  * section's ground is a specimen root painted with the brand's own `background.primary` for the mode the preview
- * shows, and every sample on it is drawn in the brand's own roles (owner decision D2 A). The section container takes
- * the levers panel's gray (owner decision Q24, `p3-sgsec`).
+ * shows, and every sample on it is drawn in the brand's own roles (owner decision D2 A). Each group is one
+ * card on the pane's gray (Q5484.3 A, `groupCards`).
  *
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier. Nothing else moves it but
  * an edit's reveal (QA-B9), which the frame runs: no scroll, no focus, no lever (V1).
@@ -28,7 +28,7 @@ import type { PageLends } from './brand';
 import { controlHeightsSection, radiusSection } from './sections/index';
 import { elevationSection } from './depth';
 import { heightsIn } from './sections/control-heights';
-import { SG_SURFACES, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
+import { SG_SURFACES, ground, groupCards, oppositeOf, sgContext, type SgRole } from './sections/kit';
 import { must } from '../must';
 
 const PAGE = DOMAINS.find((d) => d.id === 'shape') as PageData;
@@ -60,9 +60,8 @@ export const mountShapePreview = (host: HTMLElement, cleanups: (() => void)[], _
       radiusSection(c, { dims, modes: theme.modes, mode: cur, shape: brandControlShape(), shapeLabels: shapeLabels(), heightPx: md, copy: copyOf('Radius') }),
       elevationSection(c, cur, copyOf('Elevation')),
     ];
-    // Q24: each section's container on the levers panel's gray, as the other previews' are.
-    for (const s of secs) s.classList.add('p3-sgsec');
     card.replaceChildren(...secs.map((s) => ground(c, s, SG_SURFACES[0])));
+    groupCards(card);
   };
   cleanups.push(subscribe('brand', paint), subscribe('mode', paint));
   paint();
