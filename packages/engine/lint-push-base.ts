@@ -67,6 +67,7 @@
  * The executor gate imports `typescript`, so the clone gets one symlink, `node_modules` → this checkout's, read only:
  * it is a scratch clone, not a worktree, and no package manager touches it. `apps/plugin/lint-executor-reach.ts` joins
  * for the unset fail-closed case only: that case dies at base resolution, in about two seconds, before any measuring.
+ * `apps/plugin/lint-older-file-due.ts` (#5879) joins for that case too.
  * A queue case where the revision rises would measure for minutes, so it has none. `apps/plugin/test-loose-host.ts`
  * (a browser-free but long suite) is not replayed at all, so its merge-group ladder is held by reading, not by any
  * gate: fail closed lives in each caller's ladder, not only in `mergeGroupBase` (the #4276 review's mutations).
@@ -364,7 +365,7 @@ queued('lint-contract-version', 'reshapes the format row the group ahead took (#
   [formatRow('99.0', '0'.repeat(16))], [reshapeLast('1'.repeat(16))], [formatRow('99.1', '1'.repeat(16))],
   'FORMAT ROW MOVED');
 const QUEUE_GATES = ['lint-emission-version', 'lint-component-surface', 'lint-component-renames', 'lint-materialization-renames',
-  'lint-contract-version', 'lint-progress-order', 'lint-executor-revision', 'lint-executor-reach', 'shadcn-vars'];
+  'lint-contract-version', 'lint-progress-order', 'lint-executor-revision', 'lint-executor-reach', 'lint-older-file-due', 'shadcn-vars'];
 for (const gate of QUEUE_GATES)
   QUEUE_CASES.push({ gate, label: 'fail closed: a merge-group run with MERGE_GROUP_BASE_SHA unset', parent: [], squash: [write(QUEUED_FILE, 'queued\n')], expect: { fails: 'MERGE_GROUP_BASE_SHA' }, queue: 'unset' });
 QUEUE_CASES.push(
@@ -373,7 +374,7 @@ QUEUE_CASES.push(
   // A real commit that is not this group's parent: a side commit off `main`, which HEAD does not contain (#4276 review).
   { gate: 'lint-emission-version', label: 'fail closed: MERGE_GROUP_BASE_SHA is a commit HEAD does not contain', parent: [], squash: [write(QUEUED_FILE, 'queued\n')], expect: { fails: 'is not an ancestor of HEAD' }, queue: 'notAncestor' },
 );
-const GATE_DIR: Record<string, string> = { 'lint-executor-revision': 'apps/plugin', 'lint-executor-reach': 'apps/plugin' };
+const GATE_DIR: Record<string, string> = { 'lint-executor-revision': 'apps/plugin', 'lint-executor-reach': 'apps/plugin', 'lint-older-file-due': 'apps/plugin' };
 
 /** Put `path` back as `main` has it: the squash that undoes the parent's edit. */
 function restore(path: string): Edit {
@@ -382,7 +383,7 @@ function restore(path: string): Edit {
 
 /** Hand-counted, not derived: a replay that lost a case would otherwise report its smaller count as whole. */
 const EXPECTED_CASES = 19;
-const EXPECTED_QUEUE_CASES = 30;
+const EXPECTED_QUEUE_CASES = 31;
 const EXPECTED_STEP_CASES = 3;
 const GATES = ['lint-emission-version', 'lint-component-surface', 'lint-component-renames', 'lint-materialization-renames', 'lint-contract-version',
   'shadcn-vars'];

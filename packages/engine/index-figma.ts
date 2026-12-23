@@ -18,7 +18,7 @@ export type { AnimationEntryKind, AnimationEntryRow, AnimationStyleRow, Animatio
 export type { FigmaEasing } from './emit-figma-color';
 export { buildFigmaTextStyles, darkHasOwnType, SCRIPT_COLLECTION } from './emit-figma-font';
 export type { FigmaEffect } from './emit-figma-styles';
-export { verifyFloatReadback, verifyReadback, verifyStylesReadback, verifyTypographyReadback } from './read-back';
+export { verifyFloatReadback, verifyMotionReadback, verifyReadback, verifyStylesReadback, verifyTypographyReadback } from './read-back';
 export { treeBuilds, withSharedTree } from './tree';
 export type { DeclaredModesInput, ReadValue, ReadbackSnapshot, ReadbackVerdict } from './read-back';
 export {
