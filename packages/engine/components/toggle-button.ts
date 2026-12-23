@@ -49,6 +49,7 @@ import { ComponentDef } from '../component-schema';
 import { intentTokens, BUTTON_SPACING_AT } from './button';
 import { iconButtonIntentTokens } from './icon-button';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { INACTIVE_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 /** Each def's two appearances: Button's spelling on ToggleButton, IconButton's on ToggleIconButton (owner decision 1 B). */
 const TEXT_APPEARANCES = ['outline', 'text'];
@@ -360,6 +361,9 @@ export const toggleButton: ComponentDef = {
       'Group a row of independent toggles in a container with `role="group"` and an accessible label, each toggle its own tab stop',
       'Keep the selected look separate from the press: the tint and the 2px outline persist, and the press is Button\'s brief overlay step',
     ],
+    implementation: [
+      INACTIVE_IN_CONTRAST_THEMES,
+    ],
     dont: [
       'Use it for a system setting such as notifications on or off — use Switch.Row',
       'Use a row of toggles where exactly one can be on — use SegmentedControl',
@@ -560,6 +564,9 @@ export const toggleIconButton: ComponentDef = {
       'Use appearance=ghost for a row of toggles in a toolbar, and appearance=outline for one on its own',
       'Group a row of independent toggles in a container with `role="group"` and an accessible label, each toggle its own tab stop',
       'Use a recognizable icon; pair a novel one with a visible label instead (ToggleButton)',
+    ],
+    implementation: [
+      INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Ship it without an accessible name',

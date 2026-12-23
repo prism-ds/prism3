@@ -34,6 +34,7 @@
 import { ComponentDef, PartDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { INACTIVE_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 // ── Menu.Item ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -340,6 +341,9 @@ export const menuItem: ComponentDef = {
       'Turn on the check column for every item once any item in the menu is checkable',
       'Put a destructive action last, after a divider',
       'Keep a disabled item in place so people learn where it lives',
+    ],
+    implementation: [
+      INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Use a menu item to navigate a site. Use a link.',

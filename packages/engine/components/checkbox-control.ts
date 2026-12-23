@@ -78,6 +78,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { CHECKED_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 export const checkboxControl: ComponentDef = {
   id: 'checkbox-control',
@@ -364,6 +365,7 @@ export const checkboxControl: ComponentDef = {
     implementation: [
       'Nest this from Checkbox.Row rather than redrawing the box per host',
       'Let the host row expose selection and state and follow its size, so the nested control tracks the row',
+      CHECKED_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Place a bare control square as the clickable element — it fails SC 2.5.8 in isolation; the labeled row is the hit target',

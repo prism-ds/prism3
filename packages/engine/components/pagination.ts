@@ -92,6 +92,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { CURRENT_IN_CONTRAST_THEMES, INACTIVE_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 export const paginationItem: ComponentDef = {
   id: 'pagination-item',
@@ -487,7 +488,7 @@ export const paginationItem: ComponentDef = {
   docs: {
     usage: 'Use inside Pagination only. Pagination works out which pages to show, marks the current one, places the ellipses, and sets previous and next inactive at an end.',
     do: ['Keep every page cell the same size as the previous and next cells beside it'],
-    implementation: ['Let Pagination set the current page and the ellipses'],
+    implementation: ['Let Pagination set the current page and the ellipses', CURRENT_IN_CONTRAST_THEMES, INACTIVE_IN_CONTRAST_THEMES],
     dont: ['Place a page cell outside a pagination row', 'Make the ellipsis a control'],
     contentGuidelines: 'Numbers only on a page. The accessible name adds "Page". Previous and next read "Previous" and "Next", sentence case.',
   },

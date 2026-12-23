@@ -121,6 +121,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { CHECKED_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 export const switchControl: ComponentDef = {
   id: 'switch-control',
@@ -399,6 +400,7 @@ export const switchControl: ComponentDef = {
     implementation: [
       'Nest this from Switch.Row rather than redrawing the track per host',
       'Let the host row pass selection and state through, and follow its size, so the nested control tracks the row',
+      CHECKED_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Place a bare track as the clickable element — the labeled row is the hit target, and a compact small track (16px) is under the SC 2.5.8 minimum on its own',

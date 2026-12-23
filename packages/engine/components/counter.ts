@@ -388,6 +388,8 @@ export const counter: ComponentDef = {
     ],
     implementation: [
       'Leave each button its 44×44px hit area in code, at least 44px apart center to center',
+      'Keep focus where it is when a button is pressed (`preventDefault()` on `mousedown`): the buttons are not Tab stops, so focus must not land there',
+      'Under `@media (forced-colors: active)`, add a 2px outline to the focused value: every edge takes one color there, so a thicker edge alone is hard to see',
     ],
     dont: [
       'Use it for a large or precise number, such as a price or a measurement; use a number input',

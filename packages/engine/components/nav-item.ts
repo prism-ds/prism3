@@ -48,6 +48,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { CURRENT_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 export const navItem: ComponentDef = {
   id: 'nav-item',
@@ -376,6 +377,7 @@ export const navItem: ComponentDef = {
       'Open a horizontal item\'s menu on click, Enter or Space, never on hover alone; Escape closes it and returns focus to the button',
       'When an item is both a page and a menu, render the link and a separate arrow button named for the section',
       'Put `aria-current="true"` on the item whose menu holds the current page, and `aria-current="page"` on that page\'s link inside',
+      CURRENT_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Mix Accordion headers and Link rows in one drawer; they do not line up',

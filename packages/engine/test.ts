@@ -42498,6 +42498,8 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     // #4420: Popover arrived after the move with its two focus rules in docs.do; they ship as implementation now.
     'popover',
     // #2456: Title's build rules (the element, the text alignment) ship as implementation from the start.
+    // #6038: these pages gain their first build rules.
+    'divider', 'menu-item', 'provider-logo', 'sign-in-button', 'toggle-button', 'toggle-icon-button', 'wallet-button',
     'title'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
   ok(JSON.stringify(got) === JSON.stringify([...WITH].sort()), `#2778 the defs carrying docs.implementation are the ${WITH.length} the move named (got ${got.length}: ${JSON.stringify(got.filter((x) => !WITH.includes(x)))} extra, ${JSON.stringify(WITH.filter((x) => !got.includes(x)))} missing)`);
@@ -42719,6 +42721,62 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     const caps = [...new Set(t.typography.composites.filter((c) => c.group === 'caption' && (c.variant === 'md' || c.variant === 'lg')).map((c) => `${c.variant}=${c.sizePx}`))].join(',');
     ok(bad.length === 0 && caps === 'md=11,lg=12', `#3077 ${id} is unmoved: default letter spacing by text type and size, caption md 11 / lg 12 (caption ${caps}; ${bad.slice(0, 3).join(' | ') || 'tracking default'})`);
   }
+}
+
+// ---- #6038, #6039: CONTRAST THEMES, THE INVERSE BAND, AND RULES ONLY THE MAINTAINER RECORD HELD ---------------------
+// Each row is a rule a reader has to find on a component's page and in `components.ai.json`, typed here as literals and
+// never read from a def or from `contrast-rules.ts`. The rows with several ids are the shared rules: every page that needs
+// one shows it, in the same words. Then #6039's claim is measured from the resolved colors, in every example brand.
+// Mutation: drop `INACTIVE_IN_CONTRAST_THEMES` from Menu.Item's list → `#6038 inactive-in-contrast-themes: … menu-item` fails.
+{
+  const FAMILY = (id: string) => [id, `${id}-destructive`, `${id}-neutral`];
+  const BUTTONS = [...FAMILY('button'), ...FAMILY('icon-button'), ...FAMILY('flush-icon-button')];
+  const RULES_CONTRAST: [rule: string, ids: string[], phrase: string][] = [
+    ['#6038 checked-in-contrast-themes', ['checkbox-control', 'radio-control', 'switch-control'], 'draw a checked fill, the radio dot and the on track in Highlight, the check and the on thumb in HighlightText'],
+    ['#6038 inactive-in-contrast-themes', [...BUTTONS, 'menu-item', 'pagination-item', 'toggle-button', 'toggle-icon-button'], 'Under @media (forced-colors: active), set its text, icon and edge to GrayText'],
+    ['#6038 current-in-contrast-themes', ['nav-item', 'pagination-item'], 'draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas'],
+    ['#6038 divider-in-contrast-themes', ['divider'], 'Draw the line as a border, or give it background: CanvasText'],
+    ['#6038 code-own-text', ['code-input'], "Hide the input's own characters with color: transparent and forced-color-adjust: none"],
+    ['#6038 code-no-maxlength', ['code-input'], 'Leave out the native maxlength'],
+    ['#6038 counter-focus-edge', ['counter'], 'add a 2px outline to the focused value'],
+    ['#6038 counter-press', ['counter'], 'Keep focus where it is when a button is pressed'],
+    ['#6038 small-input-on-touch', ['card-number-field', 'password-field'], "On a touch screen, set the small input's text to 16px"],
+    ['#6038 one-reveal-button', ['password-field'], "Hide the browser's own reveal button"],
+    ['#6038 password-spelling', ['password-field'], 'Set spellcheck="false" and autocapitalize="none"'],
+    ['#6038 gradient-id', ['provider-logo'], 'Give each copy of a mark with a gradient its own id for that gradient'],
+    ['#6038 wallet-slot', ['wallet-button'], 'a slot of at least 150px'],
+    ['#6038 sign-in-script', ['sign-in-button'], "Keep the button inactive until the provider's script has loaded"],
+    ['#6039 inverse-band', [...BUTTONS, 'focus-ring', 'link', 'title'], 'inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one'],
+    ['#6039 not-on-brand', [...BUTTONS, 'focus-ring', 'link'], 'Not for a band filled with foreground.brand: in light and dark, an outline or text label, a link and the focus ring can fall below 2:1 there'],
+    ['#6039 title-on-brand', ['title'], 'On a band filled with foreground.brand it falls below 4.5:1 in dark, and in light for some brands'],
+  ];
+  const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
+  const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
+  const entries = Object.values(ai.components);
+  const inAi = (id: string) => plain(JSON.stringify(entries.find((c) => c.id === id) ?? ''));
+  const inPage = (id: string) => plain(readFileSync(resolve(HERE, `./out/components/${id}.md`), 'utf8'));
+  for (const [rule, ids, phrase] of RULES_CONTRAST) {
+    const missing = ids.flatMap((id) => [...(inPage(id).includes(phrase) ? [] : [`${id} page`]), ...(inAi(id).includes(phrase) ? [] : [`${id} .ai.json`])]);
+    ok(missing.length === 0, `${rule}: ${ids.length} page(s) say "${phrase.slice(0, 60)}…" (missing: ${missing.join(', ') || 'none'})`);
+  }
+  const brandFilled = entries.map((c) => c.id).filter((id) => /brand-filled/.test(inPage(id)) || /brand-filled/.test(inAi(id)));
+  ok(entries.length > 70 && brandFilled.length === 0, `#6039 no page recommends "inverse" for a brand-filled band (${brandFilled.join(', ') || 'none'}; ${entries.length} read)`);
+
+  // The claim, measured: inverse outline and text label, link and ring on each band, at rest, in light and dark.
+  const INKS = ['inverse.interactive.primary.text.rest', 'inverse.text.link.default', 'inverse.border.focus'];
+  const cells = Object.entries(exampleBrands()).flatMap(([brand, input]) => {
+    const theme = exampleTheme(brand, () => brandTheme(input as BrandInput));
+    return !theme ? [] : resolveAllModes(theme).filter((m) => m.mode === 'light' || m.mode === 'dark').map((m) => {
+      const c = (role: string) => hexToRgb((m.roles as Record<string, { hex: string }>)[role].hex);
+      const on = (band: string, ink: string) => contrast(c(ink), c(band));
+      return { at: `${brand} ${m.mode}`, brand: Math.max(...INKS.map((i) => on('foreground.brand', i))), inverse: Math.min(...INKS.map((i) => on('inverse.background.primary', i))), title: on('foreground.brand', 'inverse.text.primary'), dark: m.mode === 'dark' };
+    });
+  });
+  const seen = cells.filter((x) => x.brand >= 2), weak = cells.filter((x) => x.inverse < 4.5);
+  ok(cells.length >= 6 && seen.length === 0, `#6039 on foreground.brand the inverse label, link and ring stay below 2:1 in light and dark (${cells.length} cells; at 2:1 or more: ${seen.map((x) => `${x.at} ${x.brand.toFixed(2)}`).join(', ') || 'none'})`);
+  ok(cells.length >= 6 && weak.length === 0, `#6039 on inverse.background.primary they clear 4.5:1 (${weak.map((x) => `${x.at} ${x.inverse.toFixed(2)}`).join(', ') || 'none below'})`);
+  const darkTitles = cells.filter((x) => x.dark && x.title >= 4.5), lightTitles = cells.filter((x) => !x.dark && x.title < 4.5);
+  ok(darkTitles.length === 0 && lightTitles.length > 0, `#6039 an inverse title on foreground.brand falls below 4.5:1 in dark, and in light for some brands (dark at 4.5 or more: ${darkTitles.map((x) => x.at).join(', ') || 'none'}; light below: ${lightTitles.map((x) => x.at).join(', ') || 'none'})`);
 }
 
 // ---- #5185 slice C (owner decisions, 2026-12-08): the component fixes the other arms do not already name -------------

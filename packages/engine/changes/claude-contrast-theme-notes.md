@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+Component pages say how to stay usable in a contrast theme, such as Windows contrast themes, which removes fills: Checkbox, Radio and Switch controls, every button and toggle button, Menu item, Nav item, Pagination item, Divider, Code input and Counter. `inverse` is no longer recommended for a band in the brand color. Button, Icon button, Flush icon button, Link, Title and Focus ring say it is for a band filled with `inverse.background.primary`, and that on `foreground.brand` the labels, links and focus ring can fall below 2:1. Code input, Counter, Password field, Card number field, Provider logo, Wallet button and Sign-in button gain build rules that only the maintainer record held. The words reach the pages, `components.ai.json` and the MCP. No component is drawn differently.
