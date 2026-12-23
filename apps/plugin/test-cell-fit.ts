@@ -5,7 +5,7 @@
  * 2026-12-23 found two in real Figma: List item's 32px icon in a cell 27 tall, and Switch row's 32px control in one 21 tall.
  *
  * This builds every component through the real executor into the stand-in, at the default brand's own px
- * (`layout-file.ts`), and compares each visible part in the flow with the room inside its parent:
+ * and again at the spacious density, where controls outgrow their lines (`layout-file.ts`), and compares each visible part in the flow with the room inside its parent:
  *
  *  ── every part ── one more than half a pixel larger, on an axis its parent doesn't stretch it across, is named by component
  *     and layer path. A parent that clips is skipped: it cuts what doesn't fit, on purpose. `ON_PURPOSE` names the parts that
@@ -37,6 +37,7 @@ const say = (v: number): number => Math.round(v * 10) / 10;
 /** The parts that may be larger than their box, by component and layer path, each with its reason. */
 const ON_PURPOSE: Readonly<Record<string, string>> = {
   'switch-row/controlCell/control': 'the cell is one line tall so the switch centers on the text without making the row taller; `held` below keeps it inside the row',
+  'banner/closeCell/closeLine': 'an invisible line of text that puts Close on the message\'s first line; nothing of it is drawn',
   'slider/field/control/track/thumb': 'the thumb rides on a track 2 to 6px tall',
   'slider/field/control/track/thumbMin': 'the thumb rides on a track 2 to 6px tall',
   '_slider-thumb/pressHalo': 'the halo is drawn around the thumb, and takes no room',
@@ -44,10 +45,12 @@ const ON_PURPOSE: Readonly<Record<string, string>> = {
 
 const f = file();
 for (const d of projected) await f.add(d);
-{
+const roomy = file('spacious');
+for (const d of projected) await roomy.add(d);
+for (const [label, { page }] of [['the default brand', f], ['spacious', roomy]] as const) {
   let members = 0, cells = 0;
   const found = new Map<string, string>();
-  for (const d of projected) for (const m of kidsOf(setOf(f.page, d.id))) {
+  for (const d of projected) for (const m of kidsOf(setOf(page, d.id))) {
     members++;
     const walk = (n: Node, path: string): void => {
       if (n.type === 'INSTANCE') return;
@@ -70,9 +73,9 @@ for (const d of projected) await f.add(d);
   }
   const bad = [...found].filter(([k]) => !(k in ON_PURPOSE)).map(([k, v]) => `${k} (${v})`);
   const stale = Object.keys(ON_PURPOSE).filter((k) => !found.has(k));
-  ok(members > 1000 && cells > 1000, `premise: every component is built and read back (${members} members, ${cells} parts in a box)`);
-  ok(bad.length === 0, `#6200 cell fit: no part is larger than the box that holds it, but the ones on purpose (${bad.length} — ${bad.join(' | ') || 'none'})`);
-  ok(stale.length === 0, `#6200 cell fit: every part on purpose is still found (stale: ${stale.join(', ') || 'none'})`);
+  ok(members > 1000 && cells > 1000, `premise: ${label}: every component is built and read back (${members} members, ${cells} parts in a box)`);
+  ok(bad.length === 0, `#6200 cell fit, ${label}: no part is larger than the box that holds it, but the ones on purpose (${bad.length} — ${bad.join(' | ') || 'none'})`);
+  ok(stale.length === 0, `#6200 cell fit, ${label}: every part on purpose is still found (stale: ${stale.join(', ') || 'none'})`);
 }
 
 // ── A SWITCH STAYS INSIDE ITS ROW ──

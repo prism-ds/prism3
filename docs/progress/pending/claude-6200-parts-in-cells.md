@@ -6,6 +6,6 @@
 
 **The projector carries the pair only where it means something.** List item's bullet and number share the icon's cell at other types. The validator now admits a part no variant draws beside the glyph, and the plan leaves the pair out where such a part has the cell. FieldMessage keeps its pair with no glyph drawn, because there the pad holds the row's height: a first version that asked only "is the glyph drawn?" moved its plans.
 
-**What else the suite finds: nothing new.** Three parts are larger than their box on purpose and named: the slider's thumbs on its track, the halo around a thumb, and the switch. A clipping box is skipped, so the bold label reserves are not listed.
+**What else the suite finds: nothing new.** Four parts are larger than their box on purpose and named: the slider's thumbs on its track, the halo around a thumb, the switch, and Banner's invisible line that puts Close on the message's first line. The suite builds at the default brand's px and again at spacious, where controls outgrow their lines. A clipping box is skipped, so the bold label reserves are not listed.
 
 **Update.** The text layer moves into the new cell with its id. A variant whose text layer was edited by hand is left whole, which is the existing rule for a layer moved inside a hand edit.
