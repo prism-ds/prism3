@@ -47,6 +47,9 @@
  * file's pages added as properties the host lacks, and the shim's own `liveRoot` search over every page (`pages`), so a
  * set that nests another finds it built. (`test-update-fresh.ts`'s patched search cannot build a nesting set: #3325.)
  *
+ *   8. `#5898`: Badge's panel, due again, stays when a designer's note is over it or Figma refuses the draw partway, which
+ *      leaves nothing half-drawn, and is replaced when nothing is in the way.
+ *
  * INDEPENDENCE (docs/34): what is read is what `main.ts` posted and what is on the shim's pages; the expected orders,
  * names and lines are literals typed here.
  *
@@ -116,7 +119,10 @@ const plans = componentDefs.flatMap((d) => [d, materializeForBrand(d, brand)]).f
 // #4892: the variables as a live set (`liveVars`), so one arm can model a file Theme has not run on, then put them back.
 const THEME_VARS = [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))];
 const themeVars = new Set(THEME_VARS);
+/** What Figma refuses while an arm asks it to (#5898). */
+let refuse: { readonly createFrame?: 'always' } | undefined;
 const shim = makeShim({
+  get refuse() { return refuse; },
   liveVars: themeVars,
   // …and every text style the theme makes, which `_Doc-block` takes (`title/…`, `body/…`, `label/…`).
   styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((r) => r.name)])],
@@ -689,6 +695,69 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   const again = JSON.stringify(Object.fromEntries((c2?.sets ?? []).map((x: any) => [x.def, x.upToDate])));
   ok(again === '{"veil":true,"popover":true,"menu":true}' && Array.isArray(f2?.unpaneled ?? []) && (f2?.unpaneled ?? []).length === 0,
     `#4928 after: the next check reads all three up to date, and the census lists no panel to draw (${again}; ${JSON.stringify(f2?.unpaneled)})`);
+}
+
+/* ── 8. a panel whose new draw can't land stays (#5898) ───────────────────────────────────────────────────────────── */
+// Badge's panel, drawn from an older plan, redrawn three ways through Update file: with a designer's note over it, with
+// Figma refusing a frame partway, and with nothing in the way. Expected values are literals.
+// MUTATIONS: the earlier panels removed before the draw again → `#5898 blocked: …` and `#5898 refused: …`; the earlier ones
+// left out of what the overlap check ignores → `#5898 clear: …`; the clean-up of a refused draw dropped → `#5898 refused, nothing left`.
+{
+  freshFile();
+  await setUp('#5898');
+  await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
+  const b = await build('badge', true);
+  const below = (n: { children?: unknown }): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => [c, ...below(c)]);
+  for (const pg of pages) Object.assign(pg, { findAllWithCriteria(c: { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } }) {
+    return below(pg).filter((n) => (!c.types || c.types.includes(String(n.type)))
+      && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!(n as { getSharedPluginData?(ns: string, k: string): string }).getSharedPluginData?.(c.sharedPluginData!.namespace, k))));
+  } });
+  // A page keeps shared plugin data, as Figma's does: the draw records there what blocked it (`docPanelBlockers`).
+  for (const pg of pages) { const data = new Map<string, string>(); Object.assign(pg, { getSharedPluginData: (ns: string, k: string) => data.get(`${ns}/${k}`) ?? '', setSharedPluginData: (ns: string, k: string, v: string) => { data.set(`${ns}/${k}`, v); } }); }
+  const set = onPages().find((n) => n.type === 'COMPONENT_SET' && n.name === 'badge') as any;
+  const mine = (): any[] => set.parent.children.filter((n: any) => { const t = readPanelTag(n as PNode); return t?.state === 'live' && t.def === 'badge'; });
+  const old = mine()[0];
+  ok(b?.completed === true && mine().length === 1, `#5898 fixture: Badge is built with its panel (${said(b)})`);
+  // The Cover page is left out: each run redraws "About this library" there.
+  const ids = (): string => pages.filter((p) => p.name !== 'Cover').flatMap((p) => p.children.map((n) => String(n.id))).sort().join();
+  const update = async (): Promise<any> => {
+    mine()[0].setSharedPluginData('prism3', 'docPanelPlan', 'an-older-plan');
+    const c = await send({ type: 'update-check-request', defs: ['badge'] }, ['update-check']);
+    return send({ type: 'update-sets', defs: ['badge'], previewHash: c?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+  };
+  const note = shim.createFrame() as any; note.name = 'Review note'; note.resize(200, 80); set.parent.appendChild(note); note.x = old.x; note.y = old.y;
+  const u1 = await update();
+  ok(mine().length === 1 && mine()[0] === old && set.parent.children.includes(note), `#5898 blocked: with a note over it, the panel stays (${mine().length} live, the same one: ${mine()[0] === old})`);
+  ok((u1?.lines ?? []).some((l: string) => l.includes('The usage panel for badge stays as it was: "Review note" sits right of the set, where the panel goes. Move it, then build again or run Update file')), `#5898 blocked, said: the run says the panel stays and what to move (${JSON.stringify(u1?.lines)})`);
+  // The panel is behind, so the file goes on listing the set, on a run that finds the note still there too.
+  // Mutations (`main.ts`): `owed` always false → `#5898 blocked, listed` and `#5898 refused, listed`; `panelBeside`'s
+  // record dropped → `#5898 built, listed`.
+  const dueNow = async (): Promise<string> => JSON.stringify((await fileRead())?.due?.badge);
+  const d1 = await dueNow();
+  const c1 = await send({ type: 'update-check-request', defs: ['badge'] }, ['update-check']);
+  await send({ type: 'update-sets', defs: ['badge'], previewHash: c1?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+  const d2 = await dueNow();
+  ok(d1 === '{"state":"due","reason":"panel"}' && d2 === d1 && mine()[0] === old, `#5898 blocked, listed: the set stays listed for its panel, after the run and after another with the note still there (${d1}, ${d2})`);
+  note.remove();
+  const before = ids();
+  // Refused from the first frame made after the panel's own, so a half-drawn "Badge usage" is on the open page.
+  refuse = { get createFrame() { return onPages().some((n) => n.name === old.name && !readPanelTag(n as unknown as PNode)) ? 'always' as const : undefined; } };
+  const u2 = await update();
+  refuse = undefined;
+  ok(mine().length === 1 && mine()[0] === old && (u2?.lines ?? []).some((l: string) => l.includes('The usage panel for badge stays as it was: Figma refused the write (')), `#5898 refused: with the draw refused partway, the panel stays (${mine()[0] === old}; ${JSON.stringify(u2?.lines)})`);
+  ok(ids() === before, `#5898 refused, nothing left: no half-drawn layer is on any page (${before.split(',').length} then ${ids().split(',').length} layers on the pages)`);
+  const d3 = await dueNow();
+  ok(d3 === '{"state":"due","reason":"panel"}', `#5898 refused, listed: the set stays listed for its panel (${d3})`);
+  const u3 = await update();
+  ok(mine().length === 1 && mine()[0] !== old && !set.parent.children.includes(old) && mine()[0].x === old.x && mine()[0].y === old.y, `#5898 clear: with nothing in the way, the new panel takes the old one's place (${mine().length} live; ${said(u3)})`);
+  const d4 = await dueNow();
+  ok(d4 === '{"state":"current"}', `#5898 clear, listed: once drawn, the set reads up to date (${d4})`);
+  // Build draws the panel too, and records the set before it does.
+  const again = mine()[0];
+  set.parent.appendChild(note); note.x = again.x; note.y = again.y;
+  const b2 = await build('badge', true);
+  const d5 = await dueNow();
+  ok(mine()[0] === again && d5 === '{"state":"due","reason":"panel"}', `#5898 built, listed: Badge built again with a note over its panel keeps the panel, and is listed (${d5}; ${said(b2)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

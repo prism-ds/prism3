@@ -320,7 +320,7 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
 // message fails by name. The phrases are literals typed here.
 {
   const src = (await import('node:fs')).readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
-  for (const phrase of ['No canvas labels for ${defId}: Figma refused the write (', 'No usage panel for ${defId}: Figma refused the write (',
+  for (const phrase of ['No canvas labels for ${defId}: Figma refused the write (', '${notDrawn(set as unknown as PNode, defId)}: Figma refused the write (',
     'No spec panel for ${def.id}: Figma refused the write (', 'not drawn, Figma refused the write (', 'the named version could not be saved (',
     'the engine could not plan it (']) {
     const at = src.indexOf(phrase);
