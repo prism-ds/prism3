@@ -104,7 +104,7 @@ export const DOCS_COPY = {
   choiceLine: {
     none: 'Update file draws none. Any already drawn stay until you remove them in Updates › Clean up.',
     all: 'Update file draws one for every component in this file, and for each one you build later.',
-    chosen: 'Update file draws one for each component you choose here.',
+    chosen: 'Update file draws one for each component you choose here. Others already drawn stay, and are kept up to date.',
   } as Record<OutputChoice['choice'], string>,
   choiceName: (output: string): string => `Components with ${output.toLowerCase()}`,
   /** #5416, DRAFT: beside Draw specs, on a page whose components the file keeps no specs for. */
