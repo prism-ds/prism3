@@ -2192,6 +2192,30 @@ export const standInFindings = (text: string, ids: ReadonlySet<string>): Finding
   if (existsSync(screens)) findings.push(...standInFindings(readFileSync(screens, 'utf8'), ids));
 }
 
+// ---- 8e. HOW A SKILL INSTALLS A PRISM3 PACKAGE -----------------------------------------------------------------------
+// No Prism3 package is on a registry, so a skill gives the tarball: `npm pack -w <name>` in a checkout, then an install of
+// the file. Two shapes fail: an install of an `@prism3/` package by its name, in a command or in prose, and an
+// `npm pack -w` of a name no workspace package has. The oracle is each workspace's `package.json`, read here.
+// MUTATIONS, each failing here by name: "install the `@prism3/tokens` tarball" → "install `@prism3/tokens`" in
+// `prism3-build-screens`; `npm pack -w @prism3/tokens` → `… @prism3/token`.
+const packageInstallFindings = (text: string, file: string, packages: ReadonlySet<string>): Finding[] => [
+  ...[...text.matchAll(/\b(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)\s[^\n`]*?(@prism3\/[\w-]+)|\binstall(?:s|ing)?\s+(?:the\s+)?(?:package\s+)?`(@prism3\/[\w-]+)`(?!\s+tarball)/gi)]
+    .map((m) => ({ file, kind: 'package install', detail: `installs ${m[1] ?? m[2]} by name; it isn't on a registry, so give the tarball steps in packages/tokens/README.md` })),
+  ...[...text.matchAll(/\bnpm pack -w ([\w@/.-]+)/g)].filter((m) => !packages.has(m[1]))
+    .map((m) => ({ file, kind: 'package install', detail: `packs ${m[1]}, which no workspace package is named` })),
+];
+{
+  const packages = new Set(['packages', 'apps'].flatMap((d) => readdirSync(join(repo, d)).map((n) => join(repo, d, n, 'package.json')).filter((f) => existsSync(f)).map((f) => JSON.parse(readFileSync(f, 'utf8')).name as string)));
+  // Self-check, both directions, before the real skills.
+  const bad = ['Install `@prism3/tokens` first.', 'install\n   `@prism3/tokens`', 'run npm install --save @prism3/tokens', 'npm pack -w @prism3/none'];
+  const good = 'Install the\n   `@prism3/tokens` tarball: `npm pack -w @prism3/tokens`, then `npm install ./prism3-tokens-<version>.tgz`. Import `@prism3/tokens`.';
+  if (!packages.has('@prism3/tokens') || bad.some((t) => packageInstallFindings(t, 'self-check', packages).length !== 1) || packageInstallFindings(good, 'self-check', packages).length) {
+    console.error('\n❌ the package-install check is broken: its own samples no longer read as expected');
+    process.exit(1);
+  }
+  for (const d of dirs) findings.push(...packageInstallFindings(wholeSkill(d), `skills/${d}`, packages));
+}
+
 // ---- 9. RETIRED SKILL NAMES (#3412) --------------------------------------------------------------
 // A renamed skill leaves its old name in every README, doc, test and served URI that pointed at it, and none
 // of checks 1-8 reads those: they read the skills. So this one reads every file git knows about (tracked, plus

@@ -44,7 +44,7 @@
  *
  * Run: `npx tsx packages/engine/mcp.ts`  (speaks MCP over stdin/stdout; point a client at it).
  */
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, lstatSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { writeFailure } from './fs-errors';
 import { fileURLToPath } from 'node:url';
@@ -52,7 +52,7 @@ import { dirname, join, resolve } from 'node:path';
 import { brandTheme, BrandInput, type Theme } from './theme';
 import { buildTree, FAILS_SCHEMA, validateBrandInput, windowsInvalidName } from './emit-dtcg';
 import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
-import { buildOverlaySet, treeBrands } from './emit-dtcg-overlay';
+import { buildOverlaySet, mediaOverlayFiles, treeBrands } from './emit-dtcg-overlay';
 import { addBrandAsModes, brandModeSlug, type BrandModes } from './brand-mode';
 import type { BrandInputAuthored } from './theme-types';
 import { buildAiMetadata } from './ai-metadata';
@@ -542,20 +542,20 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'export_theme',
     title: 'Write the token system to disk',
-    description: 'Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:["tokens"] whenever you want the actual files: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand, which no tool result should carry. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads), and with `brands` <id>.brands.json; "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, with the brand\'s settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). "shadcn" writes shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). With `brands`, the last three switch on data-brand. `include` replaces the default. For one release each file is also written under its old name with no <id>. Requires a host that granted filesystem access; returns an error if not.',
+    description: 'Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this, not theme_brand include:["tokens"], for the files themselves: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), with `brands` <id>.brands.json, plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, brand settings resolved), <id>.component-defs.json (its old name) and <id>.component-defs.specs.json (the same in the Specs format). "shadcn" writes shadcn/<id>.css (light and dark variables) and shadcn/<id>.registry-item.json (a registry item to install, with the full-strength focus ring); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a custom property, per mode). With `brands`, the last three switch on data-brand. `include` replaces the default. For one release each file is also written under its old name with no <id>. Needs a host that granted filesystem access.',
     inputSchema: {
       type: 'object',
       properties: {
         // Points at theme_brand rather than inlining the 52KB brand schema a second time — the same
         // rule score_consumption follows, and the reason tools/list has a size gate at all.
-        brand: { type: 'object', description: 'The same BrandInput you would pass to theme_brand — see that tool for the full input schema.' },
+        brand: { type: 'object', description: 'The BrandInput theme_brand takes; its schema is there.' },
         brands: BRANDS_INPUT,
         outDir: { type: 'string', description: 'Relative directory to write into, such as "./tokens"; an absolute path or ".." is refused.' },
         include: {
           type: 'array', description: 'Artifact families to write, replacing the default ["tokens", "aiMetadata", "figma"]. componentSpecs, shadcn, tailwind and css are written only when named; for everything, pass all seven.',
           items: { type: 'string', enum: [...EXPORT_SECTIONS] },
         },
-        consumer: { type: 'boolean', description: 'true writes the clean handoff set a client team receives: the base and overlay token files, with no <id>.tokens.json and no unprefixed copy, and <id>.ai.json names the base file as its companion. Default false: the single-file tree an agent reads, beside the base and overlay set.' },
+        consumer: { type: 'boolean', description: 'true writes the clean handoff set a client gets: the base, overlay and media overlay token files, with no <id>.tokens.json and no unprefixed copy, and <id>.ai.json names the base file as its companion. Default false: the single-file tree an agent reads, too.' },
       },
       required: ['brand', 'outDir'],
       additionalProperties: false,
@@ -887,6 +887,10 @@ const themePayload = (brand: unknown, include: string[], brands: readonly unknow
 export interface ExportIo {
   mkdir(dir: string): void;
   writeFile(path: string, content: string): void;
+  /** The text of the plain file at `path`, or null where there is none. With `removeFile`, lets an export clear a
+   *  phone-size file an earlier one left; a host without both removes nothing. */
+  readFile?(path: string): string | null;
+  removeFile?(path: string): void;
   /** #5117: the brand's full token CSS from the stock ship build (`brand-css.ts`), which runs a process, so it is a
    *  grant too. A host without it refuses `include: ["css"]` by name. */
   buildCss?(tree: unknown, id: string): string;
@@ -904,6 +908,18 @@ export const DEFAULT_EXPORT_SECTIONS = ['tokens', 'aiMetadata', 'figma'] as cons
  *  `component-contracts.json`, `component-defs.json`, `component-defs.specs.json`), for one release. Delete with the
  *  sentence in the tool's description that promises them. */
 export const LEGACY_EXPORT_NAMES = true;
+
+/** #5790: the fingerprint an export records for each phone-size file it writes. */
+const fingerprint = (content: string): string => createHash('sha256').update(content).digest('hex');
+/** The record's name in the caller's folder. Hidden, and no `.tokens.json`, so no build reads it as a token file. */
+const exportRecordName = (id: string): string => `.${id}.export-record.json`;
+/** What earlier exports recorded, by file name. A missing or unreadable record proves nothing, so it reads as empty. */
+const readRecord = (text: string | null): Record<string, string> => {
+  try {
+    const held: unknown = JSON.parse(text ?? '{}');
+    return held && typeof held === 'object' && !Array.isArray(held) ? held as Record<string, string> : {};
+  } catch { return {}; }
+};
 
 /**
  * Reject anything that escapes the caller's own directory.
@@ -986,6 +1002,10 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     if (refused(b)) return b;
     const { theme, built: { tree } } = b;
     const files: { path: string; content: string }[] = [];
+    /** Phone-size files this export would not write, by name: each is removed if an earlier run wrote it. */
+    const stale: string[] = [];
+    /** Phone-size files this export writes, by name: each is recorded, so a later run can tell its own bytes. */
+    const phone: string[] = [];
     let note: string | null = null;   // #5978: what a light-only brand's web theme leaves out
     const json = (o: unknown): string => JSON.stringify(o, null, 2) + '\n';
     // #4144 (owner decision A, 2026-11-19): the names the CLI writes (`emit-dtcg.ts` `emitTheme`), `<id>.tokens.json`,
@@ -1003,6 +1023,15 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       // #4472: which overlay is whose, in a file with an added brand. The handoff files carry no `$extensions` to say it.
       const brands = treeBrands(tree);
       if (brands.length) files.push({ path: `${id}.brands.json`, content: json(brands) });
+      // #5790: the overlays a media query applies, from the list the CLI writes.
+      const media = mediaOverlayFiles(tree, projected.base, id);
+      for (const f of media) files.push({ path: f.name, content: json(f.tree) });
+      phone.push(...media.map((f) => f.name).filter((n) => n.startsWith(`${id}.mobile.`)));
+      // A mode has its own phone-size file only while its phone values differ from the base's, as in `emitTheme`.
+      for (const o of projected.overlays) {
+        const name = `${id}.mobile.${o.mode}.media.tokens.json`;
+        if (!media.some((f) => f.name === name)) stale.push(name);
+      }
       if (LEGACY_EXPORT_NAMES && !consumer) files.push({ path: 'tokens.json', content: json(tree) });
     }
     if (want.includes('aiMetadata')) {
@@ -1047,13 +1076,31 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     if (notWindows) return text({ error: `${notWindows}; nothing was written.` }, true);
 
     const written: { path: string; bytes: number }[] = [];
+    const removed: string[] = [];
+    const kept: string[] = [];
     try {
       const dirs = new Set(files.map((f) => (f.path.includes('/') ? `${outDir}/${f.path.slice(0, f.path.lastIndexOf('/'))}` : outDir!)));
       for (const d of dirs) io.mkdir(d);
+      // #5790: a file is removed only when its bytes are the ones an export recorded writing there. The folder is the
+      // caller's, so anything else at that name is theirs: it stays, and the result names it.
+      const recordAt = `${outDir}/${exportRecordName(theme.id)}`;
+      const record = readRecord(phone.length ? io.readFile?.(recordAt) ?? null : null);
+      for (const name of stale) {
+        const p = `${outDir}/${name}`, held = io.readFile?.(p) ?? null;
+        if (held === null) continue;
+        if (io.removeFile && record[name] === fingerprint(held)) { io.removeFile(p); removed.push(p); delete record[name]; }
+        else kept.push(p);
+      }
       for (const f of files) {
         const p = `${outDir}/${f.path}`;
         io.writeFile(p, f.content);
         written.push({ path: p, bytes: f.content.length });
+        if (phone.includes(f.path)) record[f.path] = fingerprint(f.content);
+      }
+      if (phone.length) {
+        const content = json(record);
+        io.writeFile(recordAt, content);
+        written.push({ path: recordAt, bytes: content.length });
       }
     } catch (e) { return text({ error: `write failed: ${writeFailure(e, outDir!, { flag: 'outDir', again: 'call export_theme again' })}`, written }, true); }   // #5322: the cause in words, never Node's errno line
 
@@ -1066,6 +1113,8 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       total: written.length,
       totalBytes: written.reduce((n, w) => n + w.bytes, 0),
       written,
+      ...(removed.length ? { removed } : {}),
+      ...(kept.length ? { kept } : {}),
       sections: want,
       ...brandsReport(tree, file.added),
       ...(note ? { note } : {}),
@@ -1349,6 +1398,8 @@ if (isMain) {
   const fsIo: ExportIo = {
     mkdir: (dir) => { mkdirSync(dir, { recursive: true }); },
     writeFile: (path, content) => { writeFileSync(path, content); },
+    readFile: (path) => (lstatSync(path, { throwIfNoEntry: false })?.isFile() ? readFileSync(path, 'utf8') : null),
+    removeFile: (path) => { rmSync(path, { force: true }); },
     buildCss: buildBrandCss,
   };
   // #5293: the shipped skills, from the checkout this file sits in (never the working directory).
