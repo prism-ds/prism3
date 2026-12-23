@@ -12,7 +12,8 @@
  *
  * ADOPT, NEVER REBUILD (owner decision 6). A file that already holds a set of one of these names ANYWHERE — the
  * owner's test file keeps them on a page named "Style Guide Components" — keeps it: found file-wide, in any case
- * (`isTemplateSet`), never moved, never rebuilt, never given a second copy. Only a MISSING set is built, onto
+ * (`isTemplateSet`), never moved, never rebuilt, never given a second copy. Only a MISSING set is built, by the first
+ * style-guide run and never by Set up file (#5826), onto
  * `↳ File Components` beside `_Section-header` and `_Headings`. The table builder (`style-guide.ts`) reads the
  * same lookup, so an adopted set is what every table instances.
  *

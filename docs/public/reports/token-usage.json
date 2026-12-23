@@ -28271,7 +28271,7 @@
               "members": 10,
               "where": {}
             },
-            "content": {
+            "textColumn": {
               "members": 10,
               "where": {}
             },
@@ -29927,11 +29927,11 @@
             "gap"
           ],
           "parts": {
-            "actions": {
+            "container": {
               "members": 10,
               "where": {}
             },
-            "container": {
+            "content": {
               "members": 10,
               "where": {}
             }

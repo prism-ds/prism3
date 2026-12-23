@@ -110,11 +110,11 @@ export const focusRing: ComponentDef = {
   tileGlyph: TILE_GLYPHS['focus-ring'],
   summary: 'Keyboard-focus ring nested by focusable components. Don\'t place it alone.',
   description:
-    'The shared keyboard-focus indicator: a stroke drawn outside its host\'s bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control\'s own border and the ring; 0 at the field offset, where the host\'s own border supplies the separation). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.',
+    'The shared keyboard-focus indicator: a stroke drawn outside its host\'s bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control\'s own border and the ring; 0 at the field offset, where the ring sits on the host\'s own edge, as on an accordion header or a navigation item). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.',
 
   props: [
     { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the ring is drawn against. default for a normal surface; inverse for a dark or brand-filled one, where the default ring would sit on a similar hue and lose its 3:1 separation. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on a dark band is the inverse ring.' },
-    { name: 'offset', type: "enum: 'control' | 'field'", values: ['control', 'field'], default: 'control', required: false, description: 'How far outside the host the ring sits. control is the standard gap of about 2px; field is 0, because an input\'s own border already supplies the separation and a gap there reads as a double border. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field).' },
+    { name: 'offset', type: "enum: 'control' | 'field'", values: ['control', 'field'], default: 'control', required: false, description: 'How far outside the host the ring sits. control is the standard gap of about 2px; field is 0: the ring sits on the host\'s own edge, as on an accordion header or a navigation item. A form field nests no ring at either offset; its border is its focus edge. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field).' },
   ],
 
   // `[]`, and this is the same claim `icon` makes for a different reason. A ring is not interactive —
@@ -404,7 +404,7 @@ export const focusRing: ComponentDef = {
     ],
     implementation: [
       'Nest the shared ring rather than re-authoring a focus treatment per component',
-      'Pick the field offset for inputs, whose own border already supplies the separation',
+      'Pick the field offset for a host whose edge other content would clip a ring outside, such as an accordion header or a navigation item',
       'Keep the ring outside the host\'s bounds and the host un-clipped, so the ring is never cut off (2.4.7)',
     ],
     dont: [
