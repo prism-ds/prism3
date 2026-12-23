@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const DIR = 'packages/engine/schema/decisions';
 const INDEX = 'packages/engine/schema/decisions-index.json';
@@ -56,7 +57,7 @@ export const convert = (index, page) => {
   return files;
 };
 
-if (process.argv[1]?.endsWith('/6149.mjs')) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const git = (...args) => { const r = spawnSync('git', args, { encoding: 'utf8' }); return r.status === 0 ? r.stdout : null; };
   const stop = (message) => { console.error(`✗ ${message}`); process.exit(1); };
   process.chdir(git('rev-parse', '--show-toplevel').trim());
