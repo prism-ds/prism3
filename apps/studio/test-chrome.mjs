@@ -28063,8 +28063,9 @@ console.log(`\n#4864 — Docs' adds are marked new or again, and the add notice'
     await page.waitForFunction(() => window.__q.length >= 8, null, { timeout: 5000 }).catch(() => {});
     ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new","setting","new","again"]', `${where}: Usage panels' re-add posts one save marked again (${JSON.stringify(await saves())})`);
     step = 'View updates';
-    // The file keeps the last save and answers it; the host lists the two sets that lack a panel.
-    const last = await page.evaluate(() => window.__q[window.__q.length - 1].settings);
+    // The file answers what it now holds: the last save, with its own style-guide fields for what each save left out, since a
+    // save carries only what changed (#5817). The host lists the two sets that lack a panel.
+    const last = await page.evaluate(() => ({ ...window.__q[window.__q.length - 1].settings, styleGuide: Object.assign({}, ...window.__q.map((m) => m.settings.styleGuide ?? {})) }));
     await postMsg(page, { type: 'doc-settings', settings: last });
     const before = await page.evaluate(() => !!document.querySelector('[data-p3="update-drawer"]'));
     await postMsg(page, { type: 'open-update-file' });
