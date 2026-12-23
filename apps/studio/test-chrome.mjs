@@ -33043,7 +33043,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
     const shape = await page.evaluate(() => {
       const box = (n) => n.getBoundingClientRect(), all = (q) => [...document.querySelectorAll(q)];
       const sc = document.querySelector('[data-p3="review-page"]').parentElement;
-      const at = () => ['review-accept-all', 'review-use'].map((k) => { const r = box(document.querySelector(`[data-p3="${k}"]`)); return r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-p3]')?.dataset.p3; });
+      const at = () => ['review-accept-all', 'review-use'].map((k) => { const b = document.querySelector(`[data-p3="${k}"]`), r = box(b); return r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
       const views = [0, sc.scrollHeight / 2, sc.scrollHeight].map((y) => { sc.scrollTop = y; return at(); });
       const moved = sc.scrollTop; sc.scrollTop = 0;
       const rows = all('[data-p3="review-pick"]');
@@ -33056,9 +33056,10 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
     });
     ok(JSON.stringify(shape.cards) === JSON.stringify(['review-overview', 'review-list']) && shape.rows === 6 && shape.inList && shape.sides === 1,
       `${where}: #5484 the review is two cards, with a row for each of the six picks in the second (${JSON.stringify(shape)})`);
-    ok(shape.moved > 0 && shape.foot === shape.win && shape.views.every((v) => JSON.stringify(v) === JSON.stringify(['review-accept-all', 'review-use'])),
+    ok(shape.moved > 0 && shape.foot === shape.win && shape.views.length === 3 && shape.views.flat().every(Boolean),
       `${where}: #5484 Accept all and Use these stay in view from the top of the review to its end (${JSON.stringify(shape)})`);
     step = 'a typed color';
+    await page.evaluate(() => document.querySelectorAll('[data-p3="review-section-default"], [data-p3="review-type-color"]').forEach((d) => { d.open = true; }));
     const typedColor = page.locator('[data-pick="primary"] [data-p3="review-enter-color"]');
     await hooks.fill(typedColor, '#123456');
     await typedColor.press('Tab');
