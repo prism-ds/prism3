@@ -54,6 +54,13 @@ declare const PRISM3_TEST_HOOKS: boolean;
 declare const PRISM3_NETWORK: boolean;
 
 /**
+ * Whether this is a development build of the plugin (`apps/plugin/build.mjs`): `true` in `dist/`, `false` in both releases.
+ * The web defines none, so a use is written `PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV`, out at the site, and esbuild
+ * drops what it guards. #5563: Remap is behind it until its match and Apply steps exist.
+ */
+declare const PRISM3_DEV: boolean;
+
+/**
  * `.css` imported as TEXT (#769). The chrome stylesheet moved out of a template literal in
  * `main.ts` into `styles.css`, and it is pulled back in as a string rather than emitted as a
  * separate asset — the bundle has to stay self-contained for the Figma plugin iframe, which ships

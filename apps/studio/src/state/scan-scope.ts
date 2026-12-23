@@ -39,6 +39,14 @@ export const SCOPE_COPY = {
   stopping: 'Stopping',
 } as const;
 
+/** What a choice is called once it is being read: the frame or page's own name, or the choice's. DRAFT. */
+export const scopeName = (s: Scope, now: ScanScope | null): string => {
+  if (!now || s === 'file') return SCOPE_COPY.name[s];
+  if (s === 'page') return now.page;
+  const { count, first } = now.selection;
+  return !count || first === null ? SCOPE_COPY.name[s] : count === 1 ? first : `${first} and ${(count - 1).toLocaleString('en-US')} more`;
+};
+
 /** The line under a choice's name: what it would read now. DRAFT. */
 export const scopeDetail = (s: Scope, now: ScanScope): string => {
   if (s === 'file') return `${plural(now.pages, 'page', 'pages')}, read one at a time. It can be stopped.`;

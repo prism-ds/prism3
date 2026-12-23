@@ -494,8 +494,9 @@ export const DOMAINS = [
 /** Pages no tab shows, each drawn by the shell in its own full-width layout with no tab selected. Since IA v2 phase 1
  *  (#2909, owner decisions of 2026-10-24) these are the rail's areas of their own: Documentation (Q667 A;
  *  `shell/documentation.ts`, which took in the Figma menu's old Build style guides page) and Export; since #5095 S2,
- *  Tokens (the token list, which was Inspect's second view); since #2075 S2, Start (`shell/start-area.ts`). */
-export const MENU_PAGES = ['documentation', 'export', 'tokens', 'start'] as const;
+ *  Tokens (the token list, which was Inspect's second view); since #2075 S2, Start (`shell/start-area.ts`); since #5563, Remap
+ *  (`shell/remap.ts`), which only a development build of the plugin can reach. */
+export const MENU_PAGES = ['documentation', 'export', 'tokens', 'start', 'remap'] as const;
 export type MenuPageKey = (typeof MENU_PAGES)[number];
 export const isMenuPage = (k: string): k is MenuPageKey => (MENU_PAGES as readonly string[]).includes(k);
 
@@ -579,6 +580,10 @@ export const viewLabel = (v: ViewId): string => (VIEWS as readonly (readonly [st
  *  #5095 S2 (the owner's rail order, 2026-12-07): Theme · Components · Tokens · Export, with Docs added in the plugin.
  *  Docs keeps its place before Export, so the plugin reads Theme · Components · Tokens · Docs · Export (an owner call on
  *  the S2 PR, O3, decided 2026-12-08). "Tokens" is approved by the owner, 2026-12-08 (O6); its glyph (`layers`) is approved by the owner, 2026-12-08. */
+/** #5563 (owner decisions, 2026-12-23): Remap, plugin only, after Docs (R1), "Remap" with two squares trading places (R2 A).
+ *  NOT IN A RELEASE until its match and Apply steps exist: `PRISM3_DEV` is false there, so neither this entry nor the page
+ *  is in the bundle (`lint-release-bundle.ts`, `dev-remap-*`). To ship it, drop the `PRISM3_DEV` guards on it, here, in `frame.ts` and in `main.ts`. */
+const REMAP_AREA = { id: 'remap', label: 'Remap', name: 'Remap', glyph: 'remap' } as const;
 export const RAIL_AREAS = [
   // #2075 S2 (Q-SR1 A, 2026-12-11): Start comes first, always shown, in both hosts: the sources a brand starts from, and
   // the review of what a source proposed (`shell/start-area.ts`). "Start" is a DRAFT (Q-SR12 A); its glyph, Tabler's new-section, is the owner's
@@ -591,13 +596,14 @@ export const RAIL_AREAS = [
   // button drew, is approved by the owner, 2026-12-08.
   { id: 'tokens', label: 'Tokens', name: 'Tokens', glyph: 'layers' },
   { id: 'documentation', label: 'Docs', name: 'Docs', glyph: 'page' },
+  ...(typeof PRISM3_DEV === 'boolean' && PRISM3_DEV ? [REMAP_AREA] : []),
   { id: 'export', label: 'Export', name: 'Export', glyph: 'send' },
 ] as const;
 export type AreaId = (typeof RAIL_AREAS)[number]['id'];
 export type RailArea = (typeof RAIL_AREAS)[number];
 /** The areas a host's rail shows (Q2909.9 A): every one in the plugin; Start (#2075 S2), Theme, Components, Tokens (#5095
- *  S2) and Export on the web, which has no Figma file to document. */
-export const railAreas = (host: Host): readonly RailArea[] => (host === 'figma' ? RAIL_AREAS : RAIL_AREAS.filter((a) => a.id !== 'documentation'));
+ *  S2) and Export on the web, which has no Figma file to document or remap. */
+export const railAreas = (host: Host): readonly RailArea[] => (host === 'figma' ? RAIL_AREAS : RAIL_AREAS.filter((a) => a.id !== 'documentation' && a.id !== 'remap'));
 /** The area a page belongs to: Components' own page, a menu page by its name, and every other page Theme's. */
 export const areaOfPage = (page: PageKey): AreaId => (page === 'components' ? 'components' : isMenuPage(page) ? page : 'theme');
 /** Theme's pages as a tab row on the rail (Q2909.1 A, Q2909.21 A): every tab but Components, which is a rail area. */
