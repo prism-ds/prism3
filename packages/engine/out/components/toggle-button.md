@@ -63,7 +63,7 @@ Use for an action or mode that stays on until pressed again, usually in a comman
 - **Focus:** Button's `:focus-visible` ring (`color.border.focus`), offset from the edge, never suppressed, and kept through inactive (`aria-disabled`, not native disabled).
 - **Screen readers:** button (native `<button>` with `aria-pressed`; never `role="switch"` and never a checkbox)
 
-  Set aria-pressed="true" or "false" on the button, never aria-checked, aria-selected or role="switch". Keep the accessible name the same in both states. A row of independent toggles goes in a container with role="group" and an accessible label. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and `max-inline-size: 100%`, and under RTL the row mirrors through logical properties; only directional glyphs flip.
+  Set aria-pressed="true" or "false" on the button, never aria-checked, aria-selected or role="switch". Keep the accessible name the same in both states. A row of independent toggles goes in a container with role="group" and an accessible label. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and a `max-inline-size` of 100%, and under RTL the row mirrors through logical properties; only directional glyphs flip.
 
 ### WCAG
 
@@ -107,7 +107,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
-- Draw the selected outline as a 2px border on an `::after` at `inset: -1px`, over the button's own border. Keep `outline` for the focus ring, and don't use a `box-shadow`, which contrast themes remove
+- Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the button's own border. Keep the outline property for the focus ring, and don't use a `box-shadow`, which contrast themes remove
 
 ### Props
 

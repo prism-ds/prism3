@@ -42498,7 +42498,9 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     // #4420: Popover arrived after the move with its two focus rules in docs.do; they ship as implementation now.
     'popover',
     // #2456: Title's build rules (the element, the text alignment) ship as implementation from the start.
-    'title'];
+    'title',
+    // #6030: the two toggles' selected outline is a build rule, as Tag's is.
+    'toggle-button', 'toggle-icon-button'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
   ok(JSON.stringify(got) === JSON.stringify([...WITH].sort()), `#2778 the defs carrying docs.implementation are the ${WITH.length} the move named (got ${got.length}: ${JSON.stringify(got.filter((x) => !WITH.includes(x)))} extra, ${JSON.stringify(WITH.filter((x) => !got.includes(x)))} missing)`);
   const both = componentDefs.flatMap((d) => (d.docs.implementation ?? []).filter((l) => (d.docs.do ?? []).includes(l)).map((l) => `${d.id}: ${l.slice(0, 50)}`));
@@ -57543,9 +57545,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const RULES: [string, string[], RegExp, RegExp?][] = [
     ['#6030 the reason a control is inactive is visible text', [...BUTTONS, ...ICONS, ...FLUSH, ...TOGGLES].map((id) => `${id}.isInactive`), /Put the reason in visible text near the button and point aria-describedby at it/, /reason (shows )?on focus/],
     ['#6030 the busy message is outside the button', [...BUTTONS, ...ICONS, 'sign-in-button.isPending'], /into a role="status" region outside the button that is already on the page and empty/],
-    ['#6030 a long word breaks inside the button', [...BUTTONS, 'toggle-button'], /with overflow-wrap: anywhere and max-inline-size: 100%/],
+    ['#6030 a long word breaks inside the button', [...BUTTONS, 'toggle-button'], /with overflow-wrap: anywhere and a max-inline-size of 100%/],
     ['#6030 a filled button is identified by its label', BUTTONS, /a filled button is identified by its label/, /focus ring and boundary at 3:1/],
-    ['#6030 the selected outline leaves outline to the focus ring', [...TOGGLES, 'tag'], /2px border on an ::after at inset: -1px.*Keep outline for the focus ring/],
+    ['#6030 the selected outline leaves outline to the focus ring', [...TOGGLES, 'tag'], /2px border on an ::after with an inset of -1px.*Keep the outline property for the focus ring/],
     ['#6030 a brand button takes the inverse ring on an inverse band', ['sign-in-button', 'wallet-button'], /On an inverse band, use the inverse focus ring/],
     ['#6030 the page cannot see focus inside a provider iframe', ['wallet-button'], /can't tell when a button inside a provider's iframe has keyboard focus/],
     ['#6030 an aria-label on a Link starts with the visible text', ['link'], /an aria-label starts with the visible text, then names the destination/, /an aria-label names the destination/],
@@ -57561,7 +57563,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ['#6031 Code input: typing and pasting replace', ['code-input'], /typing replaces that character\. Pasting a whole code replaces the whole value\. After an error the value stays and is selected/, /Paste fills every cell/],
     ['#6031 Code input: Eastern Arabic digits are converted', ['code-input'], /convert Eastern Arabic digits to 0 to 9/],
     ['#6032 the switch thumb mirrors', ['switch-control'], /translateX does not mirror, so reverse its sign in right-to-left text/],
-    ['#6032 a waiting switch keeps focus', ['switch-row'], /set aria-disabled="true" and ignore presses, as Button does\. Don't use native disabled/, /lock input on the first interaction/],
+    ['#6032 a waiting switch keeps focus', ['switch-row'], /set aria-disabled="true" and ignore presses, as Button does\. Don't use the native disabled attribute/, /lock input on the first interaction/],
     ['#6032 no icon-only option', ['segmented-control', 'segmented-control-segment'], /^/, /[Ii]con-only option/],
     ['#6032 options that do not fit become a Select', ['segmented-control'], /When the options don't fit their column, show a Select instead/],
     ['#6032 the name is the label text only', ['radio-row', 'switch-row'], /point the input's aria-labelledby at the label text only/],

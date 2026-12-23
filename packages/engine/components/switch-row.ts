@@ -448,7 +448,7 @@ export const switchRow: ComponentDef = {
     implementation: [
       'In a row with a description, point the input\'s `aria-labelledby` at the label text only, so the description is not read as part of the name',
       'Default to optimistic: flip immediately, then revert and say what failed if the effect did not take',
-      'Guard the re-toggle race: until the effect resolves, set `aria-disabled="true"` and ignore presses, as Button does. Don\'t use native `disabled`, which drops keyboard focus',
+      'Guard the re-toggle race: until the effect resolves, set `aria-disabled="true"` and ignore presses, as Button does. Don\'t use the native disabled attribute, which drops keyboard focus',
     ],
     dont: [
       'Use a switch for a binary that is submitted with a form — if a Save or Submit button commits these same controls it is a Checkbox.Row',

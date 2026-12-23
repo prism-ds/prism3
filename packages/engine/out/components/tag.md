@@ -116,7 +116,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
-- Draw the selected outline as a 2px border on an `::after` at `inset: -1px`, over the tag's own border. Keep `outline` for the focus ring, and don't use a `box-shadow`, which contrast themes remove
+- Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the tag's own border. Keep the outline property for the focus ring, and don't use a `box-shadow`, which contrast themes remove
 - Move focus to the next tag after a removal, else the previous one, else the group
 
 ### Props

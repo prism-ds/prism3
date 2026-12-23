@@ -340,7 +340,7 @@ export const toggleButton: ComponentDef = {
     ],
     keyboard: 'Native `<button>`: Space and Enter both toggle. Each toggle is its own tab stop. (A Switch takes Space only.)',
     focus: 'Button\'s `:focus-visible` ring (`color.border.focus`), offset from the edge, never suppressed, and kept through inactive (`aria-disabled`, not native disabled).',
-    aria: 'Set aria-pressed="true" or "false" on the button, never aria-checked, aria-selected or role="switch". Keep the accessible name the same in both states. A row of independent toggles goes in a container with role="group" and an accessible label. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and `max-inline-size: 100%`, and under RTL the row mirrors through logical properties; only directional glyphs flip.',
+    aria: 'Set aria-pressed="true" or "false" on the button, never aria-checked, aria-selected or role="switch". Keep the accessible name the same in both states. A row of independent toggles goes in a container with role="group" and an accessible label. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and a `max-inline-size` of 100%, and under RTL the row mirrors through logical properties; only directional glyphs flip.',
   },
 
   content: {
@@ -361,7 +361,7 @@ export const toggleButton: ComponentDef = {
       'Keep the selected look separate from the press: the tint and the 2px outline persist, and the press is Button\'s brief overlay step',
     ],
     implementation: [
-      'Draw the selected outline as a 2px border on an `::after` at `inset: -1px`, over the button\'s own border. Keep `outline` for the focus ring, and don\'t use a `box-shadow`, which contrast themes remove',
+      'Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the button\'s own border. Keep the outline property for the focus ring, and don\'t use a `box-shadow`, which contrast themes remove',
     ],
     dont: [
       'Use it for a system setting such as notifications on or off — use Switch.Row',
@@ -565,7 +565,7 @@ export const toggleIconButton: ComponentDef = {
       'Use a recognizable icon; pair a novel one with a visible label instead (ToggleButton)',
     ],
     implementation: [
-      'Draw the selected outline as a 2px border on an `::after` at `inset: -1px`, over the button\'s own border. Keep `outline` for the focus ring, and don\'t use a `box-shadow`, which contrast themes remove',
+      'Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the button\'s own border. Keep the outline property for the focus ring, and don\'t use a `box-shadow`, which contrast themes remove',
     ],
     dont: [
       'Ship it without an accessible name',

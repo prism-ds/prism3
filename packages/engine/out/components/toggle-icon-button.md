@@ -98,7 +98,7 @@ The accessible name is a short verb or noun naming the action or mode, constant 
 
 ## Building it in code
 
-- Draw the selected outline as a 2px border on an `::after` at `inset: -1px`, over the button's own border. Keep `outline` for the focus ring, and don't use a `box-shadow`, which contrast themes remove
+- Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the button's own border. Keep the outline property for the focus ring, and don't use a `box-shadow`, which contrast themes remove
 
 ### Props
 
