@@ -1325,18 +1325,36 @@ export const panelWidthFor = (set: PNode): number => panelLayout(set).width;
 /** How far a set's box reaches right once its panels are drawn, its own panel's width in. */
 export const panelReachFor = (set: PNode): number => PANEL_GAP + panelWidthFor(set) + SPEC_GAP + SPEC_WIDTH;
 
+/** How a run names a panel it did not draw (#5898): the set's own panel, when it still has one, stays as it was. DRAFT. */
+export const notDrawn = (set: PNode, defId: string): string =>
+  (((set.parent as PanelParent | null | undefined)?.children ?? []) as readonly PNode[]).some((c) => { const t = c.removed ? null : readPanelTag(c); return t?.state === 'live' && t.set === String(set.id ?? ''); })
+    ? `The usage panel for ${defId} stays as it was` : `No usage panel for ${defId}`;
+
 /**
- * Draw the usage panel for `def`'s family beside `def`'s set fresh: remove the set's earlier panels that are unedited
- * (its family's per-def panels among them, #2927), keep aside the edited ones, and place a new panel beside the set
- * unless something sits there. Only the family's lead draws one (`leadsPanel`): for any other member this returns at
+ * `drawPanel`, leaving nothing half-drawn (#5898): what a refused write leaves on the canvas goes, and the error is the
+ * caller's. The set's earlier panels are still there then, since they go only once the new one is placed and tagged.
+ */
+export const drawDocPanel = async (...[api, set, def, opts = {}]: [api: PanelApi, set: PNode, def: ComponentDef, opts?: { names?: (id: string) => string; releases?: PanelReleases }]): Promise<PanelOutcome> => {
+  const made: PNode[] = [];
+  try { return await drawPanel(api, set, def, opts, made); }
+  catch (e) { for (const n of made) try { if (!n.removed) n.remove?.(); } catch { /* the first error is the one said */ } throw e; }
+};
+
+/**
+ * Draw the usage panel for `def`'s family beside `def`'s set fresh: place a new panel beside the set unless something
+ * sits there, then remove the set's earlier panels that are unedited (its family's per-def panels among them, #2927) and
+ * keep aside the edited ones. A draw that is refused or blocked removes neither (#5898). `made` lists what it created,
+ * until the panel is placed and tagged. Only the family's lead draws one (`leadsPanel`): for any other member this returns at
  * once, having drawn and removed nothing. Never throws for a missing template.
  */
-export const drawDocPanel = async (
+const drawPanel = async (
   api: PanelApi,
   set: PNode,
   def: ComponentDef,
-  opts: { names?: (id: string) => string; releases?: PanelReleases } = {},
+  opts: { names?: (id: string) => string; releases?: PanelReleases },
+  made: PNode[],
 ): Promise<PanelOutcome> => {
+  const make = <T extends PNode | undefined>(n: T): T => { if (n) made.push(n); return n; };
   const out: PanelOutcome = { def: def.id, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [], grounds: [] };
   const fam = panelFamily(def.id);
   if (fam && fam.lead !== def.id) return out;
@@ -1352,13 +1370,9 @@ export const drawDocPanel = async (
   const { modes, pin } = await panelModes(api);
   const plan = planDocPanel(def, { modes, names: opts.names, releases: opts.releases });
 
-  // THE EARLIER PANELS: unedited ones go now, so they are not in the fresh panel's way; edited ones wait for the
-  // fresh panel to land, and stay exactly as they are if it cannot.
-  const edited: PNode[] = [];
-  for (const p of earlierPanels(api, set, def.id)) {
-    if (await panelUnedited(api, p)) { p.remove?.(); out.replaced++; }
-    else edited.push(p);
-  }
+  // THE EARLIER PANELS wait for the fresh one to land (#5898), and stay exactly as they are if it cannot.
+  const edited: PNode[] = [], unedited: PNode[] = [];
+  for (const p of earlierPanels(api, set, def.id)) (await panelUnedited(api, p) ? unedited : edited).push(p);
 
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
   /** Each mode's stage ground (#5242): the Specimen block's stage color in that mode, as the file resolves it. */
@@ -1378,7 +1392,7 @@ export const drawDocPanel = async (
     return [api.variables.setBoundVariableForPaint({ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 1, b: 1 } } as never, 'color', v as never)];
   };
   const frame = (name: string, dir: 'HORIZONTAL' | 'VERTICAL', gap: number): PNode => {
-    const f = api.createFrame();
+    const f = make(api.createFrame());
     f.name = name;
     f.fills = [];
     f.layoutMode = dir;
@@ -1440,7 +1454,7 @@ export const drawDocPanel = async (
   const links = panelLinks(api, plan);
   const block = (type: DocBlockType, size?: DocBlockSize): PNode | undefined => {
     const v = variant(type, size);
-    const i = v?.createInstance?.();
+    const i = make(v?.createInstance?.());
     if (!i) out.misses.push(`${DOC_BLOCK_SET} has no ${docBlockVariant(type, size ?? SIZE)} variant`);
     return i;
   };
@@ -1460,12 +1474,12 @@ export const drawDocPanel = async (
    *  part's number: each specimen marker is one, and so is each parts-list entry's (#2927, Q2927-R1 A). Call
    *  `markFace` first. */
   const disc = (n: number): PNode => {
-    const d = api.createFrame();
+    const d = make(api.createFrame());
     d.name = 'marker';
     d.fills = solid(MARK_INK);
     d.cornerRadius = MARK_DISC / 2;
     d.resize?.(MARK_DISC, MARK_DISC);
-    const t = api.createText();
+    const t = make(api.createText());
     t.name = 'count';
     d.appendChild?.(t);
     if (face) {
@@ -1737,7 +1751,7 @@ export const drawDocPanel = async (
       for (const mark of a.marks) {
         const part = locate(a.spec, mark.path);
         if (!part) continue;
-        const group = api.createFrame();
+        const group = make(api.createFrame());
         group.name = `part ${mark.n}`;
         group.fills = [];
         group.clipsContent = false;
@@ -1832,7 +1846,7 @@ export const drawDocPanel = async (
         l.disc.x = mx - u.x;
         l.disc.y = my - u.y;
         for (const [name, b, round] of [['leader', leader, 0], ['end', dot, MARK_DOT / 2]] as const) {
-          const f = api.createFrame();
+          const f = make(api.createFrame());
           f.name = name;
           f.fills = solid(MARK_INK);
           if (round) f.cornerRadius = round;
@@ -1903,12 +1917,12 @@ export const drawDocPanel = async (
   fitSpecimens();
   out.marked = await drawMarkers();
 
-  // NOTHING UNDER IT: every other node on the parent, the set and its labels included, but the edited panels this
-  // draw is about to move, and the kept ones it moves when they are in the way.
+  // NOTHING UNDER IT: every other node on the parent, the set and its labels included, but the earlier panels this
+  // draw is about to remove or move, and the kept ones it moves when they are in the way.
   const box = boxOf;
   const kids = parent.children as readonly PNode[];
   const kept = kids.filter((c) => readPanelTag(c)?.state === 'kept' && readPanelTag(c)?.def === def.id);
-  const movers = new Set<PNode>([panel, ...edited.filter((e) => e.parent === parent), ...kept]);
+  const movers = new Set<PNode>([panel, ...unedited, ...edited.filter((e) => e.parent === parent), ...kept]);
   const hits = blockersAt(kids, box(panel), movers, set);
   if (hits.length) {
     // Recorded, so the dry run does not list it as due again until the spot is clear (`docPanelBlockers`).
@@ -1919,8 +1933,8 @@ export const drawDocPanel = async (
     delete out.marked;
     const hit = hits[0];
     out.skipped.push(updateMakesRoom(set, hits, kids)
-      ? `No usage panel for ${def.id}: "${hit.name ?? 'a layer'}" sits right of the set, where the panel goes. Run Update file to make room, then the panel is drawn`
-      : `No usage panel for ${def.id}: "${hit.name ?? 'a layer'}" sits right of the set, where the panel goes. Move it, then build again or run Update file`);
+      ? `${notDrawn(set, def.id)}: "${hit.name ?? 'a layer'}" sits right of the set, where the panel goes. Run Update file to make room, then the panel is drawn`
+      : `${notDrawn(set, def.id)}: "${hit.name ?? 'a layer'}" sits right of the set, where the panel goes. Move it, then build again or run Update file`);
     return out;
   }
   writeBlocked(parent, String(set.id ?? ''), null);
@@ -1932,6 +1946,8 @@ export const drawDocPanel = async (
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_WIDTH, String(layout.width));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINE, firstLineKey(api));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(panel));
+  made.length = 0;
+  for (const p of unedited) { p.remove?.(); out.replaced++; }
   out.drawn = true;
   // #5012 (Q5012.1 B): the panel is the set's panel anchor (`set-moved.ts`), so the file read sees the set moved away.
   markAnchor(set, 'panel', panel);
