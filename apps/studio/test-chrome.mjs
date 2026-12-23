@@ -32894,6 +32894,32 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await hooks.click(page.locator('[data-p3="review-pick"][data-pick="density"] [data-p3="review-density"]').filter({ hasText: 'Spacious' }));
     const s5 = await readStart(page);
     ok(s5.picks.find(([k]) => k === 'density')?.[1] === 'changed', `#2075 ${where}: a change confirms the pick, marked changed (${JSON.stringify(s5.picks)})`);
+    // #6061: a choice keeps the reader's place. Focus stays on the control pressed, an open Why stays open, a color that
+    // isn't one says so, and Start over asks. EXPECTED is typed here. MUTATIONS: `draw` (`shell/start-area.ts`) without its
+    // restore → `#6061 … a choice keeps focus …`; `startOver` run with no question → `#6061 … Start over asks …`.
+    step = '#6061 the reader\'s place';
+    const row61 = page.locator('[data-p3="review-pick"][data-pick="radiusScale"]');
+    await hooks.click(row61.locator('[data-p3="review-why"] > summary'));
+    await hooks.click(row61.locator('[data-p3="review-radius"]').first());
+    const at61 = await page.evaluate(() => { const a = document.activeElement; const d = document.querySelector('[data-pick="radiusScale"] [data-p3="review-why"]'); return { focus: [a?.closest('[data-pick]')?.getAttribute('data-pick') ?? null, a?.getAttribute('data-p3') ?? a?.tagName, a?.textContent], pressed: a?.getAttribute('aria-pressed'), why: d?.open ?? null }; });
+    ok(JSON.stringify(at61) === JSON.stringify({ focus: ['radiusScale', 'review-radius', '0'], pressed: 'true', why: true }), `#6061 ${where}: a choice keeps focus on the control pressed and its Why open (${JSON.stringify(at61)})`);
+    const typed61 = page.locator('[data-p3="review-pick"][data-pick="primary"] [data-p3="review-enter-color"]');
+    await hooks.fill(typed61, 'red');
+    await typed61.press('Tab');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="review-color-error"]')?.textContent, null, WAIT).catch(() => {});
+    const bad61 = await typed61.evaluate((e) => [e.value, e.getAttribute('aria-invalid'), document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? null]);
+    ok(JSON.stringify(bad61) === JSON.stringify(['red', 'true', 'Enter a hex color as #rrggbb.']), `#6061 ${where}: a typed color that isn't one says why, on its field (${JSON.stringify(bad61)})`);
+    await hooks.click(row61.locator('[data-p3="review-radius"]').last());
+    const still61 = await typed61.evaluate((e) => [e.value, e.getAttribute('aria-invalid'), document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? null]);
+    ok(JSON.stringify(still61) === JSON.stringify(bad61), `#6061 ${where}: that color and its reason are still there after another choice (${JSON.stringify(still61)})`);
+    const picks61 = JSON.stringify((await readStart(page)).picks);
+    await hooks.click(page.locator('[data-p3="review-over"]'));
+    await hooks.need(page, '[data-p3="start-guard"]');
+    const ask61 = await page.evaluate(() => [document.querySelector('[data-p3="start-guard"] h2')?.textContent, document.activeElement?.getAttribute('data-p3')]);
+    await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
+    const kept61 = await page.evaluate(() => [!document.querySelector('[data-p3="start-guard"]'), document.activeElement?.getAttribute('data-p3')]);
+    ok(JSON.stringify([ask61, kept61]) === JSON.stringify([['Start over?', 'start-guard-cancel'], [true, 'review-over']]) && JSON.stringify((await readStart(page)).picks) === picks61,
+      `#6061 ${where}: Start over asks once a choice is made, and Cancel keeps every choice (${JSON.stringify([ask61, kept61])})`);
     step = 'accept all';
     await hooks.click(page.locator('[data-p3="review-accept-all"]'));
     const s6 = await readStart(page);
@@ -32967,6 +32993,41 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
     const c2 = await page.evaluate(() => ({ gone: !document.querySelector('[data-p3="start-guard"]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
     ok(c2.gone && c2.brand === 'aurora-edited' && (await startFocus()) === 'start-example', `#5345 ${where}: Cancel keeps the brand and returns focus to the chip that asked (${JSON.stringify([c2, await startFocus()])})`);
+    // #6061: a pasted brief is still there after Cancel, and after a look at Export. MUTATION: `paste.value = draft.paste`
+    // dropped in `start-area.ts` → this arm, by name.
+    const md61 = '---\nname: Pasted\nid: pasted\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n';
+    const box61 = page.locator('[data-p3="start-paste"]');
+    await hooks.fill(box61, md61);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await hooks.need(page, '[data-p3="start-guard"]');
+    const asked61 = await box61.inputValue();
+    await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
+    const after61 = [await box61.inputValue() === md61, await startFocus(), await page.locator('[data-p3="start-import"]').isEnabled()];
+    await rename('aurora-edited');
+    await toStart();
+    ok(asked61 === md61 && JSON.stringify(after61) === JSON.stringify([true, 'start-import', true]) && await box61.inputValue() === md61,
+      `#6061 ${where}: a pasted design.md is kept through the question, Cancel and a look at another area (${JSON.stringify([asked61 === md61, after61, await box61.inputValue() === md61])})`);
+    // Text typed while its question is open withdraws the question, for the paste and the color, and is kept with its
+    // caret; asked again, it is the new text that loads. MUTATION: `retype` doing nothing → these arms, by name.
+    const withdrawn61 = async (field, ask, text) => {
+      await hooks.click(page.locator(`[data-p3="${ask}"]`));
+      await hooks.need(page, '[data-p3="start-guard"]');
+      await hooks.fill(page.locator(`[data-p3="${field}"]`), text);
+      return [await page.locator('[data-p3="start-guard"]').count(), await page.locator(`[data-p3="${field}"]`).inputValue(), await startFocus()];
+    };
+    const hex61 = await withdrawn61('start-hex', 'start-go', '#aa2200');
+    ok(JSON.stringify(hex61) === JSON.stringify([0, '#aa2200', 'start-hex']), `#6061 ${where}: a color typed while the question is open withdraws it, and stays (${JSON.stringify(hex61)})`);
+    const newer61 = md61.replace('Pasted', 'Retyped');
+    const paste61 = await withdrawn61('start-paste', 'start-import', newer61);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    const reasked61 = await page.locator('[data-p3="start-guard"]').count();
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+    await page.waitForFunction(() => /Retyped|Pasted/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    const loaded61 = (await readStart(page)).brand;
+    ok(JSON.stringify(paste61) === JSON.stringify([0, newer61, 'start-paste']) && reasked61 === 1 && /Retyped/.test(loaded61 ?? ''),
+      `#6061 ${where}: a brief changed while the question is open withdraws it, and Import asks again and loads the new text (${JSON.stringify([paste61[0], paste61[2], reasked61, loaded61])})`);
+    await rename('aurora-edited');
+    await toStart();
     // A confirm left open and then left behind is not stale when Start comes back: it names the edits there are now.
     await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
     await hooks.need(page, '[data-p3="start-guard"]');
@@ -32989,6 +33050,48 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6061: an opened scan that lacks a part the review draws is refused by name, and Start is still there afterwards; and a
+// review with choices in it asks the browser before the page is left. EXPECTED is typed here. MUTATIONS: the `PARTS` check
+// dropped (`state/start-review.ts`) → `#6061 an incomplete scan …`; `reviewTouched` dropped from `syncLeaving` → `#6061
+// leaving …`.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const scan = async (report) => { await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'agent.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(report)) }); };
+  const asks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  try {
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-page"]');
+    // A pasted brief not yet loaded asks before the page is left too, and stops asking once it has loaded.
+    const clean = await asks();
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nname: Pasted\nid: pasted\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
+    const pasted = await asks();
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await page.waitForFunction(() => /Pasted/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    ok(!clean && pasted && !(await asks()), `#6061 leaving asks while a pasted brief is not loaded, and not before or after (${JSON.stringify([clean, pasted])})`);
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    const { coverage, bindingSummary, ...rest } = JSON.parse(FIXTURE_2075 ?? '{}');
+    await scan({ ...rest, usage: { ...rest.usage, radii: undefined } });
+    await hooks.need(page, '[data-p3="review-error"]', WAIT);
+    const said = (await readStart(page)).error;
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    const back = (await readStart(page)).error;
+    ok(said === 'This file is not a scan Prism3 can read: it has no coverage, bindingSummary or usage.radii' && back === said, `#6061 an incomplete scan says what is missing, and Start is not blank after (${JSON.stringify([said, back])})`);
+    await hooks.click(page.locator('[data-p3="review-over"]'));
+    await scan({ ...rest, coverage, bindingSummary });
+    await hooks.need(page, '[data-p3="review-coverage"]', WAIT);
+    const before = await asks();
+    await hooks.click(page.locator('[data-p3="review-accept-all"]'));
+    const during = await asks();
+    await hooks.click(page.locator('[data-p3="review-over"]'));
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+    await hooks.need(page, '[data-p3="review-open-scan"]');
+    ok(!before && during && !(await asks()), `#6061 leaving asks while a review holds choices, and not before or after (${JSON.stringify([before, during])})`);
+    ok(errors.length === 0, `#6061: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#6061: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // #5345 1b: a saved brand the engine refuses boots to Start, with the notice at the top of its page (#1989 held it inside
