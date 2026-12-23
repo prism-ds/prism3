@@ -1,0 +1,127 @@
+{
+  "$comment": "Update file's record of five sets, as main wrote it at 91c4923ce, the commit before #5769, for the example brand prism3. Real output, not to be regenerated: test-as-built-ledger.ts reads it as a file built then (#5879).",
+  "record": {
+    "v": 1,
+    "sets": {
+      "text-field": {
+        "def": "10a74288f5d687a4",
+        "rev": 92,
+        "engine": "0.240.0",
+        "print": {
+          "plan": "92f969952515a2e7",
+          "parts": {
+            "container": "f3c6811c811c811c15b63a9b",
+            "label": "665c811c811c811ca82bab16",
+            "control": "46435049811c811cc53e3a9b",
+            "content": "d959811c811c811caf0f3a9b",
+            "leadingVisual": "d3469ecd811c811c811ce3f1",
+            "entry": "76f0811c811c811cc06f3a9b",
+            "placeholder": "9bf1ba101810811c811cebae",
+            "trailingVisual": "d3469ecd811c811c811c30c9",
+            "message": "665c811c811c811ca82b2509",
+            "value": "f07f4e7978b9811c811cfc3b",
+            "caret": "61b274b2811c811cc951aa2d",
+            "caretEnd": "e7de9f80811c811cee6401b8"
+          },
+          "set": "c0c0"
+        },
+        "desc": "f25d15b704760589"
+      },
+      "password-field": {
+        "def": "5166a09a445fa060",
+        "rev": 92,
+        "engine": "0.240.0",
+        "print": {
+          "plan": "914d688dfef5901f",
+          "parts": {
+            "container": "f3c6811c811c811c15b63a9b",
+            "labelRow": "c572811c811c811c06e83a9b",
+            "labelCell": "b489811c811c811c15b63a9b",
+            "label": "665c811c811c811ca82bab16",
+            "toggle": "3b2f811c811c811ca82b008f",
+            "control": "46435049811c811cc53e3a9b",
+            "content": "d959811c811c811caf0f3a9b",
+            "leadingVisual": "d3469ecd811c811c811ce3f1",
+            "entry": "76f0811c811c811cc06f3a9b",
+            "placeholder": "9bf1ba101810811c811cebae",
+            "message": "665c811c811c811ca82b2509",
+            "value": "f07f4e797efe811c811cfc3b",
+            "caret": "61b274b2811c811cc951aa2d",
+            "caretEnd": "e7de9f80811c811cee6401b8"
+          },
+          "set": "c6c5"
+        },
+        "desc": "a592f9b7ba0332ad"
+      },
+      "search-field": {
+        "def": "e5d894fc7f52b16a",
+        "rev": 92,
+        "engine": "0.240.0",
+        "print": {
+          "plan": "4273b7d9f897f21f",
+          "parts": {
+            "container": "f3c6811c811c811c15b63a9b",
+            "label": "665c811c811c811ca82b7807",
+            "control": "46435049811c811cc53e3a9b",
+            "content": "d959811c811c811caf0f3a9b",
+            "leadingVisual": "d3469ecd811c811c811cae1e",
+            "entry": "76f0811c811c811cc06f3a9b",
+            "placeholder": "9bf1ba101810811c811cebae",
+            "trailingVisual": "d3469ecd811c811c811cc2b5",
+            "message": "665c811c811c811ca82b2509",
+            "value": "f07f4e7978b9811c811cfc3b",
+            "caret": "61b274b2811c811cc951aa2d",
+            "caretEnd": "e7de9f80811c811cee6401b8"
+          },
+          "set": "041d"
+        },
+        "desc": "4302fe1b21225e75"
+      },
+      "card-number-field": {
+        "def": "515f32919d0c020b",
+        "rev": 92,
+        "engine": "0.240.0",
+        "print": {
+          "plan": "37a0b01d2a94cc6f",
+          "parts": {
+            "container": "f3c6811c811c811c15b63a9b",
+            "label": "665c811c811c811ca82bab16",
+            "control": "46435049811c811cc53e3a9b",
+            "content": "d959811c811c811caf0f3a9b",
+            "leadingVisual": "d3469ecd811c811c811ce3f1",
+            "entry": "76f0811c811c811cc06f3a9b",
+            "placeholder": "9bf1ba101810811c811cebae",
+            "cardMark": "2938d83a811c811c811cee27",
+            "message": "665c811c811c811ca82b2509",
+            "value": "f07f4e790dec811c811cfc3b",
+            "caret": "61b274b2811c811cc951aa2d",
+            "caretEnd": "e7de9f80811c811cee6401b8"
+          },
+          "set": "fafb"
+        },
+        "desc": "016b1d55637ba9af"
+      },
+      "counter": {
+        "def": "e7814cea4c4a6af8",
+        "rev": 92,
+        "engine": "0.240.0",
+        "print": {
+          "plan": "de2b8dba9351a3ee",
+          "parts": {
+            "container": "7d0c811c811c811c2c6b7dd1",
+            "label": "13d6811c811c811c811c453a",
+            "control": "52f365a9811c811c17ee7dd1",
+            "decrement": "13d60fde811c811c811c508b",
+            "entry": "2335811c811c811c17ee7dd1",
+            "value": "13d65a2b8185811c811c52e2",
+            "increment": "13d60fde811c811c811cbb59",
+            "message": "13d6811c811c811c811c761b",
+            "focusRing": "d24f811c811c811c811ce8bd"
+          },
+          "set": "b2d7"
+        },
+        "desc": "253eb0a10c1571cd"
+      }
+    }
+  }
+}

@@ -225,6 +225,30 @@ before you search the file's whole library listing: one call answers what a sear
   node tree. A hugging inner frame that doesn't stretch, a 36px tap target overflowing a fixed-width row, and
   a dropped label are all visible only in pixels.
 
+### Write with the named commands
+
+When Prism3 is open in the file with its agent link on, use its named commands for these steps, not `run-code` or a
+script of your own. Each takes a `version` title and saves that named version before its first write, changes only the
+layers you list, and refuses FINAL pages, locked layers and `Original · …` copies.
+
+| Step | Command |
+|---|---|
+| Set a variant, a boolean, a text property or a nested swap | `set-properties` |
+| Swap an instance to another component | `swap-instances` |
+| Attach a text style whose font, weight and size match | `restyle-text` |
+| Put an instance back to its component's name, or name a layer | `rename-layers` |
+| Bind the gap and padding of an auto layout, or set FILL, HUG or FIXED | `set-layout` |
+| Add, update or remove an annotation | `annotate` |
+| Change text outside an instance | `set-text` |
+
+- **The last four preview first.** Send one without `confirm`, read `planned` and `refused` in the result, then send the
+  same args with `confirm: true` and the preview's `previewHash`. A refused confirm wrote nothing: preview again.
+- **`set-layout` takes a variable's name** (`space/16`), never a number, and finds only variables in this file. It
+  refuses an instance: put the spacing on the layout around it.
+- **`annotate` adds a plain note.** It sets no category, so ask the owner or a designer to sort new notes into theirs.
+- **A write no command covers** (building a component, rebuilding a screen, deleting a layer) still needs a script. Follow
+  the traps in section 4.
+
 ### Swapping in place
 
 - **Measure the original first.** Store its measurements before inserting anything, then hide it, build,

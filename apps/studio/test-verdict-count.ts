@@ -34,7 +34,7 @@
  */
 import { brandTheme, resolveAllModes, resolvePreview, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as examples } from '@prism3/engine';
-import { isDerived, verdictLine, verdictOf } from './src/state/verdict';
+import { editableInstead, isDerived, verdictLine, verdictOf } from './src/state/verdict';
 
 let failed = 0;
 let executed = 0;
@@ -91,7 +91,7 @@ if (badTheme) {
 // role in the committed `out/prism3.tokens.json` is measured against `text.secondary`, so nothing else moves.
 // Its icon twin is pinned: since #1968 a text override carries to `icon.secondary` when icons match text (prism3's
 // default), which would fail that role too. Each pin is the icon's own derived step (neutral.550 in Light at
-// 4.54:1, neutral.450 in Dark at 4.64:1, read once off the engine's resolved record), so it passes as it does
+// 4.54:1, neutral.300 in Dark at 6.62:1 since #5792, read once off the engine's resolved record), so it passes as it does
 // with no override, and the explicit icon override wins over the carry.
 // High contrast light and dark are resolved on their own and carry no override. So: 2 failures, 1 in Light
 // and 1 in Dark, 2 modes failing, out of the same 1696.
@@ -101,7 +101,7 @@ const TWO_MODES_PER = [['light', 1, 212], ['dark', 1, 212], ['hc-light', 0, 212]
 const two = structuredClone(input) as BrandInput;
 two.overrides = {
   light: { 'text.secondary': { palette: 'neutral', step: '100' }, 'icon.secondary': { palette: 'neutral', step: '550' } },
-  dark: { 'text.secondary': { palette: 'neutral', step: '900' }, 'icon.secondary': { palette: 'neutral', step: '450' } },
+  dark: { 'text.secondary': { palette: 'neutral', step: '900' }, 'icon.secondary': { palette: 'neutral', step: '300' } },
 } as BrandInput['overrides'];
 let twoTheme;
 try { twoTheme = brandTheme(two); } catch (e) { twoTheme = null; ok(false, `a two-mode below-floor fixture resolves — threw ${(e as Error).message}`); }
@@ -145,6 +145,10 @@ for (const m of EDITED) ok(!isDerived(m), `${m} is not a derived mode`);
   verdictOf(t, resolvePreview(t).modes);
   for (const m of ['brand-b-hc-light', 'brand-b-hc-dark', 'hc-light', 'wireframe']) ok(isDerived(m), `#4472 ${m} is a derived mode`);
   for (const m of ['brand-b-light', 'brand-b-dark', 'late-hc-dark', 'light']) ok(!isDerived(m), `#4472 ${m} is not a derived mode`);
+  // #5642: a mode with no record is a brand, and what is generated for it is derived. The note names the one it was given.
+  // Mutation: `isDerived` reading high contrast alone → `#5642 late-hc-dark-light is a derived mode`.
+  for (const m of ['late-hc-dark-light', 'late-hc-dark-hc-dark']) ok(isDerived(m) && editableInstead(m) === 'Dark', `#5642 ${m} is a derived mode, edited in its brand's Dark (${editableInstead(m)})`);
+  for (const m of ['brand-b-hc-light', 'hc-light']) ok(editableInstead(m) === 'Light or Dark', `#5642 ${m} is edited in Light or Dark (${editableInstead(m)})`);
 }
 
 console.log(`\n${executed - failed}/${executed} verdict assertions passed.`);

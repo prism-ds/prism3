@@ -45,7 +45,8 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { brandFamilyFaces } from './src/preload-fonts';
 import { FileShim } from './file-shim';
 import { themePlans } from './src/apply-theme';
-import { leftoverCoreModesItem } from './src/prune-figma';
+import { leftoverCoreModesItem, oldModeNamesOf } from './src/prune-figma';
+import { writeOld } from './plain-modes';
 import { brandFromDesignMd } from './mcp-paste';
 
 let failed = 0;
@@ -484,10 +485,10 @@ ok(ended >= 0 && after.some((m) => m.done === true),
       if (!file.faces.some((x) => x.family === fc.family && x.style === fc.style)) file.faces.push(fc);
     }
   }
-  const a1 = await send({ type: 'apply-theme', input: OLD }, ['apply-result']);
+  await writeOld(OLD, file);   // as the plugin before #5642 did
   const colOf = (name: string): any => file.collections.find((c: any) => c.name === name);
   const modeOf = (name: string, mode: string): string | undefined => colOf(name)?.modes.find((m: any) => m.name === mode)?.modeId;
-  if (a1?.ok !== true || !modeOf('color', 'brand-b') || !modeOf('core', 'brand-b')) throw new Error(`premise: the old prism3 writes brand-b on color and core (${JSON.stringify(a1?.summary)?.slice(0, 300)})`);
+  if (!modeOf('color', 'brand-b') || !modeOf('core', 'brand-b')) throw new Error('premise: the old prism3 writes brand-b on color and core');
   const ROLE = 'pds3/color/background/primary';
   const role = (): any => file.vars.find((v: any) => v.name === ROLE && !v.removed);
   const roleId = role()?.id;
@@ -581,9 +582,20 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const LINE = "Leftover mode on core: promo. This theme doesn't write it. Nothing was removed — Update file › Clean up lists it";
 
   clear();
-  const r0 = await apply(WITH_PROMO);
-  if (JSON.stringify(modes()) !== '["Default","promo"]') throw new Error(`premise: a plain mode with its own family is a mode on core (${JSON.stringify(modes())})`);
-  ok(!about(r0).some((l) => l.startsWith('Leftover')), `#5642 main/apply names no mode the theme still writes (${JSON.stringify(about(r0))})`);
+  await writeOld(WITH_PROMO, file);
+  // Before the update, the file's `promo` modes are its only copy of that brand: `brand` doesn't hold it yet (#5642).
+  const staleOf = async (): Promise<string[]> => {
+    const p = await send({ type: 'prune', input: WITH_PROMO, confirm: false }, ['prune-result']);
+    return ((p?.groups?.modes ?? []) as any[]).flatMap((x) => x.names.map((n: string) => `${x.collection}/${n}`)).filter((n) => n.endsWith('/promo'));
+  };
+  const early = await staleOf();
+  const premise = JSON.stringify(modes());
+  if (premise !== '["Default","promo"]') throw new Error(`premise: an older plugin's plain mode with its own family is a mode on core (${premise})`);
+  const r0 = await apply(WITH_PROMO), late = await staleOf();
+  ok(!early.length && JSON.stringify(late) === '["core/promo","color/promo"]',
+    `#5642 main/prune waits for the update: promo's old modes are offered once brand holds it, not before (${JSON.stringify([early, late])})`);
+  ok(about(r0).length === 1 && about(r0)[0]!.startsWith('Old brand modes: promo on core and color; brand-b on color. The brand collection holds those brands now.') && JSON.stringify(modes()) === '["Default","promo"]',
+    `#5642 main/apply moves a plain mode into brand: its old modes stay, on the old brand line and no other (${JSON.stringify([about(r0), modes()])})`);
   core().addMode('print');   // a designer's own, added after the engine's stamp
   const r1 = await apply(P);
   ok(about(r1).includes(LINE) && JSON.stringify(modes()) === '["Default","promo","print"]',
@@ -594,7 +606,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
     `#5642 main/prune lists what the line names: Clean up offers core's promo and nothing else there (${JSON.stringify(offered)})`);
 
   clear();
-  await apply(OLD);
+  await writeOld(OLD, file);
   if (JSON.stringify(modes()) !== '["Default","brand-b","promo"]') throw new Error(`premise: the old prism3 with promo writes both on core (${JSON.stringify(modes())})`);
   const r2 = await apply(P);
   const coreLines = about(r2).filter((l) => l.includes('core'));
@@ -607,6 +619,30 @@ ok(ended >= 0 && after.some((m) => m.done === true),
     `#5642 main/apply with none says nothing: a core with only its own mode gets no line (${JSON.stringify([about(r3), modes()])})`);
   ok(leftoverCoreModesItem('core', ['promo', 'dark']) === "Leftover modes on core: promo and dark. This theme doesn't write them. Nothing was removed — Update file › Clean up lists them",
     '#5642 the line names two leftovers in the plural');
+
+  // WITH DARK OFF, a mode started from Dark moves into `brand` as a generated light: its old modes are still the only copy of
+  // its dark colors, so Clean up offers none of them and no run-log line says `brand` holds them (review of #5875).
+  clear();
+  const NIGHT = { ...P, modes: ['light'], customModes: [{ name: 'night', base: 'dark' }], modeLevers: { night: PROMO }, modePalettes: undefined, overrides: undefined, surfaces: undefined, modeAnchors: undefined } as BrandInput;
+  for (const fc of (() => { const pl = themePlans(NIGHT); return [...pl.textPlan.map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle })), ...brandFamilyFaces(pl.brandPlan, pl.textPlan)]; })()) {
+    if (!file.faces.some((x) => x.family === fc.family && x.style === fc.style)) file.faces.push(fc);
+  }
+  await writeOld(NIGHT, file);
+  const holds = (): string => file.collections.filter((c: any) => c.modes.some((m: any) => m.name === 'night')).map((c: any) => c.name).sort().join(' ');
+  if (holds() !== 'color core') throw new Error(`premise: an older plugin's dark-started mode with its own family is on color and core (${holds()})`);
+  const r4 = await apply(NIGHT);
+  if (holds() !== 'brand color core') throw new Error(`premise: the update adds night to brand and keeps its old modes (${holds()})`);
+  const said = ((r4.lines ?? []) as string[]).filter((l) => /^(Leftover|Old brand) mode/.test(l) && /\bnight\b/.test(l));
+  ok(!said.length, `#5642 main/apply with Dark off doesn't say brand holds a dark-started mode's colors (${JSON.stringify(said)})`);
+  const pn = await send({ type: 'prune', input: NIGHT, confirm: false }, ['prune-result']);
+  const gone = ((pn?.groups?.modes ?? []) as any[]).flatMap((x) => x.names.map((n: string) => `${x.collection}/${n}`)).filter((n) => n.endsWith('/night'));
+  ok(pn?.type === 'prune-result' && !gone.length, `#5642 main/prune with Dark off keeps the only copy of a dark-started mode's colors (offered: ${JSON.stringify(gone)})`);
+  const styled = (): string[] => (file as any).styles.effect.map((e: any) => String(e.name)).filter((n: string) => n.startsWith('shadow-night/'));
+  const lost = ((pn?.groups?.styles ?? []) as any[]).flatMap((g) => g.names as string[]).filter((n) => n.startsWith('shadow-night/'));
+  ok(styled().length > 0 && !lost.length, `#5642 main/prune with Dark off keeps that mode's shadow styles too (${styled().length} in the file; offered: ${JSON.stringify(lost)})`);
+  // A mode's own name is matched too, where it differs from its brand's (`a--b` is the brand `a-b`).
+  const named = oldModeNamesOf({ customModes: [{ name: 'a--b', base: 'light', brand: 'a-b' }] }, ['a-b']);
+  ok(JSON.stringify(named) === '["a-b","a--b"]', `#5642 old mode names hold a mode's own name beside its brand's (${JSON.stringify(named)})`);
 }
 
 // #5360 (owner decision 2026-12-14) — EVERY STALE MODE A LAYER STILL PINS IS KEPT, NAMED, NOT ONLY AN OLD BRAND MODE. The

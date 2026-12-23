@@ -152,7 +152,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | an added brand's durations snap to the nearest step the file has, and the import report names each snap (Q-BL3 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.3 | #4472 |
 | no Add a brand for designers until each brand's high contrast is generated (Q-BL4 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.4 | #4472 |
 | the prism3 example becomes a real two-brand file, with `brand-b` as a brand in the layer (Q-BL5 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.5 | #4472 |
-| every added mode is a brand; not built, and it follows high contrast per brand (docs/47 phase 3) (#5642 Q1 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.6 | #5642 |
+| every added mode is a brand; built in the engine, and Studio's Add custom mode is next (#5642 Q1 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.6 | #5642 |
 | a font family is a token in the one `core` set, never a mode on it; built in #5679 (#5642 Q2 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.7 | #5642 |
 | Figma uses Light's type in Dark and the run log says so, while code keeps Dark's own type; built in #5677 (#5642 Q3 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.8 | #5642 |
 | an extra `core` mode in a file is never removed without a confirm, and the run log names every one; not built when recorded (#5642 Q4 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.9 | #5642 |
@@ -200,6 +200,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | a one-line label's fallback comes first, at 320px and at 200% text, and wrapping is the last resort (C2) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.36 | #1758 |
 | the text cursor binds its own role, `color.field.caret` (D3) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.37 | #5564 |
 | white is the default Dialog surface, in light and high contrast light; Popover and Menu share it (amends Q3049.4, #3049), and so does the shadcn and Tailwind themes' `popover` (#5812) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` | #3103 |
+| the dark page starts at neutral 900 and its main text is neutral 050; supporting text in dark aims for 6:1, with the bar still 4.5:1 (Q5792.1 B, .2 B, .3 B) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` §6b | #5792 |
 
 ## Known gaps, named rather than silent
 

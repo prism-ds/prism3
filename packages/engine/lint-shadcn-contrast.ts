@@ -159,6 +159,9 @@ export const registryCssText = (o: Readonly<Record<string, unknown>>): string =>
   return `${k} { ${registryCssText(v as Record<string, unknown>)} }`;
 }).filter(Boolean).join('\n');
 
+/** The dark page moved from neutral 950 to 900 (#5792), so text in a fill's color lost contrast on it. The owner accepted
+ *  the measured ratios; #5876 gives this text its own readable colors. */
+const DARK_PAGE_LOWERED = 'Q5792.11 A, owner decision 2026-12-22: accepted on the neutral 900 dark page; the fix is #5876';
 /**
  * Q2997.8 A: the dual-use pairs, failing in dark on every corpus brand. Owner decision 2026-11-24 C (on #4386): the
  * faded pairs of #4387 and #4388 (`FADED`), recorded the same way rather than overridden in the theme. Keyed `<brand> <mode>: <ink> on <ground>`, as
@@ -174,35 +177,30 @@ export const registryCssText = (o: Readonly<Record<string, unknown>>): string =>
  */
 export type Accepted = { floor: number; why: string; lowered?: { from: number; decision: string } };
 export const KNOWN: Readonly<Record<string, Accepted>> = {
-  'aurora dark: destructive on background': { floor: 4.25, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
-  'aurora dark: destructive on card': { floor: 4.25, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
-  'aurora dark: primary on background': { floor: 4.25, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
-  'harbor dark: destructive on background': { floor: 4.25, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
-  'harbor dark: destructive on card': { floor: 4.25, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
-  'harbor dark: primary on background': { floor: 4.23, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
-  'ref-legacy dark: destructive on background': { floor: 4.24, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
-  'ref-legacy dark: destructive on card': { floor: 4.24, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
-  'ref-legacy dark: primary on background': { floor: 4.24, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
-  'prism3 dark: destructive on background': { floor: 4.25, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
-  'prism3 dark: destructive on card': { floor: 4.25, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
-  'prism3 dark: primary on background': { floor: 4.26, why: 'Q2997.8 A — primary is a fill under white ink; #4279. 4.26 on the #026DFD primary (#5185 slice E)' },
-  'ref-standard dark: destructive on background': { floor: 4.22, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
-  'ref-standard dark: destructive on card': { floor: 4.22, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
-  'ref-standard dark: primary on background': { floor: 4.04, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
+  'aurora dark: destructive on background': { floor: 3.92, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
+  'aurora dark: destructive on card': { floor: 3.92, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
+  'aurora dark: primary on background': { floor: 3.92, why: 'Q2997.8 A — primary is a fill under white ink; #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
+  'harbor dark: destructive on background': { floor: 3.91, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
+  'harbor dark: destructive on card': { floor: 3.91, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
+  'harbor dark: primary on background': { floor: 3.9, why: 'Q2997.8 A — primary is a fill under white ink; #4279', lowered: { from: 4.23, decision: DARK_PAGE_LOWERED } },
+  'ref-legacy dark: destructive on background': { floor: 3.91, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.24, decision: DARK_PAGE_LOWERED } },
+  'ref-legacy dark: destructive on card': { floor: 3.91, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.24, decision: DARK_PAGE_LOWERED } },
+  'ref-legacy dark: primary on background': { floor: 3.91, why: 'Q2997.8 A — primary is a fill under white ink; #4279', lowered: { from: 4.24, decision: DARK_PAGE_LOWERED } },
+  'prism3 dark: destructive on background': { floor: 3.92, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
+  'prism3 dark: destructive on card': { floor: 3.92, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
+  'prism3 dark: primary on background': { floor: 3.93, why: 'Q2997.8 A — primary is a fill under white ink; #4279. Was 4.26 on the #026DFD primary (#5185 slice E)', lowered: { from: 4.26, decision: DARK_PAGE_LOWERED } },
+  'ref-standard dark: destructive on background': { floor: 3.89, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.22, decision: DARK_PAGE_LOWERED } },
+  'ref-standard dark: destructive on card': { floor: 3.89, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.22, decision: DARK_PAGE_LOWERED } },
   'aurora light: destructive/90 on card': { floor: 3.91, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'aurora dark: destructive/90 on card': { floor: 3.63, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'aurora dark: muted-foreground on input/30 over background': { floor: 3.83, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
+  'aurora dark: destructive/90 on card': { floor: 3.39, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.63, decision: DARK_PAGE_LOWERED } },
   'harbor light: destructive/90 on card': { floor: 3.97, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'harbor dark: destructive/90 on card': { floor: 3.63, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'harbor dark: muted-foreground on input/30 over background': { floor: 3.79, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
-  'ref-legacy dark: destructive/90 on card': { floor: 3.61, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'ref-legacy dark: muted-foreground on input/30 over background': { floor: 3.8, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
+  'harbor dark: destructive/90 on card': { floor: 3.39, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.63, decision: DARK_PAGE_LOWERED } },
+  'ref-legacy dark: destructive/90 on card': { floor: 3.38, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.61, decision: DARK_PAGE_LOWERED } },
+  'ref-legacy dark: muted-foreground on input/30 over background': { floor: 4.48, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
   'prism3 light: destructive/90 on card': { floor: 3.91, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden. 3.91 since the derived danger of #5185 slice E: owner decision 2 on #5205, 2026-12-09", lowered: { from: 3.97, decision: 'Owner decision 2 on #5205, 2026-12-09: accept 3.91 for the stock Alert; status colors stay automatic' } },
-  'prism3 dark: destructive/90 on card': { floor: 3.62, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'prism3 dark: muted-foreground on input/30 over background': { floor: 3.78, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
+  'prism3 dark: destructive/90 on card': { floor: 3.4, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.62, decision: DARK_PAGE_LOWERED } },
   'ref-standard light: destructive/90 on card': { floor: 3.95, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'ref-standard dark: destructive/90 on card': { floor: 3.61, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'ref-standard dark: muted-foreground on input/30 over background': { floor: 3.77, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
+  'ref-standard dark: destructive/90 on card': { floor: 3.37, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.61, decision: DARK_PAGE_LOWERED } },
 };
 /**
  * The regression fixture's pair, raised on #4289 and accepted there (owner decision 2026-11-19 A), kept here as the owner
