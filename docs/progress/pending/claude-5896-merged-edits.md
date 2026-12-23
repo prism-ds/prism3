@@ -26,6 +26,13 @@ it merges, as before.
   color styles, truncation, bold or italic over a text style, and prototype links on inner layers. The build leaves none of
   them on any layer, on a component in a set or one with none, such as Spinner's. An underline is the exception: Figma reads a text style's own underline off every layer that uses it,
   as Link's variants do, so it counts only where it differs from the style's.
+- **Accept left no mark before #5862**, so an edit accepted earlier reads as built. Where only `size` differs, the merging
+  variant is compared with the one it merges into (`unlikeTwin`): the plans paint and layer every size alike, so a color, an
+  effect, a text or a layer only one has is a person's. Link's current-page variants do look different, so an accepted edit
+  there can still go, and the guide says so.
+- **How a stopped update left a variant isn't trusted** (`memberLeftAt`): it can already hold the edit, so the record is used.
+- **Overwrite takes only the edits its check listed.** The check keeps how an edited variant looked (`face`). Changed between
+  the check and the click, the update is refused as out of date. Changed once the run began, it is kept.
 - **What still isn't seen** when it's the only change: a new name, a layer moved, text typed inside a
   nested component, the opacity of a color bound to a variable, stroke cap or join, stacking order, ruler guides, scroll
   direction, or letter case. The guide says so.

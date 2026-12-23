@@ -53,7 +53,7 @@ import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextM
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { BASELINE_KEY, LEFT_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceOf, keepOverLeft, leaveMember, markUnproven, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, LEFT_KEY, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceMark, faceOf, keepOverLeft, leaveMember, markUnproven, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
@@ -774,7 +774,7 @@ const moveOut = (gone: MergeNode, page: CompPageTarget | undefined, set: string,
   gone.x = at.right - (Number(gone.width) || 0);
   gone.y = at.y;
   at.y += (Number(gone.height) || 0) + 40;
-  for (const k of [STAMP_KEY, BASELINE_KEY, UPDATING_KEY, LEFT_KEY]) gone.setSharedPluginData?.(NS, k, '');
+  for (const k of [STAMP_KEY, BASELINE_KEY, UPDATING_KEY, LEFT_KEY, UNPROVEN_KEY]) gone.setSharedPluginData?.(NS, k, '');
   return as;
 };
 /** The set's record of the members it keeps marked deprecated (`RETAINED_KEY`). */
@@ -935,7 +935,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const facesNow = (): string[] => merging.map((x) => faceOf(x.gone));
   let faces = facesNow();
   const ownIfChanged = (): void => merging.forEach((x, i) => { if (faceOf(x.gone) !== faces[i]) x.own = true; });
-  for (const x of merging) x.own = !(opts.handEdits === 'overwrite' && x.mg.own) && await ownWorkNow(x.gone, x.mg.member);
+  for (const x of merging) x.own = x.mg.own ? opts.handEdits !== 'overwrite' || faceMark(x.gone) !== x.mg.face : await ownWorkNow(x.gone, x.mg.member);
   ownIfChanged();
 
   // ── LAYERS RENAMED IN PLACE (#2759), first, in every member this update configures: the dry run read them under

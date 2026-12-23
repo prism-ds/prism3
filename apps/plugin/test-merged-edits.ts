@@ -15,6 +15,9 @@
  *   · `theirs` dropped → `description/kept`; `attachedTo` always false → `attached/kept`; a style's own underline read as an
  *     edit → `attached/style's underline`;
  *   · `cantTell` dropped from `ownWork` → `accepted/kept`, `adopted/kept`, `old links/kept`; its `reactions` part alone → `old links/kept`;
+ *   · `unlikeTwin` always empty → `accepted earlier/kept`;
+ *   · how a stopped update left it read, not its record → `stopped earlier/kept`;
+ *   · `face` not compared → `overwrite/edited since`; left out of the check → `overwrite/noted since`;
  *   · `faceOf` without the fields `attachedTo` reads → `during/attached`;
  *   · the `UPDATING_KEY` branch dropped (`editsOn` alone) → `part-way/kept`;
  *   · the read before the write dropped (the check's `own` trusted) → `late/kept`;
@@ -29,7 +32,7 @@ import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextS
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
-import { markUnproven, writeBaseline } from './src/member-baseline';
+import { leaveMember, markUnproven, writeBaseline } from './src/member-baseline';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
@@ -184,7 +187,7 @@ console.log('a red fill and a layer on the small variant');
   const { member, placed } = await fresh();
   const small = member(SMALL), current = member(SMALL_CUR), id = small.id, key = small.key;
   const other = place(current, screens), med = member('selection=selected, size=medium');
-  red(small);
+  red(small); markUnproven(small);
   const note = shim.createFrame(); note.name = 'my note'; small.appendChild(note);
   const { check, res, lines } = await run('keep');
   ok(check?.sets?.[0]?.handEdited === 1 && String(check.sets[0].rebuilds).includes(SMALL) && !String(check.sets[0].rebuilds).includes(SMALL_CUR),
@@ -195,7 +198,7 @@ console.log('a red fill and a layer on the small variant');
   ok(current.removed === true && other.mainComponent === med && clean() && wrote(res), `keep/rest: the unedited small variant merges, its instance moves, and the set is today's 48 (${inSet().length}; ${res?.headline})`);
   ok(lines.some((l) => l.includes('1 variant moved out of the set and kept') && l.includes(`"${small.name}"`)) && small.name === `nav-item ${SMALL} (edited)`, `keep/named: the result names it under the name it has now (${lines.find((l) => l.includes('moved out'))})`);
   ok(small.x + small.width <= 0 && small.x + small.width <= setOf().x, `keep/place: it sits clear of the set, to its left (${small.x} + ${small.width}; the set at ${setOf().x})`);
-  ok(['memberStamp', 'memberAsBuilt', 'memberUpdating', 'memberLeftAt'].every((k) => !small.getSharedPluginData('prism3', k)), 'keep/marks: none of Prism3\'s marks are left on it');
+  ok(['memberStamp', 'memberAsBuilt', 'memberUpdating', 'memberLeftAt', 'memberUnproven'].every((k) => !small.getSharedPluginData('prism3', k)), 'keep/marks: none of Prism3\'s marks are left on it');
   const again = await run('overwrite');
   ok(again.check?.sets?.[0]?.upToDate === true && here(small) && isRed(small) && clean(), `keep/again: the next check reads the set up to date, and a second run with Overwrite leaves the variant (${JSON.stringify(again.check?.sets?.[0])})`);
 }
@@ -206,6 +209,21 @@ console.log('the other choices');
   const small = member(SMALL), med = member(MED); red(small);
   const { res } = await run('overwrite');
   ok(wrote(res) && small.removed === true && placed.mainComponent === med && clean(), `overwrite/merged: with Overwrite the edit the check named goes, and the instance moves (${res?.headline})`);
+}
+{
+  const { member } = await fresh();
+  const small = member(SMALL); red(small);
+  onSave = () => { small.annotations = [{ label: 'Ask first' }]; };
+  const { check, lines } = await run('overwrite');
+  ok(check?.sets?.[0]?.handEdited === 1 && here(small) && lines.some((l) => l.includes(String(small.name))), `overwrite/edited since: one listed as edited, then edited again once the run began, is kept with Overwrite (${small.name})`);
+}
+{
+  const { member } = await fresh();
+  const small = member(SMALL); red(small);
+  const check = await send({ type: 'update-check-request', defs: ['nav-item'] }, ['update-check']);
+  small.annotations = [{ label: 'Ask first' }];
+  const res = await send({ type: 'update-sets', defs: ['nav-item'], previewHash: check.previewHash, handEdits: 'overwrite' }, ['component-update-result']);
+  ok(!small.removed && setOf().children.includes(small) && String(res?.headline).startsWith('✗'), `overwrite/noted since: annotated between the check and the click, the update is refused and asks for a new check (${res?.headline})`);
 }
 {
   const { member } = await fresh();
@@ -269,6 +287,23 @@ for (const [row, stamp] of [['accepted', null], ['adopted', '0.1.0|adopted|1']] 
   const { check, lines } = await run('keep');
   ok(here(small) && isRed(small) && placed.mainComponent === small && String(check?.sets?.[0]?.rebuilds).includes(SMALL) && lines.some((l) => l.includes(`"${small.name}"`)),
     `${row}/kept: recolored, then recorded so, it is named by the check and kept (${check?.sets?.[0]?.rebuilds})`);
+}
+{
+  // Accept as an earlier Prism3 did it: the record is taken again, and nothing marks it. And an update that stopped part-way.
+  const note = (m: any): void => { const f = shim.createFrame(); f.name = 'my note'; m.appendChild(f); };
+  const accepted: string[] = [], stopped: string[] = [];
+  for (const [name, edit] of [['a red fill', red], ['a layer', note], ['red text', (m: any) => red(below(m).find((n) => n.type === 'TEXT'))], ['half opacity', (m: any) => { m.opacity = 0.5; }]] as [string, (m: any) => void][]) {
+    for (const how of ['accepted', 'stopped']) {
+      const { member } = await fresh();
+      const small = member(SMALL);
+      edit(small);
+      if (how === 'accepted') await writeBaseline(small); else { small.setSharedPluginData('prism3', 'memberUpdating', '[]'); await leaveMember(small); }
+      const { check } = await run('keep');
+      if (!here(small) || !String(check?.sets?.[0]?.rebuilds).includes(SMALL)) (how === 'accepted' ? accepted : stopped).push(name);
+    }
+  }
+  ok(!accepted.length, `accepted earlier/kept: each of 4 edits accepted with no mark left is seen beside the variant it merges into, and kept (lost: ${accepted.join(', ') || 'none'})`);
+  ok(!stopped.length, `stopped earlier/kept: each of 4 on a variant an update stopped on is kept (lost: ${stopped.join(', ') || 'none'})`);
 }
 {
   // A prototype link, over a record from before links were recorded.

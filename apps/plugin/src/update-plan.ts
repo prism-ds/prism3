@@ -64,7 +64,7 @@ import { withDocBlock } from './doc-block';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_V, faceMark, nodeSignature, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -154,6 +154,8 @@ export type HostMember = {
   theirs?: () => boolean; unproven?: true;
   /** #5896 — whether something of a person's is on it that Prism3 never leaves on a variant (`attachedTo`). */
   attached?: true;
+  /** #5896 — everything on it as it is read (`faceMark`), asked only of a merging variant that holds an edit. */
+  face?: () => string;
 };
 
 /** A set as the dry run reads it: plain data, so the comparison below is pure. */
@@ -315,8 +317,9 @@ export type SetPreview = {
   /** #3392 — the members an axis the ledger merges collapses, each with the member it merges into: an update swaps its
    *  placed instances onto that member at the width they had, then removes it. Absent when there are none. `own`
    *  (#5896): it holds a person's work, or nothing can show it doesn't, so unless hand edits are overwritten the update
-   *  moves it out of the set as its own component instead. */
-  merges?: { member: string; into: string; own?: true }[];
+   *  moves it out of the set as its own component instead. `face`: how it looked at this read, so Overwrite takes only the
+   *  edits this read listed. */
+  merges?: { member: string; into: string; own?: true; face?: string }[];
   /** Every coordinate member with no stamp, by name: skipped by the update, never a drop (#2283). */
   unstamped: string[];
   /** The unstamped members Adopt may claim: each is the match for a planned coordinate (renames and axis changes
@@ -708,16 +711,31 @@ const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, la
 };
 
 /** #5896: the paths of a person's work on a member an update would merge away and remove, or null when it reads as built.
- *  When in doubt it is theirs: no record, a build that closed part-way through it, or a record that may hold the edit as
+ *  When in doubt it is theirs: no record, a build that stopped part-way through it (how that build left it, `memberLeftAt`,
+ *  can hold an edit made before or during it, so it isn't read), or a record that may hold the edit as
  *  built (`cantTell`), can't show the difference. */
 const ownWork = (m: HostMember): { paths: string[]; structural: boolean } | null => {
   if (!m.baseline) return { paths: [], structural: false };
   const now = baselineOf(m.snap);
-  const e = m.updating && !m.left ? baselineDiff(m.baseline, now) : editsOn(m, now, undefined, new Map())!;
+  const e = m.updating ? baselineDiff(m.baseline, now) : editsOn(m, now, undefined, new Map())!;
   const paths = [...e.changed, ...e.added, ...e.removed, ...(m.theirs?.() || m.attached || cantTell(m, m.baseline) ? ['.'] : [])];
   return paths.length ? { paths, structural: e.added.length + e.removed.length > 0 } : null;
 };
-/** The same, read afresh off the live variant, before the update's first write to its set. */
+/** #5896: the paths where a merging variant looks unlike the one it merges into, where only their size differs. The plans
+ *  paint and layer every size of a variant alike, and differ only in measures and in which nested variant they hold, so a
+ *  color, an effect, a text or a layer only one has is a person's, though its record holds it as built: until #5862, Accept
+ *  as baseline left no word that it had. Options other than size do look different, so they can't be compared. */
+const unlikeTwin = (gone: HostMember, into: HostMember): string[] => {
+  const coord = (x: string): string => coordPairs(coordKey(x) ?? '').filter(([a]) => a !== 'size').join();
+  if (coord(gone.name) !== coord(into.name)) return [];
+  const a = nodesByPath(gone.snap), b = nodesByPath(into.snap);
+  const look = (n: SnapNode | undefined): string => {
+    const s = n && JSON.parse(nodeSignature(n)) as Record<string, unknown>;
+    return s ? JSON.stringify([s.kids, s.fills, s.strokes, s.effects, s.effectStyle, s.opacity, s.visible, s.characters]) : '';
+  };
+  return [...a.keys()].filter((p) => a.get(p)!.type !== 'INSTANCE' && look(a.get(p)) !== look(b.get(p)));
+};
+/** `ownWork`, read afresh off the live variant, before the update's first write to its set. */
 export const ownWorkNow = async (c: unknown, name: string): Promise<boolean> => !!ownWork(await readMember(c, name));
 
 /**
@@ -853,8 +871,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     for (const l of ls) if (!l.m.stamp && l !== keep) held.push({ member: l.m.name, byPrism3: !!keep.m.stamp });
     for (const l of ours) if (l !== keep) {
       if ((l.merged || keep.reused) && keep.m.stamp) {
-        const own = ownWork(l.m);
-        merges.push({ member: l.m.name, into: keep.m.name, ...(own ? { own: true as const } : {}) });
+        const unlike = unlikeTwin(l.m, keep.m);
+        const own = ownWork(l.m) ?? (unlike.length ? { paths: unlike, structural: false } : null);
+        merges.push({ member: l.m.name, into: keep.m.name, ...(own ? { own: true as const, ...(l.m.face ? { face: l.m.face() } : {}) } : {}) });
         for (const path of own?.paths ?? []) mergedEdits.push({ member: l.m.name, path, conflict: true, structural: own!.structural });
       } else collapse.push(l.m.name);
     }
@@ -1366,7 +1385,7 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
     theirs: () => theirsOn(c),
     ...(c.getSharedPluginData?.(NS, UNPROVEN_KEY) || planHalf(stamp) === ADOPTED ? { unproven: true } : {}),
-    ...(await attachedTo(raw) ? { attached: true } : {}) };
+    ...(await attachedTo(raw) ? { attached: true } : {}), face: () => faceMark(raw) };
 };
 
 export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostSetView> => {
@@ -2608,7 +2627,7 @@ export const breakingOf = (p: SetPreview): Breaking[] => {
     ...p.properties.remove.map((x) => ({ kind: 'property' as const, name: x.name, change: 'removed' as const })),
     ...p.properties.retype.map((x) => ({ kind: 'property' as const, name: x.name, change: 'retyped' as const, from: x.from, to: x.to })),
     ...p.drops.map((member) => ({ kind: 'drop' as const, member })),
-    ...(p.merges ?? []).map((x) => ({ kind: 'merge' as const, ...x })),
+    ...(p.merges ?? []).map(({ member, into }) => ({ kind: 'merge' as const, member, into })),
     ...(p.replacedLayers ?? []).filter((r) => r.path !== '.').map((r) => ({ kind: 'replace' as const, ...r })),
     ...removedLayers(p),
   ];

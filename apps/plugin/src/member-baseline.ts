@@ -428,6 +428,9 @@ export const faceOf = (node: unknown, inside?: Set<string>, root = true): string
   return JSON.stringify([(inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false))]);
 };
 
+/** `faceOf`, short: the check keeps it for a merging variant a person edited (#5896), so an edit made since is told apart. */
+export const faceMark = (node: unknown): string => fnv(faceOf(node));
+
 // ---- the hash -------------------------------------------------------------------------------------------
 
 /** FNV-1a, 32 bits, as 8 hex characters. Collisions only cost a missed hand edit on one node, and at
