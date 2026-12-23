@@ -24,7 +24,7 @@ Shown on the default member: expansion `collapsed`, iconPosition `leading`, indi
 3. **Title row** — The indicator and the title, side by side. The header centers this row, and the glyph inside it stays beside the title's first line.
 4. **Leading indicator** — The indicator before the title: as tall as the title row, with the glyph at its top, beside the title's first line.
 5. **Leading glyph** — The open and closed glyph. It follows the Accordion's indicator, open state and size.
-6. **Title box** — The title's column. It fills the row, and sits 2px lower than the glyph so the first line centers on it.
+6. **Title box** — The title's column. It fills the row. At small it sits 2px lower than the glyph, so the first line centers on it; at medium and large it needs no offset.
 7. **Label** — The section title. It fills the row and wraps onto more lines rather than truncating.
 8. **Trailing indicator** — The indicator after the title: as tall as the title row, with the glyph at its top, beside the title's first line.
 9. **Trailing glyph** — The open and closed glyph, after the title.
@@ -168,7 +168,7 @@ Keyed by `size`.
 | `container` | — | — | — | — | 120px (literal) | build width 320px (literal) |
 | `container/header` | `space.150` / `space.200` / `space.150` / `space.200` | — | — | — | — | min height `size.md.min-height` |
 | `container/header/titleRow` | — | `space.150` | — | — | — | — |
-| `container/header/titleRow/titleBox` | `space.025` / — / — / — | — | — | — | — | — |
+| `container/header/titleRow/titleBox` | `space.0` / — / — / — | — | — | — | — | — |
 | `container/content` | `space.0` / `space.200` / `space.200` / `space.200` | — | — | — | — | — |
 
 **size=small**
@@ -188,7 +188,7 @@ Keyed by `size`.
 | `container` | — | — | — | — | 120px (literal) | build width 320px (literal) |
 | `container/header` | `space.200` / `space.250` / `space.200` / `space.250` | — | — | — | — | min height `size.lg.height` |
 | `container/header/titleRow` | — | `space.200` | — | — | — | — |
-| `container/header/titleRow/titleBox` | `space.025` / — / — / — | — | — | — | — | — |
+| `container/header/titleRow/titleBox` | `space.0` / — / — / — | — | — | — | — | — |
 | `container/content` | `space.0` / `space.250` / `space.300` / `space.250` | — | — | — | — | — |
 
 ### Type

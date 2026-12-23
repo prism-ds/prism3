@@ -951,10 +951,11 @@ const ufShell = readFileSync(join(ROOT, 'apps/studio/src/shell/update-file.ts'),
 const ufState = readFileSync(join(ROOT, 'apps/studio/src/state/update-file.ts'), 'utf8');
 // #4992 S1: the Updates drawer's Queue draws its groups with `group('update-group-…' | 'update-item-…', UPDATE_COPY.<key>)`,
 // and Components · out of date's insets with `inset(…)` as before; both are read, in source order.
-const groupKeys = [...new Set([...ufShell.matchAll(/(?:inset|group)\('update-(?:group|item)-[a-z-]+',\s*UPDATE_COPY\.([A-Za-z]+)\)/g)].map((m) => m[1]))];
+// #5867: a group's count may follow its title, so a comma ends the key too.
+const groupKeys = [...new Set([...ufShell.matchAll(/(?:inset|group)\('update-(?:group|item)-[a-z-]+',\s*UPDATE_COPY\.([A-Za-z]+)[,)]/g)].map((m) => m[1]))];
 const groupTitle = (k: string): string | null => new RegExp(`^\\s+${k}: '([^']+)',`, 'm').exec(ufState)?.[1] ?? null;
 const ufGuide = guideFiles.includes('update-a-file-safely.md') ? readFileSync(join(guideDir, 'update-a-file-safely.md'), 'utf8') : '';
-if (groupKeys.length < 5) fail('GROUPS', `read ${groupKeys.length} groups from apps/studio/src/shell/update-file.ts, so this arm checked almost nothing`);
+if (groupKeys.length < 6) fail('GROUPS', `read ${groupKeys.length} groups from apps/studio/src/shell/update-file.ts, so this arm checked almost nothing`);
 if (!ufGuide) fail('GROUPS', `${GUIDES}/update-a-file-safely.md was not read`);
 for (const k of groupKeys) {
   const t = groupTitle(k);

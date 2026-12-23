@@ -124,8 +124,8 @@ deeper carries a text promise, by design.
   its own second tier, moved by `surfaces.<mode>.inverseSecondary`. A brand that needs text on a
   deeper surface moves the floor there, and every floor-gated ink re-derives to clear it. HC
   modes follow the floor their family declares (§4). With none declared, high contrast light uses
-  light's, and high contrast dark keeps its own, `neutral.900`, which the dark page's move (#5792)
-  did not touch.
+  light's, and high contrast dark uses its raised panel, `neutral.850` (#5792), or the brand's own
+  dark floor where that is lighter.
 - **Why the least step.** An ink that just clears the floor leaves the brand the most room to
   run light. Holding every ink on the deepest tier would darken links and secondary text in
   every brand for surfaces most layouts never put text on.
@@ -224,11 +224,12 @@ its accessibility bar in every context (#573).
 
 - **Light & dark are now symmetric:** both step surfaces tonally. Light no longer
   converges to white; dark keeps its lift. Shadow is an additive elevation cue in
-  both, strongest in light.
+  both: in dark it is black at 2.5 times light's strength (#5792).
 - **High contrast carries elevation by border, not surface.** `background` and
   `foreground` tiers collapse toward the base in HC (they're indistinguishable as
   near-base tints anyway), and the HC-escalated `border.*` does the separating. (This
-  generalises the earlier hc-dark fix to the new two-layer model.)
+  generalises the earlier hc-dark fix to the new two-layer model.) **One exception (Q5792.6 F,
+  2026-12-22): in high contrast dark a raised surface is `neutral.850`,** below.
 - **The relationship rule is a resolution constraint:** a `foreground` tier is
   resolved to read against the `background` tier it sits on; `text`/`icon` against
   the surface they're on; saturated fills against the most-tinted supported surface
@@ -307,7 +308,20 @@ Owner decisions Q5792.1 B, .2 B and .3 B, after a review of nine published syste
 - **A declared floor from the old page.** `surfaces.dark.floorStep: 950` with no page of its own meant "the floor is
   the page". It still does: the floor is the page the mode now starts from. A floor off a page the brand declared is
   refused, as before.
-- **High contrast dark is unmoved.** Its page is black, and its floor and tint still derive from 950.
+- **High contrast dark's page stays black.** Its floor and tint follow its raised panel (next section).
+
+#### Decided (2026-12-22, #5792): raised surfaces in high contrast dark are neutral 850, and dark shadows are black at 2.5 times light's strength
+
+Owner decision Q5792.6 B and F. Dialogs have no border (#3103), so the surface and the shadow have to separate them.
+
+- **The panel.** In high contrast dark `foreground.raised` (a dialog, menu or popover) is `neutral.850`, 1.32:1 off a
+  page and card that stay pure black, where neither a shadow nor the scrim can show. This is the one exception to
+  "high contrast carries elevation by border, not surface" (§4).
+- **Every color clears its limit there.** The panel is high contrast dark's contrast floor, and colors fitted on the
+  page or a card (field and brand borders, the destructive ink, an accent's ink, the slider's rail) are held to their
+  limit on it too. The gray button, the disabled fill and the quiet status tints step from it, to 800, 700 and 850.
+- **The shadow.** In every dark mode each layer is black at 2.5 times light's alpha, the inset too. It was reduced and
+  tinted. A dark mode that sets its own `shadow.tint` keeps its color; the strength is not a setting.
 
 ## 7. Engine impact
 
