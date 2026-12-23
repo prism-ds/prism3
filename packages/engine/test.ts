@@ -43618,7 +43618,7 @@ arm: {
     // A `fill.rest` OVERRIDE CARRIES TO ITS FOCUSED / SELECTED TWINS (review of #1773). The override layer
     // rewrites one role, and `on-fill` re-picks against the overridden rest, so a rest override that left
     // the twins on the derived step read 3.28:1 on selected with no warning (prism3 dark, rest → primary.300,
-    // selected stuck at primary.550, on-fill → neutral.950). Literals: all three land on primary.300 #6ba1f8
+    // selected stuck at primary.550, on-fill → neutral.950). Literals: all three land on primary.300 #66a1fe
     // and the ink clears 7.47:1 on them (#86a7f7 and 8.22:1 on the #1E1EFF primary, before #5185 slice E).
     // Removing `withFillStateTwins` fails this by name.
     carried: {
@@ -43633,7 +43633,7 @@ arm: {
         `#1626 a fill.rest override carries to focused and selected: prism3 dark rest → primary.300 puts all three on #66a1fe and on-fill clears 7.49:1 on each (rest=${fh('rest')}, focused=${fh('focused')}, selected=${fh('selected')}, on-fill ${inkHex} on selected ${ratio(inkHex, fh('selected'))}:1${twinsUnder.length ? `; under: ${twinsUnder.join(', ')}` : ''})`);
     }
     // AN EXPLICIT TWIN OVERRIDE BEATS THE CARRIED REST (review of #1773). Same brand and rest override, plus
-    // an explicit `fill.selected` → primary.600: rest and focused carry `#6ba1f8`, selected stays on its own
+    // an explicit `fill.selected` → primary.600: rest and focused carry `#66a1fe`, selected stays on its own
     // `#0054c8`. Carrying the rest over an explicit twin fails here by name.
     explicitTwin: {
       const pIn = parseDesignMd(readFileSync(resolve(HERE, './examples/prism3.design.md'), 'utf8')).input as BrandInput;
