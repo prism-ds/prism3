@@ -2357,9 +2357,10 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
   const targets: UpdateTarget[] = [];
   const refused: { def: string; reason: string }[] = [];
   // #2909, #4809: a set's usage panel rides its update only while usage panels are added in this file.
-  // #5411: and each one already drawn outside Chosen, by a census of its own, so one deleted since the last read stays gone.
+  // #5411: and each one already drawn outside Chosen, by the read's census taken again, so one deleted since stays
+  // gone, and a panel whose set is gone counts for none.
   let panels = await panelsAddedNow();
-  if (panels.choice === 'chosen') try { panels = withDrawn(panels, livePanels(await panelRootYielding()).map((x) => x.tag.def)); } catch { /* the chosen alone */ }
+  if (panels.choice === 'chosen') try { const frames: SearchNode[] = []; panels = withDrawn(panels, panelCensus(await searchPagesYielding(['COMPONENT_SET'], undefined, frames), frames).paneled); } catch { /* the chosen alone */ }
   const materialize = materializerFor(brandInput);
   // #3354: the hand-back is the run's (#4476), so while a hidden window throttles it the projection stretches its pace as
   // the apply does; a plain `pacer` waited a whole minute for each 50 ms of a set's members.

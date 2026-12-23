@@ -359,6 +359,9 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   old(panels.divider, 'docPanelPlan');
   (panels.tag as any).remove();
   const listed = await due();
+  // The Updates button's own count reads the same. (mutation: `withDrawn` taken out of `fileDue` → this)
+  const live = (await send({ type: 'due-request', seq: 1, input: undefined }, ['file-due']))?.due ?? {}, counted = Object.keys(live).filter((id) => live[id].reason === 'panel');
+  ok(eq(counted, ['divider']), `outside: usage panel counted: the button counts Divider's too (${JSON.stringify(counted)})`);
   ok(eq(listed, ['divider']), `outside: usage panel behind: Divider is due for its panel, and Tag, whose panel was deleted, is not (${JSON.stringify(listed)})`);
   const u = await update(['divider', 'tag']), now = usagePanels();
   ok(!!now.divider && now.divider !== panels.divider && now.link === panels.link && !now.tag && eq(await due(), []), `outside: usage panel drawn again: Divider's, and a deleted one stays deleted (${names(now)}; ${said(u)})`);
@@ -368,6 +371,14 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   await build('spinner');
   const settled = await due(), after = entry().hit;
   ok(after.engine !== '0.0.1' && was !== undefined && after.panel === was && eq(settled, []), `outside: recorded again: a release leaves Divider's usage panel up to date (${JSON.stringify({ engine: after.engine, was, panel: after.panel })})`);
+  // A component deleted and built again: its old panel, edited so the build leaves it, stands for no set, so an update draws no
+  // new one. (mutation: the update's census counting every live panel → this)
+  const edited = usagePanels().divider;
+  editWords(edited, 'Our divider rules');
+  (onPages().find((n) => n.type === 'COMPONENT_SET' && n.name === 'divider') as any).remove();
+  await build('divider');
+  const made = await update(['divider']), left = onPages().filter((n) => readPanelTag(n as PNode)?.def === 'divider');
+  ok(left.length === 1 && left[0] === edited && wordsIn(edited, 'Our divider rules'), `outside: built again: no new usage panel, and the edited one stays (${left.length}; ${said(made)})`);
 }
 
 /* -- 6. a file set up by an older version -- */
