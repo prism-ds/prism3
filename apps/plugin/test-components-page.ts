@@ -180,8 +180,9 @@ const still = (arm: string, before: Map<string, string>): void => {
   ok(m.length === 0, `${arm}: nothing already on the components page moves (${m.join('; ') || 'none moved'})`);
 };
 
-/* The page Set up file builds, left to right: the two file components, the furniture templates, the style-guide cells. */
-const SETUP_ROW = ['_Section-header', '_Headings', '_Label', '_inverse-backdrop', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells'];
+/* The page Set up file builds, left to right: the two file components and the furniture templates. The style-guide cells wait
+   for the first style guide (#5826). */
+const SETUP_ROW = ['_Section-header', '_Headings', '_Label', '_inverse-backdrop'];
 const GAP = 160;
 
 console.log('The File Components page is laid out, not stacked (#4917)');
@@ -228,6 +229,8 @@ console.log('The File Components page is laid out, not stacked (#4917)');
   await setUp('#4917 by hand');
   for (const id of ['badge', 'tag', 'list-item', 'divider']) await build('#4917 by hand', id, false);
   ok(!page().children.some((n) => n.name === '_Doc-block'), `#4917 by hand: no _Doc-block before the second Set up file (${boxes().map((b) => b.name).join(', ')})`);
+  // #5826: Set up file builds it only while Docs keeps a usage panel or a spec.
+  await send({ type: 'doc-settings-save', settings: { panels: true, cover: null, styleGuide: null } }, ['doc-settings']);
   const before = at();
   await setUp('#4917 by hand');
   ok(page().children.some((n) => n.name === '_Doc-block'), `#4917 by hand: Set up file builds _Doc-block (${boxes().map((b) => b.name).join(', ')})`);
@@ -275,7 +278,7 @@ const STACKED = JSON.stringify(['_Section-header × _Headings']);
   // #4919, owner decision B: the leftover pair is moved apart. Flipped from #4917's pin, which held it as found.
   clear('#4919 existing file');
   const row = [...boxes()].sort((a, b) => a.x - b.x);
-  ok(JSON.stringify(row.map((b) => b.name)) === JSON.stringify(['_Section-header', '_inverse-backdrop', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells', '_Headings', '_Label']),
+  ok(JSON.stringify(row.map((b) => b.name)) === JSON.stringify(['_Section-header', '_inverse-backdrop', '_Headings', '_Label']),
     `#4919 existing file: Set up file moves _Headings off _Section-header, to the end of the row, then builds _Label (${row.map((b) => b.name).join(', ')})`);
   const hd = row.find((b) => b.name === '_Headings');
   const ends = Math.max(...row.filter((b) => b.name !== '_Headings' && b.name !== '_Label').map((b) => b.x + b.w));

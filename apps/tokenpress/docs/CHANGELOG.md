@@ -37,6 +37,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A typeface variable exports as a font family.** A text variable at a path
   like `font/typeface/inter`, with no font scope, exported as `string`. It is now
   a `fontFamily`, as `font/family/body` already was.
+- **Text in the CSS file is always one value.** A text variable such as
+  `One; two` or `Don't` broke the CSS file from there on. Text CSS would
+  misread is now written as a CSS string. A label, a font stack or a color
+  function is written as before. A mode's name stays on its line in the file's
+  header comment.
+- **A token exports whatever its name is.** A token at a path like
+  `constructor/size` was left out, and one like `constructor/prototype/x` took
+  its whole collection with it.
+- **A collection that can't be written is named.** The export summary said the
+  export succeeded. It now says which collection is missing.
 
 ## [3.0.3] - 2026-11-25
 

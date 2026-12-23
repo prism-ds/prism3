@@ -79,7 +79,7 @@
  *      no cell past the last column when REM is off. The column lists are literals, one per table and setting.
  *  26. THE BUILD STYLE GUIDES PAGE (UI redesign S11.2): the catalog the page is offered (`catalogFor`), its 29 titles typed
  *      here; every variable listed under the table that drew it, read back off each drawn frame's own row record; the
- *      later-phase variables with no table; the text styles last; `isSetUp` needing both cell sets and both pages.
+ *      later-phase variables with no table; the text styles last; `isSetUp` needing both pages and something setup builds.
  *  27. A RUN TABLE BY TABLE: its list first, then each table drawing and done.
  *  28. ONE FAILED TABLE (owner decision P6): the host refusing the Accent table fails that table with its words, the run
  *      draws the other 29, the verdict is "⚠ 29 drawn, 1 failed", and a redraw by the table's key draws it alone.
@@ -475,15 +475,19 @@ let epoch = 0;
  *  but `id` and `removed` throws, as Figma's "in get_name: … does not exist" does, and so does a second `remove()`.
  *  Mirrored here, not imported from #1794's removal shim, which is not on this branch. */
 const REMOVED_READABLE = new Set<PropertyKey>(['id', 'removed', '_removed', 'constructor']);
+/** Installed on a node's own handler by `remove()`, and only then (#6153). A read is most of what a run asks of a node, and
+ *  a `get` trap on every node made it the slowest thing in this suite; a proxy with no `get` trap reads its target. */
+const REFUSE_READ: NonNullable<ProxyHandler<object>['get']> = (t, k, r) => {
+  if (!REMOVED_READABLE.has(k) && typeof k === 'string') throw new Error(`in get_${k}: The node (${(t as { id?: string }).id}) does not exist`);
+  return Reflect.get(t, k, r);
+};
 const BUMP: ProxyHandler<object> = {
-  get: (t, k, r) => {
-    if ((t as { _removed?: boolean })._removed && !REMOVED_READABLE.has(k) && typeof k === 'string') throw new Error(`in get_${k}: The node (${(t as { id?: string }).id}) does not exist`);
-    return Reflect.get(t, k, r);
-  },
   set: (t, k, v, r) => { epoch++; return Reflect.set(t, k, v, r); },
   defineProperty: (t, k, d) => { epoch++; return Reflect.defineProperty(t, k, d); },
   deleteProperty: (t, k) => { epoch++; return Reflect.deleteProperty(t, k); },
 };
+/** Each node's own handler, so one node's removal says nothing about another's. */
+const handlerOf = new WeakMap<object, ProxyHandler<object>>();
 /** The host refuses a position that is not a finite number, in its own words (#5136, the owner's Update file run). */
 const finiteOrRefuse = (axis: 'x' | 'y', v: unknown): number => {
   if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`in set_${axis}: Property "${axis}" failed validation: Expected number, received ${typeof v === 'number' ? String(v) : typeof v}`);
@@ -549,7 +553,10 @@ class N {
   private _rows = 0;
   [k: string]: unknown;
   constructor(public type: string) {
-    return new Proxy(this, BUMP) as N;
+    const handler = { ...BUMP };
+    const node = new Proxy(this, handler) as N;
+    handlerOf.set(node, handler);
+    return node;
   }
   // THE LAYOUT MODEL. A WIDTH_AND_HEIGHT text is its words' width; a FILL child in a grid is its column's track, in
   // an auto-layout frame the frame's width less its padding; a hugging auto-layout frame is its padding plus its
@@ -685,7 +692,7 @@ class N {
     if (this._removed) throw new Error(`in remove: The node (${this.id}) does not exist`);
     this.detach();
     const gone = [this, ...this.findAll(() => true)];
-    for (const n of gone) n._removed = true;
+    for (const n of gone) { n._removed = true; handlerOf.get(n)!.get = REFUSE_READ; }
   }
   // THE HOST'S QUIRK (live, 2026-09-28, and measured in the plugin runtime 2026-09-29 on the owner's run of 0.205.0):
   // a width written to ANY layer inside an INSTANCE is silently dropped, no throw: the owner's 29px label stayed 29px
@@ -1831,7 +1838,20 @@ const main = async (): Promise<void> => {
     const r2 = await draw(bare.api, contract);
     ok(r2.tables.length === 31 && r2.tables.every((t) => t.status === 'skipped' && t.reason === 'no-cells'), '7: no cell sets — every table skipped');
     const s2 = styleGuideSummary(r2);
-    ok(!s2.ok && s2.headline === '✗ style guide skipped' && s2.summary.includes('Set up file adds them'), '7: the verdict says Set up file adds the cells');
+    ok(!s2.ok && s2.headline === '✗ style guide skipped' && s2.summary.includes('this file has no File Components page for the style-guide cells, and Set up file adds it'), '7: with nowhere to build the cells, the verdict says what adds the page');
+
+    // #5826: `buildCells` is asked once, after the version is saved and before any table, only while a cell set is missing and a
+    // table has its page. (mutations: asked before `beforeWrite` → `order`; asked with no page to draw on → `no page`)
+    const order = async (ps: N[], has: boolean): Promise<string> => {
+      const s = makeShim(ps, c2, v2), said: string[] = [], fc = ps.find((p) => p.name === FC)!;
+      if (has) await ensureStyleGuideCells(s.api, fc);
+      const r = await runStyleGuide(s.api, contract, {}, { beforeWrite: async () => { said.push('version'); }, buildCells: async () => { said.push('cells'); await ensureStyleGuideCells(s.api, fc); }, onTable: () => { if (said.at(-1) !== 'tables') said.push('tables'); } });
+      return `${said.join(',')}:${r.tables.filter((t) => t.status === 'created').length}`;
+    };
+    const first = await order([page(PRIM), page(SEM), page(FC)], false), later = await order([page(PRIM), page(SEM), page(FC)], true), nowhere = await order([page(FC)], false);
+    ok(first === 'version,cells,tables:31', `7 #5826 order: the first run saves a version, builds the cells, then draws every table (${first})`);
+    ok(later === 'version,tables:31', `7 #5826 later: a run in a file that has them builds none (${later})`);
+    ok(nowhere === 'tables:0', `7 #5826 no page: with no page to draw a table on, it builds no cells and saves no version (${nowhere})`);
 
     const nohdr = page(FC);
     const s3 = makeShim([page(PRIM), page(SEM), nohdr], c2, v2);
@@ -3079,7 +3099,7 @@ const main = async (): Promise<void> => {
     set.remove();
     const rs = await draw(ns.api, contract);
     ok(setsNamed(ns.pages, '_style-guide-spacing-cells').length === 0 && rs.unbound === 5 && !styleGuideSummary(rs).ok && styleGuideSummary(rs).headline === '⚠ 5 specimens unbound'
-      && rs.misses.includes('5 display=filled spacing specimens are not drawn: this file has no _style-guide-spacing-cells set, which Set up file adds (Dimension: 0, 4, 8 and 2 more)'),
+      && rs.misses.includes('5 display=filled spacing specimens are not drawn: this file has no _style-guide-spacing-cells set. It needs the File Components page, which Set up file adds (Dimension: 0, 4, 8 and 2 more)'),
       `24: with no spacing set, every spacing specimen is counted and the run is not a pass: ${rs.unbound} — "${styleGuideSummary(rs).headline}"`);
     // (5) ONE VERDICT PER SPECIMEN: a bracket whose padding bind the host refuses counts once, in one report line.
     const one = await shimOwner(null);
@@ -3278,7 +3298,7 @@ const main = async (): Promise<void> => {
     const noPages = makeShim([page('Cover'), fc25], [], []);
     await ensureStyleGuideCells(noPages.api, fc25);
     ok(isSetUp(bare.api.root) === false && isSetUp(noPages.api.root) === false,
-      `26: pages without the cell sets, or the cell sets without the pages, are not set up (${isSetUp(bare.api.root)}, ${isSetUp(noPages.api.root)})`);
+      `26: the token pages with nothing setup builds after them, or the cell sets without the pages, are not set up (${isSetUp(bare.api.root)}, ${isSetUp(noPages.api.root)})`);
     // PHASE 2'S FILE: a text style under the text-style table, and (#2353) an opacity under the Opacity table. Nothing in
     // it is left for a later phase now; table -1 is asserted in 35.
     const f25b = await phase2File();
@@ -3429,7 +3449,7 @@ const main = async (): Promise<void> => {
     const one = (reason: 'no-page' | 'no-cells'): string => styleGuideSummary({ tables: [{ key: 'k', title: 'Brand', page: '↳ Semantic tokens', status: 'skipped', reason }], stale: [], replaced: [], deleted: [], kept: [], unbound: 0, notes: [], misses: [], unmatched: [] }).summary;
     ok(one('no-page').includes('1 table skipped — this file has no Semantic tokens page') && !one('no-page').includes('1 tables'),
       `30 #2261: one table skipped for a missing page reads "1 table skipped" (${one('no-page')})`);
-    ok(one('no-cells').includes('1 table skipped — this file has no style-guide cell sets') && !one('no-cells').includes('1 tables'),
+    ok(one('no-cells').includes('1 table skipped — this file has no File Components page') && !one('no-cells').includes('1 tables'),
       `30 #2261: one table skipped for missing cell sets reads "1 table skipped" (${one('no-cells')})`);
 
     // #2269: a filtered run of several palettes on a page that already holds content draws them apart, from each other
