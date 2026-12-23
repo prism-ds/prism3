@@ -1539,6 +1539,7 @@ const exportView = (): ExportView => {
     right.push({ kind: 'cap', text: filesCap(names.length) });
     right.push({ kind: 'files', text: names.join('\n') });
     if (restoreFailure) right.push({ kind: 'note', text: THEME_NONE, hook: 'export-restore-note' });
+    else if (!(rp.modes as readonly string[]).includes('dark')) right.push({ kind: 'note', text: THEME_LIGHT_ONLY, hook: 'export-light-only-note' });   // #5978
   } else if (exportArtifact === 'dtcg') {
     ensureThemeFresh();                   // #1196 — the preview must show the current namespace, same as the download
     const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
@@ -1950,6 +1951,8 @@ const SPECS_NO_SETTINGS = "Nothing to set — the component specs follow this br
 // The web themes' two notes (DRAFT wording for the owner), in the specs' pattern.
 /** The web themes' download buttons (DRAFT wording for the owner). */
 const WEB_THEME_GO: Readonly<Record<'shadcn' | 'tailwind', string>> = { shadcn: 'Download shadcn/ui theme', tailwind: 'Download Tailwind theme' };
+/** #5978, DRAFT: a brand with Dark off exports a theme with light alone. */
+const THEME_LIGHT_ONLY = 'This brand has no Dark mode, so the theme has no dark colors. To add them, turn on Dark in Brand › Modes.';
 const THEME_NONE = "Off after a failed restore: this theme would be the demo brand's, not this file's.";
 const SPECS_WEB_OFF = 'In the Figma plugin: the component specs are built from the component definitions, which the web Studio leaves out.';   // a fallback no host reaches since #3429: the plugin provides the exporter, the web a loader
 /** The error bar after a failed restore, by kind (owner, 2026-10-02). Every kind says "until a brand loads": the

@@ -1373,6 +1373,34 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
     `#3386 dep misses/cause: Tag, built first, is named as built with problems, its misses counted in one line (${JSON.stringify(dep)})`);
 }
 
+// 10. #4953: A SET WITH NO FURNITURE. Popover has none, and its build drew no panel, so the read after it listed Popover as
+// missing one. Built, it has its panel and the read does not list it; built again it still has one; and with its set
+// deleted, a new build leaves one, the new set's. Mutations: the panel drawn only beside furniture again (`main.ts`
+// `beside` = `drawn`) → every `q4953` arm; the orphan clear only for a set with furniture again (its `|| leadsPanel`
+// dropped) → `q4953/set deleted`.
+{
+  panelsOn();
+  const popovers = (type: string): any[] => pages.flatMap((p) => p.children).filter((n: any) => n.type === type && !n.removed
+    && (type === 'COMPONENT_SET' ? n.name === 'popover' : (() => { try { const t = JSON.parse(n.getSharedPluginData?.('prism3', 'docPanel') || 'null'); return t?.def === 'popover' && t.state === 'live'; } catch { return false; } })()));
+  const tagSet = (n: any): string => JSON.parse(n.getSharedPluginData('prism3', 'docPanel')).set;
+  await build('popover');
+  const set = popovers('COMPONENT_SET')[0], drawn = popovers('FRAME');
+  const read = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
+  ok(drawn.length === 1 && tagSet(drawn[0]) === set?.id && Array.isArray(read?.unpaneled) && !read.unpaneled.includes('popover'),
+    `q4953/built: Popover's build draws its usage panel, and the read does not list it (${drawn.length} panels; ${JSON.stringify(read?.unpaneled)})`);
+  await build('popover');
+  const again = popovers('FRAME');
+  ok(again.length === 1 && tagSet(again[0]) === set?.id, `q4953/built again: Popover still has one panel (${again.length})`);
+  // The page holds only the set and its panel (its header is wider than both, and would hide where the new set goes).
+  const page = set.parent;
+  for (const n of [...page.children]) if (n !== set && n !== again[0]) n.remove();
+  set.remove();
+  await build('popover');
+  const anew = popovers('COMPONENT_SET')[0], left = popovers('FRAME');
+  ok(!!anew && anew.id !== set?.id && left.length === 1 && tagSet(left[0]) === anew.id && anew.x === 0,
+    `q4953/set deleted: with its set deleted, a new build starts the page's row, not past the old panel, and leaves one panel, the new set's (${left.length}; new set ${anew?.id} at x ${anew?.x}; tagged ${left.map(tagSet).join(', ')})`);
+}
+
 // #3326 PR 1 review S2: THE INVARIANT, over every verdict this suite's runs posted. A verdict that is not ok says why: at
 // least one cause, each subject an engine def id, or null for the run's own cause. Mutations: any of the build's or the
 // Update's causes dropped → `causes/every verdict`.
