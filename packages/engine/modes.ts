@@ -57,9 +57,9 @@
  * surface steps: high contrast dark's raised panel (`HC_DARK_RAISED_STEP`).
  */
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
-import { RGB, contrast, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
+import { RGB, contrast, floorRatio, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
 import { Step } from './ramp';
-import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps } from './theme';
+import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps, OUTLINE_WASH_STEPS } from './theme';
 
 // The five built-in appearance modes — the closed set the engine ships with autocomplete.
 export type BuiltinModeName = 'light' | 'dark' | 'hc-light' | 'hc-dark' | 'wireframe';
@@ -3322,7 +3322,36 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   else if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') settleSolidTint(theme, results, { color: 'primary', state: 'selected' });
   // The slider thumb's halo, for every brand whatever its outline method (#5185, owner Option A, 2026-12-09).
   settleIndicatorHalo(theme, results);
+  refuseUnreadableWash(theme, results);
   return results;
+};
+
+/**
+ * #6028 — A WASH TEXT CAN'T BE READ ON IS REFUSED BY NAME. `outlineWash` offers a pressed step of 40, and under the neutral
+ * wash that is too much on most brands: on high contrast light's black band, 40% white leaves even pure white text at
+ * 5.74:1 against 7:1, so no label could be moved to fit. In dark it leaves main text (step 050) at 3.87:1 against 4.5:1. The step stays on offer, because it passes under the tinted wash and in a brand with light
+ * alone. Where it fails, the brand is refused with the largest step that passes in every mode, measured here.
+ *
+ * Only a wash the brand made stronger than the default is refused, and never over an ink or ground the brand overrode:
+ * those are its own colors, and keep the warning they had.
+ */
+const refuseUnreadableWash = (theme: Theme, results: ModeResult[]): void => {
+  const set = theme.outlineWash, at = outlineWashSteps(theme.outlineInteraction, set);
+  if (!set || !at || theme.outlineInteraction === 'solid-tint' || at.pressed <= outlineWashSteps(theme.outlineInteraction, undefined)!.pressed) return;
+  const hexRgb = (m: ModeResult, k: string): RGB => hexToRgb(must(m.roles[k], `${m.mode} ${k}`).hex);
+  const cells = results.flatMap((m) => Object.entries(m.roles).filter(([k, r]) => /interactive\.[^.]+\.overlay\.pressed$/.test(k) && r.legibleFor
+    && !theme.overrides?.[m.mode]?.[r.legibleFor] && !theme.overrides?.[m.mode]?.[r.against])
+    .map(([, r]) => ({ mode: m.mode, min: r.min, read: (step: number) => contrast(hexRgb(m, r.legibleFor!), composite(hexRgb(m, r.against), hexToRgb(r.hex), emittedAlpha(step / 100, theme.colorFormat))) })));
+  const fits = (step: number): boolean => cells.every((c) => c.read(step) >= c.min);
+  const best = [...OUTLINE_WASH_STEPS].reverse().find((x) => x < at.pressed && fits(x));
+  // At least one hover step has to sit under it, or there is nothing to offer.
+  const under = best === undefined ? undefined : [...OUTLINE_WASH_STEPS].reverse().find((x) => x < best);
+  if (fits(at.pressed) || best === undefined || under === undefined) return;
+  const worst = cells.reduce((a, b) => (b.read(at.pressed) / b.min < a.read(at.pressed) / a.min ? b : a));
+  const why = `leaves text at ${floorRatio(worst.read(at.pressed))}:1 in ${worst.mode}, under the ${worst.min}:1 it needs`;
+  throw new Error(set.pressed === undefined
+    ? `outlineWash.hover: a hover of ${at.hover} puts pressed at ${at.pressed}, which ${why}. Use a hover of ${under} or less.`
+    : `outlineWash.pressed: a pressed wash of ${at.pressed} ${why}. Use ${best} or less${at.hover >= best ? `, with a hover of ${under} or less` : ''}.`);
 };
 
 /** The halo's opacity step per state (#5185, owner Option A, 2026-12-09): hover `opacity.10`, pressed `opacity.20`.

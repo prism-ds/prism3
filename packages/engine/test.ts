@@ -6110,7 +6110,8 @@ arm: {
     const guaranteedInv = Object.keys(readBaseline().guaranteed).filter(isInv);
     const removable = new Set<string>();
     // #3335: three settings are refused on this brand, each by its own message: `outlineWash.pressed` 5 and 10 (under the
-    // neutral wash's default hover of 10) and `outlineWash.hover` 40 (no step above it for pressed). The lever sweep holds
+    // neutral wash's default hover of 10) and `outlineWash.hover` 40 (no step above it for pressed). #6028 adds a pressed of
+    // 40, and a hover of 30, which puts pressed there: text can't be read on it. The lever sweep holds
     // each refusal by message (`lint-lever-sweep.ts` REFUSALS); here they are counted, exactly, so any other throw still
     // ends the run.
     const refused3335: string[] = [];
@@ -6122,16 +6123,16 @@ arm: {
         const input = structuredClone(MINIMAL_BRAND) as any;
         setPath(input, l.key, v);
         let built: Theme;
-        try { built = brandTheme(input); } catch (e) {
-          if (l.key.startsWith('outlineWash.') && /^outlineWash: pressed \d+ must be above hover \d+ /.test((e as Error).message)) { refused3335.push(`${l.key}=${v}`); continue; }
+        try { built = brandTheme(input); resolveAllModes(built); } catch (e) {
+          if (l.key.startsWith('outlineWash.') && /^outlineWash(: pressed \d+ must be above hover \d+ |\.(hover|pressed): a )/.test((e as Error).message)) { refused3335.push(`${l.key}=${v}`); continue; }
           throw e;
         }
         const emitted = pathsOf(built);
         for (const p of guaranteedInv) if (!emitted.has(p)) removable.add(p);
       }
     }
-    ok(JSON.stringify(refused3335) === JSON.stringify(['outlineWash.hover=40', 'outlineWash.pressed=5', 'outlineWash.pressed=10']),
-      `#3335: the inverse sweep's only refusals are the three outlineWash settings that leave pressed on or under hover (${refused3335.join(', ')})`);
+    ok(JSON.stringify(refused3335) === JSON.stringify(['outlineWash.hover=30', 'outlineWash.hover=40', 'outlineWash.pressed=5', 'outlineWash.pressed=10', 'outlineWash.pressed=40']),
+      `#3335/#6028: the inverse sweep's only refusals are the five outlineWash settings that leave pressed on or under hover, or at 40 (${refused3335.join(', ')})`);
     // KNOWN IS NOW EMPTY, AND THAT IS THE FIX THIS ARM ASKED FOR (#957, landing with #1102).
     //
     // It used to hold 9 paths — `inverse.interactive.<c>.overlay.{hover,pressed,selected}` — with the note
@@ -43360,14 +43361,15 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
   // literal: under the default `overlay-neutral` the one leaf, primary, at 10; under `solid-tint` the whole family,
   // every column at 10. The light-gray neutral page wash too: the owner set a literal 10% everywhere with no 50%
   // exception (2026-12-09), so the #1621 visibility step-up does not reach selected; the tint is never the only
-  // selected cue. The same steps under every `outlineWash`, including a pressed of 40 that a selected tied to the
-  // wash would follow.
+  // selected cue. The same steps under every `outlineWash`, including a pressed of 30 (neutral) or 40 (tinted) that a
+  // selected tied to the wash would follow.
   const tagSel = tag.tokens['selected.overlay'];
   const SEL_WANT: Record<string, Record<string, number>> = {
     'overlay-neutral': { primary: 0.1 },
     'solid-tint': { primary: 0.1, neutral: 0.1, destructive: 0.1, 'inverse.primary': 0.1, 'inverse.neutral': 0.1, 'inverse.destructive': 0.1 },
   };
-  const WASHES: Array<{ hover?: number; pressed?: number } | undefined> = [undefined, { hover: 10, pressed: 20 }, { hover: 30, pressed: 40 }, { hover: 5, pressed: 10 }, { hover: 20 }];
+  // The neutral wash is refused at 40 (#6028), so there its strongest row stops at 30.
+  const WASHES = (method: string): Array<{ hover?: number; pressed?: number } | undefined> => [undefined, { hover: 10, pressed: 20 }, method === 'solid-tint' ? { hover: 30, pressed: 40 } : { hover: 20, pressed: 30 }, { hover: 5, pressed: 10 }, { hover: 20 }];
   const selOff: string[] = [];
   let selCells = 0;
   const selThemes: [string, any][] = loadedRows([
@@ -43375,7 +43377,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
     ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
   ]);
-  for (const [b, th] of selThemes) for (const method of ['overlay-neutral', 'solid-tint'] as const) for (const wash of WASHES) {
+  for (const [b, th] of selThemes) for (const method of ['overlay-neutral', 'solid-tint'] as const) for (const wash of WASHES(method)) {
     const modes = resolveAllModes({ ...th, outlineInteraction: method, outlineWash: wash });
     const got = Object.keys(modes[0].roles).filter((k) => k.endsWith('.subtle-fill.selected')).map((k) => k.replace(/interactive\./, '').replace(/\.subtle-fill\.selected$/, '')).sort();
     if (JSON.stringify(got) !== JSON.stringify(Object.keys(SEL_WANT[method]).sort())) selOff.push(`${b}/${method}/${JSON.stringify(wash)}: leaves ${got.join(',')}`);
@@ -58083,6 +58085,91 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const ai = (JSON.parse(readFileSync(resolve(HERE, 'out/prism3.ai.json'), 'utf8')) as { color: Record<string, { avoid_when?: string; when_to_use?: string }> }).color[ROLE];
   ok(!!ai?.when_to_use?.includes('while another variant or state of the same box draws one') && !!ai?.avoid_when?.includes('Do not use as a general invisible border') && ai.avoid_when.includes('set no border'),
     `#5637 guidance: the sidecar says what it is for and that it is not a general invisible border (${ai?.avoid_when?.slice(0, 80) ?? 'no entry'})`);
+}
+
+// ── #6024 — THE SCHEMA HOLDS EVERY RANGE THE ENGINE REFUSES ──────────────────────────────────────────────────
+// The schema took a neutral tint of 0.2, a radius of 9 and a shadow softness of 9 as valid, and `brandTheme` then threw.
+// EXPECTED is typed here: each field, the last value inside its range and the first outside, on both sides. (a) asks the
+// schema and the engine separately, so neither is read from the other. (b) walks EVERY number the schema has, tries values
+// far outside, and fails where the engine refuses a RANGE the schema let through, so a new field can't bring the gap back.
+// A field that takes a step on a palette or a size ladder is refused by the engine alone, naming the nearest step, and
+// the schema can't list a brand's steps. MUTATION: drop any one maximum from the schema → (a) and (b) fail naming it.
+{
+  const D = { id: 'range6024', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, modes: ['light', 'dark'] };
+  const set = (path: string, v: unknown): BrandInput => { const inp = structuredClone(D) as any; const ks = path.split('.'); let n = inp; for (const k of ks.slice(0, -1)) n = n[k] ??= {}; n[ks[ks.length - 1]!] = v; return inp; };
+  const engineTakes = (i: BrandInput): string => { try { buildTree(brandTheme(i)); return ''; } catch (e) { return (e as Error).message; } };
+  const RANGES: [string, number | undefined, number, number, number | undefined][] = [   // path, below, low, high, above
+    ['neutral.chroma', -0.01, 0, 0.03, 0.031], ['radiusScale', -0.1, 0, 2, 2.1], ['shadow.softness', -0.1, 0, 2, 2.1], ['baseMd', 1.9, 2, 12, 12.1],
+    ['shadow.tint.amount', -0.1, 0, 1, 1.1], ['buttonMinWidthMultiplier', 0.9, 1, 4, 4.1], ['layout.columns', 3, 4, 24, 25],
+    ['layout.containerMax', 959, 960, 1920, 1921], ['layout.containerNarrow', 479, 480, 960, 961], ['layout.gutterOverrides.md', -1, 0, 200, undefined], ['layout.marginOverrides.md', -1, 0, 200, undefined]];
+  const apart: string[] = [];
+  for (const [path, below, low, high, above] of RANGES) for (const [v, valid] of [[below, false], [low, true], [high, true], [above, false]] as const) {
+    if (v === undefined) continue;
+    const i = set(path, v), schema = validateBrandInput(i).length === 0, engine = engineTakes(i) === '';
+    if (schema !== valid || engine !== valid) apart.push(`${path} ${v}: schema ${schema ? 'takes' : 'refuses'}, engine ${engine ? 'takes' : 'refuses'} (want both to ${valid ? 'take' : 'refuse'} it)`);
+  }
+  ok(RANGES.length === 11 && apart.length === 0, `#6024 (a): the schema and the engine take the same range for ${RANGES.length} numeric settings (apart: ${apart.slice(0, 4).join('; ') || 'none'})`);
+  // A list's own length and items, which the walk below doesn't enter.
+  const lists: [number[], boolean][] = [[[0, 600], true], [[0], false], [[0, -5], false], [[0, 1, 2, 3, 4, 5, 6].map((x) => x * 300), true], [[0, 1, 2, 3, 4, 5, 6, 7].map((x) => x * 300), false]];
+  const listApart = lists.filter(([v, valid]) => { const i = set('layout.breakpoints', v); return (validateBrandInput(i).length === 0) !== valid || (engineTakes(i) === '') !== valid; });
+  ok(listApart.length === 0, `#6024 (a): two to seven breakpoints, none below 0, on both sides (apart: ${JSON.stringify(listApart)})`);
+  const curve = set('motionPersonality.curves', { swoop: [0, 1.5, 0.2, 1] });
+  ok(validateBrandInput(curve).length === 1 && /between 0 and 1/.test(engineTakes(curve)), `#6024 (a): a custom curve past 1 is refused by both (schema ${JSON.stringify(validateBrandInput(curve))})`);
+
+  const schema = JSON.parse(readFileSync(resolve(HERE, 'schema/theme-schema.json'), 'utf8')) as any;
+  const numbers = new Set<string>();
+  const walk = (n: any, p: string): void => {
+    if (!n || typeof n !== 'object') return;
+    if (n.$ref) { walk(schema.$defs[n.$ref.split('/').pop()], p); return; }
+    if ((n.type === 'number' || n.type === 'integer') && !n.enum) numbers.add(p);
+    for (const b of [...(n.oneOf ?? []), ...(n.allOf ?? [])]) walk(b, p);
+    for (const [k, v] of Object.entries(n.properties ?? {})) walk(v, p ? `${p}.${k}` : k);
+    if (n.additionalProperties && typeof n.additionalProperties === 'object' && /^layout\./.test(p)) walk(n.additionalProperties, `${p}.md`);
+  };
+  walk(schema, '');
+  const gap: string[] = [];
+  for (const p of numbers) for (const v of [-1000, -1, 0.5, 7, 100, 5000]) {
+    const i = set(p, v);
+    if (validateBrandInput(i).length) continue;
+    const m = engineTakes(i);
+    if (/out of range|is not a length|must be between/.test(m)) gap.push(`${p} ${v}`);
+  }
+  ok(numbers.size >= 60 && gap.length === 0, `#6024 (b): across the ${numbers.size} plain numbers in the schema, the engine refuses no range the schema lets through (gaps: ${gap.slice(0, 5).join('; ') || 'none'})`);
+}
+
+// ── #6028 — A WASH TEXT CAN'T BE READ ON IS REFUSED, AND THE SENTENCE NAMES ONE THAT WORKS ───────────────────
+// `outlineWash` offers a pressed step of 40. Under the neutral wash it left text at 3.86:1 in dark, 18 failed checks on a
+// default brand, and nothing named the setting. EXPECTED is typed: what is refused, what still builds, and that following
+// the sentence builds with every check passing. MUTATIONS: `refuseUnreadableWash` not called → (a) and (d) fail; its
+// step picked without trying it (`Use 40 or less`) → (a) fails.
+{
+  const D = { id: 'wash6028', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
+  const build = (extra: object): { fails: number } | string => { try { const { stats } = buildTree(brandTheme({ ...D, ...extra } as unknown as BrandInput)); return { fails: stats.modeChecks - stats.modePass }; } catch (e) { return (e as Error).message; } };
+  const REFUSED: [string, object, RegExp][] = [
+    ['pressed 40', { outlineWash: { pressed: 40 } }, /^outlineWash\.pressed: .*Use 30 or less\.$/],
+    ['hover 30, pressed 40', { outlineWash: { hover: 30, pressed: 40 } }, /^outlineWash\.pressed: .*Use 30 or less, with a hover of 20 or less\.$/],
+    ['hover 30 alone', { outlineWash: { hover: 30 } }, /^outlineWash\.hover: a hover of 30 puts pressed at 40, .*Use a hover of 20 or less\.$/],
+    ['pressed 40 under the opaque fill', { outlineWash: { pressed: 40 }, outlineInteraction: 'opaque-fill' }, /^outlineWash\.pressed: /],
+    ['pressed 40 in light and dark', { outlineWash: { pressed: 40 }, modes: ['light', 'dark'] }, /at 3\.8\d:1 in dark, under the 4\.5:1 it needs/],
+  ];
+  const wrong = REFUSED.flatMap(([n, x, want]) => { const got = build(x); return typeof got === 'string' && want.test(got) ? [] : [`${n}: ${JSON.stringify(got).slice(0, 160)}`]; });
+  ok(wrong.length === 0, `#6028 (a): a neutral wash of 40 is refused, naming the setting and the step to use, in ${REFUSED.length} brands (not: ${wrong.join(' | ') || 'none'})`);
+  const BUILDS: [string, object][] = [['the advice, 30', { outlineWash: { pressed: 30 } }], ['the advice, hover 20 pressed 30', { outlineWash: { hover: 20, pressed: 30 } }], ['the advice, hover 20 alone', { outlineWash: { hover: 20 } }],
+    ['40 on the tinted wash', { outlineWash: { pressed: 40 }, outlineInteraction: 'solid-tint' }], ['40 with light alone', { outlineWash: { pressed: 40 }, modes: ['light'] }]];
+  const broke = BUILDS.flatMap(([n, x]) => { const got = build(x); return typeof got !== 'string' && got.fails === 0 ? [] : [`${n}: ${JSON.stringify(got).slice(0, 160)}`]; });
+  ok(broke.length === 0, `#6028 (b): every step the refusal names builds clean, and 40 still builds where it can be read (not: ${broke.join(' | ') || 'none'})`);
+  // The CLI and the MCP say the engine's own sentence. (Studio's is held in its `test-interactive-input.ts`.) MUTATION: the
+  // CLI's `buildTree` try gone → it reads "could not write 'wash6028' to …", and (d) fails.
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-6028-')), sentence = String(build({ outlineWash: { pressed: 40 } }));
+  try {
+    writeFileSync(join(dir, 'wash.md'), `---\nid: wash6028\nprimary: { l: 0.52, c: 0.19, h: 262 }\nneutral: { hue: 262, chroma: 0.008 }\noutlineWash: { pressed: 40 }\n---\n`);
+    const cli = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), join(dir, 'wash.md'), '--out', join(dir, 'out')], { cwd: HERE, encoding: 'utf8' });
+    const mcp = ['validate_brand', 'theme_brand'].map((t) => JSON.parse(callTool(t, { brand: { ...D, outlineWash: { pressed: 40 } } }).content[0]!.text).errors);
+    ok(cli.status === 1 && cli.stderr.includes(`the engine refused 'wash6028': ${sentence}`) && mcp.every((e) => JSON.stringify(e) === JSON.stringify([sentence])),
+      `#6028 (d): the CLI, validate_brand and theme_brand give the one sentence (CLI ${JSON.stringify(cli.stderr.trim().slice(0, 160))}, MCP ${JSON.stringify(mcp).slice(0, 200)})`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const inked = build({ outlineWash: { pressed: 40 }, modes: ['light', 'dark'], overrides: { dark: { 'text.primary': { palette: 'neutral', step: '100' } } } });
+  ok(typeof inked !== 'string' && inked.fails > 0, `#6028 (c): over a text color the brand set itself, the miss stays a warning, not a refusal (got ${JSON.stringify(inked).slice(0, 120)})`);
 }
 
 // ── #5792 — THE DARK PAGE, MAIN TEXT AND SUPPORTING TEXT (owner Q5792.1 B, .2 B, .3 B, 2026-12-22) ──────────────────────
