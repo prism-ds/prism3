@@ -32414,6 +32414,26 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       ok(on.length === 1 && off.length > 0 && on[0].edge === '2px' && off.every((o) => o.edge === '1px') && off.some((o) => o.h === on[0].h),
         `${where}: #5484 the chosen ${k} option is marked, a 2px edge at the others' height, and only it (${JSON.stringify(opts)})`);
     }
+    // Forced colors (#5911 review): the chosen option takes the system's selection, as every other pressed control does.
+    // Highlight and HighlightText are read off a probe, never off the rule. MUTATION: the review's selector dropped from
+    // the forced-colors block (chrome.css) → this arm; its `!important` rule dropped → this arm, on actionPalette.
+    step = 'forced colors';
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    const forced = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.cssText = 'forced-color-adjust: none; background-color: Highlight; color: HighlightText';
+      const sys = { fill: getComputedStyle(probe).backgroundColor, ink: getComputedStyle(probe).color };
+      probe.remove();
+      return { active: matchMedia('(forced-colors: active)').matches, sys, picks: [...document.querySelectorAll('[data-p3="review-pick"]')].flatMap((n) =>
+        [...n.querySelectorAll('[data-p3="review-control"] button[aria-pressed]')].filter((b) => b.checkVisibility()).map((b) => ({
+          pick: n.dataset.pick, on: b.getAttribute('aria-pressed') === 'true', fill: getComputedStyle(b).backgroundColor, ink: getComputedStyle(b).color }))) };
+    });
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: '' }] });
+    const chosen = forced.picks.filter((p) => p.on);
+    ok(forced.active && ['primary', 'accent', 'actionPalette', 'density', 'radiusScale'].every((k) => chosen.some((p) => p.pick === k))
+      && chosen.every((p) => p.fill === forced.sys.fill && p.ink === forced.sys.ink) && forced.picks.filter((p) => !p.on).every((p) => p.fill !== forced.sys.fill),
+      `${where}: #5484 under forced colors each chosen option fills Highlight with HighlightText, and no other (${JSON.stringify({ sys: forced.sys, chosen })})`);
     step = 'the fields';
     const fields = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"] input[type="text"]')].filter((i) => i.checkVisibility()).map((i) => {
       const card = i.closest('[data-p3="review-pick"]'), label = i.closest('label'), r = i.getBoundingClientRect();

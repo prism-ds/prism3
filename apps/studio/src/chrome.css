@@ -2554,16 +2554,20 @@ details.p3-review-section > summary { cursor: pointer; }
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]),
   .p3-btn.p3-mcheck[aria-checked="true"],
   :is(.p3-step, .p3-vpick)[aria-pressed="true"],
-  .p3-combo-opt[aria-selected="true"] {
+  .p3-combo-opt[aria-selected="true"],
+  .p3-review-control .p3-btn[aria-pressed="true"] {
     background-color: Highlight; border-color: Highlight; color: HighlightText;
   }
+  /* #5484: the action palette's buttons fill and ink inline with the draft's colors, which the system's selection outranks. */
+  .p3-review-control .p3-review-pbtn[aria-pressed="true"] { background-color: Highlight !important; color: HighlightText !important; }
   /* HC1 B: the selected controls with a label opt out of the backplate; what they hold inks and edges in HighlightText. */
   .p3-btn.p3-chip[aria-pressed="true"],
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]),
   :is(.p3-step, .p3-vpick)[aria-pressed="true"],
-  .p3-combo-opt[aria-selected="true"] { forced-color-adjust: none; }
+  .p3-combo-opt[aria-selected="true"],
+  .p3-review-control .p3-btn[aria-pressed="true"] { forced-color-adjust: none; }
   :is(.p3-btn.p3-chip[aria-pressed="true"], .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]), .p3-btn.p3-mcheck[aria-checked="true"],
-    :is(.p3-step, .p3-vpick)[aria-pressed="true"], .p3-combo-opt[aria-selected="true"]) :not([data-content], [data-content] *) { color: HighlightText; border-color: HighlightText; }
+    :is(.p3-step, .p3-vpick)[aria-pressed="true"], .p3-combo-opt[aria-selected="true"], .p3-review-control .p3-btn[aria-pressed="true"]) :not([data-content], [data-content] *) { color: HighlightText; border-color: HighlightText; }
   /* A value's sample is brand content for its face, size or radius, never for its ink: on a selected value it inks and edges
      in HighlightText too, or the chrome's own ink would sit on the Highlight fill. */
   :is(.p3-step, .p3-vpick)[aria-pressed="true"] :is(.p3-vpick-sample, .p3-radius-sample) { color: HighlightText; border-color: HighlightText; }
