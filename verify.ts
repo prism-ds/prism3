@@ -1605,6 +1605,13 @@ export const GATES: Gate[] = [
     cmd: ['bash', '.github/scripts/test-queue-exit.sh'],
   },
   {
+    // #6147 — the test for the lookup a push to main makes before it runs the gates again (`push-relies.sh`): only a green
+    // merge-queue run of the same commit over the same parent stands in. No network, no `after`.
+    id: 'push-relies',
+    ciStep: 'A push relies only on a merge-queue run that passed on the same commit (#6147)',
+    cmd: ['bash', '.github/scripts/test-push-relies.sh'],
+  },
+  {
     // #4634 — the test for the daily production-freshness monitor (`deploy-freshness.mjs`), which is not a merge gate:
     // its decision by literal cases and its git half in a throwaway repo in $TMPDIR. No network, no `after`.
     id: 'deploy-freshness',

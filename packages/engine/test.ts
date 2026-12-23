@@ -7165,6 +7165,25 @@ arm: {
     `#4019: Link's usage gives the social follow-link example around a one-color mark the set ships (${named ?? 'none named'})`);
   ok(/aria-label/.test(usage) && /aria-hidden/.test(usage), "#4019: the follow-link example names the link by aria-label and hides the mark");
 }
+// #6030 (owner, 2026-12-23): SOCIAL LINKS ON A DARK PAGE. A network has a white mark only where its own brand page publishes
+// one, so the set and each provider's own domain are typed here, never read from the records. The page says which form goes
+// on which ground, and what to show where there is no white mark.
+// Mutation: drop Twitch's white mark, or add one for a network not listed → `#6030 the white marks …` fails by name.
+{
+  const WHITE: Record<string, string> = { discord: 'https://discord.com/', github: 'https://brand.github.com/', pinterest: 'https://business.pinterest.com/', twitch: 'https://brand.twitch.com/' };
+  const shipped = readdirSync(resolve(HERE, 'marks', 'social')).filter((f) => f.endsWith('-white.svg')).map((f) => f.slice(0, -'-white.svg'.length)).sort();
+  ok(JSON.stringify(shipped) === JSON.stringify(Object.keys(WHITE).sort()), `#6030 the white marks are the ones the networks publish (${shipped.join(', ')})`);
+  const records = JSON.parse(readFileSync(resolve(HERE, 'marks', 'provenance.json'), 'utf8')).marks as Record<string, { source: string; terms: string; allowedForms: string[] }>;
+  const uncited = Object.entries(WHITE).filter(([n, home]) => { const r = records[`social/${n}-white.svg`]; return !r || !`${r.source} ${r.terms}`.includes(home) || r.allowedForms.join() !== 'mono-white'; }).map(([n]) => n);
+  ok(uncited.length === 0, `#6030 each white mark's record cites the network's own brand page (uncited: ${uncited.join(', ') || 'none'})`);
+  const painted = shipped.filter((n) => !(readFileSync(resolve(HERE, 'marks', 'social', `${n}-white.svg`), 'utf8').match(/fill="#[^"]+"/g) ?? ['none']).every((c) => c === 'fill="#FFFFFF"'));
+  ok(painted.length === 0, `#6030 each white mark is white all over (not: ${painted.join(', ') || 'none'})`);
+  const link = componentDefs.find((d) => d.id === 'link')!.docs.usage, logo = componentDefs.find((d) => d.id === 'provider-logo')!.docs.usage;
+  const named = link.match(/social\/([a-z0-9]+)-white/)?.[1];
+  ok(!!named && shipped.includes(named) && link.includes('On a dark page, where a network has no white mark, show its name as text'), `#6030 Link's page puts the white mark on a dark page, and the name as text where there is none (${named ?? 'none named'})`);
+  ok(logo.includes("on a dark page, show the other networks' names as text"), "#6030 Provider logo's page says what to show where there is no white mark");
+  ok(logo.includes('A contrast theme changes the page and not the mark, so where a mark has both forms, pick by prefers-color-scheme there'), "#6030 Provider logo's page says how to pick a mark in a contrast theme");
+}
 
 // USER-ADDED CUSTOM MODES (Phase C1) — a custom mode `{ name, base }` derives with its base's appearance
 // (light/dark), then its own overrides/modeAnchors deviate it; since #1946 it never reads its base's
@@ -20840,6 +20859,127 @@ arm: {
   }
   ok(!isPrimitiveRef('color.background.primary') && !isPrimitiveRef('opacity.disabled'),
     'eval: color is semantic and opacity is directly consumable (#79) — neither is a primitive ref');
+
+  // #5994: the check and the metadata agree on what is a raw primitive, on every example brand. EXPECTED is each brand's
+  // committed `.ai.json`, read off disk: a `core` token is raw exactly when it is listed under `primitives` and its entry
+  // doesn't open with "Consumable". Before, every name under `core` was raw, the font roles the skill says to use included.
+  // BY-NAME MUTATION: drop `&& !isCoreRole(path)` in eval.ts → this arm fails, naming core.font.weight-role.*.
+  {
+    const off: string[] = [];
+    let roles = 0;
+    for (const b of ['prism3', 'harbor', 'aurora', 'ref-legacy', 'ref-standard']) {
+      const ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8')) as Record<string, Record<string, { consume?: string }>>;
+      const tree = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8'));
+      for (const p of tokenPaths(tree, Object.keys(tree).find((k) => !k.startsWith('$'))!)) {
+        if (!p.startsWith('core.')) continue;
+        const raw = p in ai.primitives! && !/^Consumable/.test(ai.primitives![p]!.consume ?? '');
+        if (!raw) roles++;
+        if (raw !== isPrimitiveRef(p)) off.push(`${b} ${p}`);
+      }
+    }
+    ok(roles > 50 && off.length === 0, `#5994: the token check calls a core token raw exactly when the brand's .ai.json does (${roles} roles under core; off: ${off.slice(0, 5).join(', ') || 'none'}${off.length > 5 ? ` and ${off.length - 5} more` : ''})`);
+  }
+
+  // #5995: what a wrong name meant. EXPECTED is a list of wrong names written and graded by agents that never saw the
+  // suggestions (`fixtures/wrong-token-names.json`). A single suggestion that isn't an accepted token is the harm: an agent
+  // swaps it in and the check passes. The floors are literals, measured when the list was made; the old nearest-spelling
+  // answer scored 35 right and 65 wrong of these 288.
+  // BY-NAME MUTATIONS: `rest: 'pressed'` in suggest.ts's WORDS → THE THREE; answer a tie with its first → NO GUESS.
+  {
+    const list = (JSON.parse(readFileSync(resolve(HERE, 'fixtures/wrong-token-names.json'), 'utf8')) as { names: { name: string; ok: string[]; set: string }[] }).names;
+    const tree = JSON.parse(readFileSync(resolve(HERE, 'out/prism3.tokens.json'), 'utf8'));
+    const all = tokenPaths(tree, 'pds3');
+    const s = scoreConsumption(list.map((x) => x.name), tree, 'pds3');
+    const graded = list.filter((x) => x.set !== 'review'), reviewed = list.filter((x) => x.set === 'review');
+    const cssToPath = new Map([...all].map((p) => [`--pds3-${p.replace(/\./g, '-')}`, p]));
+    const path = (x: string): string => cssToPath.get(x) ?? x;
+    let right = 0, wrong = 0, targets = 0, falseOffer = 0;
+    const gone = list.flatMap((x) => x.ok).filter((p) => !all.has(p)), unreal: string[] = [], bothOrLong: string[] = [];
+    for (const x of graded) {
+      const one = s.suggestions[x.name], many = s.alternatives[x.name] ?? [];
+      for (const y of [...(one ? [one] : []), ...many]) if (!all.has(path(y))) unreal.push(y);
+      if ((one && many.length) || many.length === 1 || many.length > 8) bothOrLong.push(x.name);
+      if (!x.ok.length) { if (one) falseOffer++; continue; }
+      targets++;
+      if (one ? x.ok.includes(path(one)) : many.some((y) => x.ok.includes(path(y)))) right++; else if (one || many.length) wrong++;
+    }
+    ok(gone.length === 0 && s.valid === 0 && list.length >= 300, `#5995 LIST: ${list.length} wrong names, none of them real, each accepted answer a real token (gone: ${gone.slice(0, 3).join(', ') || 'none'})`);
+    ok(unreal.length === 0 && bothOrLong.length === 0, `#5995 REAL: every suggestion and alternative is a real token, a name has one or the other, and a list holds two to eight (off: ${[...unreal, ...bothOrLong].slice(0, 3).join(', ') || 'none'})`);
+    ok(right >= 250 && wrong <= 12 && falseOffer === 0, `#5995 MEANING: ${right} of ${targets} wrong names get the token meant, alone or in a short list (floor 250), ${wrong} get another (at most 12), and ${falseOffer} with no such token get one (none allowed)`);
+    // #6083 review: a word read and then dropped (`container`, `accent`, `outline`) gave a confident wrong answer: `text.on-danger`
+    // on the pale danger surface is 1.08:1. Each of these is exact: the token meant, both of a pair, or nothing.
+    // BY-NAME MUTATION: `const pale = false` in suggest.ts → this arm fails, naming color.on-error-container.
+    const dropped = reviewed.flatMap((x) => {
+      const got = s.suggestions[x.name] ? [s.suggestions[x.name]!] : s.alternatives[x.name] ?? [];
+      return JSON.stringify([...got].sort()) === JSON.stringify([...x.ok].sort()) ? [] : [`${x.name}: ${got.join(' or ') || 'nothing'}, not ${x.ok.join(' or ') || 'nothing'}`];
+    });
+    ok(reviewed.length === 34 && dropped.length === 0, `#5995 NO WORD DROPPED: ${reviewed.length} names that hold a pale, accent, outline or second-state word get exactly what they mean, or nothing (off: ${dropped.join('; ') || 'none'})`);
+    // #6083 review, second round: `card-foreground` answered the card, text at 1:1. So the kind of thing is held for every
+    // combination of these words, not for names one at a time. What each spelling asks for is typed here, and the kind of an
+    // answer is read off its path by this arm's own rule, not suggest.ts's.
+    // BY-NAME MUTATION: `return answers` first in `sameKind` (suggest.ts) → this arm fails, naming the first such name.
+    const OF = ['', 'primary', 'secondary', 'accent', 'brand', 'muted', 'subtle', 'success', 'error', 'info', 'neutral', 'destructive', 'inverse', 'card', 'popover', 'page', 'button', 'input', 'selected', 'disabled', 'overlay', 'link', 'row'];
+    const HOW = ['', 'subtle', 'container', 'strong', 'hover', 'active', 'outline', 'ghost'];
+    const SPELLED: [string, (p: string) => boolean, string[]][] = [
+      ['text or an icon', (p) => /\.(text|icon)\.|\.(text|icon|on-fill|on-[a-z]+|placeholder|caret)$/.test(p), ['on ?', '? foreground', '? fg', 'text ?', '? text', 'text on ?', 'icon on ?', '? icon']],
+      ['a surface', (p) => /^color\.(inverse\.)?(background|foreground)\.|\.(subtle-)?fill(\.|$)|^color\.(scrim|glass|track)\./.test(p), ['bg ?', '? background', '? bg']],
+      ['an edge', (p) => /\.border(\.|$)/.test(p), ['border ?', '? border']],
+    ];
+    const swept: Record<string, number> = {}, astray: string[] = [];
+    for (const [asks, isOne, spellings] of SPELLED) {
+      const names = [...new Set(OF.flatMap((a) => HOW.flatMap((b) => spellings.map((x) => `color.${x.replace('?', `${a} ${b}`).trim().replace(/ +/g, '.')}`))))];
+      const r = scoreConsumption(names, tree, 'pds3');
+      for (const n of names) {
+        const got = r.suggestions[n] ? [r.suggestions[n]!] : r.alternatives[n] ?? [];
+        if (got.length) swept[asks] = (swept[asks] ?? 0) + 1;
+        if (got.some((p) => !isOne(p))) astray.push(`${n} → ${got.join(' or ')}`);
+      }
+    }
+    ok(Object.keys(swept).length === 3 && Object.values(swept).every((n) => n >= 100) && astray.length === 0,
+      `#5995 SAME KIND: a name for text is never answered with a surface or an edge, nor the reverse (answered: ${Object.entries(swept).map(([k, n]) => `${n} for ${k}`).join(', ')}; off: ${astray.slice(0, 4).join('; ') || 'none'}${astray.length > 4 ? ` and ${astray.length - 4} more` : ''})`);
+    // #6083 review, rounds three and four: a name for a background and its name for the text on it each got one answer, and the
+    // two couldn't be read together (`warning` with `warning-foreground` at 1:1, `background.selected` with `selected-foreground`
+    // at 1.5). A list of names missed the next one twice, so every combination is measured: 38 words for a thing by 14 for how
+    // it looks, each as three spellings of the background and three of its text, on three brands in every mode, at 4.5:1 (3:1 for
+    // disabled). A name with several answers picks none, so it isn't a pair.
+    // BY-NAME MUTATIONS: answer `x-foreground` with `color.text.<status>` alone, or a bare state's label with one intent
+    // (suggest.ts) → this arm fails, naming the pair.
+    const THING = ['primary', 'secondary', 'tertiary', 'accent', 'brand', 'muted', 'subtle', 'success', 'error', 'danger', 'warning', 'info', 'neutral', 'destructive', 'surface', 'card', 'popover', 'dialog', 'menu', 'page', 'canvas', 'background', 'button',
+      'selected', 'active', 'checked', 'current', 'disabled', 'inverse', 'row', 'item', 'layer', 'sheet', 'overlay', 'cta', 'default', 'base', 'main'];
+    const LOOK = ['', 'subtle', 'muted', 'container', 'soft', 'light', 'solid', 'strong', 'bold', 'secondary', 'selected', 'active', 'inverse', 'variant'];
+    // What may stay under the floor, each for a stated reason. Compared with the answers, never with the names.
+    const ALLOWED: [RegExp, RegExp, string][] = [
+      [/\.fill\.pressed$/, /\.on-fill$/, 'a pressed fill may fall under its label by policy (#1626)'],
+      [/(^|\.)background\.primary$/, /interactive\.primary\.on-fill$/, 'with a word for a background, "primary" is the page; alone, it is the action'],
+      [/(^|\.)background\.tertiary$/, /(^|\.)text\.tertiary$/, 'the third text color promises no contrast on the third page color'],
+      [/(^|\.)foreground\.secondary$/, /(^|\.)text\.secondary$/, 'quieter text on a quieter surface: Material\'s own pair, 4.29 on one brand; the metadata says to use text.primary there'],
+    ];
+    const allowed = new Set<string>(), unread: string[] = [];
+    let measured = 0;
+    for (const b of ['prism3', 'harbor', 'aurora']) {
+      const th = brandTheme(readExampleBrand(`./examples/${b}.design.md`)), bt = buildTree(th).tree;
+      const kinds = [...new Set(THING.flatMap((x) => LOOK.map((y) => (y && y !== x ? `${x}.${y}` : x))))];
+      const behind = (x: string): string[] => [`color.${x}`, `color.bg.${x}`, `color.${x}.background`], onTop = (x: string): string[] => [`color.${x}.foreground`, `color.on.${x}`, `color.text.on.${x}`];
+      const lone = scoreConsumption(kinds.flatMap((x) => [...behind(x), ...onTop(x)]), bt, th.root).suggestions;
+      const pairs = new Map<string, { bg: string; fg: string; from: string; kind: 'ui' | 'text' }>();
+      for (const x of kinds) for (const bn of behind(x)) for (const fn of onTop(x)) {
+        const bg = lone[bn], fg = lone[fn], kind = x.startsWith('disabled') ? 'ui' : 'text';
+        if (bg && fg && !/\.(text|icon|border)(\.|$)/.test(bg)) { measured++; if (!pairs.has(`${bg} ${fg} ${kind}`)) pairs.set(`${bg} ${fg} ${kind}`, { bg, fg, from: `${bn} with ${fn}`, kind }); }
+      }
+      for (const p of pairs.values()) {
+        const r = scoreContractCompliance([p], th, bt);
+        if (r.checked > 0 && r.failures.length === 0) continue;
+        const why = ALLOWED.find(([bg, fg]) => bg.test(p.bg) && fg.test(p.fg));
+        if (why) allowed.add(why[2]); else unread.push(`${b} ${p.from}: ${p.fg} on ${p.bg}, ${Math.min(...r.failures.map((f) => f.ratio))}`);
+      }
+    }
+    ok(measured >= 5_000 && unread.length === 0 && allowed.size === ALLOWED.length, `#5995 READABLE PAIR: a name for a background and its name for the text on it are answered with two colors that can be read together (${measured} pairs of names on three brands; ${allowed.size} of ${ALLOWED.length} stated exceptions seen; off: ${unread.slice(0, 4).join('; ') || 'none'}${unread.length > 4 ? ` and ${unread.length - 4} more` : ''})`);
+    const three = scoreConsumption(['--pds3-color-text-link-rest', 'space.4', 'color.text.muted', 'color.text.link.foo', 'radius.full'], tree, 'pds3');
+    ok(three.suggestions['--pds3-color-text-link-rest'] === '--pds3-color-text-link-default' && three.suggestions['space.4'] === 'space.050' && three.suggestions['color.text.muted'] === 'color.text.secondary',
+      `#5995 THE THREE: link rest is the default, space 4 is the 4px step and muted is secondary (got ${JSON.stringify(three.suggestions)})`);
+    ok(JSON.stringify(three.alternatives) === JSON.stringify({ 'color.text.link.foo': ['default', 'hover', 'visited', 'focused', 'pressed'].map((x) => `color.text.link.${x}`), 'radius.full': ['radius.round', 'radius.capsule'] }) && !('radius.full' in three.suggestions),
+      `#5995 NO GUESS: a role with a wrong last part lists its real states, and a name that fits two lists both, with none picked (got ${JSON.stringify(three.alternatives)})`);
+  }
 
   // all-semantic output → 0 invented, 0 leak
   const clean = scoreConsumption([semantic, semantic], tree, 'prism');
@@ -58121,7 +58261,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5248, `componentSizes: the catalog projects 5,248 members (the plan's 5,203, plus Nav item's 16, Title's 28 and Spinner's 18px size) — got ${base}`);
+  ok(base === 5252, `componentSizes: the catalog projects 5,252 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size and Provider logo's four white marks) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
   ok(members(narrowed(largeOff)) - base === -1524, `componentSizes: large off everywhere removes 1,524 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.
