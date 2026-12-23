@@ -16,15 +16,16 @@
 # THE CLEAR. CI's clear is `sudo pkill -x apt-get`, a pattern kill that is fine on a disposable runner and not
 # on a shared machine. So this test hands the script a clear that stops the recorded PID only, and the default
 # clear is exercised by CI itself. What this tests is the script's order: config first, clear and repair before
-# every retry and never before the first attempt, and three failures failing with the named error.
+# every retry and never before the first attempt, and four failures failing with the named error.
 #
 # Cases, by name:
 #   stall/…    attempt 1 stalls and leaves the lock held; attempt 2 starts clean and succeeds.
-#   fail/…     an install that always fails fails the run, named, after three attempts.
+#   fail/…     an install that always fails fails the run, named, after four attempts.
+#   burst/…    three quick failures, then a pause, then the one last attempt, which succeeds (#6152).
 #   first/…    an install that succeeds at once runs no clear and no repair.
 #   config/…   the apt config holds the four bounds and the cached archive directory (#2951); a config
 #              that cannot be written, or an archive directory that cannot be made, fails the run, named.
-#   old/…      the #2348 behavior (no clear before a retry) fails attempts 2 and 3 on the lock: the
+#   old/…      the #2348 behavior (no clear before a retry) fails every retry on the lock: the
 #              premise, shown, so `stall/…` is known to be able to fail.
 # ZOMBIES (#2981). Where PID 1 does not reap orphans, the stopped holder stays a zombie. The stand-in reads a
 # zombie as not holding the lock, as apt would, so the `stall/…` cases pass there too (measured under a
@@ -32,7 +33,8 @@
 # Mutations, each failing here by name (measured): the clear before a retry removed → `stall/ok`,
 # `stall/no lock error` and three more `stall/…`; the repair removed → `stall/repaired`; the config write
 # removed → `stall/config first`, `config/bounds`, `config/unwritable`; the final `exit 1` made `exit 0` →
-# `fail/exit`, `old/premise`.
+# `fail/exit`, `old/premise`; the fourth attempt removed (#6152) → `burst/ok`, `fail/four`, `old/premise`; its pause removed →
+# `burst/paused`; the pause put before every retry → `burst/paused`, `stall/no pause`.
 set -u
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -92,11 +94,18 @@ case "$MODE" in
       sleep 30
     fi
     echo "stand-in: Chromium installed"; exit 0 ;;
+  burst)
+    if [ "$n" -le 3 ]; then echo "E: Unable to locate package fonts-unifont"; exit 100; fi
+    echo "stand-in: Chromium installed"; exit 0 ;;
   fail) echo "stand-in: install failed"; exit 1 ;;
   ok) echo "stand-in: Chromium installed"; exit 0 ;;
 esac
 EOF
 chmod +x "$WORK/bin/stand-in-install"
+
+# The stand-in pause: records how many attempts had run when it was taken, and waits for nothing.
+printf '%s\n' '#!/usr/bin/env bash' 'cat "$1/count" >> "$1/pauses"' > "$WORK/bin/stand-in-pause"
+chmod +x "$WORK/bin/stand-in-pause"
 
 # Run the subject for one case. $1 case name, $2 mode, $3 the clear (default: stop the recorded holder).
 run() {
@@ -112,7 +121,7 @@ run() {
   PATH="$WORK/bin:$PATH" \
   PRISM3_INSTALL="stand-in-install $D $2" PRISM3_INSTALL_BOUND=2 PRISM3_SUDO="" \
   PRISM3_APT_CONF="${APT_CONF_OVERRIDE:-$D/apt.conf}" PRISM3_APT_ARCHIVES="${ARCHIVES_OVERRIDE:-$D/archives}" \
-  PRISM3_APT_CLEAR="$clear" PRISM3_DPKG_REPAIR="echo repaired >> '$D/repairs'" \
+  PRISM3_INSTALL_PAUSE="stand-in-pause $D" PRISM3_APT_CLEAR="$clear" PRISM3_DPKG_REPAIR="echo repaired >> '$D/repairs'" \
     bash "$SUBJECT" > "$D/out" 2>&1
   echo $? > "$D/exit"
   [ -s "$D/lock" ] && HOLDERS+=("$(cat "$D/lock")")
@@ -128,12 +137,18 @@ check "[ \"\$(cat $S/count)\" = 2 ]" "stall/two attempts: the install ran twice,
 check "[ \"\$(cat $S/clears 2> /dev/null | wc -l | tr -d ' ')\" = 1 ]" "stall/cleared: the leftover was cleared once, before attempt 2"
 check "[ \"\$(cat $S/repairs 2> /dev/null | wc -l | tr -d ' ')\" = 1 ]" "stall/repaired: dpkg --configure -a ran once, before attempt 2"
 check "[ \"\$(cat $S/config-at-first 2> /dev/null)\" = yes ]" "stall/config first: the apt config was written before attempt 1"
+check "[ ! -e $S/pauses ]" "stall/no pause: a retry that clears the lock is not held back by the last attempt's pause"
+
+run burst burst
+B="$WORK/burst"
+check "[ \"\$(cat $B/exit)\" = 0 ]" "burst/ok: a mirror broken for three quick attempts and well on the fourth installs (exit $(cat $B/exit))"
+check "[ \"\$(cat $B/pauses 2> /dev/null)\" = 3 ]" "burst/paused: one pause, taken after the third attempt and before the fourth"
 
 run fail fail
 F="$WORK/fail"
-check "[ \"\$(cat $F/exit)\" = 1 ]" "fail/exit: three failures fail the run (exit $(cat $F/exit))"
-check "grep -q '::error::Chromium install timed out or failed after 3 attempts; the browser gates cannot run' $F/out" "fail/named: with the named error"
-check "[ \"\$(grep -c '::warning::Chromium install attempt' $F/out)\" = 3 ]" "fail/three: after exactly three attempts"
+check "[ \"\$(cat $F/exit)\" = 1 ]" "fail/exit: four failures fail the run (exit $(cat $F/exit))"
+check "grep -q '::error::Chromium install timed out or failed after 4 attempts; the browser gates cannot run' $F/out" "fail/named: with the named error"
+check "[ \"\$(grep -c '::warning::Chromium install attempt' $F/out)\" = 4 ]" "fail/four: after exactly four attempts"
 
 run first ok
 O="$WORK/first"
@@ -153,7 +168,7 @@ check "[ \"\$(cat $U/exit)\" = 1 ] && grep -q '::error::could not write the apt 
 
 run old stall-once "true"
 P="$WORK/old"
-check "[ \"\$(cat $P/exit)\" = 1 ] && [ \"\$(grep -c 'Could not get lock' $P/out)\" = 2 ]" "old/premise: with no clear before a retry, attempts 2 and 3 fail on the lock and the run fails (#2348's CI)"
+check "[ \"\$(cat $P/exit)\" = 1 ] && [ \"\$(grep -c 'Could not get lock' $P/out)\" = 3 ]" "old/premise: with no clear before a retry, every retry fails on the lock and the run fails (#2348's CI)"
 
 echo
 if [ "$FAILED" = 0 ]; then echo "✅ all pass"; else echo "❌ $FAILED failing"; exit 1; fi
