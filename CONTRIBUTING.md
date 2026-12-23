@@ -302,12 +302,14 @@ your diff looks engine-only. (Two PRs shipped with a gate silently broken becaus
 stopped before reaching it — see `00-progress.md`.)
 
 **The one exemption: a docs-only pull request skips the browser jobs (#3698 R4, owner decision
-2026-11-12).** When every file a PR changes is docs, CI skips `studio`, `plugin`, `chrome`,
-`chrome-shards` and `surfaces`. The `engine` job, with every engine and doc gate, still runs. It is a
-**named** exemption, never a bare skip: the `changes` job decides it (`.github/scripts/docs-only.sh`),
-and `gates` passes a skipped browser job only when `changes` succeeded and said so. It then prints the
-job as `EXEMPT` and records `DOCS-ONLY EXEMPTION (#3698 R4)` in the run summary (`all-gates.sh`).
-Any other skip still fails `gates`.
+2026-11-12).** When every file a PR changes is docs, CI skips the steps of `studio`, `plugin`,
+`plugin-shim`, `chrome` and `surfaces`, and the shard check in `gates` that reads what `chrome` ran. The
+`engine` job, with every engine and doc gate, still runs. It is a **named** exemption, never a bare skip:
+each of those jobs decides it for itself (`.github/scripts/docs-only.sh`, #4108) and outputs the answer,
+and `gates` decides again and fails a job that skipped its steps where the two don't agree. It then prints
+the job as `EXEMPT` and records `DOCS-ONLY EXEMPTION (#3698 R4)` in the run summary (`all-gates.sh`).
+A job that is skipped whole always fails `gates`. **A new step in one of those jobs carries the
+exemption's `if:`**, and `lint-doc-gates.ts` names it if it doesn't.
 
 - **What counts as docs:** a file under `docs/` other than `docs/public/`, or a `.md` file outside
   `apps/`, `packages/`, `skills/` and `docs/public/` other than the root `README.md`. One other file
@@ -320,8 +322,8 @@ Any other skip still fails `gates`.
   the classifier calls docs.
 - **Only a pull request qualifies.** A push to `main` runs every job. Every doubt resolves to running
   everything: an empty diff, a failed diff, or a missing SHA.
-- **The test** is `bash .github/scripts/test-docs-only.sh` (below). `lint-doc-gates.ts` holds the jobs that
-  carry the exemption's `if:` to `EXEMPT_JOBS` in `all-gates.sh`, in both directions, each a browser job.
+- **The test** is `bash .github/scripts/test-docs-only.sh` (below). `lint-doc-gates.ts` holds the jobs whose
+  steps carry the exemption's `if:` to `EXEMPT_JOBS` in `all-gates.sh`, in both directions, each a browser job.
 - **Locally nothing changes:** `npm run verify` runs every gate whatever you changed.
 
 **Node and tsx are pinned exactly (#3698 R4).** Node is the version in `.node-version`, which every CI
@@ -436,7 +438,8 @@ That is chosen on purpose: the invisible alternative is what made #775's evidenc
 Today that job cannot sit in `ci.yml`: `lint-doc-gates.ts` holds every `ci.yml` job to `gates`' `needs`
 (Q503 A), so a job there is required whether you mean it to be or not.
 
-**A required gate step never carries `continue-on-error`, or a step-level `if:` that skips it.** With
+**A required gate step never carries `continue-on-error`, or a step-level `if:` that skips it** (the docs-only
+exemption's exact `if:` is the one exception). With
 `continue-on-error: true`, GitHub reports the step's own conclusion as `success` when its command exits
 non-zero, not only the job's. Measured on #775, not assumed. So the step leaves no evidence in any
 status check or API read, only an `##[error]` inside its log, which is the opposite of what a probation
