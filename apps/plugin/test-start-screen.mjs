@@ -1952,7 +1952,8 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await hooks.need(page, '[data-p3="motion-stage-preset"]');
     await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'pop');
-    await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
+    if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
+    else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"]'), null, { timeout: 5000 }).catch(() => {});
     const said = await page.evaluate(() => document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] .mo-tl-ms')?.textContent ?? null);
     ok(said === 'pop · 100ms', `${at}: the file's track override plays: toast · transform on pop — read ${JSON.stringify(said)}`);
