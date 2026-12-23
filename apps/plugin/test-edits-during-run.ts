@@ -40,8 +40,11 @@ const plansWas = plans.map((p) => {
 const plansOlder = plansWas.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: any): void => { if (n.characters) n.characters = 'Older'; n.children.forEach(walk); }; walk(q.root); return q; });
 /** Any set's plans with no spacing, as an older build of it. */
 const spaced = (l: readonly AnatomyPlan[]): AnatomyPlan[] => l.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: any): void => { for (const k of Object.keys(n.bound ?? {})) if (/^(padding|itemSpacing)/.test(k)) n.bound[k] = 'space/0'; n.children.forEach(walk); }; walk(q.root); return q; });
+const PLACED = ['layoutAlign', 'layoutGrow', 'maxWidth', 'minLines', 'instanceSizing', 'zeroOpacity', 'pin', 'atNextStart', 'absoluteInset', 'absoluteCenter', 'cornerInset', 'footPin', 'glyphInset'];
 /** Any set's plans with nothing its parent writes on a child once it is built, as an older build of it. */
-const unplaced = (l: readonly AnatomyPlan[]): AnatomyPlan[] => spaced(l).map((p) => { const walk = (n: any): void => { for (const k of ['layoutAlign', 'layoutGrow', 'maxWidth', 'minLines', 'instanceSizing', 'zeroOpacity', 'pin', 'atNextStart', 'absoluteInset', 'absoluteCenter', 'cornerInset', 'footPin', 'glyphInset']) delete n[k]; n.children.forEach(walk); }; walk(p.root); return p; });
+const unplaced = (l: readonly AnatomyPlan[]): AnatomyPlan[] => spaced(l).map((p) => { const walk = (n: any): void => { for (const k of PLACED) delete n[k]; n.children.forEach(walk); }; walk(p.root); return p; });
+/** A variant's layers, and how each is placed: a caret or a focus ring is on a few variants only. */
+const shapeOf = (p: AnatomyPlan): string => { const out: string[] = []; const walk = (n: any): void => { out.push(n.name, ...PLACED.filter((k) => n[k])); n.children.forEach(walk); }; walk(p.root); return out.join(); };
 const planComps = (n: P): string[] => [...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value), ...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...((n.children ?? []) as P[]).flatMap(planComps)];
 type Layer = Node & { name: string; type: string; id: string; children: Layer[]; strokes: unknown; fills: unknown; opacity: number; rotation: number; removed?: boolean; parent: Layer; remove(): void; appendChild(n: Node): void;
   getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void; boundVariables?: Record<string, unknown> };
@@ -486,7 +489,7 @@ console.log('Nobody editing, every set (#5890)');
   for (const d of componentDefs) {
     if (!d.figmaProperties) continue;
     const all = figmaAnatomySet(d, { swapTarget: SWAP_TARGET }), step = Math.max(1, Math.floor(all.length / 6));
-    const now = d.figmaProperties.emitAsComponents ? all.slice(0, 4) : all.filter((_, i) => i % step === 0).slice(0, 6);
+    const now = d.figmaProperties.emitAsComponents ? all.slice(0, 4) : from === 'other spacing' ? all.filter((_, i) => i % step === 0).slice(0, 6) : [...new Map(all.map((x) => [shapeOf(x), x] as const)).values()].slice(0, 12);
     const older = from === 'other spacing' ? spaced(now) : unplaced(now);
     if (d.figmaProperties.emitAsComponents) continue;
     const w = await world(older, [...now, ...older]);
