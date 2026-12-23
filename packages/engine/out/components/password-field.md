@@ -34,7 +34,7 @@ Shown on the default member: size `medium`, style `outline`, status `default`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium`, `small`, `large` | once, when authored | TextField's three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. The button's hit area is 44×44 at medium and large and 24×24 at small, in code. |
+| `size` | `medium`, `small`, `large` | once, when authored | TextField's three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. The button's hit area is 44×44 at medium and large and 24×24 at small, in code. |
 | `style` | `outline` | once, when authored | — |
 | `status` | `default`, `error`, `warning`, `success` | at runtime | Set by `validation`. The validation state, as on TextField: each non-default status swaps the input border and sets the nested message to the matching status; error also sets aria-invalid. The Show/Hide button never takes the status color. |
 
@@ -113,9 +113,13 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- Keep a medium field's tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box
 - Set `autoComplete` to `current-password` or `new-password` on every password field
 - Let the user paste, so a password manager can fill the field
 - Return the field to hidden when its form submits
+- Hide the browser's own reveal button (input::-ms-reveal), so the field shows one
+- Set `spellcheck="false"` and `autocapitalize="none"`, so nothing checks or changes a password while it shows
+- On a touch screen, set the small input's text to 16px (@media (pointer: coarse)), because iOS zooms the page when an input under 16px takes focus
 
 ### Props
 
@@ -136,7 +140,7 @@ Write to the length given; past it, the last column says what the component does
 | `autoComplete` | enum: 'current-password' \| 'new-password' | — | yes | Required (SC 1.3.5): current-password on a sign-in form, new-password where the user sets one, so a password manager fills or offers to generate it. Never off. |
 | `leadingIcon` | slot | — | no | An optional leading glyph before the value, aria-hidden and never the accessible name. Hidden by default; the file nominates the swap target. |
 | `isPending` | boolean | `false` | no | Async validation in progress; sets aria-busy; does not block typing. |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | TextField's three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. The button's hit area is 44×44 at medium and large and 24×24 at small, in code. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | TextField's three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. The button's hit area is 44×44 at medium and large and 24×24 at small, in code. |
 | `id` | string | — | no | Wiring + form submission; auto-generated with useId if omitted. The Show/Hide button's aria-controls names it. |
 | `name` | string | — | no | A real \<input name>, so the field works in a native \<form> and a password manager recognizes it. |
 
@@ -180,7 +184,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
@@ -191,7 +195,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
@@ -202,7 +206,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
@@ -213,7 +217,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
@@ -225,7 +229,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
@@ -237,7 +241,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
@@ -248,7 +252,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 

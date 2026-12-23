@@ -232,7 +232,7 @@
         "do": [
           "Leave label empty when the icon sits beside its own text — decorative is the default and usually the correct answer",
           "Give a meaningful standalone icon a label, which supplies both role=\"img\" and the name",
-          "Pick one of the four sizes, so the glyph lands on the pixel grid",
+          "Pick one of the five sizes, so the glyph lands on the pixel grid",
           "Let tone inherit unless an inherited color would make the glyph illegible"
         ],
         "dont": [
@@ -242,7 +242,9 @@
           "Pass a raw hex color — that moves contrast enforcement out to the call site",
           "Draw a one-off glyph outside the set; it misses the set's grid, sizes and names"
         ],
-        "implementation": [],
+        "implementation": [
+          "Set `forced-color-adjust: auto` on the `<svg>`, so a glyph with its own tone takes the reader's text color in a contrast theme instead of disappearing into the page"
+        ],
         "contentGuidelines": "Name a meaningful icon for the concept or the action it fires, in a word or two, matching what the glyph shows (\"Search\", \"Delete\") rather than the asset's file name. A decorative icon takes no name. Choose a glyph whose metaphor is widely understood, and keep a visible label beside one your users may not know."
       },
       "ai": {
@@ -398,6 +400,7 @@
             "social/apple-mono",
             "social/discord",
             "social/discord-mono",
+            "social/discord-white",
             "social/dribbble",
             "social/dribbble-mono",
             "social/facebook",
@@ -406,6 +409,7 @@
             "social/figma-mono",
             "social/github",
             "social/github-mono",
+            "social/github-white",
             "social/google",
             "social/google-mono",
             "social/instagram",
@@ -418,6 +422,7 @@
             "social/messenger-mono",
             "social/pinterest",
             "social/pinterest-mono",
+            "social/pinterest-white",
             "social/reddit",
             "social/reddit-mono",
             "social/snapchat",
@@ -430,6 +435,7 @@
             "social/tumblr-mono",
             "social/twitch",
             "social/twitch-mono",
+            "social/twitch-white",
             "social/whatsapp",
             "social/whatsapp-mono",
             "social/x",
@@ -510,6 +516,7 @@
             "social/apple-mono",
             "social/discord",
             "social/discord-mono",
+            "social/discord-white",
             "social/dribbble",
             "social/dribbble-mono",
             "social/facebook",
@@ -518,6 +525,7 @@
             "social/figma-mono",
             "social/github",
             "social/github-mono",
+            "social/github-white",
             "social/google",
             "social/google-mono",
             "social/instagram",
@@ -530,6 +538,7 @@
             "social/messenger-mono",
             "social/pinterest",
             "social/pinterest-mono",
+            "social/pinterest-white",
             "social/reddit",
             "social/reddit-mono",
             "social/snapchat",
@@ -542,6 +551,7 @@
             "social/tumblr-mono",
             "social/twitch",
             "social/twitch-mono",
+            "social/twitch-white",
             "social/whatsapp",
             "social/whatsapp-mono",
             "social/x",
@@ -565,7 +575,7 @@
         "labelPattern": "When it informs: the provider's own name, as the provider writes it (\"Visa\", \"Apple Pay\"). When decorative: no name."
       },
       "docs": {
-        "usage": "Use a mark only to identify that provider's own service: the provider glyph on a sign-in button, the network mark in a card field, a social link in a footer. Pick the style for the ground it sits on (black on light grounds, white on dark), and never recolor, stretch or redraw it. A brand swaps the artwork by name, without changing the components that carry it.",
+        "usage": "Use a mark only to identify that provider's own service: the provider glyph on a sign-in button, the network mark in a card field, a social link in a footer. Pick the style for the ground it sits on (black on light grounds, white on dark), and never recolor, stretch or redraw it. A social mark has a white form only where the provider publishes one a small link can use; on a dark page, show the other networks' names as text. A contrast theme changes the page and not the mark, so where a mark has both forms, pick by prefers-color-scheme there: it follows the theme. A brand swaps the artwork by name, without changing the components that carry it.",
         "do": [
           "Use the full-color mark wherever the provider allows it",
           "Use a one-color mark only where the provider publishes one, in the provider's black or white",
@@ -578,7 +588,9 @@
           "Use a mark as the only way to say which provider, card or network is meant",
           "Use a mark for any purpose other than identifying that provider's service"
         ],
-        "implementation": [],
+        "implementation": [
+          "Give each copy of a mark with a gradient its own id for that gradient. Copies that share one lose their color when the first copy is hidden"
+        ],
         "contentGuidelines": "Name an informative mark with the provider's own name, spelled the way the provider spells it. A decorative mark takes no name."
       },
       "ai": {
@@ -669,7 +681,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the ring is drawn against. default for a normal surface; inverse for a dark or brand-filled one, where the default ring would sit on a similar hue and lose its 3:1 separation. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on a dark band is the inverse ring."
+          "description": "The ground the ring is drawn against. default for a normal surface; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one, where the default ring can fall below 3:1. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on an inverse band is the inverse ring."
         },
         {
           "name": "offset",
@@ -714,7 +726,7 @@
       "docs": {
         "usage": "Build this component first, then leave it to hosts: every focusable component nests it by name. Don't place it in a layout. In code it is an outline with an outline offset, so it survives forced-colors mode.",
         "do": [
-          "Pick the inverse surface on a dark or brand-filled ground, where the default ring loses its 3:1 separation"
+          "Pick the inverse surface on a band filled with `inverse.background.primary`, where the default ring can fall below 3:1"
         ],
         "dont": [
           "Draw the ring on the host's own border — an outline appearance then has to give up its border for it, and the two contend for one stroke at different palette steps",
@@ -726,7 +738,7 @@
         "implementation": [
           "Nest the shared ring rather than re-authoring a focus treatment per component",
           "Pick the field offset for a host whose edge other content would clip a ring outside, such as an accordion header or a navigation item",
-          "Keep the ring outside the host's bounds and the host un-clipped, so the ring is never cut off (2.4.7)"
+          "Keep the ring outside the host's bounds and the host un-clipped, or draw it inside the edge where rows touch or clip, so the ring is never cut off (2.4.7)"
         ],
         "contentGuidelines": "The ring carries no text of its own. The accessible name and any message shown on focus belong to the control it surrounds."
       },
@@ -871,7 +883,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
+          "description": "The ground the button sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the button binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
         },
         {
           "name": "inset",
@@ -1038,7 +1050,7 @@
         "do": [
           "Lead with a verb, name the object (\"Publish post\", not \"Submit\")",
           "Keep exactly one filled button per view; demote the rest to outline / text, so a view of three actions is three buttons at three appearances rather than three fills competing",
-          "Set `surface=inverse` for a button on a dark or brand-filled band, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground",
+          "Set `surface=inverse` for a button on a band filled with inverse.background.primary, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground",
           "Set inset=flush on a button at appearance=text that starts, ends or centers a row of content, so its label lines up with the content edge; give it `padding-inline: 0` and no `min-inline-size`, and, at medium and large sizes, extend its hit area to at least 44×44px with a transparent `::before` inset outward and centered on the label, so the target clears 44px while the box stays label-width; extend it the same way to at least 24×24px at small",
           "Use isInactive for a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Use disabled only when the control doesn't apply right now"
         ],
@@ -1059,7 +1071,8 @@
           "Never fill a button at appearance=text at rest; under the brand's `buttonTextHover` setting `text` (Text & icon only, the default), change only its label and icon colors on hover and pressed",
           "On a brand whose `buttonTextHover` is `fill` (Fill), also give a button at appearance=text the overlay wash on hover and pressed, as outline buttons take it",
           "Never fill a flush button on hover or pressed, whatever the brand's `buttonTextHover` is: with no padding the fill would hug the label; only its label and icon colors change",
-          "On a brand whose `buttonIcons` setting is Locked to edges, pin the icons only on an appearance that draws an edge, a fill or a border (filled and outline); a button at appearance=text keeps its icons beside the label, since its edge is not drawn"
+          "On a brand whose `buttonIcons` setting is Locked to edges, pin the icons only on an appearance that draws an edge, a fill or a border (filled and outline); a button at appearance=text keeps its icons beside the label, since its edge is not drawn",
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "Verb-first, specific, sentence case, no terminal punctuation, ≤3 words to bound text expansion in translation."
       },
@@ -1225,7 +1238,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
+          "description": "The ground the button sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the button binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
         },
         {
           "name": "inset",
@@ -1392,7 +1405,7 @@
         "do": [
           "Lead with a verb, name the object (\"Publish post\", not \"Submit\")",
           "Keep exactly one filled button per view; demote the rest to outline / text, so a view of three actions is three buttons at three appearances rather than three fills competing",
-          "Set `surface=inverse` for a button on a dark or brand-filled band, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground",
+          "Set `surface=inverse` for a button on a band filled with inverse.background.primary, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground",
           "Set inset=flush on a button at appearance=text that starts, ends or centers a row of content, so its label lines up with the content edge; give it `padding-inline: 0` and no `min-inline-size`, and, at medium and large sizes, extend its hit area to at least 44×44px with a transparent `::before` inset outward and centered on the label, so the target clears 44px while the box stays label-width; extend it the same way to at least 24×24px at small",
           "Use isInactive for a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Use disabled only when the control doesn't apply right now",
           "Place it beside a neutral escape (\"Cancel\" / \"Keep\"), never alone; on a delete confirmation the safe choice is often the filled button and the destructive action sits at a lower appearance beside it"
@@ -1414,7 +1427,8 @@
           "Never fill a button at appearance=text at rest; under the brand's `buttonTextHover` setting `text` (Text & icon only, the default), change only its label and icon colors on hover and pressed",
           "On a brand whose `buttonTextHover` is `fill` (Fill), also give a button at appearance=text the overlay wash on hover and pressed, as outline buttons take it",
           "Never fill a flush button on hover or pressed, whatever the brand's `buttonTextHover` is: with no padding the fill would hug the label; only its label and icon colors change",
-          "On a brand whose `buttonIcons` setting is Locked to edges, pin the icons only on an appearance that draws an edge, a fill or a border (filled and outline); a button at appearance=text keeps its icons beside the label, since its edge is not drawn"
+          "On a brand whose `buttonIcons` setting is Locked to edges, pin the icons only on an appearance that draws an edge, a fill or a border (filled and outline); a button at appearance=text keeps its icons beside the label, since its edge is not drawn",
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "Verb-first, specific, sentence case, no terminal punctuation, ≤3 words to bound text expansion in translation."
       },
@@ -1578,7 +1592,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
+          "description": "The ground the button sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the button binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
         },
         {
           "name": "inset",
@@ -1745,7 +1759,7 @@
         "do": [
           "Lead with a verb, name the object (\"Publish post\", not \"Submit\")",
           "Keep exactly one filled button per view; demote the rest to outline / text, so a view of three actions is three buttons at three appearances rather than three fills competing",
-          "Set `surface=inverse` for a button on a dark or brand-filled band, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground",
+          "Set `surface=inverse` for a button on a band filled with inverse.background.primary, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground",
           "Set inset=flush on a button at appearance=text that starts, ends or centers a row of content, so its label lines up with the content edge; give it `padding-inline: 0` and no `min-inline-size`, and, at medium and large sizes, extend its hit area to at least 44×44px with a transparent `::before` inset outward and centered on the label, so the target clears 44px while the box stays label-width; extend it the same way to at least 24×24px at small",
           "Use isInactive for a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Use disabled only when the control doesn't apply right now"
         ],
@@ -1766,7 +1780,8 @@
           "Never fill a button at appearance=text at rest; under the brand's `buttonTextHover` setting `text` (Text & icon only, the default), change only its label and icon colors on hover and pressed",
           "On a brand whose `buttonTextHover` is `fill` (Fill), also give a button at appearance=text the overlay wash on hover and pressed, as outline buttons take it",
           "Never fill a flush button on hover or pressed, whatever the brand's `buttonTextHover` is: with no padding the fill would hug the label; only its label and icon colors change",
-          "On a brand whose `buttonIcons` setting is Locked to edges, pin the icons only on an appearance that draws an edge, a fill or a border (filled and outline); a button at appearance=text keeps its icons beside the label, since its edge is not drawn"
+          "On a brand whose `buttonIcons` setting is Locked to edges, pin the icons only on an appearance that draws an edge, a fill or a border (filled and outline); a button at appearance=text keeps its icons beside the label, since its edge is not drawn",
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "Verb-first, specific, sentence case, no terminal punctuation, ≤3 words to bound text expansion in translation."
       },
@@ -1996,7 +2011,9 @@
           "Write your own wording on a wallet button",
           "Make one wallet button smaller than the others beside it"
         ],
-        "implementation": [],
+        "implementation": [
+          "Give PayPal's own script a slot of at least 150px: its button overflows a narrower one"
+        ],
         "contentGuidelines": "The provider's wording, in the provider's language handling. Nothing to write."
       },
       "ai": {
@@ -2233,7 +2250,9 @@
           "Write your own wording, or show the provider's glyph without its words",
           "Make one provider's button smaller or quieter than the others beside it"
         ],
-        "implementation": [],
+        "implementation": [
+          "Keep the button inactive until the provider's script has loaded. Before that, a press does nothing"
+        ],
         "contentGuidelines": "Pick one wording from the provider's list and use it on every button in the stack. Translate the words around the provider's name; never translate the name."
       },
       "ai": {
@@ -2426,7 +2445,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the icon button sits on, as on Button. default for a normal page; inverse for a dark or brand-filled band, where the control binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
+          "description": "The ground the icon button sits on, as on Button. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the control binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
         },
         {
           "name": "isPending",
@@ -2522,7 +2541,8 @@
           "Tooltip a natively-disabled icon button (the tooltip can't be reached) — use `isInactive`"
         ],
         "implementation": [
-          "Expand the hit area to meet target-size minimums even when the icon is visually small"
+          "Expand the hit area to meet target-size minimums even when the icon is visually small",
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"More actions\"), never the glyph's shape (\"X\", \"three dots\"). A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`."
       },
@@ -2694,7 +2714,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the icon button sits on, as on Button. default for a normal page; inverse for a dark or brand-filled band, where the control binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
+          "description": "The ground the icon button sits on, as on Button. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the control binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
         },
         {
           "name": "isPending",
@@ -2791,7 +2811,8 @@
           "Tooltip a natively-disabled icon button (the tooltip can't be reached) — use `isInactive`"
         ],
         "implementation": [
-          "Expand the hit area to meet target-size minimums even when the icon is visually small"
+          "Expand the hit area to meet target-size minimums even when the icon is visually small",
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"More actions\"), never the glyph's shape (\"X\", \"three dots\"). A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`."
       },
@@ -2963,7 +2984,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the icon button sits on, as on Button. default for a normal page; inverse for a dark or brand-filled band, where the control binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
+          "description": "The ground the icon button sits on, as on Button. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the control binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. An inverse icon button takes the shared white-inverse treatment with the icon as the ink: a white fill and a per-family icon ink derived to clear AA on white. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives."
         },
         {
           "name": "isPending",
@@ -3059,7 +3080,8 @@
           "Tooltip a natively-disabled icon button (the tooltip can't be reached) — use `isInactive`"
         ],
         "implementation": [
-          "Expand the hit area to meet target-size minimums even when the icon is visually small"
+          "Expand the hit area to meet target-size minimums even when the icon is visually small",
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"More actions\"), never the glyph's shape (\"X\", \"three dots\"). A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`."
       },
@@ -3220,7 +3242,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a dark or brand-filled card or band, where the glyph binds its color.inverse counterpart so it keeps contrast against the flipped surface. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
+          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
         },
         {
           "name": "isInactive",
@@ -3297,7 +3319,8 @@
           "Use it on its own in a toolbar, where the IconButton of the same color gives the action a visible box"
         ],
         "implementation": [
-          "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized"
+          "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized",
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
       },
@@ -3460,7 +3483,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a dark or brand-filled card or band, where the glyph binds its color.inverse counterpart so it keeps contrast against the flipped surface. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
+          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
         },
         {
           "name": "isInactive",
@@ -3538,7 +3561,8 @@
           "Use it on its own in a toolbar, where the IconButton of the same color gives the action a visible box"
         ],
         "implementation": [
-          "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized"
+          "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized",
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
       },
@@ -3701,7 +3725,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a dark or brand-filled card or band, where the glyph binds its color.inverse counterpart so it keeps contrast against the flipped surface. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
+          "description": "The ground the button sits on, following IconButton. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the glyph binds its color.inverse counterpart there, so it keeps contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives."
         },
         {
           "name": "isInactive",
@@ -3778,7 +3802,8 @@
           "Use it on its own in a toolbar, where the IconButton of the same color gives the action a visible box"
         ],
         "implementation": [
-          "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized"
+          "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized",
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
       },
@@ -4023,7 +4048,9 @@
           "Flip the label between two words to show the state (\"Mute\" / \"Unmute\")",
           "Put `role=\"switch\"` or `aria-checked` on a toggle button"
         ],
-        "implementation": [],
+        "implementation": [
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
+        ],
         "contentGuidelines": "A short verb or noun naming the action or mode, sentence case, constant across both states."
       },
       "ai": {
@@ -4270,7 +4297,9 @@
           "Use a row of toggles where exactly one can be on — use SegmentedControl",
           "Put `role=\"switch\"` or `aria-checked` on a toggle button"
         ],
-        "implementation": [],
+        "implementation": [
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
+        ],
         "contentGuidelines": "The accessible name is a short verb or noun naming the action or mode, constant across both states. A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`."
       },
       "ai": {
@@ -4940,7 +4969,7 @@
             "medium",
             "large"
           ],
-          "description": "Three tiers that scale the input type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The field's edge, outline or underline, is the brand's Field style setting, not a prop."
+          "description": "Three tiers that scale the input type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The field's edge, outline or underline, is the brand's Field style setting, not a prop."
         },
         {
           "name": "id",
@@ -5039,6 +5068,7 @@
           "Signal error with the border color alone — the message carries the text + icon"
         ],
         "implementation": [
+          "Keep a medium field's tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box",
           "Emit a real `<input name>` so it works uncontrolled, in a native form, with Server Actions",
           "Follow the error-timing contract: validate on blur, re-validate on input after the first error, move focus to the first invalid field on submit, and show an error summary on a long form (the form library runs it; the field renders it)",
           "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough"
@@ -5106,6 +5136,10 @@
         ]
       },
       "syncBoundary": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED"
+        },
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED"
@@ -5660,7 +5694,8 @@
         ],
         "implementation": [
           "Nest this from Checkbox.Row rather than redrawing the box per host",
-          "Let the host row expose selection and state and follow its size, so the nested control tracks the row"
+          "Let the host row expose selection and state and follow its size, so the nested control tracks the row",
+          "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas"
         ],
         "contentGuidelines": "The atom has no copy of its own; all label, description and error text belongs to the row and the group that compose it."
       },
@@ -6373,6 +6408,7 @@
         "implementation": [
           "Nest this from Radio.Row rather than redrawing the circle per host",
           "Let the host row expose selection and state and follow its size, so the nested control tracks the row",
+          "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas",
           "Let the inner circle and the ring recolor carry the selection; the ring border stays constant in weight across states, taking the action color (not a thicker stroke) on select"
         ],
         "contentGuidelines": "The atom has no copy of its own; all label, description and error text belongs to the row and the group that compose it."
@@ -7047,7 +7083,8 @@
         ],
         "implementation": [
           "Nest this from Switch.Row rather than redrawing the track per host",
-          "Let the host row pass selection and state through, and follow its size, so the nested control tracks the row"
+          "Let the host row pass selection and state through, and follow its size, so the nested control tracks the row",
+          "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas"
         ],
         "contentGuidelines": "The atom has no copy of its own; all label, description and error text belongs to the row that composes it."
       },
@@ -7519,7 +7556,7 @@
             "medium",
             "large"
           ],
-          "description": "Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea."
+          "description": "Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea."
         }
       ],
       "states": [
@@ -7604,6 +7641,7 @@
           "Reach for a select when the user types to filter (a combobox, not built yet) or the set is two mutually-exclusive options (Radio.Group)"
         ],
         "implementation": [
+          "Keep a medium field's tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the control that opens it that tall, transparent and centered on the box",
           "Prefer the native control where its OS menu is acceptable — the listbox contract is correct for free"
         ],
         "contentGuidelines": "Label = noun phrase, sentence case, no trailing colon. Placeholder = the plain null state (\"Country\"), not an instruction, and omittable when the label suffices. Error says what + how to fix, never \"Invalid\"."
@@ -7659,6 +7697,10 @@
         ]
       },
       "syncBoundary": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED"
+        },
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED"
@@ -8113,7 +8155,7 @@
           "1.4.11 Non-text Contrast (only where the frame edge is a meaningful boundary)"
         ],
         "focus": "None of its own. An image that is a link takes the link's focus.",
-        "aria": "Informative: an `<img>` whose alt describes the function, not the picture; inside a link, the alt names the destination. Never start it with \"image of\". Decorative: `alt=\"\"`, which also hides the broken-image icon if it fails. On error, an informative image keeps its name on the fallback (`role=\"img\"` with `aria-label` set to the alt); a decorative one stays hidden. Set `aria-hidden=\"true\"` on both markers and on the loading skeleton. One image loading announces nothing; a region of many images loading carries its own status message. A chart or a diagram needs a long description beside it, not a longer alt. The alt is translatable text."
+        "aria": "Informative: an `<img>` whose alt describes the function, not the picture; inside a link, the alt names the destination. Never start it with \"image of\". Decorative: `alt=\"\"`, which also hides the broken-image icon if it fails. With no source, or on error, an informative image keeps its name on the frame (`role=\"img\"` with `aria-label` set to the alt), so a link around it keeps its name too; a decorative one stays hidden. Set `aria-hidden=\"true\"` on both markers and on the loading skeleton. One image loading announces nothing; a region of many images loading carries its own status message. A chart or a diagram needs a long description beside it, not a longer alt. The alt is translatable text."
       },
       "content": {
         "labelPattern": "Image carries no visible text. Its alt text describes what the image does in context, in a short phrase: \"Red running shoe, side view\" for a product, the destination for a link. Leave out \"image of\" and \"photo of\".",
@@ -8140,7 +8182,7 @@
           "Render an `<img>` inside a frame that sets `aspect-ratio` to the ratio and clips what overflows it, and set `object-fit` from the fit prop; pass the intrinsic width and height through when they are known",
           "Make `alt` a required string prop that may be empty; never fall back to the file name",
           "Derive the status from the source and the load and error events; it is not a prop",
-          "On error, keep an informative image's name with `role=\"img\"` and `aria-label` on the fallback, and keep a decorative one hidden",
+          "With no source, or on error, keep an informative image's name with `role=\"img\"` and `aria-label` on the frame, and keep a decorative one hidden",
           "Set `aria-hidden=\"true\"` on both markers and on the loading skeleton",
           "Fade the image in over the skeleton on `motion.duration.fast`, with opacity only",
           "Leave delivery (candidate files, sizes, `<picture>`, formats) to the framework's image component, which Image wraps"
@@ -8777,7 +8819,7 @@
             "busy",
             "offline"
           ],
-          "description": "Shows a status dot on the bottom corner, in the badge tone for the status: online = success, away = warning, busy = danger, offline = neutral. Absent, there is no dot. The status is also added to the accessible name, so color is never the only signal."
+          "description": "Shows a status dot on the bottom corner, in the badge tone for the status: online = success, away = warning, busy = danger, offline = neutral. Absent, there is no dot. The accessible name carries the status for screen readers only, so show the word nearby for everyone else."
         },
         {
           "name": "getInitials",
@@ -8824,14 +8866,14 @@
         "role": "img, with the name as its accessible name, when the avatar is the only sign of who it is. None, hidden from assistive technology, when the name is visible beside it.",
         "wcag": [
           "1.1.1 Non-text Content (the name is the text alternative, and an empty alternative when the avatar is decorative)",
-          "1.4.1 Use of Color, as intent (presence is in the accessible name as a word, so the dot color is never the only signal)",
+          "1.4.1 Use of Color, as intent (presence is a word in the accessible name for screen readers, and a word shown nearby for everyone else, because the dots differ by color alone)",
           "1.4.3 Contrast (the initials, `color.text.primary` on `color.foreground.tertiary`, clear 4.5:1 in every mode of the example brands, as measured)",
           "1.4.11 Non-text Contrast, as intent (the presence dot is Badge's, separated from the picture by a ring in the page color)",
           "4.1.2 Name, Role, Value (an informative avatar exposes the name; a decorative one exposes nothing)"
         ],
         "keyboard": "None. An avatar takes no focus and has no action. An avatar that opens a menu is inside a button, which carries the keyboard behavior.",
         "focus": "Never focusable. A button holding an avatar carries the focus ring.",
-        "aria": "Informative, when the avatar is the only sign of who it is: give the photo an alt, or the container an aria-label for the initials and the glyph, that is the name, \"Jane Doe\", never \"Avatar of Jane Doe\" and never the initials. Decorative, when the name is visible beside it: alt=\"\" and aria-hidden=\"true\", so the name is read once. The name stays the same when the photo fails to load. With presence, the status joins the name, \"Jane Doe, online\", and the dot is aria-hidden. Use the name as the interface shows it: when the screen shows \"Jane D.\", the name is \"Jane D.\", never more of the record. The name is translatable; nothing in the avatar mirrors except the dot's corner."
+        "aria": "Informative, when the avatar is the only sign of who it is: put `role=\"img\"` and an `aria-label` on the container, and `aria-hidden=\"true\"` on the photo, the initials and the glyph inside it. The label is the name, \"Jane Doe\", never \"Avatar of Jane Doe\" and never the initials. Decorative, when the name is visible beside it: alt=\"\" and aria-hidden=\"true\", so the name is read once. The name stays the same when the photo fails to load. With presence, the status joins the name, \"Jane Doe, online\", and the dot is aria-hidden. Use the name as the interface shows it: when the screen shows \"Jane D.\", the name is \"Jane D.\", never more of the record. The name is translatable; nothing in the avatar mirrors except the dot's corner."
       },
       "content": {
         "labelPattern": "The name as the interface shows it: \"Jane Doe\", \"Design team\". The initials come from it: J and D, or J alone below medium. For presence, a word after a comma in the name: \"Jane Doe, online\"."
@@ -9530,7 +9572,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Dims the tab and skips it during arrow-key movement."
+          "description": "Dims the tab and skips it during arrow-key movement. A click on it selects nothing, with aria-disabled too, which blocks nothing by itself."
         }
       ],
       "states": [
@@ -9569,7 +9611,7 @@
         ],
         "keyboard": "Owned by the tab list: arrow keys move between tabs, Home and End go to the first and last, and Tab moves on into the panel.",
         "focus": "The focus ring marks the focused tab, which can differ from the selected tab when activation is manual.",
-        "aria": "aria-selected=\"true\" or \"false\" on every tab, and aria-controls pointing at its panel. An icon-only tab needs an aria-label and a tooltip. A count is part of the accessible name."
+        "aria": "aria-selected=\"true\" or \"false\" on every tab, and aria-controls pointing at its panel. An icon-only tab needs a Tooltip in label mode, which names it. A count is part of the accessible name."
       },
       "content": {
         "labelPattern": "A short noun, one or two words, parallel with the other tabs (\"Overview\", \"Reviews\", \"Shipping\"). Not a verb phrase."
@@ -9602,7 +9644,8 @@
           "Wrap a label onto a second line to make room; shorten it, or reconsider how many tabs the list needs"
         ],
         "implementation": [
-          "Let the tab list set selected from its value"
+          "Let the tab list set selected from its value",
+          "Set the height as a minimum, so a label that wraps is not cut off"
         ],
         "contentGuidelines": "One or two words, a noun, sentence case."
       },
@@ -9764,7 +9807,7 @@
             "start",
             "center"
           ],
-          "description": "start: the tabs sit at the start of the bar. center: the tabs sit centered in the bar, which spans its container; the baseline spans the full width either way."
+          "description": "start: the tabs sit at the start of the bar. center: the tabs sit centered in the bar, which spans its container; the baseline spans the full width either way. Tabs that don't fit start at the inline start and scroll."
         }
       ],
       "states": [],
@@ -9828,7 +9871,15 @@
           "Nest tabs more than two levels deep",
           "Wrap tabs onto a second line; let the list scroll"
         ],
-        "implementation": [],
+        "implementation": [
+          "Center with justify-content: safe center. With plain center, tabs that overflow at the start can never be scrolled to",
+          "On load, selection and focus, scroll the list until the whole tab shows. Set the list's own `scrollLeft`, because `scrollIntoView` can move the page too, and call `preventDefault()` on the arrow keys that move focus, and on Home and End, which otherwise scroll the list or the page away from the tab",
+          "Keep the whole focus ring visible: a list that scrolls hides anything drawn outside it",
+          "Where one underline moves between tabs, place it again, with no motion, whenever the list or a tab changes size",
+          "Pass the list's Tab stop to the next tab that works when the selected one is disabled, or the keyboard can't reach the list",
+          "Keep a panel that holds a form in the page while it is hidden, so what a person typed is still there when they come back",
+          "Set inert on the outgoing panel as soon as it starts to fade, so Tab never lands in it"
+        ],
         "contentGuidelines": "One or two words per tab, nouns, sentence case."
       },
       "ai": {
@@ -10057,7 +10108,9 @@
           "Use a divider as the only cue that two groups are separate when the rule is faint; add spacing too",
           "Stack a divider directly against a border, such as the edge of a card, so two lines sit side by side"
         ],
-        "implementation": [],
+        "implementation": [
+          "Draw the line as a border, or give it background: CanvasText under @media (forced-colors: active). A contrast theme removes backgrounds, and the line with them"
+        ],
         "contentGuidelines": "A plain divider holds no copy. A labeled divider holds one short word, such as Or, in sentence case, with no punctuation."
       },
       "ai": {
@@ -10676,7 +10729,10 @@
           "Put the meaning of an item in its icon alone",
           "Make an item a link or a button; a list of links is a navigation, and a list of commands is a menu"
         ],
-        "implementation": [],
+        "implementation": [
+          "Size the marker column in rem, wide enough for the list's longest number, so \"10.\" never runs into the text when text is at 200%",
+          "Draw the bullet with a border, not a background, which a contrast theme removes"
+        ],
         "contentGuidelines": "One phrase or sentence per item, sentence case, parallel with the items around it."
       },
       "ai": {
@@ -10860,7 +10916,9 @@
           "Use a List for commands or navigation links",
           "Use a List for values compared across columns; that is a table, not built yet"
         ],
-        "implementation": [],
+        "implementation": [
+          "Set each item's number in code. A grid or flex `<li>` has no marker, so nothing shows start, reversed or an item's value for you"
+        ],
         "contentGuidelines": "One phrase or sentence per item, sentence case, every item the same grammatical shape."
       },
       "ai": {
@@ -11462,7 +11520,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the link sits on: the page, or a dark or brand-filled band, which takes the inverse link colors."
+          "description": "The ground the link sits on: default for the page, inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1."
         },
         {
           "name": "isExternal",
@@ -11563,7 +11621,7 @@
         }
       },
       "docs": {
-        "usage": "Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text's own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network's one-color mark (ProviderLogo, such as social/instagram-mono, at 24px) with a 44 by 44 target. The link carries the name in aria-label (\"Instagram\", plus \"opens in new tab\" when it does), and the mark is aria-hidden. The link's ink, hover and focus ring are the theme's; the mark keeps the provider's drawing.",
+        "usage": "Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text's own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network's one-color mark (ProviderLogo at 24px: the -mono mark on a light page, such as social/github-mono, and the -white mark on a dark one, such as social/github-white) with a 44 by 44 target. On a dark page, where a network has no white mark, show its name as text. The link carries the name in aria-label (\"Instagram\", plus \"opens in new tab\" when it does), and the mark is aria-hidden. The link's ink, hover and focus ring are the theme's; the mark keeps the provider's drawing.",
         "do": [
           "Write link text that names the destination",
           "State the format and size of a file link",
@@ -12361,7 +12419,7 @@
             "medium",
             "large"
           ],
-          "description": "TextField's three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. The button's hit area is 44×44 at medium and large and 24×24 at small, in code."
+          "description": "TextField's three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. The button's hit area is 44×44 at medium and large and 24×24 at small, in code."
         },
         {
           "name": "id",
@@ -12459,9 +12517,13 @@
           "Put the password rules in the placeholder"
         ],
         "implementation": [
+          "Keep a medium field's tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box",
           "Set `autoComplete` to `current-password` or `new-password` on every password field",
           "Let the user paste, so a password manager can fill the field",
-          "Return the field to hidden when its form submits"
+          "Return the field to hidden when its form submits",
+          "Hide the browser's own reveal button (input::-ms-reveal), so the field shows one",
+          "Set `spellcheck=\"false\"` and `autocapitalize=\"none\"`, so nothing checks or changes a password while it shows",
+          "On a touch screen, set the small input's text to 16px (@media (pointer: coarse)), because iOS zooms the page when an input under 16px takes focus"
         ],
         "contentGuidelines": "Label = noun phrase, sentence case, no trailing colon. Button = \"Show\" / \"Hide\", with \" password\" in visually hidden text. Error says what is wrong and how to fix it."
       },
@@ -12509,6 +12571,10 @@
         ]
       },
       "syncBoundary": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED"
+        },
         {
           "class": "responsive-layout",
           "disposition": "CARRIED"
@@ -12846,7 +12912,7 @@
           "1.3.1 Info and Relationships (the trail's order is the list's, not the separator's)"
         ],
         "focus": "None. The mark takes no focus.",
-        "aria": "None. The mark is CSS generated content, never announced."
+        "aria": "None. The mark is CSS generated content with empty alternative text (content: \"/\" / \"\"), so it is never announced."
       },
       "content": {
         "labelPattern": "The mark carries no text."
@@ -13574,7 +13640,9 @@
           "Change the value on a mouse wheel or scroll"
         ],
         "implementation": [
-          "Leave each button its 44×44px hit area in code, at least 44px apart center to center"
+          "Leave each button its 44×44px hit area in code, at least 44px apart center to center",
+          "Keep focus where it is when a button is pressed (`preventDefault()` on mousedown): the buttons are not Tab stops, so focus must not land there",
+          "Under @media (forced-colors: active), add a 2px outline to the focused value: every edge takes one color there, so a thicker edge alone is hard to see"
         ],
         "contentGuidelines": "The label is a noun (\"Quantity\"). Button names are a verb with the object. A limit message states the limit and why (\"Limit 5 per order\")."
       },
@@ -13838,7 +13906,7 @@
         ],
         "keyboard": "Each page, previous and next is its own Tab stop; Enter opens it, and Space also does when it is a button. An inactive previous or next keeps its Tab stop and does nothing. Arrow keys do not move between pages. The ellipsis is skipped.",
         "focus": "A focus ring around the cell on :focus-visible, the current page included.",
-        "aria": "aria-current=\"page\" on the current page. A visually hidden \"Page \" before each number, so it reads \"Page 4\". aria-hidden=\"true\" on the ellipsis icon and on the chevrons. Previous and next named \"Previous page\" and \"Next page\", and aria-disabled=\"true\" at an end."
+        "aria": "aria-current=\"page\" on the current page. A visually hidden \"Page \" before each number, so it reads \"Page 4\". aria-hidden=\"true\" on the ellipsis icon and on the chevrons. Previous and next named \"Previous page\" and \"Next page\", and aria-disabled=\"true\" at an end. A link there has no href (`<a role=\"link\" aria-disabled=\"true\" tabindex=\"0\">`): with one, Enter or a middle-click still opens it. A button there keeps its focus and never calls onPageChange: aria-disabled blocks nothing by itself, so return before the call."
       },
       "content": {
         "labelPattern": "The page number, in the locale's numerals. Nothing else is shown in a page cell; the ellipsis shows the three-dot icon and no text. A labeled previous or next shows \"Previous\" or \"Next\", never \"Prev\", \"Back\" or \"Forward\"."
@@ -13853,7 +13921,9 @@
           "Make the ellipsis a control"
         ],
         "implementation": [
-          "Let Pagination set the current page and the ellipses"
+          "Let Pagination set the current page and the ellipses",
+          "A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas",
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
         ],
         "contentGuidelines": "Numbers only on a page. The accessible name adds \"Page\". Previous and next read \"Previous\" and \"Next\", sentence case."
       },
@@ -14691,7 +14761,7 @@
             "medium",
             "large"
           ],
-          "description": "TextField's three tiers: the input type, the nested label and the padding scale with it. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The edge, outline or underline, is the brand's Search field style setting, not a prop."
+          "description": "TextField's three tiers: the input type, the nested label and the padding scale with it. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The edge, outline or underline, is the brand's Search field style setting, not a prop."
         },
         {
           "name": "id",
@@ -14789,6 +14859,7 @@
           "Set the search field's edge per instance; the brand sets it once"
         ],
         "implementation": [
+          "Keep a medium field's tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box",
           "Wrap a site or section search in a search landmark",
           "Return focus to the input after the clear button empties it",
           "Hide the browser's own cancel glyph, so the field shows one clear button",
@@ -14841,6 +14912,10 @@
         ]
       },
       "syncBoundary": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED"
+        },
         {
           "class": "responsive-layout",
           "disposition": "CARRIED"
@@ -15049,7 +15124,7 @@
             "medium",
             "large"
           ],
-          "description": "TextField's three tiers: the input type and the nested label scale with it. The tile is 20px tall at small and medium and 24px at large, its width from the tile's proportion. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch."
+          "description": "TextField's three tiers: the input type and the nested label scale with it. The tile is 20px tall at small and medium and 24px at large, its width from the tile's proportion. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch."
         },
         {
           "name": "id",
@@ -15148,10 +15223,12 @@
           "Move focus to the next field when the number is complete"
         ],
         "implementation": [
+          "Keep a medium field's tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box",
           "Let the leading digits set the network, and swap the tile in place",
           "State the detected network in text with `brandName`, not by the tile alone",
           "Group the digits as the user types, and keep the value digits only",
-          "Use the payment provider's hosted input in production, with `renderInput`"
+          "Use the payment provider's hosted input in production, with `renderInput`",
+          "On a touch screen, set the small input's text to 16px (@media (pointer: coarse)), because iOS zooms the page when an input under 16px takes focus"
         ],
         "contentGuidelines": "Label = \"Card number\", sentence case, no trailing colon. Placeholder = a format example only. Helper = \"The card type shows when you start typing.\" Error says what is wrong and how to fix it."
       },
@@ -15202,6 +15279,10 @@
         ]
       },
       "syncBoundary": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED"
+        },
         {
           "class": "responsive-layout",
           "disposition": "CARRIED"
@@ -16543,7 +16624,9 @@
           "Submit on the last digit without announcing the result"
         ],
         "implementation": [
-          "Accept a pasted or autofilled code in full, ignoring spaces and hyphens"
+          "Accept a pasted or autofilled code in full, ignoring spaces and hyphens",
+          "Leave out the native maxlength: it cuts a pasted \"123-456\" to \"123-45\" before the hyphen is dropped. Keep the length in script",
+          "Hide the input's own characters with color: transparent and `forced-color-adjust: none`, or a contrast theme shows them over the first cell"
         ],
         "contentGuidelines": "Label = noun phrase, sentence case. Helper = the length and where the code went. Error = which case it is and what to do."
       },
@@ -16784,7 +16867,7 @@
           "2.5.8 Target Size (Minimum) (the whole item is the target, at least 44px tall on comfortable and spacious density; a separate arrow button is about 40px wide, 34px on compact)",
           "4.1.2 Name, Role, Value (the link role, and the expanded state of a second level or a menu)"
         ],
-        "keyboard": "Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level or a menu, and Escape closes an open menu and returns focus to its button. An item that is both a page and a menu has two Tab stops, the link and then the arrow button. No arrow keys.",
+        "keyboard": "Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level or a menu, and Escape closes an open menu and returns focus to its button. Tabbing out of the menu, or a press outside it, closes it too, and focus stays where it went. An item that is both a page and a menu has two Tab stops, the link and then the arrow button. No arrow keys.",
         "focus": "The shared focus ring, drawn inside the item's edge at `:focus-visible`. It is a ring, not a bar, so it never reads as the current page.",
         "aria": "aria-current=\"page\" on the current page's link, never on the list item; aria-current=\"true\" for the section the current page sits inside. A second level is a button with aria-expanded and aria-controls naming the nested list, never role=menu. A horizontal item that only opens a menu is one button with aria-expanded and aria-controls; one that is also a page is a link plus a separate arrow button named for the section, such as \"Products menu\". Neither takes aria-haspopup: the menu is a list of links. When the current page is inside that menu, the item carries aria-current=\"true\", open or closed, and the page's own link inside keeps aria-current=\"page\". A count is part of the item's name. The chevron and icons are aria-hidden. The label and the arrow button's name are translated; in right-to-left text the vertical edge moves to the right and the chevron and icon swap sides."
       },
@@ -16812,7 +16895,8 @@
           "Use a disclosure button for a second level, not a menu",
           "Open a horizontal item's menu on click, Enter or Space, never on hover alone; Escape closes it and returns focus to the button",
           "When an item is both a page and a menu, render the link and a separate arrow button named for the section",
-          "Put `aria-current=\"true\"` on the item whose menu holds the current page, and `aria-current=\"page\"` on that page's link inside"
+          "Put `aria-current=\"true\"` on the item whose menu holds the current page, and `aria-current=\"page\"` on that page's link inside",
+          "A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas"
         ],
         "contentGuidelines": "Page titles, one to three words, sentence case. Horizontal labels stay on one line; vertical labels wrap to two lines at most."
       },
@@ -17723,7 +17807,7 @@
       "docs": {
         "usage": "Steps make up a Steps indicator and are set inside it: complete steps first, then the current step, then the steps not started yet. Change a step's status in the indicator; never place a step on its own. Turn the line off on the last step.",
         "do": [
-          "Mark exactly one step as current",
+          "Mark exactly one step as current, and leave it current when it has an error; show that error on the page",
           "Link a complete step only when going back to it keeps the person's work",
           "Keep the name visible on a step with an error"
         ],
@@ -17732,7 +17816,9 @@
           "Link a current step or a step not started yet",
           "Show status with color alone"
         ],
-        "implementation": [],
+        "implementation": [
+          "Under @media (forced-colors: active), give a filled disc background: CanvasText, color: Canvas, border-color: CanvasText and `forced-color-adjust: none`, and give its number and check color: Canvas and `forced-color-adjust: none` too, or their own color hides them. A contrast theme removes the fill, so the current step looks like one not started"
+        ],
         "contentGuidelines": "Short noun phrases, sentence case, the same words the step's page heading uses."
       },
       "ai": {
@@ -17903,14 +17989,17 @@
           "Mark exactly one step as current",
           "Keep step names short, so the row fits",
           "Link complete steps only when going back keeps the person's work",
-          "Turn the line off on the last step"
+          "Turn the line off on the last step",
+          "Leave the step a person is on as current even when it has an error, and show the error on the page"
         ],
         "dont": [
           "Link steps the person has not reached",
           "Use Steps for steps a person can take in any order",
           "Show status with color alone"
         ],
-        "implementation": [],
+        "implementation": [
+          "Where one line replaces the row, keep a way back to the earlier steps, and name any step with an error. Otherwise both are lost on a small screen and at 400% zoom"
+        ],
         "contentGuidelines": "Step names are short noun phrases in sentence case, matching each step's page heading."
       },
       "ai": {
@@ -18140,7 +18229,9 @@
           "Nest a submenu inside a submenu",
           "Hide a disabled item's reason. Say why in the description, or enable it and explain on use."
         ],
-        "implementation": [],
+        "implementation": [
+          "A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText"
+        ],
         "contentGuidelines": "Labels are short, start with a verb for an action, and use sentence case. A description is one short line."
       },
       "ai": {
@@ -18669,7 +18760,7 @@
             "default",
             "inverse"
           ],
-          "description": "The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band."
+          "description": "The ground the text sits on: default for a normal page, inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one. On a band filled with foreground.brand it can fall below 4.5:1, in light or dark."
         }
       ],
       "states": [],
@@ -18731,7 +18822,7 @@
         "usage": "Use it for the title or lead text of a component you compose: beside a glyph or a marker, or over a body.",
         "do": [
           "Use the label ramp for a short title and the body ramp for a sentence",
-          "Set `surface=inverse` on a dark or brand-filled band, so the text keeps its contrast",
+          "Set `surface=inverse` on a band filled with `inverse.background.primary`, so the text keeps its contrast",
           "Let the text wrap"
         ],
         "dont": [

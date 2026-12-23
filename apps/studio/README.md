@@ -130,6 +130,8 @@ Two smaller traps worth inheriting rather than rediscovering:
   off by default, keeps the `$extensions`. Studio never offers the single-file tree, because it holds the
   other modes in `$extensions`. The files are built by pure engine functions, and the browser
   downloads them as Blobs.
+- ✅ **Saving** (`src/saving.ts`, #6055, #6060): the one place that opens the browser's storage. It knows whether the last
+  write was kept, and stops when another tab has saved since, until someone picks a brand. The error strip says both.
 - ⏭ **Next:** a browser-safe schema validator. Import validation still relies on `brandTheme`
   refusing, because the full validator runs only under Node (`src/state/start-input.ts`).
 

@@ -113,11 +113,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -161,7 +156,8 @@
           "Payment tiles (Q720 A, 2026-10-26): the tile files are full-bleed, square corners and no border, and the component draws the corner radius and the edge from tokens, so every tile has the same edge at every size and mode. The placeholders were re-exported full-bleed before the provider files arrive.",
           "The owner's artwork (PR 3 of #2343, 2026-10-27) replaced the placeholders, with four kinds: payment (32 by 20 tiles, renamed from card, Q780 A), logo (24 high, hugging the artwork, renamed from wallet, Q783 A), social (the full set, each with a one-color form, Q782) and provider (the sign-in glyphs). payment/generic is the owner's own card, a silhouette with no ground, so its record says it is not full-bleed.",
           "Edges and glyph colors (#3134, 2026-10-28): a payment tile draws its edge only when its own fill is under 3:1 against a white page, so Amex, Shop Pay, Venmo and the generic card lose it. provider/apple and provider/facebook are drawn black, where they were white and vanished on the canvas.",
-          "Whether to keep marks with no recorded permission from their owners: they stay, as standard UI-kit artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E), which replaces the condition on Q-B1 B. Prism3 claims no rights in them and grants none. This doesn't cover payment/generic, which is Prism3's own card. Anyone who uses a mark must follow its owner's own terms. Recorded in marks/NOTICE.md and marks/provenance.json."
+          "Whether to keep marks with no recorded permission from their owners: they stay, as standard UI-kit artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E), which replaces the condition on Q-B1 B. Prism3 claims no rights in them and grants none. This doesn't cover payment/generic, which is Prism3's own card. Anyone who uses a mark must follow its owner's own terms. Recorded in marks/NOTICE.md and marks/provenance.json.",
+          "White social marks (#6030, owner decision 2026-12-23 on #5976): a dark page gets social/<provider>-white where the provider's own brand page publishes a white mark, with nothing to accept first and rules a small link can follow. Each record cites its page. marks/NOTICE.md lists the providers left out and why."
         ],
         "projection": [
           "In Figma each mark is a standalone provider-logo/<kind>/<name> component, built from its SVG document by the importer, with every fill literal: no variable, no style and no host ink. A payment tile's frame is the one exception, and it is the frame, not the artwork: its corner radii and stroke weight are bound variables, its stroke the border color, and it clips the artwork to its corners."
@@ -216,11 +212,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -766,11 +757,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -905,11 +891,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -1576,11 +1557,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -1681,11 +1657,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -1899,6 +1870,11 @@
     },
     "text-field": {
       "codeOnly": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+        },
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
@@ -2826,6 +2802,11 @@
     },
     "select": {
       "codeOnly": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the MEDIUM Select's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium select is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The control that opens it, native or custom, is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small select does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+        },
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
@@ -4066,11 +4047,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -4207,11 +4183,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -4511,11 +4482,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -4616,11 +4582,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -5212,6 +5173,11 @@
     },
     "password-field": {
       "codeOnly": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+        },
         {
           "class": "responsive-layout",
           "disposition": "CARRIED",
@@ -6306,6 +6272,11 @@
     "search-field": {
       "codeOnly": [
         {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+        },
+        {
           "class": "responsive-layout",
           "disposition": "CARRIED",
           "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma binds the same height as the frame's minimum."
@@ -6418,6 +6389,11 @@
     },
     "card-number-field": {
       "codeOnly": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+        },
         {
           "class": "responsive-layout",
           "disposition": "CARRIED",
@@ -7765,11 +7741,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -7858,11 +7829,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -7978,11 +7944,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
