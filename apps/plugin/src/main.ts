@@ -73,10 +73,10 @@ import { ensureFurnitureTemplates } from './furniture-templates';
 import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, LISTED_WAIT_MS, type DocBlockApi, type DocBlockResult } from './doc-block';
 import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
-import { clearOrphanSpecPanels, drawSpecPanel, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
+import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
 import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComponentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
@@ -1538,7 +1538,7 @@ const movedNow = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'names'
       const node = [id, ...formerDefIds(id)].map((x) => sets.get(x)).find((x) => x !== undefined);
       if (node) byDef.set(id, node as MarkNode);
     }
-    const panels = livePanelsOf(read.frames as readonly PNode[]).map(({ node, tag }) => ({ node: node as MarkNode, set: tag.set }));
+    const panels = livePanelsOf(read.frames as readonly PNode[]).filter(({ node, tag }) => ownPanel(node, tag)).map(({ node, tag }) => ({ node: node as MarkNode, set: tag.set }));
     // #5012 review should-fix 1: the panel half only while panels are added, the switch `unpaneledNow` reads.
     return await movedSetsOf(byDef, panels, async (id) => (await figma.getNodeByIdAsync(id)) as unknown as MarkNode | null, docSettingsNow().panels);
   } catch { return []; }
@@ -1638,7 +1638,7 @@ const panelCensus = (found: Found, frames: readonly SearchNode[]): { paneled: st
     // The types as the read kept them (#3301): reading `.type` here would read every component again in one turn.
     const setIds = new Set(found.nodes.filter((_, i) => found.kinds[i] === 'COMPONENT_SET').map((n) => String((n as { id?: string }).id ?? '')));
     const live = livePanels({ findAllWithCriteria: () => frames } as unknown as CensusRoot);
-    return { paneled: paneledOf(live.map((x) => x.tag), setIds), any: live.length > 0 };
+    return { paneled: paneledOf(live.filter((x) => ownPanel(x.node, x.tag)).map((x) => x.tag), setIds), any: live.length > 0 };
   } catch { return { paneled: [], any: false }; }
 };
 /** #3137 Q3137.7 A: the usage panels in the file, collected a page per turn by `searchPagesYielding`, as a root Clean up's
@@ -1674,7 +1674,7 @@ const liveSpecsOf = (nodes: readonly PNode[]): LiveSpec[] => nodes.flatMap((node
 /** Read every lead's spec state from a full read; only a drawn spec's plan is laid, a component at a time. CAUGHT: nothing due. */
 const readSpecs = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'frames'>, input?: BrandInput): Promise<void> => {
   try {
-    const live = liveSpecsOf(read.frames as readonly PNode[]);
+    const live = liveSpecsOf(read.frames as readonly PNode[]).filter(({ node, tag }) => ownSpec(node, tag));
     legacySpecs = live.length ? { choice: 'chosen', list: [...new Set(live.map((x) => x.tag.def))] } : NONE_KEPT;
     const setIds = new Set(read.nodes.filter((_, i) => read.kinds[i] === 'COMPONENT_SET').map((n) => String((n as { id?: string }).id ?? '')));
     const materialize = materializerFor(brandOf(input)), tick = handBack();
@@ -2597,6 +2597,8 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
       return { targets: all.targets.filter(({ def }) => (due ? due.includes(def.id) : keeps(kept, def.id))), skipped: all.skipped };
     };
     let { targets, skipped } = pick();
+    // #5897: a version before the first write, the template's included; a host that refuses ends the run in the catch below.
+    if (targets.length) await saveVersion(figma, { run: 'specs', sets: targets.map(({ def }) => ({ set: def.id, name: def.name })) });
     // Picked again after it: under All the sets the template is made from are kept too, so this run draws theirs (#5804 review).
     if (targets.length && !findDocBlock(api)) { await specTemplate(); await readSpecs(await readPresent()); ({ targets, skipped } = pick()); }
     const drawn: string[] = [], items: string[] = [...skipped];
@@ -3033,7 +3035,8 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
 /**
  * #3137 Q3137.7 A: UPDATE FILE › CLEAN UP'S USAGE PANELS, while Documentation has panels off. A count reads the live
  * panels and how many still hold what was drawn; a removal re-reads the file and removes those (`removeUneditedPanels`),
- * never a panel edited by hand. It only removes, as Prune stale does, and like it saves no version. Not a verdict in
+ * never a panel edited by hand or one that may be a designer's copy. It saves a named version before the first removal
+ * (#5897), and removes nothing if the host refuses the save. Not a verdict in
  * Activity: the Clean up tab shows its own line.
  */
 const panelsClean = async (confirm: boolean, hold: readonly string[], specs: boolean, sink: ActionSink): Promise<void> => {
@@ -3049,6 +3052,7 @@ const panelsClean = async (confirm: boolean, hold: readonly string[], specs: boo
       sink.post({ type: 'panels-clean-result', ...of, ok: true, applied: false, drawn: c.drawn, removable: c.removable, removed: 0, kept: 0, sets: c.sets });
       return;
     }
+    if ((await panelsCleanCount(api, kind)).sets.some((s) => !hold.includes(s.set))) await saveVersion(figma, { run: 'panels', specs });
     // #5198 slice 4: the sets Clean up held keep their panels.
     const r = await removeUneditedPanels(api, new Set(hold), kind);
     sink.data({ panelsClean: r });
@@ -3060,7 +3064,7 @@ const panelsClean = async (confirm: boolean, hold: readonly string[], specs: boo
 };
 
 /** #5411: the specs, as Clean up counts and removes them: only while the file keeps none. */
-const SPECS: PanelKind = { live: (root) => liveSpecsOf(root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: DOC_PANEL_NS, keys: [SPEC_PANEL_KEY] } } as never) as readonly PNode[]), unedited: (_api, n) => specPanelUnedited(n) };
+const SPECS: PanelKind = { live: (root) => liveSpecsOf(root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: DOC_PANEL_NS, keys: [SPEC_PANEL_KEY] } } as never) as readonly PNode[]).filter(({ node, tag }) => ownSpec(node, tag)), unedited: (_api, n) => specPanelUnedited(n) };
 
 /**
  * #3394 (Q3394.1–.7 all A): THE AGENT LINK'S COLOR OVERRIDES. A preview plans the changes against the brand the file holds

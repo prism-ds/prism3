@@ -161,6 +161,9 @@ const ADDED: Record<string, number> = {
   'tests/unit/css-text-values.test.ts': 5,
   // A token exports whatever its name is: the nesting and the merge read and write an object's own keys only.
   'tests/unit/any-token-name.test.ts': 4,
+  // prism3 #5938 — a text variable is an easing curve only when its name says so and its value is one:
+  // "ease" inside `release` or `increase` replaced the text with a straight line.
+  'tests/unit/easing-text-by-name.test.ts': 9,
 };
 
 // ---- the harness checks itself first -------------------------------------------------------

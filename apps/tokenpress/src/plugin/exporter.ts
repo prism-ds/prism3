@@ -1347,6 +1347,20 @@ export class TokenExporter {
     return 'string';
   }
 
+  // Whether a text variable holds an easing curve (prism3 #5938). A value like `cubic-bezier(…)` or `ease-out` is
+  // never copy, so an easing word anywhere in the name will do (`motion/easeincubic`). `Linear` and `Ease` can be
+  // copy, so the name must hold the word whole. An alias that reaches no value can't be checked, and goes the same way.
+  private isEasingText(name: string, value: VariableValue | undefined): boolean {
+    const unread = value === undefined || isVariableAlias(value);
+    if (!unread && this.parseCubicBezier(value) === null) {
+      return false;
+    }
+    const couldBeCopy = unread || /^\s*[a-z]+\s*$/i.test(String(value));
+    return couldBeCopy
+      ? this.typeDetector.isEasingVariable(name)
+      : this.typeDetector.mentionsEasing(name);
+  }
+
   private mapVariableTypeToDTCG(
     type: VariableResolvedDataType,
     scopes: VariableScope[],
@@ -1460,32 +1474,17 @@ export class TokenExporter {
           return scopes.some(s => dimensionScopes.includes(s)) ? 'dimension' : 'number';
         }
       case 'STRING':
-        // Check for cubic bezier / easing tokens by name pattern
-        if (variableName) {
-          const lowerName = variableName.toLowerCase();
-          const easingKeywords = [
-            'easing',
-            'ease',
-            'timing',
-            'curve',
-            'bezier',
-            'cubic-bezier',
-            'timing-function',
-            'timingfunction',
-          ];
-
-          if (easingKeywords.some(keyword => lowerName.includes(keyword))) {
-            // This is likely an easing variable, return cubicBezier type
-            return 'cubicBezier';
-          }
-        }
-
         if (scopes.includes('FONT_FAMILY')) {
           return 'fontFamily';
         }
         // Figma uses FONT_STYLE scope for font weight variables
         if (scopes.includes('FONT_WEIGHT') || scopes.includes('FONT_STYLE')) {
           return 'fontWeight';
+        }
+        // An easing by its name, after every font scope, and only while its value is a curve: other text
+        // stays text (prism3 #5938).
+        if (variableName && this.isEasingText(variableName, resolvedValue)) {
+          return 'cubicBezier';
         }
         // Same name-based fallback as FLOAT font weights, after every font scope (prism3 #2616).
         if (variableName && this.typeDetector.isFontFamilyVariable(variableName)) {
