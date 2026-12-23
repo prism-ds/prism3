@@ -371,7 +371,8 @@ const openUpdate = async (page, answer = { present: [], setUp: true }) => {
   if ((await page.locator('[data-p3="update-tab-queue"][aria-selected="true"]').count()) === 0) await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', ...answer });
-  await hooks.need(page, '[data-p3="update-go"]');
+  // #5867: an empty Queue has no foot, so Theme's row, drawn in every Queue, says it is there.
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'), null, { timeout: 15000 });
 };
 /** Reopen Update file while its run is out, to read the step or Stop it. The button is not busy or
  *  disabled (#5866), since its click opens the overlay (`shell/update-file.ts`). The
@@ -399,7 +400,8 @@ const tickTheme = async (page, answer = { present: [], setUp: true }) => {
   await setItem(page, 'theme', true);
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', ...answer });
-  await hooks.need(page, '[data-p3="update-go"]');
+  // #5867: an empty Queue has no foot, so Theme's row, drawn in every Queue, says it is there.
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'), null, { timeout: 15000 });
 };
 /** Build these sets through Update file (#2909, Q2909.5 A): the sets queued in the file (#3129, the host's answer carries
  *  the queue), the theme unticked, so the run is the sets step alone. Returns false if the checklist could not be driven. */

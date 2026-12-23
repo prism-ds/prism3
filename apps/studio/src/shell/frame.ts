@@ -50,6 +50,7 @@
  * narrow tier (#2262, the owner's A), whose rows are its own, only the last step applies: the brand name is cut. See
  * `fitBar`.
  */
+import { redrawKept } from '../ui/lever-kit';
 import { currentMode, firstRun, page, rp, searchHits, searchQuery, setCurrentMode, setPage, setSearch, subscribe } from '../state/store';
 import { editableInstead, isDerived } from '../state/verdict';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
@@ -779,8 +780,7 @@ export const mountFrame = (app: HTMLElement, opts: {
       painting = true;   // the list can rebuild the theme as it draws, which notifies `brand` again
       try {
         const keep = menuPage.scrollTop;
-        list.replaceChildren();
-        opts.tokens(list, paint, target);
+        redrawKept(list, () => { list.replaceChildren(); opts.tokens(list, paint, target); });
         if (!target) menuPage.scrollTop = keep;
       } finally { painting = false; }
       if (target) {
