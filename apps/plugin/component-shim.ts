@@ -197,6 +197,14 @@ export type ShimOpts = {
    *  names, is not modeled, because no live read covers it; and clearing the growth does not bring the hug back. The
    *  executor clears the growth first; `live rule/tab-item` in `test-update-apply.ts` holds that. */
   growRefusesHug?: boolean;
+  /** AN EMPTY HUG KEEPS ITS SIZE (#6198), under `layoutModel`, on unless `false`. The host lays out visible children only,
+   *  and an auto-layout frame with none has nothing to hug, so each axis that hugs keeps the size it last had: what it
+   *  measured before its last visible child was hidden or removed, or `createFrame`'s 100 when nothing in it was ever
+   *  shown. MEASURED on a real file (2026-12-23, `main` c8cf3a90): Menu item's `trailCell`, built around a hidden
+   *  shortcut, held every action variant at 124 where 44 was meant, and an instance whose shortcut went on and off again
+   *  kept the 45 the shortcut had given it. #5424 measured the second half on Textarea's message row (2026-12-15).
+   *  Limit: an instance measures what its main does, so the switch is modeled on the main's own layers. */
+  emptyHugHolds?: boolean;
   /** A STRETCH ACROSS A HUGGING ROW'S HEIGHT (#3347), opt-in and under `layoutModel` only. MEASURED on a real file on
    *  2026-11-02 (plugin build 89c83809, #3014's check): a child stretched (`layoutAlign: 'STRETCH'`) across a row whose
    *  height hugs takes the row's height, and the row hugs its tallest other child, but never less than the stretched
@@ -986,6 +994,22 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const natural = growers.reduce((a, c) => a + naturalWidth(c), 0);
     return naturalWidth(n) + Math.max(0, room - natural) / growers.length;
   };
+  // ── AN EMPTY HUG KEEPS ITS SIZE (`emptyHugHolds`, #6198) ───────────────────────────────────────────────
+  /** Is this an auto-layout frame with nothing visible in its flow? */
+  const holdsEmpty = (n: Node): boolean =>
+    !!opts.layoutModel && opts.emptyHugHolds !== false && ['FRAME', 'COMPONENT', 'SLOT'].includes(String(n.type))
+    && !!n.layoutMode && n.layoutMode !== 'NONE' && !flowOf(n).length;
+  const FRAME_DEFAULT = 100;   // `createFrame`'s size on the host
+  const heldSize = (n: Node): { w: number; h: number } =>
+    (n._heldSize as { w: number; h: number } | undefined)
+    ?? { w: typeof n._setW === 'number' ? n._setW : FRAME_DEFAULT, h: typeof n._setH === 'number' ? n._setH : FRAME_DEFAULT };
+  /** Record `c`'s parent's size when `c` is the last visible child in its flow, just before `c` is hidden or taken out. */
+  const holdParentSize = (c: Node): void => {
+    const p = c.parent as Node | null;
+    if (!opts.layoutModel || opts.emptyHugHolds === false || !p || !p.layoutMode || p.layoutMode === 'NONE') return;
+    const kids = flowOf(p);
+    if (kids.length === 1 && kids[0] === c) p._heldSize = { w: p.width as number, h: p.height as number };
+  };
   const textNatural = (n: Node): number =>
     ((n.characters as string) || '').length * 6 + (opts.textAdvance?.[String(n._textStyleId ?? '').replace(/^S:/, '')] ?? 0);
   /** What the node measures on its own — the width it HUGS to, before any parent fills it. */
@@ -1010,6 +1034,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
     // A HIDDEN child takes no cell either, under `layoutModel` — the host lays out visible children only,
     // which is what lets a boolean-driven part be measured on and off (textarea's grip and counter).
     const kids = flowOf(node);
+    // …the general rule (`emptyHugHolds`): the width it last had, never under its own floor.
+    if (holdsEmpty(node)) return Math.max(floorOf(node), heldSize(node).w);
     // NOTHING TO HUG (`fillFreezesHug`): a childless auto-layout frame keeps the width it was created or last set at.
     if (opts.layoutModel && opts.fillFreezesHug && node.type === 'FRAME' && node.layoutMode && node.layoutMode !== 'NONE' && !kids.length)
       return typeof node._setW === 'number' ? node._setW : 100;
@@ -1211,12 +1237,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
         const pad = (bv.paddingTop?.value ?? (typeof node.paddingTop === 'number' ? node.paddingTop : 0)) + (bv.paddingBottom?.value ?? (typeof node.paddingBottom === 'number' ? node.paddingBottom : 0));
         const inFlow = ((node.children as Node[]) ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE');
         const shown = inFlow.filter((c) => !(opts.layoutModel && c.visible === false));
-        // #5424 — AN AUTO-LAYOUT FRAME WHOSE CHILDREN ARE ALL HIDDEN KEEPS ITS SIZE, under `layoutModel`. Measured by the
-        // owner on a real file (2026-12-15): textarea's message row, its two cells both switched off, still measured the
-        // 24px of its message cell. The host lays out visible children only, and a frame with none left has nothing to
-        // re-hug, so it holds the size it last had. MODELED as the size it has with them shown. Before this the shim
-        // collapsed it to its padding, so a row of only switchable cells read as taking no space when it took 24px.
-        const flow = opts.layoutModel && node.layoutMode && node.layoutMode !== 'NONE' && !shown.length ? inFlow : shown;
+        // AN EMPTY HUG KEEPS ITS SIZE (`emptyHugHolds`, #6198 and #5424). A height that is FIXED is not a hug.
+        const hugsY = (node.layoutMode === 'VERTICAL' ? node.primaryAxisSizingMode : node.counterAxisSizingMode) !== 'FIXED';
+        if (hugsY && holdsEmpty(node)) return Math.max(bv.minHeight?.value ?? 0, litFloor, heldSize(node).h);
+        const flow = shown;
         // Max, not sum: the row is HORIZONTAL, so the cross axis hugs the tallest child. A COLUMN (under
         // `layoutModel`) stacks its children, so its main axis is their sum plus the gaps between them.
         const content = opts.layoutModel && node.layoutMode === 'VERTICAL'
@@ -1275,6 +1299,12 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (prop === 'strokeWeight') {
           for (const side of ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'])
             bv[side] = { id: v.id, value: v.value };
+          return;
+        }
+        // HOST TRUTH (#6185): a text layer lists a bound text field as an ARRAY of aliases (`VariableAlias[]` in the
+        // typings, one per run), never the single alias a frame's padding or radius reads back as.
+        if (type === 'TEXT' && ['fontFamily', 'fontStyle', 'fontWeight', 'fontSize', 'lineHeight', 'letterSpacing', 'paragraphSpacing', 'paragraphIndent'].includes(prop)) {
+          bv[prop] = [{ type: 'VARIABLE_ALIAS', id: v.id }];
           return;
         }
         bv[prop] = { id: v.id, value: v.value };
@@ -1375,7 +1405,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // #2265 PR 2 — GONE FOR GOOD. A removed node is out of the tree; a member removed from a set is a member
       // whose instances, in a file using the library, stop updating after the next publish. Counted, so a test
       // can say nothing was removed without trusting the executor's own report.
-      remove() { detach(node); node.removed = true; removedNodes.push(node); },
+      remove() { holdParentSize(node); detach(node); node.removed = true; removedNodes.push(node); },
       // #2265 PR 2 — `InstanceNode.swapComponent`: the instance node stays, and points at another main.
       swapComponent(c: { createInstance?: () => Node }) {
         const tmp = c.createInstance?.();
@@ -1661,6 +1691,15 @@ export const makeShim = (opts: ShimOpts = {}) => {
           }
           reactions = JSON.parse(JSON.stringify(rs));
         },
+      });
+    }
+    // AN EMPTY HUG KEEPS ITS SIZE (`emptyHugHolds`, see `ShimOpts`): the parent's size is read before its last visible child goes.
+    if (opts.layoutModel && opts.emptyHugHolds !== false) {
+      let visible: unknown = node.visible;
+      Object.defineProperty(node, 'visible', {
+        configurable: true, enumerable: true,
+        get: () => visible,
+        set: (v: unknown) => { if (v === false && visible !== false) holdParentSize(node); visible = v; },
       });
     }
     // A FILLED AXIS REFUSES TO HUG (`growRefusesHug`, see `ShimOpts`).

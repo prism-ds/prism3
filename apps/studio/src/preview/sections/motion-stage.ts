@@ -138,6 +138,8 @@ export type CompareWith = 'off' | 'before' | 'default';
  *  (§3.3: the stage plays as it would under reduced motion), and `compare` the Compare choice (§3.4). All three are view
  *  state, never written to the brand. */
 export type StageState = {
+  /** Whether the pane is narrow, where "Used by" is a menu. */
+  narrow: boolean;
   preset: string; pattern: string | null; slowmo: number; played: boolean; reduced: boolean; reducedView: boolean; compare: CompareWith;
   /** What the preset moves, in words, beside its name. */
   says: string;
@@ -181,6 +183,7 @@ export const motionStageSection = (
   bar.setAttribute('aria-label', copy.transport);
   const btn = hook(el('button', 'p3-btn p3-btn-page p3-mo-play', s.played ? copy.replay : copy.play), 'motion-stage-play') as HTMLButtonElement;
   btn.type = 'button';
+  btn.dataset.wide = copy.replay;   // the wider label's room from the start, so the first press moves nothing
   /** A view choice: its label and select, view state only, never a brand write. */
   const viewSelect = (role: string, cls: string, label: string, opts: readonly (readonly [string, string])[], cur: string, set: (v: string) => void): HTMLElement => {
     const l = el('label', 'mo-slowmo');
@@ -211,7 +214,14 @@ export const motionStageSection = (
   used.setAttribute('aria-label', `${copy.usedBy}: ${s.preset}`);
   used.append(el('span', 'mo-usedby-lab', copy.usedBy));
   if (!users.length) used.append(hook(el('span', 'mo-usedby-none', copy.specimen), 'motion-used-by-none'));
-  for (const p of users) {
+  // In a narrow pane, one menu: it says what is playing and lists the rest, in one line (#5484, Q-MO10 A).
+  if (s.narrow && users.length) {
+    const menu = hook(viewOnly(el('select', 'p3-select p3-mo-usedby')), 'motion-used-by-menu') as HTMLSelectElement;
+    menu.setAttribute('aria-label', copy.usedBy);
+    for (const p of users) { const o = el('option', undefined, copy.pattern(p.name)) as HTMLOptionElement; o.value = p.name; o.selected = p === chosen; menu.append(o); }
+    menu.onchange = () => s.onPick(menu.value);
+    used.append(menu);
+  } else for (const p of users) {
     const chip = hook(el('button', 'p3-btn p3-btn-page mo-usedby-chip', copy.pattern(p.name)), 'motion-used-by-chip') as HTMLButtonElement;
     chip.type = 'button';
     chip.dataset.pattern = p.name;

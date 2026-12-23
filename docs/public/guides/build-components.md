@@ -15,7 +15,7 @@ Building needs the Figma plugin. On the web, the Components area lists the same 
 3. Choose **Updates** in the top bar. The ticked sets are listed under **Components · added**. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupAdded: 'Components" -->
 4. Choose **Update file** at the drawer's foot to build them. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 
-Each set in the list carries its state in this file: **To add**, **Needed**, **Not in file**, **Due**, **Kept edits**, **Updates off**, **Hand-edited**, **Not checked yet** or **Up to date**. <!-- src: apps/studio/src/state/update-file.ts@"status: { queued: 'To" -->
+Each set in the list carries its state in this file: **To add**, **Needed**, **Not in file**, **Due**, **Kept edits**, **Updates off**, **Hand-edited**, **Not checked yet** or **Up to date**. <!-- src: apps/studio/src/state/update-file.ts@"SET_STATUS_WORD = { queued: 'To" -->
 A set already in the file has a checked box you can't change, and **In file** comes first among its states. A family partly in the file can still be ticked, to add the sets it lacks. <!-- src: apps/studio/src/state/component-groups.ts@"inFile: 'In file'," -->
 
 The sets you tick are kept in the file, not in the panel, so a teammate who opens the Updates drawer sees the same list. A set leaves the list once it is built whole; one that fails or is stopped stays on it. <!-- src: apps/plugin/src/add-queue.ts@"/**\n * THE ADD QUEUE (#3129, owner decisions Q832 A, Q833 A, Q3129.1–13 all A): the sets a person chose on Components to add".."* HOW IT IS CLEARED."#32cbe7e4 -->

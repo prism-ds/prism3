@@ -117,6 +117,8 @@
   font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-emphasis);
 }
 .p3-menu-div { border-top: var(--p3-bw-hairline) solid var(--p3-line-1); margin: var(--p3-space-050) 0; }
+/* The design.md import box, in the brand menu and in the export dialog. */
+.p3-import { display: grid; gap: var(--p3-space-100); padding: var(--p3-space-100) var(--p3-space-050) var(--p3-space-050); }
 .p3-brandmenu .p3-confirm { margin: var(--p3-space-050); padding: var(--p3-space-150); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); color: var(--p3-text); }
 .p3-textarea {
   width: 100%; min-width: 0; min-height: calc(3 * var(--p3-ctl-h)); resize: vertical; padding: var(--p3-space-100) var(--p3-space-150);
@@ -129,6 +131,9 @@
 /* #4223: a preview table's scroll wrapper (`.mtbl-scroll`, `preview/sections/kit.ts` `scrollBox`) is a Tab stop, so it draws the chrome's ring. */
 .mtbl-scroll:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
 .p3-field-err { margin: 0; color: var(--p3-bad-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); }
+.p3-import-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
+.p3-upload { cursor: pointer; }
+.p3-file { display: none; }
 
 /* Bar tiles (the owner's top-bar decision, 2026-10-05, "A · Menu bar"): Contrast, Theme, Activity and Export. No edge
    and no fill, a mark (a glyph, or a glyph and a count) over a small label; the label drops at the narrow tier. The
@@ -172,6 +177,7 @@
 }
 .p3-tile-start > .p3-tile-tip { left: 0; right: auto; }
 .p3-tile:is(:hover, :focus-visible):not([aria-expanded="true"]) > .p3-tile-tip { display: block; }
+.p3-verdict:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
 /* A status dot. Never the only cue: the verdict's line and a mode's name and count say it. */
 .p3-dot { display: inline-block; flex: none; width: var(--p3-dot); height: var(--p3-dot); border-radius: var(--p3-radius-pill); }
 .p3-dot-ok { background: var(--p3-ok-icon); }
@@ -486,6 +492,9 @@
   padding: 0 var(--p3-space-400); background: var(--p3-bg-page); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1);
 }
 .p3-preview-body { grid-area: pbody; min-width: 0; min-height: 0; overflow: auto; background: var(--p3-bg-page); }
+/* Q5484.3 A: Theme's previews stand on the levers panel's gray, one card for each group (`groupCards`). Motion keeps its own
+   ground, and so do the component pages. */
+.p3-frame:not([data-place="motion"], [data-place="components"]) .p3-preview-body { background: var(--p3-levers-bg); }
 /* QA-B9, QA-B17: the two panes' eased scroll (an edit's reveal, a jump link) glides on the default transition's
    duration and curve. A scroll takes no CSS curve, so `preview/follow-edit.ts` reads these and steps it. */
 :is(.p3-levers, .p3-preview-body) { --p3-scroll-dur: var(--p3-transition-dur); --p3-scroll-ease: var(--p3-transition-ease); }
@@ -568,6 +577,11 @@
    edge, radius and padding; only its ground moves, and its specimens stay on the brand's page. The card is
    pinned light, so this reads the light value in either chrome theme. */
 .p3-legacy-card .p3-sgsec { background: var(--p3-levers-bg); }
+/* Q5484.3 A: the groups themselves. The heading is the lever cards' own, on the pane; the brand's ground is the one card. */
+.p3-legacy-card.p3-groups { display: grid; gap: var(--p3-space-400); padding: 0; background: none; }
+.p3-groups .psec { min-width: 0; margin: 0; padding: 0; border: 0; background: none; }
+.p3-groups > .psec > .psec-head .psec-t, .p3-groups > .cv-body > .psec > .psec-head .psec-t { color: var(--p3-text); font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-tighter); text-transform: none; }
+.p3-groups :is(.psec-d, .sg-surfbar .pfk) { color: var(--p3-text-2); }
 /* #3553 M5 A: in the Style guide's galleries an inverse token pill shares its inline-flex wrap with its `inverse` badge. In a
    narrow card the pill shrank below its longest segment and broke inside it, per character. The wrap wraps, so the
    badge goes above the pill where the two do not fit side by side. */
@@ -692,6 +706,7 @@
 }
 .p3-op-head > .p3-ico:first-child { color: var(--p3-icon-2); }
 .p3-op-head[aria-expanded="true"] > .p3-ico:first-child { transform: rotate(90deg); }
+.p3-op-when { margin-left: auto; color: var(--p3-text-2); white-space: nowrap; }
 .p3-op-body { display: grid; gap: var(--p3-space-100); padding: 0 var(--p3-space-150) var(--p3-space-150); }
 .p3-op-body[hidden] { display: none; }
 /* A run's details, one line per item, console-style (#2177): the chrome's mono font, each line its own block, a long
@@ -761,6 +776,18 @@
    navigation uses, where they drew in the icon ink. Typed in SCOPED_ALLOW (chrome/esbuild-plugin.mjs). */
 .p3-op-prog::-webkit-progress-value { background: var(--p3-tool-accent); }
 .p3-op-prog::-moz-progress-bar { background: var(--p3-tool-accent); }
+.p3-op-history > summary { cursor: pointer; color: var(--p3-text-2); }
+/* Q3113.6 A: one line per earlier result (its mark, time, words and Agent), each opening its own lines (#2281). */
+.p3-op-history > ul { display: grid; gap: var(--p3-space-025); margin: var(--p3-space-050) 0 0; padding: 0; list-style: none; }
+.p3-op-entry > summary { cursor: pointer; list-style: none; }
+.p3-op-entry > summary::-webkit-details-marker { display: none; }
+.p3-op-entry-head > .p3-ico:first-child { color: var(--p3-icon-2); }
+.p3-op-entry[open] > summary .p3-op-entry-head > .p3-ico:first-child { transform: rotate(90deg); }
+/* An entry with no lines of its own sets its mark under the others' chevrons. */
+.p3-op-entry-row > .p3-op-entry-head { padding-inline-start: var(--p3-icon-xs); margin-inline-start: var(--p3-space-075); }
+.p3-op-entry-head { display: inline-flex; align-items: center; gap: var(--p3-space-075); }
+.p3-op-entry-head > .p3-op-when { margin-left: 0; }
+.p3-op-entry > :is(.p3-op-summary, .p3-op-causes, .p3-op-sec, .p3-op-notes, .p3-op-steps) { margin-top: var(--p3-space-050); padding-left: var(--p3-space-300); }
 /* Q3113.8 A: row headers wrap, so a verdict and its time are never cut (History's 320 px, #4992 S4). */
 .p3-upd-history .p3-op-head { flex-wrap: wrap; }
 /* The plugin window's resize grip (#144; plugin only, a Figma iframe has no window chrome of its own), fixed in the window's
@@ -988,6 +1015,10 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 /* The dashed add row (V7): a dashed edge that still clears 3:1 (B1). */
 .p3-btn.p3-addrow { width: 100%; min-height: var(--p3-ctl-h); border: var(--p3-bw-hairline) dashed var(--p3-edge); background-color: transparent; }
 .p3-btn.p3-addrow:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
+/* Q5484.5 A: a second kind of add, inside one row of a list, is text alone, so the list's own add is the boxed one. */
+.p3-addline { display: flex; align-items: center; gap: var(--p3-space-050); }
+.p3-btn.p3-addquiet { padding-inline: var(--p3-space-100); }
+.p3-btn.p3-addquiet:not(:disabled) { color: var(--p3-text-2); }
 .p3-advrow { display: grid; gap: var(--p3-space-200); justify-items: start; }
 .p3-advbody { display: grid; gap: var(--p3-space-200); justify-self: stretch; }
 .p3-nextrow { display: flex; }
@@ -1108,6 +1139,7 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-cp-sec-head .p3-lsec-title { margin: 0; }
 .p3-cp-title { min-width: 0; overflow-wrap: anywhere; }
 .p3-cp-count { color: var(--p3-text-2); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-default); letter-spacing: normal; }
+.p3-cp-buildall { justify-self: end; }
 .p3-cp-rows, .p3-cp-sub { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-025); margin: 0; padding: 0; list-style: none; }
 .p3-cp-li { min-width: 0; }
 .p3-cp-sub { padding-left: var(--p3-space-400); }
@@ -1136,6 +1168,17 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-cp-row[data-off="true"] .p3-cp-name { color: var(--p3-text-2); }
 .p3-cp-reason { color: var(--p3-text-2); }
 .p3-cp-empty { margin: 0; }
+.p3-cp-bar {
+  position: sticky; bottom: var(--p3-space-300); z-index: 5; display: grid; gap: var(--p3-space-075); padding: var(--p3-space-150) var(--p3-space-200);
+  border: var(--p3-bw-hairline) solid var(--p3-edge); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); font-family: var(--p3-font-ui);
+}
+.p3-cp-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100) var(--p3-space-200); }
+.p3-cp-bar .p3-sub, .p3-cp-lines { margin: 0; }
+.p3-cp-lines { display: grid; gap: var(--p3-space-025); padding: 0; list-style: none; }
+/* The counts keep one line (owner, on #2812): at 380 the line moves under the button whole rather than wrapping. */
+.p3-cp-sum { min-width: 0; color: var(--p3-text-2); white-space: nowrap; }
+.p3-cp-sum > b { color: var(--p3-text); font-weight: var(--p3-fw-emphasis); }
+.p3-cp-show { justify-self: start; }
 .p3-cp-dhead { display: grid; gap: var(--p3-space-025); padding: 0 var(--p3-space-050) var(--p3-space-200); }
 .p3-cp-dtitle { margin: 0; color: var(--p3-text); font-size: var(--p3-fs-20); font-weight: var(--p3-fw-bold); letter-spacing: var(--p3-ls-tightest); line-height: var(--p3-lh-compact); }
 .p3-cp-dhead .p3-sub { margin: 0; }
@@ -1253,6 +1296,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 /* QA-B8: rows stand spacing 300 apart, in every row list (fields, fill rows, Interactive's sets, Type's families). */
 .p3-fieldgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--p3-step-w) * 2), 100%), 1fr)); gap: var(--p3-space-300) var(--p3-space-200); }
 .p3-field { display: grid; gap: var(--p3-space-050); min-width: 0; align-content: start; }
+.p3-field-wide { grid-column: 1 / -1; }
 .p3-field-label { color: var(--p3-text); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-emphasis); line-height: var(--p3-lh-compact); }
 /* Table headers name cells, not fields: they are not a heading level, and keep the secondary 12px label. */
 :is(.p3-facehead, .p3-tsizes-head) .p3-field-label { color: var(--p3-text-2); font-size: var(--p3-fs-12); }
@@ -1313,6 +1357,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-glist { display: grid; }
 .p3-gedit { display: grid; gap: var(--p3-space-150); padding-block: var(--p3-space-300); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
 .p3-gadd { padding-top: var(--p3-space-400); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-gbar { height: var(--p3-gbar-h); border-radius: var(--p3-radius-lg); outline: var(--p3-bw-hairline) solid var(--p3-line-1); outline-offset: calc(-1 * var(--p3-bw-hairline)); }
 .p3-gstop { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, var(--p3-step-w)) auto; gap: var(--p3-space-100); align-items: center; }
 .p3-gstop > .p3-btn-icon { min-height: var(--p3-ctl-h); min-width: var(--p3-ctl-h); }
 .p3-num-input { min-width: 0; }
@@ -1504,6 +1549,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-curve-nums { display: grid; grid-template-columns: repeat(2, minmax(0, var(--p3-step-w))); gap: var(--p3-space-100); }
 .p3-curve-add { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-curve-add > .p3-text-input { flex: 1 1 var(--p3-step-w); width: auto; }
+/* #5484: a timeline bar no longer opens anything, so it takes no pointer. */
+.mo-timeline .mo-tl-bar { cursor: auto; }
 /* #5484: the dot that plays a curve under its plot, and Motion's All details. */
 .p3-curve-plot { display: grid; gap: var(--p3-space-100); }
 .p3-curve-run { position: relative; height: var(--p3-space-100); margin-inline-end: var(--p3-space-100); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
@@ -1570,12 +1617,17 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-mo-pick > .mo-usedby { margin: 0; }
 .dm-block > .p3-mo-transport { flex-wrap: wrap; gap: var(--p3-space-075) var(--p3-space-150); margin: var(--p3-space-100) 0; }
 .p3-mo-transport > .mo-slowmo { flex-wrap: nowrap; }
-/* In a narrow pane (a panel at 760 or 380) the scene comes into view with its controls: the pattern chips keep one line, which
-   scrolls, and the scene is a little shorter. The padding is the room a chip's focus ring needs inside the scroll. */
-.p3-preview-stack[data-fit="snug"] .mo-usedby { flex-wrap: nowrap; max-width: 100%; padding: var(--p3-space-050); margin: calc(-1 * var(--p3-space-050)); overflow-x: auto; scrollbar-width: none; }
+:is(.p3-mo-pick, .p3-mo-transport) > .mo-slowmo { flex-wrap: nowrap; }
+.p3-btn.p3-mo-play[data-wide] { flex-direction: column; gap: 0; }
+.p3-preview-stack[data-fit="snug"] .dm-block > .p3-mo-transport { row-gap: var(--p3-space-050); margin-block: var(--p3-space-075); }
+.p3-preview-stack[data-fit="snug"] .p3-btn.p3-mo-play { padding-inline: var(--p3-space-100); }
+.p3-mo-play[data-wide]::after { content: attr(data-wide); content: attr(data-wide) / ""; display: block; height: 0; overflow: hidden; visibility: hidden; }
+/* In a narrow pane (a panel at 760 or 380) the scene comes into view with its controls: "Used by" is one menu, and the scene is a
+   little shorter. */
+.p3-preview-stack[data-fit="snug"] .mo-usedby { display: grid; gap: 0; width: 100%; }
 .p3-preview-stack[data-fit="snug"] .mo-usedby-lab { margin-inline-end: 0; white-space: nowrap; }
-/* A chip is never wider than its row, so the one playing can always be shown whole; the scene's caption says a cut name in full. */
-.p3-preview-stack[data-fit="snug"] .mo-usedby-chip { flex: none; display: block; max-width: 100%; padding-inline: var(--p3-space-100); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The whole row, so a name reads whole; the one longer than a panel at 380 ends in an ellipsis, and the caption has it in full. */
+.p3-select.p3-mo-usedby { width: 100%; min-width: 0; padding-inline-start: var(--p3-space-100); text-overflow: ellipsis; }
 .p3-preview-stack[data-fit="snug"] .mo-scene { height: calc(var(--p3-gbar-h) * 4); }
 /* Compare with Before, stacked: the two scenes sit one under the other, since the timeline below already says each time it had. */
 .p3-preview-stack[data-fit="snug"] [data-compare="before"] .mo-side[data-motion-side="base"] .mo-timeline { display: none; }
@@ -1648,6 +1700,28 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
   position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
   padding: var(--p3-space-300); background: var(--p3-scrim);
 }
+.p3-dialog {
+  display: flex; flex-direction: column; width: min(100%, calc(var(--p3-dlg-unit) * 5)); max-height: 100%; min-height: 0;
+  color: var(--p3-text); background: var(--p3-bg-page); border: var(--p3-bw-hairline) solid var(--p3-line-2);
+  border-radius: var(--p3-radius-xl); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); line-height: var(--p3-lh-normal);
+}
+.p3-dialog-guard { width: min(100%, calc(var(--p3-dlg-unit) * 3.75)); }
+.p3-dialog-head {
+  display: flex; align-items: center; gap: var(--p3-space-100); flex: none; min-height: var(--p3-bar-h);
+  padding: var(--p3-space-100) var(--p3-space-300); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1);
+}
+.p3-dialog-title {
+  flex: 1 1 auto; min-width: 0; margin: 0; color: var(--p3-text); font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong);
+  letter-spacing: var(--p3-ls-tighter); line-height: var(--p3-lh-compact);
+}
+.p3-dialog-body { display: grid; gap: var(--p3-space-200); min-height: 0; overflow: auto; padding: var(--p3-space-300); }
+.p3-dialog-foot {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--p3-space-100); flex: none;
+  padding: var(--p3-space-200) var(--p3-space-300); border-top: var(--p3-bw-hairline) solid var(--p3-line-1);
+}
+.p3-dialog-body p { margin: 0; }
+.p3-guard-text { color: var(--p3-text); }
+.p3-frame[data-w="narrow"] :is(.p3-dialog-head, .p3-dialog-body, .p3-dialog-foot) { padding-left: var(--p3-space-200); padding-right: var(--p3-space-200); }
 .p3-start-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); margin-top: var(--p3-space-150); }
 .p3-start-row > .p3-start-go { margin-left: auto; }
 .p3-start-row > .p3-colorfield { flex: 0 1 auto; }
@@ -2074,6 +2148,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-docs-card > .p3-btn { justify-self: start; }
 /* #5410: the components' list under Docs' choice, shown under Chosen alone. */
 .p3-docs-card > .p3-sg-chips[hidden] { display: none; }
+/* #3137 Q3137.6 A: with panels on, the count of sets with no usage panel, and the button to Update file under it. */
+.p3-docs-missing { display: grid; gap: var(--p3-space-075); }
+.p3-docs-missing > .p3-btn { justify-self: start; }
 
 /* ── Start (#2075 S2, Q-SR1 to Q-SR12 A): the sources and the file-scan review, one list in both hosts. Its classes are
    `p3-review-*`, apart from the opening screen's `p3-start-*`, which share the word and not the rules. ── */
@@ -2148,6 +2225,11 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-sub { padding-left: var(--p3-space-400); }
 .p3-upd-sets { display: grid; gap: var(--p3-space-025); padding-left: var(--p3-space-300); }
 .p3-upd-setname { flex: 1 1 auto; min-width: 0; }
+/* #3133: a due row's name and tag, on one line where they fit (the tag at the line's end, the gap the row had) and on two
+   where they do not; a tag wider than the line shrinks and wraps its words inside its fill. */
+.p3-upd-checktext { flex: 1 1 auto; column-gap: var(--p3-space-150); }
+.p3-upd-checktext > .p3-upd-setname { flex: 1 0 auto; max-width: 100%; }
+.p3-upd-checktext > .p3-sg-tag { flex: 0 1 auto; min-width: 0; }
 /* #3129: To add, its head (the title, and Remove all from two rows up) and its rows (a name, where it lands, Remove).
    R6: To add and Due are subtitles inside the Components section, a step in from its title, in the title's ink. */
 .p3-upd-group { display: grid; gap: var(--p3-space-050); padding-top: var(--p3-space-100); }
@@ -2453,8 +2535,13 @@ details.p3-review-section > summary { cursor: pointer; }
   border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
 .p3-upd-card[data-open="false"] { padding-bottom: var(--p3-space-100); }
 .p3-upd-card > * { min-width: 0; }
+.p3-upd-cardtitle { font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-snugger); color: var(--p3-text); }
 .p3-upd-card > .p3-upd-sub { padding-left: calc(var(--p3-bw-hairline) + var(--p3-space-200) + var(--p3-space-150)); }
 .p3-upd-card > .p3-upd-summary, .p3-upd-card > .p3-upd-line { padding: var(--p3-space-050) 0; }
+/* #4878: Clean up's rows, a list of disclosures (`.p3-upd-disclose`), each over its names' box (`.p3-upd-liblist`). */
+.p3-upd-cleanrows { display: grid; gap: var(--p3-space-050); margin: 0; padding: 0; list-style: none; }
+.p3-upd-cleanrows > li { display: grid; gap: var(--p3-space-050); }
+.p3-upd-cleanrows .p3-upd-disclose { margin-left: calc(-1 * var(--p3-space-100)); }
 /* #2956: a Due row's "Turn off updates", a quiet ghost action under its line, set in from the box as the line is. */
 .p3-upd-warn { align-items: flex-start; }
 .p3-upd-warn > .p3-ico, .p3-upd-libcall > .p3-ico { flex: none; }

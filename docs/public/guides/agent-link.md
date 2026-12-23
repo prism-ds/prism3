@@ -26,7 +26,7 @@ MCP (Model Context Protocol) is the standard way an AI agent connects to a tool 
 
 To turn it off, press **Agent on**, or choose **Turn off** on the minimized strip. <!-- src: apps/plugin/src/agent-link-ui.ts@"const turnOff = hook".."turnOff.type = 'button" --> <!-- src: apps/plugin/src/agent-link-ui.ts@"export const agentSwitchName" --> Closing the plugin also turns it off. <!-- src: apps/plugin/src/main.ts@"figma.on('close', ()"#13449644 -->
 
-The **History** tab of the Updates drawer starts with the link's full status while the link is on. <!-- src: apps/studio/src/state/update-file.ts@"tabHistory: 'History'," -->
+The **History** tab of the Updates drawer starts with the link's full status while the link is on. <!-- src: apps/studio/src/state/update-file.ts@"TAB_HISTORY = 'History'" -->
 
 *[Screenshot placeholder: the left rail with Agent on, and the link's status at the top of History.]*
 

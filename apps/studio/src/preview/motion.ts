@@ -118,16 +118,15 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
   stack.append(card);
   host.replaceChildren(stack);
   // #5484: a width class on the pane, as the levers' (`frame.ts`), so a narrow pane keeps the scene in view.
-  /** The chip in hand, focused or else playing, whole inside its row: a narrow pane's row scrolls, and a repaint draws it at
-   *  its start. Read again when the pane is shown, since a hidden row has no width to scroll in. */
-  const showChip = (): void => {
-    const row = card.querySelector<HTMLElement>('.mo-usedby');
-    const chip = row?.querySelector<HTMLElement>('.mo-usedby-chip:focus') ?? row?.querySelector<HTMLElement>('.mo-usedby-chip[aria-pressed="true"]');
-    if (!row || !chip || row.scrollWidth <= row.clientWidth) return;
-    const r = row.getBoundingClientRect(), c = chip.getBoundingClientRect();
-    if (c.left < r.left || c.right > r.right) row.scrollLeft += c.left - r.left - (r.width - c.width) / 2;
-  };
-  const fit = new ResizeObserver(() => { stack.dataset.fit = stack.clientWidth > 0 && stack.clientWidth < STACK_SNUG_MAX ? 'snug' : 'full'; showChip(); });
+  // Crossing it repaints, since the stage draws "Used by" as a menu below it (Q-MO10 A). A hidden pane has no width and keeps its class.
+  let narrow = false;
+  const fit = new ResizeObserver(() => {
+    const w = stack.clientWidth;
+    if (!w) return;
+    const now = w < STACK_SNUG_MAX;
+    stack.dataset.fit = now ? 'snug' : 'full';
+    if (now !== narrow) { narrow = now; paint('mode'); }
+  });
   fit.observe(stack);
   cleanups.push(() => fit.disconnect());
   /** Whether the stage has played on this visit: Play becomes Replay. */
@@ -142,7 +141,7 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
   const opened = lastGoodInput;
   const beforeTheme = baseline((now) => motionBeforeInput(now, opened));
 
-  const paint = (why: 'mount' | 'brand' | 'mode'): void => { redrawKept(card, () => draw(why)); showChip(); };
+  const paint = (why: 'mount' | 'brand' | 'mode'): void => redrawKept(card, () => draw(why));
   const draw = (why: 'mount' | 'brand' | 'mode'): void => {
     const { c, cur, shadow } = motionContext();
     const page = SG_SURFACES[0];
@@ -154,7 +153,7 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
     const reduced = reducedMotion();
     const base = sideOf(compare === 'default' ? defaultTheme() : lastGoodInput === opened ? theme : beforeTheme());
     const stage = motionStageSection(c, sideOf(theme), base, cur, {
-        preset: motionView.preset, pattern: motionView.pattern ?? homePattern(mo.patterns ?? [], motionView.preset), slowmo, reduced, played, reducedView, compare, loop: loop && !reduced,
+        preset: motionView.preset, pattern: motionView.pattern ?? homePattern(mo.patterns ?? [], motionView.preset), slowmo, reduced, played, narrow, reducedView, compare, loop: loop && !reduced,
         onPick: (pattern) => choosePattern(mo.patterns ?? [], pattern, false),
         says: PRESET_SAYS[motionView.preset] ?? '',
         onLoop: (on) => { loop = on; if (on) played = true; paint('mode'); },

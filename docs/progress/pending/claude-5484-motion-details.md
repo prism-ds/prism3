@@ -22,5 +22,6 @@ run. It plays over `duration.longest` in the mode in view, and never under reduc
 Two test arms retire with the traces they read, #2857 in `test:chrome` and `test:smoke`: that each preset's trace drew its curve at
 its time. What each preset plays is `test:plays-the-data`'s, on the stage and on every tile, against the emission.
 
-**For the next lane.** `styles.css` lost the rules only the traces and the old track panel drew, with a re-swept `live-css.json`.
-Every new string is in `ui/motion-words.ts`, DRAFT.
+**For the next lane.** `styles.css` still holds the rules only the traces, the old track panel and the stage's Preset menu drew
+(`.mo-grid`, `.mo-col`, `.mo-dot`, `.mo-track*`, `.mo-tl-edit`, `.p3-mo-preset` and their kin). Nothing draws them. They go at the next
+`lint-live-css.mjs --accept`, about 480 bytes gzip. Every new string is in `ui/motion-words.ts`, DRAFT.
