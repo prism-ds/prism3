@@ -1539,8 +1539,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-curve-add > .p3-text-input { flex: 1 1 var(--p3-step-w); width: auto; }
 /* #5484: Motion's wall. Each tile is the stage's own scene, drawn at twice the tile's width and halved, so its parts keep the
    proportions they have on the stage. The scene is the brand's; everything around it is the chrome's. */
-.p3-mo-wall, .p3-mo-group { display: grid; gap: var(--p3-space-100); }
-.p3-mo-wall { gap: var(--p3-space-250); }
+.p3-mo-wall { display: grid; gap: var(--p3-space-250); }
+.p3-mo-group { display: grid; gap: var(--p3-space-150); }
 .p3-mo-group > .p3-rows-sub { margin: 0; }
 .p3-mo-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--p3-step-w) * 1.5), 1fr)); gap: var(--p3-space-100); }
 .p3-mo-tile {
@@ -1555,7 +1555,9 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-mo-tile-scene > .mo-scene { width: 200%; height: 200%; border: 0; border-radius: 0; scale: 0.5; transform-origin: 0 0; }
 .p3-mo-tile > :not(.p3-mo-tile-scene) { margin-inline: var(--p3-space-100); }
 .p3-mo-tile-name { font-size: var(--p3-fs-14); }
-.p3-mo-tile-name > b, .p3-mo-tweak-head > b { font-weight: var(--p3-fw-strong); }
+.p3-mo-tile-name > b { font-weight: var(--p3-fw-strong); }
+/* Emphasis, not a heading's weight: these name a control's box and its value (TY2 A). */
+.p3-mo-tweak-head > b { font-weight: var(--p3-fw-emphasis); }
 .p3-mo-tile-says { flex: 1 1 auto; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
 .p3-mo-tile-time { display: flex; align-items: center; gap: var(--p3-space-100); }
 .p3-mo-tile-bar { flex: 1 1 auto; height: var(--p3-space-050); background: var(--p3-fill-1); border-radius: var(--p3-radius-md); overflow: hidden; }
@@ -1571,7 +1573,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-btn.p3-mo-step-btn { min-width: var(--p3-ctl-h); padding: 0; font-size: var(--p3-fs-16); }
 .p3-mo-step-btn[aria-disabled="true"] { color: var(--p3-disabled-ink); border-color: var(--p3-disabled-edge); background: var(--p3-disabled-fill); cursor: not-allowed; }
 .p3-mo-step-now { display: grid; min-width: calc(var(--p3-step-w) * 1.25); text-align: center; }
-.p3-mo-step-now > b { font-family: var(--p3-font-mono); font-weight: var(--p3-fw-strong); }
+.p3-mo-step-now > b { font-family: var(--p3-font-mono); font-weight: var(--p3-fw-emphasis); }
 .p3-mo-step-now > small { color: var(--p3-text-2); font-size: var(--p3-fs-12); }
 /* #5484: the motion stage's controls. What plays (the preset, then the patterns that use it), then the transport, one row that
    wraps where it must. */
