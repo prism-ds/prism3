@@ -495,8 +495,17 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   // elevation by BORDER (escalated to ≥4.5:1), not by near-invisible surface tints.
   const flat = (c: Cand): SurfSet => ({ primary: c, secondary: c, tertiary: c });
 
-  const mk = (r: ReturnType<typeof resolve>, kind: ModeCfg['kind'], family: 'light' | 'dark', mins: MinSet): ModeCfg =>
-    ({ surface: r.base, floor: r.floor, floorName: short(r.floor), floorLabel: r.floorLabel, bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, baseNum: r.baseNum, pageDeclared: r.pageDeclared, ...mins });
+  const mk = (r: ReturnType<typeof resolve>, kind: ModeCfg['kind'], family: 'light' | 'dark', mins: MinSet): ModeCfg => {
+    // A BLACK DARK PAGE LIFTS ITS PANEL (#5976, owner Q-BL3.3 A, 2026-12-23). Its second tier, card and panel were one step, so a
+    // menu or dialog had no edge where no shadow shows. The panel is the step past the card, and the mode's floor, so
+    // every color drawn on it clears its limit there, as in high contrast dark.
+    const raised = family === 'dark' && kind === 'standard' && r.baseNum === 1000 ? r.fg.secondary : undefined;
+    const lifts = raised && luminance(raised.rgb) > luminance(r.floor.rgb);
+    const floor = lifts ? raised : r.floor;
+    return { surface: r.base, floor, floorName: short(floor), floorLabel: lifts ? 'foreground.raised' : r.floorLabel, ...(raised ? { raised } : {}), bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, baseNum: r.baseNum, pageDeclared: r.pageDeclared,
+      // The gray button and disabled fill step from the panel too, or a gray button in a dialog would be the dialog's color.
+      ...(raised ? { baseNum: r.baseNum - 50 } : {}), ...mins };
+  };
   const hcMk = (base: Cand, inv: Cand, floor: Cand, floorLabel: string, family: 'light' | 'dark', mins: MinSet, tintNum: number): ModeCfg => {
     // HIGH CONTRAST DARK'S PANEL IS ITS FLOOR (#5792). Every color it is drawn with has to clear its limit on the panel, so
     // the floor is the panel, or the brand's own dark floor where that is lighter still; the tint and the gray fills
@@ -771,13 +780,16 @@ export function withFillStateTwins(ov: ModeOverrides | undefined): ModeOverrides
  * draws over the scrim. The `raisedSurface` lever chooses it in the LIGHT family only (light, hc-light, and a custom
  * mode cloned from light): the palette's white (`white`, the default since #3103, owner 2026-12-22), the card surface
  * (`card`) or the page (`page`). Popover and Menu bind the same role.
- * The DARK family always takes the card, whatever the lever says, so a dialog keeps its lift above a dark page; high
- * contrast dark, whose card is the page's own black, takes `HC_DARK_RAISED_STEP` instead (#5792).
+ * The DARK family always takes the card, whatever the lever says, so a dialog keeps its lift above a dark page. Two
+ * exceptions: high contrast dark, whose card is the page's own black, takes `HC_DARK_RAISED_STEP` (#5792), and a dark
+ * page the brand set to black takes the step past its card (#5976, Q-BL3.3 A).
  * Under `card` the role aliases the card's own palette step (Q3049.3 A), so a brand that sets it emits a value
  * identical to `foreground.primary` in every mode but that one. Exported so `test.ts` can hold the rule.
  */
 export const raisedChoice = (family: 'light' | 'dark', lever: RaisedSurface | undefined): RaisedSurface =>
   family === 'light' ? lever ?? RAISED_SURFACE_DEFAULT : 'card';
+/** Whether this brand's own dark page is black, so its panel sits a step past the card there (#5976, Q-BL3.3 A). */
+export const liftsInDark = (theme: Pick<Theme, 'surfaces'>): boolean => theme.surfaces?.dark?.base === 'black';
 
 /**
  * THE SCRIM'S STEP (#3050, owner Q825 B). `scrim.default` aliases `black-alpha.<step>`, and the `scrimStrength` lever
@@ -1348,7 +1360,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     if (!fill) return [asGround(`foreground.${r}-subtle`, subtleTint(r).rgb)];
     const a = emittedAlpha(QUIET_STATUS_OPACITY / 100, theme.colorFormat);
     const card = asGround('foreground.primary', cfg.fg.primary.rgb);
-    return [pageGroundRgb(), asGround('background.secondary', cfg.bg.secondary.rgb), card, asGround('foreground.raised', card)].map((g) => composite(g, fill.rgb, a));
+    return [pageGroundRgb(), asGround('background.secondary', cfg.bg.secondary.rgb), card, asGround('foreground.raised', cfg.raised?.rgb ?? card)].map((g) => composite(g, fill.rgb, a));
   };
   // The see-through ones alone, for the walked ink states' guard. Empty in every mode whose tints are solid.
   const quietSeen = SEMANTICS.flatMap((r) => (quietFill(r) ? subtleTintShown(r) : []));
@@ -1591,8 +1603,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // #3049 — the panel over the scrim; `raisedChoice` holds the rule. It has no inverse twin: a dialog renders in
   // the top layer, never inside an inverse band.
   putSurf('foreground.raised', raisedAs === 'page' ? cfg.bg.primary : raisedAs === 'white' ? cand(`${ns}.white`, WHITE) : cfg.raised ?? cfg.fg.primary,
-    cfg.raised ? 'Raised surface — the panel a dialog, menu or popover draws. In high contrast dark it is a gray lighter than the black page and cards, so it has an edge'
-      : 'Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (foreground.primary) or to the page; in dark it is always the card surface');
+    cfg.raised ? `Raised surface — the panel a dialog, menu or popover draws. ${cfg.kind === 'hc' ? 'In high contrast dark it is a gray lighter than the black page and cards' : 'On a black dark page it is one step lighter than the card'}, so it has an edge`
+      : `Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (foreground.primary) or to the page; in dark it is ${liftsInDark(theme) ? 'one step lighter than the card surface' : 'always the card surface'}`);
   putSurf('inverse.foreground.primary', cfg.fgInverse.primary, 'Inverse / bold surface — the opposite-polarity fill (dark on a light page, light on a dark page)');
   putSurf('inverse.foreground.secondary', cfg.fgInverse.secondary, 'Inverse surface, second tier');
   // THE BOLD NEUTRAL FILL (#1745). Badge paints its bold neutral member with this surface under
@@ -2413,7 +2425,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const FIELD_HOVER_STEPS = 4;
   // FIVE over high contrast dark's raised panel (#5792): rest starts two steps lighter there, at 400, where the ramp's steps
   // sit closer together and four give 1.82:1. Five give about 2.1:1.
-  const pageHoverSteps = cfg.raised ? 5 : FIELD_HOVER_STEPS;
+  const pageHoverSteps = cfg.raised && cfg.kind === 'hc' ? 5 : FIELD_HOVER_STEPS;
   const fieldRestNum = neutral.find((s) => `${ns}.${r2p.neutral}.${s.key}` === fieldRest.path)!.num;
   put('field.border.hover', rated(walk(r2p.neutral, fieldRestNum, pageHoverSteps, dir, guardFrom(contrast(fieldRest.rgb, fieldGroundRgb), fieldGroundRgb, cfg.nonTextMin)), fieldGroundRgb), `Form field hover border — ${pageHoverSteps === 5 ? 'five' : 'four'} ramp steps stronger than rest, gated at ${cfg.nonTextMin}:1 on \`${fieldGroundName}\`. A field draws no hover fill, so this border is its hover cue, with the pointer`, fieldGroundName, cfg.nonTextMin);
   // `secondaryTextGround: 'page'` (owner Q-TXT1 A) fits the page's secondary ink on `background.primary`, the same
