@@ -492,6 +492,9 @@
   padding: 0 var(--p3-space-400); background: var(--p3-bg-page); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1);
 }
 .p3-preview-body { grid-area: pbody; min-width: 0; min-height: 0; overflow: auto; background: var(--p3-bg-page); }
+/* Q5484.3 A: Theme's previews stand on the levers panel's gray, one card for each group (`groupCards`). Motion keeps its own
+   ground, and so do the component pages. */
+.p3-frame:not([data-place="motion"], [data-place="components"]) .p3-preview-body { background: var(--p3-levers-bg); }
 /* QA-B9, QA-B17: the two panes' eased scroll (an edit's reveal, a jump link) glides on the default transition's
    duration and curve. A scroll takes no CSS curve, so `preview/follow-edit.ts` reads these and steps it. */
 :is(.p3-levers, .p3-preview-body) { --p3-scroll-dur: var(--p3-transition-dur); --p3-scroll-ease: var(--p3-transition-ease); }
@@ -574,6 +577,11 @@
    edge, radius and padding; only its ground moves, and its specimens stay on the brand's page. The card is
    pinned light, so this reads the light value in either chrome theme. */
 .p3-legacy-card .p3-sgsec { background: var(--p3-levers-bg); }
+/* Q5484.3 A: the groups themselves. The heading is the lever cards' own, on the pane; the brand's ground is the one card. */
+.p3-legacy-card.p3-groups { display: grid; gap: var(--p3-space-400); padding: 0; background: none; }
+.p3-groups .psec { min-width: 0; margin: 0; padding: 0; border: 0; background: none; }
+.p3-groups > .psec > .psec-head .psec-t, .p3-groups > .cv-body > .psec > .psec-head .psec-t { color: var(--p3-text); font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-tighter); text-transform: none; }
+.p3-groups :is(.psec-d, .sg-surfbar .pfk) { color: var(--p3-text-2); }
 /* #3553 M5 A: in the Style guide's galleries an inverse token pill shares its inline-flex wrap with its `inverse` badge. In a
    narrow card the pill shrank below its longest segment and broke inside it, per character. The wrap wraps, so the
    badge goes above the pill where the two do not fit side by side. */
@@ -1007,6 +1015,10 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 /* The dashed add row (V7): a dashed edge that still clears 3:1 (B1). */
 .p3-btn.p3-addrow { width: 100%; min-height: var(--p3-ctl-h); border: var(--p3-bw-hairline) dashed var(--p3-edge); background-color: transparent; }
 .p3-btn.p3-addrow:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
+/* Q5484.5 A: a second kind of add, inside one row of a list, is text alone, so the list's own add is the boxed one. */
+.p3-addline { display: flex; align-items: center; gap: var(--p3-space-050); }
+.p3-btn.p3-addquiet { padding-inline: var(--p3-space-100); }
+.p3-btn.p3-addquiet:not(:disabled) { color: var(--p3-text-2); }
 .p3-advrow { display: grid; gap: var(--p3-space-200); justify-items: start; }
 .p3-advbody { display: grid; gap: var(--p3-space-200); justify-self: stretch; }
 .p3-nextrow { display: flex; }
@@ -1584,6 +1596,10 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-mo-pick > .mo-usedby { margin: 0; }
 .dm-block > .p3-mo-transport { flex-wrap: wrap; gap: var(--p3-space-075) var(--p3-space-150); margin: var(--p3-space-100) 0; }
 .p3-mo-transport > .mo-slowmo { flex-wrap: nowrap; }
+:is(.p3-mo-pick, .p3-mo-transport) > .mo-slowmo { flex-wrap: nowrap; }
+.p3-btn.p3-mo-play[data-wide] { flex-direction: column; gap: 0; }
+.p3-preview-stack[data-fit="snug"] .p3-btn.p3-mo-play { padding-inline: var(--p3-space-100); }
+.p3-mo-play[data-wide]::after { content: attr(data-wide); content: attr(data-wide) / ""; display: block; height: 0; overflow: hidden; visibility: hidden; }
 /* In a narrow pane (a panel at 760 or 380) the scene comes into view with its controls: the pattern chips keep one line, which
    scrolls, and the scene is a little shorter. The padding is the room a chip's focus ring needs inside the scroll. */
 .p3-preview-stack[data-fit="snug"] .mo-usedby { flex-wrap: nowrap; max-width: 100%; padding: var(--p3-space-050); margin: calc(-1 * var(--p3-space-050)); overflow-x: auto; scrollbar-width: none; }

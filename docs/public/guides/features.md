@@ -37,7 +37,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 | Draw specs | – | ✓ Docs › Specs <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#aed5e5ff --> | ✓ `draw-specs`, `docs-select`, `update-file` | – |
 | Read the file back | – | ✓ when the plugin opens | ✓ `readback`, `status` | – |
 
-<!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."status: { queued: 'To" --> <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS" -->
+<!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."status: SET_STATUS_WORD" --> <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS" -->
 
 ## Tokens
 
