@@ -891,6 +891,9 @@ export const QUIET_STATUS_OPACITY = 20;
  *  `opacity.10`, however gray the page is. It climbed the status ramp with the page, so a page at 100 gave vivid 150 fills. A
  *  white light page keeps its solid 025 step. */
 export const QUIET_STATUS_OPACITY_LIGHT = 10;
+/** Whether a light page takes that wash: a gray step lighter than 400. From 400 down no ink reads both on the wash over the page
+ *  and on the wash over a white dialog, so the pick would fit neither (1.4:1 on a 400 page); those keep the solid step. */
+const lightWashPage = (page: number | undefined): boolean => page !== undefined && page > 0 && page < 400;
 /** The grounds a see-through status background sits on: the page, its second tier (the contrast floor by default), a card
  *  and the raised panel. An ink on the background is held to its bar over every one of them. */
 export const QUIET_STATUS_GROUNDS = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'] as const;
@@ -1339,12 +1342,12 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // The subtle tint SURFACE for a semantic role, resolved once. `foreground.<r>-subtle` paints it and
   // the semantic ink is gated against it (below), so the two must not be able to drift apart.
   const subtleTint = (r: Role): Cand => pStep(palOf(r2p[r]), tintStep);
-  // In a standard dark mode, and in light on a page the brand moved off white (#5976), the page's tint is see-through
+  // In a standard dark mode, and in light on a tinted page (`lightWashPage`, #5976), the page's tint is see-through
   // instead (#5792, `QUIET_STATUS_OPACITY`): the solid fill this
   // mode ships, a brand's override of that fill included, since the token aliases the fill role. `undefined` where the
   // tint stays the solid step above.
   const quietFill = (r: Role): Cand | undefined => {
-    if (cfg.kind !== 'standard' || (cfg.family === 'light' && !((cfg.baseNum ?? 0) > 0)) || ovRgb.has(`foreground.${r}-subtle`)) return undefined;
+    if (cfg.kind !== 'standard' || (cfg.family === 'light' && !lightWashPage(cfg.baseNum)) || ovRgb.has(`foreground.${r}-subtle`)) return undefined;
     const ov = ovRefs[`foreground.${r}`], solid = paletteRole(r, floorRgb, fillFloorMin);
     return ov ? cand(`${ns}.${ov.palette}.${ov.step}`, ovRgb.get(`foreground.${r}`)!) : solid;
   };

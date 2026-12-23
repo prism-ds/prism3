@@ -86,7 +86,7 @@ a marker inside each family, so the inverse form of any role is `inverse.` + its
 | `foreground.tertiary` | ~neutral.100 | neutral.750 | a third surface step |
 | `inverse.foreground.primary…tertiary` | neutral.900…700 | … | dark surfaces in light mode (the strong/bold neutral fill; ex-`foreground.primary=950` lands here) |
 | `foreground.{brand,success,warning,danger,info}` | semantic.600 | … | **bold** solid semantic fills (filled badge / banner / button) |
-| `foreground.{…}-subtle` | semantic.025 on a white page; the solid fill at `opacity.10` on a gray one (#5976) | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
+| `foreground.{…}-subtle` | semantic.025 on a white page; the solid fill at `opacity.10` on a gray one lighter than 400 (#5976) | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
 
 Tonal **in both modes** — surfaces step in tone; **shadow is additive** for things
 that genuinely float (a dialog = a foreground surface + `shadow.lg`), not the sole
@@ -330,7 +330,8 @@ vivid they were: mint, orange, pink and sky banners on a page at 100.
 
 - **The wash.** `foreground.{brand,success,warning,danger,info}-subtle` is that mode's solid fill at `opacity.10`, as dark's
   is at `opacity.20`. It stands off the page about as far as before, 1.12:1, without the vivid color.
-- **Where.** Light, and an added brand's light, when the page is a gray step. A white page keeps its solid 025 step, and
+- **Where.** Light, and an added brand's light, when the page is a gray step lighter than 400. From 400 down the solid step
+  stays: dialogs are white there, and no text color reads on the wash over both. A white page keeps its solid 025 step, and
   high contrast light, whose page is white, does too (#6023).
 - **Every ink keeps its limit** on the blend over the page, its second tier, a card and a dialog, so some step darker.
 - **A brand's own colors win.** An override of the background stays solid, and one of the solid fill carries the wash.
