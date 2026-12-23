@@ -667,6 +667,10 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
     for (const s of p.steps) node[s.key] = primitiveLeaf(theme, p.description, s, p.palette === brandPalette && s.num === brandAnchorStep, p.steps, p.hueSource);
     palette[p.palette] = node;
   }
+  // The off-white page (#5976): its three colors, minted only for a brand that asks for the page.
+  const offWhiteLine = { primary: 'the page, lighter than any gray and tinted like them', secondary: 'the page\'s second tier, for sunken areas', tertiary: 'the page\'s third tier' };
+  for (const page of Object.values(theme.offWhite ?? {}))
+    palette[page.palette] = Object.fromEntries(page.steps.map((s) => [s.key, baseLeaf(theme, s.rgb, `Off-white — ${offWhiteLine[s.key]}`, 'Highlights')]));
   // alpha colour ramps — black/white at increasing opacity, for scrims/overlays
   // that must composite correctly over ANY surface (the Radix/Fluent pattern).
   const alphaRamp = (rgb: RGB, label: string) => {
@@ -1589,7 +1593,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   const alphaLeaves = 2 * ALPHA_STEPS.filter((s) => s > 0 && s < 100).length + 1;
   // 3 base swatches: white, black, and the alpha-0 `transparent` primitive (#1341).
   // `+ glassAlphaLeaves` — the brand glass roles' alpha steps (#3073), one per distinct color and alpha the modes read.
-  const colorLeaves = 3 + theme.palettes.reduce((n, p) => n + p.steps.length, 0) + alphaLeaves + glassAlphaLeaves;
+  const colorLeaves = 3 + theme.palettes.reduce((n, p) => n + p.steps.length, 0) + alphaLeaves + glassAlphaLeaves + 3 * Object.keys(theme.offWhite ?? {}).length;
   quoteDescriptionPaths(tree);
   closeNoComment(tree);
   return { tree, modes, stats: { colorLeaves, dimLeaves: theme.dims.grid.length, spaceTokens: theme.dims.space.length, radiusTokens: theme.dims.radius.length, sizeSteps: theme.dims.sizes.length, fontSizes: theme.typography.sizesPx.length, fontWeights: theme.typography.weightsRef.length, typeComposites: theme.typography.composites.length, aliases: aliases.length, resolved: aliases.length - broken.length, broken, modeChecks, modePass } };

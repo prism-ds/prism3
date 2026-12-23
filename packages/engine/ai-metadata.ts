@@ -614,6 +614,8 @@ const colorIntent = (seg: string[], node: any): string | undefined => {
   if (seg[1] === 'black-alpha' || seg[1] === 'white-alpha') return 'Overlay / scrim / shadow compositing (alpha — composites over any surface)';
   // #3073: a palette color's alpha step, minted only for a brand glass role (`neutral-050-alpha`).
   if (/-alpha$/.test(seg[1])) return 'Brand glass fill — a palette color at a glass alpha; reach it through its `glass.*` role';
+  // #5976: an off-white page's three colors, minted only for a brand that uses the page.
+  if (/(^|-)off-white$/.test(seg[1]) && !/^\d/.test(seg[2] ?? '')) return 'Off-white page — reach it through `color.background.*`';
   const ext = node.$extensions?.prism3 ?? {};
   if (!ext.band) return undefined;
   // Usage-framed tails (what the step UNLOCKS) — distinct from the identity the
@@ -658,6 +660,7 @@ const primMeaning = (seg: string[], node?: any): string => {
     if (seg.length === 2) return `Pure ${seg[1]} primitive`;
     if (seg[1] === 'black-alpha' || seg[1] === 'white-alpha') return `${seg[1].startsWith('black') ? 'Black' : 'White'} at ${seg[2]}% alpha (composites over any surface)`;
     if (/-alpha$/.test(seg[1])) return `${seg[1].replace(/-alpha$/, '').replace(/-/g, ' ')} at ${seg[2]}% alpha — a brand glass fill`;
+    if (/(^|-)off-white$/.test(seg[1]) && !/^\d/.test(seg[2] ?? '')) return `Off-white page — its ${seg[2] === 'primary' ? 'own color' : `${seg[2] === 'secondary' ? 'second' : 'third'} tier`}`;
     return `${seg[1]} ramp — raw step ${seg[2]}`;
   }
   if (seg[0] === 'opacity') return 'Opacity scale primitive';

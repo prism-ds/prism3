@@ -128,7 +128,7 @@ export const leverManifest: Lever[] = [
     description: 'Optional measured override; omit to synthesize from the canonical blue hue.' },
   { key: 'surfaces', group: 'color', kind: 'value', label: 'Page surfaces', control: 'object', advanced: true,
     tip: 'Page and inverse backgrounds per mode. Contrast is checked on the second one.',
-    description: 'Non-default page and inverse surfaces per mode. The contrast floor follows the second tier.' },
+    description: 'Non-default page and inverse surfaces per mode. The contrast floor follows the second tier. A light page can be off-white, with white cards above it.' },
   // #3049 (owner Q721 A; Q3049.1 C, Q3049.2 A, Q3049.4) — label, option labels and description are a DRAFT for the owner
   // (Q3049.6 on the build PR). It moves a token value, not a binding: Dialog binds `color.foreground.raised` once, and
   // this sets what that token holds in light and hc-light. Its home in the Studio is Components › Dialog (Q578).

@@ -279,8 +279,8 @@ const primitiveHex = (path: string, theme: any): string | undefined => {
   const [palette, step, extra] = p.slice(at + 2);
   if (extra !== undefined) return undefined;
   if (step === undefined) return palette === 'white' ? '#ffffff' : palette === 'black' ? '#000000' : undefined;
-  return (theme.palettes as { palette: string; steps: { key: string; hex: string }[] }[] | undefined)
-    ?.find((x) => x.palette === palette)?.steps.find((x) => x.key === step)?.hex;
+  return [...(theme.palettes ?? []), ...Object.values(theme.offWhite ?? {})].map((x) => x as { palette: string; steps: { key: string; hex: string }[] })
+    .find((x) => x.palette === palette)?.steps.find((x) => x.key === step)?.hex;
 };
 const minForKind = (kind?: string): number => (kind === 'ui' || kind === 'large-text' ? 3 : 4.5);
 

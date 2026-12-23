@@ -12,8 +12,8 @@ import { resolveHexAnchors } from './hex-anchors';
 import { iconMapErrors } from './icon-map';
 import { componentSizesErrors } from './component-sizes';
 import { rtlComponentsErrors } from './rtl-components';
-import { STAND_IN_RAMPS, type StandInRamp, type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
-import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
+import { STAND_IN_RAMPS, type StandInRamp, type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, type OffWhitePage, CORE_TIER } from './theme-types';
+import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, offWhitePage, offWhiteFamily, OFF_WHITE_TINT_MAX, NEUTRAL_CHROMA_MAX, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
@@ -465,10 +465,15 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (bc.pins?.length && bc.ramp && standsInFor(bc.ramp) !== 'neutral')
       throw new Error(`brand color '${bc.name}': pins can't be set on a ${bc.ramp} color — its shades come from its hue and chroma alone, so remove pins`);
   }
+  const graysOf = new Map<string, { hue: number; chroma: number }>();   // each added brand's grays, for its off-white page (#5976)
   for (const bc of input.brandColors ?? []) {
     // An added brand's own grays or status color (#4472): the ramp its own file would build, in the role it stands in for.
     const stands = standsInFor(bc.ramp);
-    if (stands === 'neutral') palettes.push({ palette: bc.name, role: 'neutral', description: `Brand ${bc.name}`, steps: neutralRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, ...(bc.ramp === 'pinned-neutral' ? { anchor: bc.oklch } : {}), pins: bc.pins }, input.primary, bc.name).steps });
+    if (stands === 'neutral') {
+      const grays = neutralRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, ...(bc.ramp === 'pinned-neutral' ? { anchor: bc.oklch } : {}), pins: bc.pins }, input.primary, bc.name);
+      graysOf.set(bc.name, grays);
+      palettes.push({ palette: bc.name, role: 'neutral', description: `Brand ${bc.name}`, steps: grays.steps });
+    }
     else if (stands) palettes.push({ palette: bc.name, role: stands, description: `Brand ${bc.name}`, hueSource: 'brand', steps: statusRamp(bc.oklch.h, bc.oklch.c) });
     else palettes.push({ palette: bc.name, role: 'brand', description: `Brand ${bc.name}`, steps: generateRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, anchor: { oklch: bc.oklch, stepNum: autoPlaceStep(bc.oklch.l) }, ...pinsOf(bc.name, bc.pins) }) });
     notes.push(`brand color: '${bc.name}' added (${bc.oklch.c < ACHROMATIC_C ? 'no hue' : `hue ${n2(bc.oklch.h)}`}).`);
@@ -1119,7 +1124,23 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (mode !== 'light' && mode !== 'dark' && !customNames.includes(mode))
       throw new Error(`surfaces.${mode}: '${mode}' is not light, dark or a custom mode of this brand${customNames.length ? ` (custom modes: ${customNames.join(', ')})` : ''}, so no mode reads these surfaces. Use light, dark or a name in customModes.`);
   }
+  const offWhite: Record<string, OffWhitePage> = {};
+  const isDarkMode = (mode: string): boolean => mode === 'dark' || customModes.find((c) => c.name === mode)?.base === 'dark';
   for (const [mode, sf] of Object.entries(input.surfaces ?? {})) {
+    // THE OFF-WHITE PAGE (#5976, owner Q-P4.7 to .10 A): a light page only, tinted by the grays the mode draws from or by a
+    // `tint` of its own.
+    if (sf?.tint !== undefined && (typeof sf.tint !== 'number' || !Number.isFinite(sf.tint) || sf.tint < 0 || sf.tint > OFF_WHITE_TINT_MAX))
+      throw new Error(`surfaces.${mode}.tint: ${JSON.stringify(sf.tint)} is out of range — must be a finite number in [0, ${OFF_WHITE_TINT_MAX}]`);
+    if (sf?.base === 'off-white') {
+      if (isDarkMode(mode)) throw new Error(`surfaces.${mode}.base: 'off-white' is a light page, and ${mode} is a dark mode. Use 'white', 'black', or a step on the neutral ramp.`);
+      const brand = customModes.find((c) => c.name === mode)?.brand;
+      const family = offWhiteFamily(brand);
+      if (palettes.some((p) => p.palette === family)) throw new Error(`surfaces.${mode}.base: 'off-white' ships its colors as '${family}', which is also a brand color's name. Rename the brand color.`);
+      const own = input.modePalettes?.[mode]?.neutral;
+      const page = offWhitePage(brand, (own !== undefined ? graysOf.get(own) : undefined) ?? neutral, sf.tint);
+      offWhite[mode] = page;
+      notes.push(`surfaces: the ${mode} page is off-white, tinted ${sf.tint === undefined ? 'by the grays' : 'by its own number'} (${page.chroma < ACHROMATIC_C ? 'no hue' : `hue ${n2(page.hue)}`}, strength ${n4(page.chroma)}), with white cards above it${sf.secondary !== undefined || sf.floorStep !== undefined ? '' : ' — the contrast floor is its second tier'}. High contrast light stays white.`);
+    } else if (sf?.tint !== undefined) notes.push(`surfaces: ${mode}'s tint is unused — it sets an off-white page's strength, and the page is not off-white.`);
     for (const key of ['base', 'secondary', 'tertiary'] as const) {
       if (sf?.[key] != null && typeof sf[key] === 'object') {
         throw new Error(`surfaces.${mode}.${key} does not accept a palette band — only the inverse band may (#898). The page ground is neutral-only: use 'white', 'black', or a neutral step number.`);
@@ -1133,10 +1154,10 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     // must never silently pick a color). Off the ramp, the message names the nearest real step.
     for (const key of ['base', 'inverseBase', 'secondary', 'tertiary', 'inverseSecondary', 'inverseTertiary'] as const) {
       const spec: unknown = sf?.[key];
-      if (spec == null || spec === 'white' || spec === 'black') continue;
+      if (spec == null || spec === 'white' || spec === 'black' || (key === 'base' && spec === 'off-white')) continue;
       const pal = typeof spec === 'object' ? palettes.find((p) => p.palette === (spec as SurfaceStep).palette) : neutralPal;
       const num = typeof spec === 'object' ? (spec as SurfaceStep).step : spec;
-      requireStep(`surfaces.${mode}.${key}`, spec, num, pal, 'a surface', "'white', 'black', or ");
+      requireStep(`surfaces.${mode}.${key}`, spec, num, pal, 'a surface', key === 'base' && !isDarkMode(mode) ? "'white', 'off-white', 'black', or " : "'white', 'black', or ");
     }
     // `floorStep` is held to the same rule (#2033, owner go-ahead 2026-10-04): it decides what every
     // floor-gated role is measured against, and `modeConfigs` resolves it with `n()`, which snaps, so `333`
@@ -1146,7 +1167,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (sf?.secondary !== undefined) {
       notes.push(`surfaces: the ${mode} second tier is ${surfaceLabel(sf.secondary)}, not the default — ${sf.floorStep !== undefined ? `the contrast floor stays at neutral.${sf.floorStep}` : 'the contrast floor moves with it'}.`);
     }
-    if (sf?.base !== undefined && sf.base !== 'white' && sf.base !== 'black') {
+    if (sf?.base === 'off-white') { /* its note is above */ } else if (sf?.base !== undefined && sf.base !== 'white' && sf.base !== 'black') {
       notes.push(`surfaces: the ${mode} page is ${surfaceLabel(sf.base)}, not the default${sf.secondary !== undefined ? '' : ` — the contrast floor moves with it${sf.floorStep ? ` (floor neutral.${sf.floorStep})` : ''}`}.`);
     } else if (sf?.floorStep !== undefined && sf?.secondary === undefined) {
       notes.push(`surfaces: the ${mode} contrast floor is set to neutral.${sf.floorStep}.`);
@@ -1322,6 +1343,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     linkPalette, linkAnchorStep,
     ...(Object.keys(modePalettes).length ? { modePalettes } : {}),
     surfaces: input.surfaces,
+    ...(Object.keys(offWhite).length ? { offWhite } : {}),
     overrides: input.overrides,
     modeAnchors: input.modeAnchors,
     disabledStrategy: dStrat,

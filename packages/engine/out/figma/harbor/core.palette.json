@@ -2094,6 +2094,57 @@
       }
     },
     {
+      "name": "hds/core/palette/off-white/primary",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Off-white — the page",
+      "value": {
+        "r": 0.9843137264251709,
+        "g": 0.9686274528503418,
+        "b": 0.95686274766922,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-off-white-primary)"
+      }
+    },
+    {
+      "name": "hds/core/palette/off-white/secondary",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Off-white — the page's second tier, for sunken areas",
+      "value": {
+        "r": 0.9529411792755127,
+        "g": 0.9411764740943909,
+        "b": 0.9254902005195618,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-off-white-secondary)"
+      }
+    },
+    {
+      "name": "hds/core/palette/off-white/tertiary",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Off-white — the page's third tier",
+      "value": {
+        "r": 0.9254902005195618,
+        "g": 0.9098039269447327,
+        "b": 0.8980392217636108,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-off-white-tertiary)"
+      }
+    },
+    {
       "name": "hds/core/palette/black-alpha/5",
       "resolvedType": "COLOR",
       "scopes": [],

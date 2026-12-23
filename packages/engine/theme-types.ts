@@ -6,6 +6,7 @@
  */
 import type { BrandIcons } from './icon-map';
 import type { Step } from './ramp';
+import type { RGB } from './color';
 import type { SpaceStep, RadiusStep, SizeStep, Density, ControlShape, FieldStyle, SearchFieldStyle, TagStyle, DialogTitleSize, BannerStyle, CurrentIndicator, ButtonIcons, ButtonContentSize, ButtonLabelWeight, ButtonTextHover, ButtonBorderWeight, IconSizeStep, ControlSizeStep, RadioDotShare } from './scale';
 import type { ModeName, BuiltinModeName, ModeOverrides } from './modes';
 import type { MotionAxis, MotionPersonality } from './theme-motion';
@@ -458,6 +459,8 @@ export type Theme = {
   // action palette; when they follow it, the action's own per-mode anchor path is used (byte-identical).
   linkAnchorStep: number;
   surfaces?: SurfacesConfig;         // optional non-default surfaces (drives the contrast floor)
+  /** The off-white page's colors (#5976), keyed by the `surfaces` entry that asks for one. Absent where none does. */
+  offWhite?: Record<string, OffWhitePage>;
   // Per-mode colour override layer (Phase A1) — role → primitive-step repoints applied AFTER
   // generation, for the customizable modes only (light/dark). Distinct from `roleColors`
   // (a global palette rebase): overrides repoint one resolved role to one existing primitive
@@ -598,6 +601,12 @@ export type Theme = {
 // `base` — the page ground — and it is deliberately NEUTRAL-ONLY: a brand-colored page ground is a
 // separate, undesigned capability that no contract validates, so `base` never accepts a `{ palette, step }`.
 export type SurfaceSpec = 'white' | 'black' | number;
+// `'off-white'` (#5976, owner Q-P4.7 A and .8 A) is the PAGE's own word, in a light mode only: lighter than any neutral
+// step, holding the grays' tint, with white cards above it (`offWhitePage`, theme-color.ts).
+export type PageSpec = SurfaceSpec | 'off-white';
+/** The colors an off-white page is made of: the page and the two sunken tiers under it. `palette` is the family they ship
+ *  under, `off-white` for the file's own light and `<brand>-off-white` for an added brand's, which has its own page (#1946). */
+export type OffWhitePage = { palette: string; hue: number; chroma: number; steps: { key: 'primary' | 'secondary' | 'tertiary'; rgb: RGB; hex: string }[] };
 // `{ palette, step }` (#898) names a NON-neutral, NON-status palette + step, so a brand's dark hero band
 // can be brand navy or a custom deep accent rather than a near-black neutral. `palette` must be a declared
 // palette that is not a status hue (success/warning/danger/info) — `surfacePaletteError` gates that; status
@@ -623,7 +632,7 @@ export type InverseSurfaceSpec = SurfaceSpec | SurfaceStep;
 // The page tiers take the page's type (neutral-only) and the inverse tiers the inverse band's. A declared
 // `secondary` also carries the contrast floor with it unless `floorStep` names one (see `modeConfigs`).
 export type SurfaceMode = {
-  base?: SurfaceSpec; floorStep?: number; inverseBase?: InverseSurfaceSpec;
+  base?: PageSpec; tint?: number; floorStep?: number; inverseBase?: InverseSurfaceSpec;
   secondary?: SurfaceSpec; tertiary?: SurfaceSpec;
   inverseSecondary?: InverseSurfaceSpec; inverseTertiary?: InverseSurfaceSpec;
 };

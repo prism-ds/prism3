@@ -141,7 +141,7 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
 };
 /** `surfaces.<mode>`'s keys, by hand: the inverse band and tiers may be `{ palette, step }`; the page tiers are neutral steps. */
 const SURFACE_NAMING = ['inverseBase', 'inverseSecondary', 'inverseTertiary'];
-const SURFACE_PLAIN = ['base', 'floorStep', 'secondary', 'tertiary'];
+const SURFACE_PLAIN = ['base', 'tint', 'floorStep', 'secondary', 'tertiary'];
 /** The named object types a naming field holds, each key by hand: the seed that writes it naming `acc`, or why it names
  *  nothing. `SurfaceMode` is the lists above. */
 const NESTED: Record<string, Record<string, string>> = {

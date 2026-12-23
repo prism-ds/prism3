@@ -1055,11 +1055,12 @@ for (const [brand, input] of FLOOR_BRANDS) {
     ok(!!btGround && btAlso.length === 1 && btAlso[0] === (rs[btGround] as F.FillRole | undefined)?.hex,
       `${at}: border.tertiary's picker is also rated on ${btGround} (${(rs[btGround ?? ''] as F.FillRole | undefined)?.hex}) — read ${JSON.stringify(btAlso)}`);
     // #5792: status text's picker is rated on the quiet background as it SHOWS: laid at 20% over the page, its second tier, a
-    // card and the raised panel in a dark mode, its own solid step elsewhere. The blend is this file's own arithmetic over the
+    // card and the raised panel in a dark mode, at 10% in light on a page off white (#5976), its own solid step elsewhere. The blend is this file's own arithmetic over the
     // resolved hexes. MUTATION: `alsoGroundsOf` returning the partner's bare hex → every dark mode fails here.
     const tn = rs['text.danger'] as F.FillRole, wash = rs['foreground.danger-subtle'] as F.FillRole;
-    const at20 = (under: string): string => `#${[1, 3, 5].map((k) => Math.round(parseInt(under.slice(k, k + 2), 16) * 0.8 + parseInt(wash.hex.slice(k, k + 2), 16) * 0.2).toString(16).padStart(2, '0')).join('')}`;
-    const wantGrounds = wash.alpha === undefined ? [wash.hex] : ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => at20((rs[g] as F.FillRole).hex));
+    const share = !(rs['background.primary'] as F.FillRole).hex.match(/^#[0-3]/) ? 26 / 255 : 0.2;   // light's 10% as an 8-digit color ships it (1a), dark's 20%
+    const blend = (under: string): string => `#${[1, 3, 5].map((k) => Math.round(parseInt(under.slice(k, k + 2), 16) * (1 - share) + parseInt(wash.hex.slice(k, k + 2), 16) * share).toString(16).padStart(2, '0')).join('')}`;
+    const wantGrounds = wash.alpha === undefined ? [wash.hex] : ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => blend((rs[g] as F.FillRole).hex));
     const gotGrounds = F.alsoGroundsOf(tn, rs as Record<string, F.FillRole | undefined>);
     ok(JSON.stringify(gotGrounds.map((h) => h.toLowerCase())) === JSON.stringify(wantGrounds.map((h) => h.toLowerCase())),
       `#5792 ${at}: text.danger's picker is rated on its quiet background as it shows (${wantGrounds.join(', ')}) — read ${JSON.stringify(gotGrounds)}`);
@@ -1082,7 +1083,9 @@ ok(subtleModes === 8, `#5185 B: the "not checked" line's subtle class was held, 
 // grays, typed here by name; the file's `neutral` ramp is the wrong answer. Mutation: `inMode` returning its argument.
 console.log('\nAn added brand\'s grays (#4472)');
 {
-  const ex = exampleBrands as Record<string, BrandInput>;
+  const own = exampleBrands as Record<string, BrandInput>;
+  // Harbor on a gray page: its own is off-white since #5976, which sits on no step, and these rows are about its steps.
+  const ex = { ...own, harbor: { ...own.harbor, surfaces: { light: { base: 50 } } } as BrandInput };
   reset(addBrandAsModes(ex.prism3, ex.harbor).input);
   const ramp = (p: string): string => JSON.stringify(brandTheme(structuredClone(store.brandState)).palettes.find((x) => x.palette === p)?.steps.map((s) => s.hex));
   const field = F.FIELD_ROWS.find((r) => r.role === 'field.placeholder')!;

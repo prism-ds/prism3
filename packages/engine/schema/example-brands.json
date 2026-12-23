@@ -343,7 +343,12 @@
     },
     "surfaces": {
       "light": {
-        "base": 50
+        "base": "off-white"
+      }
+    },
+    "modeAnchors": {
+      "light": {
+        "destructive": 550
       }
     },
     "status": {

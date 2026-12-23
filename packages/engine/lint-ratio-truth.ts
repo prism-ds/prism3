@@ -187,6 +187,7 @@ const CASES: Array<{ label: string; input: BrandInput }> = [
     { label: `surfaces.light.inverseBase=${n}`, input: { ...MINIMAL_BRAND, surfaces: { light: { inverseBase: n } } } as BrandInput },
     { label: `surfaces.light.base=${n}`, input: { ...MINIMAL_BRAND, surfaces: { light: { base: n } } } as BrandInput },
   ]),
+  { label: 'surfaces.light.base=off-white', input: { ...MINIMAL_BRAND, surfaces: { light: { base: 'off-white' } } } as BrandInput },
   { label: 'surfaces.dark.inverseBase=25', input: { ...MINIMAL_BRAND, surfaces: { dark: { inverseBase: 25 } } } as BrandInput },
   { label: 'surfaces.light.inverseBase=black', input: { ...MINIMAL_BRAND, surfaces: { light: { inverseBase: 'black' } } } as BrandInput },
   // A second-pair shortfall reached through `surfaces`, the route a client brand takes (#1745): a band where
@@ -355,7 +356,8 @@ let committedOnStep = 0;
 const committedRead = new Set<string>();
 
 /** A ground that is a palette STEP (`neutral.050`) rather than a role — a real, intentional form. */
-const isPaletteStep = (s: string): boolean => /^[a-z][a-z0-9-]*\.\d+$/.test(s);
+// An off-white page's tiers (#5976) are named by tier, not number: `off-white.secondary`.
+const isPaletteStep = (s: string): boolean => /^[a-z][a-z0-9-]*\.\d+$/.test(s) || /^(?:[a-z0-9-]+-)?off-white\.(primary|secondary|tertiary)$/.test(s);
 
 /**
  * For an OVERRIDE case: the ground that was overridden, and the roles as they stood WITHOUT it.
@@ -384,7 +386,8 @@ const sweep = (label: string, theme: ReturnType<typeof brandTheme>, ctx?: Overri
   const tree = committed ? JSON.parse(readFileSync(file!, 'utf8')) : buildTree(theme).tree;
   const emittedPalette = tree?.[theme.root]?.core?.palette;
   const stepHex = new Map<string, string>();
-  for (const p of theme.palettes) for (const s of p.steps) {
+  // An off-white page's three colors (#5976) are a ground by name too, read off the emission like a ramp step.
+  for (const p of [...theme.palettes, ...Object.values(theme.offWhite ?? {})]) for (const s of p.steps) {
     const v = emittedHex(emittedPalette?.[p.palette]?.[s.key]?.$value);
     if (v) stepHex.set(`${p.palette}.${s.key}`, v);
     else failures.push(`${label}: the ${committed ? `committed out/${committed}.tokens.json` : 'emitted tree'} has no readable color at ${theme.root}.core.palette.${p.palette}.${s.key} (got ${JSON.stringify(emittedPalette?.[p.palette]?.[s.key]?.$value)}), so ratios on that step cannot be checked against what ships.`);

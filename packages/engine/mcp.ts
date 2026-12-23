@@ -302,7 +302,7 @@ export const summarizeDescription = (d: string): string => {
 
 /** The brand schema as `tools/list` inlines it, compacted in two steps. Every keyword but `description`
  *  (types, enums, ranges, defaults, `required`, `$defs`, `$ref`, `$id`) is left exactly as the file has it,
- *  so validation is unchanged: only prose moves, and all of it stays one `list_levers` `describe` call away.
+ *  so validation is unchanged (a one-member `allOf` left with nothing beside it becomes its member): only prose moves, and all of it stays one `list_levers` `describe` call away.
  *
  *  STEP 1 (#1760): each description cut to its summary. Measured on the schema as #1759 left it, the inlined
  *  schema was 52,589 of `tools/list`'s 59,969 characters, 32,333 of them description prose. Cutting it took
@@ -355,8 +355,12 @@ const DATA_KEYWORDS = new Set(['default', 'enum', 'const', 'examples']);
 const prose = (schema: unknown, keep: boolean): unknown => {
   if (Array.isArray(schema)) return schema.map((x) => prose(x, keep));
   if (!schema || typeof schema !== 'object') return schema;
-  return Object.fromEntries(Object.entries(schema as Record<string, unknown>)
-    .filter(([k, v]) => keep || !(k === 'description' && typeof v === 'string'))
+  const kept = Object.entries(schema as Record<string, unknown>).filter(([k, v]) => keep || !(k === 'description' && typeof v === 'string'));
+  // A lone `allOf` of one member is a `$ref` that needed the wrapper to sit beside its description (draft-07 ignores a
+  // `$ref`'s siblings). With the description gone it says nothing its member doesn't, so the member stands alone.
+  const only = kept.length === 1 && kept[0]![0] === 'allOf' ? kept[0]![1] : undefined;
+  if (Array.isArray(only) && only.length === 1) return prose(only[0], keep);
+  return Object.fromEntries(kept
     .map(([k, v]) => [k,
       k === 'description' && typeof v === 'string' ? summarizeDescription(v)
       : DATA_KEYWORDS.has(k) ? v

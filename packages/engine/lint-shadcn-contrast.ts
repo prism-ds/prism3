@@ -193,7 +193,7 @@ export const KNOWN: Readonly<Record<string, Accepted>> = {
   'ref-standard dark: destructive on card': { floor: 3.89, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.22, decision: DARK_PAGE_LOWERED } },
   'aurora light: destructive/90 on card': { floor: 3.91, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
   'aurora dark: destructive/90 on card': { floor: 3.39, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.63, decision: DARK_PAGE_LOWERED } },
-  'harbor light: destructive/90 on card': { floor: 3.97, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
+  'harbor light: destructive/90 on card': { floor: 4.42, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
   'harbor dark: destructive/90 on card': { floor: 3.39, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.63, decision: DARK_PAGE_LOWERED } },
   'ref-legacy dark: destructive/90 on card': { floor: 3.38, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.61, decision: DARK_PAGE_LOWERED } },
   'ref-legacy dark: muted-foreground on input/30 over background': { floor: 4.48, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },

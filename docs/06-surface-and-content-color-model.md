@@ -86,7 +86,7 @@ a marker inside each family, so the inverse form of any role is `inverse.` + its
 | `foreground.tertiary` | ~neutral.100 | neutral.750 | a third surface step |
 | `inverse.foreground.primary…tertiary` | neutral.900…700 | … | dark surfaces in light mode (the strong/bold neutral fill; ex-`foreground.primary=950` lands here) |
 | `foreground.{brand,success,warning,danger,info}` | semantic.600 | … | **bold** solid semantic fills (filled badge / banner / button) |
-| `foreground.{…}-subtle` | semantic.025 on a white page; the solid fill at `opacity.10` on a gray one (#5976) | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
+| `foreground.{…}-subtle` | semantic.025 on a white page; the solid fill at `opacity.10` on a gray or off-white one (#5976) | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
 
 Tonal **in both modes** — surfaces step in tone; **shadow is additive** for things
 that genuinely float (a dialog = a foreground surface + `shadow.lg`), not the sole
@@ -334,6 +334,22 @@ vivid they were: mint, orange, pink and sky banners on a page at 100.
   high contrast light, whose page is white, does too (#6023).
 - **Every ink keeps its limit** on the blend over the page, its second tier, a card and a dialog, so some step darker.
 - **A brand's own colors win.** An override of the background stays solid, and one of the solid fill carries the wash.
+
+#### Decided (2026-12-23, #5976): a light page can be off-white, tinted by the grays, with white cards above it
+
+Owner decisions Q-P4.7 A, .8 A, .9 A and .10 A. The gray steps lose their tint toward white and start far apart, so a page
+at 050 was a mid gray with a darker card on it.
+
+- **The page.** `surfaces.light.base: off-white` is a page at 97.8% lightness in the grays' hue, at their strength up to
+  0.02, or at a `tint` of its own from 0 to 0.02. Its second and third tiers are 95.6% and 93.4% at the same strength.
+- **Above it.** Cards are white, and so are dialogs and menus by default. A panel inside a card sinks to the page's color,
+  and the third surface is the page's third tier, so a skeleton shows on the page (1.14:1). The page is only 1.06:1 from the card, so the card's border and shadow carry it.
+- **The names.** `core.palette.off-white.{primary,secondary,tertiary}`, only for a brand that uses the page. An added
+  brand's page has its own, `<brand>-off-white`. They are not in the guaranteed set.
+- **The floor** is the page's second tier. The divider never falls under its 1.4:1 target here.
+- **Light only.** High contrast light is what a white page gives, floor included, and a dark mode refuses the word.
+- **A brand's own colors win:** its tiers, card, dialog, divider and status colors, as on any page.
+- **Harbor**, whose brief asks for a warm off-white, uses it.
 
 ## 7. Engine impact
 
