@@ -21,7 +21,7 @@ import { subscribe } from '../state/store';
 import type { ActionState, DocSettingsView } from '../state/host-session';
 import type { DocsOutput, DocsState, StyleGuideCatalog } from '../../../plugin/src/messages';
 import { DOCS_ROW_COPY, bySheet, docsLines, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
-import { addKindOf, changedOf, guidesChoiceOf, readSaved, type SavedStyleGuide } from '../state/style-guides';
+import { changedOf, guidesChoiceOf, guidesRunOf, readSaved, type SavedStyleGuide } from '../state/style-guides';
 import { glyph, h, hook, marked, pendingLabel, setBusy, switchEl, type Glyph } from './dom';
 import { guideOptions, segment } from './style-guides';
 import { keeps, usageOf, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
@@ -84,6 +84,8 @@ export const DOCS_COPY = {
   optionsName: (output: string): string => `Options for ${output}`,
   reading: 'Reading this file…',
   stateError: 'Couldn’t read what is drawn in this file.',
+  /** A catalog the host could not read (owner decision SG4). */
+  readError: "Couldn't read this file's variables. Close the page and open it again.",
   /** #4762 (owner decision, 2026-12-02: line B, approved as written). */
   notSetUp: 'This file isn’t set up yet. The first Update file sets it up.',
   /** #5414, DRAFT for the owner: the add, until Cover is a row like the others (build brief PR 7). */
@@ -149,9 +151,11 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   const catalog = (): StyleGuideCatalog | null => { const c = lend.guides.read(); return c && !c.error ? c.catalog : null; };
   /** The style guides' record as this page last knew it, the defaults with nothing saved, and the save of another. */
   const guideRec = (): SavedStyleGuide => readSaved(known().styleGuide) ?? readSaved({})!;
-  const saveGuides = (next: SavedStyleGuide): void => {
+  const saveGuides = (next: SavedStyleGuide, chose = false): void => {
     const cat = catalog(), was = readSaved(known().styleGuide);
-    saveWith({ styleGuide: next }, cat ? addKindOf(cat, was, next, false) : undefined, changedOf(was, next));
+    // The add notice, as the components' picks show it: a choice that gives Update file a table it did not have to draw.
+    const had = cat && chose ? guidesRunOf(cat, was) : null;
+    saveWith({ styleGuide: next }, had && [...guidesRunOf(cat!, next)].some((i) => !had.has(i)) ? 'new' : undefined, changedOf(was, next));
   };
 
   const paints: (() => void)[] = [];
@@ -267,8 +271,8 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     const { card, headRow } = row('guides');
     const read = (): OutputChoice | null => { const cat = catalog(); return cat && lend.read() ? sheetChoice(cat, readSaved(known().styleGuide)) : null; };
     chooser('guides', card, () => { const cat = catalog(); return cat ? sheetItems(cat) : []; }, read,
-      (v) => { const cat = catalog(); if (cat) saveGuides(withSheetChoice(cat, guideRec(), v)); },
-      (id, on) => { const cat = catalog(); if (cat) saveGuides(withSheetPicked(cat, guideRec(), id, on)); });
+      (v) => { const cat = catalog(); if (cat) saveGuides(withSheetChoice(cat, guideRec(), v), true); },
+      (id, on) => { const cat = catalog(); if (cat) saveGuides(withSheetPicked(cat, guideRec(), id, on), true); });
     const more = hook(h('button', 'p3-btn p3-btn-ghost'), 'docs-guides-options');
     more.type = 'button';
     more.append(h('span', 'p3-btn-label', DOCS_COPY.options), glyph('chev'));
@@ -384,7 +388,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
 
   const paintAll = (): void => {
     note.hidden = catalog()?.setUp !== false;
-    say(err, lend.read()?.error ? DOCS_COPY.saveError : '');
+    say(err, lend.read()?.error ? DOCS_COPY.saveError : lend.guides.read()?.error ? DOCS_COPY.readError : '');
     for (const p of paints) p();
   };
   paintAll();

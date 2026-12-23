@@ -1961,7 +1961,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-docs-card > p { margin: 0; }
 .p3-docs-card > [hidden] { display: none; }
 .p3-docs-card > .p3-btn { justify-self: start; }
-.p3-docs > [hidden] { display: none; }
+.p3-docs > [hidden], .p3-docs-cardrow > [hidden] { display: none; }
 .p3-docs-cardrow > .p3-btn-ghost[aria-expanded="true"] > .p3-ico { transform: rotate(180deg); }
 /* #4882: a row's state in this file, a line for each thing it says: a mark in the tone's color, then the words. */
 .p3-docs-state { display: grid; gap: var(--p3-space-050); margin: 0; padding: var(--p3-space-050) 0; list-style: none; }
