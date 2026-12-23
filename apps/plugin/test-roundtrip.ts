@@ -570,7 +570,7 @@ for (const def of [...PROJECTED, ...TINTED, ...BUTTON_LAID, ...PARTIAL, ...ICON_
       });
       // The same component with its variants dragged into the opposite order, and its values listed so.
       const dragged = { ...facts, members: [...facts.members].reverse(), properties: facts.properties.map((p) => (p.options ? { ...p, options: [...p.options].reverse() } : p)) };
-      readChecks.push({ def: def.id, values: compareSpec(spec, read, at), shape: compareShape(spec, read), keys, unread: read.unread, differs: compareToDefinition(spec, read, facts),
+      readChecks.push({ def: def.id, values: compareSpec(spec, read, at), shape: compareShape(spec, read), keys, unread: read.unread, differs: compareToDefinition(spec, read),
         moved: JSON.stringify(specOfFacts(dragged, definitionOrder(spec.axes))) !== JSON.stringify(read) });
     }
   } catch (e) {
