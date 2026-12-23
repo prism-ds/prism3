@@ -66,7 +66,7 @@ import { withDocBlock } from './doc-block';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type HostSetView, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, ownDescription, isPublished, recordKeepsNow } from './update-plan';
+import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type HostSetView, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, ownDescription, isPublished, recordKeepsNow, recordLateLinks } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { keepShown, keptDefaultLine, showing, type KeepNode, type KeptDefault } from './keep-default';
@@ -1234,6 +1234,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     });
     return out;
   }
+  // #5984: the pass adds a missing link on every member, and records only the ones it updated.
+  if (r.refsRelinked) await recordLateLinks(t.def, live, t.plans);
   out.updated = r.updatedInPlace ?? [];
   out.content.push(...keepMisses);
   out.added = r.added;
@@ -1722,6 +1724,8 @@ export const applyUpdate = async (
     const t = targets.find((x) => (x.plans[0]?.component ?? x.def) === p.set);
     const live = t ? await liveFor(host, t, p.set, opts.ledger) : undefined;
     if (!live) continue;
+    // #5984: and the links Prism3 added after a record was written, while the plan still makes them.
+    if (p.lateLinks) await recordLateLinks(t!.def, live, t!.plans, opts.ledger);
     // #4100: before any icon gets a new record.
     if (p.set === 'icon' && ready.some((r) => r.p === p && !r.stampOnly && !r.descOnly)) await holdUnproven(kidsOf(live), choiceFor(opts.choices, p.set) !== 'keep', noRecordFor(opts.choices, p.set) !== 'skip');
     for (const m of kidsOf(live)) {

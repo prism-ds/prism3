@@ -34,6 +34,8 @@
  * two results; the actual side is what `main.ts` posted. The refusal is reached by editing the HOST's file
  * (the member names, which are what a set's axes are), never by stubbing the executor.
  *
+ * #5984: the build's `recordLateLinks` call dropped → `#5984/recorded`.
+ *
  * Mutation this fails by name: `completed: true` hard-coded on `main.ts`'s success-path post →
  * `C1: a build the executor refused (#1780) posts completed: false`. The template line dropped from the build's post
  * (`main.ts`, `furnitureItems(furniture, 'build')`) → `templates/build verdict`; from the Update's
@@ -101,6 +103,7 @@ import { materializeForBrand, materializerFor } from './src/brand-def';
 import { entryFor } from './src/as-built-ledger';
 import { PANEL_FORMAT } from './src/doc-panel';
 import { readSpecTag } from './src/spec-tag';
+import { baselineOf, readBaseline, snapshotMember, writeBaseline } from './src/member-baseline';
 
 let failed = 0;
 let executed = 0;
@@ -1411,6 +1414,23 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
   const bad = notOk.filter((v) => !Array.isArray(v.causes) || !v.causes.length || v.causes.some((c: any) => c.subject !== null && !ids.has(c.subject)));
   ok(notOk.length > 0 && !bad.length,
     `causes/every verdict: each of the ${notOk.length} verdicts not ok names a cause, each subject a def id (${JSON.stringify(bad.slice(0, 3).map((v) => ({ headline: v.headline, causes: v.causes })))})`);
+}
+
+// 10. #5984: a Switch row's member, recorded without its links, as a build Figma refused them on leaves it. The next build
+//     adds the links, and the record holds them.
+{
+  const linkedIn = (n: any): any[] => (n.children ?? []).flatMap((c: any) => [...(Object.keys(c.componentPropertyReferences ?? {}).length ? [c] : []), ...linkedIn(c)]);
+  await build(LEVER_DEF);
+  const late = (pages.flatMap((p) => p.children).find((c) => c.type === 'COMPONENT_SET' && c.name === LEVER_DEF)!.children as any[]).find((m) => linkedIn(m).length)!;
+  const layers = linkedIn(late), had = layers.map((n) => JSON.stringify(n.componentPropertyReferences));
+  for (const n of layers) n.componentPropertyReferences = {};
+  await writeBaseline(late);
+  const without = JSON.stringify(readBaseline(late)?.nodes);
+  await build(LEVER_DEF);
+  const now = JSON.stringify(baselineOf(await snapshotMember(late)).nodes);
+  ok(layers.length > 0 && JSON.stringify(layers.map((n) => JSON.stringify(n.componentPropertyReferences))) === JSON.stringify(had) && now !== without,
+    `#5984 premise: a second build adds the ${layers.length} linked layer(s)' links back`);
+  ok(JSON.stringify(readBaseline(late)?.nodes) === now, '#5984/recorded: the build that adds a missing link records it on the member, so it is no hand edit');
 }
 
 console.log(`\n${executed - failed}/${executed} build-completed assertions passed.`);
