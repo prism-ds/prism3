@@ -57,9 +57,9 @@
  * surface steps: high contrast dark's raised panel (`HC_DARK_RAISED_STEP`).
  */
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
-import { RGB, contrast, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
+import { RGB, contrast, floorRatio, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
 import { Step } from './ramp';
-import { Theme, OffWhitePage, OffWhiteStep, PageSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps } from './theme';
+import { Theme, OffWhitePage, OffWhiteStep, PageSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps, OUTLINE_WASH_STEPS } from './theme';
 
 // The five built-in appearance modes — the closed set the engine ships with autocomplete.
 export type BuiltinModeName = 'light' | 'dark' | 'hc-light' | 'hc-dark' | 'wireframe';
@@ -872,11 +872,12 @@ export const groundDependentsOf = (roles: Record<string, ResolvedRole>, g: strin
   Object.entries(roles).filter(([, r]) => r.against === g || r.legibleFor === g).map(([k]) => k).sort();
 
 /**
- * The ground an OVERRIDE is re-rated against (#2025, #2034): `self`, a role in this mode, or a
- * `<palette>.<step>` on this theme's ramps (the contrast floor names one). Anything else falls back to
+ * The ground an OVERRIDE is re-rated against (#2025, #2034): `self`, a role in this mode, a
+ * `<palette>.<step>` on this theme's ramps (the contrast floor names one), or plain `white` / `black`, the
+ * floor's name when a brand sets the second surface tier to one (#6104). Anything else falls back to
  * the page base, and that fallback is WARNED, naming the role and, in `unresolved`, the ground it could
  * not find. Unreachable from any input today: every `against` the engine writes is a role or
- * a step, which `lint-ratio-truth` arm C holds across the corpus and its sweep. Warned rather than
+ * a step or an extreme, which `lint-ratio-truth` arm C holds across the corpus and its sweep. Warned rather than
  * thrown because the miss would be the engine's defect, not the brand's, and a throw would refuse a
  * brand for it. Exported so `test.ts` FO-02 can hand it a ground no input can reach.
  */
@@ -887,6 +888,8 @@ export const overrideGroundRgb = (
   if (against === 'self') return self;
   const role = rgbByRole.get(against);
   if (role) return role;
+  if (against === 'white') return WHITE;
+  if (against === 'black') return BLACK;
   const dot = against.lastIndexOf('.');
   const step = dot < 0 ? undefined : ramps.get(against.slice(0, dot))?.find((s) => s.key === against.slice(dot + 1))?.rgb;
   if (step) return step;
@@ -2993,6 +2996,10 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       throw new Error(`overrides[${mode}]: '${key}' is the slider thumb's halo (#5185), the disc's ink at an opacity step, set after this layer. It cannot be overridden on its own. Override 'interactive.neutral.indicator.rest' and the halo follows it.`);
   }
   if (ov) {
+    // THREE PASSES, so the order of the keys can't matter (#6098): every picked color goes in, then links are clamped, then
+    // each role is rated. Rated as it was applied, an ink written before its fill kept its ratio on the old fill, and a
+    // 1.47:1 pair was reported as a 3.72:1 pass.
+    const applied: Array<{ rolePath: string; existing: ResolvedRole; palette: string; steps: Step[]; step: Step }> = [];
     for (const [rolePath, ref] of Object.entries(ov)) {
       const existing = roles[rolePath];
       if (!existing) continue;                             // role absent in this mode → skip (no throw)
@@ -3039,40 +3046,43 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       if (!steps) throw new Error(`overrides[${mode}]: unknown palette '${ref.palette}' (role '${rolePath}')`);
       const step = steps.find((s) => s.key === ref.step);
       if (!step) throw new Error(`overrides[${mode}]: unknown step '${ref.step}' in palette '${ref.palette}' (role '${rolePath}')`);
-      const newRgb = step.rgb;
+      rgbByRole.set(rolePath, step.rgb);
+      overridden.add(rolePath);
+      applied.push({ rolePath, existing, palette: ref.palette, steps, step });
+    }
+    // ---- the LINK floor guard (#1510) ----
+    // The general override layer WARNS-not-blocks: a hand-tuned FOREGROUND ink may dip below its bar
+    // by the author's choice — applied, emitted, recorded as a warning (the posture just above). A LINK
+    // is not the same case. The whole link role is forced deep specifically so it clears its contract
+    // (`text.link.*` at 4.5:1, `icon.link.*` at its icon floor), and an ABSOLUTE per-mode link pick that
+    // renders below that floor is a path we do not ship — a user's link color must never fall below
+    // contrast (#1510 Step 3, the a11y bar). So a sub-floor link override is CLAMPED to its floor:
+    // walked along the SAME ramp to the nearest step that clears its own `min`, in the ground-facing
+    // direction (toward the ramp end with more contrast against this role's own `against`) — the same
+    // floor-clearing move the base link walk makes. The pick is honored as far as contrast allows, never
+    // dropped and never emitted below contract. A non-link role is untouched (warn-not-block stands).
+    // Removing this block emits the raw sub-floor step and fails L-06's guard arm BY NAME.
+    for (const a of applied) {
+      const { rolePath, existing, palette, steps } = a;
+      if (!isLinkRole(rolePath) || !(existing.min > 0)) continue;
+      // The rating pass below names an unresolved ground, so this read's warning is dropped rather than doubled.
+      const againstRgb = overrideGroundRgb(rolePath, existing.against, existing.min, a.step.rgb, rgbByRole, ramps, baseRgb, []);
+      if (contrast(a.step.rgb, againstRgb) >= existing.min) continue;
+      const dir = contrast(must(steps[steps.length - 1], `${palette}: a last step`).rgb, againstRgb) >= contrast(must(steps[0], `${palette}: a first step`).rgb, againstRgb) ? 1 : -1;
+      let i = steps.indexOf(a.step);
+      // `i` stays in range: it starts at a found index, and moves only while the next index is inside the ramp.
+      while (i + dir >= 0 && i + dir < steps.length && contrast(must(steps[i], `${palette} step ${i}`).rgb, againstRgb) < existing.min) i += dir;
+      a.step = must(steps[i], `${palette} step ${i}`);
+      rgbByRole.set(rolePath, a.step.rgb);
+    }
+    for (const { rolePath, existing, palette, step } of applied) {
       // A floor-measured role (`foreground.*`, links, `interactive.<c>.fill.*`) names its ground as a
       // PALETTE STEP — the contrast floor, `neutral.050` — not a role, so it is not in `rgbByRole`. Read
       // it off the ramp. Falling through to the page base re-rated every overridden floor role on white:
       // a ratio the tree does not contain, no warning for a floor-only shortfall, and the link clamp
-      // just below clearing white instead of the floor (4,810 sub-contract links in the sweep, #2025).
-      const againstRgb = overrideGroundRgb(rolePath, existing.against, existing.min, newRgb, rgbByRole, ramps, baseRgb, warnings);
-      // ---- the LINK floor guard (#1510) ----
-      // The general override layer WARNS-not-blocks: a hand-tuned FOREGROUND ink may dip below its bar
-      // by the author's choice — applied, emitted, recorded as a warning (the posture just above). A LINK
-      // is not the same case. The whole link role is forced deep specifically so it clears its contract
-      // (`text.link.*` at 4.5:1, `icon.link.*` at its icon floor), and an ABSOLUTE per-mode link pick that
-      // renders below that floor is a path we do not ship — a user's link color must never fall below
-      // contrast (#1510 Step 3, the a11y bar). So a sub-floor link override is CLAMPED to its floor:
-      // walked along the SAME ramp to the nearest step that clears its own `min`, in the ground-facing
-      // direction (toward the ramp end with more contrast against this role's own `against`) — the same
-      // floor-clearing move the base link walk makes. The pick is honored as far as contrast allows, never
-      // dropped and never emitted below contract. A non-link role is untouched (warn-not-block stands).
-      // Removing this block emits the raw sub-floor step and fails L-06's guard arm BY NAME.
-      let outRgb = newRgb, outStep = ref.step;
-      if (isLinkRole(rolePath) && existing.min > 0 && contrast(newRgb, againstRgb) < existing.min) {
-        const dir = contrast(must(steps[steps.length - 1], `${ref.palette}: a last step`).rgb, againstRgb) >= contrast(must(steps[0], `${ref.palette}: a first step`).rgb, againstRgb) ? 1 : -1;
-        let i = steps.findIndex((s) => s.key === ref.step);
-        // `i` stays in range: it starts at a found index, and moves only while the next index is inside the ramp.
-        while (i >= 0 && i + dir >= 0 && i + dir < steps.length && contrast(must(steps[i], `${ref.palette} step ${i}`).rgb, againstRgb) < existing.min) i += dir;
-        if (i >= 0) { const st = must(steps[i], `${ref.palette} step ${i}`); outRgb = st.rgb; outStep = st.key; }
-      }
-      const ratio = contrast(outRgb, againstRgb);
-      roles[rolePath] = { ...existing, path: `${ns}.${ref.palette}.${outStep}`, ratio, hex: hex(outRgb) };
-      // `rgbByRole` is what a LATER override in this same loop reads for its own `against`, and what
-      // the re-derivation below reads. Leaving it holding the pre-override colour made override ORDER
-      // silently significant (#964).
-      rgbByRole.set(rolePath, outRgb);
-      overridden.add(rolePath);
+      // just above clearing white instead of the floor (4,810 sub-contract links in the sweep, #2025).
+      const againstRgb = overrideGroundRgb(rolePath, existing.against, existing.min, step.rgb, rgbByRole, ramps, baseRgb, warnings);
+      roles[rolePath] = { ...existing, path: `${ns}.${palette}.${step.key}`, ratio: contrast(step.rgb, againstRgb), hex: hex(step.rgb) };
     }
 
     // #978's dependent-ratio re-derivation and its `staleDependents` warning BOTH LIVED HERE, and are
@@ -3352,7 +3362,36 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   else if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') settleSolidTint(theme, results, { color: 'primary', state: 'selected' });
   // The slider thumb's halo, for every brand whatever its outline method (#5185, owner Option A, 2026-12-09).
   settleIndicatorHalo(theme, results);
+  refuseUnreadableWash(theme, results);
   return results;
+};
+
+/**
+ * #6028 — A WASH TEXT CAN'T BE READ ON IS REFUSED BY NAME. `outlineWash` offers a pressed step of 40, and under the neutral
+ * wash that is too much on most brands: on high contrast light's black band, 40% white leaves even pure white text at
+ * 5.74:1 against 7:1, so no label could be moved to fit. In dark it leaves main text (step 050) at 3.87:1 against 4.5:1. The step stays on offer, because it passes under the tinted wash and in a brand with light
+ * alone. Where it fails, the brand is refused with the largest step that passes in every mode, measured here.
+ *
+ * Only a wash the brand made stronger than the default is refused, and never over an ink or ground the brand overrode:
+ * those are its own colors, and keep the warning they had.
+ */
+const refuseUnreadableWash = (theme: Theme, results: ModeResult[]): void => {
+  const set = theme.outlineWash, at = outlineWashSteps(theme.outlineInteraction, set);
+  if (!set || !at || theme.outlineInteraction === 'solid-tint' || at.pressed <= outlineWashSteps(theme.outlineInteraction, undefined)!.pressed) return;
+  const hexRgb = (m: ModeResult, k: string): RGB => hexToRgb(must(m.roles[k], `${m.mode} ${k}`).hex);
+  const cells = results.flatMap((m) => Object.entries(m.roles).filter(([k, r]) => /interactive\.[^.]+\.overlay\.pressed$/.test(k) && r.legibleFor
+    && !theme.overrides?.[m.mode]?.[r.legibleFor] && !theme.overrides?.[m.mode]?.[r.against])
+    .map(([, r]) => ({ mode: m.mode, min: r.min, read: (step: number) => contrast(hexRgb(m, r.legibleFor!), composite(hexRgb(m, r.against), hexToRgb(r.hex), emittedAlpha(step / 100, theme.colorFormat))) })));
+  const fits = (step: number): boolean => cells.every((c) => c.read(step) >= c.min);
+  const best = [...OUTLINE_WASH_STEPS].reverse().find((x) => x < at.pressed && fits(x));
+  // At least one hover step has to sit under it, or there is nothing to offer.
+  const under = best === undefined ? undefined : [...OUTLINE_WASH_STEPS].reverse().find((x) => x < best);
+  if (fits(at.pressed) || best === undefined || under === undefined) return;
+  const worst = cells.reduce((a, b) => (b.read(at.pressed) / b.min < a.read(at.pressed) / a.min ? b : a));
+  const why = `leaves text at ${floorRatio(worst.read(at.pressed))}:1 in ${worst.mode}, under the ${worst.min}:1 it needs`;
+  throw new Error(set.pressed === undefined
+    ? `outlineWash.hover: a hover of ${at.hover} puts pressed at ${at.pressed}, which ${why}. Use a hover of ${under} or less.`
+    : `outlineWash.pressed: a pressed wash of ${at.pressed} ${why}. Use ${best} or less${at.hover >= best ? `, with a hover of ${under} or less` : ''}.`);
 };
 
 /** The halo's opacity step per state (#5185, owner Option A, 2026-12-09): hover `opacity.10`, pressed `opacity.20`.

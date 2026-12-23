@@ -4,7 +4,7 @@
  *  Split out of `theme.ts` (#3698 R5), which re-exports its public names unchanged.
  */
 import { generateRamp, autoPlaceStep, type Step } from './ramp';
-import { radiusScale, componentSizes, type RadiusStep, type SizeStep, controlSizes, type ControlSizeStep, RADIO_DOT_SHARES, RADIO_DOT_DEFAULT, type RadioDotShare, SPACE_BASE, GRID_BASE } from './scale';
+import { radiusScale, componentSizes, type RadiusStep, type SizeStep, controlSizes, type ControlSizeStep, type Density, RADIO_DOT_SHARES, RADIO_DOT_DEFAULT, type RadioDotShare, SPACE_BASE, GRID_BASE } from './scale';
 import { inGamut, maxChroma, deltaE2000, ACHROMATIC_C, type OKLCH } from './color';
 import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
@@ -694,10 +694,12 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // -size tier via the SAME componentSizes(density, spaceBase) buildDims uses. Only a mode whose density
   // DIFFERS from the baseline gets an entry (no-diff suppression) → byte-identical when unused.
   const sizesByMode: Record<string, SizeStep[]> = {};
+  const densityByMode: Record<string, Density> = {};
   const controlsByMode: Record<string, ControlSizeStep[]> = {};
   for (const [m, lev] of Object.entries(modeLevers)) {
     if (lev?.density && lev.density !== density) {
       sizesByMode[m] = componentSizes(lev.density, spaceBase);
+      densityByMode[m] = lev.density;
       // The control ladder rides the same lever (#900). Same no-diff suppression by construction:
       // `controlSizes` is a pure function of the density, so a mode at the baseline density is
       // filtered out by the condition above rather than by a JSON compare.
@@ -1396,7 +1398,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     ...(radioDot !== RADIO_DOT_DEFAULT ? { radioDot } : {}),
     actionAnchorStep: input.actionAnchorStep, destructiveAnchorStep: input.destructiveAnchorStep,
     linkStateRungs: input.linkStateRungs,
-    dims: { ...buildDims(baseUnit, spaceBase, density, rScale, baseMd, [], radioDot), ...(Object.keys(radiusByMode).length ? { radiusByMode } : {}), ...(Object.keys(sizesByMode).length ? { sizesByMode, controlsByMode } : {}) },
+    dims: { ...buildDims(baseUnit, spaceBase, density, rScale, baseMd, [], radioDot), ...(Object.keys(radiusByMode).length ? { radiusByMode } : {}), ...(Object.keys(sizesByMode).length ? { sizesByMode, controlsByMode, densityByMode } : {}) },
     motion,
     typography,
     shadow,

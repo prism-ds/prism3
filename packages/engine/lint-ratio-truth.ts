@@ -190,6 +190,14 @@ const CASES: Array<{ label: string; input: BrandInput }> = [
   { label: 'surfaces.light.base=off-white', input: { ...MINIMAL_BRAND, surfaces: { light: { base: 'off-white' } } } as BrandInput },
   { label: 'surfaces.dark.inverseBase=25', input: { ...MINIMAL_BRAND, surfaces: { dark: { inverseBase: 25 } } } as BrandInput },
   { label: 'surfaces.light.inverseBase=black', input: { ...MINIMAL_BRAND, surfaces: { light: { inverseBase: 'black' } } } as BrandInput },
+  // AN INK WRITTEN BEFORE ITS FILL (#6098), a pair short of its minimum in each: the engine rated the ink on the fill the
+  // override was about to replace, and called it a pass. The override sweep below moves one role a case, so it can't see order.
+  { label: 'overrides.light[disabled.on-fill, disabled.fill], ink first', input: { ...MINIMAL_BRAND, overrides: { light: { 'disabled.on-fill': { palette: 'neutral', step: '600' }, 'disabled.fill': { palette: 'neutral', step: '500' } } } } as BrandInput },
+  { label: 'overrides.light[inverse.interactive.primary.on-fill, .fill.rest], ink first', input: { ...MINIMAL_BRAND, overrides: { light: { 'inverse.interactive.primary.on-fill': { palette: 'primary', step: '600' }, 'inverse.interactive.primary.fill.rest': { palette: 'primary', step: '500' } } } } as BrandInput },
+  // A PLAIN WHITE OR BLACK SECOND TIER (#6104): the floor is then named `white` or `black`, a ground no other case has, and
+  // the override layer measured the pick on the page instead.
+  { label: 'surfaces.light.secondary=white, overrides.light[text.tertiary]', input: { ...MINIMAL_BRAND, surfaces: { light: { base: 100, secondary: 'white' } }, overrides: { light: { 'text.tertiary': { palette: 'neutral', step: '400' } } } } as BrandInput },
+  { label: 'surfaces.dark.secondary=black, overrides.dark[text.secondary]', input: { ...MINIMAL_BRAND, surfaces: { dark: { base: 900, secondary: 'black' } }, overrides: { dark: { 'text.secondary': { palette: 'neutral', step: '100' } } } } as BrandInput },
   // A second-pair shortfall reached through `surfaces`, the route a client brand takes (#1745): a band where
   // `inverse.text.primary` still clears its OWN 7:1 on the band (7.56) but only 4.25 on the band's third
   // step, `inverse.foreground.tertiary`. None of the steps above lands there — 700 clears the second pair
@@ -355,8 +363,9 @@ let checkedOnStep = 0, corpusOnStep = 0;
 let committedOnStep = 0;
 const committedRead = new Set<string>();
 
-/** A ground that is a palette STEP (`neutral.050`) rather than a role — a real, intentional form. */
-const isPaletteStep = (s: string): boolean => /^[a-z][a-z0-9-]*\.\d+$/.test(s);
+/** A ground that is a palette STEP (`neutral.050`), or plain `white` / `black` (#6104), rather than a role — a real,
+ *  intentional form. */
+const isPaletteStep = (s: string): boolean => s === 'white' || s === 'black' || /^[a-z][a-z0-9-]*\.\d+$/.test(s);
 
 /**
  * For an OVERRIDE case: the ground that was overridden, and the roles as they stood WITHOUT it.
@@ -391,6 +400,7 @@ const sweep = (label: string, theme: ReturnType<typeof brandTheme>, ctx?: Overri
     if (v) stepHex.set(`${p.palette}.${s.key}`, v);
     else failures.push(`${label}: the ${committed ? `committed out/${committed}.tokens.json` : 'emitted tree'} has no readable color at ${theme.root}.core.palette.${p.palette}.${s.key} (got ${JSON.stringify(emittedPalette?.[p.palette]?.[s.key]?.$value)}), so ratios on that step cannot be checked against what ships.`);
   }
+  for (const x of ['white', 'black']) { const v = emittedHex(emittedPalette?.[x]?.$value); if (v) stepHex.set(x, v); }
   if (committed && stepHex.size) committedRead.add(committed);
   for (const m of resolveAllModes(theme)) {
     const roles = m.roles as Record<string, { hex: string; against?: string; ratio?: number; min?: number; alpha?: number; model: string; legibleFor?: string; alsoAgainst?: { against: string; min: number }; tint?: { fill: string; opacity: number } }>;

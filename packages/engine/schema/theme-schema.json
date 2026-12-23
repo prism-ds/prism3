@@ -178,7 +178,7 @@
       "required": ["hue", "chroma"],
       "properties": {
         "hue": { "oneOf": [ { "type": "number", "description": "Neutral ramp hue (deg). A small chroma tints the grays toward the brand for cohesion." }, { "type": "string", "enum": ["warm", "cool"], "description": "Named stop — warm 60 · cool 250." } ] },
-        "chroma": { "oneOf": [ { "type": "number", "minimum": 0, "description": "Peak neutral chroma (~0.004–0.02); tapers to near-0 at the ramp ends." }, { "type": "string", "enum": ["pure", "subtle", "tinted", "saturated"], "description": "Named stop — pure 0 · subtle 0.006 · tinted 0.012 · saturated 0.02." } ] },
+        "chroma": { "oneOf": [ { "type": "number", "minimum": 0, "maximum": 0.03, "description": "Peak neutral chroma (~0.004–0.02); tapers to near-0 at the ramp ends." }, { "type": "string", "enum": ["pure", "subtle", "tinted", "saturated"], "description": "Named stop — pure 0 · subtle 0.006 · tinted 0.012 · saturated 0.02." } ] },
         "anchor": { "$ref": "#/$defs/colorAnchor", "description": "A pre-defined brand gray, in OKLCH or as a hex color. It is pinned verbatim at its lightness step; the whole neutral ramp is built around it (hue/chroma from the anchor) instead of the hue/chroma cast. For a client that ships their own neutral." },
         "auto": { "type": "boolean", "description": "When set, the neutral cast hue re-derives from the brand `primary` at every build (live-follows recolor) instead of the stored `hue`. Ignored when an `anchor` is pinned. This is the default for a brand that provides no neutral." },
         "pins": { "type": "array", "items": { "$ref": "#/$defs/colorAnchor" }, "description": "Up to 3 more colors pinned exactly in this palette, in OKLCH or as hex colors. Each is placed at the step nearest its CIE L*, and the ramp bends through it. A color the palette cannot place is refused with the reason, never moved." }
@@ -251,7 +251,7 @@
       "minimum": 3,
       "maximum": 4.5,
       "default": 3,
-      "description": "The 'reduced' floor (default 3:1 — the WCAG non-text / large-text threshold, where Primer/USWDS sit; escalates to 4.5:1 in high-contrast modes). Clamped to 3–4.5. Ignored when disabledStrategy is 'full' (fixed at 4.5)."
+      "description": "The 'reduced' floor (default 3:1 — the WCAG non-text and large-text threshold; escalates to 4.5:1 in high-contrast modes). Clamped to 3–4.5. Ignored when disabledStrategy is 'full' (fixed at 4.5)."
     },
     "iconContrast": {
       "type": "string",
@@ -371,7 +371,7 @@
     },
     "interactivePalettes": {
       "type": "array",
-      "description": "Extensible interactive palettes — promote N declared palettes to full `interactive.<name>.*` columns (the generalized form of `accentPalette`). When set, this WINS and `accentPalette` is ignored. The built-in primary/neutral/destructive columns are always generated; these are the opt-in extras. Column names must be unique and must not collide with the built-ins. See docs/20 §3.",
+      "description": "Promotes declared palettes to full `interactive.<name>.*` columns (the generalized form of `accentPalette`). When set, this WINS and `accentPalette` is ignored. The built-in primary/neutral/destructive columns are always generated; these are the opt-in extras. Column names must be unique and must not collide with the built-ins.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -385,11 +385,11 @@
     },
     "actionAnchorStep": {
       "type": "number",
-      "description": "Fill-step override for the built-in primary interactive column — anchor its rest fill at this palette step instead of the resolved default. Omit to keep today's pick. See docs/20 §3."
+      "description": "The palette step of the primary interactive column's rest fill. Omit to keep today's pick."
     },
     "destructiveAnchorStep": {
       "type": "number",
-      "description": "Fill-step override for the built-in destructive interactive column — anchor its rest fill at this palette step instead of the resolved default. Omit to keep today's pick. See docs/20 §3."
+      "description": "The palette step of the destructive interactive column's rest fill. Omit to keep today's pick."
     },
     "linkStateRungs": {
       "type": "object",
@@ -420,7 +420,7 @@
         },
         "curves": {
           "type": "object",
-          "additionalProperties": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
+          "additionalProperties": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 4, "maxItems": 4 },
           "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$", "not": { "enum": ["linear", "standard", "decelerate", "accelerate", "expressive", "calm"] } },
           "description": "The brand's own named curves, added beside the six as a brand adds colors: each [x1, y1, x2, y2], emitted as motion.easing.<name> for a role or a preset to use. Guardrails, deep-validated by brandTheme(): both x and both y between 0 and 1 (a curve that overshoots is a spring's job), a name that is not one of the six, and a shape that fits a role using it (the enter role's curve is at least halfway at half its time, the exit role's at most)."
         },
@@ -679,7 +679,7 @@
       "additionalProperties": false,
       "description": "Shadow / elevation axis. A 6-step ramp (xs–2xl) + inset, 2-layer (key+ambient), mode-aware: in dark every layer is black at 2.5 times light's strength, unless a dark mode sets its own tint.",
       "properties": {
-        "softness": { "oneOf": [ { "type": "number", "default": 1, "description": "Blur:offset personality dial. Low → crisp/product; high → soft/marketing. Scales blur across the ramp." }, { "type": "string", "enum": ["crisp", "standard", "soft", "diffuse"], "description": "Named stop — crisp 0.4 · standard 1 · soft 1.4 · diffuse 2." } ] },
+        "softness": { "oneOf": [ { "type": "number", "minimum": 0, "maximum": 2, "default": 1, "description": "Blur:offset personality dial. Low → crisp/product; high → soft/marketing. Scales blur across the ramp." }, { "type": "string", "enum": ["crisp", "standard", "soft", "diffuse"], "description": "Named stop — crisp 0.4 · standard 1 · soft 1.4 · diffuse 2." } ] },
         "tint": {
           "type": "object",
           "additionalProperties": false,
@@ -696,13 +696,13 @@
       "additionalProperties": false,
       "description": "Layout axis — breakpoints, a 12-col grid (per-breakpoint overridable), gutter/margin aliasing the spacing scale, fluid containers + a max cap.",
       "properties": {
-        "breakpoints": { "type": "array", "minItems": 2, "items": { "type": "number" }, "description": "Min-width floors (px), ascending. The first must be 0. Names follow the count: up to five start at sm, six run xs to 2xl, and seven run xs to 3xl. Default [0,768,1024,1440,1920]." },
-        "columns": { "type": "number", "default": 12, "description": "Base column count (12 default; 16/24 for dense-data brands). Emitted as a 4/8/…/base ladder per breakpoint — a design grid, not the code contract." },
+        "breakpoints": { "type": "array", "minItems": 2, "maxItems": 7, "items": { "type": "number", "minimum": 0 }, "description": "Min-width floors (px), ascending. The first must be 0. Names follow the count: up to five start at sm, six run xs to 2xl, and seven run xs to 3xl. Default [0,768,1024,1440,1920]." },
+        "columns": { "type": "number", "minimum": 4, "maximum": 24, "default": 12, "description": "Base column count (12 default; 16/24 for dense-data brands). Emitted as a 4/8/…/base ladder per breakpoint — a design grid, not the code contract." },
         "columnOverrides": { "type": "object", "additionalProperties": { "type": "number" }, "description": "Per-breakpoint column overrides (bp → count). Wins over the ladder; unset keeps it. Rounded + clamped to 4..24 on emit." },
-        "gutterOverrides": { "type": "object", "additionalProperties": { "type": "number" }, "description": "Per-breakpoint gutter overrides (bp → px). Wins over the ladder; unset keeps it. Never snapped: links to the space/* step with that px, else the core dimension/* step, else ships as a plain px flagged off-scale. Must be a number of 0 or more." },
-        "marginOverrides": { "type": "object", "additionalProperties": { "type": "number" }, "description": "Per-breakpoint margin overrides (bp → px). Same resolution as gutterOverrides: space/*, else core dimension/*, else a plain px flagged off-scale." },
-        "containerMax": { "oneOf": [ { "type": "number", "default": 1440, "description": "Content max-width cap (px); layout is fluid below it." }, { "type": "string", "enum": ["narrow", "standard", "wide", "full"], "description": "Named stop — narrow 1120 · standard 1440 · wide 1680 · full 1920." } ] },
-        "containerNarrow": { "oneOf": [ { "type": "number", "default": 720, "description": "Narrow / reading-measure container (px, ~65–75ch)." }, { "type": "string", "enum": ["tight", "standard", "generous", "wide"], "description": "Named stop — tight 600 · standard 720 · generous 840 · wide 960." } ] }
+        "gutterOverrides": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 }, "description": "Per-breakpoint gutter overrides (bp → px). Wins over the ladder; unset keeps it. Never snapped: links to the space/* step with that px, else the core dimension/* step, else ships as a plain px flagged off-scale. Must be a number of 0 or more." },
+        "marginOverrides": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 }, "description": "Per-breakpoint margin overrides (bp → px). Same resolution as gutterOverrides: space/*, else core dimension/*, else a plain px flagged off-scale." },
+        "containerMax": { "oneOf": [ { "type": "number", "minimum": 960, "maximum": 1920, "default": 1440, "description": "Content max-width cap (px); layout is fluid below it." }, { "type": "string", "enum": ["narrow", "standard", "wide", "full"], "description": "Named stop — narrow 1120 · standard 1440 · wide 1680 · full 1920." } ] },
+        "containerNarrow": { "oneOf": [ { "type": "number", "minimum": 480, "maximum": 960, "default": 720, "description": "Narrow / reading-measure container (px, ~65–75ch)." }, { "type": "string", "enum": ["tight", "standard", "generous", "wide"], "description": "Named stop — tight 600 · standard 720 · generous 840 · wide 960." } ] }
       }
     },
     "gradients": {
@@ -768,8 +768,8 @@
     "buttonTextHover": { "type": "string", "enum": ["text", "fill"], "default": "text", "description": "A text button on hover and pressed: 'text' changes the label and icon colors only; 'fill' also takes the overlay wash. Never filled at rest." },
     "buttonBorderWeight": { "type": "string", "enum": ["hairline", "thick"], "default": "hairline", "description": "The border of an outline button, in every button set: 'hairline' binds border-width.hairline (1px), 'thick' border-width.thick (2px). Default 'hairline'." },
     "buttonMinWidthMultiplier": { "type": "number", "default": 2.25, "minimum": 1, "maximum": 4, "description": "Button min width = height × this, rounded up to 8px." },
-    "radiusScale": { "oneOf": [ { "type": "number", "default": 1, "description": "Radius softness: 0 = sharp, 1 = default, 2 = soft. Default 1." }, { "type": "string", "enum": ["sharp", "modest", "standard", "soft", "round"], "description": "Named stop — sharp 0 · modest 0.5 · standard 1 · soft 1.5 · round 2." } ] },
-    "baseMd": { "type": "number", "default": 4, "description": "The radius.md anchor (px) at scale 1. Default 4." },
+    "radiusScale": { "oneOf": [ { "type": "number", "minimum": 0, "maximum": 2, "default": 1, "description": "Radius softness: 0 = sharp, 1 = default, 2 = soft. Default 1." }, { "type": "string", "enum": ["sharp", "modest", "standard", "soft", "round"], "description": "Named stop — sharp 0 · modest 0.5 · standard 1 · soft 1.5 · round 2." } ] },
+    "baseMd": { "type": "number", "minimum": 2, "maximum": 12, "default": 4, "description": "The radius.md anchor (px) at scale 1. Default 4." },
     "radiusHairline": { "type": "boolean", "default": false, "deprecated": true, "description": "RETIRED: accepted so existing brand files still load, but it changes nothing. `radius.hairline` (a fixed 1px corner) is always emitted. It was the opt-in for that rung: the scaled ramp rides an even 2px sub-grid, so 1px is otherwise unreachable from radiusScale/baseMd." },
     "personality": {
       "type": "array",
