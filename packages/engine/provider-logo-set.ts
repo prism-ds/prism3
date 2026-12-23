@@ -40,7 +40,8 @@
  * kind, the way `icon/<glyph>` does.
  *
  * Styles (owner decision Q-B2 A): a one-color form is its OWN file, drawn by the provider, and only where the
- * provider publishes one (`-mono` for social marks). A mark is never recolored to make one.
+ * provider publishes one (`-mono` for social marks; `-white` for a social mark on a dark page, #6030, from the provider's
+ * own published brand page). A mark is never recolored to make one.
  *
  * ── THE KINDS (owner decisions on #2343, 2026-10-27) ─────────────────────────────────────────────────────
  *
@@ -140,10 +141,12 @@ export const PROVIDER_LOGO_SOURCES: Record<string, string> = {
   'provider/facebook-blue': 'provider/facebook-blue',
   'provider/google': 'provider/google',
   // Footer follow links and other social uses: the full set, each in full color and as a one-color `-mono` (Q782).
+  // `-white` only where the provider publishes a white mark whose rules a small social link can follow (#6030).
   'social/apple': 'social/apple',
   'social/apple-mono': 'social/apple-mono',
   'social/discord': 'social/discord',
   'social/discord-mono': 'social/discord-mono',
+  'social/discord-white': 'social/discord-white',
   'social/dribbble': 'social/dribbble',
   'social/dribbble-mono': 'social/dribbble-mono',
   'social/facebook': 'social/facebook',
@@ -152,6 +155,7 @@ export const PROVIDER_LOGO_SOURCES: Record<string, string> = {
   'social/figma-mono': 'social/figma-mono',
   'social/github': 'social/github',
   'social/github-mono': 'social/github-mono',
+  'social/github-white': 'social/github-white',
   'social/google': 'social/google',
   'social/google-mono': 'social/google-mono',
   'social/instagram': 'social/instagram',
@@ -164,6 +168,7 @@ export const PROVIDER_LOGO_SOURCES: Record<string, string> = {
   'social/messenger-mono': 'social/messenger-mono',
   'social/pinterest': 'social/pinterest',
   'social/pinterest-mono': 'social/pinterest-mono',
+  'social/pinterest-white': 'social/pinterest-white',
   'social/reddit': 'social/reddit',
   'social/reddit-mono': 'social/reddit-mono',
   'social/snapchat': 'social/snapchat',
@@ -176,6 +181,7 @@ export const PROVIDER_LOGO_SOURCES: Record<string, string> = {
   'social/tumblr-mono': 'social/tumblr-mono',
   'social/twitch': 'social/twitch',
   'social/twitch-mono': 'social/twitch-mono',
+  'social/twitch-white': 'social/twitch-white',
   'social/whatsapp': 'social/whatsapp',
   'social/whatsapp-mono': 'social/whatsapp-mono',
   'social/x': 'social/x',

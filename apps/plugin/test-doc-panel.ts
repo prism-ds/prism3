@@ -4155,10 +4155,10 @@ section('specs/bare — a member that binds no color of its own gets no table, o
     .sections.find((x) => x.id === 'color')!.blocks;
   ok(plain.length === 1 && plain[0].type === 'Paragraph' && plain[0].text === 'No member binds a color of its own.',
     `specs/bare every member, nests nothing: the Color section is the short line alone (${read(plain)})`);
-  // More than five bare members are counted, not named (owner, 2026-12-03). Provider logo: 75 of its members bind no color.
+  // More than five bare members are counted, not named (owner, 2026-12-03). Provider logo: 79 of its members bind no color.
   const lineOf = (blocks: ReturnType<typeof colorOf>) => blocks.flatMap((b) => (b.type === 'Paragraph' && b.text.includes('no color of') ? [b.text] : []));
   const logo = lineOf(colorOf('provider-logo'));
-  ok(logo.length === 1 && logo[0] === '75 members bind no color of their own.',
+  ok(logo.length === 1 && logo[0] === '79 members bind no color of their own.',
     `specs/bare count: Provider logo's line counts its bare members, with no nested parts (${logo.map((x) => `"${x.slice(0, 120)}"`).join('; ')})`);
   // The boundary, on Provider logo cut to one edged tile and five or six marks that bind nothing: five are named, six counted.
   const names = logoDef.variants!.name as string[];
