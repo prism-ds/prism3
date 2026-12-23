@@ -153,7 +153,8 @@ export type HostMessage =
   // #2909 Q2909.8 A — the full check scoped to the flagged sets: each set's counts and the hash its update must echo.
   // #5011: `refused`, each def the check refused (two or more sets of its name) and why, so the Updates drawer names it.
   | { kind: 'update-check'; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; refused?: readonly { readonly def: string; readonly reason: string }[]; error: string | null;
-      /** #4100: the icons nothing builds any more. */ retire?: IconOfferView }
+      /** #4100: the icons nothing builds any more. */ retire?: IconOfferView;
+      /** #5556: the sizes the brand turned off that the file still holds. */ sizes?: SizesOfferView }
   // #3302 Q3302.1–.3 A — how far that check has got: `done` of `total` sets, the one being checked now, and the one just checked.
   | { kind: 'update-check-progress'; done: number; total: number; next: string | null; set: CheckedSetView | null };
 
@@ -172,6 +173,8 @@ export type MovedView = {
 export type FacetView = 'size' | 'color' | 'type' | 'effect' | 'layout' | 'content';
 /** #4100: the icons nothing builds any more: the ones an opted-in delete would act on, and the ones it would leave, each
  *  with why (`IconOffer` in `apps/plugin/src/icon-retire.ts`). */
+/** #5556: per set, the turned-off sizes a ticked removal takes and how many variants; and a line for each size kept. */
+export type SizesOfferView = { readonly offer: readonly { readonly def: string; readonly sizes: readonly string[]; readonly variants: number }[]; readonly kept: readonly string[] };
 export type IconOfferView = { readonly offer: readonly { readonly id: string; readonly name: string }[]; readonly kept: readonly { readonly name: string; readonly why: string }[] };
 /** A set as the scoped check reads it (#2909, `CheckedSet` in `apps/plugin/src/messages.ts`). */
 export type CheckedSetView = {
@@ -319,7 +322,8 @@ export interface HostCommit {
   postPanelsClean(confirm: boolean, hold?: readonly string[], specs?: boolean): void;
   /** #2909: update `defs` in place under the check's hash (`update-sets`). Figma only; inert on the web. */
   postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>,
-    /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean): void;
+    /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean,
+    /** #5556: the sets ticked to remove their turned-off sizes, by def. */ dropSizes?: readonly string[]): void;
   /** Register a callback for host→UI notifications: the result of an `apply-theme` write, the #109
    *  read-back seed summary, the #131 knob-rehydration (the persisted `BrandInput`, typed `unknown`
    *  here to keep this DOM layer free of the engine type import) or its #480 loud refusal when the
@@ -382,7 +386,7 @@ export const pruneGroupsOf = (v: unknown): PruneGroups | null => {
     // #5381: the collections holding only strings, and only booleans (each its tile), optional and dropped alone as above.
     ...(strs(v.stringCollections) ? { stringCollections: v.stringCollections } : {}), ...(strs(v.booleanCollections) ? { booleanCollections: v.booleanCollections } : {}),
     // #5392: the empty former pages, optional and dropped alone as above.
-    ...(strs(v.pages) ? { pages: v.pages } : {}) };
+    ...(strs(v.pages) ? { pages: v.pages } : {}), ...(strs(v.kept) ? { kept: v.kept } : {}) };
 };
 /** #5198 slice 4: the removable usage panels by set, as `panels-clean-result` carries them. A malformed entry is dropped. */
 const panelSetsOf = (v: unknown): { set: string; name: string; n: number }[] | null =>
@@ -559,6 +563,13 @@ const iconOfferOf = (x: unknown): { retire?: IconOfferView } => {
   const kept = list(r?.kept).flatMap((i) => (isId(i.name) && str(i.why) ? [{ name: i.name, why: i.why }] : []));
   return offer.length + kept.length ? { retire: { offer, kept } } : {};
 };
+/** #5556: the turned-off sizes. A row with no set, size or count is dropped, so a malformed answer never offers a removal. */
+const sizesOfferOf = (x: unknown): { sizes?: SizesOfferView } => {
+  const r = x as { offer?: unknown; kept?: unknown } | null | undefined;
+  const offer = (Array.isArray(r?.offer) ? (r!.offer as Record<string, unknown>[]) : []).flatMap((i) => (i && isId(i.def) && Array.isArray(i.sizes) && i.sizes.length > 0 && i.sizes.every(str) && typeof i.variants === 'number' && i.variants > 0 ? [{ def: i.def, sizes: i.sizes as string[], variants: i.variants }] : []));
+  const kept = (Array.isArray(r?.kept) ? r!.kept as unknown[] : []).filter(str);
+  return offer.length + kept.length ? { sizes: { offer, kept } } : {};
+};
 /** #2909: one checked set, or none when a count or a flag is malformed. */
 const checkedSet = (x: unknown): CheckedSetView[] => {
   const c = x as Record<string, unknown> | null;
@@ -669,6 +680,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     return (m.from === 'selection' || m.from === 'current-page') && n(m.frames) && n(m.layers) ? { kind: 'scan-progress', from: m.from, frames: m.frames, layers: m.layers } : null;
   },
   'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null } : null),
+  // #5563: the layer scan has no screen yet, so nothing here reads it.
+  'layer-scan-progress': null, 'layer-scan-result': null, 'layer-scan-error': null,
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
@@ -832,7 +845,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'update-check': (m) => ({ kind: 'update-check', previewHash: str(m.previewHash) ? m.previewHash : '', missing: Array.isArray(m.missing) ? (m.missing as unknown[]).filter(str) : [],
     sets: Array.isArray(m.sets) ? (m.sets as unknown[]).flatMap(checkedSet) : [], error: str(m.error) && m.error ? m.error : null,
     // #5011: only when the check refused a set, so a check that refused none reads as it did before.
-    ...((refused) => (refused.length ? { refused } : {}))(Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) && r.reason ? [{ def: r.def, reason: r.reason }] : []; }) : []), ...iconOfferOf(m.retire) }),
+    ...((refused) => (refused.length ? { refused } : {}))(Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) && r.reason ? [{ def: r.def, reason: r.reason }] : []; }) : []), ...iconOfferOf(m.retire), ...sizesOfferOf(m.sizes) }),
   // #3302: a reading with a count of the wrong type is dropped; a set that does not read as one is left out of it.
   'update-check-progress': (m) => {
     const done = count(m.done), total = count(m.total);
@@ -953,8 +966,8 @@ const figmaCommit = (): HostCommit => ({
   requestUpdateCheck(defs, input) {
     post({ type: 'update-check-request', defs: [...defs], input: input as ApplyTheme['input'] });
   },
-  postUpdateSets(defs, previewHash, handEdits, input, sets, retire, holdCover) {
-    post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}), ...(holdCover ? { holdCover: true } : {}) });
+  postUpdateSets(defs, previewHash, handEdits, input, sets, retire, holdCover, dropSizes) {
+    post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}), ...(dropSizes?.length ? { dropSizes: [...dropSizes] } : {}), ...(holdCover ? { holdCover: true } : {}) });
   },
   postUpdateStop() {
     post({ type: 'update-stop' });

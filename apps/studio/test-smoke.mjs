@@ -4159,17 +4159,20 @@ s5aArm: for (const brand of BRANDS) {
   const afterNav = await errState();
   ok(afterNav.shown, `${brand}: the error is still shown after navigating to Motion — it belongs to the chrome, not to a page`);
 
-  // Put it back, and check the bar CLEARS. A surface that only ever appears is half a surface, and the
-  // rest of this context (and the console-error drain below) needs a resolved theme.
+  // #6053: the refused edit went back by itself, so the control shows what the brand holds, and the next edit the
+  // engine takes CLEARS the bar. A surface that only ever appears is half a surface, and the rest of this context (and
+  // the console-error drain below) needs a resolved theme.
   await gotoType(page);
-  await hooks.click(page.locator('[data-p3="type-extra-switch"][data-group="title"][data-variant="2xs"]'));
+  ok((await page.locator('[data-p3="type-extra-switch"][data-group="title"][data-variant="2xs"]').getAttribute('aria-checked')) === 'true',
+    `${brand}: #6053: the refused edit went back, so title 2xs's switch is on again`);
+  await page.evaluate(() => window.__prism3TestEdit('typography.titleFloor', 16));
   const cleared = await page.waitForFunction(() => {
     const e = document.querySelector('[data-p3="error-bar"]');
     return !!e && getComputedStyle(e).display === 'none';
   }, null, { timeout: 5000 }).then(() => true, () => false);
-  ok(cleared, `${brand}: undoing the refused edit clears the bar`);
+  ok(cleared, `${brand}: the next edit the engine takes clears the bar`);
 
-  // OWNER Q189 A (#2146): a brand that arrives starting above 0px (an agent's live write; the page itself cannot make
+  // OWNER Q189 A (#2146): a brand that arrives starting above 0px (a file's own; the page itself cannot make
   // one) is offered "Add a 0px breakpoint" beside the line, and only then. The label is restated as a literal so a
   // change to the DRAFT copy fails here by name. One click inserts 0px first; nothing else in the brand moves.
   const fixState = () => page.evaluate(() => {
@@ -4181,14 +4184,14 @@ s5aArm: for (const brand of BRANDS) {
   const otherErr = await errState();
   hooks.absent(ok, { seen: otherErr.shown && /typography\.sizes\.title\.2xs/.test(otherErr.text), state: 'the error bar shown for the title-floor refusal' },
     !(await fixState()).shown, `${brand}: Q189 A: an error that is not about the first breakpoint offers no action beside the line`);
-  await hooks.click(page.locator('[data-p3="type-extra-switch"][data-group="title"][data-variant="2xs"]'));
+  await page.evaluate(() => window.__prism3TestEdit('typography.titleFloor', 16));
   await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && getComputedStyle(e).display === 'none'; }, null, { timeout: 5000 }).catch(() => {});
   const bpBefore = await inputAt(page);
-  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 768]));
+  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 768], true));
   await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && getComputedStyle(e).display !== 'none'; }, null, { timeout: 5000 }).catch(() => {});
   const offered = await fixState();
   ok(offered.shown && offered.label === 'Add a 0px breakpoint',
-    `${brand}: Q189 A: a live write of [320, 768] shows "Add a 0px breakpoint" beside the error line — ${offered.shown ? `"${offered.label}"` : 'no action shown'}`);
+    `${brand}: Q189 A: an arriving [320, 768] shows "Add a 0px breakpoint" beside the error line — ${offered.shown ? `"${offered.label}"` : 'no action shown'}`);
   if (offered.shown) await hooks.click(page.locator('[data-p3="error-bar"] [data-p3="error-fix"]'));
   const fixed = await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && getComputedStyle(e).display === 'none'; }, null, { timeout: 5000 }).then(() => true, () => false);
   await page.waitForFunction(() => { try { return JSON.stringify(JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.layout?.breakpoints) === '[0,320,768]'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
@@ -4208,9 +4211,9 @@ s5aArm: for (const brand of BRANDS) {
   const barSays = (re) => page.waitForFunction((src) => new RegExp(src).test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), re.source, { timeout: 5000 }).catch(() => {});
   // #2482 review: the action sits beside the first-breakpoint error only (#2139), never beside another error, even
   // with the list starting above 0. A columns count the engine refuses is the error the engine reports first.
-  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 768]));
+  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 768], true));
   await barShown();
-  await page.evaluate(() => window.__prism3TestEdit('layout.columns', 99));
+  await page.evaluate(() => window.__prism3TestEdit('layout.columns', 99, true));
   await barSays(/layout\.columns/);
   const colsErr = await errState();
   hooks.absent(ok, { seen: colsErr.shown && /layout\.columns/.test(colsErr.text), state: 'the error bar shown for the columns refusal, the list starting at 320px' },
@@ -4218,7 +4221,7 @@ s5aArm: for (const brand of BRANDS) {
   await page.evaluate(() => window.__prism3TestEdit('layout.columns', undefined));
   // OWNER Q206 A: seven breakpoints, the most a brand can have, starting above 0: no action, the error line stays,
   // and Remove on the Layout page is the way out. After it, at six, the action is offered and fixes the brand.
-  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 480, 768, 1024, 1440, 1920, 2560]));
+  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 480, 768, 1024, 1440, 1920, 2560], true));
   await barSays(/starts at 320px/);
   const seven = await errState();
   const rowsAt = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="bp-input"]')].map((e) => e.value));
@@ -4237,14 +4240,14 @@ s5aArm: for (const brand of BRANDS) {
   const rowsFixed = await rowsAt();
   ok(fixed7 && JSON.stringify(rowsFixed) === JSON.stringify(['0', '320', '480', '1024', '1440', '1920', '2560']),
     `${brand}: Q206 A: then one click makes it seven starting at 0, and the bar clears — bar ${fixed7 ? 'cleared' : 'still shown'}, ${JSON.stringify(rowsFixed)}`);
-  // #2513: a brand that arrives with EIGHT breakpoints (an agent's live write) draws on the Layout page with its error
+  // #2513: a brand that arrives with EIGHT breakpoints (a file's own) draws on the Layout page with its error
   // and no page error, and one Remove takes it back to a valid seven. Before, the page threw drawing it and Remove was
   // refused. The rows and the stored list are literals worked out here.
   const thrown8 = [];
   const onErr8 = (e) => thrown8.push(e.message);
   page.on('pageerror', onErr8);
   // A throw from the page's draw reaches the write's own call, so it is counted as a page error rather than ending the suite.
-  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [0, 320, 480, 768, 1024, 1440, 1920, 2560])).catch((e) => thrown8.push(String(e?.message ?? e)));
+  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [0, 320, 480, 768, 1024, 1440, 1920, 2560], true)).catch((e) => thrown8.push(String(e?.message ?? e)));
   await barSays(/at most seven breakpoints/);
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="bp-input"]').length === 8, null, { timeout: 5000 }).catch(() => {});
   const rows8 = await rowsAt();
@@ -7078,6 +7081,52 @@ await hooks.arm('smoke arm 42 of 42', async () => {
   }
   const errs = drain();
   ok(errs.length === 0, `#2080 0 console errors in the focus check${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6053: one refused edit does not stop the ones after it ------------------------------------------------------
+// The review's own steps, by the controls a person uses: Type's Display family to Instrument Serif, which is in the menu
+// and has no 700 weight, then a primary color, then a reload. EXPECTED is typed here. Mutations that fail BY NAME:
+// `resolve` (`state/store.ts`) leaving the refused edit in the working brand → `#6053 the color set after the refused
+// font …`; `holds` (`ui/lever-kit.ts`) keeping a focused field through a put-back → `#6053 a refused pin …`.
+await hooks.arm('#6053 a refused edit goes back', async () => {
+{
+  const { ctx, page, drain } = await openBrand('prism3');
+  const shown = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  await gotoType(page);
+  const display = page.locator('[data-p3="family-row"][data-group="display"] [data-p3="family-select"]');
+  await hooks.need(page, display);
+  const was = await display.inputValue();
+  await hooks.selectOption(display, 'Instrument Serif');
+  await page.waitForFunction(() => document.querySelector('[data-p3="lever-typography-families"]')?.dataset.refused === 'true', null, { timeout: 5000 }).catch(() => {});
+  const said = await shown();
+  ok(/Instrument Serif has no 700 weight/.test(said) && await display.inputValue() === was,
+    `#6053 the refused font goes back to ${was}, and the reason is said (menu ${await display.inputValue()}, line "${said.slice(0, 90)}")`);
+  await tabClick(page, 'color');
+  const hexIn = page.locator('[data-p3="primary-hex"]');
+  await hooks.need(page, hexIn);
+  await hooks.fill(hexIn, '#0a7d3c');
+  await hexIn.press('Enter');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-p3="error-bar"]')).display === 'none', null, { timeout: 5000 }).catch(() => {});
+  const line = await shown();
+  // A pin the engine cannot place, typed with the caret still in the field: the field shows the color it had.
+  await hooks.click(page.locator('[data-p3="lever-primary-pins"] [data-p3="pin-add"]'));
+  const pin = page.locator('[data-p3="lever-primary-pins"] [data-p3="pin-hex"]');
+  await hooks.need(page, pin);
+  const placed = await pin.inputValue();
+  await hooks.fill(pin, '#ff0000');
+  await pin.press('Enter');
+  await hooks.need(page, '[data-p3="lever-primary-pins"] [data-p3="pin-refusal-text"]');
+  ok(await pin.inputValue() === placed, `#6053 a refused pin goes back to ${placed}, though its field has focus (shows ${await pin.inputValue()})`);
+  await page.reload();
+  await hooks.need(page, '[data-p3="frame"][data-place]');
+  await tabClick(page, 'color');
+  await hooks.need(page, hexIn);
+  ok(line === '' && await hexIn.inputValue() === '#0a7d3c',
+    `#6053 the color set after the refused font is kept through a reload, and the line is gone (${await hexIn.inputValue()}, "${line.slice(0, 60)}")`);
+  const errs = drain();
+  ok(errs.length === 0, `#6053 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
 });
