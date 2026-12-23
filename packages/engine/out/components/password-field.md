@@ -180,7 +180,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
@@ -191,7 +191,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
@@ -202,7 +202,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
@@ -213,7 +213,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
@@ -225,7 +225,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
@@ -237,7 +237,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
@@ -248,7 +248,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
@@ -259,7 +259,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
@@ -270,7 +270,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
@@ -281,7 +281,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
@@ -292,7 +292,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 5px (derived: padding + border) / 17px (derived: padding + border) / 5px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 5px (derived: padding + border) / 17px (derived: padding + border) / 5px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.sm.line-box` | `border-width.hairline` | — | — |
@@ -304,7 +304,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 5px (derived: padding + border) / 17px (derived: padding + border) / 5px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 5px (derived: padding + border) / 17px (derived: padding + border) / 5px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.sm.line-box` | `border-width.hairline` | — | — |
@@ -316,7 +316,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
@@ -327,7 +327,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
@@ -338,7 +338,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -349,7 +349,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -360,7 +360,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -371,7 +371,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caret` | — | — | `control.size.lg.line-box` | `border-width.hairline` | — | — |
@@ -383,7 +383,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/control/content/entry/caretEnd` | — | — | `control.size.lg.line-box` | `border-width.hairline` | — | — |
@@ -395,7 +395,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -406,7 +406,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/labelRow` | — | `space.100` | — | — | — | — |
 | `container/labelRow/toggle` | `space.0` / — / `space.0` / — | — | — | — | — | — |
-| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 

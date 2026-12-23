@@ -205,7 +205,7 @@ export const textarea: ComponentDef = {
   //     `control` box that wraps the text, which is the container reading; `notes.unverified` keeps
   //     the code-side half.
   // The brand style settings that reach this def, and where (#3698 R5: `ComponentLevers` in `component-schema.ts`).
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
 
   tokens: {
     'fill': 'color.field.fill',
@@ -272,7 +272,8 @@ export const textarea: ComponentDef = {
     'disabled.border': 'color.disabled.border',
     // Geometry. Padding only — see the header; the per-size padding is the `size.{small,medium,large}.*`
     // ladder below, projected since #2266.
-    'radius': 'radius.sm',
+    // Button's corner (owner decision 5 A on #5483): a field and the button beside it match.
+    'radius': 'radius.md',
     // The stack spacing between label, control and message — text-field's.
     'root-gap': 'space.100',
     // Text field's edge weight per state (#3399): the 1px hairline, and the 2px focus edge at both focus states. Brief §4
@@ -308,7 +309,8 @@ export const textarea: ComponentDef = {
     'size.medium.caret-height': 'control.size.md.line-box',
     // #4017 (owner, 2026-12-22): the fields' 16px at every size, so its text starts where a field's does.
     'size.large.pad-x': 'space.200',
-    'size.large.pad-y': 'space.100',
+    // 12px, not 8 (owner decision on #5483): its first line sits within 2px of a large Text field's.
+    'size.large.pad-y': 'space.150',
     'size.large.type': 'type.body.lg.default',
     'size.large.caret-height': 'control.size.lg.line-box',
   },

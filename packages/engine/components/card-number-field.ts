@@ -64,7 +64,7 @@ if (tileless.length)
 export const cardNumberField: ComponentDef = withMirrors(makeTextField({
   id: 'card-number-field',
   tileGlyph: TILE_GLYPHS['card-number-field'],
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
   name: 'CardNumberField',
   aliases: ['card-number-input', 'credit-card-number', 'card-number'],
   summary: 'Card number field: a text field with the card network\'s tile at its trailing edge.',

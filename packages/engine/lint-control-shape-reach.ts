@@ -89,7 +89,7 @@ const UNDERLINE_FIELD_CORNER = 'radius/none';
  *  Distinct from `OUTSIDE_REASON` because the description's noun reaches toward it, so the decision is recorded by noun. */
 const NOT_CLAIMED: Record<string, { family: Family; decision: string }> = {
   // Q-CS4 B (#3765, 2026-11-15): it draws the field's box but takes no Field style, and its value is not typed.
-  'counter': { family: 'fields', decision: 'owner Q-CS4 B: the outline Counter is not a field for Control shape, so it keeps radius.sm' },
+  'counter': { family: 'fields', decision: 'owner Q-CS4 B: the outline Counter is not a field for Control shape, so it keeps its own corner' },
 };
 
 /** Google Pay's corner rule, typed from the provider (its button element: the radius runs from 0 to a maximum set by the

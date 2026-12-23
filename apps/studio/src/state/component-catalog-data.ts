@@ -716,7 +716,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-y",
-        "ref": "space.100"
+        "ref": "space.150"
       }
     ],
     "page": "Textarea",

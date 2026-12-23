@@ -150,21 +150,21 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
+| `container` | `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 **size=small**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
+| `container` | `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 **size=large**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
+| `container` | `space.0` | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 ### Color

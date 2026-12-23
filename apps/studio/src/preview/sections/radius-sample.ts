@@ -1,7 +1,7 @@
 /** The Style guide's radius sample (UI redesign S7, owner decision D18 B): a small sample of the brand's radius on
  *  Brand's Style guide, beside the type sample, so the brand's shape reads without opening Shape. A panel at the
  *  first container size (`radius.xl`) holding a field, a button and a checkbox (each the radius its definition binds
- *  under the brand's Control shape: `radius.sm`, the shape's button rung and the checkbox's clamped corner, all three
+ *  under the brand's Control shape: `radius.md`, the shape's button rung and the checkbox's clamped corner, all three
  *  `radius.hairline` under Hairline and `radius.none` under Boxed, #2361) and a tag (`radius.round`, as Tag binds it), each at the height its
  *  definition uses in the previewed mode, each named by its token. The checkbox (#2361) is DRAFT, pending the owner.
  *
@@ -60,7 +60,7 @@ export const radiusSampleSection = (c: SgCtx, o: {
   // (`control.size.md.radius`, the engine's `controlRadius` off this mode's `radius.sm` and box edge).
   const check = (o.dims.controlsByMode?.[o.mode] ?? o.dims.controls).find((z) => z.name === 'md')?.height ?? 0;
   const checkRef = shapeRef(o.shape, 'Checkbox.Control', 'control.size.md.radius');
-  row.append(item(shapeRef(o.shape, 'TextField', 'radius.sm'), 'shp-field', h('md'), 'radius-sample-field'), item(shapeRef(o.shape), 'shp-button', h('md'), 'radius-sample-button'),
+  row.append(item(shapeRef(o.shape, 'TextField', 'radius.md'), 'shp-field', h('md'), 'radius-sample-field'), item(shapeRef(o.shape), 'shp-button', h('md'), 'radius-sample-button'),
     item(checkRef, 'shp-check', check, 'radius-sample-checkbox', checkRef.startsWith('radius.') ? px(checkRef) : controlRadius(check, px('radius.sm'))),
     item('radius.round', 'shp-tag', h('sm'), 'radius-sample-tag'));
   const pills = el('div', 'shp-pills');

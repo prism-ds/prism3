@@ -31,7 +31,7 @@ import { TILE_GLYPHS } from '../tile-glyphs';
 export const passwordField: ComponentDef = withMirrors(makeTextField({
   id: 'password-field',
   tileGlyph: TILE_GLYPHS['password-field'],
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
   name: 'PasswordField',
   aliases: ['password-input', 'password'],
   summary: 'Password field: a text field with a Show button on its label row that reveals the characters.',

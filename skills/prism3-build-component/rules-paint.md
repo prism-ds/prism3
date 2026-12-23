@@ -101,5 +101,5 @@ other in-place toggles keep the constant weight.
 ### counter-follows-control-shape
 
 - **Declined:** Counter joining the fields and buttons that Control shape reaches.
-- **Mistake:** giving Counter `levers.controlShape`. Its outline keeps `radius.sm` under every shape, and `lint-control-shape-reach` lists it in `NOT_CLAIMED` with this decision.
+- **Mistake:** giving Counter `levers.controlShape`. Its outline keeps `radius.md` under every shape, and `lint-control-shape-reach` lists it in `NOT_CLAIMED` with this decision.
 - **Settled by:** Q-CS4 on #3765
