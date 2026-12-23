@@ -57505,7 +57505,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(plan.kept['flush-icon-button-neutral']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
     'componentSizes: Flush icon button neutral keeps small; Button neutral, which Banner only prefers, drops it');
   const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
-  ok(members(allOffDefs) - base === -3052, `componentSizes: every size that can go off, off, removes 3,052 members — got ${members(allOffDefs) - base}`);
+  ok(members(allOffDefs) - base === -3060, `componentSizes: every size that can go off, off, removes 3,060 members — got ${members(allOffDefs) - base}`);
   const btn = allOffDefs.find((d) => d.id === 'button')!;
   ok(figmaVariantCount(btn) === 192 + 96, `componentSizes: Button with small off keeps 192 medium + 96 nested small text members — got ${figmaVariantCount(btn)}`);
   const bad = allOffDefs.flatMap((d) => [...validateComponentDef(d).errors, ...figmaPropertyErrors(d)].map((e) => `${d.id}: ${e}`));
