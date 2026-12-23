@@ -32833,7 +32833,10 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
         };
       });
       const said = async (ids, want) => { await postMsg(page, scopeMsg(ids)); await page.waitForFunction((t) => document.querySelector('[data-p3="scan-scope-selection"]')?.textContent?.includes(t), want, WAIT).catch(() => {}); return readScope(); };
-      ok(await page.evaluate(() => window.__2075.filter((t) => t === 'scan-scope-watch').length) === 1, `#5563 ${where}: the plugin is asked to follow the selection once Start shows the control`);
+      // The post is a message, so it lands a task after Start is drawn: wait for it, then count.
+      await page.waitForFunction(() => window.__2075.includes('scan-scope-watch'), null, WAIT).catch(() => {});
+      const watches = await page.evaluate(() => window.__2075.filter((t) => t === 'scan-scope-watch').length);
+      ok(watches === 1, `#5563 ${where}: the plugin is asked to follow the selection, once, when Start shows the control (${watches})`);
       await hooks.fill(page.locator('[data-p3="start-hex"]'), '#12');
       const c1 = await said(['9:0'], 'Cart');
       ok(JSON.stringify([c1.on, c1.off, c1.go]) === JSON.stringify([[true, false, false], [false, false, false], 'Scan selection']) && JSON.stringify(c1.says) === JSON.stringify(['Cart · 1 frame', 'Checkout · 3 top-level frames', '6 pages, read one at a time. It can be stopped.']),
