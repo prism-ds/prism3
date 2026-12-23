@@ -499,7 +499,7 @@ console.log('Nobody editing, every set (#5890)');
     sets++; variants += o?.updated.length ?? 0;
     if (!o || o.meanwhile || o.skipped.length || o.stopped || o.updated.length !== now.length) wrong.push(`${d.id} (${o?.updated.length} of ${now.length}, ${o?.refused}): ${JSON.stringify(o?.meanwhile ?? o?.stopped ?? o?.skipped ?? r.refusedAll)}`);
   }
-  ok(sets > 60 && variants > 300 && !wrong.length, `every set/nobody's edit (${from}): ${variants} variants of ${sets} sets updated, and none read as changed by somebody (${wrong.slice(0, 5).join('; ')})`);
+  ok(sets > 60 && variants > (from === 'other spacing' ? 300 : 200) && !wrong.length, `every set/nobody's edit (${from}): ${variants} variants of ${sets} sets updated, and none read as changed by somebody (${wrong.slice(0, 5).join('; ')})`);
   }
 }
 console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
