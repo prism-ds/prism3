@@ -1,0 +1,3 @@
+## (2026-12-23) — Studio's switch for a bright brand color on light buttons (#5976)
+
+**What changed.** Color › Interactive shows Exact brand color on the Primary set's card, under its palette (owner decisions Q-P4.2 A to .4 A), and the button previews draw the edge. **Why / what a diff cannot show.** The switch shows only when it would change something. That answer is the engine's, read from the theme or, with the setting off, from a copy of the brand with it on, so Studio holds no second rule for "too bright". A step the brand pinned hides it, because a pin wins and the switch would do nothing.

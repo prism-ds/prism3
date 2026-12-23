@@ -275,6 +275,8 @@ export const DOMAINS = [
             // since #3116, carries its set's own hover fill (`outlineHoverFill`, #3071; per set since #3335, Q3335.5 A).
             title: 'Interactive colors', cards: true, rows: [
               { ctl: 'palette', keys: ['actionPalette'], drive: 'action' },
+              // #5976 (owner Q-P4.3 A): on the Primary set's card, under its palette, only when the color is too bright.
+              { ctl: 'toggle', keys: ['exactBrandColor'], drive: 'action' },
               { ctl: 'outlineHoverFill', keys: ['outlineHoverFill'], drive: 'action' },
               // S5.2: every per-column color is a row here (owner decision Q33), so the row also edits overrides.
               { ctl: 'interactivePalettes', keys: ['interactivePalettes', 'neutralEmphasis'], schemaOnly: ['modeAnchors', 'overrides'], drive: 'action' },

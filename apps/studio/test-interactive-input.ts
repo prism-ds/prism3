@@ -818,5 +818,23 @@ console.log('\n17. #4472: in Brand B\'s modes, a primary row writes on Brand B\'
   ok(I.interactivePaletteOf(text) === 'primary', `#4472 the file's own light still writes on primary (${I.interactivePaletteOf(text)})`);
 }
 
+// #5976: Exact brand color. The colors are typed here. MUTATIONS: the switch offered for every color → (a); off writing `false` → (b);
+// the answer read from the theme alone, so an off switch never shows → (a).
+console.log('\n18. #5976: Exact brand color, offered only for a color too bright to stand 3:1');
+{
+  const as = (primary: { l: number; c: number; h: number }, more: object = {}): boolean => { store.initSession(structuredClone({ id: 'exact', primary, neutral: { hue: 262, chroma: 0.004 }, ...more }) as BrandInput, { kind: 'example', id: 'prism3' }); store.rebuild(); return I.exactBrandColorActs(); };
+  const neon = { l: 0.95, c: 0.19, h: 108 }, deep = { l: 0.4, c: 0.12, h: 262 };
+  reset(); store.rebuild();
+  const asLoaded = I.exactBrandColorActs(), deepShown = as(deep), pinned = as(neon, { modeAnchors: { light: { primary: 700 } } });
+  const neonOff = as(neon), neonOn = as(neon, { exactBrandColor: true });
+  ok(!asLoaded && !deepShown && !pinned && neonOff && neonOn, `#5976 (a) offered for a neon, on or off, and not for Prism3's blue, a deep color or a step the brand pinned (${[asLoaded, deepShown, pinned, neonOff, neonOn].join(', ')})`);
+  as(neon); const before = JSON.stringify(store.brandState);
+  I.setExactBrandColor(true); store.rebuild();
+  const on = store.brandState.exactBrandColor === true && takes();
+  const fill = (resolveAllModes(brandTheme(structuredClone(store.brandState)))[0]!.roles as Record<string, { hex: string; ratio: number; min: number }>)['interactive.primary.fill-edge'];
+  I.setExactBrandColor(false);
+  ok(on && !!fill && fill.ratio >= 3 && JSON.stringify(store.brandState) === before, `#5976 (b) on writes true and the button gains its 3:1 edge; off leaves the brand as it was (${JSON.stringify(store.brandState.exactBrandColor)}, edge ${fill?.ratio.toFixed(2)})`);
+}
+
 console.log(`\n${executed - failed}/${executed} interactive-input assertions passed.`);
 if (failed) process.exit(1);

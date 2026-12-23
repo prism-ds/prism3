@@ -18,7 +18,7 @@
  * keeps the legacy semantics exactly, including the palette it reads (`theme.linkPalette`). It is the studio's
  * only link write: Surfaces & fills' link row is gone (#1961, owner decision Q28).
  */
-import { resolveAllModes, type Theme } from '@prism3/engine';
+import { brandTheme, exactColorSets, resolveAllModes, type Theme } from '@prism3/engine';
 import { brandState, inMode, setPath, theme } from './store';
 import { setRoleOverride, stepsOf } from './fills-input';
 import { commitAtomic, removeColumn } from './name-refs';
@@ -71,6 +71,19 @@ export const setLinkPalette = (v: string | undefined): void => setLever('linkPal
 /** Strict interactive contrast: on writes `true`; off UNSETS the key (the engine's default is off), so a
  *  brand switched on and off again is byte-identical to one never touched. */
 export const setStrictInteractiveContrast = (on: boolean): void => setLever('strictInteractiveContrast', on ? true : undefined);
+/** Exact brand color (#5976, owner Q-P4.1 A): on writes `true`, off unsets the key. */
+export const setExactBrandColor = (on: boolean): void => setLever('exactBrandColor', on ? true : undefined);
+/** Whether the setting would change a button set (owner Q-P4.3 A: the switch shows only when the color is too bright to stand
+ *  3:1 as entered). The engine's own answer, read from the theme or, with the setting off, from a copy with it on. One extra build per
+ *  theme, cached. */
+let exactSeen: { theme: unknown; acts: boolean } | null = null;
+export const exactBrandColorActs = (): boolean => {
+  if (exactSeen?.theme === theme) return exactSeen.acts;
+  let acts = false;
+  try { acts = exactColorSets(brandState.exactBrandColor ? theme : brandTheme({ ...structuredClone(brandState), exactBrandColor: true })).length > 0; } catch { /* not offered */ }
+  exactSeen = { theme, acts };
+  return acts;
+};
 /** Subtle inks (#5185 slice B): on writes `true`, off unsets the key, so a brand that never opts in stays byte-identical. */
 export const setStatusSubtleInks = (on: boolean): void => setLever('statusSubtleInks', on ? true : undefined);
 

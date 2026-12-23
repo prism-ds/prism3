@@ -42,6 +42,7 @@ import { brandState, currentMode, getPath, inMode, rp, searchQuery, setPage, set
 import { isDerived, resolvedModes } from '../state/verdict';
 import { rolesIn, stepHex, stepOfPath, stepsOf } from '../state/fills-input';
 import {
+  exactBrandColorActs, setExactBrandColor,
   BUILT_IN_COLUMNS, DISABLED_FOLLOWS, DISABLED_ROWS, LINK_ROWS, addAccent, addSetOptions, isTextLinkRow, linkSurfacesOf, anchorOf, baselineAnchorStepOf, baselineStepOf, interactivePaletteOf, interactiveRowsFor,
   REST_LABEL, landOnDisabledColors, overrideHeldOf, overrideLabel, pickerPalettesOf, removeAccent, setLandOnDisabledColors, setLever, setLinkPalette, setLinkRung, stepKeyOf, writeInteractiveRow,
   type InteractiveRow, type LinkRungState,
@@ -52,7 +53,7 @@ import { modeLabel } from '../shell/preview';
 import { holdsBrands } from '../state/mode-label';
 import { glyph, h, hook } from '../shell/dom';
 import { leverInUse } from '../state/lever-in-use';
-import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused, sayPersonality } from '../ui/lever-kit';
+import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, switchButton, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused, sayPersonality } from '../ui/lever-kit';
 import { scrollToStart } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
@@ -325,6 +326,14 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       b.setState(line);
     }
     return { el: b.el, said: b.said, key: 'actionPalette', block: b };
+  };
+  /** Exact brand color (#5976, owner Q-P4.2 A to .4 A), under the Primary set's palette, while the color is too bright. */
+  const exactBrandColor = (): Item => {
+    const b = leverBlock('exactBrandColor', { forId: 'p3-exact-brand-color' });
+    const sw = switchButton('p3-exact-brand-color', leverOf('exactBrandColor')!.label, 'exact-brand-color-switch', (v) => edit('exactBrandColor', () => setExactBrandColor(v)));
+    sw.set(!!brandState.exactBrandColor);
+    b.ctl.append(sw.el);
+    return { el: b.el, said: b.said.toLowerCase(), key: 'exactBrandColor', block: b };
   };
   const linkPalette = (): Item => {
     const L = leverOf('linkPalette')!;
@@ -615,7 +624,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       card.append(head);
       out.push({ el: card, said: '', key: `column:${col}`, refmark });
       // The Primary Action Palette opens the Primary card, as the neutral emphasis opens Neutral's (the owner's QA-I6).
-      if (col === 'primary') { const ap = actionPalette(); card.append(ap.el); out.push(ap); }
+      if (col === 'primary') { const ap = actionPalette(); card.append(ap.el); out.push(ap); if (exactBrandColorActs()) { const ex = exactBrandColor(); card.append(ex.el); out.push(ex); } }
       if (col === 'neutral') { const ne = enumLever('neutralEmphasis'); card.append(ne.el); out.push(ne); }
       const groups = h('div', 'p3-icols');
       groups.append(...rowsInGroups(rows, col, out));
