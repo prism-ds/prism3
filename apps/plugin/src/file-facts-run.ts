@@ -19,7 +19,7 @@
  * Main thread only. Both released plugins carry it since #2075 S2 (Q-SA11 A, `lint-release-bundle.ts`).
  */
 import { figmaFactsSource, type FactsHost, type ScopeChoice } from './file-facts-figma';
-import { mergeFactsParts, scanFactsPart, type FactsPage, type FactsPart, type FactsScope } from '@prism3/engine/figma';
+import { mergeFactsParts, scanFactsPart, type FactsPage, type FactsPart, type FactsScope, type ScanTick } from '@prism3/engine/figma';
 
 export type PlanPage = { page: string; index: number; roots: string[] | null };
 export type FactsDefs = { scope: FactsScope; plan: PlanPage[]; part: FactsPart };
@@ -82,7 +82,9 @@ export async function factsDefs(host: FactsHost, scope: ScopeChoice): Promise<Fa
   return { scope: sc, plan, part };
 }
 
-export async function factsBatch(host: FactsHost, args: BatchArgs, started: number, now: () => number): Promise<FactsBatch> {
+/** `tick` (#5563) is offered at every layer (`scanFactsPart`), so a batch pauses inside one very large layer and can stop
+ *  there; without it a batch holds the thread for each top-level layer whole, as before. */
+export async function factsBatch(host: FactsHost, args: BatchArgs, started: number, now: () => number, tick?: ScanTick): Promise<FactsBatch> {
   const page = host.root.children.find((p) => p.id === args.page);
   if (!page) throw new Error(`p3ff: no page with id ${args.page} in this file: the file changed since the plan was made`);
   const src = await figmaFactsSource(narrowed(host, [page]), args.roots ? { from: 'ids', ids: args.roots } : { from: 'whole-file' });
@@ -91,7 +93,7 @@ export async function factsBatch(host: FactsHost, args: BatchArgs, started: numb
   const parts: FactsPart[] = [];
   let i = args.from;
   while (i < kids.length && (args.to !== undefined ? i < args.to : i === args.from || now() - started < args.budget)) {
-    parts.push(await scanFactsPart({ ...src, scope, pages: [{ id: page.id, name: page.name, children: [kids[i]] }] }, { definitions: false }));
+    parts.push(await scanFactsPart({ ...src, scope, pages: [{ id: page.id, name: page.name, children: [kids[i]] }] }, { definitions: false, ...(tick ? { tick } : {}) }));
     i++;
   }
   if (args.to !== undefined && i !== args.to) throw new Error(`p3ff: page ${args.page} has ${kids.length} top-level layers, fewer than the batch's end ${args.to}: the file changed`);

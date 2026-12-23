@@ -3526,7 +3526,7 @@ Type: dimension. Bound by 27 component(s).
 | _slider-thumb | `halo-step` | hoverHalo | every member (15 of 15) |
 |  |  | pressHalo | every member (15 of 15) |
 | banner | `content-gap`, `link-gap`, `title-offset` | bodyRow | every member (10 of 10) |
-|  |  | content | every member (10 of 10) |
+|  |  | textColumn | every member (10 of 10) |
 |  |  | titleBox | every member (10 of 10) |
 | breadcrumb-item | `size.small.gap` | container | size: small (5 of 10) |
 | breadcrumbs | `back-gap`, `size.small.gap` | container | every member (6 of 6) |
@@ -3671,8 +3671,8 @@ Type: dimension. Bound by 24 component(s).
 |  |  | header | size: medium, small (32 of 48) |
 |  |  | titleRow | size: medium (16 of 48) |
 | badge | `size.medium.contained.status.pad-x` | surface | size: medium · style: contained · type: status (15 of 50) |
-| banner | `actions-gap`, `gap` | actions | every member (10 of 10) |
-|  |  | container | every member (10 of 10) |
+| banner | `actions-gap`, `gap` | container | every member (10 of 10) |
+|  |  | content | every member (10 of 10) |
 | button | `size.large.gap`, `size.medium.padding-x-visual`, `size.small.padding-x-visual` | container | every member (408 of 576) |
 | button-destructive | `size.large.gap`, `size.medium.padding-x-visual`, `size.small.padding-x-visual` | container | every member (408 of 576) |
 | button-group | `layout.fill.gap`, `layout.inline.gap` | items | layout: fill, inline (2 of 3) |

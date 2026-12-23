@@ -1353,6 +1353,12 @@ const within = async (page, label, work, ms = STEP_MS) => {
 };
 
 /** Reach a place through the tab row (the select, when narrow), and wait for the frame to show it. */
+/** Turn a switch: click it, and answer the question the Gradients switch asks before it goes off (#6058). */
+const turnSwitch = async (page, sel) => {
+  await hooks.click(page.locator(sel));
+  const agree = page.locator('[data-p3="gradients-off-confirm-go"]');
+  if (await agree.count()) await hooks.click(agree);
+};
 const goPlace = async (page, place) => {
   const { narrow, rail, at } = await page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return { narrow: f?.dataset.w === 'narrow', rail: f?.dataset.shell === 'rail', at: f?.dataset.place ?? '' }; });
   const [tabSel, subSel] = PLACE_CLICKS[place];
@@ -9800,7 +9806,7 @@ for (const host of ['web', 'figma']) {
   // #4647: the other browser suites, by repo path. EXEMPT names each file that launches a browser and is not held, and why.
   const SUITES = [
     'apps/studio/test-smoke.mjs', 'apps/studio/test-site-headers.mjs', 'apps/studio/fixture-hooks-stall.mjs', 'apps/studio/fixture-live-css-sweep.mjs', 'apps/studio/test-export-parity.mjs', 'apps/studio/lint-live-css.mjs', 'apps/studio/test-shipped-css.mjs', 'apps/studio/test-plays-the-data.ts',
-    'apps/plugin/test-start-screen.mjs', 'apps/plugin/test-build-verdict.mjs', 'apps/plugin/test-style-guides-page.mjs', 'apps/plugin/test-agent-bridge.ts',
+    'apps/plugin/test-start-screen.mjs', 'apps/plugin/test-build-verdict.mjs', 'apps/plugin/test-style-guides-page.mjs', 'apps/plugin/test-agent-bridge.ts', 'apps/plugin/test-start-here.ts',
   ];
   const EXEMPT = {
     'apps/studio/test-chrome.mjs': 'this file, linted above',
@@ -18536,7 +18542,7 @@ for (const host of ['web', 'figma']) {
         ok(r0.role === 'switch' && ['true', 'false'].includes(r0.checked) && !!r0.name, `${where}: the ${hk} switch keeps its role, its state and its name (${JSON.stringify({ role: r0.role, checked: r0.checked, name: r0.name })})`);
         if (r0.off) continue;
         // A click turns it and moves its knob; a second click puts the brand back.
-        await hooks.click(page.locator(sel));
+        await turnSwitch(page, sel);
         await settle(page);
         const r1 = await page.evaluate(READ_SWITCH, sel);
         ok(!!r1 && r1.checked !== r0.checked && r1.knobX !== r0.knobX, `${where}: a click turns the ${hk} switch and moves its knob (${r0.checked} → ${r1?.checked}, knob ${r0.knobX} → ${r1?.knobX})`);
@@ -18544,7 +18550,7 @@ for (const host of ['web', 'figma']) {
         for (const _ of [0, 1]) {
           await disabledLook(sel, hk, 'disabled', true);
           await page.evaluate((x) => { const b = document.querySelector(x); if (b) b.disabled = false; }, sel);
-          await hooks.click(page.locator(sel));
+          await turnSwitch(page, sel);
           await settle(page);
         }
       }
@@ -19726,14 +19732,14 @@ for (const host of ['web', 'figma']) {
           edge: getComputedStyle(t).borderTopColor, knob: getComputedStyle(k).backgroundColor } : null; }, SW);
       await hooks.need(page, SW);
       const s0 = await swRead();
-      await hooks.click(page.locator(SW));
+      await turnSwitch(page, SW);
       await page.waitForFunction(([s, was]) => document.querySelector(s)?.getAttribute('aria-checked') !== was, [SW, s0?.on], { timeout: 5000 }).catch(() => {});
       const s1 = await swRead();
       const [sOn, sOff] = s0?.on === 'true' ? [s0, s1] : [s1, s0];
       ok(sOn?.on === 'true' && sOff?.on === 'false' && sOn.track === H && sOn.knob === HT && sOff.knob === CT && sOff.track !== H && sOn.knob !== sOn.track && sOff.knob !== sOff.track,
         `${where}: the switch: on, its track fills with Highlight ${H} and its knob with HighlightText ${HT}; off, its knob is CanvasText ${CT} on a track that is not Highlight; the knob is drawn apart from its track in both (on ${JSON.stringify(sOn)}, off ${JSON.stringify(sOff)})`);
       ran.add('switch');
-      await hooks.click(page.locator(SW));
+      await turnSwitch(page, SW);
       await shot('fills');
       const PICK = '[data-p3="levers-pane"] [data-p3="fill-pick"]';
       await hooks.click(page.locator(PICK).first());
@@ -33721,6 +33727,66 @@ for (const [name, file] of [['studio', join(REPO, 'apps/studio/dist/main.js')], 
   ok(drew.length === 0, `#5827: no stylesheet in the built ${name} bundle draws one of the characters (${JSON.stringify(drew.slice(0, 2))})`);
 }
 } // 5827
+
+if (runs('6064')) {
+console.log(`\n#6064, #6063 — a preview or Tokens control keeps focus when it is used, and Tokens prints every value\n${'='.repeat(78)}`);
+// Real key presses on each control the issue lists, on both hosts: after its key, focus is on the same control, never on
+// the page. The issue's drop came half a second after the press, so each is read after a wait. Mutation: any one redraw
+// without `redrawKept` → `#6064 … <that page's controls> keep focus …`; the Unpair fallback dropped → `#6064 … Unpair …`.
+const KEYS = [
+  ['color-contrast', '[data-p3="contrast-filter-below"]', 'Space', 'contrast-filter-below'],
+  ['color-contrast', '[data-p3="contrast-filter-near"]', 'Space', 'contrast-filter-near'],
+  ['color-contrast', '[data-p3="contrast-filter-text"]', 'Space', 'contrast-filter-text'],
+  ['color-contrast', '[data-p3="contrast-filter-nontext"]', 'Space', 'contrast-filter-nontext'],
+  ['color-contrast', '[data-p3="contrast-mode-chip-dark"]', 'Enter', 'contrast-mode-chip-dark'],
+  ['motion', '[data-p3="motion-stage-preset"]', 'ArrowDown', 'motion-stage-preset'],
+  ['motion', '[data-p3="motion-stage-slowmo"]', 'ArrowDown', 'motion-stage-slowmo'],
+  ['motion', '[data-p3="motion-stage-reduced-view"]', 'Space', 'motion-stage-reduced-view'],
+  ['motion', '[data-p3="motion-stage-compare"]', 'Space', 'motion-stage-compare'],
+  ['brand', '[data-p3="style-guide-ground"]', 'ArrowDown', 'style-guide-ground'],
+  ['color-fills', '[data-p3="icons-unpair"]', 'Space', 'icons-pair'],
+  ['tokens', '[data-p3="token-tier-semantic"]', 'Space', 'token-tier-semantic'],
+  ['tokens', '[data-p3="token-show"]', 'ArrowDown', 'token-show'],
+  ['tokens', '[data-p3="token-path-short"]', 'Space', 'token-path-short'],
+  ['tokens', '[data-p3="token-category"]', 'ArrowDown', 'token-category'],
+];
+for (const host of ['web', 'figma']) {
+  const where = `${host} light 1280`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  let step = 'open', at = null;
+  try {
+    for (const [place, sel, key, lands] of KEYS) {
+      step = `${place} ${sel}`;
+      if (place !== at) {
+        if (place === 'tokens') await hooks.click(page.locator('[data-p3="rail-tokens"]')); else await goPlace(page, place);
+        at = place;
+      }
+      await hooks.need(page, sel);
+      const c = page.locator(sel).first();
+      await c.focus();
+      const read = () => page.evaluate((q) => { const n = document.querySelector(q); return n ? `${n.value ?? ''}|${n.getAttribute('aria-pressed') ?? ''}|${n.getAttribute('aria-checked') ?? ''}` : 'gone'; }, sel);
+      const was = await read();
+      await page.keyboard.press(key);
+      await page.waitForTimeout(600);
+      const now = await page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName);
+      ok(was !== await read(), `#6064 ${where}: ${key} on ${place}'s ${hooks.role(sel)} uses it`);
+      ok(now === lands, `#6064 ${where}: ${place}'s controls keep focus: after ${key} on ${hooks.role(sel)}, focus is on ${lands} (${now})`);
+    }
+    step = 'the values';
+    await hooks.selectOption(page.locator('[data-p3="token-category"]'), '');
+    for (const [tier, tab, floor] of [['semantic', '[data-p3="token-tier-semantic"]', 2000], ['primitive', '[data-p3="token-tier-primitive"]', 500]]) {
+      await hooks.click(page.locator(tab));
+      if (tier === 'semantic') await hooks.selectOption(page.locator('[data-p3="token-show"]'), 'value');
+      const vals = await page.locator('[data-p3="token-list"] .tok-val').evaluateAll((ns) => ns.map((n) => n.textContent));
+      const bad = vals.filter((v) => !v || v === '—' || v.includes('[object'));
+      ok(vals.length >= floor && bad.length === 0, `#6063 ${where}: Tokens prints every ${tier} value, ${vals.length} of them (${bad.length} missing${bad.length ? `, such as "${bad[0]}"` : ''})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6064 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6064
 
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest

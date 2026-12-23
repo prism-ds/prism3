@@ -139,6 +139,10 @@
  * (`parseYamlSubset`), so a limit dropped from `ci.yml` fails here by name. The register is authored here and never
  * derived from `ci.yml`, or a step that lost its limit would leave the register with it (`docs/34` shape 1).
  *
+ * ARM 13 — THE CHECKOUT (#6152). Every job checks out through one definition, tried twice, and `continue-on-error` sits on
+ * the first try and on no other action; every job but `gates` then asks whether its merge group is still queued. The
+ * rules sit beside `checkoutGaps`.
+ *
  * ARM 10 — NO GATE STEP THAT CANNOT FAIL (#3881). Arms 1-5 hold a step's `run:` to the docs and `verify.ts`, and
  * refuse `|| true` inside it. Two step keys neuter a gate the same way and live outside `run:`:
  * `continue-on-error: true` (GitHub then reports the step's own conclusion as `success`, #888) and a step-level
@@ -291,7 +295,7 @@ const NOT_A_DISTINCT_GATE = new Set<string>(['Drift gate still covers the full a
  * shelling out. That is a stronger scope than the prose arms use, and it is the right one for exactly
  * the reason arm 3 is bidirectional: this list's promise is "everything CI does".
  *
- * FOUR exceptions, declared by NAME rather than inferred, because a shape rule ("exclude anything
+ * The exceptions, declared by NAME rather than inferred, because a shape rule ("exclude anything
  * without a gate token") would silently widen the day someone adds another non-asserting step:
  *
  *   - `npm ci` installs and asserts nothing.
@@ -315,6 +319,11 @@ const NOT_A_RUNNABLE_GATE = new Set<string>([
   // and has no meaning outside CI. Its test is a gate (`test-docs-only.sh`), and `exemptionGaps` holds the jobs it
   // can exempt.
   'Decide the docs-only exemption (#3698 R4)',
+  // #6152: the pause between a failed checkout and its one retry, and the step that ends the jobs of a merge group that
+  // has left the queue. Both act on the run, not the tree. The second one's test is a gate (`test-queue-exit.sh`), and
+  // `checkoutGaps` (arm 13) holds where both sit.
+  'Clear a failed checkout and wait (#6152)',
+  'This merge group is still in the queue (#6152)',
 ]);
 
 /** `ci.yml` steps arm 3 requires `verify.ts` to carry: everything with a `run:`, minus the named
@@ -886,6 +895,51 @@ export const installGaps = (tree: YamlValue, def: readonly Readonly<Record<strin
     });
   }
   return { problems, jobs: checked };
+};
+
+/** ARM 13 (#6152): THE CHECKOUT, ONE DEFINITION. Every job checks out through the same three steps: a first try whose
+ *  failure does not end the job, a step that clears the workspace and waits, and one more try whose failure does. The
+ *  hazard is `continue-on-error`: arm 10 reads only steps with a `run:`, so on a `uses:` step nothing else sees it, and on
+ *  the second checkout, or on any other action, it would let a job run on without what that step was to provide. So it
+ *  is allowed on the first checkout and on no other `uses:` step in the workflow. The definition is typed here, not read
+ *  from ci.yml (docs/34). An action is compared by name; both tries must name one ref and pass one `with:`.
+ *  Every job but `gates` then asks whether its merge group is still queued, as its next step. `gates` must not: it is
+ *  the job that reports. Empty when sound. */
+export const CHECKOUT_ACTION = 'actions/checkout';
+export const CHECKOUT_FIRST = 'Check out the repository';
+export const CHECKOUT_PAUSE = 'Clear a failed checkout and wait (#6152)';
+export const CHECKOUT_RETRY = 'Check out again after a failed checkout (#6152)';
+export const CHECKOUT_PAUSE_RUN = `if [ "$CHECKOUT" = success ]; then exit 0; fi
+echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+sleep 60`;
+export const QUEUE_EXIT_STEP = 'This merge group is still in the queue (#6152)';
+export const QUEUE_EXIT_RUN = 'bash .github/scripts/queue-exit.sh';
+export const checkoutGaps = (tree: YamlValue): { problems: string[]; jobs: string[] } => {
+  type Step = Record<string, YamlValue>;
+  const jobs = (tree as { jobs?: Record<string, { steps?: Step[] }> }).jobs ?? {};
+  const problems: string[] = [];
+  const isCheckout = (st: Step | undefined): boolean => typeof st?.uses === 'string' && st.uses.split('@')[0] === CHECKOUT_ACTION;
+  const keys = (st: Step | undefined, allowed: string[]): string[] => Object.keys(st ?? {}).filter((k) => !allowed.includes(k));
+  for (const [k, j] of Object.entries(jobs)) {
+    const steps = j?.steps ?? [];
+    const say = (p: string): void => { problems.push(`job \`${k}\`: ${p}`); };
+    for (const st of steps) if (st.uses !== undefined && 'continue-on-error' in st && st.name !== CHECKOUT_FIRST) say(`"${String(st.name ?? st.uses)}" carries \`continue-on-error\`, which only the first checkout may, so the job runs on when that step fails`);
+    const [first, pause, retry, queue] = steps;
+    if (steps.filter(isCheckout).length !== 2 || !isCheckout(first) || !isCheckout(retry)) { say('does not check out through exactly two tries, its first and third steps'); continue; }
+    if (first.name !== CHECKOUT_FIRST || first.id !== 'checkout' || String(first['continue-on-error']).trim() !== 'true' || keys(first, ['name', 'id', 'continue-on-error', 'uses', 'with']).length)
+      say(`its first step is not "${CHECKOUT_FIRST}" with \`id: checkout\` and \`continue-on-error: true\`, so a first failure ends the job or the retry cannot read it`);
+    if (pause.name !== CHECKOUT_PAUSE || String((pause.env as Step | undefined)?.CHECKOUT ?? '').trim() !== '${{ steps.checkout.outcome }}' || String(pause.run ?? '').trim() !== CHECKOUT_PAUSE_RUN || keys(pause, ['name', 'env', 'run']).length)
+      say(`its second step is not "${CHECKOUT_PAUSE}" as typed in \`CHECKOUT_PAUSE_RUN\``);
+    if (retry.name !== CHECKOUT_RETRY || String(retry.if ?? '').trim() !== "${{ steps.checkout.outcome != 'success' }}" || keys(retry, ['name', 'if', 'uses', 'with']).length)
+      say(`its third step is not "${CHECKOUT_RETRY}", run whenever the first try did not succeed and able to fail the job`);
+    if (first.uses !== retry.uses || JSON.stringify(first.with ?? null) !== JSON.stringify(retry.with ?? null)) say('its two checkouts differ, so a retry could test another tree or another depth of history');
+    const asks = steps.filter((st) => st.name === QUEUE_EXIT_STEP);
+    for (const st of asks) if (st.run !== QUEUE_EXIT_RUN) say(`"${QUEUE_EXIT_STEP}" does not run \`${QUEUE_EXIT_RUN}\``);
+    if (k === AGGREGATOR_JOB && asks.length) say(`carries "${QUEUE_EXIT_STEP}", and it is the job that reports, so it never stops early`);
+    if (k !== AGGREGATOR_JOB && queue?.name !== QUEUE_EXIT_STEP) say(`does not ask "${QUEUE_EXIT_STEP}" right after its checkout, so a dropped group's job holds a runner to its end`);
+  }
+  return { problems, jobs: Object.keys(jobs) };
 };
 
 /** Parse ci.yml's flat step list: `- name: <name>` (quoted or bare — a bare name containing a colon,
@@ -1804,6 +1858,41 @@ jobs:
   if (!installDefinitionGaps(loseDef).some((p) => p.includes('does not hash `package-lock.json`'))) selfFails.push("arm 11 misses a definition whose key no longer hashes the lockfile");
   if (installDefinitionGaps(INSTALL_STEPS.map((d, i) => (i === 0 ? { ...d, 'with.key': "x-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}" } : d))).length) selfFails.push('arm 11 flags a definition whose key hashes every input');
 }
+// ARM 13 (#6152) — three jobs that check out through the one definition are clean; each way out of it is named.
+{
+  const co = (extra = ''): string => `      - name: ${CHECKOUT_FIRST}
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v1
+        with:
+          fetch-depth: 0
+      - name: ${CHECKOUT_PAUSE}
+        env:
+          CHECKOUT: \${{ steps.checkout.outcome }}
+        run: |
+${CHECKOUT_PAUSE_RUN.split('\n').map((l) => `          ${l}`).join('\n')}
+      - name: ${CHECKOUT_RETRY}
+        if: \${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@v1
+        with:
+          fetch-depth: 0
+${extra}`;
+  const ask = `      - name: ${QUEUE_EXIT_STEP}\n        run: ${QUEUE_EXIT_RUN}\n`;
+  const T = `jobs:\n  engine:\n    steps:\n${co(ask)}      - uses: actions/setup-node@v1\n  gates:\n    steps:\n${co()}`;
+  const gaps = (t: string) => checkoutGaps(parseYamlSubset(t)).problems;
+  const names = (t: string, ...parts: string[]): boolean => t !== T && gaps(t).some((p) => parts.every((x) => p.includes(x)));
+  if (gaps(T).length) selfFails.push(`arm 13 flags jobs that check out through the one definition: ${gaps(T).join('; ')}`);
+  if (checkoutGaps(parseYamlSubset(T)).jobs.join(',') !== 'engine,gates') selfFails.push('arm 13 did not read both sample jobs');
+  const retryAt = `      - name: ${CHECKOUT_RETRY}\n`;
+  if (!names(T.replace(retryAt, `${retryAt}        continue-on-error: true\n`), 'job `engine`', CHECKOUT_RETRY, 'only the first checkout may')) selfFails.push('arm 13 misses a retry that cannot fail the job');
+  if (!names(T.replace('      - uses: actions/setup-node@v1\n', '      - uses: actions/setup-node@v1\n        continue-on-error: true\n'), 'actions/setup-node@v1', 'only the first checkout may')) selfFails.push('arm 13 misses `continue-on-error` on another action');
+  if (!names(T.replace(co(ask), `      - uses: actions/checkout@v1\n${ask}`), 'job `engine`', 'exactly two tries')) selfFails.push('arm 13 misses a job with a bare checkout and no retry');
+  if (!names(T.replace("outcome != 'success'", "outcome == 'cancelled'"), 'job `engine`', 'third step')) selfFails.push('arm 13 misses a retry whose `if:` no longer reads a failure');
+  if (!names(T.replace('          sleep 60\n', ''), 'job `engine`', 'second step')) selfFails.push('arm 13 misses a retry with no wait before it');
+  if (!names(T.replace(/fetch-depth: 0(?=\n {6}- name: This)/, 'fetch-depth: 1'), 'job `engine`', 'two checkouts differ')) selfFails.push('arm 13 misses a retry at another depth');
+  if (!names(T.replace(ask, ''), 'job `engine`', 'does not ask')) selfFails.push('arm 13 misses a job that never asks whether its merge group is still queued');
+  if (!names(T + ask, 'job `gates`', 'never stops early')) selfFails.push('arm 13 lets `gates` stop early');
+}
 // 7. ARM 6 — a retired gate's token is found in a place, and a place without it is clean.
 {
   const R = [{ token: 'audit:Sample', retired: 'the sample audit' }];
@@ -2043,6 +2132,19 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
     for (const p of problems) console.error(`    ${p}`);
     console.error('\n  A job whose cache key drops an input saves its own entry, and after that input changes it restores a stale');
     console.error('  node_modules with every check green. Install through the three steps typed in INSTALL_STEPS, or change them there.');
+    process.exit(1);
+  }
+}
+// ARM 13 (#6152), on the real file: every job checks out through the one definition, then asks about its merge group.
+{
+  const { problems, jobs } = checkoutGaps(ciTree);
+  console.log(`    checkout: ${jobs.length} job(s) checked for the one retry, for \`continue-on-error\` on no other action, and for the merge-queue question`);
+  if (!jobs.length) problems.push('ci.yml has no jobs, so arm 13 read nothing; the scope is lost, not clean');
+  if (problems.length) {
+    console.error(`\n❌ ${problems.length} checkout problem(s) in ci.yml (#6152):\n`);
+    for (const p of problems) console.error(`    ${p}`);
+    console.error('\n  A job checks out through the three steps typed beside `checkoutGaps`, and `continue-on-error` is on the first of');
+    console.error('  them only. Copy the steps from another job, or change the definition there.');
     process.exit(1);
   }
 }

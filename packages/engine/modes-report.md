@@ -5429,11 +5429,11 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | foreground.success | success.750 | 8.43 | 7 | ✅ |
 | foreground.warning | warning.700 | 7.12 | 7 | ✅ |
 | foreground.info | info.700 | 7.07 | 7 | ✅ |
-| foreground.brand-subtle | primary.100 | — | — | · |
-| foreground.success-subtle | success.100 | — | — | · |
-| foreground.warning-subtle | warning.100 | — | — | · |
-| foreground.danger-subtle | danger.100 | — | — | · |
-| foreground.info-subtle | info.100 | — | — | · |
+| foreground.brand-subtle | primary.025 | — | — | · |
+| foreground.success-subtle | success.025 | — | — | · |
+| foreground.warning-subtle | warning.025 | — | — | · |
+| foreground.danger-subtle | danger.025 | — | — | · |
+| foreground.info-subtle | info.025 | — | — | · |
 | inverse.foreground.brand | primary.350 | 7.46 | 7 | ✅ |
 | inverse.foreground.success | success.350 | 7.59 | 7 | ✅ |
 | inverse.foreground.warning | warning.350 | 7.43 | 7 | ✅ |
