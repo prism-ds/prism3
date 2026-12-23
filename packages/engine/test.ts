@@ -47269,6 +47269,13 @@ arm: {
   const studioLine = gatesRef.slice(gatesRef.indexOf('npm run test         -w @prism3/studio'), gatesRef.indexOf('npm run build        -w @prism3/studio'));
   ok(JSON.parse(R('apps/studio/package.json')).scripts.test.includes('run-suites') && studioLine.includes('suites.json') && !/the provenance model \(#722\)/.test(studioLine),
     '#4203 the gate reference: studio `npm run test` is described as the suites.json run, not the provenance test file');
+  // #6042: the lane card's table of gates by kind of change names only gates `verify.ts` runs, and it is not empty.
+  const card = R('docs/lane-quick-reference.md'), tableAt = card.indexOf('| You changed | Gate ids |');
+  const cardIds = [...card.slice(tableAt, card.indexOf('\n\n', tableAt)).matchAll(/`([a-z][a-z0-9-]+)`/g)].map((m) => m[1]);
+  const gateIds = new Set([...verifySrc.matchAll(/\bid: '([a-z0-9-]+)'/g)].map((m) => m[1]));
+  const noGate = cardIds.filter((id) => !gateIds.has(id));
+  ok(tableAt > 0 && cardIds.length >= 30 && noGate.length === 0,
+    `#6042 the lane card: every gate its table names is one verify.ts runs (${cardIds.length} named; unknown: ${noGate.join(', ') || 'none'})`);
   // #5457: gate-reference entries that contradicted their gate, and a header that called its own CI wiring pending.
   // Each claim is held against the code fact that makes it false, never against the header's prose.
   const entryOf = (cmd: string) => { const h = gatesRef.indexOf(`### \`${cmd}\``); return h < 0 ? '' : gatesRef.slice(h, gatesRef.indexOf('\n### ', h + 1)); };
