@@ -219,9 +219,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const def = hook(h('div', 'p3-fillrows'), 'surface-default-rows');
     def.append(h('h3', 'p3-rows-sub p3-rows-sub-first', 'Default'));
     // Primary (QA-B3: "Page" was its name; it is `background.primary`): white, black, or a neutral step, in the step
-    // picker (Q45). No Auto: an unset base reads as the mode's default. A pick writes the key exactly as the Page
+    // picker (Q45). No Auto: an unset base reads as the step the engine resolves (dark's is neutral 900, #5792). A pick writes the key exactly as the Page
     // control wrote it (`setSurfaceBase`).
-    const baseKey = pageKeyOf(cur?.base ?? (family === 'dark' ? 'black' : 'white'));
+    const baseKey = cur?.base != null ? pageKeyOf(cur.base) : stepOfPath(roles[SURFACE_TOKENS.base]?.path)?.step ?? (family === 'dark' ? 'black' : 'white');
     def.append(surfRow({
       key: 'surface:base', id: 'p3-surf-base', hk: 'surface-base-pick', label: 'Primary', token: SURFACE_TOKENS.base, rowRole: SURFACE_TOKENS.base,
       hex: roles[SURFACE_TOKENS.base]?.hex ?? '#ffffff', now: baseKey === 'white' ? 'White' : baseKey === 'black' ? 'Black' : `${nPal} ${baseKey}`,
