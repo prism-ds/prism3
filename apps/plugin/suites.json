@@ -56,7 +56,7 @@
     { "file": "test-library-about.ts", "floor": 74, "shard": 4 },
     { "file": "test-release-index-slim.ts", "floor": 13, "shard": 4 },
     { "file": "test-lever-manifest-slim.ts", "floor": 9, "shard": 4 },
-    { "file": "test-token-prose-drop.ts", "floor": 152, "shard": 1 },
+    { "file": "test-token-prose-drop.ts", "floor": 153, "shard": 1 },
     { "file": "test-share-mark-shapes.ts", "floor": 10, "shard": 1 },
     { "file": "test-pack-def-text.ts", "floor": 80, "shard": 1 },
     { "file": "test-doc-panel.ts", "floor": 399, "shard": 3 },

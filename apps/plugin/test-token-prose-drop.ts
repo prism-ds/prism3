@@ -147,6 +147,8 @@ const numbers = {
   radiusScale: 1, baseMd: 4,
   shadow: { softness: 1.2, tint: { hue: 65, amount: 0.4 } },
   layout: { breakpoints: [0, 640, 1024], columns: 12, containerMax: 1280, containerNarrow: 720 },
+  // Harbor's own page is a word, off-white (#5976), so its tint and a page set by number are given here.
+  surfaces: { light: { base: 'off-white', tint: 0.01 }, dark: { base: 900 } },
   typography: { ...harbor.typography, titleFloor: 18, captionFloor: 10, sizeFloor: 8, weightRoles: { strong: 700 }, responsive: { fluid: true, minViewport: 360, maxViewport: 1440 } },
 } as BrandInput;
 /** The fields a note alone refused, typed here: the review's two first. */
