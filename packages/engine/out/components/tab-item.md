@@ -118,7 +118,7 @@ Write to the length given; past it, the last column says what the component does
 | `leadingIcon` | slot | — | no | An icon before the label. Decorative when a label is present. |
 | `count` | number | — | no | A count after the label, drawn as a count badge and read as part of the tab name, such as "Reviews, 12". |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Tab height, padding and label type. Medium clears 44px on comfortable and spacious density. |
-| `disabled` | boolean | `false` | no | Dims the tab and skips it during arrow-key movement. |
+| `disabled` | boolean | `false` | no | Dims the tab and skips it during arrow-key movement. A click on it selects nothing, with aria-disabled too, which blocks nothing by itself. |
 
 ## Specs
 

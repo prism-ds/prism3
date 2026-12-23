@@ -216,7 +216,7 @@ export const tabs: ComponentDef = {
     ],
     implementation: [
       'Center with justify-content: safe center. With plain center, tabs that overflow at the start can never be scrolled to',
-      'On load, selection and focus, scroll the list until the whole tab shows. Set the list\'s own `scrollLeft`, because `scrollIntoView` can move the page too, and call `preventDefault()` on the arrow keys that move focus, which otherwise scroll the list again',
+      'On load, selection and focus, scroll the list until the whole tab shows. Set the list\'s own `scrollLeft`, because `scrollIntoView` can move the page too, and call `preventDefault()` on the arrow keys that move focus, and on Home and End, which otherwise scroll the list or the page away from the tab',
       'Keep the whole focus ring visible: a list that scrolls hides anything drawn outside it',
       'Where one underline moves between tabs, place it again, with no motion, whenever the list or a tab changes size',
       'Pass the list\'s Tab stop to the next tab that works when the selected one is disabled, or the keyboard can\'t reach the list',

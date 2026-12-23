@@ -9509,7 +9509,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Dims the tab and skips it during arrow-key movement."
+          "description": "Dims the tab and skips it during arrow-key movement. A click on it selects nothing, with aria-disabled too, which blocks nothing by itself."
         }
       ],
       "states": [
@@ -9810,7 +9810,7 @@
         ],
         "implementation": [
           "Center with justify-content: safe center. With plain center, tabs that overflow at the start can never be scrolled to",
-          "On load, selection and focus, scroll the list until the whole tab shows. Set the list's own `scrollLeft`, because `scrollIntoView` can move the page too, and call `preventDefault()` on the arrow keys that move focus, which otherwise scroll the list again",
+          "On load, selection and focus, scroll the list until the whole tab shows. Set the list's own `scrollLeft`, because `scrollIntoView` can move the page too, and call `preventDefault()` on the arrow keys that move focus, and on Home and End, which otherwise scroll the list or the page away from the tab",
           "Keep the whole focus ring visible: a list that scrolls hides anything drawn outside it",
           "Where one underline moves between tabs, place it again, with no motion, whenever the list or a tab changes size",
           "Pass the list's Tab stop to the next tab that works when the selected one is disabled, or the keyboard can't reach the list",
@@ -13818,7 +13818,7 @@
         ],
         "keyboard": "Each page, previous and next is its own Tab stop; Enter opens it, and Space also does when it is a button. An inactive previous or next keeps its Tab stop and does nothing. Arrow keys do not move between pages. The ellipsis is skipped.",
         "focus": "A focus ring around the cell on :focus-visible, the current page included.",
-        "aria": "aria-current=\"page\" on the current page. A visually hidden \"Page \" before each number, so it reads \"Page 4\". aria-hidden=\"true\" on the ellipsis icon and on the chevrons. Previous and next named \"Previous page\" and \"Next page\", and aria-disabled=\"true\" at an end. A link there has no href (`<a role=\"link\" aria-disabled=\"true\" tabindex=\"0\">`): with one, Enter or a middle-click still opens it."
+        "aria": "aria-current=\"page\" on the current page. A visually hidden \"Page \" before each number, so it reads \"Page 4\". aria-hidden=\"true\" on the ellipsis icon and on the chevrons. Previous and next named \"Previous page\" and \"Next page\", and aria-disabled=\"true\" at an end. A link there has no href (`<a role=\"link\" aria-disabled=\"true\" tabindex=\"0\">`): with one, Enter or a middle-click still opens it. A button there keeps its focus and never calls onPageChange: aria-disabled blocks nothing by itself, so return before the call."
       },
       "content": {
         "labelPattern": "The page number, in the locale's numerals. Nothing else is shown in a page cell; the ellipsis shows the three-dot icon and no text. A labeled previous or next shows \"Previous\" or \"Next\", never \"Prev\", \"Back\" or \"Forward\"."
@@ -17609,7 +17609,7 @@
           "Show status with color alone"
         ],
         "implementation": [
-          "Under @media (forced-colors: active), give a filled disc background: CanvasText, color: Canvas, border-color: CanvasText and `forced-color-adjust: none`. A contrast theme removes the fill, so the current step looks like one not started"
+          "Under @media (forced-colors: active), give a filled disc background: CanvasText, color: Canvas, border-color: CanvasText and `forced-color-adjust: none`, and give its number and check color: Canvas and `forced-color-adjust: none` too, or their own color hides them. A contrast theme removes the fill, so the current step looks like one not started"
         ],
         "contentGuidelines": "Short noun phrases, sentence case, the same words the step's page heading uses."
       },

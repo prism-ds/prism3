@@ -97,7 +97,7 @@ Short noun phrases, sentence case, the same words the step's page heading uses.
 
 ## Building it in code
 
-- Under @media (forced-colors: active), give a filled disc background: CanvasText, color: Canvas, border-color: CanvasText and `forced-color-adjust: none`. A contrast theme removes the fill, so the current step looks like one not started
+- Under @media (forced-colors: active), give a filled disc background: CanvasText, color: Canvas, border-color: CanvasText and `forced-color-adjust: none`, and give its number and check color: Canvas and `forced-color-adjust: none` too, or their own color hides them. A contrast theme removes the fill, so the current step looks like one not started
 
 ### Props
 
