@@ -1104,5 +1104,33 @@ console.log('\nAn added brand\'s grays (#4472)');
   reset();
 }
 
+// ── #6058: the Gradients switch keeps the brand's own gradients ─────────────────────────────────────────
+// EXPECTED is typed here. Mutations that fail BY NAME: `setGradientsOn` writing `on` alone → `#6058 off then on …`;
+// `keptGradients` keyed on anything but the load → `#6058 another brand …`.
+console.log('\n#6058 the Gradients switch');
+{
+  reset();
+  store.brandState.gradients = undefined;
+  F.addGradient(); F.renameGradient(0, 'sunrise'); F.setStopStep(0, 0, 700); store.rebuild();
+  const mine = JSON.stringify(store.brandState);
+  ok(F.ownGradients().length === 1 && F.gradientLine(F.ownGradients()[0]!) === 'sunrise · linear, primary 700 → primary 350',
+    `#6058 the brand's own gradient is named in one line (${F.ownGradients().map(F.gradientLine).join('; ')})`);
+  F.setGradientsOn(false); store.rebuild();
+  ok(store.brandState.gradients === false && F.ownGradients().length === 0, '#6058 off takes it out of the brand');
+  F.setGradientsOn(true); store.rebuild();
+  ok(JSON.stringify(store.brandState) === mine && takes(), `#6058 off then on leaves the gradients as they were (${JSON.stringify(store.brandState.gradients)})`);
+  F.setGradientsOn(false); store.rebuild();
+  const was = store.stashForLoad('mine')!;
+  store.loadInput((exampleBrands as Record<string, BrandInput>).harbor, { kind: 'example', id: 'harbor' });
+  F.setGradientsOn(false); F.setGradientsOn(true);
+  ok(store.brandState.gradients === true || !JSON.stringify(store.brandState.gradients).includes('sunrise'), '#6058 another brand never gets them');
+  store.restoreInput(was.input, was.provenance, was.lastGood);
+  F.setGradientsOn(true); store.rebuild();
+  ok(JSON.stringify(store.brandState) === mine, '#6058 Undo load, then on, brings them back');
+  F.removeGradient(0); F.setGradientsOn(true);
+  ok(store.brandState.gradients === true, '#6058 removed one by one, on ships the default gradient');
+  reset();
+}
+
 console.log(`\n${executed - failed}/${executed} Surfaces & fills write assertions passed.`);
 if (failed) process.exit(1);

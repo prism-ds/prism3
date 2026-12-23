@@ -35,7 +35,8 @@
  * page's type) and `setInverseTier` (the band's type). Auto clears the input, pruning as an override clears.
  */
 import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex } from '@prism3/engine';
-import { brandState, getPath, inMode, setPath, theme } from './store';
+import { brandState, getPath, inMode, provenance, setPath, theme } from './store';
+import type { Provenance } from '../provenance';
 import { resolvedModes } from './verdict';
 import { STATUS_ROLES } from './palette-input';
 import { floorResetText, groundStepsOf } from './floor-refusal';
@@ -523,9 +524,28 @@ export const readGradients = (): GradientInput[] => {
   return [];
 };
 /** Write the array back; an empty array collapses to `false` (off). */
-export const writeGradients = (arr: GradientInput[]): void => { brandState.gradients = arr.length ? arr : false; };
-/** The on/off switch: `true` ships the engine's default gradient, `false` none. */
-export const setGradientsOn = (on: boolean): void => { brandState.gradients = on; };
+export const writeGradients = (arr: GradientInput[]): void => {
+  if (!arr.length) keptGradients.delete(provenance);   // removed one by one, so there is nothing for the switch to bring back
+  brandState.gradients = arr.length ? arr : false;
+};
+/** The gradients the switch took out of a brand, for the rest of the session (#6058), by the load the brand came from: a
+ *  brand loaded over this one never gets them, and Undo load brings this one back with them still kept. */
+const keptGradients = new WeakMap<Provenance, GradientInput[]>();
+/** The brand's own gradients, which turning the switch off takes out: an explicit list, not the engine's default (`true`). */
+export const ownGradients = (): readonly GradientInput[] => (Array.isArray(brandState.gradients) ? brandState.gradients : []);
+/** The on/off switch. Off takes the gradients out of the brand and keeps the brand's own aside. On puts those back, or
+ *  ships the engine's default gradient (`true`) when there are none. */
+export const setGradientsOn = (on: boolean): void => {
+  if (!on) {
+    if (ownGradients().length) keptGradients.set(provenance, structuredClone([...ownGradients()]));
+    else keptGradients.delete(provenance);
+  }
+  const kept = on ? keptGradients.get(provenance) : undefined;
+  brandState.gradients = kept ? structuredClone(kept) : on;
+};
+/** A gradient in one line, for the confirm that lists what the switch takes out. */
+export const gradientLine = (g: GradientInput): string =>
+  `${g.name} · ${g.kind ?? 'linear'}, ${g.stops.map((s) => `${s.palette} ${s.step}`).join(' → ')}`;
 /** Change gradient `gi` through `fn`, then write the array back. */
 export const editGradient = (gi: number, fn: (g: GradientInput) => void): void => {
   const arr = readGradients();
