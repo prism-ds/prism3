@@ -6,7 +6,7 @@
  * as if it had no brand. Its own file, not `persist-figma.ts`: the component executor reads that one.
  */
 import { serializeBrandInput, type BrandInput } from '@prism3/engine';
-import { bytesOf } from './as-built-ledger';
+import { utf8Bytes } from './agent-protocol';
 import { KEY, NS } from './persist-figma';
 
 /** The most one entry holds, its namespace, key and value together. */
@@ -16,8 +16,8 @@ export type BrandSize = { readonly bytes: number; readonly icons: number; readon
 
 /** The size of a brand the file can't store, or null when it fits. */
 export const brandTooLarge = (input: BrandInput): BrandSize | null => {
-  const bytes = bytesOf(NS) + bytesOf(KEY) + bytesOf(serializeBrandInput(input));
-  return bytes > ENTRY_MAX ? { bytes, icons: input.icons ? bytesOf(JSON.stringify(input.icons)) : 0, max: ENTRY_MAX } : null;
+  const bytes = utf8Bytes(NS) + utf8Bytes(KEY) + utf8Bytes(serializeBrandInput(input));
+  return bytes > ENTRY_MAX ? { bytes, icons: input.icons ? utf8Bytes(JSON.stringify(input.icons)) : 0, max: ENTRY_MAX } : null;
 };
 
 /** The refusal, one plain line, DRAFT. It names the icons when they are most of the brand. */
