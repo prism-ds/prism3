@@ -11,7 +11,7 @@
  *
  * Every word is a DRAFT for the owner (#5563), but what is marked approved.
  */
-import { MARKS, type LayerScan, type Mark, type ValueCategory, type ValueRow } from '../../../plugin/src/layer-scan-types';
+import type { LayerScan, Mark, ValueCategory, ValueRow } from '../../../plugin/src/layer-scan-types';
 import type { Scope } from './scan-scope';
 export type { LayerScan };
 
@@ -80,7 +80,7 @@ export const foundIn = (scan: LayerScan, own: ReadonlySet<string>, include: Incl
     read: scan.coverage.layers, open: scan.layers.filter((_, i) => isOpen(i)).length, toMatch: holding.size,
     other: groups.reduce((n, g) => n + g.values, 0), own: mine.size, libraries: libraries.size,
     ownShare: !allUses ? null : ownUses === 0 || ownUses === allUses ? share : Math.min(99, Math.max(1, share)),
-    groups, paints: paints.size, left: scan.coverage.marks, canJoin: { hidden: joins('hidden'), locked: joins('locked') }, shutBy: MARKS.filter((m) => shutBy.has(m)),
+    groups, paints: paints.size, left: scan.coverage.marks, canJoin: { hidden: joins('hidden'), locked: joins('locked') }, shutBy: (Object.keys(SHUT) as Mark[]).filter((m) => shutBy.has(m)),
   };
 };
 
@@ -88,6 +88,7 @@ const n = (x: number): string => x.toLocaleString('en-US');
 const plural = (x: number, one: string, many: string): string => `${n(x)} ${x === 1 ? one : many}`;
 const layers = (x: number): string => plural(x, 'layer', 'layers');
 
+/** Why a layer is left out, in the order the reasons are said. */
 const SHUT = { instance: 'inside an instance', hidden: 'hidden', locked: 'locked', original: 'in an Original copy', final: 'on a FINAL page' } satisfies Record<Mark, string>;
 const orList = (xs: readonly string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`);
 
