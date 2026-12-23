@@ -455,6 +455,12 @@
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--p3-space-100); padding: var(--p3-space-150) var(--p3-space-300);
   border-top: var(--p3-bw-hairline) solid var(--p3-line-1);
 }
+/* #5913: a failed download, on the row of the button it is about: the line at the start with Try again after it, Download at
+   the end, and the line on a row of its own once they don't fit. */
+.p3-export-failed { display: flex; align-items: center; gap: var(--p3-space-075); margin: 0; min-width: 0; color: var(--p3-bad-text); }
+.p3-export-failed > .p3-ico { color: var(--p3-bad-icon); }
+.p3-export-failed + .p3-deplink { margin-inline-end: auto; }
+.p3-export-page > .p3-bardlg-foot { column-gap: var(--p3-space-200); }
 /* #3553 M9: Export draws its captions with the menu's class, so they kept the menu's inner padding and sat a
    space-150 right of the files, the code and the notes they label. Here a caption starts at the column's edge. */
 .p3-export-out > .p3-menu-cap { padding-inline: 0; }

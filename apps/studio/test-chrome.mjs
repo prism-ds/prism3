@@ -34166,6 +34166,187 @@ for (const host of ['web', 'figma']) {
 }
 } // 6064
 
+if (runs('5913')) {
+console.log(`\n#5913 — Export says when a file is being made, and when it could not be\n${'='.repeat(78)}`);
+// A download's three outcomes, on both hosts: the busy button, the failure line with Try again, and nothing said when the
+// file arrived. The words, the counts and the file names are typed here. The failures are made outside the product: the
+// component data's request refused (web), the browser refusing the file (`URL.createObjectURL` throwing, both hosts), and
+// #6059's brief, which the engine takes and no theme can be written from.
+// MUTATIONS, each → its arms by name: the failed load swallowed again (`return false` → `return true` in
+// component-specs-export.ts) → `the line says nothing was downloaded`; the loader asking at one address again
+// (web-component-specs.ts) → `Try again asks for the data again`; the busy guard dropped (export-run.ts) → `one download`;
+// `exportRight` uncaught (main.ts) → the #6059 arms; `forgetFailed` off the page topic (main.ts) → `leaves with the page`.
+const LINE = 'Couldn’t make this file. Nothing was downloaded.';
+const readRun = (page) => page.evaluate(() => {
+  const go = document.querySelector('[data-p3="export-page"] [data-p3="dialog-confirm"]');
+  const line = document.querySelector('[data-p3="export-failed"]');
+  const box = (n) => { const r = n?.getBoundingClientRect(); return r ? [r.left, r.right, r.top, r.bottom].map(Math.round) : null; };
+  return { go: go?.textContent ?? null, busy: go?.getAttribute('aria-busy') ?? null, off: go?.getAttribute('aria-disabled') ?? null, native: go?.disabled ?? null,
+    spin: !!go?.querySelector('.p3-spin'), line: line?.textContent ?? null, role: line?.getAttribute('role') ?? null, again: document.querySelector('[data-p3="export-again"]')?.textContent ?? null,
+    focus: document.activeElement?.getAttribute('data-p3') ?? null, wide: document.documentElement.scrollWidth - innerWidth, boxes: [line, document.querySelector('[data-p3="export-again"]'), go].map(box) };
+});
+const inFoot = (r) => r.boxes.every((b) => b && b[0] >= 0) && r.wide <= 0;
+for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['figma', 'light', 380], ['figma', 'dark', 760]]) {
+  const where = `5913 ${host} ${theme} ${w}`;
+  // The component data's request: `hold` waits for `release`, `refuse` fails it, else it is served.
+  let mode = 'hold', release = () => {};
+  const held = new Promise((r) => { release = r; });
+  const asked = [];
+  const prep = async (page) => {
+    await page.route(/\/dist\/component-specs\.js/, async (route) => {
+      asked.push(route.request().url());
+      if (mode === 'refuse') return route.abort();
+      if (mode === 'hold') await held;
+      return route.continue();
+    });
+  };
+  const { ctx, page, errors } = await open({ host, theme, w, h: 800, prep, scale: SHOTS ? 2 : 1 });
+  const shot = async (name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `5913-${host}-${w}-${theme}-${name}.png`) }); };
+  const files = [];
+  page.on('download', (d) => files.push(d.suggestedFilename()));
+  let step = 'open';
+  try {
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-page"]');
+    const go = page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]');
+    const again = page.locator('[data-p3="export-again"]');
+    const specsTab = page.locator('#p3-export-tab-component-specs');
+    const until = (fn) => page.waitForFunction(fn, null, { timeout: 15000 }).then(() => true, () => false);
+    // Every wording the button has drawn in a frame, so the plugin's busy state, over in one go, is seen too.
+    await page.evaluate(() => {
+      window.__p3Drawn = [];
+      const tick = () => { const t = document.querySelector('[data-p3="export-page"] [data-p3="dialog-confirm"]')?.textContent; if (t && window.__p3Drawn.at(-1) !== t) window.__p3Drawn.push(t); requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+
+    step = 'busy';
+    await hooks.click(specsTab);
+    await go.focus();
+    await page.keyboard.press('Enter');
+    if (host === 'web') {
+      await until(() => document.querySelector('[data-p3="dialog-confirm"]')?.getAttribute('aria-busy') === 'true');
+      const b = await readRun(page);
+      ok(b.go === 'Preparing…' && b.busy === 'true' && b.off === 'true' && b.native === false && b.spin && b.focus === 'dialog-confirm',
+        `${where}: #5913 while the component data loads the button reads "Preparing…", says it is busy, and keeps its focus (${JSON.stringify(b)})`);
+      await shot('busy');
+      await page.keyboard.press('Enter');
+      await hooks.click(go, { force: true });
+      await hooks.click(page.locator('#p3-export-tab-dtcg'));
+      const other = await readRun(page);
+      ok(other.go === 'Download tokens' && other.busy === null, `${where}: #5913 another download isn't busy with it (${JSON.stringify(other.go)})`);
+      await hooks.click(specsTab);
+      mode = 'serve';
+      release();
+    }
+    await until(() => document.querySelector('[data-p3="dialog-confirm"]')?.textContent === 'Download component specs' && window.__p3Drawn.includes('Preparing…'));
+    await page.waitForTimeout(500);
+    const landed = await readRun(page);
+    const drawn = await page.evaluate(() => window.__p3Drawn);
+    ok(drawn.includes('Preparing…') && landed.go === 'Download component specs' && landed.busy === null && landed.line === null,
+      `${where}: #5913 the button draws "Preparing…", then reads as it did, with no failure line (${JSON.stringify([drawn, landed.go, landed.line])})`);
+    ok(JSON.stringify(files) === '["prism3.component-specs.zip"]', `${where}: #5913 a second press while busy adds nothing: one download (${JSON.stringify(files)})`);
+
+    step = 'a refused file';
+    files.length = 0;
+    await hooks.click(page.locator('#p3-export-tab-dtcg'));
+    await page.evaluate(() => { window.__p3Make = URL.createObjectURL; URL.createObjectURL = () => { throw new Error('refused by the test'); }; });
+    await go.focus();
+    await page.keyboard.press('Enter');
+    await hooks.need(page, '[data-p3="export-failed"]');
+    const f = await readRun(page);
+    ok(f.line === LINE && f.role === 'alert' && f.again === 'Try again' && f.go === 'Download tokens' && f.busy === null && f.focus === 'dialog-confirm',
+      `${where}: #5913 a file the browser refuses: the line says nothing was downloaded, as an alert, with Try again, and focus stays on Download (${JSON.stringify(f)})`);
+    ok(inFoot(f), `${where}: #5913 the line, Try again and Download all fit the page (${JSON.stringify(f.boxes)}, ${f.wide}px over)`);
+    await shot('failed');
+    const m = await measure(page, `${where} / Export failed`, host, w);
+    check(m, `${where} / Export failed`, `${host} ${w === 380 ? 'narrow' : 'wide'}`, w === 1280 ? PLACE_FLOOR : INSPECT_NARROW_FLOOR, { state: 'area', extra: ['[data-p3="export-again"]'], only: ['[data-p3="brand-switcher"]'] });
+    step = 'forced colors';
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    await shot('failed-forced');
+    const forced = await page.evaluate(() => ({ on: matchMedia('(forced-colors: active)').matches, line: getComputedStyle(document.querySelector('[data-p3="export-failed"]')).color, page: getComputedStyle(document.body).color }));
+    ok(forced.on && forced.line === forced.page, `${where}: #5913 in forced colors the line is the system's text color (${JSON.stringify(forced)})`);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: '' }] });
+    step = 'try again';
+    await again.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+    const twice = await readRun(page);
+    ok(twice.line === LINE && twice.focus === 'dialog-confirm' && files.length === 0, `${where}: #5913 Try again that fails says so again, with focus on Download (${JSON.stringify([twice.line, twice.focus])})`);
+    await page.evaluate(() => { URL.createObjectURL = window.__p3Make; });
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }).catch(() => null), hooks.click(again)]);
+    await settle(page);
+    const good = await readRun(page);
+    ok(dl?.suggestedFilename() === 'prism3.tokens.zip' && good.line === null && good.again === null, `${where}: #5913 Try again that works downloads the file, and the line goes (${dl?.suggestedFilename()}, ${JSON.stringify(good.line)})`);
+
+    step = 'leaving the page';
+    await page.evaluate(() => { URL.createObjectURL = () => { throw new Error('refused by the test'); }; });
+    await hooks.click(go);
+    await hooks.need(page, '[data-p3="export-failed"]');
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-page"]');
+    const back = await readRun(page);
+    await page.evaluate(() => { URL.createObjectURL = window.__p3Make; });
+    ok(back.line === null, `${where}: #5913 the line leaves with the page (${JSON.stringify(back.line)})`);
+    // The log line each failure leaves is this section's own doing; anything else fails.
+    const others = errors.filter((e) => !/export dtcg: no file was made/.test(e));
+    ok(errors.length === 3 && others.length === 0, `${where}: each failure is logged once, and nothing else is (${JSON.stringify(errors)})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { release(); await ctx.close(); }
+}
+// The component data refused, then back: Chromium keeps a failed import for the page's life, so the second ask is only seen
+// at the network. A page of its own, since the case above has the data by now.
+{
+  const where = '5913 web light 1280, component data refused';
+  const asked = [];
+  let refuse = true;
+  const prep = (page) => page.route(/\/dist\/component-specs\.js/, (route) => { asked.push(route.request().url()); return refuse ? route.abort() : route.continue(); });
+  const { ctx, page } = await open({ host: 'web', theme: 'light', w: 1280, h: 800, prep });
+  try {
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.click(page.locator('#p3-export-tab-component-specs'));
+    await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
+    await hooks.need(page, '[data-p3="export-failed"]');
+    const f = await readRun(page);
+    ok(f.line === LINE && f.go === 'Download component specs' && f.busy === null, `${where}: #5913 the line says nothing was downloaded (${JSON.stringify([f.line, f.go])})`);
+    refuse = false;
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }).catch(() => null), hooks.click(page.locator('[data-p3="export-again"]'))]);
+    ok(asked.length === 2 && dl?.suggestedFilename() === 'prism3.component-specs.zip', `${where}: #5913 Try again asks for the data again, and the file arrives (${asked.length} requests, ${dl?.suggestedFilename()})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #6059: a shadow tint whose hue is a word. The engine takes it, and no theme can be written from it.
+for (const host of ['web', 'figma']) {
+  const where = `5913 ${host} light 1280, a brand no theme can be made from`;
+  const brief = '---\nid: "tinted"\nprimary: { l: 0.55, c: 0.18, h: 265 }\nneutral: { hue: cool, chroma: 0.01 }\nshadow: { tint: { hue: cool, chroma: 0.02 } }\n---\n';
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 800 });
+  try {
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="start-paste"]');
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), brief);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await page.waitForFunction(() => /tinted/i.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 15000 });
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    const pick = (word) => hooks.click(page.locator('.p3-export-oseg[data-key="exportFormat"] [data-p3="export-setting"]').filter({ hasText: word }));
+    await pick('Tailwind theme');
+    await settle(page);
+    const r = await page.evaluate(() => document.querySelector('.p3-export-oseg[data-key="exportFormat"] [aria-checked="true"]')?.textContent ?? null);
+    const t = await readRun(page);
+    ok(r === 'Tailwind theme' && t.go === 'Download Tailwind theme' && t.line === LINE, `${where}: #6059 the choice is drawn, and the line says the file can't be made (${JSON.stringify([r, t.go, t.line])})`);
+    await pick('Token files');
+    await settle(page);
+    const back = await readRun(page);
+    ok(back.go === 'Download tokens' && back.line === null, `${where}: #6059 the token files, which can be made, say nothing (${JSON.stringify([back.go, back.line])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5913
+
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the
