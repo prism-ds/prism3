@@ -58895,8 +58895,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // The token check reads and answers in the stylesheet's spelling, from the files a consumer has.
   const src = scanSource('a { color: var(--my-ds-color-text-primary); fill: var(--my-ds-color-text-primry); }', 'a.css', 'my--ds').map((r) => r.ref);
   const score = scoreConsumption(src, build(odd), 'my--ds');
-  ok(src.length === 2 && score.invented.join(' ') === '--my-ds-color-text-primry' && score.suggestions['--my-ds-color-text-primry'] === '--my-ds-color-text-primary',
-    `one css name/token check: for such a brand the stylesheet's own name is a real token, and a misspelled one is answered in it (got ${JSON.stringify([src, score.invented, score.suggestions])})`);
+  const bare = scoreConsumption(['--color-text-primry'], build(odd), 'my--ds').suggestions['--color-text-primry'];
+  ok(src.length === 2 && score.invented.join(' ') === '--my-ds-color-text-primry' && score.suggestions['--my-ds-color-text-primry'] === '--my-ds-color-text-primary' && bare === '--my-ds-color-text-primary',
+    `one css name/token check: for such a brand the stylesheet's own name is a real token, and a misspelled one is answered in it (got ${JSON.stringify([src, score.invented, score.suggestions, bare])})`);
 }
 
 // WHAT CAN BE A FONT NAME, and what a gradient and a description can put in an export (`font-name.ts`, `theme-gradient.ts`,
