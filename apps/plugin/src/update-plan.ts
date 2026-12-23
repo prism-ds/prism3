@@ -146,6 +146,8 @@ export type HostMember = {
   /** #5389 — the paths of its record `baseline` reads upgraded (`upgradeRecord`): proven as recorded, in an earlier
    *  format. Read so, in memory; a write path stores it (`writeUpgrade`). */
   upgraded?: string[];
+  /** #5896 — a variant with a description or a documentation link of a person's: Prism3 writes neither on one. */
+  theirs?: true;
 };
 
 /** A set as the dry run reads it: plain data, so the comparison below is pure. */
@@ -268,8 +270,10 @@ export type SetPreview = {
   adds: string[];
   drops: string[];
   /** #3392 — the members an axis the ledger merges collapses, each with the member it merges into: an update swaps its
-   *  placed instances onto that member at the width they had, then removes it. Absent when there are none. */
-  merges?: { member: string; into: string }[];
+   *  placed instances onto that member at the width they had, then removes it. Absent when there are none. `own`
+   *  (#5896): it holds a person's work, or nothing can show it doesn't, so unless hand edits are overwritten the update
+   *  moves it out of the set as its own component instead. */
+  merges?: { member: string; into: string; own?: true }[];
   /** Every coordinate member with no stamp, by name: skipped by the update, never a drop (#2283). */
   unstamped: string[];
   /** The unstamped members Adopt may claim: each is the match for a planned coordinate (renames and axis changes
@@ -660,6 +664,18 @@ const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, la
   return { changed, added: edit.added.filter((p) => !known.has(p)), removed: [] };
 };
 
+/** #5896: the paths of a person's work on a member an update would merge away and remove, or null when it reads as built.
+ *  When in doubt it is theirs: no record, or a build that closed part-way through it, can't show the difference. */
+const ownWork = (m: HostMember): { paths: string[]; structural: boolean } | null => {
+  if (!m.baseline) return { paths: [], structural: false };
+  const now = baselineOf(m.snap);
+  const e = m.updating && !m.left ? baselineDiff(m.baseline, now) : editsOn(m, now, undefined, new Map())!;
+  const paths = [...e.changed, ...e.added, ...e.removed, ...(m.theirs ? ['description'] : [])];
+  return paths.length ? { paths, structural: e.added.length + e.removed.length > 0 } : null;
+};
+/** The same, read afresh off the live variant, before the update's first write to its set. */
+export const ownWorkNow = async (c: unknown, name: string): Promise<boolean> => !!ownWork(await readMember(c, name));
+
 /**
  * WHY A MEMBER READ AS HAND-EDITED, IN THE RUN LOG (#5266). Each time the check flags a member, one line per flagged path
  * names the fields that differ from its as-built record (`handEditCauses`), so the next false flag names its own cause.
@@ -742,7 +758,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const drops: string[] = [];
   const retainedKept: string[] = [];
   const collapse: string[] = [];
-  const merges: { member: string; into: string }[] = [];
+  const merges: NonNullable<SetPreview['merges']> = [];
+  const mergedEdits: SetPreview['handEdits'] = [];
   const unstamped: string[] = [];
   const adoptable: string[] = [];
   const held: SetPreview['held'] = [];
@@ -760,7 +777,11 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     if (!keep.m.stamp) adoptable.push(keep.m.name);
     for (const l of ls) if (!l.m.stamp && l !== keep) held.push({ member: l.m.name, byPrism3: !!keep.m.stamp });
     for (const l of ours) if (l !== keep) {
-      if ((l.merged || keep.reused) && keep.m.stamp) merges.push({ member: l.m.name, into: keep.m.name }); else collapse.push(l.m.name);
+      if ((l.merged || keep.reused) && keep.m.stamp) {
+        const own = ownWork(l.m);
+        merges.push({ member: l.m.name, into: keep.m.name, ...(own ? { own: true as const } : {}) });
+        for (const path of own?.paths ?? []) mergedEdits.push({ member: l.m.name, path, conflict: true, structural: own!.structural });
+      } else collapse.push(l.m.name);
     }
   }
   const adds = [...planned.keys()].filter((k) => !byTarget.has(k)).map((k) => planComponentName(planned.get(k)!));
@@ -791,7 +812,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const counts: SetPreview['counts'] = { members: host.members.length, current: 0, update: 0, add: adds.length, drop: drops.length + collapse.length, rename: renames.length, handEdited: 0, noBaseline: 0, unstamped: unstamped.length, revisionUnknown: 0, reapplied: 0, ...(retainedKept.length ? { retained: retainedKept.length } : {}) };
   const changes = new Map<string, Change>();
   const replacements: SetPreview['replacements'] = [];
-  const handEdits: SetPreview['handEdits'] = [];
+  const handEdits: SetPreview['handEdits'] = mergedEdits;
+  counts.handEdited = new Set(mergedEdits.map((x) => x.member)).size;
   const rev = String(EXECUTOR_REVISION);
   const states: SetPreview['states'] = [];
   const removedLayers = new Map<string, number>();
@@ -1159,7 +1181,7 @@ const pageOf = (n: unknown): string => {
 /** One member as plain data: its stamp, record, in-progress marker and snapshot, each host read guarded. `name` is
  *  its coordinate; `nodeName`, the node's own name where that differs (#2296). */
 const readMember = async (raw: unknown, name: string, nodeName?: string, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostMember> => {
-  const c = raw as { id?: unknown; getSharedPluginData?: (ns: string, k: string) => string };
+  const c = raw as { id?: unknown; description?: unknown; documentationLinks?: readonly unknown[]; parent?: { type?: string } | null; getSharedPluginData?: (ns: string, k: string) => string };
   let stamp = '';
   try { stamp = c.getSharedPluginData?.(NS, STAMP_KEY) ?? ''; } catch { stamp = ''; }
   let updating: string[] | null = null;
@@ -1175,7 +1197,8 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
   const up = stored ? upgradeRecord(stored, snap) : null;
   return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
     ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
-    ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}) };
+    ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
+    ...(c.parent?.type === 'COMPONENT_SET' && (ownDescription(String(c.description ?? '')).trim() || c.documentationLinks?.length) ? { theirs: true } : {}) };
 };
 
 export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostSetView> => {
@@ -2248,7 +2271,7 @@ export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
   ...(p.blockers.length ? { reasons: [...p.blockers] } : {}),
   ...(p.breaking?.length ? { breaks: breakingSummary(p.breaking, p.set) } : {}),
-  ...(rebuiltLine(p) || partWayLine(p) ? { rebuilds: [rebuiltLine(p), partWayLine(p)].filter(Boolean).join(' ') } : {}),
+  ...(rebuiltLine(p) || partWayLine(p) || ownMergesLine(p) ? { rebuilds: [rebuiltLine(p), partWayLine(p), ownMergesLine(p)].filter(Boolean).join(' ') } : {}),
   // #3711 (Q-UF2 A): each of those changes named, for the callout above Update file's button, and how many in all.
   ...(p.breaking?.length ? { changes: { count: p.breaking.length, lines: consumerLines(p.set, p.breaking), kinds: changeKinds(p.breaking) } } : {}),
 });
@@ -2294,6 +2317,14 @@ export const partWayLine = (p: Pick<SetPreview, 'partWay' | 'blockers' | 'update
   if (!l || p.blockers.length || p.updatesOff) return '';
   const more = l.length - DIFFERENCE_LINES;
   return `An update that didn't finish was part-way through ${n(l.length, 'variant')}, so a change made to ${l.length === 1 ? 'it' : 'them'} since can't be told from the update's own, and this update redraws ${l.length === 1 ? 'it' : 'them'}: ${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}.`;
+};
+
+/** #5896, DRAFT: the variants an update would merge away that hold a person's work, named before anyone confirms. */
+export const ownMergesLine = (p: Pick<SetPreview, 'merges' | 'blockers' | 'updatesOff'>): string => {
+  const l = (p.merges ?? []).filter((x) => x.own);
+  if (!l.length || p.blockers.length || p.updatesOff) return '';
+  const one = l.length === 1, more = l.length - DIFFERENCE_LINES;
+  return `This update merges away ${n(l.length, 'variant')} that ${one ? 'was' : 'were'} edited by hand, or that Prism3 can't check. Unless you overwrite hand edits, ${one ? 'it moves' : 'they move'} out of the set and ${one ? 'stays as its own component, with its instances' : 'stay as their own components, with their instances'}: ${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}.`;
 };
 
 /** DRAFT wording for the owner (#2803, Q379 A): the furniture an update draws, in the line's "N to …" form, and as done.
@@ -2514,6 +2545,7 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
       ...(rebuiltLine(p) ? [`${p.set} · ${rebuiltLine(p)}`] : []),
       // #5891: the members an unfinished update was part-way through.
       ...(partWayLine(p) ? [`${p.set} · ${partWayLine(p)}`] : []),
+      ...(ownMergesLine(p) ? [`${p.set} · ${ownMergesLine(p)}`] : []),
       // #2649: the rows moving into the slot, every placed instance named with what moves and what can't carry over.
       ...(p.slotMigration && !p.blockers.length ? migrationLines(p.set, p.slotMigration) : []),
       // #3225: the slot text moving into its property, every carried instance named.

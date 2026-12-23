@@ -322,7 +322,7 @@ import { BASELINE_KEY, FIELDS_V, UPDATING_KEY } from './src/member-baseline';
 import { figmaInstances, fixHostMethods, makeShim, STYLE_FONT, type Node, type Page } from './component-shim';
 import { setUpToDate, adoptMembers, causeSink, breakingClause, breakingLine, breakingOf, breaksConsumers, consumerLines, breakingSection, breakingSummary, captureBaselines, checkedSetOf, dryRunSet, hostPorts, previewLine, previewUpdate, previewVerdict, readSetView, readSingleView, type Breaking, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { drawnFaults, faultLine, varsById } from './src/drawn';
-import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember } from './src/member-baseline';
+import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember, writeBaseline } from './src/member-baseline';
 import { READBACK_FIELDS as FIELDS } from '@prism3/engine/harness';
 import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, heldOf, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
@@ -7957,6 +7957,18 @@ section('spinner sizes — the 16px Spinner is renamed 2x-small in place and an 
       `#4017 spinner/both at 16: the old component is kept as 2x-small, the added one merges into it, and both placed instances stay at 16px (${applyVerdict(res).headline}; ${applyVerdict(res).lines.join(' | ')}; ${p.blockers.join('; ') || 'no blockers'}; ${sizes(w)}; on ${mains.map((x) => String(x?.name)).join(', ')})`);
     await settled(w, 'both at 16');
   }
+  {
+    // #5896: the same file, the added 2x-small recolored by hand. It is kept under a name of its own, and the instance on it
+    // stays. Mutation: `ownWork` always null → `spinner/edited copy kept`.
+    const w = await w0(oldPlans);
+    const old = at(w, 'spinner/x-small');
+    await applyComponentPlan(plans, w.api, { emitAsComponents: true });
+    const added = at(w, 'spinner/2x-small'), b = place(w, 'spinner/2x-small');
+    added.fills = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 } }];
+    const { res } = await run(w);
+    ok(sizes(w).replace('"spinner size=2x-small (edited)":16,', '') === wantSizes && at(w, 'spinner/2x-small') === old && !(added as { removed?: boolean }).removed && String(added.name) === 'spinner size=2x-small (edited)' && JSON.stringify(added.fills).includes('"r":0.8') && b.mainComponent === added,
+      `#5896 spinner/edited copy kept: an edited component an update would merge away is kept beside the rest, renamed (${added.name}; ${sizes(w)}; ${applyVerdict(res).lines.join(' | ')})`);
+  }
 }
 
 section('stepdown — Segmented control, Tab and Tag move their glyph one rung down in place (#2725, owner Q337 A)');
@@ -10118,6 +10130,7 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
       const l = childNamed(m, 'link');
       const read = Object.getOwnPropertyDescriptor(l, 'componentProperties')!.get!;
       Object.defineProperty(l, 'componentProperties', { configurable: true, enumerable: false, get: () => ({ ...read.call(l), state: { type: 'VARIANT', value: 'rest' } }) });
+      await writeBaseline(m); // as built on such a host, so it doesn't read as edited since (#5896)
     }
     const pricing = placerOf(w2.set(), '5099')('selection=unselected, size=medium', { label: 'Pricing', state: 'hover' });
     const STATE_WORDS = `Couldn't keep this item's "state" setting (hover): a Nav item has no place for it.`;

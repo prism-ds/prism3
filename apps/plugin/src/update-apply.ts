@@ -53,7 +53,7 @@ import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextM
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, keepOverLeft, leaveMember, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, LEFT_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceOf, keepOverLeft, leaveMember, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
@@ -64,7 +64,7 @@ import { rerecordSpecPanels } from './spec-panel';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
+import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, ownWorkNow, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
@@ -83,7 +83,7 @@ import { COVER_NAME, coverIsWork, coverLine, coverPageOnlyLine, drawCover, type 
 
 /** #3392 — what a merge reads and writes on a member and its placed instances. */
 type MergeInstance = { width?: unknown; height?: unknown; swapComponent?: (c: unknown) => void; resize?: (w: number, h: number) => void };
-type MergeNode = { name?: string; remove?: () => void; getInstancesAsync?: () => Promise<MergeInstance[]> };
+type MergeNode = { name?: string; x?: number; y?: number; width?: number; height?: number; setSharedPluginData?(ns: string, k: string, v: string): void; remove?: () => void; getInstancesAsync?: () => Promise<MergeInstance[]> };
 /** The set's record of the members an update kept and marked deprecated (Q2), and their description's prefix (Q104 A):
  *  held in `update-plan.ts` since #4929, where the dry run reads them, and named here as before. */
 export { DEPRECATED_PREFIX, DEPRECATED_MARK, RETAINED_KEY } from './update-plan';
@@ -197,6 +197,9 @@ export type SetOutcome = {
   /** #3392 — members merged into another (an axis the ledger merges): their placed instances swapped onto the
    *  surviving member, then the member removed. Each with how many instances moved. Absent when none. */
   merged?: { member: string; into: string; instances: number }[];
+  /** #5896 — members the update would have merged away that hold a person's work: moved out of the set, each with the name
+   *  of the component it is now. Absent when none. */
+  keptOut?: { member: string; as: string }[];
   /** Members left as they are, each with its reason. */
   skipped: { member: string; reason: string }[];
   /** #2956 — of `skipped`, the members skipped because the update could not apply around their hand edits (a layer added
@@ -735,6 +738,26 @@ const toPlanOrder = (set: LiveSet, plan: readonly string[], coordOf: (name: stri
   want.forEach((c, i) => { if (kidsOf(set)[i] !== c) move.call(set, i, c); });
 };
 
+/** #5896: whether an instance sits in a component Prism3 built. It follows the merge, as the rest of that component does. */
+const inPrism3 = (i: unknown): boolean => {
+  for (let p = (i as { parent?: unknown }).parent as { type?: string; parent?: unknown; getSharedPluginData?(ns: string, k: string): string } | null | undefined; p; p = p.parent as typeof p)
+    if (p.type === 'COMPONENT' && p.getSharedPluginData?.(NS, STAMP_KEY)) return true;
+  return false;
+};
+/** #5896: A VARIANT OUT OF ITS SET, KEPT AS A COMPONENT OF ITS OWN. Moved, never copied, so it keeps its id, its key and its
+ *  instances. It goes left of everything on the page, since a set grows right and down, and it takes a name of its own and
+ *  loses Prism3's marks, so no later run reads it. Moved first: refused there, nothing on it has changed. */
+const moveOut = (gone: MergeNode, page: CompPageTarget | undefined, set: string, member: string, at: { right: number; y: number }): string => {
+  page?.appendChild(gone as never);
+  const as = `${set} ${member} (edited)`;
+  gone.name = as;
+  gone.x = at.right - (Number(gone.width) || 0);
+  gone.y = at.y;
+  at.y += (Number(gone.height) || 0) + 40;
+  for (const k of [STAMP_KEY, BASELINE_KEY, UPDATING_KEY, LEFT_KEY]) gone.setSharedPluginData?.(NS, k, '');
+  return as;
+};
+
 /** #5891: `leaveMember` over a set's marked members, handing the thread back as it goes. */
 const leaveMembers = async (marked: readonly unknown[], breathe?: () => Promise<void>): Promise<void> => {
   const tick = breathe && pacer(breathe);
@@ -792,6 +815,21 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     }
   }
 
+  // ── THE MEMBERS TO MERGE AWAY, READ AGAIN before the set's first write to its content (#5896): a slot renamed below
+  // changes their layers too. One that holds a person's work is kept, unless the run overwrites the edits its check listed.
+  // One that changes while the run waits, here or for its instances below, is kept whatever was chosen.
+  const merging = (p.merges ?? []).flatMap((mg) => {
+    // By coordinate: a single component's own name is `<def>/<value>` (#4017).
+    const at = (name: string): MergeNode | undefined => kidsOf(live).find((c) => coordKey(namesFor(t).coordOf(String(c.name ?? ''))) === coordKey(name)) as MergeNode | undefined;
+    const gone = at(mg.member), into = at(mg.into);
+    return gone && into ? [{ mg, gone, into, own: false }] : [];
+  });
+  const facesNow = (): string[] => merging.map((x) => faceOf(x.gone));
+  let faces = facesNow();
+  const ownIfChanged = (): void => merging.forEach((x, i) => { if (faceOf(x.gone) !== faces[i]) x.own = true; });
+  for (const x of merging) x.own = !(opts.handEdits === 'overwrite' && x.mg.own) && await ownWorkNow(x.gone, x.mg.member);
+  ownIfChanged();
+
   // ── LAYERS RENAMED IN PLACE (#2759), first, in every member this update configures: the dry run read them under
   // their new names, and the build's pass finds them by those names, so each keeps its id and every override on it.
   // The member itself and an instance's contents (its main's) are never renamed. Done before the identity is read,
@@ -828,23 +866,30 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // onto the coordinate of the member it merges into. Every instance of it placed in the file is swapped onto that
   // member, at the width it had (the merged axis set only the width, so its overrides carry across), and the member is
   // removed, so the rename block below never sees two members land on one coordinate.
-  for (const mg of p.merges ?? []) {
-    const kids = kidsOf(live);
-    // By coordinate: a single component's own name is `<def>/<value>` (#4017).
-    const at = (c: LiveNode): string | null => coordKey(namesFor(t).coordOf(String(c.name ?? '')));
-    const gone = kids.find((c) => at(c) === coordKey(mg.member)) as MergeNode | undefined;
-    const into = kids.find((c) => at(c) === coordKey(mg.into)) as MergeNode | undefined;
-    if (!gone || !into) continue;
-    const placed = (await gone.getInstancesAsync?.()) ?? [];
+  // #5896: one that holds a person's work leaves the set instead and keeps its instances, but for those in Prism3's own
+  // components.
+  faces = facesNow();
+  const placedOf = new Map<MergeNode, MergeInstance[]>();
+  for (const x of merging) placedOf.set(x.gone, (await x.gone.getInstancesAsync?.()) ?? []);
+  ownIfChanged();
+  const home = pageFor(t, live);
+  const lefts = ((home as unknown as { children?: readonly { x?: unknown }[] } | undefined)?.children ?? []).map((c) => Number(c.x)).filter(Number.isFinite);
+  const slot = { right: Math.min(0, ...lefts) - 200, y: Number((live as { y?: unknown }).y) || 0 };
+  for (const { mg, gone, into, own } of merging) {
+    if (own) {
+      if (!home && !t.single) { out.stopped = `${mg.member} was edited by hand, and there is no page to keep it on`; return out; }
+      try { (out.keptOut ??= []).push({ member: mg.member, as: moveOut(gone, home, p.set, mg.member, slot) }); } catch (err) { out.stopped = failureDetail(err); return out; }
+    }
+    const placed = placedOf.get(gone)!.filter((i) => !own || inPrism3(i));
     for (const i of placed) {
       const w = Number(i.width), h = Number(i.height);
       i.swapComponent?.(into);
       if (Number.isFinite(w) && Math.abs(Number(i.width) - w) > 0.5) i.resize?.(w, Number.isFinite(Number(i.height)) ? Number(i.height) : h);
     }
-    gone.remove?.();
+    if (!own) gone.remove?.();
     // A single def's `live` is a list the reader made, which the host doesn't keep (#4017).
-    if (t.single) (live as { children?: LiveNode[] }).children = kids.filter((c) => c !== gone);
-    (out.merged ??= []).push({ member: mg.member, into: mg.into, instances: placed.length });
+    if (t.single) (live as { children?: LiveNode[] }).children = kidsOf(live).filter((c) => c !== (gone as unknown));
+    if (!own) (out.merged ??= []).push({ member: mg.member, into: mg.into, instances: placed.length });
   }
 
   // ── THE IDENTITY BEFORE ─────────────────────────────────────────────────────────────────────────────────
@@ -1512,7 +1557,7 @@ export const applyUpdate = async (
     if (unkept.length) o.unkept = unkept;
     if (p.furniture && !o.refused && !o.stopped) o.furniture = p.furniture;
     // #2831: the confirm names what it broke for library consumers, as the check listed it.
-    if (p.breaking && !o.refused && !o.stopped) o.breaking = p.breaking;
+    if (p.breaking && !o.refused && !o.stopped) o.breaking = p.breaking.filter((b) => b.kind !== 'merge' || !o.keptOut?.some((k) => k.member === b.member));
     const entry = slotMigrationOf(t.def, opts.ledger);
     // #3697 H1: a set that STOPPED still fills: the capture is in memory only, and the members the update reached have
     // already traded their rows for the slot, so a fill skipped here is content lost. Only an instance whose member
@@ -1682,6 +1727,10 @@ export const NOT_FROM_A_CHECK = "that previewHash isn't one this check has given
 /** Why a confirm whose hash doesn't match is refused: the file moved past a hash a check gave, or no check gave it. */
 export const staleRefusal = (previewHash: string, issued?: (h: string) => boolean): string => (issued && !issued(previewHash) ? NOT_FROM_A_CHECK : CHANGED_SINCE_CHECK);
 
+/** #5896, DRAFT: the variants moved out of a set because they hold a person's work, by the names they have now. */
+const keptOutLine = (set: string, l: NonNullable<SetOutcome['keptOut']>): string =>
+  `${set}: ${n(l.length, 'variant')} moved out of the set and kept, because ${l.length === 1 ? 'it was' : 'they were'} edited by hand or can't be checked. Look left of the set for ${l.map((x) => `"${x.as}"`).join(', ')}.`;
+
 /** A set the apply entered and wrote nothing to (see `idle` in `applyVerdict`). */
 const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped.length > 0 && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.moved && !o.setMoved;
 
@@ -1738,6 +1787,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // for a stopped set too: a changed instance's saved copy is gone once this run ends.
     for (const c of [o.carried, o.carriedText, o.carriedNest]) if (c) lines.push(...c.refused, ...c.left);
     if (o.stopped) {
+      if (o.keptOut) lines.push(keptOutLine(o.set, o.keptOut));
       causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped]));
       lines.push(`${o.set}: stopped (${o.stopped}). ${n(o.updated.length, 'variant')} updated; the rest are unchanged and still read as out of date. Run Update file again to finish, or undo once to revert it.`);
       continue;
@@ -1767,6 +1817,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // A set the apply entered with nothing to write reads as its dry run read it (Q205 A): never "already up to date"
     // for a set the dry run doesn't call up to date (one Adopt could claim a member of, #2495).
     lines.push(parts.length ? `${o.set}: ${parts.join(', ')}.` : o.asPreviewed && !o.asPreviewed.upToDate ? o.asPreviewed.line : `${o.set}: already up to date.`);
+    if (o.keptOut) lines.push(keptOutLine(o.set, o.keptOut));
     // #3421 (Q39 A; DRAFT wording, Q3421.2): the changes kept hand edits held back, by set, member count and change.
     if (o.held) lines.push(heldLine(o.set, o.held));
     // #2956: this run turned the set's updates off by itself, with the approved reason.

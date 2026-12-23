@@ -1,0 +1,280 @@
+/**
+ * #5896 — A VARIANT EDITED BY HAND, WHERE THE UPDATE MERGES IT INTO ANOTHER, THROUGH THE REAL `main.ts`: the check, then
+ * `update-sets`, each posted to the plugin as the panel posts it.
+ *
+ *   npx tsx apps/plugin/test-merged-edits.ts
+ *
+ * THE WORLD: a NavItem set as an earlier Prism3 built it, four variants on `selection` × `size`. Today's plan has no `size`,
+ * so the update merges each small variant into the medium one and removes it.
+ *
+ * INDEPENDENCE (docs/34): names, counts and colors are typed here; what is read is the document and what `main.ts` posted.
+ *
+ * Mutations this fails by name:
+ *   · `ownWork` always null (no edit is seen, as before) → `keep/check`, `keep/kept`, `keep/instance`;
+ *   · the read of a variant with no record dropped (`!m.baseline`) → `no record/kept`;
+ *   · `theirs` dropped → `description/kept`;
+ *   · the `UPDATING_KEY` branch dropped (`editsOn` alone) → `part-way/kept`;
+ *   · the read before the write dropped (the check's `own` trusted) → `late/kept`;
+ *   · the second `ownIfChanged` dropped → `during/kept`;
+ *   · `inPrism3` always false → `nested/follows`;
+ *   · Prism3's marks left on the variant → `keep/marks`;
+ *   · the breaking list not filtered → `published/not breaking`.
+ */
+import { makeShim } from './component-shim';
+import type { Node } from './component-shim';
+import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
+import { SWAP_TARGET } from './src/build-deps';
+import { materializeForBrand } from './src/brand-def';
+import { applyComponentPlan } from './src/write-components';
+
+let failed = 0, executed = 0;
+const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
+
+console.log('An edited variant an update merges away is kept (#5896)');
+
+/* ── the plans: NavItem as main ships it, and the four-variant set an earlier Prism3 built ── */
+const next = figmaAnatomySet(materializeForBrand(componentDefs.find((d) => d.id === 'nav-item')!, null), { swapTarget: SWAP_TARGET });
+const older = next.filter((p) => p.coord.orientation === 'horizontal' && p.coord.expansion === 'none' && p.coord.state === 'rest').flatMap((p) =>
+  ['medium', 'small'].map((size) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    const c = q.coord as Record<string, string>;
+    delete c.orientation; delete c.expansion; delete c.state;
+    q.gridAxisOrder = q.gridAxisOrder.filter((a) => !['orientation', 'expansion', 'state'].includes(a));
+    q.size = size;
+    return q;
+  }));
+const SMALL = 'selection=unselected, size=small', SMALL_CUR = 'selection=selected, size=small', MED = 'selection=unselected, size=medium';
+const all = [...next, ...older];
+
+/* ── the host: the shared shim, plus what a document has ── */
+type Criteria = { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } };
+type ShimPage = { id: string; name: string; type: 'PAGE'; isPageDivider: boolean; parent: unknown; children: Node[]; appendChild(c: Node): void; insertChild(i: number, c: Node): void; findOne(p: (n: unknown) => boolean): unknown; findAllWithCriteria(c: Criteria): Node[] };
+const below = (n: { children?: unknown }): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => [c, ...below(c)]);
+const pages: ShimPage[] = [];
+const detach = (c: Node): void => { const p = c.parent as { children?: Node[] } | null | undefined; const i = p?.children?.indexOf(c) ?? -1; if (i >= 0) p!.children!.splice(i, 1); };
+const mkPage = (name: string): ShimPage => {
+  const p: ShimPage = {
+    id: `PAGE:${pages.length + 1}`, name, type: 'PAGE', isPageDivider: false, parent: null, children: [],
+    appendChild(c) { detach(c); this.children.push(c); c.parent = this as unknown as Node; },
+    insertChild(at, c) { detach(c); c.parent = this as unknown as Node; this.children.splice(Math.max(0, Math.min(at, this.children.length)), 0, c); },
+    findOne(pred) { return this.children.find(pred) ?? null; },
+    findAllWithCriteria(c) {
+      return below(this).filter((n) => (!c.types || c.types.includes(String(n.type)))
+        && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!(n as any).getSharedPluginData?.(c.sharedPluginData!.namespace, k))));
+    },
+  };
+  pages.push(p);
+  return p;
+};
+const page = mkPage('Components'), screens = mkPage('Screens'), deps = mkPage('Dependencies');
+const planComps = (n: AnatomyPlan['root']): string[] => [
+  ...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []),
+  ...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value),
+  ...((n.children ?? []) as AnatomyPlan['root'][]).flatMap(planComps),
+];
+const shim = makeShim({
+  liveVars: new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0']),
+  styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
+  effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
+  page, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, scaleConstrained: true,
+}) as Record<string, any>;
+const root = shim.root as Record<string, unknown>;
+const pluginData = new Map<string, string>(), sharedData = new Map<string, string>();
+Object.defineProperty(root, 'children', { get: () => pages });
+Object.assign(root, {
+  name: 'merged edits', type: 'DOCUMENT',
+  insertChild: (index: number, child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.splice(index, 0, child); child.parent = root; },
+  appendChild: (child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.push(child); child.parent = root; },
+  getSharedPluginData: (ns: string, k: string) => sharedData.get(`${ns}:${k}`) ?? '',
+  setSharedPluginData: (ns: string, k: string, v: string) => { sharedData.set(`${ns}:${k}`, v); },
+  getPluginData: (k: string) => pluginData.get(k) ?? '',
+  setPluginData: (k: string, v: string) => { pluginData.set(k, v); },
+});
+for (const p of pages) p.parent = root;
+const posted: any[] = [];
+const empty = async () => [];
+Object.assign(shim, {
+  showUI: () => undefined,
+  ui: { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
+  clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined },
+  on: () => undefined,
+  createPage: () => { const p = mkPage(''); p.parent = root; return p; },
+  setCurrentPageAsync: async () => undefined,
+  listAvailableFontsAsync: empty, getLocalPaintStylesAsync: empty, getLocalGridStylesAsync: empty,
+});
+for (const name of [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => planComps(p.root))])]) {
+  const c = shim.createComponentFromNode(shim.createFrame());
+  c.name = name;
+  deps.appendChild(c);
+}
+
+// What a person does while the run saves its version, after the check it repeats and before its first write.
+let onSave = (): void => undefined;
+const host = new Proxy({}, {
+  get: (_t, k) => (k === 'saveVersionHistoryAsync' ? async () => { onSave(); return { id: 'v' }; } : shim[k as string]),
+  set: (_t, k, v) => { shim[k as string] = v; return true; }, has: (_t, k) => k in shim,
+});
+const g = globalThis as Record<string, unknown>;
+g.figma = host; g.__html__ = ''; g.PRISM3_BUILD = '2026-12-23T00:00:00Z tree-test0000';
+const log = console.log;
+console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
+await import('./src/main');
+const realTimeout = globalThis.setTimeout;
+const send = async (msg: unknown, kinds: readonly string[], ms = 120_000): Promise<any> => {
+  posted.length = 0;
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage(msg);
+  for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise((res) => realTimeout(res, 2))) {
+    const r = posted.find((m) => m?.type === 'refused' || kinds.includes(m?.type));
+    if (r) return r;
+  }
+  return null;
+};
+
+const RED = { type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 }, opacity: 1, visible: true };
+const setOf = (): any => page.children.find((n) => n.type === 'COMPONENT_SET' && n.name === 'nav-item');
+/** An instance as the host holds one: it points at its main, `swapComponent` re-points it, and the main can list it. */
+const placedOn = new Map<Node, Node[]>();
+const place = (main: any, on: { appendChild(c: Node): void }): any => {
+  const i = Object.assign(shim.createFrame(), { type: 'INSTANCE', name: 'Nav item', mainComponent: main, getMainComponentAsync: async function (this: any) { return this.mainComponent; }, swapComponent(this: any, c: Node) { this.mainComponent = c; } });
+  on.appendChild(i);
+  placedOn.set(main, [...(placedOn.get(main) ?? []), i]);
+  main.getInstancesAsync = async () => (placedOn.get(main) ?? []).filter((x: any) => x.mainComponent === main);
+  return i;
+};
+/** A fresh file holding the older set, and one instance of the small variant on a screen. */
+const fresh = async (): Promise<{ member: (n: string) => any; placed: any }> => {
+  page.children.splice(0); screens.children.splice(0); sharedData.clear(); pluginData.clear();
+  onSave = () => undefined;
+  const r = await applyComponentPlan(older, shim as never);
+  if (r.misses.length) throw new Error(`premise: ${r.misses[0]}`);
+  setOf().parent = page;
+  const member = (n: string): any => setOf().children.find((m: Node) => m.name === n);
+  return { member, placed: place(member(SMALL), screens) };
+};
+const run = async (handEdits: string): Promise<{ check: any; res: any; lines: string[] }> => {
+  const check = await send({ type: 'update-check-request', defs: ['nav-item'] }, ['update-check']);
+  const said = posted.filter((m) => m?.type === 'component-update-result').flatMap((m) => m.lines ?? []);
+  const res = await send({ type: 'update-sets', defs: ['nav-item'], previewHash: check?.previewHash, handEdits }, ['component-update-result']);
+  return { check: { ...check, said }, res, lines: res?.lines ?? [] };
+};
+/** The run went through. The fixture has no label templates, so it can end on a warning about those. */
+const wrote = (r: any): boolean => r?.type === 'component-update-result' && !String(r.headline).startsWith('✗');
+const red = (m: any): void => { m.fills = [{ ...RED }]; };
+const isRed = (m: any): boolean => JSON.stringify(m.fills).includes('"r":0.8');
+const here = (m: any): boolean => !m.removed && page.children.includes(m);
+const inSet = (): string[] => setOf().children.map((m: Node) => String(m.name));
+const clean = (): boolean => inSet().length === 48 && !inSet().some((n) => n.includes('size='));
+
+console.log('control: nothing edited');
+{
+  const { member, placed } = await fresh();
+  const small = member(SMALL), med = member(MED);
+  const { check, res, lines } = await run('keep');
+  ok(check?.sets?.[0]?.handEdited === 0 && !check.sets[0].rebuilds && wrote(res) && small.removed === true && placed.mainComponent === med && clean() && lines.some((l) => l.includes('2 merged into another member')),
+    `control/merged: both small variants merge as before, and the instance moves (${lines[0]})`);
+}
+
+console.log('a red fill and a layer on the small variant');
+{
+  const { member, placed } = await fresh();
+  const small = member(SMALL), current = member(SMALL_CUR), id = small.id, key = small.key;
+  const other = place(current, screens), med = member('selection=selected, size=medium');
+  red(small);
+  const note = shim.createFrame(); note.name = 'my note'; small.appendChild(note);
+  const { check, res, lines } = await run('keep');
+  ok(check?.sets?.[0]?.handEdited === 1 && String(check.sets[0].rebuilds).includes(SMALL) && !String(check.sets[0].rebuilds).includes(SMALL_CUR),
+    `keep/check: the check counts the edited variant and names it, and only it (${check?.sets?.[0]?.handEdited}; ${check?.sets?.[0]?.rebuilds})`);
+  ok(here(small) && small.id === id && small.key === key && isRed(small) && small.children.some((c: Node) => c.name === 'my note'),
+    `keep/kept: with Keep it is the same component, beside the set, with its red fill and its layer (${small.name}; ${small.removed ? 'removed' : 'there'})`);
+  ok(placed.mainComponent === small, `keep/instance: the instance placed on a screen still points at it (${placed.mainComponent?.name})`);
+  ok(current.removed === true && other.mainComponent === med && clean() && wrote(res), `keep/rest: the unedited small variant merges, its instance moves, and the set is today's 48 (${inSet().length}; ${res?.headline})`);
+  ok(lines.some((l) => l.includes('1 variant moved out of the set and kept') && l.includes(`"${small.name}"`)) && small.name === `nav-item ${SMALL} (edited)`, `keep/named: the result names it under the name it has now (${lines.find((l) => l.includes('moved out'))})`);
+  ok(small.x + small.width <= 0 && small.x + small.width <= setOf().x, `keep/place: it sits clear of the set, to its left (${small.x} + ${small.width}; the set at ${setOf().x})`);
+  ok(['memberStamp', 'memberAsBuilt', 'memberUpdating', 'memberLeftAt'].every((k) => !small.getSharedPluginData('prism3', k)), 'keep/marks: none of Prism3\'s marks are left on it');
+  const again = await run('overwrite');
+  ok(again.check?.sets?.[0]?.upToDate === true && here(small) && isRed(small) && clean(), `keep/again: the next check reads the set up to date, and a second run with Overwrite leaves the variant (${JSON.stringify(again.check?.sets?.[0])})`);
+}
+
+console.log('the other choices');
+{
+  const { member, placed } = await fresh();
+  const small = member(SMALL), med = member(MED); red(small);
+  const { res } = await run('overwrite');
+  ok(wrote(res) && small.removed === true && placed.mainComponent === med && clean(), `overwrite/merged: with Overwrite the edit the check named goes, and the instance moves (${res?.headline})`);
+}
+{
+  const { member } = await fresh();
+  const small = member(SMALL); red(small);
+  await run('accept');
+  ok(here(small) && isRed(small) && clean(), 'accept/kept: with Accept it is kept too');
+}
+
+console.log('what an as-built record can not show');
+{
+  const { member } = await fresh();
+  const small = member(SMALL); red(small); small.setSharedPluginData('prism3', 'memberAsBuilt', '');
+  const { check } = await run('keep');
+  ok(here(small) && isRed(small) && String(check?.sets?.[0]?.rebuilds).includes(SMALL), `no record/kept: a variant with no record is named and kept (${check?.sets?.[0]?.rebuilds})`);
+}
+{
+  const { member } = await fresh();
+  const small = member(SMALL); small.description = 'Use on dense pages';
+  await run('keep');
+  ok(here(small) && small.description === 'Use on dense pages', 'description/kept: a description written on it keeps it');
+}
+{
+  const { member } = await fresh();
+  const small = member(SMALL); small.setSharedPluginData('prism3', 'memberUpdating', '[]'); red(small);
+  await run('keep');
+  ok(here(small) && isRed(small), 'part-way/kept: changed after a run that closed part-way through it, it is kept');
+}
+
+console.log('edits made after the check');
+{
+  const { member } = await fresh();
+  const small = member(SMALL);
+  onSave = () => red(small);
+  const { check, lines } = await run('overwrite');
+  ok(check?.sets?.[0]?.handEdited === 0 && here(small) && isRed(small) && lines.some((l) => l.includes(String(small.name))), `late/kept: an edit made once the run had begun is kept and named, Overwrite or not, since no one was shown it (${small.name})`);
+}
+{
+  const { member } = await fresh();
+  const small = member(SMALL), list = small.getInstancesAsync;
+  small.getInstancesAsync = async () => { red(small); return list(); };
+  await run('keep');
+  ok(here(small) && isRed(small), 'during/kept: so is one made while its instances are read');
+}
+
+console.log('where its instances are');
+{
+  const { member, placed } = await fresh();
+  const small = member(SMALL), med = member(MED); red(small);
+  const own = shim.createComponentFromNode(shim.createFrame()); own.name = 'banner/x'; own.setSharedPluginData('prism3', 'memberStamp', '0|1|94'); deps.appendChild(own);
+  const nested = place(small, own);
+  await run('keep');
+  ok(nested.mainComponent === med && placed.mainComponent === small, `nested/follows: an instance inside a component Prism3 built follows the merge, and a designer's stays (${nested.mainComponent?.name}; ${placed.mainComponent?.name})`);
+}
+
+console.log('a published set, and a move Figma refuses');
+{
+  const { member } = await fresh();
+  const small = member(SMALL); red(small);
+  shim.publish(setOf(), 'CURRENT');
+  const { lines } = await run('keep');
+  const broke = lines.filter((l) => l.includes('merged into') && l.includes('and removed'));
+  ok(broke.length === 1 && broke[0].includes(SMALL_CUR), `published/not breaking: the kept variant is not listed as removed, and the merged one is (${broke.join(' | ')})`);
+}
+{
+  const { member, placed } = await fresh();
+  const small = member(SMALL); red(small);
+  const real = page.appendChild;
+  page.appendChild = () => { throw new Error('in appendChild: the host refused'); };
+  const { res } = await run('keep');
+  page.appendChild = real;
+  ok(String(res?.headline).includes('stopped') && !small.removed && setOf().children.includes(small) && isRed(small) && small.name === SMALL && placed.mainComponent === small, `refused/left: where Figma refuses the move, the update stops and the variant is as it was (${res?.headline})`);
+  const again = await run('keep');
+  ok(wrote(again.res) && here(small) && isRed(small) && clean(), `refused/next run: the next run keeps it and finishes the set (${again.res?.headline})`);
+}
+
+console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
+process.exit(failed ? 1 : 0);
