@@ -629,6 +629,10 @@ digest (`schema/component-surface.json`), the coded components and their props
 `COMPONENT_RENAMES` says which disappearance is a rename. The folded change notes follow verbatim, under
 "In detail".
 
+A set that builds differently reads as the sentence its change note wrote for readers, when it wrote one (#2875,
+owner decision Q479.4 B; `packages/engine/changes/README.md`, "The reader summary"). The records still decide which
+sets changed and how each is classed; the sentence only says what the change looks like.
+
 The classification widens the table above from tokens to every name a reader can hold:
 
 | change | class | why |
