@@ -407,6 +407,7 @@ const startLend = (): StartLend => ({
   guardFor: (c, adding) => (replaceAsks(brandState, provenance, lastApplied, adding)
     ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline), isSaved(brandState, lastApplied), standingUndo()?.name)
     : null),
+  open: () => !firstRun(),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
   load: (c, adding) => {

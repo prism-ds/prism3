@@ -33176,6 +33176,21 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const c1 = await page.evaluate(() => ({ text: document.querySelector('[data-p3="start-guard"]')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
     ok(/aurora-edited/.test(c1.text) && /1 edit/.test(c1.text) && c1.brand === 'aurora-edited', `#5345 ${where}: a pick over an edit asks first, naming the brand and the edit, and loads nothing yet (${JSON.stringify(c1)})`);
     ok((await startFocus()) === 'start-guard-cancel', `#5345 ${where}: the confirm takes focus on Cancel`);
+    // Q5484.6 A: the words are true of today's behavior, and the question opens under the button pressed, in view. EXPECTED is
+    // typed here. MUTATIONS, each → its arm, by name: the question put back above the sources (`choiceSources`) → the place
+    // arms; `examplesHint` as it was (`start-review.ts`) → the words arm.
+    const said = await page.evaluate(() => document.querySelector('[data-p3="start-examples-hint"]')?.textContent ?? null);
+    ok(said === (host === 'figma' ? 'Replaces the brand open here. The Figma file changes only when you update it.' : 'Replaces the brand open here.'),
+      `#5484 ${where}: Explore an example says it replaces the open brand (${JSON.stringify(said)})`);
+    const under = (sel) => page.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(), g = document.querySelector('[data-p3="start-guard"]').getBoundingClientRect(); return { gap: Math.round(g.top - b.bottom), inView: g.top >= 0 && g.bottom <= innerHeight, cards: document.querySelectorAll('[data-p3="start-guard"]').length }; }, sel);
+    const near = (u) => u.gap >= 0 && u.gap <= 96 && u.inView && u.cards === 1;
+    const at1 = await under('[data-p3="start-example"][data-example="harbor"]');
+    ok(near(at1), `#5484 ${where}: an example's question opens under that example, in view (${JSON.stringify(at1)})`);
+    await hooks.click(page.locator('[data-p3="start-go"]'));
+    const at2 = await under('[data-p3="start-go"]');
+    ok(near(at2), `#5484 ${where}: a color's question opens under its button, in view (${JSON.stringify(at2)})`);
+    await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
+    await hooks.need(page, '[data-p3="start-guard"]');
     // S5 (owner): Discard wears Prism3's destructive button, its fill and label read from the emission. MUTATION: the
     // `p3-btn-danger` line dropped in `start-area.ts` -> this arm, by name.
     const dsc = await page.evaluate(() => { const d = document.querySelector('[data-p3="start-guard-discard"]'); const cs = d ? getComputedStyle(d) : null; return cs ? { bg: cs.backgroundColor, ink: cs.color, edge: cs.borderTopColor } : null; });
@@ -33241,6 +33256,24 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Q5484.6 A: with no brand open yet there is none to replace, so Start doesn't say it is. EXPECTED is typed here.
+// MUTATION: `open` always true (`main.ts`'s `StartLend`) → both arms, by name.
+for (const host of ['web', 'figma']) {
+  const where = `#5484 first run ${host}`;
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  try {
+    await page.goto(host === 'web' ? `${ORIGIN}/index.html` : `${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+    await watchStalls(page);
+    if (host === 'figma') await postMsg(page, { type: 'restore-input-empty' });
+    await hooks.need(page, '[data-p3="start-source-examples"]');
+    const said = await page.evaluate(() => document.querySelector('[data-p3="start-examples-hint"]')?.textContent ?? null);
+    ok(said === (host === 'figma' ? 'The Figma file changes only when you update it.' : null), `${where}: Explore an example claims no open brand (${JSON.stringify(said)})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // #6061: an opened scan that lacks a part the review draws is refused by name, and Start is still there afterwards; and a

@@ -1649,6 +1649,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
    three lines and not one sentence (they ran together at 8px). */
 .p3-start-chips { display: flex; flex-wrap: wrap; gap: var(--p3-space-100) var(--p3-space-300); margin-top: var(--p3-space-150); }
 /* #3977: each example is its chip with its few muted words beneath (`.p3-review-hint`, Start's own secondary text). */
+/* Q5484.6 A: an example's question takes the line under it; the examples after it go below. */
+.p3-start-chips > .p3-docs-card { flex: 1 0 100%; }
 .p3-start-ex { display: grid; justify-items: start; align-content: start; gap: var(--p3-space-050); min-width: 0; }
 .p3-btn.p3-start-chip { border-radius: var(--p3-radius-pill); padding: 0 var(--p3-space-150) 0 var(--p3-space-100); font-weight: var(--p3-fw-default); }
 .p3-start-dot { flex: none; width: var(--p3-space-150); height: var(--p3-space-150); border-radius: var(--p3-radius-pill); }
