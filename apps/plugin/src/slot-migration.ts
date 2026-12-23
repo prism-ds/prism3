@@ -89,6 +89,7 @@ export type InstanceCapture = {
   /** #5893: read back from an unfinished run, how its slot stands now: `filled` already holds these rows, `changed` holds
    *  neither these nor the defaults. Read each time (`standsAt`), never trusted from the saved copy. */
   now?: 'filled' | 'changed';
+  /** #5890: changed while the update was running, not since an earlier one. */ meanwhile?: true;
 };
 export type SlotMigration = { slot: string; instances: InstanceCapture[]; /** #2661 — the nested def whose slot keeps its defaults. */ within?: string };
 /** The capture's own node references, per instance: the instance, and each carried row's component (`main`) to make its
@@ -366,7 +367,7 @@ export const fillSlots = async (setName: string, entry: SlotEntry, live: LiveRow
     const where = `${setName} instance "${c.name}"`;
     if (!l) { out.misses.push(`${where}: no longer in the file`); continue; }
     const on = c.page ? `${where} on ${c.page}` : where;
-    if (c.now === 'changed') { out.left.push(changedLine(on, savedRows(c))); continue; }
+    if (c.now === 'changed') { out.left.push(changedLine(on, savedRows(c), c.meanwhile)); continue; }
     if (c.now === 'filled') { out.instances++; out.items += c.rows.length; continue; }
     const refused = (): void => { out.pending.push(c.id); out.refused.push(refusedLine(on, savedRows(c))); };
     const slot = slotIn(l.inst, entry);
