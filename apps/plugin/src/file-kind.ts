@@ -120,15 +120,13 @@ export const classifyFile = (s: FileSignals): FileKind => {
 /** The budget, in milliseconds (Q613 2 A). */
 export const FILE_CHECK_BUDGET_MS = 1500;
 
-const NS = 'prism3';
-const read = (n: SharedData | null | undefined, key: string): string => {
-  try { return n?.getSharedPluginData?.(NS, key) ?? ''; } catch { return ''; }
-};
 /** A collection with any mode in its `modes:owned` stamp is Prism3's, read by the writer's own reader. */
 const ownsModes = (c: SharedData | null): boolean => !!c && ownedModeIds(c as VarCollection).length > 0;
 /** A `memberStamp` is `ENGINE_VERSION|plan|revision`; its first half is a semver when Prism3 wrote it. */
-const stampVersion = (m: SharedData | null | undefined): string | null => {
-  const v = read(m, 'memberStamp').split('|')[0] ?? '';
+const stampVersion = (m: SharedData): string | null => {
+  let v: string | undefined;
+  try { v = m.getSharedPluginData?.('prism3', 'memberStamp').split('|')[0]; } catch { /* an unreadable stamp is none */ }
+  v ??= '';
   return /^\d+\.\d+\.\d+$/.test(v) ? v : null;
 };
 /** The alias ids a node's `boundVariables` holds, one per bound field (a list field counts each alias). */
@@ -200,14 +198,14 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
       }
       for (const id of aliasIds(n.boundVariables)) {
         const k = await kindOf(id);
-        if (k === true) found.prism3Bindings++; else if (k === false) found.otherRemote++;
+        if (k !== null) found[k ? 'prism3Bindings' : 'otherRemote']++;
       }
       for (const f of STYLE_FIELDS) {
         const id = n[f];
         if (typeof id !== 'string' || !id || seen.has(id)) continue;
         seen.add(id);
         const s = await api.getStyleByIdAsync(id);
-        if (s?.remote) { if (isMarkedOwned(s)) found.prism3Styles++; else found.otherRemote++; }
+        if (s?.remote) found[isMarkedOwned(s) ? 'prism3Styles' : 'otherRemote']++;
       }
       // A loop, not a spread: a node with a very large number of direct children would exceed the argument limit.
       if (n.children) for (const c of n.children) stack.push(c);
