@@ -6720,7 +6720,7 @@ section('banner placement — a Banner built before #5047 moves its action and f
   // and the update must land every one.
   const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
   const opts = { extraVars: planned.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
-    componentProps: { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } };
+    componentProps: { link: label, 'button-neutral': label, button: label, 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } };
   const w = await world(DEF, oldPlans, opts);
   // Figma names the slot's layer for its property, `↳ body content` (#5839); these arms spell it as the part.
   const spelled = (n: Node): string => (n.type === 'SLOT' ? String(n.name).replace('↳ ', '') : String(n.name));
