@@ -8,7 +8,7 @@
 
 **The swap.** The first old panel is removed while the new one can still be taken back, so a refusal there leaves the old one. Nothing after that throws: a second old panel, or an edited one Figma won't move, stays where it is, the run says so, and the panel's plan is written last so the next update still sees work to do.
 
-**The file's record had to change too.** The run recorded the set as up to date whether or not its panel was drawn. That was hidden while the old panel was deleted, because the census then listed the set as having none. With the old one kept, "Move it, then run Update file" offered nothing. A set whose panel was not drawn now records panel format 0, so it stays listed until one lands. Build records it the same way.
+**The file's record had to change too.** The run recorded the set as up to date whether or not its panel was drawn. That was hidden while the old panel was deleted, because the census then listed the set as having none. With the old one kept, "Move it, then run Update file" offered nothing. A set that keeps an old panel because the new one was not drawn now records panel format 0, so it stays listed until one lands. Build records it the same way.
 
 **Checked one write at a time.** `test-doc-panel.ts` refuses Badge's redraw at one write after another and reads the page each time. `PRISM3_SWEEP=<part of a sweep's name>` refuses every write of that sweep.
 
