@@ -112,11 +112,11 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `frame` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `frame/chevronDownGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `frame/chevronUpGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `frame/plusGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `frame/minusGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `frame` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `frame/chevronDownGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `frame/chevronUpGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `frame/plusGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `frame/minusGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small**
 
@@ -132,11 +132,11 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `frame` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `frame/chevronDownGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `frame/chevronUpGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `frame/plusGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `frame/minusGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `frame` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `frame/chevronDownGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `frame/chevronUpGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `frame/plusGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `frame/minusGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 ### Color
 

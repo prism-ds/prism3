@@ -157,7 +157,7 @@ export class TokenScanner {
   /**
    * Extracts all variable bindings from a text style.
    * Text styles in Figma can have their properties bound to variables (e.g., font family,
-   * font size, font weight, letter spacing, line height). This method collects all
+   * font size, font weight, font style, letter spacing, line height). This method collects all
    * such bindings for conversion to DTCG alias references.
    *
    * @param textStyle The Figma text style to extract bound variables from
@@ -174,6 +174,9 @@ export class TokenScanner {
     }
     if (textStyle.boundVariables && textStyle.boundVariables.fontWeight) {
       boundVars.fontWeight = textStyle.boundVariables.fontWeight;
+    }
+    if (textStyle.boundVariables && textStyle.boundVariables.fontStyle) {
+      boundVars.fontStyle = textStyle.boundVariables.fontStyle;
     }
     if (textStyle.boundVariables && textStyle.boundVariables.letterSpacing) {
       boundVars.letterSpacing = textStyle.boundVariables.letterSpacing;

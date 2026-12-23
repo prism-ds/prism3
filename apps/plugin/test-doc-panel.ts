@@ -3675,6 +3675,24 @@ const specPage = async (name: string) => {
   ok(!r.drawn && r.replaced === 0 && !old.removed && specPanelsOn(p).length === 1, `specs/blocked keeps: a refused redraw keeps the earlier panel (${r.replaced} replaced, ${specPanelsOn(p).length} on the page)`);
 }
 {
+  // #5821: refused at its last redline, with every label already made: each layer the draw made is gone, and the earlier spec
+  // stays. (mutations: `drawSpecPanel`'s catch removing nothing, or `createText` not listed → this)
+  const { p, set, api } = await specPage('↳ Specs refused');
+  await drawSpecPanel(api, set, def('button'));
+  const old = specPanelsOn(p)[0], before = p.children.length, made: N[] = [], raw = api as unknown as Record<'createFrame' | 'createText', () => N>;
+  let frames = 0;
+  const counting = (stop: number): SpecApi => ({ ...api, createFrame: () => { if (++frames === stop) throw new Error('in createFrame: refused'); const n = raw.createFrame(); made.push(n); return n; }, createText: () => { const n = raw.createText(); made.push(n); return n; } }) as unknown as SpecApi;
+  await drawSpecPanel(counting(0), set, def('button'));
+  const all = frames, now = specPanelsOn(p)[0];
+  frames = 0; made.length = 0;
+  let said = '';
+  try { await drawSpecPanel(counting(all), set, def('button')); } catch (e) { said = (e as Error).message; }
+  const texts = made.filter((n) => n.type === 'TEXT').length, left = made.filter((n) => !n.removed && !!n.parent);
+  const loose = made.filter((n) => !n.removed && !n.parent);
+  ok(old.removed === true && said === 'in createFrame: refused' && texts > 0 && !left.length && !loose.length && specPanelsOn(p).length === 1 && specPanelsOn(p)[0] === now && p.children.length === before,
+    `specs/refused: at frame ${all}, its last, none of the ${made.length} layers it made is left, ${texts} of them text, and the earlier spec stays (${left.length} under a layer, ${loose.length} on their own)`);
+}
+{
   // An edited usage panel set aside by a redraw goes below the fresh one in the usage panel's column, never onto the
   // spec panel beside it.
   const { p, set, api, usage } = await specPage('↳ Specs and an edited usage panel');
