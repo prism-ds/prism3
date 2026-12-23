@@ -151,6 +151,8 @@ export type HostMember = {
   theirs?: true;
   /** #5894 — what its record doesn't hold (`restOf`), read only where two variants share a coordinate. */
   rest?: string;
+  /** #5894 — and what it holds only in part (`partOf`), by layer. */
+  part?: Record<string, string>;
 };
 
 /** A set as the dry run reads it: plain data, so the comparison below is pure. */
@@ -684,12 +686,25 @@ const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, la
  *  its own prototype links are left out: the first differs by nature, and the record holds the second. */
 const REST = ['rotation', 'blendMode', 'dashPattern', 'annotations', 'exportSettings', 'layoutGrids', 'gridStyleId', 'guides', 'locked', 'cornerSmoothing', 'isMask', 'maskType', 'devStatus',
   'textCase', 'textDecoration', 'hyperlink', 'textTruncation', 'maxLines', 'paragraphSpacing', 'paragraphIndent', 'listSpacing', 'leadingTrim', 'openTypeFeatures', 'explicitVariableModes',
-  'strokeCap', 'strokeJoin', 'strokeMiterLimit'] as const;
+  'strokeCap', 'strokeJoin', 'strokeMiterLimit', 'fillStyleId', 'strokeStyleId', 'animationStyles', 'description', 'documentationLinks'] as const;
 const restOf = (node: unknown, inside = false): string => {
   const n = node as Record<string, unknown>;
-  const at = (k: string): unknown => { try { const v = n[k]; return typeof v === 'symbol' ? 'mixed' : typeof v === 'number' ? Math.round(v * 100) / 100 : v; } catch { return undefined; } };
+  const at = (k: string): unknown => { try { const v = n[k]; return typeof v === 'symbol' ? 'mixed' : typeof v === 'number' ? Math.round(v * 1e3) / 1e3 : v; } catch { return undefined; } };
   const kids = at('children');
-  return JSON.stringify([[...REST, ...(inside ? ['x', 'y', 'reactions'] : [])].map(at), Array.isArray(kids) ? kids.map((c) => restOf(c, true)) : []]);
+  // Bold or italic over a text style is listed on the text's runs alone.
+  let runs: unknown = null;
+  try { runs = (n as { getStyledTextSegments?(f: string[]): unknown }).getStyledTextSegments?.(['textStyleOverrides']) ?? null; } catch { runs = null; }
+  return JSON.stringify([[...REST, ...(inside ? ['x', 'y', 'reactions'] : [])].map(at), runs, Array.isArray(kids) ? kids.map((c) => restOf(c, true)) : []]);
+};
+/** #5894: what a record holds only in part, by layer: a paint's opacity (a bound one can be a variable's) and text typed inside a
+ *  nested component. */
+const partOf = (node: unknown, path = '.', out: Record<string, string> = {}): Record<string, string> => {
+  const n = node as Record<string, unknown>;
+  const at = (k: string): unknown => { try { const v = n[k]; return typeof v === 'symbol' ? 'mixed' : v; } catch { return undefined; } };
+  out[path] = (out[path] ?? '') + JSON.stringify([at('fills'), at('strokes'), at('characters')]);
+  const kids = at('children');
+  if (Array.isArray(kids)) for (const c of kids) partOf(c, path === '.' ? String(c.name) : `${path}/${String(c.name)}`, out);
+  return out;
 };
 /** #5894: whether `extra` is `keep` over again, with nothing of a person's on it: built from the same plan, still exactly as
  *  recorded, recorded as `keep` was, and the same in what no record holds. Two updates at once leave that. A variant someone renamed onto another's name, or
@@ -697,11 +712,15 @@ const restOf = (node: unknown, inside = false): string => {
 const isTwin = (extra: HostMember, keep: HostMember): boolean => {
   if (!extra.stamp || !keep.stamp || !extra.baseline || !keep.baseline || extra.updating || extra.theirs || extra.rest !== keep.rest || planHalf(extra.stamp) !== planHalf(keep.stamp)) return false;
   const now = baselineOf(extra.snap);
+  // Where only `keep` was edited, a difference on a layer its record shows edited is that edit. Any other can't be placed.
+  const mine = baselineDiff(keep.baseline, baselineOf(keep.snap)), told = [...mine.changed, ...mine.added, ...mine.removed].map((p) => p.replace(/#\d+$/, ''));
+  const a = extra.part ?? {}, b = keep.part ?? {};
+  if ([...new Set([...Object.keys(a), ...Object.keys(b)])].some((p) => a[p] !== b[p] && !told.some((t) => p === t || p.startsWith(`${t}/`)))) return false;
   return [extra.baseline, keep.baseline].every((b) => { const e = baselineDiff({ ...b, reactions: undefined }, { ...now, reactions: undefined }); return !(e.changed.length + e.added.length + e.removed.length); })
     && (extra.baseline.reactions === undefined ? !extra.snap.reactions?.length : extra.baseline.reactions === now.reactions);
 };
 /** The same, read afresh off the live variants, right before one is removed. */
-export const isTwinNow = async (extra: unknown, keep: unknown, name: string): Promise<boolean> => isTwin({ ...await readMember(extra, name), rest: restOf(extra) }, { ...await readMember(keep, name), rest: restOf(keep) });
+export const isTwinNow = async (extra: unknown, keep: unknown, name: string): Promise<boolean> => isTwin({ ...await readMember(extra, name), rest: restOf(extra), part: partOf(extra) }, { ...await readMember(keep, name), rest: restOf(keep), part: partOf(keep) });
 /** The extra variants of `ms`, all on one coordinate, or `null` where Prism3 can't tell which to remove: two of them hold
  *  something the other doesn't. The first in the set stays, unless a later one is the only one with a person's work. */
 const twinsIn = (ms: readonly HostMember[]): { keep: HostMember; extra: HostMember[] } | null => {
@@ -1291,7 +1310,10 @@ export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, d
   // #5894: two variants on one coordinate are compared whole.
   const twice = new Map<string, number>();
   for (const m of members) twice.set(coordKey(m.name)!, (twice.get(coordKey(m.name)!) ?? 0) + 1);
-  for (const m of members) if (twice.get(coordKey(m.name)!)! > 1) m.rest = restOf((set.children ?? []).find((c) => String((c as { id?: unknown }).id ?? '') === m.id));
+  for (const m of members) if (twice.get(coordKey(m.name)!)! > 1) {
+    const c = (set.children ?? []).find((x) => String((x as { id?: unknown }).id ?? '') === m.id);
+    m.rest = restOf(c); m.part = partOf(c);
+  }
   let definitions: HostSetView['definitions'] = null;
   try { definitions = (set.componentPropertyDefinitions ?? {}) as HostSetView['definitions']; } catch { definitions = null; }
   let key = '';

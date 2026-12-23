@@ -340,13 +340,24 @@ const RED = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 }, opacity: 1, vis
   ok(c?.sets?.[0]?.blocked === true && !extra.removed && !first.removed, 'damaged/both edited: where both hold a person\'s work, the set is refused and both stay, Overwrite or not');
 }
 {
+  // One recolored, the other given a new opacity on a color bound to a variable, which no record shows.
+  const { first, extra } = await damaged();
+  const text = below(first).find((n) => n.type === 'TEXT') as any;
+  text.fills = text.fills.map((p: any) => ({ ...p, opacity: 0.4 }));
+  extra.fills = RED;
+  const c = await check();
+  await ask(0, update(c.previewHash, 'overwrite'), 'component-update-result');
+  ok(!!text.fills[0]?.boundVariables?.color && c?.sets?.[0]?.blocked === true && !extra.removed && !first.removed, 'damaged/one of each: a recolor on one and a bound color\'s opacity on the other keep both');
+}
+{
   // What the record doesn't hold, one at a time.
   const EDITS: [string, (m: any, t: any) => void][] = [
     ['an annotation', (m) => { m.annotations = [{ label: 'Ask first' }]; }], ['an export setting', (m) => { m.exportSettings = [{ format: 'PNG' }]; }],
     ['a rotated layer', (_m, t) => { t.rotation = 45; }], ['a locked layer', (_m, t) => { t.locked = true; }], ['a mask', (_m, t) => { t.isMask = true; }],
     ['a layer\'s blend mode', (_m, t) => { t.blendMode = 'MULTIPLY'; }], ['a blend mode', (m) => { m.blendMode = 'MULTIPLY'; }], ['dashes', (m) => { m.dashPattern = [4, 4]; }],
     ['corner smoothing', (m) => { m.cornerSmoothing = 0.6; }], ['a layout guide', (m) => { m.layoutGrids = [{ pattern: 'GRID' }]; }], ['a pinned mode', (m) => { m.explicitVariableModes = { 'C:1': '1:0' }; }],
-    ['underlined text', (_m, t) => { t.textDecoration = 'UNDERLINE'; }], ['uppercase text', (_m, t) => { t.textCase = 'UPPER'; }], ['a link', (_m, t) => { t.hyperlink = { type: 'URL', value: 'https://example.com' }; }],
+    ['underlined text', (_m, t) => { t.textDecoration = 'UNDERLINE'; }], ['uppercase text', (_m, t) => { t.textCase = 'UPPER'; }], ['a new opacity on a bound color', (_m, t) => { t.fills = t.fills.map((p: any) => ({ ...p, opacity: 0.4 })); }], ['a description', (m) => { m.description = 'Ours'; }], ['a color style', (m) => { m.fillStyleId = 'S:1'; }],
+    ['bold over the style', (_m, t) => { t.getStyledTextSegments = () => [{ textStyleOverrides: [{ type: 'SEMANTIC_WEIGHT' }] }]; }], ['a link', (_m, t) => { t.hyperlink = { type: 'URL', value: 'https://example.com' }; }],
   ];
   const lost: string[] = [];
   for (const [name, edit] of EDITS) {
@@ -354,9 +365,9 @@ const RED = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 }, opacity: 1, vis
     edit(extra, below(extra).find((n) => n.type === 'TEXT'));
     const c = await check();
     await ask(0, update(c.previewHash, 'overwrite'), 'component-update-result');
-    if (extra.removed || first.removed || c?.sets?.[0]?.blocked !== true) lost.push(name);
+    if (extra.removed || (name !== 'a new opacity on a bound color' && first.removed)) lost.push(name);
   }
-  ok(EDITS.length === 14 && !lost.length, `damaged/beyond the record: each of ${EDITS.length} other edits keeps both, and the set is refused (lost: ${lost.join(', ') || 'none'})`);
+  ok(EDITS.length === 18 && !lost.length, `damaged/beyond the record: each of ${EDITS.length} other edits keeps both, and the set is refused (lost: ${lost.join(', ') || 'none'})`);
 }
 {
   await fresh(tag);

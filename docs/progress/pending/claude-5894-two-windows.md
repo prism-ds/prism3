@@ -22,7 +22,9 @@ own write and says who has it. A set already holding a variant twice is mended b
   promise that a check writes nothing.
 - **Which of two variants may be removed.** Only one built from the same plan as its twin, still exactly as recorded,
   recorded as its twin was, and the same in what no record holds: rotation, blend mode, annotations, locks, links and so on
-  (`restOf`). A difference there can't say which of the two was changed, so the set is refused and both stay. A variant renamed by hand onto another's name is unedited too, but its record isn't its twin's,
+  (`restOf`). A difference there can't say which of the two was changed, so the set is refused and both stay. A paint and nested text
+  are held in part, so they're compared by layer: where only one copy was edited, a difference on the layers its record shows
+  edited is that edit, and it stays. A variant renamed by hand onto another's name is unedited too, but its record isn't its twin's,
   so the set is refused as before. When only one of the two was edited, that one stays.
 - **The mend is all that run does to the set.** Figma can't list the set's properties until the extra variant is gone, so
   the check can't say what else the update would change. The next run does the rest, and the set stays due until then.
