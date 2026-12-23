@@ -152,8 +152,8 @@ export const segmentedControlSegment: ComponentDef = {
         kind: 'box',
         role: 'target',
         children: ['indicator'],
-        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fill', y: 'fixed' } },
-        height: 'size.{size}.height',
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fill', y: 'hug' } },
+        minHeight: 'size.{size}.height',
         padding: { block: 'inset', inlineLabel: 'inset' },
         // BUILT AT A PLACEMENT WIDTH (#1757) so the indicator has a width to grow across; inside the control each
         // segment grows along the track and takes its equal share instead (Q278.4 A).
@@ -256,10 +256,10 @@ export const segmentedControlSegment: ComponentDef = {
       },
       {
         class: 'responsive-layout',
-        disposition: 'lowered',
+        disposition: 'carried',
         // DRAFT (#1758): the floor line #5692 wrote for the other fixed-height controls.
         description:
-          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the option taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed.',
+          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the option taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame\'s minimum.',
       },
       {
         class: 'hit-target',

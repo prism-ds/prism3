@@ -37,7 +37,7 @@
         "raised": {
           "$type": "color",
           "$value": "{refds.core.palette.neutral.850}",
-          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface"
+          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface"
         },
         "brand": {
           "$type": "color",
@@ -1584,7 +1584,7 @@
                 0,
                 0
               ],
-              "alpha": 0.03,
+              "alpha": 0.25,
               "hex": "#000000"
             },
             "offsetX": {
@@ -1612,7 +1612,7 @@
                 0,
                 0
               ],
-              "alpha": 0.02,
+              "alpha": 0.15,
               "hex": "#000000"
             },
             "offsetX": {
@@ -1646,7 +1646,7 @@
                 0,
                 0
               ],
-              "alpha": 0.04,
+              "alpha": 0.25,
               "hex": "#000000"
             },
             "offsetX": {
@@ -1674,7 +1674,7 @@
                 0,
                 0
               ],
-              "alpha": 0.03,
+              "alpha": 0.18,
               "hex": "#000000"
             },
             "offsetX": {
@@ -1708,7 +1708,7 @@
                 0,
                 0
               ],
-              "alpha": 0.06,
+              "alpha": 0.3,
               "hex": "#000000"
             },
             "offsetX": {
@@ -1736,7 +1736,7 @@
                 0,
                 0
               ],
-              "alpha": 0.04,
+              "alpha": 0.2,
               "hex": "#000000"
             },
             "offsetX": {
@@ -1770,7 +1770,7 @@
                 0,
                 0
               ],
-              "alpha": 0.07,
+              "alpha": 0.3,
               "hex": "#000000"
             },
             "offsetX": {
@@ -1798,7 +1798,7 @@
                 0,
                 0
               ],
-              "alpha": 0.05,
+              "alpha": 0.2,
               "hex": "#000000"
             },
             "offsetX": {
@@ -1832,7 +1832,7 @@
                 0,
                 0
               ],
-              "alpha": 0.09,
+              "alpha": 0.35,
               "hex": "#000000"
             },
             "offsetX": {
@@ -1860,7 +1860,7 @@
                 0,
                 0
               ],
-              "alpha": 0.07,
+              "alpha": 0.25,
               "hex": "#000000"
             },
             "offsetX": {
@@ -1894,7 +1894,7 @@
                 0,
                 0
               ],
-              "alpha": 0.11,
+              "alpha": 0.35,
               "hex": "#000000"
             },
             "offsetX": {
@@ -1922,7 +1922,7 @@
                 0,
                 0
               ],
-              "alpha": 0.09,
+              "alpha": 0.3,
               "hex": "#000000"
             },
             "offsetX": {
@@ -1956,7 +1956,7 @@
                 0,
                 0
               ],
-              "alpha": 0.3,
+              "alpha": 0.2,
               "hex": "#000000"
             },
             "offsetX": {

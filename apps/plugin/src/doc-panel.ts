@@ -81,7 +81,7 @@ import { NS } from './persist-figma';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { readTag } from './canvas-furniture';
-import { readSpecTag } from './spec-tag';
+import { readSpecTag, nameCopies, removeOwn, surelyOwn, tagIsOwn } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
 import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './doc-block';
 import { contrast, formatRatio, type RGB } from '@prism3/engine';
@@ -603,19 +603,20 @@ export interface PanelApi {
 
 /** The tag on a panel. `live` is the panel the plugin keeps drawn; `kept` is one a designer edited, set aside. `def` is
  *  the family's lead and `set` its set; `family` names the taxonomy page the panel covers (#2927), absent on a panel
- *  drawn before one panel per family. */
-export interface PanelTag { v: 1; def: string; set: string; state: 'live' | 'kept'; family?: string }
+ *  drawn before one panel per family. `id` is the frame's own (#5897), so a copy of it reads as no panel (`tagIsOwn`);
+ *  absent on a panel drawn before it. */
+export interface PanelTag { v: 1; def: string; set: string; state: 'live' | 'kept'; family?: string; id?: string }
 export const readPanelTag = (n: PNode): PanelTag | null => {
   try {
     const raw = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_KEY);
     if (!raw) return null;
     const t = JSON.parse(raw) as Partial<PanelTag>;
-    return t && t.v === 1 && typeof t.def === 'string' && typeof t.set === 'string' && (t.state === 'live' || t.state === 'kept') ? (t as PanelTag) : null;
+    return t && t.v === 1 && typeof t.def === 'string' && typeof t.set === 'string' && (t.state === 'live' || t.state === 'kept') && tagIsOwn(n, t) ? (t as PanelTag) : null;
   } catch { return null; }
 };
 /** A panel the plugin keeps drawn: it follows its set when the update spaces the sets. */
 export const isLivePanel = (n: PNode): boolean => readPanelTag(n)?.state === 'live';
-const writeTag = (n: PNode, t: PanelTag): void => n.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_KEY, JSON.stringify(t));
+const writeTag = (n: PNode, t: PanelTag): void => n.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_KEY, JSON.stringify({ ...t, id: String(n.id ?? '') }));
 
 /** What drawing did for one set. */
 export interface PanelOutcome {
@@ -767,14 +768,17 @@ export const panelModes = async (api: Pick<PanelApi, 'variables'>): Promise<{ mo
 const allPanels = (api: Pick<PanelApi, 'root'>): { node: PNode; tag: PanelTag }[] =>
   (api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: DOC_PANEL_NS, keys: [DOC_PANEL_KEY] } }) as readonly PNode[])
     .flatMap((node) => { const tag = readPanelTag(node); return tag && !node.removed ? [{ node, tag }] : []; });
-/** This set's live panels: by its id anywhere in the file, its def's on its parent whose set is gone, and, on its
+/** Whether a live panel is surely Prism3's, never a copy that may be a designer's (#5897, `surelyOwn`). */
+export const ownPanel = (n: PNode, tag: PanelTag, setGone = false): boolean => surelyOwn(n, tag, readPanelTag, (s) => [panelSpot(s)], setGone);
+/** This set's live panels: by its id (a panel from before #5897 only beside it), its def's on its parent whose set is gone, and, on its
  *  parent, the panels its family's other members carried before one panel per family (#2927): the family's panel
  *  replaces them, so they go as an earlier panel of this set does (removed unedited, kept aside edited). */
 const earlierPanels = (api: Pick<PanelApi, 'root'>, set: PNode, defId: string): PNode[] => {
   const setIds = new Set((api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).map((s) => String(s.id ?? '')));
   const others = new Set((panelFamily(defId)?.members ?? []).filter((m) => m !== defId));
   return allPanels(api).filter(({ node, tag }) => tag.state === 'live'
-    && (tag.set === String(set.id ?? '') || (node.parent === set.parent && ((tag.def === defId && !setIds.has(tag.set)) || others.has(tag.def))))).map((p) => p.node);
+    && (tag.set === String(set.id ?? '') || (node.parent === set.parent && ((tag.def === defId && !setIds.has(tag.set)) || others.has(tag.def))))
+    && ownPanel(node, tag, !setIds.has(tag.set))).map((p) => p.node);
 };
 
 /**
@@ -1089,11 +1093,11 @@ export const docPanelDue = (api: Pick<PanelApi, 'root'>, set: PNode, plan: Panel
   if (!findDocBlock(api) || !set.parent) return 0;
   // Blocked when last drawn, and the spot is still taken: the draw would be refused again (`docPanelBlockers`).
   if (docPanelBlockers(api, set, plan).length) return 0;
-  const live = allPanels(api).filter(({ node, tag }) => tag.state === 'live' && tag.set === String(set.id ?? '') && node.parent === set.parent);
+  const live = allPanels(api).filter(({ node, tag }) => tag.state === 'live' && tag.set === String(set.id ?? '') && node.parent === set.parent && ownPanel(node, tag));
   if (live.length !== 1) return 1;
   // A panel a family member still carries from before one panel per family (#2927): the draw replaces it.
   const others = new Set((panelFamily(plan.def)?.members ?? []).filter((m) => m !== plan.def));
-  if (allPanels(api).some(({ node, tag }) => tag.state === 'live' && others.has(tag.def) && node.parent === set.parent)) return 1;
+  if (allPanels(api).some(({ node, tag }) => tag.state === 'live' && others.has(tag.def) && node.parent === set.parent) && earlierPanels(api, set, plan.def).length > 1) return 1;
   const p = live[0].node;
   const at = panelSpot(set);
   const near = (a: number | undefined, b: number) => Math.abs((a ?? 0) - b) <= 0.5;
@@ -1994,7 +1998,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(panel));
   // The first earlier panel goes while the new one can still be taken back, so a refusal there leaves the set the panel it
   // had. From then on nothing here throws, so the new one stays, whatever is refused.
-  const clear = (p: PNode | undefined): void => { if (p) { p.remove?.(); out.replaced++; } };
+  const clear = (p: PNode | undefined): void => { if (p) { removeOwn(p, DOC_PANEL_KEY); out.replaced++; } };
   clear(unedited.shift());
   out.drawn = true;
   // #5012 (Q5012.1 B): the panel is the set's panel anchor (`set-moved.ts`), so the file read sees the set moved away.
@@ -2017,6 +2021,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
       if (overlaps({ ...box(panel), width: (panel.width ?? 0) + SPEC_GAP }, box(sp))) sp.x = (panel.x ?? 0) + (panel.width ?? 0) + SPEC_GAP;
     }
     for (const e of edited) {
+      nameCopies(e, DOC_PANEL_KEY);
       if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? `${def.name} usage`} (edited)`;
       writeTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept', ...family });
       if (e.parent === parent) below(e);
@@ -2037,9 +2042,8 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
 export const clearOrphanPanels = async (api: Pick<PanelApi, 'root'>, page: unknown, defId: string): Promise<number> => {
   const setIds = new Set((api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).map((s) => String(s.id ?? '')));
   let n = 0;
-  for (const { node, tag } of allPanels(api)) {
-    if (tag.state !== 'live' || tag.def !== defId || node.parent !== page || setIds.has(tag.set)) continue;
-    if (await panelUnedited(api, node)) { node.remove?.(); n++; }
+  for (const p of allPanels(api).filter(({ node, tag }) => tag.state === 'live' && tag.def === defId && node.parent === page && !setIds.has(tag.set) && ownPanel(node, tag, true))) {
+    if (await panelUnedited(api, p.node)) { removeOwn(p.node, DOC_PANEL_KEY); n++; }
   }
   return n;
 };
