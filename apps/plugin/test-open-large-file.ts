@@ -915,6 +915,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   type AnatomyPlanT = ReturnType<typeof figmaAnatomySet>[number];
   type TPage = { id: string; name: string; type: 'PAGE'; isPageDivider: boolean; loaded: boolean; children: any[];
     loadAsync(): Promise<void>; findAllWithCriteria(c: { types?: string[] }): any[] };
+  let tsearched = 0;
   const tpages: TPage[] = [];
   const mkPage = (name: string, kids: any[]): TPage => {
     const pg: TPage = {
@@ -922,6 +923,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
       async loadAsync() { if (!this.loaded) { this.loaded = true; loads++; } },
       findAllWithCriteria(c) {
         if (!this.loaded) throw new Error(`page ${this.name} searched before it was loaded`);
+        if (c.types?.includes('COMPONENT_SET')) tsearched++;   // #4882: a read of the file's components
         const was = counting; counting = false;
         const out: any[] = [];
         const walk = (n: any): void => { const r = raws.get(n)!; if (!c.types || c.types.includes(r.type)) out.push(n); for (const k of r.children) walk(k); };
@@ -1086,7 +1088,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     for (const { raw, set } of tagged) { raw.setSharedPluginData(NS, 'docPanel', JSON.stringify({ v: 1, def: set.name, set: set.id, state: 'live', id: raw.id })); raw.setSharedPluginData(NS, 'docPanelPrint', '5:another'); }
     await reread();
     const at = posted.length;
-    calls = 0; callsIn.clear(); loads = 0; searchesOf.clear(); panelSearchesOf.clear();
+    calls = 0; callsIn.clear(); loads = 0; tsearched = 0;
     counting = true;
     Date.now = () => wall() + calls * CALL_MS;   // the open's clock: a host call costs time
     const t0 = wall(), answers = () => posted.slice(at).filter((p) => p.msg?.type === 'docs-state');
@@ -1096,7 +1098,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     counting = false;
     Date.now = wall;
     const [one, two] = answers().map((p) => p.msg), most = Math.max(0, ...callsIn.values());
-    ok(!!one?.state && (two?.state?.usage?.edited?.length ?? 0) > 40 && loads === 0 && searchesOf.size === 0, `state/cached: Docs' state is read from the open's own read, with no page loaded or searched (${loads} loaded, ${searchesOf.size} searched; ${one?.error ?? 'no error'})`);
+    ok(!!one?.state && (two?.state?.usage?.edited?.length ?? 0) > 40 && loads === 0 && tsearched === 0, `state/cached: Docs' state is worked out from the open's own read, with no page loaded or searched for its components (${loads} loaded, ${tsearched} searched; ${one?.error ?? 'no error'})`);
     ok(most <= TURN_CAP, `state/paced: no turn of it makes more than ${TURN_CAP} host calls (${most})`);
     console.log(`    Docs' state: ${firstCalls} host calls to the first answer (${firstMs} ms), ${calls} with the hand edits (${wall() - t0} ms, ${two?.state?.usage?.edited?.length} of ${tagged.length} usage panels edited)`);
     for (const { raw } of tagged) { raw.setSharedPluginData(NS, 'docPanel', ''); raw.setSharedPluginData(NS, 'docPanelPrint', ''); }

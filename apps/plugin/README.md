@@ -297,6 +297,12 @@ components, by family lead (`src/output-choice.ts`, kept in the Docs record, `sr
 the file's next in-place update or specs draw. A spec with no usage panel beside its set takes the panel's place (#5412); a draw the choice leaves out is
 refused (#5416). `test-docs-choices.ts` holds it.
 
+**What each Docs output is in the file (#4882).** `docs-state-request` is answered by `docs-state`: a row each for the style
+guides, usage, specs and the cover, saying what is drawn, to draw, out of date and why, and why its last draw failed
+(`src/docs-state.ts`). It works from the read Update file's rows count from, by the same rules, so the two agree, and loads no
+page while that read stands. With `edits`, a second answer adds what somebody edited by hand, which walks every drawn layer. A
+failure's reason is kept while the plugin is open. `test-docs-state.ts` and `test-docs-choices.ts` § 8 and § 10 hold it.
+
 **The usage panel (#846 phase 2, wireframe approved 2026-10-19).** Beside every set the furniture labels, a build or an
 update draws the component's usage doc as a frame at least 560px wide, 40px right of the set and top-aligned with it
 (`src/doc-panel.ts`). Its sections are the engine's doc section model (`component-doc-sections.ts`), the one the
