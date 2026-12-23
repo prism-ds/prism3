@@ -86,7 +86,7 @@
 /* A ghost control shows an edge on hover, the bar's own (B1), instead of a wash. */
 .p3-btn-ghost:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-edge-bar); }
 .p3-btn-icon { padding: 0; min-width: var(--p3-ctl-h-sm); }
-:is(.p3-btn, .p3-brand, .p3-pill, .p3-seg-tab, .p3-select, .p3-menu-item, .p3-verdict):focus-visible {
+:is(.p3-btn, .p3-brand, .p3-pill, .p3-seg-tab, .p3-select, .p3-menu-item):focus-visible {
   outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset);
 }
 
@@ -2625,40 +2625,40 @@ details.p3-review-section > summary { cursor: pointer; }
 
 /* Scale in. The scrim fades, and the dialog on it grows from just under its size. */
 :is(.p3-bardlg-scrim, .p3-scrim) { transition: opacity var(--p3-motion-panel) var(--p3-ease-enter); }
-:is(.p3-bardlg-scrim, .p3-scrim) > :is(.p3-bardlg, .p3-dialog) { transition: scale var(--p3-motion-panel) var(--p3-ease-enter); }
+:is(.p3-bardlg-scrim, .p3-scrim) > .p3-bardlg { transition: scale var(--p3-motion-panel) var(--p3-ease-enter); }
 @starting-style {
   :is(.p3-bardlg-scrim, .p3-scrim):not([data-still="true"]) { opacity: 0; }
-  :is(.p3-bardlg-scrim, .p3-scrim):not([data-still="true"]) > :is(.p3-bardlg, .p3-dialog) { scale: 0.96; }
+  :is(.p3-bardlg-scrim, .p3-scrim):not([data-still="true"]) > .p3-bardlg { scale: 0.96; }
 }
 /* Its exit (#3207): the scrim fades and the dialog shrinks back to just under its size, on the exit's duration and curve. */
 :is(.p3-bardlg-scrim, .p3-scrim)[data-leaving="true"] { opacity: 0; transition-duration: var(--p3-motion-fast); transition-timing-function: var(--p3-ease-exit); }
-:is(.p3-bardlg-scrim, .p3-scrim)[data-leaving="true"] > :is(.p3-bardlg, .p3-dialog) {
+:is(.p3-bardlg-scrim, .p3-scrim)[data-leaving="true"] > .p3-bardlg {
   scale: 0.96; transition-duration: var(--p3-motion-fast); transition-timing-function: var(--p3-ease-exit);
 }
 
 /* Expand. The content fades in a short step down under its toggle; the height snaps. The toggle marks it `data-enter` for
    the frame it opens in (`armEnter`, `shell/dom.ts`), so a page change or a redraw that draws it open does not replay it. */
-:is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary)) {
+:is(.p3-advbody, .p3-op-body) {
   transition-property: opacity, translate; transition-duration: var(--p3-motion-fast); transition-timing-function: var(--p3-ease-enter);
 }
 @starting-style {
-  :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary))[data-enter="true"] {
+  :is(.p3-advbody, .p3-op-body)[data-enter="true"] {
     opacity: 0; translate: 0 calc(-1 * var(--p3-space-050));
   }
 }
 
 /* Reduced motion (Q3150.3 A): every transform drops, and every moving surface crossfades on the reduced duration. */
 @media (prefers-reduced-motion: reduce) {
-  :is(.p3-bardlg-scrim, .p3-scrim) > :is(.p3-bardlg, .p3-dialog) { transition: none; }
+  :is(.p3-bardlg-scrim, .p3-scrim) > .p3-bardlg { transition: none; }
   /* A surface with an exit keeps it, as a fade. */
   :is(.p3-errstrip, .p3-errstrip[hidden]) {
     transition-property: opacity, display; transition-duration: var(--p3-motion-reduced); transition-behavior: allow-discrete;
   }
   /* A removed surface's exit drops its scale (#3207): the dialog and the dot leave as the fade below. */
-  :is(.p3-bardlg-scrim, .p3-scrim)[data-leaving="true"] > :is(.p3-bardlg, .p3-dialog) { scale: none; }
+  :is(.p3-bardlg-scrim, .p3-scrim)[data-leaving="true"] > .p3-bardlg { scale: none; }
   /* A surface that enters fades in; a tooltip and fold-out content still go at once, a removed surface fades out (#3207). */
   :is(.p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim),
-    :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary))) {
+    :is(.p3-advbody, .p3-op-body)) {
     transition-property: opacity; transition-duration: var(--p3-motion-reduced);
   }
   /* #4872: the floating tip, as the tooltip above. */
