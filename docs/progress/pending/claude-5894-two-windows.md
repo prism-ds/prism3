@@ -39,3 +39,5 @@ own write and says who has it. A set already holding a variant twice is mended b
   action that reads module state as it starts has to take it as an argument.
 - **Four suites with a fake clock now know the claim's timers.** They ran every timer on one clock, so the claim's
   refresh counted as the run's own waiting. No bound moved.
+- **A suite that reads the file as a run ends finds the claim still there.** Two did, and leave it out by name, as they do the
+  agent link's keys.

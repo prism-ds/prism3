@@ -198,8 +198,8 @@ const thread = (code: string) => {
     }
     return { type: 'none', why: `no ${type} in 60 s` };
   };
-  /** Everything an apply leaves in the file, and the versions it saved. */
-  const written = (): string => JSON.stringify([file.collections.length, file.vars.length, Object.values(file.styles).map((s) => s.length), versions, Object.keys(file.rootRecord()).filter((k) => !/agent/i.test(k))]);
+  /** Everything an apply leaves in the file, and the versions it saved. Its claim stays a second longer (#5894); `test-two-windows.ts` holds that it goes. */
+  const written = (): string => JSON.stringify([file.collections.length, file.vars.length, Object.values(file.styles).map((s) => s.length), versions, Object.keys(file.rootRecord()).filter((k) => !/agent/i.test(k) && k !== 'prism3/writeClaim')]);
   return { send, written, post: (m: unknown): void => ui.onmessage!(m) };
 };
 const said = (m: Record<string, unknown>): string => JSON.stringify(m, (k, v) => (/^(at|startedAt|finishedAt|issuedAt|durationMs|ms)$/.test(k) ? undefined : v));
