@@ -26,11 +26,14 @@ for the size. It is the stock Style Dictionary build `@prism3/tokens` ships for 
 run for yours, so there is no config to write. It needs the repo's dependencies, installed with
 `npm ci`.
 
-**A second brand in the same file is a set of modes.** Each of its modes is the brand's name and an
-appearance, so a page selects both in one value. Prism3's own file carries Brand B: use
-`data-theme="brand-b-light"`, `data-theme="brand-b-dark"`, `data-theme="brand-b-hc-light"` or
-`data-theme="brand-b-hc-dark"`. No mode is named for the brand alone. The system's dark setting reaches only
-the file's own brand, so set the second brand's dark mode yourself.
+**A second brand in the same file: set `data-brand` beside `data-theme`.** `data-brand` picks the brand and
+`data-theme` the color mode (`light`, `dark`, `hc-light` or `hc-dark`). Each goes on any element, and the
+nearest one wins. Prism3's own file carries `prism3` and `brand-b`, so Brand B in dark is
+`data-brand="brand-b" data-theme="dark"`. With no `data-theme` above it, the brand follows the system's dark
+setting. `data-brand` needs `@scope` (Chrome and Edge 118, Safari 17.4, Firefox 146), and an older browser
+ignores it and shows the file's own brand. For one of those, name both in `data-theme`: `brand-b-light`,
+`brand-b-dark`, `brand-b-hc-light` or `brand-b-hc-dark`. The system's dark setting doesn't reach those names.
+A file with one brand has no `data-brand` rules.
 
 **A brand with its own CSS file can have other type styles.** Prism3's title styles end in `max` and Aurora's in
 `strong`, so changing the root in each name can leave a heading with no style. When you move a screen to another

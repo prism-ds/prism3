@@ -14178,7 +14178,7 @@ arm: {
 // mode files, the emitted type styles, the generated command list.
 //   MUTATIONS: put `space/16` back in `agent-protocol.ts` → `#5951 variable names`; take "On the Figma canvas" out of
 //   `finish.md` → `#6004 a card`; add a command to `AGENT_COMMANDS`, or drop the guide's sentence → `#6006 no layers`;
-//   write `data-theme="brand-b"` in `code-output.md` → `#6008 second brand`.
+//   write `data-brand="brandb"` in `code-output.md` → `#6008 second brand`.
 {
   const REPO = resolve(HERE, '../..'), text = (p: string): string => readFileSync(resolve(REPO, p), 'utf8');
   const flat = (t: string): string => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ');
@@ -14218,20 +14218,24 @@ arm: {
   ];
   ok(cmds.length > 20 && unsorted.length === 0 && silent.length === 0, `#6006 no layers: the guide and the screens skill say no command draws or deletes a layer in a design, and what does (${cmds.length} commands sorted)${unsorted.length ? ` — ${unsorted.join('; ')}` : ''}${silent.length ? ` — not said in: ${silent.join(', ')}` : ''}`);
 
-  // #6008: how a page selects the second brand. The modes are the house brand's emitted mode files.
-  const modes = ['light', ...readdirSync(resolve(HERE, 'out')).flatMap((f) => f.match(/^prism3\.([a-z0-9-]+)\.overlay\.tokens\.json$/)?.slice(1) ?? [])];
-  const second = modes.filter((m) => m.startsWith('brand-b-'));
-  const code = text('skills/prism3-build-ui/code-output.md');
-  const quoted = [...code.matchAll(/data-theme="([a-z][a-z0-9-]*)"/g)].map((m) => m[1]);
+  // #6008: how a page selects the second brand. The brands and their modes are the ones the house brand's emitted tree lists
+  // (#4472), and a file with one brand lists none.
+  const brandsOf = (b: string): { name: string; modes: Record<string, string> }[] => JSON.parse(text(`packages/engine/out/${b}.tokens.json`)).$extensions.prism3.brands ?? [];
+  const house = brandsOf('prism3'), second = house[1]?.modes ?? {};
+  const code = text('skills/prism3-build-ui/code-output.md'), para = flat(code.split('**A second brand in the same file')[1]?.split('\n\n')[0] ?? '');
+  const quoted = (attr: string): string[] => [...para.matchAll(new RegExp(`${attr}="([a-z0-9-]+)"`, 'g'))].map((m) => m[1]);
+  const named = new Set([...para.matchAll(/`([^`]+)`/g)].map((m) => m[1]));
   const pickBad = [
-    ...quoted.filter((m) => !modes.includes(m)).map((m) => `"${m}" is no mode`), ...second.filter((m) => !quoted.includes(m)).map((m) => `"${m}" is left out`),
-    ...(/dark setting reaches only the file's own brand/.test(flat(code)) ? [] : ['it does not say the system\'s dark setting stops at the file\'s own brand']),
+    ...quoted('data-brand').filter((n) => !house.some((x) => x.name === n)).map((n) => `"${n}" is no brand`), ...quoted('data-theme').filter((n) => !(n in second)).map((n) => `"${n}" is no color mode`),
+    ...[...house.map((x) => x.name), ...Object.keys(second), ...Object.values(second)].filter((n) => !named.has(n)).map((n) => `\`${n}\` is left out`),
+    ...(quoted('data-brand').includes(house[1]?.name ?? '') ? [] : ['it never sets the second brand']),
+    ...(brandsOf('aurora').length === 0 && /A file with one brand has no `data-brand` rules/.test(para) ? [] : ['it does not say a one-brand file has none']),
   ];
   // How each brand's title styles end, as the skill says it and as the brand emits them.
   const titleEnds = (b: string): string => { const t = JSON.parse(text(`packages/engine/out/${b}.tokens.json`)), sizes = Object.values<any>(t[Object.keys(t).find((k) => !k.startsWith('$'))!].type.title).filter((s) => typeof s === 'object'); return [...new Set(sizes.flatMap((s) => Object.keys(s).filter((k) => !k.startsWith('$'))))].join(','); };
   const pair = flat(code).match(/Prism3's title styles end in `([a-z-]+)` and Aurora's in `([a-z-]+)`/);
   if (pair?.[1] !== titleEnds('prism3') || pair?.[2] !== titleEnds('aurora') || pair?.[1] === pair?.[2]) pickBad.push(`it says title styles end in ${pair?.slice(1).join(' and ') ?? 'nothing'}, the brands' end in ${titleEnds('prism3')} and ${titleEnds('aurora')}`);
-  ok(second.length === 4 && pickBad.length === 0, `#6008 second brand: prism3-build-ui gives the data-theme value of each of the second brand's modes, and what doesn't follow (${second.join(', ')})${pickBad.length ? ` — ${pickBad.join('; ')}` : ''}`);
+  ok(house.length === 2 && Object.keys(second).length === 4 && pickBad.length === 0, `#6008 second brand: prism3-build-ui names each brand, color mode and older-browser name the house brand's tree lists (${house.map((x) => x.name).join(', ')}; ${Object.values(second).join(', ')})${pickBad.length ? ` — ${pickBad.join('; ')}` : ''}`);
 }
 // #4204 — THE SIDECAR'S GUIDANCE, ROW BY ROW. Read from the COMMITTED `out/<brand>.ai.json`. Each expected value comes
 // from somewhere the generator does not read: a word list written here, the component defs' own bindings, and the
