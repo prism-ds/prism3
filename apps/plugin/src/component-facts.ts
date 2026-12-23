@@ -96,7 +96,7 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
         return c;
       }
       if (type.startsWith('GRADIENT_') && Array.isArray(p.gradientStops)) {
-        const turn = turnOf(p.gradientTransform);
+        const turn = turnOf(p.gradientTransform, type === 'GRADIENT_LINEAR');
         return { gradient: type.slice(9).toLowerCase(), stops: (p.gradientStops as Raw[]).map((s) => ({ ...color(s), at: round(Number(s.position ?? 0)) })), ...(turn ? { turn } : {}), ...(opacity === undefined ? {} : { opacity }) };
       }
       return { other: `${type.toLowerCase() || 'unknown paint'}${opacity === undefined ? '' : ` ${Math.round(opacity * 100)}%`}` };
@@ -290,13 +290,14 @@ const readProperties = async (target: unknown, host: FactsHost, problems: string
 const alphaIn = (v: Raw, node: unknown): number | undefined => {
   try { const c = (v as { resolveForConsumer?(n: unknown): { value?: { a?: unknown } } }).resolveForConsumer?.(node)?.value; return c && typeof c === 'object' ? round(typeof c.a === 'number' ? c.a : 1) : undefined; } catch { return undefined; }
 };
-/** Which way a gradient runs. In words only where it is square to the layer; anything else is the transform Figma holds,
+/** Which way a gradient runs. In words only where it is linear and square to the layer; anything else is the transform Figma holds,
  *  since an angle depends on the layer's shape. '' where it runs left to right, Figma's default. */
-const turnOf = (t: unknown): string => {
+const turnOf = (t: unknown, linear: boolean): string => {
   if (!Array.isArray(t) || !Array.isArray(t[0]) || !Array.isArray(t[1])) return '';
   const m = [...(t[0] as number[]), ...(t[1] as number[])].map((x) => round(Number(x)) + 0);
   const WAYS: Record<string, string> = { '1 0 0 0 1 0': '', '0 1 0 -1 0 1': 'top to bottom', '-1 0 1 0 -1 1': 'right to left', '0 -1 1 1 0 0': 'bottom to top' };
-  return WAYS[m.join(' ')] ?? `transform ${m.join(' ')}`;
+  const way = WAYS[m.join(' ')];
+  return way === '' || (linear && way) ? way : `transform ${m.join(' ')}`;
 };
 const effectOf = (e: Raw, useVar: (id: string) => string): FactEffect => {
   const ids = Object.entries((e.boundVariables ?? {}) as Raw).flatMap(([k, v]) => { const id = str((v as { id?: unknown } | undefined)?.id); return id ? [[k, useVar(id)] as const] : []; });

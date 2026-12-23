@@ -101,6 +101,8 @@ const g = await readSet(two([], [], [{ fills: [gradient(1)] }, { fills: [gradien
 is([roles(g, 'root', { State: 'Rest' }), roles(g, 'root', { State: 'Hover' })], [{ fill: [{ gradient: 'linear', stops: STOPS }] }, { fill: [{ gradient: 'linear', stops: STOPS, turn: 'top to bottom', opacity: 0.2 }] }], 'paint/a gradient keeps its own opacity, its stops\' places and which way it runs');
 const odd = await readSet(two([], [], [{ fills: [gradient(1, [[0.7, 0.7, -0.2], [-0.7, 0.7, 0.5]])] }, {}]));
 ok(JSON.stringify(roles(odd, 'root', { State: 'Rest' })).includes('"turn":"transform 0.7 0.7 -0.2 -0.7 0.7 0.5"'), 'paint/a gradient at any other turn gives Figma\'s own transform, never a worked-out angle');
+const round = await readSet(two([], [], [{ fills: [{ ...(gradient(1, [[0, 1, 0], [-1, 0, 1]]) as object), type: 'GRADIENT_RADIAL' }] }, {}]));
+ok(JSON.stringify(roles(round, 'root', { State: 'Rest' })).includes('"gradient":"radial"') && JSON.stringify(roles(round, 'root', { State: 'Rest' })).includes('"turn":"transform 0 1 0 -1 0 1"'), 'paint/a turned radial gradient runs outward, so it is never called top to bottom');
 const wash = (opacity: number): unknown => ({ ...boundPaint('v2'), opacity });
 const w = await readSet(two([], [], [{ fills: [wash(1)] }, { fills: [wash(0.1)] }]));
 is(roles(w, 'root', { State: 'Hover' }), { fill: [{ variable: 'Brand/Main', id: 'v2', opacity: 0.1 }] }, 'paint/one variable at 100% and at 10% is two values');

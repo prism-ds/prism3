@@ -114,7 +114,7 @@
     { "file": "test-main-thread.ts", "floor": 22, "shard": 2 },
     { "file": "test-file-records.ts", "floor": 7, "shard": 2 },
     { "file": "test-docs-parts.ts", "floor": 40, "shard": 4 },
-    { "file": "test-component-read.ts", "floor": 42, "shard": 1 },
+    { "file": "test-component-read.ts", "floor": 43, "shard": 1 },
     { "file": "test-component-status.ts", "floor": 32, "shard": 1 },
     { "file": "test-component-sheet.ts", "floor": 51, "shard": 1 }
   ],

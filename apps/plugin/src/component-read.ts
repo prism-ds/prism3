@@ -21,7 +21,7 @@ import { keyAxes, rowsOf, type SpecMember } from '@prism3/engine/components';
 import { coordinate, type ComponentFacts, type FactNode, type FactPaint } from './component-facts-model';
 
 export type ReadValue =
-  /** `opacity`: what the layer adds to a color, below 1. */
+  /** `opacity`: the paint's whole opacity, below 1, where it isn't the variable's own. */
   | { variable: string; id: string; px?: number; opacity?: number }
   /** Several values in one, such as a shadow: as the layer holds them, and the ones a variable gives, by field. */
   | { held: string; variables: Record<string, ReadValue> }
