@@ -117,11 +117,12 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
   // 237 of 1696 since #5792's see-through status backgrounds, measured on that tree: in Dark and Brand B's dark, status
   // and link inks step lighter, clear of their floors.
   // 227 of 1696: on #5792's lighter dark page, where supporting text aims past its floor.
+  // 221 of 1696: with high contrast dark's colors held to its raised surface.
   const { all, modes, pairs } = build(base);
   let near = 0;
   for (const m of all) if (modes.includes(m.mode)) for (const r of Object.values(m.roles)) if (r && r.min > 0 && r.against !== 'self' && r.ratio + 1e-9 >= r.min && r.ratio - r.min < 0.25) near++;
   const t = tallyOf(pairs, modes);
-  ok(near === 227 && t.near === 227 && t.total === 1696, `#5095 near floor on the default theme is 227 of 1696, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+  ok(near === 221 && t.near === 221 && t.total === 1696, `#5095 near floor on the default theme is 221 of 1696, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
 }
 // Where a pair is set, and its kind.
 for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],
