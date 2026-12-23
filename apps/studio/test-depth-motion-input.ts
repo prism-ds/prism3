@@ -100,6 +100,17 @@ ok(ml() === '{"dark":{"shadow":{"tint":{"hue":120}}}}' && takes(), `Dark tint am
 ok(engine().shadow.shadowByMode?.dark?.tint.hue === 120, 'the engine resolves the Dark tint hue 120');
 D.setShadowTint('dark', 'hue', 259.73, 259.73);
 ok(pristine(), 'and the hue landing on 259.73 prunes the mode and modeLevers: byte-identical to the brand as loaded');
+// #5792: a dark shadow is black unless the mode asks for a tint, so its unset amount is 0, not the brand's. Literals from
+// prism3's design.md (amount 0.35). MUTATION: `inheritedShadow` returning `brandShadowValue` in dark → all three fail.
+reset('prism3');
+const darkUnset = D.inheritedShadow('dark', 'tint.amount');
+ok(darkUnset === 0 && D.inheritedShadow('hc-light', 'tint.amount') === 0.35 && D.inheritedShadow('brand-b-dark', 'tint.amount') === 0.35,
+  `#5792: an unset tint amount is 0 (black) in Dark, and the brand's 0.35 in a light mode and in an added brand's modes, which hold one tint (Dark ${darkUnset})`);
+D.setShadowTint('dark', 'amount', 0.35);
+ok(ml() === '{"dark":{"shadow":{"tint":{"amount":0.35}}}}' && takes() && engine().shadow.shadowByMode?.dark?.tint.amount === 0.35,
+  `#5792: Dark set to Light's own amount keeps it, and the engine tints Dark at 0.35 (${ml()})`);
+D.setShadowTint('dark', 'amount', 0);
+ok(pristine() && engine().shadow.shadowByMode?.dark === undefined, `#5792: Dark's amount landing on 0 clears the setting, back to black (${ml()})`);
 reset('prism3');
 D.setShadowSoftness('dark', 2, 1);
 D.setShadowTint('dark', 'hue', 10, 259.73);

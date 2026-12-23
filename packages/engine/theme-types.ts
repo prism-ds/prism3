@@ -776,7 +776,8 @@ export type BrandInput = {
   neutralEmphasis?: 'subtle' | 'strong';
   /** The raised surface (#3049): what a dialog's panel, `color.foreground.raised`, sits on in light and hc-light.
    *  'white' (default, #3103) is the palette's white; 'card' is the card surface, `foreground.primary`; 'page' is the
-   *  page, `background.primary`. Popover and Menu share the role. Dark and hc-dark always take the card surface, so a dialog keeps its lift there. */
+   *  page, `background.primary`. Popover and Menu share the role. Dark always takes the card surface and hc-dark its own step, neutral 850
+   *  (#5792), so a dialog keeps its lift there. */
   raisedSurface?: RaisedSurface;
   /** The scrim's strength (#3050): how heavily `color.scrim.default`, the backdrop behind a dialog, dims the page.
    *  'standard' (default) is 40% light, 60% dark, 60% hc-light, 70% hc-dark; 'strong' is 80% light and dark and 90%

@@ -331,6 +331,7 @@ import { READBACK_FIELDS as FIELDS } from '@prism3/engine/harness';
 import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, heldOf, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
+import { recordMade } from './src/made-properties';
 import { readFileSync } from 'node:fs';
 import { UPDATE_COPY } from '../studio/src/state/update-file';
 
@@ -396,6 +397,8 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
   const built = await applyComponentPlan(plans, api);
   if (o.allowMisses) o.allowMisses.push(...built.misses);
   else if (built.misses.length) throw new Error(`premise: ${id} built with ${built.misses.length} miss(es): ${built.misses[0]}`);
+  // As `main.ts` records after a build (#5895): the properties Prism3 made, so an update can remove the ones it drops.
+  for (const n of page.children) if (n.type === 'COMPONENT_SET') recordMade(n, plans, []);
   if (o.unavailableFonts) (api as any)._unavailableAfter = o.unavailableFonts;
   // The update reads SETS as the file holds them (live nodes); the executor's own lookups stay the shim's.
   const host = {
@@ -4555,6 +4558,9 @@ for (const [def, renames] of RENAMES_5577) {
   odd.componentPropertyReferences = { ...refs, slotContentId: refOf(odd)! };
   ok(slotKeys().length === 2 && refOf(odd) !== kept && refOf(odd)?.split('#')[0] === LAYER && layers().length === 10 && layers().filter((n) => refOf(n) === kept).length === 9,
     `premise: ${DEF}: two slot properties, one member's slot on '${LAYER}' and nine on '${TO}' (${slotKeys().join(', ')})`);
+  // The stop records what it added, as every stop does (#5895). Mutation: the layer's name dropped from `recordMade` →
+  // `#5577 slot/second property, merged`.
+  recordMade(w.set(), planned, Object.keys(w.set().componentPropertyDefinitions as object).filter((k) => k !== refOf(odd)));
   const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
   const pr = pre.sets[0].properties, off = pre.sets[0].changes.filter((c) => c.field === 'slotProp');
   ok(!pr.remove.length && !pr.rename.length && !pr.add.length, `#5577 slot/second property, dry run: '${LAYER}' is left for the merge, not removed (${JSON.stringify(pr)})`);

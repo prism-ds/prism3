@@ -4168,8 +4168,8 @@ const main = async (): Promise<void> => {
     const fxRow = (name: string): string[] => { const r = fx?.rows.find((x) => x.name === name); return r ? [r.cells[0].value, ...(r.extra ?? []).map((e) => e.value)] : []; };
     ok(JSON.stringify(fxRow('shadow/2xl')) === JSON.stringify(['Drop shadow\nDrop shadow', '0px\n0px', '6px\n22px', '12px\n52px', '-6px\n-12px', '#0C1420 · 14%\n#0C1420 · 12%']),
       `36: shadow/2xl prints both its layers, one line each: x 0 0, y 6 22, blur 12 52, spread -6 -12, #0C1420 at 14% and 12% (${JSON.stringify(fxRow('shadow/2xl'))})`);
-    ok(JSON.stringify(fxRow('shadow-dark/inset')) === JSON.stringify(['Inner shadow', '0px', '2px', '4px', '0px', '#0C1420 · 30%']),
-      `36: shadow-dark/inset prints its one inner shadow: 0, 2, 4, 0, #0C1420 at 30% (${JSON.stringify(fxRow('shadow-dark/inset'))})`);
+    ok(JSON.stringify(fxRow('shadow-dark/inset')) === JSON.stringify(['Inner shadow', '0px', '2px', '4px', '0px', '#000000 · 20%']),
+      `36: shadow-dark/inset prints its one inner shadow: 0, 2, 4, 0, black at 20%, 2.5 times light's 8% (#5792) (${JSON.stringify(fxRow('shadow-dark/inset'))})`);
     ok(JSON.stringify(fxRow('Brand/Frost')) === JSON.stringify(['Layer blur\nDrop shadow', '—\n4px', '—\n6px', '8px\n10px', '—\n2px', '—\n#000000 · 25%']),
       `36: a blur layer prints its type and blur, "—" for what it has not, beside the shadow layer (${JSON.stringify(fxRow('Brand/Frost'))})`);
     ok(JSON.stringify(planStyleGuide(cat36, contract, { types: ['shadow'], valueFormat: 'rgba' }).tables[0]?.rows.find((r) => r.name === 'shadow/xs')?.extra?.[4].value) === JSON.stringify('rgba(12, 20, 32, 0.1)\nrgba(12, 20, 32, 0.06)'),

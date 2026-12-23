@@ -158,7 +158,7 @@ export const buildFidelityReport = (std: StandardDesignMd, cls: ColorClassificat
     for (const s of engSteps) { const d = Math.abs((s.light[0]?.blur ?? 0) - blur); if (d < best) { best = d; near = s; } }
     P(`| \`${token}\` | \`${val}\` | \`${near.name}\` (${near.light[0]?.blur ?? 0} / ${near.light[1]?.blur ?? 0}) |`);
   }
-  P('', `- **Format divergence:** observed = one-layer CSS; engine = two-layer composite → Figma Effect Style, reduced in dark (lift-primary). A translation the exporter owns, not a like-for-like port.`, '');
+  P('', `- **Format divergence:** observed = one-layer CSS; engine = two-layer composite → Figma Effect Style, black and stronger in dark. A translation the exporter owns, not a like-for-like port.`, '');
 
   // §6 classification / decisions
   P(`## 6. Classification & engine decisions`, '');
