@@ -3304,6 +3304,7 @@ const addNoticeOf = (kind: AddKind): void => { addNotice = showAddNotice((m, o) 
 const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS, 'scan-facts']);
 const dispatch = createDispatcher({
   actions: ACTIONS,
+  fileName: () => figma.root.name,
   // Streamed to the panel, which forwards them to the desktop bridge for the commands it delivered.
   onProgress: (id, progress, item) => postToUi({ type: 'agent-progress', id, progress, ...(item ? { item } : {}) }),
   onLog: (id, line) => postToUi({ type: 'agent-log', id, line }),
@@ -3656,7 +3657,7 @@ onUiMessage((msg: UiToMain) => {
       if (!agentLink.state().on) {
         const id = typeof (msg.command as { id?: unknown })?.id === 'string' ? (msg.command as { id: string }).id : '';
         const cmd = typeof (msg.command as { cmd?: unknown })?.cmd === 'string' ? (msg.command as { cmd: string }).cmd : '';
-        postToUi({ type: 'agent-result', result: failedResult({ id, cmd, transport: 'bridge', engineVersion: ENGINE_VERSION, at: new Date().toISOString() }, { code: 'link-off', message: 'the agent link is off in this plugin session' }) });
+        postToUi({ type: 'agent-result', result: failedResult({ id, cmd, transport: 'bridge', engineVersion: ENGINE_VERSION, at: new Date().toISOString(), fileName: figma.root.name }, { code: 'link-off', message: 'the agent link is off in this plugin session' }) });
         return;
       }
       void dispatch(msg.command, 'bridge').then((result) => {

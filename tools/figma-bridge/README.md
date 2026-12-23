@@ -80,7 +80,10 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    to get one. The Activity drawer
    reads `Listening · bridge` once the plugin has connected. It retries every 2 s, so the server can
    start before or after the plugin. **One plugin holds the bridge at a time** (#3297). With the link on
-   in two files, the file that connected last holds it. The server closes the other file's connection with
+   in two files, the file that connected last holds it, unless a command is running in the first: then the
+   second file waits (#6011), and so does any other file while the first is away mid-run, within the grace.
+   Every result names the file it ran in as `fileName`, and so does the error for a run that was lost, so
+   check it before you send a command again. The server closes the other file's connection with
    4409, and that file reads `Listening · mailbox` until the holder leaves. Its retries back off from 2 s
    to 30 s and send `yield: true`, so they never take the bridge from the holder. A socket that drops and
    comes back within 5 s does not change the word.
