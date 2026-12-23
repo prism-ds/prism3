@@ -2361,7 +2361,7 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     const updates = waits ? updateDefsOf({ ...ticks, panels: false }, check, panels, kept) : planned;
     const leftOut = waits ? { sets: planned.filter((id) => !updates.includes(id)), lacks: [...(f.docBlockLacks ?? [])], run: 'build-components' as const } : null;
     // DRAFT (#5006): the line's wording is held for the owner on the PR.
-    const note = leftOut ? `Usage panels left out: ${leftOut.sets.join(', ')}. This file has no _Doc-block. Run build-components first (it builds ${leftOut.lacks.join(', ')} and _Doc-block), then update-file again.` : null;
+    const note = leftOut ? `Usage left out: ${leftOut.sets.join(', ')}. This file has no _Doc-block. Run build-components first (it builds ${leftOut.lacks.join(', ')} and _Doc-block), then update-file again.` : null;
     const noted: ActionSink = note ? { ...sink, post: (m) => sink.post(m.type === 'component-update-result' ? withNoteAhead(m, note) : m) } : sink;
     if (previewHash === null) {
       issued.file.add(check.previewHash);
@@ -2682,8 +2682,8 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
     for (const { def, set } of targets) {
       let o: SpecOutcome;
       try { o = await drawSpecPanel(api, set, def, { materialize }); }
-      catch (e) { o = { def: def.id, drawn: false, sets: [], replaced: 0, kept: [], skipped: [`No spec panel for ${def.id}: Figma refused the write (${failureDetail(e)})`], misses: [] }; }
-      if (o.missing?.length) { items.push(`No spec panels: the file has no ${o.missing.join(', ')}. Run Set up file first`); break; }
+      catch (e) { o = { def: def.id, drawn: false, sets: [], replaced: 0, kept: [], skipped: [`No specs sheet for ${def.id}: Figma refused the write (${failureDetail(e)})`], misses: [] }; }
+      if (o.missing?.length) { items.push(`No specs sheets: the file has no ${o.missing.join(', ')}. Run Set up file first`); break; }
       if (o.drawn) drawn.push(def.id);
       items.push(...specItems(o));
       await breathe();
@@ -2691,7 +2691,7 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
     sink.data({ specs: { drawn, items } });
     // DRAFT wording (Q2830.7).
     const ok = drawn.length > 0 && drawn.length === targets.length && !skipped.length;
-    const headline = !targets.length ? '✗ no sets to spec' : ok ? `${items.length ? '⚠' : '✓'} drew ${drawn.length} spec panel${drawn.length === 1 ? '' : 's'}` : `⚠ drew ${drawn.length} of ${targets.length} spec panels`;
+    const headline = !targets.length ? '✗ no sets to spec' : ok ? `${items.length ? '⚠' : '✓'} drew ${drawn.length} specs sheet${drawn.length === 1 ? '' : 's'}` : `⚠ drew ${drawn.length} of ${targets.length} specs sheets`;
     const summary = !targets.length ? `No family's lead set is ${scope === 'page' ? 'on this page' : 'in this file'}${defId ? ` for ${defId}` : ''}.` : [`Drew ${drawn.length} of ${targets.length}.`, ...items].join(' ');
     // #3404: a verdict that is not ok says why (#3326 PR 1's invariant). No new words: the run's own cause, worded by its
     // headline without the mark, and its kind from that mark, as `runCause` does (Q89 A: ⚠ → warn, never ✗ under ⚠); its

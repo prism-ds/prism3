@@ -32,7 +32,7 @@ import { guardFor, NODE_WRITE_COMMANDS } from './run-guard';
 export const AGENT_RUN_WORDS: Readonly<Record<string, string>> = {
   'apply-theme': 'Apply theme', 'build-components': 'Build set', 'file-setup': 'Set up file', 'style-guide': 'Style guides',
   prune: 'Clean up', 'draw-specs': 'Specs', 'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets',
-  'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage panels', 'set-override': 'Color override',
+  'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage', 'set-override': 'Color override',
   // #4994 PR B: approved, the owner's decision B on #5005 (2026-12-06, comment 7457555974).
   'updates-off': 'Updates off',
   // #5329 Q5316.1 A (approved title): every node write is the one Layer edits operation. The notices it
