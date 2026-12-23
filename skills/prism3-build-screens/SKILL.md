@@ -151,8 +151,9 @@ not the primary `button`, and the destructive one is `button-destructive`. This 
 brand, not only one whose primary is close to its destructive color, so the routine action never
 looks like the destructive one.
 
-**Lay out the page shell with the layout tokens.** The content width is a `container.*` role and
-each layout change happens at a `breakpoint.*` step. Don't type a pixel width for either.
+**Lay out the page shell with the layout tokens.** The content width is a `container.*` token and
+each layout change happens at a `breakpoint.*` token. Don't type a pixel width for either. No role stands
+in front of them, so bind them directly: `<brand>.ai.json` marks both consumable and says what each one is for.
 
 ## 4. Render and check
 
