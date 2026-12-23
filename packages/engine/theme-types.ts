@@ -900,6 +900,9 @@ export type BrandInput = {
   /** The sizes each component keeps (#5556, `component-sizes.ts`; DRAFT name, owner-approved): component id → sizes.
    *  A component not listed keeps every size. Narrows each def before projection; every size token stays. */
   componentSizes?: Record<string, string[]>;
+  /** The components that also get a right-to-left set in Figma (#5510, `rtl-components.ts`; owner decision 2026-12-21,
+   *  Q3 A). Needs `typography.scripts`. It adds sets and moves no token, so without it output is byte-identical. */
+  rtlComponents?: string[];
   currentIndicator?: CurrentIndicator; // 'partial' (default, Q10 B) | 'full' — the current page's 2px bar: the title's width, or half of it centered (#3345)
   /** RETIRED (#2053, owner 2026-10-04). `radius.hairline` (1px) is always emitted, so this changes nothing.
    *  Still ACCEPTED, so brand files that set it keep loading; a note says it is ignored. It was the opt-in

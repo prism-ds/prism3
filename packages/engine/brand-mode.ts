@@ -120,7 +120,7 @@ const FIELD_FATE = {
   motionPersonality: 'mode', typography: 'mode', shadow: 'mode', layout: 'dropped', gradients: 'dropped',
   density: 'mode', radiusScale: 'mode', baseMd: 'dropped', controlShape: 'dropped', fieldStyle: 'dropped',
   searchFieldStyle: 'dropped', tagStyle: 'dropped', dialogTitleSize: 'dropped', bannerStyle: 'dropped', icons: 'dropped',
-  currentIndicator: 'dropped', componentSizes: 'dropped', radiusHairline: 'dropped', buttonIcons: 'dropped', buttonContentSize: 'dropped',
+  currentIndicator: 'dropped', componentSizes: 'dropped', rtlComponents: 'dropped', radiusHairline: 'dropped', buttonIcons: 'dropped', buttonContentSize: 'dropped',
   buttonMinWidthMultiplier: 'dropped', buttonLabelWeight: 'dropped', buttonTextHover: 'dropped', buttonBorderWeight: 'dropped', statusSubtleInks: 'dropped',
 } as const satisfies Record<keyof BrandInput, Fate>;
 

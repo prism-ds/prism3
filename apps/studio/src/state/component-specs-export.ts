@@ -48,16 +48,16 @@ export const loadComponentSpecsExporter = async (): Promise<ComponentSpecsExport
 };
 
 /**
- * Download component specs (#4561): load the exporter, build the files, hand each to `download`.
+ * Download component specs (#4561): load the exporter, build the files, hand them to `download` as one set (#4303).
  *
  * Two steps can throw, the chunk load and `exporter.files(...)`, and the click calls this as `void …`, so an uncaught
  * throw became an unhandled rejection: no download and no trace. Each is caught and logged the way the chunk-load
  * failure already was (#3429). The dialog has no words for it yet (held for the owner), so nothing user-facing is
- * written here, and the files are built before any download starts, so a throw leaves no partial set behind.
+ * written here, and the files are built before the download starts, so a throw leaves nothing behind.
  */
 export const downloadComponentSpecs = async (
   input: BrandInput, name: string,
-  download: (name: string, text: string, mime: string) => void,
+  download: (files: { name: string; text: string }[], name: string) => void,
   log: (message: string, error: unknown) => void = console.error,
 ): Promise<void> => {
   let files: { name: string; text: string }[];
@@ -67,5 +67,5 @@ export const downloadComponentSpecs = async (
     if (!exporter) return;
     files = exporter.files(input, name);
   } catch (e) { log('component specs: the exporter threw', e); return; }
-  for (const f of files) download(f.name, f.text, 'application/json');
+  download(files, name);
 };
