@@ -32852,6 +32852,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       await page.waitForFunction(() => window.__2075.includes('scan-scope-watch'), null, WAIT).catch(() => {});
       const watches = await page.evaluate(() => window.__2075.filter((t) => t === 'scan-scope-watch').length);
       ok(watches === 1, `#5563 ${where}: the plugin is asked to follow the selection, once, when Start shows the control (${watches})`);
+      const hexWas = await page.locator('[data-p3="start-hex"]').inputValue();
       await hooks.fill(page.locator('[data-p3="start-hex"]'), '#12');
       const c1 = await said(['9:0'], 'Cart');
       ok(JSON.stringify([c1.on, c1.off, c1.go]) === JSON.stringify([[true, false, false], [false, false, false], 'Scan selection']) && JSON.stringify(c1.says) === JSON.stringify(['Cart · 1 frame', 'Checkout · 3 top-level frames', '6 pages, read one at a time. It can be stopped.']),
@@ -32859,6 +32860,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       const c2 = await said([], 'Nothing is selected');
       ok(JSON.stringify([c2.on, c2.off, c2.go]) === JSON.stringify([[false, true, false], [true, false, false], 'Scan this page']) && c2.why, `#5563 ${where}: with nothing selected, This page is chosen, never Whole file, and Selection says why it is off in readable text (${JSON.stringify(c2)})`);
       ok(c2.typed === '#12', `#5563 ${where}: a move on the canvas leaves what is being typed on Start alone (${c2.typed})`);
+      await hooks.fill(page.locator('[data-p3="start-hex"]'), hexWas);   // Start keeps it for the session (#6061), and later steps press its button
       await hooks.click(page.locator('[data-p3="scan-frames-fold"] summary'));
       await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
       const c3 = await readScope();
