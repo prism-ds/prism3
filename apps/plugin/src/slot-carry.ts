@@ -170,7 +170,7 @@ export const defsOf = (set: unknown): Record<string, { defaultValue?: unknown }>
 };
 
 /** #5893, DRAFT: an instance changed since an unfinished update saved its content, so the saved content isn't written. */
-export const changedLine = (where: string, saved: string): string => `${where}: changed since an update that didn't finish, so it stays as it is. Not put back: ${saved}.`;
+export const changedLine = (where: string, saved: string): string => `${where}: changed since an update that didn't finish, so it stays as it is. Before that update it held: ${saved}.`;
 /** #5892, DRAFT: an instance whose content couldn't go back in. `savedLine` says where that content is now. */
 export const refusedLine = (where: string, saved: string): string => `${where}: its content couldn't be put back: ${saved}.`;
 /** #5892, DRAFT: whether a refused instance's content is still saved on its set. */

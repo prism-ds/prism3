@@ -829,6 +829,43 @@ section('stopped/text — a Banner set that stops part-way still fills each body
     const again = await rerun(r);
     ok(!again.wrong.length && savedText(r) === '', `#5892 text ${how}/next run: once Figma accepts it, each body is in "↳ body text" and nothing stays saved (wrong: ${again.wrong.join(', ') || 'none'})`);
   }
+  // #5893, the slot half (#5908 review, finding 1): after a refusal or a close, a person edits the body in the SLOT, where
+  // its old text still sits, or shows the slot and works there. Each row is one placed Banner, the others left alone. What
+  // the person left must still be there and showing, and the result must name the saved text. EXPECTED is typed.
+  // Mutations: the slot not read again (`slotSince` undefined) → every `#5893 slot …/kept`; the clear taking any layer →
+  // `#5893 slot added, text already in/kept`.
+  const keyIn = (r: Awaited<ReturnType<typeof run>>, name: string): string => Object.keys((r.w.set().componentPropertyDefinitions ?? {}) as object).find((k) => k.split('#')[0] === name)!;
+  const valueIn = (r: Awaited<ReturnType<typeof run>>, name: string): unknown => (r.placed[0].componentProperties as Record<string, { value: unknown }>)[keyIn(r, name)]?.value;
+  const layer = (own: Model[], name: string, characters: string): void => { const t = { id: `NEW:${name}`, name, type: 'TEXT', characters, children: [], parent: null } as unknown as Model; t.remove = () => { own.splice(own.indexOf(t), 1); }; own.push(t); };
+  const refusedRun = async () => { let on = true; const r = await run('nothing stops this run', { wrap: (inst) => { const real = inst.setProperties as (p: Record<string, Val>) => void; inst.setProperties = (p: Record<string, Val>) => { if (on) throw new Error('unloaded font'); real(p); }; } }); on = false; return r; };
+  const closedRun = () => run(UPDATING_KEY + ':never', { hangAt: 3 });
+  const lateRun = async (landed: boolean) => {
+    const r = await run('nothing stops this run');
+    (r.w.set().setSharedPluginData as (ns: string, k: string, v: string) => void)('prism3', 'slotTextCarry', JSON.stringify(r.pre.sets[0].slotTextMigration));
+    if (!landed) for (const p of r.placed) delete p._vals[keyIn(r, '↳ body text')];
+    return r;
+  };
+  type Left = { text?: string; slot?: string[]; rich?: boolean; body?: boolean };
+  const slotRows: [string, () => ReturnType<typeof run>, (r: Awaited<ReturnType<typeof run>>, own: Model[]) => void, Left, boolean][] = [
+    ['shown and edited after a refusal', refusedRun, (r, own) => { r.placed[0]._vals[keyIn(r, 'rich body')] = true; own[0].characters = 'Mine now'; }, { slot: ['Mine now'], rich: true, body: false }, true],
+    ['edited after a close', closedRun, (_r, own) => { own[0].characters = 'Mine now'; }, { text: 'Mine now', slot: [] }, true],
+    ['added to and shown', () => lateRun(false), (r, own) => { r.placed[0]._vals[keyIn(r, 'rich body')] = true; layer(own, 'my own layer', 'Mine now'); }, { slot: ['Mine now'], rich: true, body: false }, true],
+    ['back to the default words', closedRun, (_r, own) => { own[0].characters = OLD_COPY; }, { text: OLD_COPY, slot: [] }, true],
+    ['a second layer beside the text', closedRun, (_r, own) => { layer(own, 'my own layer', 'Mine now'); }, { slot: ['Edited 1', 'Mine now'], rich: true, body: false }, true],
+    ['added, text already in', () => lateRun(true), (r, own) => { r.placed[0]._vals[keyIn(r, 'rich body')] = true; layer(own, 'placeholder', 'Edited 1'); layer(own, 'my own layer', 'Mine now'); }, { text: 'Edited 1', slot: ['Edited 1', 'Mine now'], rich: true, body: true }, false],
+  ];
+  for (const [what, start, edit, want, named] of slotRows) {
+    const r = await start();
+    edit(r, r.placed[0]._own);
+    const line = (ls: string[]): string => ls.find((l) => l.startsWith('banner instance "Banner 1"') && l.includes('stays as it is')) ?? '';
+    const check = line(previewVerdict(await previewUpdate(r.w.host, [r.target])).lines);
+    const again = await rerun(r);
+    const got: Left = { text: valueIn(r, '↳ body text') as string, slot: r.placed[0]._own.map((x) => String(x.characters)), rich: valueIn(r, 'rich body') as boolean, body: valueIn(r, 'body') as boolean };
+    ok((Object.keys(want) as (keyof Left)[]).every((k) => JSON.stringify(got[k]) === JSON.stringify(want[k])), `#5893 slot ${what}/kept: what the person left is still there and showing (${JSON.stringify(got)})`);
+    ok(named ? check.includes('"Edited 1"') && line(again.o?.carriedText?.left ?? []).includes('"Edited 1"') : !check, `#5893 slot ${what}/named: the check and the result name the saved text${named ? '' : ' only where it was not put in'} (${check || 'no line'})`);
+    ok(again.wrong.every((x) => x.startsWith('Banner 1=')) && savedText(r) === '', `#5893 slot ${what}/rest: every other instance gets its saved text, and nothing stays saved (${again.wrong.join(', ')})`);
+  }
+
   // #5893, the text half: closed after the set's write, then one body typed into. Mutation: `changed` never set →
   // `#5893 text/kept`.
   const typed = await run('nothing stops this run');

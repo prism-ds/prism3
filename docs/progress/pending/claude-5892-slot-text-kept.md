@@ -14,6 +14,10 @@ back. The same two rules hold for Banner's body text and Nav item's label, which
 - **"At its defaults" is read against the instance's own main component's slot**, item by item, plus the instance's
   `overrides` for a change no property shows, such as a color. A slot that already holds the saved rows (closed between
   two fills) is left and isn't called changed. A slot that can't be read counts as changed.
+- **Banner's text has two homes after a close or a refusal**, the new property and the slot it came from, so both are read
+  before the saved text goes in. What a person left in the slot is carried from there: a lone body text by its current
+  words, and anything else, or anything they have shown, in place. The fill clears only the exact text it carried, and only
+  from a slot nobody has shown.
 - **This reverses one earlier choice.** `kept/edges removed` held that a row whose component the host can't find is tried
   once and its copy dropped, so the miss isn't repeated. That dropped the labels too. The copy now stays, and the set
   stays due, until the rows go in or someone changes the slot by hand.
