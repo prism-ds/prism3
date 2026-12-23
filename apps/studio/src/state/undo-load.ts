@@ -18,7 +18,7 @@ import type { BrandInput } from '@prism3/engine';
 import { isDirty, needsOverwriteConfirm, type Provenance } from '../provenance';
 
 /** The brand a load replaced: its input and provenance as they were, its last-good input (the live input when that
- *  resolves; an earlier one when the live input holds a refused edit), and its name for the offer's hint. */
+ *  resolves; an earlier one when the live brand arrived refused), and its name for the offer's hint. */
 export type UndoLoad = { readonly input: BrandInput; readonly provenance: Provenance; readonly lastGood: BrandInput; readonly name: string };
 
 /** What to keep before a load replaces `current`: a copy, when the load would lose edits; else null. */
