@@ -9809,13 +9809,13 @@
           "Wrap tabs onto a second line; let the list scroll"
         ],
         "implementation": [
-          "Center with `justify-content: safe center`. With plain `center`, tabs that overflow at the start can never be scrolled to",
+          "Center with justify-content: safe center. With plain center, tabs that overflow at the start can never be scrolled to",
           "On load, selection and focus, scroll the list until the whole tab shows. Set the list's own `scrollLeft`, because `scrollIntoView` can move the page too, and call `preventDefault()` on the arrow keys that move focus, which otherwise scroll the list again",
-          "Keep the whole focus ring visible: a list that scrolls cuts off anything drawn outside it",
+          "Keep the whole focus ring visible: a list that scrolls hides anything drawn outside it",
           "Where one underline moves between tabs, place it again, with no motion, whenever the list or a tab changes size",
           "Pass the list's Tab stop to the next tab that works when the selected one is disabled, or the keyboard can't reach the list",
           "Keep a panel that holds a form in the page while it is hidden, so what a person typed is still there when they come back",
-          "Set `inert` on the outgoing panel as soon as it starts to fade, so Tab never lands in it"
+          "Set inert on the outgoing panel as soon as it starts to fade, so Tab never lands in it"
         ],
         "contentGuidelines": "One or two words per tab, nouns, sentence case."
       },
@@ -10665,7 +10665,7 @@
           "Make an item a link or a button; a list of links is a navigation, and a list of commands is a menu"
         ],
         "implementation": [
-          "Size the marker column in `rem`, wide enough for the list's longest number, so \"10.\" never runs into the text when text is at 200%",
+          "Size the marker column in rem, wide enough for the list's longest number, so \"10.\" never runs into the text when text is at 200%",
           "Draw the bullet with a border, not a background, which a contrast theme removes"
         ],
         "contentGuidelines": "One phrase or sentence per item, sentence case, parallel with the items around it."
@@ -10852,7 +10852,7 @@
           "Use a List for values compared across columns; that is a table, not built yet"
         ],
         "implementation": [
-          "Set each item's number in code. A grid or flex `<li>` has no marker, so nothing shows `start`, `reversed` or an item's `value` for you"
+          "Set each item's number in code. A grid or flex `<li>` has no marker, so nothing shows start, reversed or an item's value for you"
         ],
         "contentGuidelines": "One phrase or sentence per item, sentence case, every item the same grammatical shape."
       },
@@ -12827,7 +12827,7 @@
           "1.3.1 Info and Relationships (the trail's order is the list's, not the separator's)"
         ],
         "focus": "None. The mark takes no focus.",
-        "aria": "None. The mark is CSS generated content with empty alternative text (`content: \"/\" / \"\"`), so it is never announced."
+        "aria": "None. The mark is CSS generated content with empty alternative text (content: \"/\" / \"\"), so it is never announced."
       },
       "content": {
         "labelPattern": "The mark carries no text."
@@ -17609,7 +17609,7 @@
           "Show status with color alone"
         ],
         "implementation": [
-          "Under `@media (forced-colors: active)`, give a filled disc `background: CanvasText`, `color: Canvas`, `border-color: CanvasText` and `forced-color-adjust: none`. A contrast theme removes the fill, so the current step looks like one not started"
+          "Under @media (forced-colors: active), give a filled disc background: CanvasText, color: Canvas, border-color: CanvasText and `forced-color-adjust: none`. A contrast theme removes the fill, so the current step looks like one not started"
         ],
         "contentGuidelines": "Short noun phrases, sentence case, the same words the step's page heading uses."
       },

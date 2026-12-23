@@ -215,13 +215,13 @@ export const tabs: ComponentDef = {
       'Give the list a name when nothing on the page already gives it one',
     ],
     implementation: [
-      'Center with `justify-content: safe center`. With plain `center`, tabs that overflow at the start can never be scrolled to',
+      'Center with justify-content: safe center. With plain center, tabs that overflow at the start can never be scrolled to',
       'On load, selection and focus, scroll the list until the whole tab shows. Set the list\'s own `scrollLeft`, because `scrollIntoView` can move the page too, and call `preventDefault()` on the arrow keys that move focus, which otherwise scroll the list again',
-      'Keep the whole focus ring visible: a list that scrolls cuts off anything drawn outside it',
+      'Keep the whole focus ring visible: a list that scrolls hides anything drawn outside it',
       'Where one underline moves between tabs, place it again, with no motion, whenever the list or a tab changes size',
       'Pass the list\'s Tab stop to the next tab that works when the selected one is disabled, or the keyboard can\'t reach the list',
       'Keep a panel that holds a form in the page while it is hidden, so what a person typed is still there when they come back',
-      'Set `inert` on the outgoing panel as soon as it starts to fade, so Tab never lands in it',
+      'Set inert on the outgoing panel as soon as it starts to fade, so Tab never lands in it',
     ],
     dont: [
       'Use tabs to change the page or the address',

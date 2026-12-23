@@ -184,7 +184,7 @@ export const list: ComponentDef = {
       'Use a native text list inside running text a writer edits',
     ],
     implementation: [
-      'Set each item\'s number in code. A grid or flex `<li>` has no marker, so nothing shows `start`, `reversed` or an item\'s `value` for you',
+      'Set each item\'s number in code. A grid or flex `<li>` has no marker, so nothing shows start, reversed or an item\'s value for you',
     ],
     dont: [
       'Type numbers or bullet characters into the item text',

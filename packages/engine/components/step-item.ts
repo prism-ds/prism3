@@ -303,7 +303,7 @@ export const stepItem: ComponentDef = {
       'Keep the name visible on a step with an error',
     ],
     implementation: [
-      'Under `@media (forced-colors: active)`, give a filled disc `background: CanvasText`, `color: Canvas`, `border-color: CanvasText` and `forced-color-adjust: none`. A contrast theme removes the fill, so the current step looks like one not started',
+      'Under @media (forced-colors: active), give a filled disc background: CanvasText, color: Canvas, border-color: CanvasText and `forced-color-adjust: none`. A contrast theme removes the fill, so the current step looks like one not started',
     ],
     dont: [
       'Place a step outside Steps',

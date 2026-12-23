@@ -42536,7 +42536,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6036 safe-center', ['tabs'], 'Center with justify-content: safe center'],
     ['#6036 whole-tab-shows', ['tabs'], 'scroll the list until the whole tab shows'],
     ['#6036 arrow-keys-scroll', ['tabs'], 'call preventDefault() on the arrow keys that move focus'],
-    ['#6036 ring-not-cut', ['tabs'], 'a list that scrolls cuts off anything drawn outside it'],
+    ['#6036 ring-not-cut', ['tabs'], 'a list that scrolls hides anything drawn outside it'],
     ['#6036 underline-follows', ['tabs'], 'place it again, with no motion, whenever the list or a tab changes size'],
     ['#6036 outgoing-panel', ['tabs'], 'Set inert on the outgoing panel as soon as it starts to fade'],
     ['#6036 tab-grows', ['tab-item'], 'Set the height as a minimum, so a label that wraps is not cut off'],
