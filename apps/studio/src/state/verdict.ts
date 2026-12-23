@@ -73,9 +73,18 @@ export const verdictOf = (theme: Theme, modes: readonly string[]): Verdict => {
   return v;
 };
 
-/** Is `mode` generated from another (high contrast, wireframe) rather than edited? An added brand's high contrast is read
- *  off the theme last resolved, which the store resolves on every edit. */
-export const isDerived = (mode: string): boolean => BUILTIN_MODES.some((d) => d.name === baseOf(mode) && d.kind !== 'standard');
+/** Is `mode` generated from another (high contrast, wireframe) rather than edited? What the engine generates for an added
+ *  brand, a dark of a mode that has none included (#5642), is read off the theme last resolved, which the store resolves
+ *  on every edit. */
+export const isDerived = (mode: string): boolean => BUILTIN_MODES.some((d) => d.name === mode && d.kind !== 'standard')
+  || !!resolved?.theme.customModes?.find((c) => c.name === mode)?.generated;
+/** The modes to preview instead of a derived one, as its note names them: the file's Light and Dark, or in an added
+ *  brand those it holds itself, since a mode the engine turned into a brand (#5642) has only the one it was given. */
+export const editableInstead = (mode: string): string => {
+  const customs = resolved?.theme.customModes ?? [], brand = customs.find((c) => c.name === mode)?.brand;
+  const own = brand === undefined ? [] : customs.filter((c) => c.brand === brand && !c.generated);
+  return own.length === 1 ? (own[0]!.base === 'dark' ? 'Dark' : 'Light') : 'Light or Dark';
+};
 /** The built-in mode `mode` stands in: a custom mode's base, or itself. */
 export const baseOf = (mode: string): string => resolved?.theme.customModes?.find((c) => c.name === mode)?.base ?? mode;
 

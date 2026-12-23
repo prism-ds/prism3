@@ -22,13 +22,14 @@ import type { VarCollection } from './write-figma';
 /** One Figma mode to rename. */
 export type ModeMove = { readonly collection: VarCollection; readonly modeId: string; readonly from: string; readonly to: string };
 
-/** The modes to rename: in each collection planned to hold the new name, the mode under the old one. None where the
- *  collection already holds the new name (a write that stopped part-way) or still plans the old one. */
+/** The modes to rename: in each collection Theme writes, the mode under the old name. The new name is planned on `brand`
+ *  since every added mode is a brand (#5642), so the renamed mode is kept beside it, as any old brand mode is. None where
+ *  the collection already holds the new name (a write that stopped part-way) or still plans the old one. */
 export const modeMovesOf = (collections: readonly VarCollection[], planned: NonNullable<PreflightPlan['modes']>, renames: readonly ModeRename[]): ModeMove[] =>
   renames.flatMap(({ from, to }) => collections.flatMap((collection) => {
     const names = planned.filter((p) => p.collection === collection.name).flatMap((p) => p.names);
     const mode = collection.modes.find((m) => m.name === from);
-    return mode && names.includes(to) && !names.includes(from) && !collection.modes.some((m) => m.name === to)
+    return mode && names.length && planned.some((p) => p.names.includes(to)) && !names.includes(from) && !collection.modes.some((m) => m.name === to)
       ? [{ collection, modeId: mode.modeId, from, to }] : [];
   }));
 
