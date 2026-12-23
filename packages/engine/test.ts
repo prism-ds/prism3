@@ -13424,6 +13424,56 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   try { grBrand('gr-dup', [{ name: 'fade', stops: goodStops }, { name: 'fade', stops: goodStops }]); } catch { dupGrad = true; }
   ok(dupGrad, 'L-06: two gradients named the same throw (duplicate gradient name)');
   ok(grBrand('gr-ok-name', [{ name: 'brand-fade', stops: goodStops }]).gradient.gradients.length === 1, 'L-06: a valid slug gradient name still builds');
+  // GR-01 (#6099) — a gradient's worst contrast is measured at every stop the brand placed and along the blend between them,
+  // not at the five even points written for a tool that can't blend in OKLCH. "band" has a near-white stop at 0.125, which
+  // falls between two of the five: white text was reported at 14.75:1 and clearing, where it measures 1.23:1. EXPECTED: the
+  // stop colors and their WCAG 2.x ratios are typed here, worked out by hand from the hexes. BY-NAME MUTATION: in
+  // `theme-gradient.ts`, measure `sampledRgb` alone → every GR-01 stop arm fails; drop the along-the-blend loop → the
+  // blend arm fails.
+  {
+    const at = (...s: Array<[number, number]>) => s.map(([step, position]) => ({ palette: 'primary', step, position }));
+    const input = (g: any): BrandInput => ({ id: 't6099', primary: { l: 0.55, c: 0.2, h: 30 }, neutral: { hue: 30, chroma: 0.01 }, gradients: [{ name: 'band', ...g }] } as unknown as BrandInput);
+    const cases = [
+      { what: 'a light stop at 0.125', g: { stops: at([800, 0], [800, 0.05], [50, 0.125], [800, 0.2], [800, 1]) }, stop: 2, hex: '#f6e4e1', ink: 'white', want: 1.23 },
+      { what: 'a light stop at 0.375', g: { stops: at([700, 0], [100, 0.375], [700, 1]) }, stop: 1, hex: '#f0d3ce', ink: 'white', want: 1.41 },
+      { what: 'a light stop at 0.375, blended in sRGB', g: { interpolation: 'srgb', stops: at([700, 0], [100, 0.375], [700, 1]) }, stop: 1, hex: '#f0d3ce', ink: 'white', want: 1.41 },
+      { what: 'a dark stop at 0.3', g: { stops: at([25, 0], [550, 0.3], [25, 1]) }, stop: 1, hex: '#b82113', ink: 'black', want: 3.27 },
+    ] as const;
+    for (const c of cases) {
+      const t = brandTheme(input(c.g)), { tree } = buildTree(t), g = t.gradient.gradients[0];
+      const a11y = (tree as any).prism.gradient.band.$extensions.prism3.a11y, ai: any = (buildAiMetadata(t, tree) as any).gradient['gradient.band'];
+      const field = c.ink === 'white' ? 'worstOnWhite' : 'worstOnBlack';
+      ok(g.stops[c.stop].hex === c.hex, `GR-01 ${c.what}: the stop ships as ${c.hex} (precondition; got ${g.stops[c.stop].hex})`);
+      ok(!g.sampled.some((s) => s.hex === c.hex), `GR-01 ${c.what}: none of the five even points is that stop (non-vacuous)`);
+      ok(Math.abs(g[field] - c.want) < 0.01, `GR-01 (#6099) ${c.what}: the worst ${c.ink} contrast is that stop's ${c.want}:1 (got ${g[field].toFixed(2)})`);
+      ok(Math.abs(a11y[field] - c.want) < 0.02 && a11y.clears[c.ink] === false, `GR-01 (#6099) ${c.what}: tokens.json says ${c.ink} text drops to ${c.want}:1 and doesn't clear (${JSON.stringify(a11y)})`);
+      ok(Math.abs(ai.a11y[c.ink === 'white' ? 'worst_on_white' : 'worst_on_black'] - c.want) < 0.02, `GR-01 (#6099) ${c.what}: .ai.json carries the same ratio (${JSON.stringify(ai.a11y)})`);
+      ok(g.sampled.length === 5, `GR-01 ${c.what}: the points written for a tool that can't blend in OKLCH are still five (got ${g.sampled.length})`);
+    }
+    // Between two stops that each clear 4.5:1 a blend can still drop under it: #907200 to #2870e6 is 4.57:1 on white at both ends
+    // at worst, and 3.79:1 at 0.65, worked out from the OKLab matrices outside the engine.
+    const mid = brandTheme({ id: 't6099b', primary: { l: 0.6, c: 0.2, h: 90 }, neutral: { hue: 30, chroma: 0.01 }, brandColors: [{ name: 'accent', oklch: { l: 0.6, c: 0.2, h: 260 } }],
+      gradients: [{ name: 'x', samples: 2, stops: [{ palette: 'primary', step: 500, position: 0 }, { palette: 'accent', step: 500, position: 1 }] }] } as unknown as BrandInput).gradient.gradients[0];
+    ok(mid.stops.map((s) => s.hex).join() === '#907200,#2870e6', `GR-01 the blend: the stops ship as #907200 and #2870e6 (precondition; got ${mid.stops.map((s) => s.hex).join()})`);
+    ok(Math.abs(mid.worstOnWhite - 3.79) < 0.02, `GR-01 (#6099) the blend: white text drops to 3.79:1 between two stops that both clear 4.5:1 (got ${mid.worstOnWhite.toFixed(2)})`);
+    // The schema refuses what it always described: a part-number sample count, a center that isn't two numbers from 0 to 1,
+    // and fewer than two stops. BY-NAME MUTATION: take the bound off its field in `theme-schema.json` → its arm fails.
+    const two = at([700, 0], [100, 1]);
+    for (const [what, g, says] of [
+      ['samples: 2.5', { samples: 2.5, stops: two }, 'gradients[0].samples is 2.5'],
+      ['a center of one number', { kind: 'radial', center: [0.5], stops: two }, 'gradients[0].center has 1 item(s)'],
+      ['a center of three numbers', { kind: 'radial', center: [0.5, 0.5, 0.5], stops: two }, 'gradients[0].center has 3 item(s)'],
+      ['a center outside 0 to 1', { kind: 'radial', center: [1.5, 0], stops: two }, 'gradients[0].center[0] is 1.5'],
+      ['one stop', { stops: two.slice(0, 1) }, 'gradients[0].stops has 1 item(s)'],
+    ] as const) {
+      const errs = validateBrandInput(input(g));
+      ok(errs.length === 1 && errs[0].includes(says), `GR-01 (#6099) the schema refuses ${what}, by field (${JSON.stringify(errs)})`);
+    }
+    ok(validateBrandInput(input({ kind: 'radial', samples: 3, center: [0, 1], stops: two })).length === 0, 'GR-01: a center on the edge, three samples and two stops are still accepted (control)');
+    // A brand stored before the bound never meets the schema: its end stop is still written.
+    const stored = brandTheme(input({ samples: 2.5, stops: two })).gradient.gradients[0];
+    ok(stored.sampled.length === 2 && stored.sampled[1].hex === '#f0d3ce' && stored.sampled[1].position === 1, `GR-01 (#6099) a stored samples of 2.5 still ends on the end stop (${JSON.stringify(stored.sampled)})`);
+  }
   // Ref Legacy ships no gradients.
   ok(refLegacyTheme().gradient.gradients.length === 0, 'Ref Legacy ships no gradients (it had none)');
 }
