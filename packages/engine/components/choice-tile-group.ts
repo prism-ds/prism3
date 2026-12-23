@@ -116,7 +116,7 @@ export const choiceTileGroup: ComponentDef = {
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
         gap: 'tile-gap',
         crossAxisFill: true,
-        children: ['line', 'tile1Stacked', 'tile2Stacked', 'tile3Stacked'],
+        children: ['line', 'stackedTile1', 'stackedTile2', 'stackedTile3'],
         note: 'The tiles: a native slot. At one column it holds the tiles, one under another. At two, three and four it holds one line of tiles; duplicate the line to add more.',
       },
       line: {
@@ -133,9 +133,9 @@ export const choiceTileGroup: ComponentDef = {
       tile2: tile('The second tile.', ['2', '3', '4']),
       tile3: tile('The third tile, at three and four columns.', ['3', '4']),
       tile4: tile('The fourth tile, at four columns.', ['4']),
-      tile1Stacked: tile('The first tile, at one column: full width, on top.', ['1']),
-      tile2Stacked: tile('The second tile, at one column.', ['1']),
-      tile3Stacked: tile('The third tile, at one column.', ['1']),
+      stackedTile1: tile('The first tile, at one column: full width, on top.', ['1']),
+      stackedTile2: tile('The second tile, at one column.', ['1']),
+      stackedTile3: tile('The third tile, at one column.', ['1']),
       message: {
         kind: 'nest',
         nests: 'field-message',
