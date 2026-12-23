@@ -581,7 +581,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // ---- a brand color that equals a status color (Q-R10.12, owner 2026-12-23: keep the color, say so) ----
   // Judged at step 500 of both ramps, where a main button and a solid status fill land in light or dark. Under 10 ΔE00 two
   // fills read as one color. Danger on a red primary has its own note above, and a role the brand itself points at this
-  // palette has `roleColors`'s. DRAFT wording.
+  // palette has `roleColors`'s. Wording approved by the owner (Q-BL3.4 A, 2026-12-23).
   const at500 = (pal: string) => {
     const steps = must(palettes.find((p) => p.palette === pal), `palette '${pal}'`).steps;
     return must(steps.find((s) => s.num === 500) ?? steps[Math.floor(steps.length / 2)], `a middle step of '${pal}'`).rgb;
@@ -1074,7 +1074,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   notes.push(`typography: ${typography.sizesPx.length}-step size ladder (${n2(must(typography.sizesPx[0], 'the first type size'))}–${n2(must(typography.sizesPx[typography.sizesPx.length - 1], 'the last type size'))}px), a fixed set rather than a ratio; weights ${typography.weightRoles.map((w) => w.role).join('/')} → ${typography.weightRoles.map((w) => w.value).join('/')}; families ${typography.families.map((f) => `${f.group} ${f.stack[0]}`).join(', ')}${varFams.length ? ` (variable: ${varFams.join('/')})` : ''}; '${typography.typeScale}' type scale. ${typography.composites.length} text styles: title and display sizes follow the type scale, display tops out at '${reqCeiling}' (${n2(effCap)}px), title.2xs is ${(input.typography?.titleFloor ?? 18) === 16 ? 'included' : 'left out'}${(input.typography?.captionFloor ?? 11) === 10 || (input.typography?.sizeFloor ?? 10) === 8 ? `, caption adds ${[(input.typography?.sizeFloor ?? 10) === 8 ? 'caption.xs (8px)' : '', (input.typography?.captionFloor ?? 11) === 10 ? 'caption.sm (10px)' : ''].filter(Boolean).join(' and ')}` : ''}${capNote}. ${typography.fluid ? `${typography.composites.filter((c) => c.sizeMinPx !== c.sizePx).length} styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from ${n2(typography.minViewport)} to ${n2(typography.maxViewport)}px and in desktop and mobile modes.` : 'Sizes are fixed at every viewport.'}`);
   // Q-R10.12 (owner, 2026-12-23): weights the engine takes and a reader can't. Out of order, or text people read set under
   // 300, where strokes nearly vanish at 11 to 16px. The brand's weights ship as set. A mode's own weights are read too.
-  // DRAFT wording.
+  // Wording approved by the owner (Q-BL3.4 A, 2026-12-23).
   // `max` is left out of the order: it is the headings' own role, and a heading face often has one weight (400). A line that
   // holds in several modes is said once.
   const weightLines = new Map<string, string[]>();
