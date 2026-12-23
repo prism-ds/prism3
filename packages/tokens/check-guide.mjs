@@ -21,7 +21,7 @@
  * the engine's Tailwind theme losing its `--color-…` names → `[TAILWIND] bg-primary has no rule`.
  */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -66,7 +66,7 @@ console.log('The code in "Use the tokens in an app" runs (#5981)');
 ok(sorted(commands) === sorted([...RUN_HERE, ...NOT_RUN]), `[COMMANDS] the guide's ${commands.length} commands are the ${RUN_HERE.length} run here and the ${NOT_RUN.length} listed`,
   `not listed: ${extra.join(' · ') || 'none'}; missing: ${RUN_HERE.filter((c) => !commands.includes(c)).join(' · ') || 'none'}`);
 
-const work = mkdtempSync(join(tmpdir(), 'p3-guide-'));
+const work = mkdtempSync(join(realpathSync(tmpdir()), 'p3-guide-'));
 process.on('exit', () => rmSync(work, { recursive: true, force: true }));
 const sh = (command, cwd) => spawnSync(command, { shell: true, cwd, encoding: 'utf8' });
 const read = (file) => { try { return readFileSync(file, 'utf8'); } catch { return ''; } };
