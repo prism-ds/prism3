@@ -21,7 +21,7 @@
  * insert it into the Steps `items` slot.
  *
  * NO STATE AXIS. The nested Link carries rest, hover, pressed and focus-visible, nested `nest-exposed` with `state`
- * exposed, as BreadcrumbItem's ancestor does; no other step is interactive.
+ * exposed, as Breadcrumb.Item's ancestor does; no other step is interactive.
  *
  * ONE TREE, TWO LAYOUTS. Horizontal is a row: the marker, the label, then the line to the next step in a cell one
  * marker tall, so the line sits on the marker's middle. Vertical is a row too: a rail (the marker above a vertical
@@ -77,7 +77,7 @@ export const stepItem: ComponentDef = {
     radius: 'radius.round',
     'marker-stroke': 'border-width.hairline',
     // The check inside a filled disc, and the error glyph at the disc's own size (its ring is drawn inside the art).
-    'check-size': 'icon.size.xs',
+    'check-size': 'icon.size.2xs',
     // The number in the disc, and the step name in the body style beside it.
     'number-type': 'type.label.sm.emphasis',
     'size.medium.type': 'type.body.md.default',
@@ -312,7 +312,7 @@ export const stepItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one step of a Steps indicator: its number or a check, its name, and the line to the next step.',
-    whenToUse: 'Only as a child of Steps. Generate Steps, which places each step and sets the orientation and size for all of them.',
+    whenToUse: 'Only inside Steps. Use Steps, which adds each step and sets the orientation and size for all of them.',
     avoidWhen: 'You need the whole sequence (use Steps, which holds the items), the progress of a task over time (use Progress) or a path up a site hierarchy (use Breadcrumbs).',
     commonPartners: ['steps'],
     triggerKeywords: ['step item', 'stepper step', 'checkout step', 'completed step', 'current step marker'],
@@ -336,7 +336,7 @@ export const stepItem: ComponentDef = {
   notes: {
     contested: [
       'A complete step without href: Figma always draws a complete step\'s name as the nested Link (the proposal\'s set shape, 16 members), so a complete step that is not a link has no member of its own; code renders it as text.',
-      'The step name\'s Figma default reads "Step name" on a text step and the nested Link\'s own "Link text" on a complete step: a host cannot yet override a text two nesting levels down (#2781, BreadcrumbItem\'s case).',
+      'The step name\'s Figma default reads "Step name" on a text step and the nested Link\'s own "Link text" on a complete step: a host cannot yet override a text two nesting levels down (#2781, Breadcrumb.Item\'s case).',
     ],
     unverified: [
       'The disc, the number and the step name\'s contrast are stated as intent; `test.ts` holds the pairs over every committed brand and mode.',

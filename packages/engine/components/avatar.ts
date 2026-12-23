@@ -129,8 +129,8 @@ export const avatar: ComponentDef = {
     // ── THE GLYPH: an icon rung about two thirds of the box, the person's ink filling the circle's middle. Keyed
     // `glyph.<size>`, not `size.<size>.glyph`: `lint-rung-names.ts` reads one tier family per ref, and the box already
     // walks `icon.size.*`, so a second job on the same ladder would read as one size reaching two rungs (#4314).
-    'glyph.x-small': 'icon.size.xs',
-    'glyph.small': 'icon.size.xs',
+    'glyph.x-small': 'icon.size.2xs',
+    'glyph.small': 'icon.size.2xs',
     'glyph.medium': 'icon.size.sm',
     'glyph.large': 'icon.size.md',
     'glyph.x-large': 'icon.size.xl',
@@ -344,7 +344,7 @@ export const avatar: ComponentDef = {
     ],
     evolution: [
       'Built from the proposal (#4110) with every owner decision at its recommendation (OD-A1 to OD-A8, all A, 2026-11-19): Avatar only, circle and square, five sizes on the icon ladder plus one minted 64px step, one initial below medium, one neutral backdrop, person and organization glyphs, a nested Badge dot for presence, and a required name with a decorative flag.',
-      'Owner decisions on the PR (2026-11-20): the x-large token is `icon.size.2xl` (OD-A3.1 A); the shape values align on Icon button\'s words, `circular | square`, one convention across the library; presence maps online = success, away = warning, busy = danger, offline = neutral; the x-large initials stay on `type.label.lg`; the glyph sizes stay as built (`icon.size.xs`, `xs`, `sm`, `md`, `xl`).',
+      'Owner decisions on the PR (2026-11-20): the x-large token is `icon.size.2xl` (OD-A3.1 A); the shape values align on Icon button\'s words, `circular | square`, one convention across the library; presence maps online = success, away = warning, busy = danger, offline = neutral; the x-large initials stay on `type.label.lg`; the glyph sizes stay as built (`icon.size.2xs`, `xs`, `sm`, `md`, `xl`).',
       'Owner decision (2026-11-20): the Figma text is one default, "JD", at every size, since a set-level text property holds one default; the one-letter rule at x-small and small is applied in code. Avatar has its own page under Components, beside Badge. The person and organization glyphs are approved as drawn, on the 24px grid. The presence-dot, badge-dot and shape descriptions are approved as written.',
       'The corner pin (`PartDef.corner`), first a glyph-only placement for the textarea grip, takes a box too, for the presence ring. Both executors already placed the pinned node by name, whatever its type.',
       '2026-12-08 (#5185, owner): the backdrop binds color.foreground.tertiary, a surface step, off the page ladder (it was color.background.tertiary). One step deeper, so it shows against the page and a card (1.39–1.58:1 against the page in light and dark); the initials on it clear 10.79:1 or more in every brand and mode (harbor light the lowest). In both high-contrast modes the backdrop is the page color, as before.',

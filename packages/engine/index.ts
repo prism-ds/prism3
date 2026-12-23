@@ -49,7 +49,7 @@ export {
 export type { RGB } from './color';
 export { addBrandAsModes, brandHighContrastModes } from './brand-mode';
 export type { BrandModes, DroppedField } from './brand-mode';
-export { BUILTIN_MODES, GROUND_INPUT, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
+export { BUILTIN_MODES, GROUND_INPUT, contrastOnSurface, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
 export type { ModeResult, PrimitiveRef } from './modes';
 export { buildTree, deref, familyOf, numOf, pxOf, remPxOf, subNode } from './tree';
 export type { TreeNode } from './tree';
@@ -104,8 +104,8 @@ export { BUTTON_SPACING } from './button-spacing';
 export { default as EXAMPLE_BRANDS_JSON } from './schema/example-brands.json';
 export { EXAMPLE_DESCRIPTIONS } from './example-registry';
 export {
-  combineOf, COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty,
-  slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf,
+  combineOf, COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
+  slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf, keptSwitch, keptAxisValue,
 } from './component-renames';
 export type { ComponentRename } from './component-renames';
 // The component-defs export's file names (#3429): no imports, so the web lists them before it loads the definitions.

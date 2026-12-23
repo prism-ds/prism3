@@ -27,7 +27,7 @@
  *
  * THE EXTRA-SMALL SIZE (#3179, owner decision D-A5 A). `x-small` sets `type.body.xs.*` (12 / 18px) for dense metadata:
  * an order number's row, a legal line. Not for running body text. The word is Icon's and Spinner's for the rung below
- * `small` (Q3179.1 A). The icon stays `icon.size.xs` (16px), small and medium's rule: it is the smallest icon rung there
+ * `small` (Q3179.1 A). The icon stays `icon.size.2xs` (16px), small and medium's rule: it is the smallest icon rung there
  * is, and it fits inside the 18px line. The 18px line is below SC 2.5.8's 24px, so a standalone x-small link meets it
  * through the code-side hit area (as small's 21px line already does); `lint-hit-target.ts` holds the sizes whose line
  * is under 24px to that `codeOnly` entry by name. It lands after `medium` and before `small` in the axis (medium first,
@@ -124,11 +124,11 @@ export const link: ComponentDef = {
     'ring-offset': 'focus.ring.offset',
 
     'size.x-small.gap': 'space.050',
-    'size.x-small.icon': 'icon.size.xs',
+    'size.x-small.icon': 'icon.size.2xs',
     'size.small.gap': 'space.050',
-    'size.small.icon': 'icon.size.xs',
+    'size.small.icon': 'icon.size.2xs',
     'size.medium.gap': 'space.050',
-    'size.medium.icon': 'icon.size.xs',
+    'size.medium.icon': 'icon.size.2xs',
     'size.large.gap': 'space.100',
     'size.large.icon': 'icon.size.sm',
     ...typeKeys,
@@ -304,7 +304,7 @@ export const link: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text\'s own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network\'s one-color mark (ProviderLogo, such as social/instagram-mono, at 24px) with a 44 by 44 target. The link carries the name in aria-label ("Instagram", plus "opens in new tab" when it does), and the mark is aria-hidden. The link\'s ink, hover and focus ring are the theme\'s; the mark keeps the provider\'s drawing.',
+    usage: 'Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text\'s own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network\'s one-color mark (ProviderLogo, such as social/instagram-mono, at 24px) with a 44 by 44 target. The link carries the name in aria-label ("Instagram", plus "opens in new tab" when it does), and the mark is aria-hidden. The link\'s color, hover and focus ring are the theme\'s; the mark keeps the provider\'s drawing.',
     do: [
       'Write link text that names the destination',
       'State the format and size of a file link',
@@ -316,9 +316,9 @@ export const link: ComponentDef = {
     dont: [
       'Use a link for an action that does not change the address; that is a button',
       'Make a disabled link; render plain text instead',
-      'Add an icon to an inline link',
-      'Set running body text in x-small',
-      'Tell a link in running text apart by color alone',
+      'Add an icon to an inline link — it interrupts the sentence the link sits in',
+      'Set running body text in x-small — it is too small to read at length',
+      'Tell a link in running text apart by color alone — a reader who does not see the color difference misses the link',
       'Build a navigation row from a link; use a Nav item, which marks the current page',
     ],
     contentGuidelines: 'Descriptive text that stands alone, sentence case. Front-load the words that name the destination. File links state format and size.',
@@ -358,7 +358,7 @@ export const link: ComponentDef = {
     evolution: [
       '2026-12-06 (#4981, owner decisions D3 and the 2026-12-06 confirmation 4): the `selection` axis, the current-page bar and the `current` prop retired (navigation rows are NavItem, which draws the bar on its own box; #4980\'s crowding); a `tone` axis, interactive (the default) or neutral, per instance. A neutral inline link keeps its underline at rest. The quiet look is neutral + standalone, which closes Q289.2 A\'s "no quiet for now". 192 → 256 members. The Current page indicator setting moved to NavItem.',
       '2026-11-05 (#3438, Q-TC1 B): a standalone link\'s trailing icon takes the visited icon color at :visited, beside the label\'s visited text color. Code only, as visited is; Figma carries no visited member.',
-      '2026-10-30 (#3179, owner decision D-A5 A): an x-small size at 12px, bound to type.body.xs.*, for dense metadata (the reference brand sets an order number and its Track order link at about 12px). 144 → 192 members. Revises Q297.1\'s "no 12px link". The icon stays 16px (icon.size.xs, the smallest rung, inside the 18px line). The word is x-small, Icon\'s and Spinner\'s (Q3179.1 A). The 18px line meets SC 2.5.8 through the code-side hit area, which lint-hit-target now holds by size.',
+      '2026-10-30 (#3179, owner decision D-A5 A): an x-small size at 12px, bound to type.body.xs.*, for dense metadata (the reference brand sets an order number and its Track order link at about 12px). 144 → 192 members. Revises Q297.1\'s "no 12px link". The icon stays 16px (icon.size.2xs, the smallest rung, inside the 18px line). The word is x-small, Icon\'s and Spinner\'s (Q3179.1 A). The 18px line meets SC 2.5.8 through the code-side hit area, which lint-hit-target now holds by size.',
       '2026-10-21 (#2872, owner decisions Q507): a current state for navigation rows. The runtime selection axis (unselected | selected, as Tab and Tag) on standalone links only, 96 → 144 members (2 A, 3 A); a 2px bar at the foot of the line box in the link icon color (1 C); hover on the current item changes the color only, with no underline (4). The code prop is current, rendering aria-current="page". Reverses Q289.5 A for current; visited stays code only.',
       '2026-10-14 (#2580, owner decisions Q289): a standalone Link plus an inline look (1 A); style standalone | inline, standalone underlined at hover, pressed and focus, inline always (2 A); two weights, emphasis first and the default (3 B); one line tall with a code-side 24px hit area (4 A); visited and current code only (5 A); Button takes href, no LinkButton (6 A); Link / link, navigation, aliases text-link, anchor, hyperlink (7 A); the wording "Link text", "(opens in new tab)" and the summary (8 A).',
       '2026-10-14 (#2580, owner decisions Q297): the body type tier for both styles, 14 / 16 / 18px, with no 12px link (1); a trailing icon only, on standalone links only, 16px with 14px and 16px text and 20px with 18px text (2); the weight wording, with the values kept as emphasis | default (3).',

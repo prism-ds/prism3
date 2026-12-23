@@ -1724,7 +1724,16 @@
             ]
           }
         ],
-        "properties": [],
+        "properties": [
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/checkbox-group.md"
       },
       {
@@ -1848,7 +1857,16 @@
             ]
           }
         ],
-        "properties": [],
+        "properties": [
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/radio-group.md"
       },
       {
@@ -2004,6 +2022,10 @@
             "swapTarget": "icon/placeholder"
           },
           {
+            "name": "label",
+            "type": "BOOLEAN"
+          },
+          {
             "name": "message",
             "type": "BOOLEAN"
           }
@@ -2110,9 +2132,10 @@
         "kind": "components",
         "page": "↳ Spinner",
         "section": "Subcomponents",
-        "members": 4,
+        "members": 5,
         "variantProperties": [],
         "values": [
+          "2x-small",
           "x-small",
           "small",
           "medium",
@@ -2959,7 +2982,7 @@
       },
       {
         "id": "_breadcrumb-separator",
-        "name": "BreadcrumbSeparator",
+        "name": "Breadcrumb.Separator",
         "figmaName": "_breadcrumb-separator",
         "kind": "component set",
         "private": true,
@@ -2980,7 +3003,7 @@
       },
       {
         "id": "breadcrumb-item",
-        "name": "BreadcrumbItem",
+        "name": "Breadcrumb.Item",
         "figmaName": "breadcrumb-item",
         "kind": "component set",
         "page": "↳ Breadcrumbs",
@@ -3257,11 +3280,7 @@
         ],
         "properties": [
           {
-            "name": "label",
-            "type": "BOOLEAN"
-          },
-          {
-            "name": "↳ label text",
+            "name": "label text",
             "type": "TEXT"
           },
           {
@@ -3569,9 +3588,9 @@
           {
             "name": "header",
             "values": [
+              "value",
               "both",
               "label",
-              "value",
               "none"
             ]
           },
@@ -3718,6 +3737,10 @@
           }
         ],
         "properties": [
+          {
+            "name": "label",
+            "type": "BOOLEAN"
+          },
           {
             "name": "message",
             "type": "BOOLEAN"

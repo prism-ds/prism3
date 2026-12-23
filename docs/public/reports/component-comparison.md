@@ -10,7 +10,7 @@ Peers come from three groupings, each derived from the definitions:
 
 Generated from the component definitions and the emission by `packages/engine/emit-analysis-reports.ts`; `regen.ts --check` fails when this page is stale. The same data for agents: [component-comparison.json](component-comparison.json). All reports: [index](index.md).
 
-## Findings (140)
+## Findings (141)
 
 ### axis values
 
@@ -25,7 +25,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **axis provider** — the provider axis takes 2 value sets — [apple, facebook, google] in sign-in-button; [apple-pay, google-pay, paypal, shop-pay] in wallet-button
 - **axis selection** — the selection axis takes 4 value sets — [selected, unselected] in nav-item, pagination-item, segmented-control-segment, tab-item, tag, toggle-button, toggle-icon-button; [checked, indeterminate, unchecked] in checkbox-control; [checked, unchecked] in radio-control; [off, on] in switch-control
 - **axis shape** — the shape axis takes 4 value sets — [circular, square] in avatar, icon-button, icon-button-destructive, icon-button-neutral; [circle, rect, text] in skeleton; [circular, linear] in progress; [flush, round] in flush-icon-button
-- **axis size** — the size axis takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar
+- **axis size** — the size axis takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [large, medium, small, x-large] in code-input, code-input-cell; [2x-small, large, medium, small, x-small] in spinner; [large, medium, small, x-large, x-small] in avatar
 - **axis status** — the status axis takes 5 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, radio-control, radio-group, radio-row, switch-control, switch-row; [default, error, success, warning] in card-number-field, field-message, password-field, search-field, select, text-field, textarea; [active, complete, error] in progress; [complete, current, error, upcoming] in step-item; [empty, error, loaded, loading] in image
 - **axis style** — the style axis takes 6 value sets — [outline] in card-number-field, code-input-cell, password-field, search-field, select, text-field, textarea; [border, underline] in pagination, pagination-item; [any, black, blue, gold, purple, silver, white, white-outline] in wallet-button; [black, blue, dark, light, neutral, outline, white] in sign-in-button; [contained, inline] in badge; [inline, standalone] in link
 - **axis tone** — the tone axis takes 4 value sets — [danger, info, neutral, success, warning] in badge, banner; [brand, danger, info, inherit, primary, secondary, success, tertiary, warning] in icon; [interactive, neutral] in link; [neutral, primary] in flush-icon-button
@@ -76,7 +76,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **prop decorative** — decorative defaults differ over the same values — false in avatar; true in divider
 - **prop dismissible** — dismissible defaults differ over the same values — false in banner; true in toast
 - **prop headingLevel** — headingLevel defaults differ over the same values — 2 in banner; 3 in accordion
-- **prop hideLabel** — hideLabel defaults differ over the same values — false in search-field, slider; true in counter
+- **prop hideLabel** — hideLabel defaults differ over the same values — false in code-input, select; true in counter, search-field, slider
 - **prop label** — label defaults differ over the same values — Breadcrumb in breadcrumbs; Loading in spinner; Pagination in pagination
 - **prop max** — max defaults differ over the same values — 100 in progress, slider; 99 in badge
 - **prop placement** — placement defaults differ over the same values — bottom in menu, popover; top in tooltip
@@ -166,6 +166,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 
 - **variant family: CodeInput** — no state set is shared by most of the group — code-input [rest, hover, pending, filled, focus-visible, focus-visible-filled, disabled]; code-input-cell [rest, hover, filled, focus-visible, focus-visible-filled, disabled]
 - **role peers: *.Row** — switch-row differs from the group's common set [disabled, focus-visible, hover, pressed, read-only, rest] — adds pending
+- **role peers: *.Item** — breadcrumb-item differs from the group's common set [disabled, focus-visible, hover, pressed, rest] — lacks disabled, focus-visible, hover, pressed, rest
 - **role peers: *.Item** — list-item differs from the group's common set [disabled, focus-visible, hover, pressed, rest] — lacks disabled, focus-visible, hover, pressed, rest
 - **substrate: button-neutral** — button-neutral differs from the group's common set [disabled, focus-visible, hover, inactive, pressed, rest] — adds pending
 - **substrate: button-neutral** — icon-button-neutral differs from the group's common set [disabled, focus-visible, hover, inactive, pressed, rest] — adds pending
@@ -187,7 +188,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | role peers | *.Control | checkbox-control, radio-control, switch-control |
 | role peers | *.Row | checkbox-row, radio-row, switch-row |
 | role peers | *.Group | button-group, checkbox-group, menu-group, radio-group, tag-group |
-| role peers | *.Item | list-item, menu-item, pagination-item, tab-item |
+| role peers | *.Item | breadcrumb-item, list-item, menu-item, pagination-item, tab-item |
 | substrate | button | button, icon-button |
 | substrate | button-destructive | button-destructive, icon-button-destructive |
 | substrate | button-neutral | button-neutral, flush-icon-button, icon-button-neutral, toggle-button, toggle-icon-button |
@@ -339,8 +340,9 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | flush, round | flush-icon-button |
 | size | large, medium, small | _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button |
 |  | medium, small | badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row |
-|  | large, medium, small, x-small | link, list, list-item, spinner, title |
+|  | large, medium, small, x-small | link, list, list-item, title |
 |  | large, medium, small, x-large | code-input, code-input-cell |
+|  | 2x-small, large, medium, small, x-small | spinner |
 |  | large, medium, small, x-large, x-small | avatar |
 | status | default, error | checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, radio-control, radio-group, radio-row, switch-control, switch-row |
 |  | default, error, success, warning | card-number-field, field-message, password-field, search-field, select, text-field, textarea |
@@ -420,7 +422,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 | sign-in-button | medium, small, large | medium |
 | skeleton | medium, small | medium |
 | slider | medium, small, large | medium |
-| spinner | x-small, small, medium, large | medium |
+| spinner | 2x-small, x-small, small, medium, large | medium |
 | step-item | medium, small | medium |
 | steps | medium, small | medium |
 | switch-control | medium, small | medium |
@@ -525,9 +527,11 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | text-field | — | — |
 | delay | progress | 400 | — |
 |  | tooltip | — | — |
-| description | checkbox-row | — | — |
+| description | checkbox-group | — | — |
+|  | checkbox-row | — | — |
 |  | dialog | — | — |
 |  | menu-item | — | — |
+|  | radio-group | — | — |
 |  | radio-row | — | — |
 |  | switch-row | — | — |
 | disabled | _slider-thumb | false | — |
@@ -576,6 +580,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | button-destructive | false | — |
 |  | button-neutral | false | — |
 |  | sign-in-button | false | — |
+|  | wallet-button | false | — |
 | headingLevel | accordion | 3 | 2, 3, 4, 5, 6 |
 |  | banner | 2 | 2, 3, 4, 5, 6 |
 | height | image | — | — |
@@ -589,9 +594,11 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | slider | — | — |
 |  | text-field | — | — |
 |  | textarea | — | — |
-| hideLabel | counter | true | — |
-|  | search-field | false | — |
-|  | slider | false | — |
+| hideLabel | code-input | false | — |
+|  | counter | true | — |
+|  | search-field | true | — |
+|  | select | false | — |
+|  | slider | true | — |
 | href | breadcrumb-item | — | — |
 |  | button | — | — |
 |  | button-destructive | — | — |
@@ -879,7 +886,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | dialog | medium | small, medium, large |
 |  | field-label | small | small, medium, large |
 |  | flush-icon-button | medium | small, medium, large |
-|  | icon | medium | x-small, small, medium, large |
+|  | icon | medium | 2x-small, x-small, small, medium, large |
 |  | icon-button | medium | small, medium, large |
 |  | icon-button-destructive | medium | small, medium, large |
 |  | icon-button-neutral | medium | small, medium, large |
@@ -901,7 +908,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | sign-in-button | medium | small, medium, large |
 |  | skeleton | medium | small, medium |
 |  | slider | medium | small, medium, large |
-|  | spinner | medium | x-small, small, medium, large |
+|  | spinner | medium | 2x-small, x-small, small, medium, large |
 |  | step-item | medium | small, medium |
 |  | steps | medium | small, medium |
 |  | switch-control | medium | small, medium |

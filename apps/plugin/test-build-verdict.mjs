@@ -118,6 +118,7 @@ import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
 import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
+import { watchMarks } from '../studio/panel-marks.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const UI = join(ROOT, 'dist/ui.html');
@@ -258,6 +259,8 @@ const BUSY_LABEL = 'Updating';
 /** #3113 (Q3113.2 A): the drawer draws a verdict as a mark in its status ink and the headline's words, without the
  *  leading mark. Typed here from the decision, not imported from the drawer. */
 const WORDS = (headline) => headline.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+/** #5827: a line as the panel draws it: its mark is an icon, so only the words are text. */
+const SHOWN = (line) => line.replace(/[⚠✓✗]/gu, '');
 /** #3326 PR 2 (the approved renders: "Applied", "File set up"): a step of Update file's run draws its verdict's words
  *  with the first letter raised. A build the checklist runs is its To add step, so its words read this way. */
 const STEP = (headline) => { const w = WORDS(headline); return w ? w[0].toUpperCase() + w.slice(1) : w; };
@@ -313,6 +316,7 @@ const openReceipt = (page, op = null) => page.evaluate((k) => {
  *  was asked for. */
 const openPanel = async ({ figma } = {}) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await watchMarks(page, (line) => ok(false, `#5827: the panel drew a warning, success or failure character, where Studio's icon belongs — ${line}`));
   await hooks.watch(page);
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -655,7 +659,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   await openReceipt(page);
   const after = await readSurfaces(page);
   ok(after.detail !== null && (after.detail ?? '').includes('parked in the frame'), `${label}: the open detail says where the leftovers are`);
-  ok((after.detail ?? '').includes('⚠ Prism3 partial build'), `${label}: ...and names the frame, which is the only pointer the panel can give`);
+  ok((after.detail ?? '').includes(' Prism3 partial build'), `${label}: ...and names the frame, which is the only pointer the panel can give`);
   ok((after.detail ?? '').includes('One undo'), `${label}: ...and names the way out, which is one undo because the run is one undo entry`);
   ok((after.detail ?? '').includes('combineAsVariants'), `${label}: ...with the host's own error still leading, since the cause is what the designer needs`);
   ok(errors.length === 0, `${label}: no console errors (${errors.slice(0, 2).join(' · ')})`);
@@ -955,7 +959,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   // The run is never silent about stopping: reopened, the checklist names the step and its verdict (literal, DRAFT copy).
   await openUpdate(page);
   const stopped = await page.locator('[data-p3="update-stopped"]').textContent().catch(() => null);
-  ok(stopped === 'The last update stopped at Theme: ✗ write failed',
+  ok(stopped === 'The last update stopped at Theme: write failed',
     `#2909 reopened after a failed step, the checklist says where the last update stopped — read ${JSON.stringify(stopped)}`);
   ok(errors.length === 0, `#2909 failed step: no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
@@ -2284,7 +2288,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
         wraps: lines.some((n) => n.getBoundingClientRect().height > 1.5 * parseFloat(getComputedStyle(n).lineHeight || '0')),
       };
     }, sel);
-    ok(JSON.stringify(seen.texts) === JSON.stringify(items),
+    ok(JSON.stringify(seen.texts) === JSON.stringify(items.map(SHOWN)),
       `#2177 ${k.op} ${w}: ${items.length} items show as ${items.length} lines, in order, in the host's words — read ${seen.texts.length} lines ${JSON.stringify(seen.texts.map((t) => (t ?? '').slice(0, 40)))}`);
     ok(seen.mono !== '' && seen.fonts.length > 0 && seen.fonts.every((f) => f === seen.mono),
       `#2177 ${k.op} ${w}: every line is set in the chrome's mono font (${seen.mono}) — read ${JSON.stringify([...new Set(seen.fonts)])}`);
@@ -2316,7 +2320,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       ax = { role, read };
     } finally { await cdp.detach(); }
     // #3326: every line is in the list now, the first included (no positional reason before it).
-    ok(ax.role === 'list' && ax.read.length === items.length && ax.read.every((r, i) => r.role === 'listitem' && r.words === items[i]),
+    ok(ax.role === 'list' && ax.read.length === items.length && ax.read.every((r, i) => r.role === 'listitem' && r.words === SHOWN(items[i])),
       `#2177 ${k.op} ${w}: a screen reader reads the lines in order, as a list of ${items.length} items — read ${ax.role}, ${JSON.stringify(ax.read.map((r) => `${r.role}: ${r.words.slice(0, 30)}`))}`);
     ok(errors.length === 0, `#2177 ${k.op} ${w}: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
@@ -2330,7 +2334,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     const sel = '[data-p3="activity-op"][data-op="filesetup"] [data-p3="op-body"] > [data-p3="op-summary"]';
     await page.waitForFunction((s) => document.querySelector(s)?.checkVisibility() === true, sel, { timeout: 5000 }).catch(() => {});
     const texts = await page.evaluate((s) => [...document.querySelectorAll(s)].flatMap((n) => (n.tagName === 'UL' ? [...n.children] : [n])).map((n) => n.textContent), sel);
-    ok(JSON.stringify(texts) === JSON.stringify([summary]), `#2177 a summary sent without items shows as its one line, in its own words — read ${JSON.stringify(texts)}`);
+    ok(JSON.stringify(texts) === JSON.stringify([SHOWN(summary)]), `#2177 a summary sent without items shows as its one line, in its own words — read ${JSON.stringify(texts)}`);
     ok(errors.length === 0, `#2177 no items: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -2435,14 +2439,14 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
         }
       } finally { await cdp.detach(); }
     }
-    ok(JSON.stringify(seen.texts) === JSON.stringify(want.map((r) => r.items.map(([, t]) => t))),
+    ok(JSON.stringify(seen.texts) === JSON.stringify(want.map((r) => r.items.map(([, t]) => SHOWN(t)))),
       `#2281 ${k.op} ${w}: each earlier run's receipt shows its items as lines, the runs newest first (${want.map((r) => r.items.length).join(' and ')} lines) — read ${JSON.stringify(seen.texts.map((l) => l.map((t) => (t ?? '').slice(0, 30))))}`);
     ok(heads.length === 2 && heads.every(([t, v], i) => /^(1[0-2]|[1-9]):\d\d [AP]M$/.test(t ?? '') && v === WORDS(want[i].headline)),
       `#2281 ${k.op} ${w}: each earlier run's row reads its time and its verdict's words — read ${JSON.stringify(heads)}`);
     ok(seen.mono !== '' && seen.fonts.length > 0 && seen.fonts.every((f) => f === seen.mono) && seen.bullets.length === 2 && seen.bullets.every((b) => b === 'none'),
       `#2281 ${k.op} ${w}: every earlier line is in the chrome's mono font (${seen.mono}), in an unbulleted list — read ${JSON.stringify([...new Set(seen.fonts)])}, ${JSON.stringify(seen.bullets)}`);
     ok(seen.live === 0, `#2281 ${k.op} ${w}: no earlier run's lines sit in a live region — ${seen.live} inside one`);
-    ok(read.length === 2 && read.every((l, i) => l.role === 'list' && l.items.length === want[i].items.length && l.items.every((x, j) => x.role === 'listitem' && x.words === want[i].items[j][1])),
+    ok(read.length === 2 && read.every((l, i) => l.role === 'list' && l.items.length === want[i].items.length && l.items.every((x, j) => x.role === 'listitem' && x.words === SHOWN(want[i].items[j][1]))),
       `#2281 ${k.op} ${w}: a screen reader reads each earlier run's lines in order, as a list — read ${JSON.stringify(read.map((l) => `${l.role}: ${l.items.map((x) => `${x.role} ${x.words.slice(0, 20)}`).join(' | ')}`))}`);
     ok(errors.length === 0, `#2281 ${k.op} ${w}: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
@@ -2458,7 +2462,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     // its line in its receipt's list.
     await page.waitForFunction(() => document.querySelectorAll('[data-p3="activity-op"][data-op="filesetup"]').length === 2, null, { timeout: 5000 }).catch(() => {});
     const texts = await page.evaluate(() => [...(document.querySelectorAll('[data-p3="activity-op"][data-op="filesetup"]')[1]?.querySelectorAll('[data-p3="op-body"] > [data-p3="op-summary"] > *') ?? [])].map((n) => n.textContent));
-    ok(JSON.stringify(texts) === JSON.stringify([summary]), `#2281 an earlier result sent without items shows as its one line, in its own words — read ${JSON.stringify(texts)}`);
+    ok(JSON.stringify(texts) === JSON.stringify([SHOWN(summary)]), `#2281 an earlier result sent without items shows as its one line, in its own words — read ${JSON.stringify(texts)}`);
     ok(errors.length === 0, `#2281 no items: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }

@@ -1,5 +1,5 @@
 {
-  "componentContractVersion": "8.0.0",
+  "componentContractVersion": "10.0.0",
   "componentSchemaVersion": "1.10.0",
   "note": "Written by packages/engine/component-contract.ts --accept alone; do not hand-edit, and never regenerate it. `components` is the component-contract surface: per component, its name and status, its props (type, required, default, values), states, variant axes and values, and slots; for a component built as standalone components, each one's name; and any deprecated names that still resolve. `schema.shape` is the component schema: the shape of one published entry, read from the JSON schema named in `schema.source`, with its prose left out. Removing or renaming a name is a MAJOR change, adding one is MINOR, and moving a default is a PATCH; docs/30 has the full table.",
   "schema": {
@@ -902,7 +902,7 @@
       "slots": []
     },
     "_breadcrumb-separator": {
-      "name": "BreadcrumbSeparator",
+      "name": "Breadcrumb.Separator",
       "status": "draft",
       "props": {
         "type": {
@@ -1304,7 +1304,7 @@
       "slots": []
     },
     "breadcrumb-item": {
-      "name": "BreadcrumbItem",
+      "name": "Breadcrumb.Item",
       "status": "draft",
       "props": {
         "href": {
@@ -2030,6 +2030,9 @@
         "defaultValue": {
           "type": "string[]"
         },
+        "description": {
+          "type": "node"
+        },
         "disabled": {
           "type": "boolean",
           "default": false
@@ -2195,6 +2198,10 @@
         },
         "helpText": {
           "type": "string | node"
+        },
+        "hideLabel": {
+          "type": "boolean",
+          "default": false
         },
         "id": {
           "type": "string"
@@ -2921,6 +2928,7 @@
           "type": "enum",
           "default": "medium",
           "values": [
+            "2x-small",
             "large",
             "medium",
             "small",
@@ -4800,6 +4808,9 @@
         "defaultValue": {
           "type": "string"
         },
+        "description": {
+          "type": "node"
+        },
         "disabled": {
           "type": "boolean",
           "default": false
@@ -4956,7 +4967,7 @@
         },
         "hideLabel": {
           "type": "boolean",
-          "default": false
+          "default": true
         },
         "id": {
           "type": "string"
@@ -5197,6 +5208,10 @@
         },
         "helpText": {
           "type": "string | node"
+        },
+        "hideLabel": {
+          "type": "boolean",
+          "default": false
         },
         "id": {
           "type": "string"
@@ -5453,7 +5468,7 @@
         },
         "hideLabel": {
           "type": "boolean",
-          "default": false
+          "default": true
         },
         "label": {
           "type": "string | node",
@@ -5587,6 +5602,7 @@
           "type": "enum",
           "default": "medium",
           "values": [
+            "2x-small",
             "large",
             "medium",
             "small",
@@ -5597,6 +5613,7 @@
       "states": [],
       "variants": {
         "size": [
+          "2x-small",
           "large",
           "medium",
           "small",
@@ -5605,6 +5622,7 @@
       },
       "slots": [],
       "components": [
+        "spinner/2x-small",
         "spinner/large",
         "spinner/medium",
         "spinner/small",
@@ -6777,6 +6795,10 @@
       "name": "WalletButton",
       "status": "draft",
       "props": {
+        "fullWidth": {
+          "type": "boolean",
+          "default": false
+        },
         "provider": {
           "type": "enum",
           "required": true,

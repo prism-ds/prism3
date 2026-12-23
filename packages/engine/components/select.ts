@@ -120,7 +120,7 @@
  * with it rather than overflowing it. Since #1751
  * the label and message stretch across that column and `content` grows inside the control, so the field
  * reads at 320 until a host places it. A long value does not widen it: the value WRAPS and the control grows TALLER (#1758,
- * owner decision on #1757), so the control hugs its height above a 44px floor rather than fixing it. 320
+ * owner decision on #1757), so the control hugs its height above a floor (44px at medium) rather than fixing it. 320
  * is a comfortable projection default in 8px increments — the #1343 owner decision was explicit that it
  * is NOT a `field.width` semantic role — so no emitted token NAME moves and `CONTRACT_VERSION` holds; the
  * projected plan changes, which is the `ENGINE_VERSION` trigger this def already carries.
@@ -143,16 +143,17 @@ export const select: ComponentDef = {
     'A control for choosing one value from a known, bounded set — the closed, native-first field: label, a bordered control showing the current value or a placeholder with a trailing chevron, and a helper/validation message below. Composes the shared FieldLabel and FieldMessage. The open menu is the platform\'s (native or a separate listbox), not modeled here. Single-choice only: a choice of several values is a Checkbox.Group, or a multi-select, not built yet. Not free-form text (TextField), not a small always-visible set (Radio.Group, or SegmentedControl), not a set the user filters by typing (a combobox, not built yet).',
 
   props: [
-    { name: 'label', type: 'string | node', required: true, description: 'The visible, persistent label, rendered as the nested FieldLabel. Required — a select always carries a programmatic name. Never the placeholder.' },
+    { name: 'label', type: 'string | node', required: true, description: 'The persistent label, rendered as the nested FieldLabel. Required, even when hidden: a select always carries a programmatic name. Never the placeholder.' },
+    { name: 'hideLabel', type: 'boolean', default: false, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the select keeps its name. For a select whose purpose is plain from where it sits, such as a sort order above a list. Never display: none.' },
     // #1242 — the Figma TEXT property is `value`, a designer-facing name, not a React-ism. It is the
     // displayed text: the selected option's label, or the placeholder when nothing is chosen. The
     // controlled selection is wired in code via `onChange` and the option set. LOWERCASE per #1333.
-    { name: 'value', type: 'string', required: false, description: 'The displayed text — the selected option\'s label, or the placeholder when nothing is chosen. Controlled: pair with onChange. When it holds the placeholder the ink is the muted placeholder role; a chosen value shows the full-contrast value ink — the same empty-vs-value polarity text-field uses. This is an internal, content-driven distinction, not a variant a designer picks.' },
+    { name: 'value', type: 'string', required: false, description: 'The displayed text — the selected option\'s label, or the placeholder when nothing is chosen. Controlled: pair with onChange. When it holds the placeholder the text takes the muted placeholder color; a chosen value takes the full-contrast text color — the same empty-vs-value polarity text-field uses. This is an internal, content-driven distinction, not a variant a designer picks.' },
     // Q-CC4 A (#3554): TextField's two props in TextField's shapes, so a select can start uncontrolled and can name its
     // input purpose for SC 1.3.5 (the claim in `accessibility.wcag`).
     { name: 'defaultValue', type: 'string', required: false, description: 'Uncontrolled initial value: the option chosen when the select first renders.' },
     { name: 'placeholder', type: 'string', required: false, description: 'The null state shown before a choice is made — plainly the thing to choose ("Country"), not an instruction ("Select a country from the list"), and omittable when the label suffices. Muted, and never load-bearing — it is not the label, not a real option, and it vanishes once a value is chosen.' },
-    { name: 'options', type: 'array', required: false, description: 'The bounded set of choices. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better.' },
+    { name: 'options', type: 'array', required: false, description: 'The bounded set of choices. Select fits 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better.' },
     { name: 'onChange', type: 'function', required: false, description: 'Fires with the newly chosen value (also onBlur / onFocus). A controlled value with no onChange is read-only by accident.' },
     { name: 'helpText', type: 'string | node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the field as the nested FieldMessage in its default status. Show the constraint before failure.' },
     // The UI reads "Validation"; the Figma variant axis is `status` so it drives the nested message's own
@@ -176,7 +177,7 @@ export const select: ComponentDef = {
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted, tying the label to the control and stitching the aria-describedby chain to the message.' },
     { name: 'name', type: 'string', required: false, description: 'A real control name so the field works uncontrolled, in a native form, and with Server Actions.' },
     // #2266 — the field sizing system, shared with TextField and Textarea (lifting #1699 decision 2's deferral).
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Every size keeps the 44px target: small is smaller type and padding, not a smaller target; large is taller. small is for fine pointers only: on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea.' },
   ],
 
   // The CLOSED control's states. `empty` is the coordinate at which the displayed text is the
@@ -203,7 +204,7 @@ export const select: ComponentDef = {
   //
   // `size` (#2266, owner decisions Q84 A and Q101 A, lifting #1699 decision 2's deferral): the field sizing
   // system text-field and textarea share. Each size scales the value type (`body.sm/md/lg`), the nested
-  // label (one step below, by `follow`) and the padding; every size keeps the 44px floor. `medium` FIRST,
+  // label (one step below, by `follow`) and the padding; medium and large keep the 44px floor (#4017). `medium` FIRST,
   // and load-bearing: the first member is Figma's default variant AND the value an in-place update (#2265)
   // gives every member of a set that gains this axis, so each select built before #2266 (the medium field)
   // keeps its key and its look. The named exception to smallest-to-largest (#2501, owner decision Q221 B);
@@ -252,15 +253,14 @@ export const select: ComponentDef = {
     // density. `size.md.height` is 44 on a comfortable brand but 36 on a compact one (the QA symptom),
     // which clears SC 2.5.8 (24) but not the enhanced target; `size.md.min-height` = max(md, 44) lifts the
     // sub-44 densities and leaves a spacious 56 alone. A field control IS the tap target, so it takes the
-    // floor; small buttons stay the knowing exception below it (owner). text-field binds the same floor
+    // floor; small buttons, and since #4017 the small field and Select, are the knowing exceptions below it (owner). text-field binds the same floor
     // since #1494, so the single-line fields share it. Per size since #2266: the rungs are at the end of
     // this block (`size.{size}.min-height`).
     // The control's internal spacing (value ↔ chevron, and the leading glyph ↔ value) is per size since
     // #2266 (`size.{size}.gap`, 8px at every size), beside the padding it is ordered under (#325).
     // The stack spacing between label, control and message.
     'root-gap': 'space.100',
-    // The chevron and any leading glyph share one artboard rung.
-    'icon-size': 'icon.size.sm',
+    // The leading glyph is `size.{size}.icon` and the caret `size.{size}.chevron`, a step larger (#4017, below).
     // 1px, the field/button edge weight — NOT the 2px control weight the selection controls carry
     // (`border-width.thick`). A select is a field, so it takes the field's hairline.
     // Per state since #3399: the hairline, and the 2px focus edge at both focus states, as on Text field.
@@ -349,21 +349,30 @@ export const select: ComponentDef = {
     'disabled.border': 'color.disabled.border',
     'disabled.label.on-fill': 'color.disabled.on-fill',
     'disabled.icon.on-fill': 'color.disabled.on-fill',
-    // ── THE SIZE RUNGS (#2266) — text-field's ladder key for key. Small and medium floor at
-    // `size.md.min-height` (= max(md, 44): small is smaller type and padding, not a smaller target, owner
-    // decision Q6); large at its own taller rung. The value type scales with the field (Q5): 14 / 16 / 18.
-    'size.small.min-height': 'size.md.min-height',
+    // ── THE SIZE RUNGS (#2266) — text-field's ladder key for key. Small floors at the small Button's height
+    // (#4017, owner decision 2026-12-22, replacing Q6 for small only; it does not grow on touch), medium at
+    // `size.md.min-height` (= max(md, 44)), large at its own taller rung. The value type scales with the field (Q5):
+    // 14 / 16 / 18. The leading icon is text-field's 16 / 18 / 20 and the caret 18 / 20 / 24, larger because it is how
+    // the control works and not decoration (#4017). Large's 16px side padding is text-field's too, so the value starts
+    // on the same line as a field's text or leading icon at every size.
+    'size.small.min-height': 'size.sm.height',
+    'size.small.icon': 'icon.size.2xs',
+    'size.small.chevron': 'icon.size.xs',
     'size.small.pad-x': 'space.200',
-    'size.small.pad-y': 'space.075',
+    'size.small.pad-y': 'space.050',
     'size.small.gap': 'space.100',
     'size.small.type': 'type.body.sm.default',
     'size.medium.min-height': 'size.md.min-height',
+    'size.medium.icon': 'icon.size.xs',
+    'size.medium.chevron': 'icon.size.sm',
     'size.medium.pad-x': 'space.200',
     'size.medium.pad-y': 'space.100',
     'size.medium.gap': 'space.100',
     'size.medium.type': 'type.body.md.default',
     'size.large.min-height': 'size.lg.height',
-    'size.large.pad-x': 'space.300',
+    'size.large.icon': 'icon.size.sm',
+    'size.large.chevron': 'icon.size.md',
+    'size.large.pad-x': 'space.200',
     'size.large.pad-y': 'space.100',
     'size.large.gap': 'space.100',
     'size.large.type': 'type.body.lg.default',
@@ -420,6 +429,8 @@ export const select: ComponentDef = {
         // containers FILL). Field-label's name wraps at its own max width inside it (#1762, owner; it wrapped at
         // the field's width under #1757), so a long name wraps instead of running past the field.
         crossAxisFill: true,
+        // The `label` switch hides it (#5577); `optional` is the anatomy half of that boolean.
+        optional: true,
         // Maintainer detail, out of the reader caption (#3610): The accessible name, composed rather than re-
         // declared. Nest-exposed (#1438): its label text, required marker and size/emphasis/weight surface on the
         // select so a designer sets them here; a fix to FieldLabel still reaches this without a copy. Starts primary
@@ -429,7 +440,7 @@ export const select: ComponentDef = {
       // THE CONTROL — the bordered, interactive box. The single target: it owns the hit area, the focus
       // ring and the stateful border. Paints its fill and border (`paintSlots`; no hover wash since #2926);
       // fills the field's width (down to its 120 floor) and hugs its height
-      // above a 44px floor, so a wrapping value grows it taller (#1758).
+      // above its size's floor, so a wrapping value grows it taller (#1758).
       control: {
         kind: 'box', mirror: 'reverses',
         role: 'target',
@@ -471,7 +482,7 @@ export const select: ComponentDef = {
         padding: { block: 'size.{size}.pad-y', inlineLabel: 'size.{size}.pad-x' },
         gap: 'size.{size}.gap',
         // No focus ring (#3399): the border is the focus edge. The underline Field style adds the outside ring back.
-        children: ['content', 'chevronGlyph'],
+        children: ['content', 'chevronCell'],
       },
       // THE VALUE ROW — leading glyph + value text. Grows across the control on both surfaces (#1751): FIXED
       // and `layoutGrow` in Figma, `flex: 1` in code. The value and placeholder wrap inside it (#1758), and
@@ -489,7 +500,7 @@ export const select: ComponentDef = {
       leadingVisual: {
         kind: 'slot', mirror: 'per-glyph',
         optional: true,
-        size: 'icon-size',
+        size: 'size.{size}.icon',
         nesting: { kind: 'swap' },
         note: 'An optional purpose glyph before the value, aria-hidden. Absent by default; the caller nominates the icon.',
       },
@@ -507,7 +518,7 @@ export const select: ComponentDef = {
         type: 'size.{size}.type',
         presentWhen: { state: ['rest', 'hover', 'focus-visible', 'disabled', 'empty'] },
         wrap: true,
-        note: 'The prompt before a choice is made, in the placeholder ink (the disabled ink when disabled). Shown on the empty control: rest, hover, focus and disabled. Wraps rather than truncating, and the control grows taller.',
+        note: 'The prompt before a choice is made, in the placeholder color (the disabled color when disabled). Shown on the empty control: rest, hover, focus and disabled. Wraps rather than truncating, and the control grows taller.',
       },
       value: {
         kind: 'text',
@@ -518,16 +529,29 @@ export const select: ComponentDef = {
         // the filled and read-only control. Wraps rather than truncating (#1758), and the control grows taller.
         note: 'The chosen option, shown when the select is filled or read-only; a long value wraps and the field grows taller.',
       },
+      // THE CARET'S CELL (#4017, owner decision 2026-12-22): as wide as a field's icon, where a field's trailing icon sits,
+      // so the caret centered in it lines up with that icon's center at every size. The caret is 2, 2 and 4px larger than
+      // the cell and reaches past it evenly. A cell rather than a smaller end padding: the paddings that would center it
+      // (15, 15 and 14px) are not steps of the spacing scale.
+      chevronCell: {
+        kind: 'box',
+        role: 'presentation',
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fixed', y: 'fixed' } },
+        size: 'size.{size}.icon',
+        children: ['chevronGlyph'],
+        // No `note`: the cell only places the caret, and the Anatomy list names the caret itself.
+      },
       // THE TRAILING CHEVRON — a fixed `vector`, glyph `chevron-down` (the engine name; the Prism2 spec's
       // `arrow-down-s-line` is the source file's name, not ours). Its ink is the `icon` slot.
       chevronGlyph: {
         kind: 'vector', mirror: 'never',
         glyph: 'chevron-down',
-        size: 'icon-size',
+        size: 'size.{size}.chevron',
+        stackCentered: true,
         // Maintainer detail, out of the reader caption (#3610): The disclosure affordance, aria-hidden — the
         // control's role conveys that it opens a menu. A downward chevron, painted the primary icon role so it
         // matches the value text and the leading glyph (#1343).
-        note: 'The downward chevron that shows the field opens a menu, decorative, in the value\'s color.',
+        note: 'The downward chevron that shows the field opens a menu, decorative, in the value\'s color. Its center lines up with a text field\'s trailing icon.',
       },
       // THE NESTED MESSAGE (nest-fixed, FOLLOWING status). An in-flow instance of `field-message` whose
       // single projected axis, `status`, is DRIVEN by select's `status` axis via `follow` — a same-name,
@@ -569,13 +593,25 @@ export const select: ComponentDef = {
         class: 'responsive-layout',
         disposition: 'unsupported',
         description:
-          'the SMALL select on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses a control whose text is under 16px, and the small select\'s value is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small control\'s font size to 16px. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4).',
+          'the SMALL select on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses a control whose text is under 16px, and the small select\'s value is 14px. So under `@media (pointer: coarse)` the code sets the small control\'s font size to 16px. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. The text is all that changes: the small select stays the small Button\'s height and does not grow (#4017, owner decision 2026-12-22), so medium is the size to use for touch. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4).',
+      },
+      {
+        class: 'responsive-layout',
+        disposition: 'carried',
+        description:
+          'the CHEVRON\'S PLACE (#4017, owner decision 2026-12-22): its center lines up with the center of a text field\'s trailing icon above or below it, and the value starts where a field\'s text or leading icon starts. In code give the chevron a cell as wide as the field\'s icon (16, 18 or 20px at small, medium and large) at the end of the row, and center the 18, 20 or 24px chevron in it, so it reaches past the cell evenly on both sides. Lining up the right edges instead puts the centers 1 or 2px apart. Figma draws the same cell.',
       },
       {
         class: 'platform-owned',
         disposition: 'refused',
         description:
           'the OPEN MENU / listbox — the whole option list is the platform\'s (a native `<select>`\'s popup is OS-drawn; a custom one is a separate listbox/popover surface). This def models the CLOSED control only, so there is no `expanded` state and no option-list anatomy. A designer building the open menu reaches for a listbox component (not built yet), not a variant of this one.',
+      },
+      {
+        class: 'semantics',
+        disposition: 'refused',
+        description:
+          'the HIDDEN LABEL (#5577, owner decision 2026-12-22) — `hideLabel` keeps the <label> in the DOM and clips it from view (the visually-hidden technique: a 1px clipped box, never `display: none` or `visibility: hidden`), so the control keeps its accessible name. In Figma the `label` switch removes the nested label from the member, the closest a static member comes; the switch off stands for `hideLabel` in code, never for a field with no label.',
       },
       {
         class: 'semantics',
@@ -599,7 +635,7 @@ export const select: ComponentDef = {
         class: 'not-projected',
         disposition: 'lowered',
         description:
-          'pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, text-field\'s posture. In code async options are loading: a spinner replaces the chevron and the control sets aria-busy. It stays in `states` and is held out of the projected `stateAxis`, leaving size(3) × status(4) × state(7) = 84 members.',
+          'pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, text-field\'s posture. In code async options are loading: a spinner replaces the chevron, in the chevron\'s place and at its size (Spinner 18, 20 or 24px at small, medium and large), so nothing moves, and the control sets aria-busy. It stays in `states` and is held out of the projected `stateAxis`, leaving size(3) × status(4) × state(7) = 84 members.',
       },
       {
         class: 'platform-owned',
@@ -640,8 +676,8 @@ export const select: ComponentDef = {
       placeholder: { part: 'placeholder', default: 'Placeholder' },
       value: { part: 'value', default: 'Selected option' },
     },
-    // TWO NODE-VISIBILITY BOOLEANS (#1331/#1426), neither a variant axis — both toggle a part's `visible`
-    // in place, so neither multiplies the set (still 84 members).
+    // THREE NODE-VISIBILITY BOOLEANS (#1331/#1426/#5577), none a variant axis — each toggles a part's `visible`
+    // in place, so none multiplies the set (still 84 members).
     //   · `leadingIcon` (#1331): `leadingVisual` is emitted at every member with `visible: false` (hidden by
     //     default, matching the prop's "Hidden by default"), and the `leading icon` switch toggles it. Panel
     //     label `leading icon` (the #1380 canon, preserved from the retired slot axis); the code prop stays
@@ -655,6 +691,9 @@ export const select: ComponentDef = {
     //     of the mechanism on a `nest` part.
     booleans: {
       leadingIcon: { part: 'leadingVisual', figmaName: 'leading icon', default: false },
+      // The label (#5577, owner decision 2026-12-22): shown by default, and a designer can hide it. Figma-only, because the
+      // code prop is `hideLabel`, which keeps the label in the accessibility tree.
+      showLabel: { part: 'label', figmaName: 'label', default: true, figmaOnly: true },
       showMessage: { part: 'message', figmaName: 'message', default: false },
     },
     // The leading glyph's CONTENT — orthogonal to its presence boolean above. `figmaName` gives it the canon
@@ -678,7 +717,7 @@ export const select: ComponentDef = {
     ],
     keyboard: 'The closed control is one Tab stop; Space / Enter / Down open it. Inside the open list (not modeled here) arrows move, typeahead jumps, Enter commits, Escape closes and returns focus to the control. SC 1.4.13 (the list stays open while hovered and Escape dismisses it) and SC 2.1.1 (every option, including scrolled ones, is reachable without a pointer) apply to that open list, which the platform or a listbox component owns, so this closed control does not claim them.',
     focus: '`:focus-visible` draws the 2px focus edge on the control in place of its border: from the outer edge, at the control\'s own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border\'s color), boundary ≥3:1 (1.4.11 / 2.4.13). The control is the focus target; `forwardRef` reaches it so a form can focus the first invalid field on submit.',
-    aria: 'The host generates ids, ties the label to the control and the message into aria-describedby, and sets aria-invalid on error. The placeholder is not the accessible name. A custom control mirrors the native listbox contract (aria-expanded, aria-activedescendant); prefer the native <select> where its OS menu is acceptable, because it is correct for free.',
+    aria: 'The host generates ids, ties the label to the control and the message into aria-describedby, and sets aria-invalid on error. The placeholder is not the accessible name. A custom control mirrors the native listbox contract (aria-expanded, aria-activedescendant); prefer the native <select> where its OS menu is acceptable, because it already meets that contract.',
   },
 
   // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). Both wrap and the control grows taller (#1758); no length is stated, so no budget.
@@ -695,14 +734,14 @@ export const select: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use to choose one value from a known, bounded set where the options are not worth showing all at once. Always render a visible label (the nested FieldLabel); show the constraint in helper text before failure; drive the nested FieldMessage\'s status from the validation state. The open menu is the platform\'s — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small control renders at 16px, because a smaller control makes iOS zoom the page on focus.',
+    usage: 'Use to choose one value from a known, bounded set where the options are not worth showing all at once. Keep the label (the nested FieldLabel) visible in a form; hide it only where the select\'s purpose is plain from where it sits, such as a sort order above a list, and it still names the select. Show the constraint in helper text before failure; set validation, which sets the border and the nested message\'s status together. The open menu is the platform\'s — prefer a native `<select>` where its OS menu is acceptable. Select fits 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one that lines up with small Buttons. Use medium for touch: small is under the 44px target and does not grow there. On a touch screen the small control\'s text renders at 16px, because smaller text makes iOS zoom the page on focus.',
     do: [
-      'Render a visible, associated label (FieldLabel) above the control',
+      'Keep a label on every select, visually hidden only where the context makes its purpose plain',
       'Show a muted placeholder as a prompt, never as the label or a real option',
-      'Drive validation through the status axis so the border and the nested message agree',
+      'Set validation (error, warning or success); it sets the border and the nested message\'s status together',
     ],
     implementation: [
-      'Prefer the native control where its OS menu is acceptable — the listbox contract is correct for free',
+      'Prefer the native control where its OS menu is acceptable — it already meets the listbox contract',
     ],
     dont: [
       'Use the placeholder as the label, or put a real, selectable option in it',

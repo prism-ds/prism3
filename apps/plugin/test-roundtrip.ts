@@ -1054,10 +1054,10 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
     const r = await applyComponentPlan(plans, shim as any, {});
     const vars = await (shim as unknown as { variables: { getLocalVariablesAsync: () => Promise<{ id: string; name: string }[]> } }).variables.getLocalVariablesAsync();
-    // The host's names carry the collection first (`<collection>/icon/size/xs`); the binding is read below it.
+    // The host's names carry the collection first (`<collection>/icon/size/2xs`); the binding is read below it.
     const varById = new Map(vars.map((v) => [v.id, v.name.replace(/^[^/]+\//, '')] as const));
     const GLYPH: Record<string, string> = { 'chevron/collapsed': 'icon/chevron-down', 'chevron/expanded': 'icon/chevron-up', 'plus-minus/collapsed': 'icon/plus', 'plus-minus/expanded': 'icon/minus' };
-    const ICON: Record<string, string> = { small: 'icon/size/xs', medium: 'icon/size/sm', large: 'icon/size/md' };
+    const ICON: Record<string, string> = { small: 'icon/size/2xs', medium: 'icon/size/sm', large: 'icon/size/md' };
     const members = (page.children[0]?.children ?? []) as unknown as (HostNode & { boundVariables?: Record<string, { id?: string }>; children?: unknown[] })[];
     const off: string[] = [];
     for (const indicator of ['chevron', 'plus-minus']) for (const expansion of ['collapsed', 'expanded']) for (const size of ['small', 'medium', 'large']) {
@@ -1068,7 +1068,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       if (JSON.stringify(got) !== JSON.stringify(want)) off.push(`${indicator}/${expansion}/${size}: ${m ? JSON.stringify(got) : 'no member'} (want ${JSON.stringify(want)})`);
     }
     ok(r.misses.length === 0 && members.length === 12 && off.length === 0,
-      `#2715 _accordion-indicator build: 12 members built with no misses, each one icon instance (chevron-down / chevron-up, plus / minus by expansion) in a frame bound to icon/size/xs, sm or md by size (${members.length} members, ${r.misses.length} misses, ${off.length} off — ${off[0] ?? r.misses[0] ?? 'none'})`);
+      `#2715 _accordion-indicator build: 12 members built with no misses, each one icon instance (chevron-down / chevron-up, plus / minus by expansion) in a frame bound to icon/size/2xs, sm or md by size (${members.length} members, ${r.misses.length} misses, ${off.length} off — ${off[0] ?? r.misses[0] ?? 'none'})`);
   }
 
   // #2878 — THE ACCORDION'S `indicator` REACHES ITS NESTED INDICATOR. Built the way the plugin builds it: the nested
@@ -1216,7 +1216,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     // swap after `message` and fails this BY NAME. Dropping the showMessage boolean removes `message` here.
     // Since Option C (owner decision, 2026-09-26) the field family's text is TWO TEXT properties, and both
     // lead the panel: `placeholder`, then `value`, then the booleans and swaps as before.
-    select: { componentProps: ['placeholder', 'value', 'leading icon', '↳ swap leading icon', 'message'], switches: [] },
+    select: { componentProps: ['placeholder', 'value', 'leading icon', '↳ swap leading icon', 'label', 'message'], switches: [] },
     // text-field carries BOTH icon slots as node-visibility booleans (#1494) plus the `message` show/hide
     // boolean. #1519 pairs each swap under its boolean, so the panel reads `value` (TEXT) → `leading icon`
     // → `↳ swap leading icon` → `trailing icon` → `↳ swap trailing icon` → `message` (standalone). This is
@@ -2424,6 +2424,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     ['text-field', 'control', ''], ['textarea', 'control', ''], ['select', 'control', ''], ['password-field', 'control', ''],
     ['search-field', 'control', ''], ['card-number-field', 'control', ''], ['code-input-cell', null, ''], ['counter', 'control', 'appearance=outline'],
   ];
+  // Real px for what sets a row's height (#4017). Text measures no height in this shim, so a caret one line of it tall is held
+  // under the icon beside it: a taller one would center the focused row where the filled row does not, which no host does.
+  const FOCUS_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/height': 56, 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'control/size/sm/line-box': 8, 'control/size/md/line-box': 8, 'control/size/lg/line-box': 8 };
   const focusOf = async (mutate?: (p: AnatomyPlan) => void): Promise<{ n: number; off: string[] }> => {
     const off: string[] = [];
     let n = 0;
@@ -2432,7 +2435,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       if (mutate) plans.forEach(mutate);
       const page: Page = { children: [] };
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
-      await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, {});
+      await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page, varPx: FOCUS_PX }) as any, {});
       const members = (page.children[0]?.children ?? []) as N[];
       const coordOf = (m: N) => Object.fromEntries(String(m.name).split(', ').map((kv) => kv.split('=') as [string, string]));
       const frameOf = (m: N) => (frame === null ? m : walkN(m).find((x) => x.name === frame));
@@ -2480,15 +2483,17 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     return parts.some((q) => q.paintSlots?.includes('caret')) && !!d.anatomy?.parts.placeholder;
   }).map((d) => d.id).sort();
   // #5185 (owner, 2026-12-08): the field factory's large padding-x went 24 → 16, so the large caret sits 8px further
-  // left than on main at 6ecfd7af (61 → 53). Textarea keeps its own 24 and does not move.
+  // left than on main at 6ecfd7af (61 → 53). Textarea's went with #4017 (33 → 25).
+  // #4017: the caret follows the hidden icon's slot, 16 / 18 / 20px for 20 at every size, so small sits 4px and medium 2px
+  // further left, and a small field is 36px tall, so its caret is centered at 7.5. The icons and the gap are at real px.
   // #1758: the four fields hug above a bound minimum, so the shim is given the minimum's and the caret's real px: its
   // hashed stand-ins draw a caret taller than the minimum. Theirs re-measured with those px on main at fbcf9290, where
   // the height was still fixed.
-  const CARET_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
-  const TF_CARET: Record<string, string> = { small: '53,11.5', medium: '53,10', large: '53,14.5' };
+  const CARET_PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'space/100': 8, 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
+  const TF_CARET: Record<string, string> = { small: '49,7.5', medium: '51,10', large: '53,14.5' };
   const CARET_ON_MAIN: Record<string, Record<string, string>> = {
     'card-number-field': TF_CARET, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
-    textarea: { small: '25,7', medium: '25,9', large: '33,9' },
+    textarea: { small: '25,7', medium: '25,9', large: '25,9' },
   };
   const caretOf = async (mutate?: (p: AnatomyPlan) => void): Promise<{ n: number; off: string[] }> => {
     const off: string[] = [];
@@ -2524,7 +2529,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   };
   const caret = await caretOf();
   ok(CARET_DEFS.join() === 'card-number-field,password-field,search-field,text-field,textarea' && caret.n > 0 && caret.off.length === 0,
-    `#4706 caret: in all ${caret.n} focus-visible members of the ${CARET_DEFS.length} of 5 caret defs (${CARET_DEFS.join(', ')}) the placeholder sits where it sits at rest and the caret where it sat on main${caret.off.length ? ` — ${caret.off.length} off: ${caret.off.slice(0, 3).join(' | ')}` : ''}`);
+    `#4706 caret: in all ${caret.n} focus-visible members of the ${CARET_DEFS.length} of 5 caret defs (${CARET_DEFS.join(', ')}) the placeholder sits where it sits at rest and the caret where the icon slot before it ends${caret.off.length ? ` — ${caret.off.length} off: ${caret.off.slice(0, 3).join(' | ')}` : ''}`);
   // MUTATION: the caret back in the flow. It takes its hairline of width and the placeholder moves right of its rest x.
   const inFlow = await caretOf((p) => { for (const q of walkP(p.root)) delete q.atNextStart; });
   ok(inFlow.off.some((m) => m.startsWith('text-field ') && m.includes('placeholder at')) && inFlow.off.some((m) => m.startsWith('textarea ')),
@@ -2571,8 +2576,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   const res = await applyComponentPlan(plans, shim as any, { emitAsComponents: true });
   const comps = page.children.map((c) => String((c as { name?: string }).name)).sort();
-  ok(res.misses.length === 0 && JSON.stringify(comps) === JSON.stringify(['spinner/large', 'spinner/medium', 'spinner/small', 'spinner/x-small']),
-    `#1670 spinner: builds clean as four standalone components (${comps.join(', ')}${res.misses.length ? `; misses: ${res.misses.slice(0, 3).join(' | ')}` : ''})`);
+  ok(res.misses.length === 0 && JSON.stringify(comps) === JSON.stringify(['spinner/2x-small', 'spinner/large', 'spinner/medium', 'spinner/small', 'spinner/x-small']),
+    `#1670 spinner: builds clean as five standalone components (${comps.join(', ')}${res.misses.length ? `; misses: ${res.misses.slice(0, 3).join(' | ')}` : ''})`);
   type V = { type?: string; name?: string; opacity?: number; fills?: { boundVariables?: { color?: { id?: string } } }[]; children?: V[] };
   const vecs = (n: V): V[] => [...(n.type === 'VECTOR' ? [n] : []), ...(n.children ?? []).flatMap(vecs)];
   for (const c of page.children as unknown as V[]) {
@@ -2599,7 +2604,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP_TARGET });
   const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const page: Page = { children: [] };
-  const shim = makeShim({ ...fullFor(all), comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [CAPTION]: LINE } });
+  const shim = makeShim({ ...fullFor(all), comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [CAPTION]: LINE }, varPx: { 'icon/size/2xs': 8 } });   // a glyph under the stub's 16px line, so the line sets the row's height; 8 is what this read before #4017 renamed the variable, from a hash of its name
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
   const textarea = componentDefs.find((d) => d.id === 'textarea')!;
@@ -2805,14 +2810,15 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const members = await setOf('select');
     const off: string[] = [];
     for (const m of members) {
-      const ctl = find(m, 'control'), content = find(m, 'content'), chevron = find(m, 'chevronGlyph');
+      const ctl = find(m, 'control'), content = find(m, 'content'), cell = find(m, 'chevronCell'), chevron = find(m, 'chevronGlyph');
       const text = find(content, 'value') ?? find(content, 'placeholder');
-      if (!ctl || !content || !chevron || !text) { off.push(`${m.name}: incomplete`); continue; }
+      if (!ctl || !content || !cell || !chevron || !text) { off.push(`${m.name}: incomplete`); continue; }
       const was = text.characters;
       const oneLine = H(ctl);
       text.characters = VALUE50;
       const right = X(content) + X(text) + W(text);
-      const got = { ctl: W(ctl), h: H(ctl), right, chevron: X(chevron), lines: H(text) / LINE };
+      // The caret sits centered in its cell and reaches past it (#4017), so its own start is what the value must clear.
+      const got = { ctl: W(ctl), h: H(ctl), right, chevron: X(cell) + X(chevron), lines: H(text) / LINE };
       text.characters = was;
       if (!(near(got.ctl, 320) && got.h > oneLine && got.lines >= 2 && got.right <= got.chevron + 1e-6))
         off.push(`${m.name}: control ${got.ctl} wide, ${oneLine} → ${got.h} tall; the value is ${got.lines} lines and ends at ${got.right}, the chevron starts at ${got.chevron}`);
@@ -2964,7 +2970,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const set = page.children.find((c) => c.name === id && c.type === 'COMPONENT_SET') as Node | undefined;
     const defs = (set?.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue?: unknown }>;
     const props = Object.entries(defs).filter(([, d]) => d.type !== 'VARIANT').map(([k, d]) => `${k.split('#')[0]}:${d.type}`);
-    ok(JSON.stringify(props) === JSON.stringify(['items:SLOT']), `#2649 ${id}: the set carries one SLOT property, items, and no row toggle (${props.join(', ')})`);
+    ok(JSON.stringify(props) === JSON.stringify(['items:SLOT', 'description:BOOLEAN', '↳ description text:TEXT']), `#2649 ${id}: the set carries one SLOT property, items, the description and its switch (#5843), and no row toggle (${props.join(', ')})`);
     const off: string[] = [];
     for (const m of members) {
       const slot = find(m, 'items');

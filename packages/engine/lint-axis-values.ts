@@ -679,16 +679,17 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   },
   {
     axis: 'size',
-    values: ['x-small', 'small', 'medium', 'large'],
+    values: ['2x-small', 'x-small', 'small', 'medium', 'large'],
     defs: ['spinner'],
     relation: 'superset',
     reason:
-      'The ICON ladder (16 / 20 / 24 / 32), not the control ladder, because a spinner (#1670) drops into an icon '
+      'The ICON ladder (16 / 18 / 20 / 24 / 32), not the control ladder, because a spinner (#1670) drops into an icon '
       + 'slot and is sized as the glyph it stands in for. The words are `icon`\'s own size prop enum and bind the '
-      + 'same `icon.size.{xs,sm,md,lg}` rungs, so `x-small` is the rung below `small` rather than a new vocabulary. '
+      + 'same `icon.size.{2xs,xs,sm,md,lg}` rungs, so `x-small` is the rung below `small` and `2x-small` the one below that '
+      + '(#4017, owner decision 2026-12-22), named as the tokens are. '
       + 'It is a superset of canonical by words only: `small` here is a 20px glyph where a small BUTTON is a '
       + '36px control, the same split `icon`\'s header records. No paint key crosses `size`, so the leading '
-      + '`x-small` is a rest coordinate nothing falls through to.',
+      + '`2x-small` is a rest coordinate nothing falls through to.',
   },
   {
     axis: 'size',
@@ -1231,7 +1232,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     reason:
       'Which mark stands between the steps of a trail (owner decision Q382 A): a chevron or a slash, one setting for the '
       + 'whole trail. `chevron` LEADS because it is the code default and Figma\'s default member. Shared by Breadcrumbs and '
-      + 'BreadcrumbItem because the trail passes it to every ancestor (`follow`), so the two must hold one set. The same '
+      + 'Breadcrumb.Item because the trail passes it to every ancestor (`follow`), so the two must hold one set. The same '
       + 'two values as `_breadcrumb-separator`\'s `type`, which the item picks by them. Distinct from `indicator` and '
       + '`style`, argued in `VARIANT_AXES`.',
   },
@@ -1296,15 +1297,15 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   },
   {
     axis: 'header',
-    values: ['both', 'label', 'value', 'none'],
+    values: ['value', 'both', 'label', 'none'],
     defs: ['slider'],
     relation: 'sole',
     reason:
       'What a slider draws above its track (#5441, owner decision of 2026-12-16): the label and the value text on one '
       + 'line, the label alone, the value alone at the end edge, or no row. One Figma property in place of two '
       + 'switches, because on the host a frame whose switched children are all hidden keeps its size and left an '
-      + 'empty band above the track. `both` LEADS: the code default (`hideLabel` off, `showValue` on) and where an '
-      + 'update lands every member built before the axis. Figma only: in code the two props are the API.',
+      + 'empty band above the track. `value` LEADS: the code default (`hideLabel` and `showValue` both on, #5577, owner decision of '
+      + '2026-12-22; `both` led before it) and where an update lands every member built before the axis. Figma only: in code the two props are the API.',
   },
   {
     axis: 'title',

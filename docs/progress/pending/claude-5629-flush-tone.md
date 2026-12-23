@@ -1,6 +1,6 @@
 ## (2026-12-22) — Flush icon button is one component with a tone (#5629)
 
-**What changed.** The owner chose C: `flush-icon-button` takes a `tone`, neutral (the default) or primary; destructive is gone. Six hosts nest the neutral tone. The component contract is 8.0.0. Update carries files that hold the three old sets, by a new `combine` entry in `COMPONENT_RENAMES`. No executor code changed, so `EXECUTOR_REVISION` stays.
+**What changed.** The owner chose C: `flush-icon-button` takes a `tone`, neutral (the default) or primary; destructive is gone. Six hosts nest the neutral tone. The component contract is 10.0.0. Update carries files that hold the three old sets, by a new `combine` entry in `COMPONENT_RENAMES`. No executor code changed, so `EXECUTOR_REVISION` stays.
 
 ### The trap, and the rule
 
@@ -36,4 +36,4 @@ Two ways a placed button was stranded without a word. `asideMembers` dropped eve
 
 ### Floors
 
-`test-canvas-furniture.ts` runs its per-set checks on two fewer sets, so its floor drops from 741 to 738. The catalog projects 5,187 members, 60 fewer, and `icon-slots.json` holds 62 slots, two fewer.
+`test-canvas-furniture.ts` runs its per-set checks on two fewer sets, so its floor drops from 741 to 738. The catalog projects 5,188 members, 60 fewer, and `icon-slots.json` holds 62 slots, two fewer.

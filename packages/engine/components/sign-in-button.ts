@@ -110,7 +110,7 @@ const PAIRS = PROVIDERS.flatMap((p) => Object.entries(RULES[p].styles).map(([sty
 
 /** The size rungs, with the mark one icon rung under Button's (16 / 20 / 24) and the label type per size. */
 const SIZE_KEYS = {
-  small: { mark: 'icon.size.xs', type: 'type.label.sm.emphasis' },
+  small: { mark: 'icon.size.2xs', type: 'type.label.sm.emphasis' },
   medium: { mark: 'icon.size.sm', type: 'type.label.md.emphasis' },
   large: { mark: 'icon.size.md', type: 'type.label.lg.emphasis' },
 } as const;
@@ -347,7 +347,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         '1.4.11 Non-text Contrast (the provider picks each style for its ground: dark buttons on light grounds, light ones on dark grounds)',
         '2.4.7 Focus Visible (the focus ring outside the provider\'s fill)',
         '2.5.3 Label in Name (the visible wording is the accessible name)',
-        '2.5.8 Target Size (Minimum) (every size is at least 36px high and 140px wide, above the 24px floor)',
+        '2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density, and every size is at least 140px wide)',
         '4.1.2 Name, Role, Value (a native button)',
       ],
       keyboard: 'Tab reaches the button; Enter or Space starts the provider\'s sign-in.',

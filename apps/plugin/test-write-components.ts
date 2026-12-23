@@ -975,7 +975,7 @@ const targetsOf = (plans: AnatomyPlan[]): string[] => [...new Set(plans.flatMap(
 }))].sort();
 // BOTH DIRECTIONS, because a `retarget` that silently did nothing would drive the whole block with one
 // target, find every advice naming it, and report a vacuous pass on the exact property under test.
-// The pending spinner nominates its OWN component since #1670 (`spinner/small` here), which `fullFor` puts
+// The pending spinner nominates its OWN component since #1670 (`spinner/x-small` here), which `fullFor` puts
 // in the file; the icon slots are what this block retargets, so the count is over the icon targets.
 const iconTargetsOf = (plans: AnatomyPlan[]): string[] => targetsOf(plans).filter((t) => !t.startsWith('spinner/'));
 ok(iconTargetsOf(twoSlot).length === 1 && iconTargetsOf(twoSlot)[0] === SWAP,
@@ -2488,7 +2488,7 @@ ok(mixedThrew === '' && !mixedRun.misses.some((m) => /\.font ->/.test(m)),
 // drives the real `applyComponentPlan` against a host model and can be asked.
 //
 // WHAT THIS HARNESS CAN AND CANNOT SEE, stated first because half of #1010's "16×16" is not checkable
-// here. The shim gives every variable a synthetic value (`varValue`), so a glyph bound to `icon/size/xs`
+// here. The shim gives every variable a synthetic value (`varValue`), so a glyph bound to `icon/size/2xs`
 // measures 8-32px depending on the name's character sum, not 16. What is checkable here is the BINDING —
 // which variable both axes point at — and `test.ts` carries the other half, resolving that ref to 16px in
 // all five corpus brands. Neither claim is worth much alone: a binding to the right variable proves
@@ -2574,7 +2574,7 @@ const fmSizes = fmMembers.slice(1).map((m) => {
   const bv = (fmArt(m)[0]?.boundVariables ?? {}) as Record<string, { id?: string }>;
   return `${String(bv.width?.id).replace(/^V:/, '')}+${String(bv.height?.id).replace(/^V:/, '')}`;
 });
-ok(fmSizes.every((s) => s === 'icon/size/xs+icon/size/xs'),
+ok(fmSizes.every((s) => s === 'icon/size/2xs+icon/size/2xs'),
   `#1010 #2380 every icon instance binds BOTH axes to the caption-scale rung (${fmSizes.join(', ')})`);
 
 // (5) THE INK IS ON THE OUTLINE INSIDE THE INSTANCE (`descendantFills`) — the way a host inks an icon it
@@ -2617,20 +2617,22 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
 {
   type IconRow = { def: string; part: string; icon: string; size?: string; px?: number; inset?: number };
   const ICON_ROWS: IconRow[] = [
-    { def: 'field-message', part: 'errorGlyph', icon: 'icon/status-danger', size: 'icon/size/xs' },
-    { def: 'field-message', part: 'warningGlyph', icon: 'icon/status-warning', size: 'icon/size/xs' },
-    { def: 'field-message', part: 'successGlyph', icon: 'icon/status-success', size: 'icon/size/xs' },
+    { def: 'field-message', part: 'errorGlyph', icon: 'icon/status-danger', size: 'icon/size/2xs' },
+    { def: 'field-message', part: 'warningGlyph', icon: 'icon/status-warning', size: 'icon/size/2xs' },
+    { def: 'field-message', part: 'successGlyph', icon: 'icon/status-success', size: 'icon/size/2xs' },
     { def: 'checkbox-control', part: 'checkGlyph', icon: 'icon/check', size: 'control/size/{size}/height', inset: 0.8 },
     { def: 'checkbox-control', part: 'dashGlyph', icon: 'icon/minus', size: 'control/size/{size}/height', inset: 0.8 },
     { def: 'tag', part: 'checkGlyph', icon: 'icon/check', size: 'icon/size/{size-1}' },
     { def: 'tag', part: 'closeGlyph', icon: 'icon/close', size: 'icon/size/{size-1}' },
-    { def: 'select', part: 'chevronGlyph', icon: 'icon/chevron-down', size: 'icon/size/sm' },
-    { def: 'textarea', part: 'gripGlyph', icon: 'icon/resize-grip', size: 'icon/size/xs' },
+    { def: 'select', part: 'chevronGlyph', icon: 'icon/chevron-down', size: 'icon/size/{caret}' },
+    { def: 'textarea', part: 'gripGlyph', icon: 'icon/resize-grip', size: 'icon/size/2xs' },
     // Image's empty marker is not here since #5123 (owner decision 6): at 180px it is above the icon cap, so it is a
     // glyph Image owns, drawn inline (`image-empty`), not an instance of `icon/image`.
   ];
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
-  const RUNG_BELOW: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
+  // Select's caret (#4017): 18 / 20 / 24px.
+  const CARET: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
+  const RUNG_BELOW: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
   const mainName = (n: Node | undefined): string => String((n as { mainComponent?: { name?: string } } | undefined)?.mainComponent?.name ?? '(not an instance)');
   const boundId = (n: Node, k: string): string => String(((n.boundVariables ?? {}) as Record<string, { id?: string }>)[k]?.id ?? '(unbound)').replace(/^V:/, '');
   const findPart = (n: Node, name: string): Node | undefined => {
@@ -2657,7 +2659,7 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
       if (!node) return;
       seen++;
       const size = (plans[i]?.size && RUNG[plans[i].size!]) ?? '';
-      const want = row.size?.replace('{size-1}', (plans[i]?.size && RUNG_BELOW[plans[i].size!]) ?? '').replace('{size}', size);
+      const want = row.size?.replace('{caret}', CARET[plans[i]?.size ?? ''] ?? '').replace('{size-1}', (plans[i]?.size && RUNG_BELOW[plans[i].size!]) ?? '').replace('{size}', size);
       const inst = row.inset !== undefined ? ((node.children as Node[] | undefined) ?? []).find((c) => c.name === 'glyph') : node;
       if (row.inset !== undefined && node.type !== 'FRAME') bad.push(`${m.name}: the part is a ${node.type}, not the frame that holds the inset icon`);
       if (!inst || inst.type !== 'INSTANCE' || mainName(inst) !== row.icon) {
@@ -3676,16 +3678,16 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     };
   };
   const base = medium({});
-  ok(base.type === 'type.label.md.emphasis' && base.style === 'label/md/emphasis' && base.icon === 'icon.size.sm' && base.floor === 104 && base.pins === '',
-    `#1667 plugin button settings: ref-legacy-redesign unset builds the medium label at type.label.md.emphasis (label/md/emphasis), icon.size.sm, a 104px floor and no pinned icons (got ${JSON.stringify(base)})`);
+  ok(base.type === 'type.label.md.emphasis' && base.style === 'label/md/emphasis' && base.icon === 'icon.size.xs' && base.floor === 104 && base.pins === '',
+    `#1667 plugin button settings: ref-legacy-redesign unset builds the medium label at type.label.md.emphasis (label/md/emphasis), icon.size.xs, a 104px floor and no pinned icons (got ${JSON.stringify(base)})`);
   const weight = medium({ buttonLabelWeight: 'default' });
   ok(weight.type === 'type.label.md.default' && weight.style === 'label/md/default',
     `#1752 plugin button settings: buttonLabelWeight 'default' builds the medium label at type.label.md.default (label/md/default) (got ${weight.type} / ${weight.style})`);
   ok(buildFigmaTextStyles(brandTheme({ ...refLegacyInput, buttonLabelWeight: 'default' } as BrandInput)).styles.some((st) => st.name === 'label/md/default'),
     `#1752 plugin button settings: the ref-legacy-redesign host holds label/md/default under buttonLabelWeight 'default', so the medium label resolves`);
   const smaller = medium({ buttonContentSize: 'smaller' });
-  ok(smaller.type === 'type.label.sm.emphasis' && smaller.icon === 'icon.size.xs',
-    `#1667 plugin button settings: buttonContentSize 'smaller' builds the medium label at type.label.sm.emphasis with icon.size.xs (got ${smaller.type}, ${smaller.icon})`);
+  ok(smaller.type === 'type.label.sm.emphasis' && smaller.icon === 'icon.size.2xs',
+    `#1667 plugin button settings: buttonContentSize 'smaller' builds the medium label at type.label.sm.emphasis with icon.size.2xs (got ${smaller.type}, ${smaller.icon})`);
   const both = medium({ buttonContentSize: 'smaller', buttonLabelWeight: 'default' });
   ok(both.type === 'type.label.sm.default' && both.style === 'label/sm/default',
     `#1752 plugin button settings: 'smaller' + 'default' builds the medium label at type.label.sm.default (label/sm/default) (got ${both.type} / ${both.style})`);
@@ -4251,7 +4253,7 @@ for (const [label, sizes, want] of [['off', ['medium', 'large'], 'button'], ['ke
 
 // A field's minimum height and its caret's, at their real px (#1758). The control hugs above the minimum, and the shim's
 // hashed stand-ins (8 to 32px) would draw a caret taller than the minimum it sits under, which no host does.
-const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
+const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
 
 // ---- THE MESSAGE ROW RESERVES THE STATUS GLYPH'S HEIGHT (text-field and select keep one footprint) ----
 // Measured live 2026-09-25 on the owner's `ref-legacy-redesign` brand: text-field reported 15 footprint misses and
@@ -4275,7 +4277,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
     const fp = d.figmaProperties;
     return fp?.booleans?.showMessage ? { ...d, figmaProperties: { ...fp, booleans: { ...fp.booleans, showMessage: { ...fp.booleans.showMessage, default: true } } } } : d;
   };
-  const GLYPH = varValue('icon/size/xs');                 // what the shim binds `icon.size.xs` to
+  const GLYPH = varValue('icon/size/2xs');                 // what the shim binds `icon.size.2xs` to
   const fmPlansShipped = figmaAnatomySet(materializeForBrand(fieldMessage, null), { swapTarget: SWAP });
   const captionStyles = [...new Set(fmPlansShipped.flatMap((p) => planTextStyles(p.root)))];
   ok(captionStyles.length === 1, `message-row: field-message sets its caption in exactly one text style (${captionStyles.join(', ')})`);
@@ -4293,7 +4295,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
     // metrics are this file's line box (font size and a PIXELS line height both at it), and the glyph variable resolves
     // to the size the shim binds it to, so the two agree with the boxes the layout model draws.
     const styleMetrics = { [CAPTION]: { fontSize: lineBox, lineHeight: { unit: 'PIXELS' as const, value: lineBox } } };
-    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [CAPTION]: lineBox }, styleMetrics, varOverrides: { 'icon/size/xs': GLYPH }, varPx: FIELD_PX });
+    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [CAPTION]: lineBox }, styleMetrics, varOverrides: { 'icon/size/2xs': GLYPH }, varPx: FIELD_PX });
     const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
     await prebuildDependencies(host, { defs, project, host: shim as any, build });
     const r = await build(host);
@@ -4500,7 +4502,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
 // `textarea footer one line` at `count`.
 {
   const textarea = componentDefs.find((d) => d.id === 'textarea')!;
-  const GRIP = varValue('icon/size/xs');              // the smallest icon rung, as the shim binds it
+  const GRIP = varValue('icon/size/2xs');              // the smallest icon rung, as the shim binds it
   // The control's edge weight as the FILE resolves it for a consumer (what the executor reads for `x`/`y`).
   // Set here to a number no other shim value takes (the ring constants are 2), so a placement that read the
   // wrong variable, or none, lands somewhere else.
@@ -5625,16 +5627,17 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   // 794 since #4599, measured on that branch: the shim now resolves `space/*` and `border-width/*` at their real px
   // (the literal reserve has to agree with the bound paddings), and each button lays its border out, as CSS does.
   // 210 high since #1758: each button hugs its content above the shim's height value, where it was fixed at it.
-  ok(at(first) === '0,0' && box(first) === '794x210',
+  // 710x174 since #4017: medium and large bind other icon variables, which the shim sizes by name.
+  ok(at(first) === '0,0' && box(first) === '710x174',
     `#1750 the first set on an empty page stays at 0,0; its box is pinned here as the input to the arms below (${at(first)}, ${box(first)})`);
 
   // (b) TWO DEFS ON ONE PAGE, in the taxonomy's order (`↳ Buttons`: button, then button-destructive): the
-  // second lands 160 right of the first (794 + 160 = 954), top-aligned: #2723's visible gap, frame to frame here
+  // second lands 160 right of the first (710 + 160 = 870), top-aligned: #2723's visible gap, frame to frame here
   // because the executor draws no labels (`main.ts` places the set again once they are drawn, `seatNewSet`).
   const rDestructive = await run(destructive, { ...fullFor(destructive), page: pg });
   const second = pg.children[1];
-  ok(rDestructive.set === 'button-destructive' && second.name === 'button-destructive' && at(second) === '954,0',
-    `#1750 the second set on a page lands beside the first, 160px clear and top-aligned, at 954,0 (got ${String(second?.name)} at ${second ? at(second) : '—'})`);
+  ok(rDestructive.set === 'button-destructive' && second.name === 'button-destructive' && at(second) === '870,0',
+    `#1750 the second set on a page lands beside the first, 160px clear and top-aligned, at 870,0 (got ${String(second?.name)} at ${second ? at(second) : '—'})`);
 
   // (c) WHAT SHARES THE ROW PUSHES IT RIGHT; WHAT SITS ABOVE DOES NOT. A header-wide frame above the sets
   // (bottom edge at -80, where `page-header.ts` puts it) and a designer's note in the row at 900..1300.
@@ -5660,7 +5663,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   // (c') A NODE THAT STARTS ABOVE THE ROW AND REACHES INTO IT still shares the row. A frame at x 1000..2900,
   // y -500..500: its top edge is above the sets' top (0), its bottom is inside the new set's row. Expected
   // x: 2900 + 160 = 3060. A check that counted only nodes whose TOP edge falls inside the row would miss it
-  // and land the set at 954,0, over the frame.
+  // and land the set at 870,0, over the frame.
   const pgTall: Page = { children: [] };
   await run(grid, { ...full(), page: pgTall });
   pgTall.children.push({ type: 'FRAME', name: 'tall', x: 1000, y: -500, width: 1900, height: 1000 } as Node);
@@ -5679,7 +5682,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   first.x = 5000;
   first.y = 7000;
   const rAgain = await run(grid, { ...full(), page: pg });
-  ok(rAgain.set === 'button' && rAgain.added === 0 && at(first) === '5000,7000' && at(second) === '954,0',
+  ok(rAgain.set === 'button' && rAgain.added === 0 && at(first) === '5000,7000' && at(second) === '870,0',
     `#1750 a rebuild leaves a set the designer moved where they put it, and its sibling where it was (button at ${at(first)}, button-destructive at ${at(second)})`);
 
   // (f) #2405 — A PAGE THAT HOLDS ONLY ITS SECTION HEADER. Live: the sets on a component page were deleted and
@@ -5693,14 +5696,14 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   const underHeader = pgH.children.find((n) => n.name === 'button')!;
   ok(at(underHeader) === '100,0',
     `#2405 on a page holding only its section header, a rebuilt set lands under it on its left edge, 80 below, at 100,0, never beside it (got ${at(underHeader)})`);
-  // ...and its sibling then top-aligns with it, beside it, as on a fresh page: 100 + 794 + 160 = 1054.
+  // ...and its sibling then top-aligns with it, beside it, as on a fresh page: 100 + 710 + 160 = 970.
   await run(destructive, { ...fullFor(destructive), page: pgH });
   const besideRebuilt = pgH.children.find((n) => n.name === 'button-destructive')!;
-  ok(at(besideRebuilt) === '1054,0',
-    `#2405 the rebuilt set's sibling lands beside it under the header at 1054,0 (got ${at(besideRebuilt)})`);
+  ok(at(besideRebuilt) === '970,0',
+    `#2405 the rebuilt set's sibling lands beside it under the header at 970,0 (got ${at(besideRebuilt)})`);
 
   // (g) #2405 — A HEADER AND AN EXISTING SET THE DESIGNER PLACED. The existing set stays where it is (300,500),
-  // and the new one top-aligns with it, beside it: 300 + 794 + 160 = 1254, y 500 — not under the header.
+  // and the new one top-aligns with it, beside it: 300 + 710 + 160 = 1170, y 500 — not under the header.
   const pgHS: Page = { children: [header()] };
   await run(grid, { ...full(), page: pgHS });
   const kept = pgHS.children.find((n) => n.name === 'button')!;
@@ -5709,8 +5712,8 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   await run(grid, { ...full(), page: pgHS });
   await run(destructive, { ...fullFor(destructive), page: pgHS });
   const nextToKept = pgHS.children.find((n) => n.name === 'button-destructive')!;
-  ok(at(kept) === '300,500' && at(nextToKept) === '1254,500',
-    `#2405 with a header and an existing set, the existing set stays at 300,500 and the new one lands beside it at 1254,500 (got ${at(kept)} and ${at(nextToKept)})`);
+  ok(at(kept) === '300,500' && at(nextToKept) === '1170,500',
+    `#2405 with a header and an existing set, the existing set stays at 300,500 and the new one lands beside it at 1170,500 (got ${at(kept)} and ${at(nextToKept)})`);
 
   // (h) #2405 — A DETACHED HEADER. A designer who detaches the header instance leaves a FRAME of the same name;
   // it is still the header, so the set goes under it at 100,0 as in (f), not beside it at 1260,-300 (1100 + 160).
@@ -6042,7 +6045,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   const id = (v: unknown): string | null => (v as { id?: string } | undefined)?.id?.replace(/^V:/, '') ?? null;
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
   const INSET: Record<string, string> = { small: 'space/050', medium: 'space/075', large: 'space/100' };
-  const GLYPH: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
+  const GLYPH: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
   // The dismissible visible gap at comfortable (6 / 8 / 8px), the label → × distance (Q592.2 A).
   const X_GAP: Record<string, string> = { small: 'space/075', medium: 'space/100', large: 'space/100' };
   const strokeVar = (n: Node | undefined): string | null => id((n?.strokes as { boundVariables?: { color?: unknown } }[] | undefined)?.[0]?.boundVariables?.color);

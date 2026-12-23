@@ -23,8 +23,9 @@
 
 /** One declared change to a def's variant coordinates. `issue` is the issue that made the change. */
 export type ComponentRename =
-  /** A value on one axis renamed, e.g. `size` `sm` → `small`. */
-  | { readonly def: string; readonly kind: 'value'; readonly axis: string; readonly from: string; readonly to: string; readonly issue: number }
+  /** A value on one axis renamed, e.g. `size` `sm` → `small`. With `reused` (#4017), `from` is still a planned value and
+   *  names another size: the member under it is the old one or the new one, and its width in px says which (`ledgerForMember`). */
+  | { readonly def: string; readonly kind: 'value'; readonly axis: string; readonly from: string; readonly to: string; readonly issue: number; readonly reused?: { readonly was: number; readonly now: number } }
   /** An axis renamed, its values kept, e.g. `tone` → `appearance`. */
   | { readonly def: string; readonly kind: 'axis'; readonly from: string; readonly to: string; readonly issue: number }
   /** A value that LEFT its axis for a coordinate on others (#2751, owner Q354): `state=error` became
@@ -97,7 +98,14 @@ export type ComponentRename =
    *  `left`: old sets the combined one has no value for. Kept as they are and marked deprecated. Nothing is removed.
    *  A `move` between sets would keep a member's id only if the host does, which is unmeasured, and the host rewrites a
    *  component property's id when a set takes a member in, so an icon chosen on an instance could be lost. */
-  | { readonly def: string; readonly kind: 'combine'; readonly axis: string; readonly own: string; readonly aside: string; readonly left: readonly string[]; readonly issue: number };
+  | { readonly def: string; readonly kind: 'combine'; readonly axis: string; readonly own: string; readonly aside: string; readonly left: readonly string[]; readonly issue: number }
+  /** #5577 — A DEFAULT MOVED, AND WHAT IS ALREADY PLACED KEEPS ITS LOOK. With `property`, a BOOLEAN property whose
+   *  default is no longer `value`: an update writes `value` onto each instance in the file that shows it
+   *  (`apps/plugin/src/keep-default.ts`), because Figma moves every instance nobody touched to the new default. With
+   *  `axis`, an axis that no longer leads with `value`: a member built before the axis existed lands on `value`, not on
+   *  the first value. Without an entry a placed instance follows the new default, as the fields' `message` does (#2926). */
+  | { readonly def: string; readonly kind: 'keep'; readonly property: string; readonly value: boolean; readonly issue: number }
+  | { readonly def: string; readonly kind: 'keep'; readonly axis: string; readonly value: string; readonly issue: number };
 
 /**
  * THE LEDGER. Names are the Figma panel's, as a set holds them: an axis renamed only for display
@@ -173,7 +181,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'textarea', kind: 'property', property: 'message', issue: 5424 },
   { def: 'textarea', kind: 'property', property: 'character count', issue: 5424 },
   // #5441 (owner decision, 2026-12-16): Slider's `label` and `value` switches are replaced by its `header` variant axis.
-  // Its members gain `header=both`, the first value, as any added axis does.
+  // Its members gain `header=both` (the `keep` entry below), which was the first value until #5577.
   { def: 'slider', kind: 'property', property: 'label', issue: 5441 },
   { def: 'slider', kind: 'property', property: 'value', issue: 5441 },
   // #5475 (owner decision Q5475.2 A, 2026-12-16): Dialog's `show title` and `description` switches are replaced by its
@@ -248,7 +256,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // #3554 (owner decision Q-CC19 A) — List.Item's TEXT property takes its layer's name, `label` (the layer was renamed
   // under #2759 above). Renamed in place, so every placed item keeps the text a designer typed into it.
   { def: 'list-item', kind: 'property-rename', from: 'text', to: 'label', issue: 3554 },
-  // #3554 Q-CC17 A (owner decision 2026-11-11): Breadcrumbs.Item's current-page text is the main-text `label` (Q350), so
+  // #3554 Q-CC17 A (owner decision 2026-11-11): Breadcrumb.Item's current-page text is the main-text `label` (Q350), so
   // the layer is renamed in place and a placed current page keeps the text a designer typed into it.
   { def: 'breadcrumb-item', kind: 'part', from: 'current', to: 'label', issue: 3554 },
   // #3647 (owner decision Q192 A) — Tag's × glyph is named by its shape, a fixed `close`, like the `close` control on Banner,
@@ -295,6 +303,10 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // carries each placed item's label into NavItem's own `label`. Anything else set on the nested link (its trailing
   // icon, used as a has-children chevron) has no place on a horizontal Nav item and is listed by name.
   { def: 'nav-item', kind: 'nest-text', nest: 'link', from: 'label', to: 'label', issue: 5094 },
+  // #4017 (owner decision 2026-12-22) — the icon scale's 16px step is `2xs` and `xs` is 18px, so Spinner's 16px size is
+  // `2x-small` and `x-small` is 18px. The 16px component is renamed in place and keeps its id, so a placed spinner stays
+  // 16px; the 18px one is then added. Icon's `size` is a code prop with no Figma axis, so it has no entry.
+  { def: 'spinner', kind: 'value', axis: 'size', from: 'x-small', to: '2x-small', issue: 4017, reused: { was: 16, now: 18 } },
   // #5476 (owner decisions Q5476.1–.5 A, 2026-12-16) — a property that a switch shows or hides is named with a leading
   // `↳ `, so the panel reads it as that switch's child. Renamed in place, so every placed instance keeps its values. An
   // update renames and never reorders: Figma has no reorder call, so an existing set keeps its panel order (the owner
@@ -305,7 +317,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     ['radio-row', 'description text'],
     ['switch-row', 'description text'],
     ['dialog', 'description text'], ['dialog', 'close'],
-    ['progress', 'label text'], ['progress', 'value text'], ['progress', 'complete value text'],
+    ['progress', 'value text'], ['progress', 'complete value text'],
     ['banner', 'title text'], ['banner', 'body text'], ['banner', 'link'],
     ['slider', 'min label'], ['slider', 'milestone'], ['slider', 'max label'],
     ['popover', 'title'], ['popover', 'title text'], ['popover', 'close'],
@@ -324,6 +336,15 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     .map((def) => ({ def, kind: 'property-rename', from: 'value', to: 'entered text', issue: 5577 }) as const),
   ...([['textarea', 'count'], ['slider', 'value text'], ['slider', 'range text'], ['pagination-item', 'previous label'], ['pagination-item', 'next label']] as const)
     .map(([def, from]) => ({ def, kind: 'property-rename', from, to: `↳ ${from}`, issue: 5577 }) as const),
+  // #5577 (owner decision 2026-12-22) — the label is hidden by default on Search field and Slider. What is already placed
+  // keeps its label: a placed Search field keeps its `label` switch on, and a Slider built before the `header` axis (#5441)
+  // lands on `both`. A Slider built since is a member of its own value, which no reorder moves.
+  { def: 'search-field', kind: 'keep', property: 'label', value: true, issue: 5577 },
+  { def: 'slider', kind: 'keep', axis: 'header', value: 'both', issue: 5577 },
+  // #5577 (owner decision 2026-12-22): a progress bar always shows its label in code, so Progress's `label` switch goes,
+  // and its text is no switch's child. A file from before #5476 already holds `label text`.
+  { def: 'progress', kind: 'property', property: 'label', issue: 5577 },
+  { def: 'progress', kind: 'property-rename', from: '↳ label text', to: 'label text', issue: 5577 },
   // #5629 (owner decision C, 2026-12-22) — Flush icon button is one component with a `tone` axis. The neutral set, which six
   // components nest, is renamed into it in place; the old primary set, which held the bare id, gives it up and its placed
   // instances move to `tone=primary`. Destructive has no tone, so its set stays, deprecated.
@@ -335,6 +356,18 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
 /** The ledger's combine entry for `def`, if it was made from more than one set (#5629). */
 export const combineOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'combine' }> | undefined =>
   ledger.find((r): r is Extract<ComponentRename, { kind: 'combine' }> => r.def === def && r.kind === 'combine');
+
+/** The value placed instances keep for `def`'s BOOLEAN property `name` when its default moves, or `undefined` (#5577). */
+export const keptSwitch = (def: string, name: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): boolean | undefined => {
+  for (const r of ledger) if (r.def === def && r.kind === 'keep' && 'property' in r && r.property === name) return r.value;
+  return undefined;
+};
+
+/** The value a member built before `def`'s `axis` lands on, or `undefined` for the axis's first value (#5577). */
+export const keptAxisValue = (def: string, axis: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): string | undefined => {
+  for (const r of ledger) if (r.def === def && r.kind === 'keep' && 'axis' in r && r.axis === axis) return r.value;
+  return undefined;
+};
 
 /** The ledger's slot entry for `def`, if its rows moved into a native slot (#2649). */
 export const slotMigrationOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'slot' }> | undefined =>
@@ -471,6 +504,20 @@ export const renameCoordinate = (def: string, key: string, ledger: readonly Comp
   }
   const out = keyOf(pairs);
   return { key: out, renamed: out !== key };
+};
+
+/** The ledger as it applies to ONE existing member of `def` (#4017): a value entry whose `from` is a name in use again is
+ *  left out when the member under it is the new one. It is new at the new width; and where the set already has a member
+ *  on `to`, at any width but the old one, so a resized new member is never taken for the old. */
+export const ledgerForMember = (
+  def: string, key: string, width: number, held: (key: string) => boolean, ledger: readonly ComponentRename[] = COMPONENT_RENAMES,
+): { ledger: readonly ComponentRename[]; reused: boolean } => {
+  const hit = ledger.find((r): r is Extract<ComponentRename, { kind: 'value' }> => r.def === def && r.kind === 'value' && !!r.reused
+    && coordPairs(key).some(([a, v]) => a === r.axis && v === r.from));
+  if (!hit?.reused) return { ledger, reused: false };
+  const to = keyOf(coordPairs(key).map(([a, v]) => [a, a === hit.axis ? hit.to : v] as const));
+  const isNew = width === hit.reused.now || (width !== hit.reused.was && held(to));
+  return isNew ? { ledger: ledger.filter((r) => r !== hit), reused: false } : { ledger, reused: true };
 };
 
 /** Whether the ledger declares that `axis=value` (or the whole axis, or the whole def) on `def` was
@@ -616,6 +663,12 @@ export const danglingTargets = (after: AxesBaseline, ledger: readonly ComponentR
       try { to = renameProperty(r.def, r.from, ledger); } catch (err) { bad.push(`${r.def}: ${(err as Error).message}`); continue; }
       if (to === null || !(to in a.properties))
         bad.push(`${r.def}: property entry '${r.from}' → '${r.to}' ends at '${to ?? r.to}', which the set does not declare`);
+      continue;
+    }
+    if (r.kind === 'keep') {
+      // #5577 — what is kept must be on the set, and must no longer be its default.
+      if ('axis' in r) { if (!a.axes[r.axis]?.includes(r.value)) bad.push(`${r.def}: keep entry ${r.axis}=${r.value}, which the def does not project`); }
+      else if (a.properties && a.properties[r.property] !== 'BOOLEAN') bad.push(`${r.def}: keep entry names '${r.property}', which the set does not declare as BOOLEAN`);
       continue;
     }
     if (r.kind === 'move') {

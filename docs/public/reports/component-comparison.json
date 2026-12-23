@@ -65,7 +65,7 @@
     },
     {
       "id": "_breadcrumb-separator",
-      "name": "BreadcrumbSeparator",
+      "name": "Breadcrumb.Separator",
       "category": "navigation",
       "states": [],
       "projectedStates": [],
@@ -505,7 +505,7 @@
     },
     {
       "id": "breadcrumb-item",
-      "name": "BreadcrumbItem",
+      "name": "Breadcrumb.Item",
       "category": "navigation",
       "states": [],
       "projectedStates": [],
@@ -1299,6 +1299,9 @@
           "name": "label"
         },
         {
+          "name": "description"
+        },
+        {
           "name": "items"
         },
         {
@@ -1476,6 +1479,10 @@
       "props": [
         {
           "name": "label"
+        },
+        {
+          "name": "hideLabel",
+          "default": false
         },
         {
           "name": "length",
@@ -2314,6 +2321,7 @@
           "name": "size",
           "default": "medium",
           "values": [
+            "2x-small",
             "x-small",
             "small",
             "medium",
@@ -4063,6 +4071,9 @@
           "name": "label"
         },
         {
+          "name": "description"
+        },
+        {
           "name": "items"
         },
         {
@@ -4236,7 +4247,7 @@
         },
         {
           "name": "hideLabel",
-          "default": false
+          "default": true
         },
         {
           "name": "value"
@@ -4497,6 +4508,10 @@
       "props": [
         {
           "name": "label"
+        },
+        {
+          "name": "hideLabel",
+          "default": false
         },
         {
           "name": "value"
@@ -4765,9 +4780,9 @@
           "range"
         ],
         "header": [
+          "value",
           "both",
           "label",
-          "value",
           "none"
         ]
       },
@@ -4777,7 +4792,7 @@
         },
         {
           "name": "hideLabel",
-          "default": false
+          "default": true
         },
         {
           "name": "value"
@@ -4897,6 +4912,7 @@
       "projectedStates": [],
       "axes": {
         "size": [
+          "2x-small",
           "x-small",
           "small",
           "medium",
@@ -4908,6 +4924,7 @@
           "name": "size",
           "default": "medium",
           "values": [
+            "2x-small",
             "x-small",
             "small",
             "medium",
@@ -4920,6 +4937,7 @@
         }
       ],
       "sizes": [
+        "2x-small",
         "x-small",
         "small",
         "medium",
@@ -6257,6 +6275,10 @@
         {
           "name": "wording",
           "default": "plain"
+        },
+        {
+          "name": "fullWidth",
+          "default": false
         }
       ],
       "sizes": [
@@ -6342,6 +6364,7 @@
       "kind": "role peers",
       "name": "*.Item",
       "members": [
+        "breadcrumb-item",
         "list-item",
         "menu-item",
         "pagination-item",
@@ -7222,7 +7245,6 @@
           "link",
           "list",
           "list-item",
-          "spinner",
           "title"
         ]
       },
@@ -7236,6 +7258,18 @@
         "components": [
           "code-input",
           "code-input-cell"
+        ]
+      },
+      {
+        "values": [
+          "2x-small",
+          "large",
+          "medium",
+          "small",
+          "x-small"
+        ],
+        "components": [
+          "spinner"
         ]
       },
       {
@@ -8151,6 +8185,9 @@
     ],
     "description": [
       {
+        "id": "checkbox-group"
+      },
+      {
         "id": "checkbox-row"
       },
       {
@@ -8158,6 +8195,9 @@
       },
       {
         "id": "menu-item"
+      },
+      {
+        "id": "radio-group"
       },
       {
         "id": "radio-row"
@@ -8468,6 +8508,10 @@
       {
         "id": "sign-in-button",
         "default": false
+      },
+      {
+        "id": "wallet-button",
+        "default": false
       }
     ],
     "getHref": [
@@ -8553,16 +8597,24 @@
     ],
     "hideLabel": [
       {
+        "id": "code-input",
+        "default": false
+      },
+      {
         "id": "counter",
         "default": true
       },
       {
         "id": "search-field",
+        "default": true
+      },
+      {
+        "id": "select",
         "default": false
       },
       {
         "id": "slider",
-        "default": false
+        "default": true
       }
     ],
     "hideTitle": [
@@ -10430,6 +10482,7 @@
         "id": "icon",
         "default": "medium",
         "values": [
+          "2x-small",
           "x-small",
           "small",
           "medium",
@@ -10630,6 +10683,7 @@
         "id": "spinner",
         "default": "medium",
         "values": [
+          "2x-small",
           "x-small",
           "small",
           "medium",
@@ -11633,6 +11687,14 @@
       "kind": "state set",
       "subject": "role peers: *.Item",
       "components": [
+        "breadcrumb-item"
+      ],
+      "detail": "breadcrumb-item differs from the group's common set [disabled, focus-visible, hover, pressed, rest] — lacks disabled, focus-visible, hover, pressed, rest"
+    },
+    {
+      "kind": "state set",
+      "subject": "role peers: *.Item",
+      "components": [
         "list-item"
       ],
       "detail": "list-item differs from the group's common set [disabled, focus-visible, hover, pressed, rest] — lacks disabled, focus-visible, hover, pressed, rest"
@@ -11996,7 +12058,7 @@
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "the size axis takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "the size axis takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, field-label, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [large, medium, small, x-large] in code-input, code-input-cell; [2x-small, large, medium, small, x-small] in spinner; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "axis values",
@@ -12560,11 +12622,13 @@
       "kind": "prop default",
       "subject": "prop hideLabel",
       "components": [
+        "code-input",
         "counter",
         "search-field",
+        "select",
         "slider"
       ],
-      "detail": "hideLabel defaults differ over the same values — false in search-field, slider; true in counter"
+      "detail": "hideLabel defaults differ over the same values — false in code-input, select; true in counter, search-field, slider"
     },
     {
       "kind": "prop default",

@@ -386,7 +386,7 @@ Export is a top-bar tile opening a modal dialog: artifact segmented control → 
 
 | Artifact (label) | id | Format / MIME | File names | Button | Source |
 |---|---|---|---|---|---|
-| Design tokens | `dtcg` | DTCG JSON, `application/json` | default: `<slug>.base.tokens.json` + `<slug>.<mode>.overlay.tokens.json` per mode; with Files=per-group: `<slug>.<layer>.<group>.tokens.json`. Never the single-file `<slug>.tokens.json`. Several files = several browser downloads, not zipped. | "Download tokens" | `export-settings.ts:101-110,392-418,527-533,577-589`; `main.ts:1283-1297,1447` |
+| Design tokens | `dtcg` | DTCG JSON, `application/json` | default: `<slug>.base.tokens.json` + `<slug>.<mode>.overlay.tokens.json` per mode; with Files=per-group: `<slug>.<layer>.<group>.tokens.json`. Never the single-file `<slug>.tokens.json`. Several files = one `<slug>.tokens.zip` (`zip.ts`, #4303); one file stays a plain file. | "Download tokens" | `export-settings.ts:101-110,392-418,527-533,577-589`; `main.ts:1283-1297,1447` |
 | Brand brief | `design-md` | Markdown (`toDesignMd`), `text/markdown` | `<slug>.design.md` | "Download brief" | `export-settings.ts:111-115`; `main.ts:1278,1447` |
 | (refused-brand rescue) | — | Markdown | `<id or saved-brand>.design.md` | notice on boot when stored brand is refused | `apps/studio/src/entry.ts:137-166` |
 

@@ -25,7 +25,7 @@ import { FORMAT_OPTION, FORMAT_DESC,
   SAMPLE_CRITERIA, defaultSettings, visibleSettings, projectDtcg, mergeFiles,
   fileNames, previewFiles, sampleLeaves, leavesOf, rootKeyOf, renameSegment, unrenameSegment,
   declarationDefects, settingDefects, identifierHits, danglingAliases, jargonDefects, admissionDefects, aliasDefects,
-  sampleDefects, METADATA_OPTION, exportDtcg, exportFileNames, exportPreview, metadataDefects, groupMetaOf,
+  sampleDefects, METADATA_OPTION, exportDtcg, exportFileNames, exportPreview, metadataDefects, groupMetaOf, filesCap,
   type SettingDef, type SettingsState, type ExportSource,
 } from './src/export-settings';
 import { buildOverlaySet } from '@prism3/engine';
@@ -444,6 +444,9 @@ ok(jargonHits('Ink on a fill, over a surface, as an alias.').length === 0, 'and 
   const d = sampleDefects(flat);
   ok(d.length > 0, `MUTANT tree with nothing for a control to change → sample check goes red: ${d.length} defect(s), first "${d[0]}"`);
 }
+
+// The file list's caption says how the files arrive (#4303): DRAFT wording, typed here.
+ok(filesCap(1) === '1 file' && filesCap(5) === '5 files in one ZIP', `the file list's caption names the ZIP for more than one file ("${filesCap(1)}", "${filesCap(5)}")`);
 
 // =============================================================================================
 

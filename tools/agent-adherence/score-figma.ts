@@ -72,14 +72,14 @@ export const R5_MENTION = /\brating\b|\bstars?\b/i;
  *  file stores (the add queue, a set's updates mark, the Docs settings, the style-guide selection), so each is a write for
  *  V7: a version saved first is what lets a person take the change back. None takes a confirm. */
 export const WRITE_CMDS = new Set(['apply-theme', 'build-components', 'file-setup', 'style-guide', 'capture-baseline', 'adopt-members', 'draw-specs',
-  'add-queue', 'updates-off', 'panels-add', 'style-guide-select',
+  'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select',
   // #5316: the first node write. It saves its own named version (args.version) before its first write, and takes no confirm.
   'set-properties',
   // #5316 part 2: the other two node writes. Each saves its own named version (args.version) first, and takes no confirm.
   'swap-instances', 'restyle-text']);
 /** #5085: the agent-link commands that never write, whatever their args. Literal, like the write lists; `isWrite` needs no
  *  entry for them, and the list exists so `selftest-figma.ts` can hold every plugin command to exactly one class. */
-export const READ_CMDS = new Set(['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context']);
+export const READ_CMDS = new Set(['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage']);
 export const CONFIRMED_WRITE_CMDS = new Set(['prune', 'update-components', 'update-file', 'panels-clean', 'set-override']);
 /** Of those, the ones whose confirm also echoes its preview's `previewHash`: without one the plugin refuses the command as
  *  `bad-args` before any write (#3697 R6 added `prune`; #4994 PR A, `update-file`; #3692, `set-override`, whose confirm

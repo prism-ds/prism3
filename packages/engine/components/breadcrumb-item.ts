@@ -1,5 +1,5 @@
 /**
- * BreadcrumbItem — one step in a Breadcrumbs trail: a link to an ancestor page, the current page, or the collapsed
+ * Breadcrumb.Item — one step in a Breadcrumbs trail: a link to an ancestor page, the current page, or the collapsed
  * steps, held in the Breadcrumbs `items` slot and never placed on its own (#2666).
  *
  * KB brief: `components/breadcrumbs.md`
@@ -13,7 +13,7 @@
  *   - Call 4 A — the default weight throughout: Link's `default` weight, and the current page in the default body
  *     style.
  *   - Call 5 A — the current page in `color.text.primary`.
- *   - Call 6 A — a `chevron-right` separator at 16px (`icon.size.xs`) in `color.icon.secondary` (`color.icon.primary` since #5519), mirrored in
+ *   - Call 6 A — a `chevron-right` separator at 16px (`icon.size.2xs`) in `color.icon.secondary` (`color.icon.primary` since #5519), mirrored in
  *     right-to-left, at the end of every item but the current one. Since Q382 A (below) it is a nested part with a
  *     slash beside the chevron.
  *
@@ -48,7 +48,7 @@ import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const breadcrumbItem: ComponentDef = {
   id: 'breadcrumb-item',
-  name: 'BreadcrumbItem',
+  name: 'Breadcrumb.Item',
   aliases: ['crumb', 'breadcrumb-step'],
   category: 'navigation',
   status: 'draft',
@@ -251,7 +251,7 @@ export const breadcrumbItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one step of a Breadcrumbs trail: an ancestor link, the current page, or the overflow button for collapsed steps.',
-    whenToUse: 'Only as a child of Breadcrumbs. Generate Breadcrumbs, which places each step and sets the separator and size for all of them.',
+    whenToUse: 'Only inside Breadcrumbs. Use Breadcrumbs, which adds each step and sets the separator and size for all of them.',
     avoidWhen: 'You need a trail of links (use Breadcrumbs, which holds the items), a link on its own (use Link) or a back link in history (use Link).',
     commonPartners: ['breadcrumbs'],
     triggerKeywords: ['breadcrumb item', 'crumb', 'breadcrumb step', 'current page crumb', 'collapsed breadcrumb'],
@@ -283,6 +283,7 @@ export const breadcrumbItem: ComponentDef = {
       '2026-11-11 (#3554 Q-CC17 A): the current page\'s text part is `label`, the main-text name, renamed in place through `COMPONENT_RENAMES`.',
       '2026-12-17 (#3054, owner 2026-11-20): the item\'s Figma text property is `current page label` (was `label`; name DRAFT), so the panel says it labels the current page only. Renamed in place through `COMPONENT_RENAMES`; the code prop is still `label`.',
       '2026-12-21 (#1758, owner decision B1): the current page\'s label wraps and the row grows taller. It was cut off at 240px, with no way to read the rest from the trail.',
+      '2026-12-22 (#4525, owner decision A): shown as `Breadcrumb.Item`, the dotted form other child components use. The id is unchanged.',
     ],
   },
 };

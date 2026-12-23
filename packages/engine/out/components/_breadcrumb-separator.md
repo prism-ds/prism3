@@ -1,4 +1,4 @@
-# BreadcrumbSeparator
+# Breadcrumb.Separator
 
 > The mark between two breadcrumb steps: a chevron or a slash, in the primary icon color.
 
@@ -12,7 +12,7 @@
 The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the primary icon color, and decorative: it is never read aloud or focused. It is left out of the published library, so it cannot be placed from the library.
 
 - **Purpose:** Mark the break between two steps of a Breadcrumbs trail with a chevron or a slash.
-- **Use when:** Only as a child of BreadcrumbItem. Generate BreadcrumbItem, which shows the separator in the look its Breadcrumbs sets.
+- **Use when:** Only inside a Breadcrumb.Item. Use the Breadcrumb.Item, which shows the separator in the look its Breadcrumbs sets.
 - **Avoid when:** Always on its own. Use Breadcrumbs; for a plain icon, use an Icon.
 
 ## Anatomy
@@ -31,7 +31,7 @@ Shown on the default member: type `chevron`.
 
 ## Usage guidelines
 
-Part of a BreadcrumbItem. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.
+Part of a Breadcrumb.Item. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.
 
 **In RTL.** The chevron glyph flips to point the other way. The slash glyph does not mirror.
 
@@ -103,9 +103,9 @@ Keyed by nothing: one row covers every member.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `frame` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `frame/chevronGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `frame/slashGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `frame` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `frame/chevronGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `frame/slashGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 ### Color
 

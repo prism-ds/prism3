@@ -78,6 +78,7 @@ const VARIANT_PLAIN: Readonly<Record<string, readonly string[]>> = {
   badge: ['label', 'value'],
   avatar: ['initials'],
   divider: ['label'],
+  progress: ['label text'],  // its switch left Figma, so the text lost its `↳ ` (owner, question 2 A on #5577)
   'list-item': ['number'],
   'step-item': ['number', 'label'],
   'breadcrumb-item': ['current page label'],
@@ -99,7 +100,6 @@ const EMPTY_BOXES: Readonly<Record<string, string>> = {
   'banner/content': 'recorded as fine (#5441): a banner with every text, slot and action off says nothing',
   'popover/header/titleBox': 'recorded as fine (#5441): the box holds Close at the end edge, so hiding it would move Close to the start',
   'menu-item/trailCell': 'recorded as fine (#5441): the shortcut is a switch, but the chevron is drawn only by the submenu variant',
-  'progress/header': 'until its `label` switch leaves Figma (owner, question 2 A on #5577, 2026-12-22); the row goes with that change',
 };
 
 /** The switches that show a native slot, by panel name, read off the def as authored. */
