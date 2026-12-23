@@ -290,6 +290,9 @@ export const walletButton: ComponentDef = {
       'Pick dark styles on light grounds and light styles on dark grounds',
       'Keep clear space around each button',
     ],
+    implementation: [
+      'Give PayPal\'s own script a slot of at least 150px: its button overflows a narrower one',
+    ],
     dont: [
       'Draw a wallet button yourself or restyle the provider\'s one',
       'Write your own wording on a wallet button',

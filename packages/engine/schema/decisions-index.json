@@ -980,6 +980,13 @@
       "section": "5.7.38"
     },
     {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "hover and pressed go the same way when a ramp runs out",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
+    },
+    {
       "date": "2026-12-22",
       "issue": 5629,
       "title": "Flush icon button is one component with a `tone`, neutral or primary (C)",
