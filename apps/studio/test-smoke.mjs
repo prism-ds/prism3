@@ -6219,7 +6219,8 @@ for (const brand of BRANDS) {
   await walkPills();
   pages.push('Shape & depth');
   await gotoMotion(page);
-  await hooks.need(page, '[data-p3="motion-style-guide"] [data-p3="token-pill"]');
+  await motionDetails(page);   // #5484 (Q-MO7 A): its duration, curve and spring pills are in All details' tables
+  await hooks.need(page, '[data-p3="motion-reference"] [data-p3="token-pill"]');
   await walkPills();
   pages.push('Motion');
   // Layout (UI redesign S10): the breakpoint, grid and container pills the legacy Layout page drew, in its preview now.

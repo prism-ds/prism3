@@ -671,6 +671,8 @@ try {
     page.on('pageerror', (x) => errors.push(`uncaught: ${x.message}`));
     try {
       await openMotion(page, b);
+      // The stage as it opens, before a tile is pressed: pressing one plays it, and its button says Replay from then on.
+      const first = await press(page);
 
       const presets = Object.keys((at(e.tree, `${e.root}.motion.preset`) ?? {}) as object).filter((k) => !k.startsWith('$'));
       const patternNames = Object.keys(e.patterns);
@@ -691,7 +693,7 @@ try {
 
       const modes = await modesOf(page);
       ok(modes.length >= 2, `${b.label}: the preview offers ${modes.length} modes (${modes.join(', ')})`);
-      const pressed = new Set<string>();
+      const pressed = new Set<string>([first]);
       let edits = 0;
       for (const mode of modes) {
         await chooseMode(page, mode);

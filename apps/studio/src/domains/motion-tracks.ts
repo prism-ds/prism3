@@ -60,8 +60,8 @@ const trackPanel = (pat: MotionPattern, t: MotionTrack, w: TrackWrites | null): 
   }
   const fields = h('div', 'p3-mo-track-fields');
   box.append(head, fields);
-  const field = <T extends HTMLSelectElement | HTMLInputElement>(name: string, c: T): T => {
-    const l = h('label', 'p3-mo-track-field');
+  const field = <T extends HTMLSelectElement | HTMLInputElement>(name: string, c: T, wide = false): T => {
+    const l = h('label', `p3-mo-track-field${wide ? ' p3-mo-track-wide' : ''}`);
     l.append(h('span', 'p3-sub', name), c);
     c.disabled = !w;
     fields.append(l);
@@ -110,7 +110,7 @@ const trackPanel = (pat: MotionPattern, t: MotionTrack, w: TrackWrites | null): 
     const td = t.distance, bd = base.distance;
     const said = (d: MotionTrack['distance']): string => (!d || 'self' in d ? C.self : 'px' in d ? `${d.px}px` : `${d.token} · ${side.distancePx(d.token)}px`);
     field(C.distance, select('motion-track-distance', [['', C.dflt(said(base.distance))], ...trackTargets().distance.map((d) => [d, said({ token: d })] as const)],
-      td && 'token' in td && !(bd && 'token' in bd && bd.token === td.token) ? td.token : '', (v) => write('distance', v || undefined)));
+      td && 'token' in td && !(bd && 'token' in bd && bd.token === td.token) ? td.token : '', (v) => write('distance', v || undefined)), true);   // its longest choice needs the row
     field(C.px, num('motion-track-px', td && 'px' in td ? td.px : undefined, (n) => n > 0, 'distance'));
   }
   // A scale's start, above 0 and at most 1 (Q-PT10 A).

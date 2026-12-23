@@ -169,7 +169,8 @@ export const motionStageSection = (
 
   // ── what plays: the preset the settings chose and what it moves, then the patterns that use it (below) ──
   const pick = el('div', 'mo-toolbar p3-mo-pick');
-  const name = hook(el('p', 'p3-mo-now'), 'motion-stage-preset');
+  // On the brand's page, so in the brand's ink (`.dm-desc`), never the chrome's.
+  const name = hook(el('p', 'dm-desc p3-mo-now'), 'motion-stage-preset');
   name.dataset.preset = s.preset;
   name.append(el('b', undefined, s.preset), document.createTextNode(` ${s.says}`));
   pick.append(name);
