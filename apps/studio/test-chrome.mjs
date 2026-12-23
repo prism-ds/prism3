@@ -511,6 +511,7 @@ import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERP
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { runLanes } from './chrome-lanes.mjs';
+import { filesIn } from './test-unpack.mjs';
 import { KEPT as MARKS_KEPT, watchMarks } from './panel-marks.mjs';
 import { LANES, SHARDS } from './chrome-shards.mjs';
 
@@ -2956,6 +2957,7 @@ const SEARCH_STANDS_IN_HOOK = { interactivePalettes: 'column-add',
  *  nowhere, and a control that lands fails here until its entry goes. */
 const SEARCH_NOT_SURFACED = {
   componentSizes: 'the Sizes control is parked (#5556, owner Q7 C)',
+  rtlComponents: 'its Languages section waits for the plugin to build the sets (#5510 PR 11b)',
 };
 /** Every place a lever can live, in the tab row's order (`PLACE_CLICKS`, typed above). */
 const SEARCH_PLACES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'color-contrast', 'type', 'shape', 'motion', 'layout', 'components'];   // #4812
@@ -12986,7 +12988,7 @@ for (const host of ['web', 'figma']) {
   try {
     /** Typed from #3092 and the prism3 example (namespace pds3, md margin Auto 24 = space.300). */
     const PICK_PX = '36', WANT_STORED = '{"md":36}', WANT_LABEL = '36px · core.dimension.36';
-    const WANT_FILE = 'prism3.base.tokens.json', WANT_LINK = '{pds3.core.dimension.36}';
+    const WANT_FILE = 'prism3.base.tokens.json', WANT_ZIP = 'prism3.tokens.zip', WANT_LINK = '{pds3.core.dimension.36}';
     const WANT_GROUPS = ['Spacing steps', 'Dimension steps'];
     await goPlace(page, 'layout');
     await hooks.click(page.locator('[data-p3="bp-margin-pick"][data-bp="md"]'));
@@ -13011,13 +13013,13 @@ for (const host of ['web', 'figma']) {
     ok(JSON.stringify(stored) === WANT_STORED, `#3092: picking ${PICK_PX} for md's margin stores layout.marginOverrides ${WANT_STORED} — ${JSON.stringify(stored)}`);
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, '[data-p3="export-page"]');
-    // The preview is a sample of tokens, so the link is read from the downloaded base file (the consumer set, #2552).
-    const pending = page.waitForEvent('download', { predicate: (d) => d.suggestedFilename() === WANT_FILE, timeout: 15000 });
+    // The preview is a sample of tokens, so the link is read from the base file in the downloaded ZIP (the consumer set, #2552, #4303).
+    const pending = page.waitForEvent('download', { predicate: (d) => d.suggestedFilename() === WANT_ZIP, timeout: 15000 });
     await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
     const dl = await pending.catch(() => null);
     const link = { found: !!dl, value: null };
     if (dl) {
-      const tree = JSON.parse(readFileSync(await dl.path(), 'utf8'));
+      const tree = JSON.parse(filesIn(await dl.path(), WANT_ZIP).get(WANT_FILE) ?? '{}');
       link.value = tree[Object.keys(tree)[0]]?.grid?.md?.margin?.$value ?? null;
     }
     ok(link.found && link.value === WANT_LINK, `#3092: the export's ${WANT_FILE} links grid md margin to ${WANT_LINK} — ${JSON.stringify(link)}`);
@@ -25453,7 +25455,7 @@ if (runs('3553-md')) {
       ok(m.tabs.length === 3, `${where}: premise, the switcher draws three artifact tabs (${m.tabs.map((t) => t.t).join(' | ')})`);
       const out = m.tabs.filter((t) => t.l < m.col.l - ALIGN_TOLERANCE || t.r > m.col.r + ALIGN_TOLERANCE);
       ok(out.length === 0, `#3553 M8 ${where}: every artifact tab lies inside its column (${Math.round(m.col.l)}–${Math.round(m.col.r)}; outside ${JSON.stringify(out.map((t) => [t.t, Math.round(t.l), Math.round(t.r)]))})`);
-      ok(!!m.files && m.files.caps.some((c) => /^\d+ files?$/.test(c.text)) && m.files.caps.some((c) => c.text.startsWith('A few tokens')), `${where}: premise, Export shows its files list and both captions, "You get…" and "A few tokens…" (${JSON.stringify(m.files)})`);
+      ok(!!m.files && m.files.caps.some((c) => /^\d+ files in one ZIP$/.test(c.text)) && m.files.caps.some((c) => c.text.startsWith('A few tokens')), `${where}: premise, Export shows its files list and both captions, "You get…" and "A few tokens…" (${JSON.stringify(m.files)})`);
       if (m.files) for (const c of m.files.caps) ok(Math.abs(c.l - m.files.edge) <= ALIGN_TOLERANCE, `#3553 M9 ${where}: "${c.text}" starts at the files' edge (caption ${c.l.toFixed(1)}, files ${m.files.edge.toFixed(1)})`);
       hooks.absent(ok, { seen: !!m.files, state: 'the Export page with its files list' }, m.importHere.length === 0,
         `#3910 ${where}: Export offers no Import — importing a brief is the brand menu's (drawn here: ${JSON.stringify(m.importHere)})`);
@@ -29146,6 +29148,41 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #5872: at 380 an agent's run that ended "With problems" printed its Agent tag and time over its own name, the text
+// column squeezed to 9px. The boxes are the drawn text's, by a Range: the name's element box stayed clear of the tag while
+// its words ran under it. EXPECTED, typed here: no shared pixel, a text column of 120px or more, the word and chevron
+// level with the name, the tag and time under it. MUTATION: the narrow rules for `.p3-hist-row` dropped from `chrome.css`
+// → the arm below, by name, in both themes.
+for (const theme of ['light', 'dark']) {
+  const where = `#5872 figma ${theme} 380`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
+  try {
+    await postMsg(page, { ...S5_KEPT, runs: S5_KEPT.runs.map((r) => (r.op === 'update' ? { ...r, agent: true } : r)) });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const g = await page.evaluate(() => {
+      const row = document.querySelector('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]');
+      const text = (sel) => { const n = row.querySelector(sel); if (!n?.checkVisibility()) return null; const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+      const name = text('[data-p3="history-run-name"]'), tag = text('.p3-op-agent'), when = text('[data-p3="history-run-when"]'), word = text('[data-p3="history-run-word"]');
+      const chev = row.querySelector('.p3-hist-chev').getBoundingClientRect(), col = row.querySelector('.p3-hist-text').getBoundingClientRect(), box = row.getBoundingClientRect();
+      const meet = (a, c) => (!a || !c ? null : Math.max(0, Math.min(a.r, c.r) - Math.max(a.l, c.l)) * Math.max(0, Math.min(a.b, c.b) - Math.max(a.t, c.t)));
+      const mid = (a) => (a.t + a.b) / 2;
+      return { overlap: [meet(name, tag), meet(name, when)], column: Math.round(col.width),
+        first: [word && Math.round(mid(word) - mid(name)), Math.round((chev.top + chev.bottom) / 2 - mid(name))],
+        below: !!tag && !!when && tag.t >= name.b && when.t >= name.b, inside: chev.right <= box.right + 0.5 };
+    });
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5872-history-${theme}-380.png`) });
+    ok(JSON.stringify(g.overlap) === '[0,0]' && g.column >= 120,
+      `${where}: an agent's "With problems" run prints neither its Agent tag nor its time over its name, and its text column is at least 120px (${JSON.stringify(g)})`);
+    ok(g.below && g.inside && Math.abs(g.first[0]) <= 4 && Math.abs(g.first[1]) <= 4,
+      `${where}: the word and chevron stay on the name's line, the Agent tag and time below the name (${JSON.stringify(g)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // A run this session: the drawer hands its rows to History as it ends, the row it held and the set it can't update among
