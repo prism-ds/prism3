@@ -1818,7 +1818,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // THE LABEL'S MINIMUM COVERS HOVER AND PRESSED (#5792, owner Q5792.9 B), which replaces their exemption (#1456, #1626) on
     // the page. Carried as each fill's second pair, so the sweep below reports a miss; no value moves for it.
     // Not under a colored fill's dark label in light: that fill still gets darker, toward its label, and light may not move
-    // under #5792, so the exemption stays there until the owner answers Q5792.13.
+    // under #5792, so the exemption stays until its own PR moves the fill the other way (Q5792.13 A, #5976).
     const towardLabel = cfg.family === 'light' && cfg.kind === 'standard' && name !== 'neutral'
       && luminance(rgbByRole.get(`interactive.${name}.on-fill`)!) < luminance(asGround(`interactive.${name}.fill.rest`, rest.rgb));
     if (!towardLabel) for (const st of ['hover', 'pressed'] as const) roleAt(`interactive.${name}.fill.${st}`).alsoAgainst = { against: `interactive.${name}.on-fill`, min: onMin };
