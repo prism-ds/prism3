@@ -33020,6 +33020,9 @@ console.log(`\n#5262 — Clean up's result line says why a refused check or Remo
 // EXPECTED is typed here: the plugin's lines as `PRUNE_COPY` words them (owner-approved 2026-12-11), and the tab's own
 // line for a check that ran and found nothing. ACTUAL is the result line's text, read by its hook.
 // MUTATION: `cleanBody` drawing `cleanNone` without reading `ok` (shell/update-file.ts) → the three refusal arms, by name.
+const KEPT_5262 = 'Kept the text style body/2xl — 4 layers still use it (Title, Lead, Note…).';
+const NO_ROWS_5262 = { styles: [], variables: [], modes: [], collections: [], furniture: [] };
+const keptIn5262 = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="clean-kept"]')].map((n) => n.textContent));
 const CASES_5262 = [
   ['no brand', { ok: false, applied: false, count: 0, summary: 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.' },
     'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.'],
@@ -33029,6 +33032,9 @@ const CASES_5262 = [
     'Nothing removed — the file changed after the check. Check again.'],
   // The control: a check that ran and found nothing keeps the tab's own line, whatever the plugin's summary says.
   ['nothing stale (the control)', { ok: true, applied: false, count: 0, summary: 'No stale items.' }, 'Nothing stale in this file.'],
+  // #6010: nothing to remove, and a style that stays because layers use it: the tab names it, and never says "Nothing stale".
+  // MUTATION: `pruneVerdict` without `kept` (state/host-session.ts) → `#6010 only a kept style`, by name.
+  ['#6010 only a kept style', { ok: true, applied: false, count: 0, summary: 'Nothing to remove.', groups: { ...NO_ROWS_5262, kept: [KEPT_5262] } }, 'Nothing to remove.', [KEPT_5262]],
 ];
 for (const theme of ['light', 'dark']) {
   const where = `5262 figma ${theme} 1280`;
@@ -33036,12 +33042,20 @@ for (const theme of ['light', 'dark']) {
   try {
     await updatesOpen(page);
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
-    for (const [name, msg, want] of CASES_5262) {
+    for (const [name, msg, want, kept = []] of CASES_5262) {
       await postMsg(page, { type: 'prune-result', ...msg });
       const got = await page.waitForFunction((w) => { const t = document.querySelector('[data-p3="clean-prune-result"]')?.textContent; return t === w ? t : false; }, want, { timeout: 5000 })
         .then((h) => h.jsonValue()).catch(() => page.evaluate(() => document.querySelector('[data-p3="clean-prune-result"]')?.textContent ?? null));
       ok(got === want, `${where}: #5262 ${name}: the Clean up tab's result line reads "${want}" (read ${JSON.stringify(got)})`);
+      const lines = await keptIn5262(page);
+      ok(canon(lines) === canon(kept), `${where}: ${name}: what stays is named under it (${JSON.stringify(lines)})`);
     }
+    // #6010: beside rows to remove, the kept style is a line under them, never a row. MUTATION: the `clean-kept` lines dropped from `cleanBody` → this arm.
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 1, summary: 's', previewHash: 'h', groups: { ...NO_ROWS_5262, styles: [{ kind: 'text', names: ['body/3xl'], renamed: [] }], kept: [KEPT_5262] } });
+    await hooks.need(page, '[data-p3="clean-row-styles"]');
+    const rows6010 = await page.evaluate(() => [...document.querySelectorAll('[data-p3="clean-row-styles"]')].map((n) => n.dataset.id ?? n.textContent));
+    const beside = await keptIn5262(page);
+    ok(rows6010.length === 1 && canon(beside) === canon([KEPT_5262]), `${where}: #6010 beside rows: one row to remove, and the kept style named under it (${JSON.stringify(rows6010)}, ${JSON.stringify(beside)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);

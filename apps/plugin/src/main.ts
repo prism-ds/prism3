@@ -37,8 +37,9 @@ import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_D
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
-import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
+import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, keptNote, keptStyleLines, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
+import { isMarkedOwned } from './provenance';
+import type { FileStyle, PruneInput, PruneApi, PrunePlan, FileStyles, StyleKind } from './prune-figma';
 import { darkHasOwnType, isRefusal, rootOf } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
 import { brandLayerItem, brandLayerChangeNotes } from './write-brand';
@@ -462,13 +463,27 @@ let updateStopAsked = false;
  *  stopped it (the dispatcher's `stopped`). Exported for `test-agent-link.ts`. */
 export const agentStop = createAgentStop();
 
+/** One style as the detector reads it, with whether it carries Prism3's mark (#6010). */
+const styleFacts = (s: BaseStyle): FileStyle => ({ name: s.name, description: s.description, owned: isMarkedOwned(s) });
+/** #6010 (choice 2 A): the layers using each stale style a plan would offer, read once the pages are loaded, so Clean up
+ *  keeps those as it keeps a mode in use. CAUGHT to `null`: a style whose use can't be read is kept. */
+const withStyleUse = async (styles: FileStyles, offered: PrunePlan['styles']): Promise<FileStyles> => {
+  const live: Record<StyleKind, () => Promise<BaseStyle[]>> = { text: () => figma.getLocalTextStylesAsync(), effect: () => figma.getLocalEffectStylesAsync(), paint: () => figma.getLocalPaintStylesAsync(), grid: () => figma.getLocalGridStylesAsync() };
+  const out = { ...styles };
+  for (const g of offered) out[g.kind] = await Promise.all((await live[g.kind]()).map(async (s) => {
+    if (!g.names.includes(s.name)) return styleFacts(s);
+    try { return { ...styleFacts(s), usedBy: (await s.getStyleConsumersAsync()).map((c) => c.node.name) }; } catch { return { ...styleFacts(s), usedBy: null }; }
+  }));
+  return out;
+};
+
 /** Every local style in the file, per kind, as plain name + description (#1577): what Prune's style arm and Apply
  *  Theme's orphan-style note (#1737) both read, so the two read the same snapshot. */
 const localStyles = async (): Promise<FileStyles> => ({
-  text: (await figma.getLocalTextStylesAsync()).map((s) => ({ name: s.name, description: s.description })),
-  effect: (await figma.getLocalEffectStylesAsync()).map((s) => ({ name: s.name, description: s.description })),
-  paint: (await figma.getLocalPaintStylesAsync()).map((s) => ({ name: s.name, description: s.description })),
-  grid: (await figma.getLocalGridStylesAsync()).map((s) => ({ name: s.name, description: s.description })),
+  text: (await figma.getLocalTextStylesAsync()).map(styleFacts),
+  effect: (await figma.getLocalEffectStylesAsync()).map(styleFacts),
+  paint: (await figma.getLocalPaintStylesAsync()).map(styleFacts),
+  grid: (await figma.getLocalGridStylesAsync()).map(styleFacts),
 });
 
 /** Every variable name the plans write, as built: what Prune's variable arm calls planned, and what Apply Theme's orphan
@@ -840,7 +855,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     const modesInUse = wanted.length
       ? modesInUseOf(figma.root.findAll((n) => Object.keys((n as { explicitVariableModes?: object }).explicitVariableModes ?? {}).length > 0) as unknown as ModePinNode[], wanted)
       : [];
-    const plan = modesInUse.length ? computePrunePlan({ ...snapshot, brands, modesInUse }) : first;
+    const plan = modesInUse.length || first.styles.length ? computePrunePlan({ ...snapshot, brands, modesInUse, styles: await withStyleUse(styles, first.styles) }) : first;
     // THE CANVAS FURNITURE (#2406, #2188): labels and backdrops whose set is gone, whose def the pilot no longer
     // covers, or whose set moved to another parent and left them behind (#2485, Q294 A). Found by their tag,
     // file-wide; furniture beside its live set is the build's to redraw, never prune's.
@@ -874,11 +889,12 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     sink.data({ prunePlan: plan, staleFurniture: staleFurn.map((f) => ({ id: f.node.id, ...f.tag })), emptyPages, previewHash: hash });
     if (!confirm) {
       const n = prunePlanCount(plan);
-      const lead = n === 0 && staleFurn.length ? furniturePruneText(staleFurn.length, false) + keptBrandModesNote(plan) : prunePreviewSummary(plan, brands) + furnText(false, staleFurn.length);
+      const lead = n === 0 && staleFurn.length ? furniturePruneText(staleFurn.length, false) + keptNote(plan) : prunePreviewSummary(plan, brands) + furnText(false, staleFurn.length);
       // Pages alone: their sentence alone, not the empty plan's.
-      const summary = n === 0 && !staleFurn.length && emptyPages.length ? formerPagesPruneText(emptyPages, false) + keptBrandModesNote(plan) : lead + pagesText(false, emptyPages);
+      const summary = n === 0 && !staleFurn.length && emptyPages.length ? formerPagesPruneText(emptyPages, false) + keptNote(plan) : lead + pagesText(false, emptyPages);
       // #4878: and the same items by kind, for Clean up's rows.
       const kinds = collectionValueKinds(cols, vars);
+      const kept = [keptBrandModesNote(plan).trim(), ...keptStyleLines(plan)].filter(Boolean);
       const groups: PruneGroups = {
         styles: plan.styles.map((g) => ({ kind: g.kind, names: g.names, renamed: g.byProvenance })),
         variables: plan.variables.map((g) => ({ collection: g.collection, names: g.names })),
@@ -890,6 +906,8 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
         collectionVars: plan.collections.map((c) => ({ collection: c, names: snapshot.collections.find((x) => x.name === c)?.variableNames ?? [] })),
         colorCollections: kinds.color, stringCollections: kinds.string, booleanCollections: kinds.boolean,
         pages: emptyPages,
+        // #6010: what was kept because layers use it, one line each: the tab lists rows, not the summary.
+        ...(kept.length ? { kept } : {}),
       };
       sink.post({ type: 'prune-result', ok: true, applied: false, count: n + staleFurn.length + emptyPages.length, summary, previewHash: hash, groups });
       return;
@@ -925,7 +943,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     const pageText = [formerPagesPruneText(pages.removed, true), formerPageOpenText(pages.open), pages.failed.length ? PRUNE_COPY.failed(pages.failed.length) : '']
       .filter(Boolean).join(' ');
     // #5356: an old brand mode kept because a layer pins it is said after the removal too, so the run log holds it.
-    const summary = [lead, pageText].filter(Boolean).join(' ') + keptBrandModesNote(plan);
+    const summary = [lead, pageText].filter(Boolean).join(' ') + keptNote(plan);
     sink.post({ type: 'prune-result', ok: res.misses.length === 0 && res.failed.length === 0 && pages.failed.length === 0, applied: true, count: removed + furnRemoved + pages.removed.length, summary });
   } catch (e) {
     // A thrown prune reports rather than crashing the UI — same posture as `applyTheme`'s catch. Once removals began,
