@@ -16,6 +16,9 @@ inside the visit.
 In a narrow pane the two scenes sit one under the other for Before, and the first side's timeline isn't drawn: the brand's own
 rows already say each time it had. Default keeps both timelines, since its marks say only "changed".
 
+In a pane under 480px, "Used by" is one menu (Q-MO10 A) in place of #6240's row that scrolled. The preview's width class decides,
+and crossing it repaints; a hidden pane keeps the class it had. The menu never coexists with the chips, so a keyboard meets one.
+
 Play reserves the width of Replay from the start (review of #6240): the first press used to widen it, wrap Loop at 380 and
 drop the scene as it began to play.
 
