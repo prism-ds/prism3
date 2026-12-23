@@ -397,7 +397,7 @@ const startLend = (): StartLend => ({
   download,
   // #5345: the start dialog's sources, now Start's. The same guard and load the dialog ran.
   guardFor: (c, adding) => (replaceAsks(brandState, provenance, lastApplied, adding)
-    ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline), isSaved(brandState, lastApplied))
+    ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline), isSaved(brandState, lastApplied), standingUndo()?.name)
     : null),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
@@ -1295,6 +1295,12 @@ let pendingLoad: { input: BrandInput; origin: Origin } | null = null;
 /** The brand the last load replaced, with its edits, offered back as Undo load until the next edit or load (#1037,
  *  `state/undo-load.ts`). Null when there is nothing to put back. */
 let undoLoad: UndoLoad | null = null;
+/** #5979: the restore failure the kept brand was under, put back with it. Without it, undoing back to a file brand that
+ *  did not open would turn the writes on over the demo's theme (`restoreFailure`). */
+let undoFailure: typeof restoreFailure = null;
+/** #5979: the offer a load over the brand on screen would keep standing: that brand is an untouched example or blank,
+ *  nobody's work, so the way back stays the brand before it, on the add page too. */
+const standingUndo = (): UndoLoad | null => (undoLoad && !replaceAsks(brandState, provenance, lastApplied) ? undoLoad : null);
 /** #4808: what put the brand there, a load or a reset, so the one Undo names it. */
 let undoBy: 'load' | 'reset' = 'load';
 /** #4808: the plugin's Reset is waiting on the host's read of the file's brand (`saved-input`). Any wholesale replacement
@@ -1369,10 +1375,12 @@ const replaceWorking = (put: () => void): void => {
 /** A load the designer chose (an example, a design.md, a start-window path) that may replace unsaved edits (#1037). The
  *  brand it replaces is kept for Undo load when it was somebody's work; the guard asked first in that case (`replaceAsks`). */
 const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void => {
-  // #5979: a load over an untouched example or blank keeps the offer that stands, so a second look loses no brand.
-  const keep = stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied, adding)) ?? undoLoad;
+  const stands = standingUndo();
+  const failed = stands ? undoFailure : restoreFailure;
+  const keep = stands ?? stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied, adding));
   loadBrand(input, origin);
   undoLoad = keep;
+  undoFailure = failed;
   undoBy = 'load';
   barChanged();
 };
@@ -1389,9 +1397,11 @@ const resetBrand = (): void => {
 /** The reset itself: `saved` the file's brand, or null for the last load. Undo takes back the brand as it was. */
 const resetWith = (saved: BrandInput | null): void => {
   const name = shownName(brandState);
+  const failed = restoreFailure;
   let keep: UndoLoad | null = null;
   replaceWorking(() => { keep = resetToSaved(saved, name); });
   undoLoad = keep;
+  undoFailure = failed;
   undoBy = 'reset';
   lastApplied = saved;   // the file's brand as read now is the last save; null (no brand, or the web) is the last load
   // The file's brand is on screen now, so a held boot read of it (#3697 R9) has nothing left to offer.
@@ -1405,7 +1415,10 @@ const undoLastLoad = (): void => {
   const u = undoLoad;
   if (!u) return;
   // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
+  const failed = undoFailure;
   replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
+  // #5979: the brand is back as it was, so a file brand that did not open is again the reason the writes are off.
+  if (failed) { restoreFailure = failed; build(); syncErrorBar(); barChanged(); }
 };
 // "Until the next edit" (Q319.2): the first edit to the loaded brand ends the offer, and a later edit back to the
 // loaded values does not bring it back. A load's own notifications are skipped (`loading`).

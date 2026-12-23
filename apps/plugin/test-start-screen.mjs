@@ -2123,6 +2123,39 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
     ok(errors.length === 0, `#5979 plugin: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
+  // #5979 (review of #6051): two replacements in a row, with no edit between, still go back to the brand somebody made.
+  // The import is the case that matters, since Reset to last save can't return it. Mutations: the add page keeping the
+  // untouched blank in its place, or `loadReplacing` dropping the standing offer → these arms, by name.
+  for (const [where, open] of [['the add page', async (pg) => { await openMenu(pg); await hooks.click(pg.locator('[data-p3="brand-menu-add"]')); }], ['plain Start', (pg) => hooks.click(pg.locator('[data-p3="rail-start"]'))]]) {
+    const { page } = await openPanel();
+    await post(page, { type: 'restore-input-empty' });
+    await hooks.need(page, '[data-p3="start-paste"]');
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nid: lakeside\nprimary: { l: 0.55, c: 0.15, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\n---\n');
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await page.waitForFunction(() => /lakeside/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
+    const go = async (role) => {
+      await open(page);
+      await hooks.need(page, `[data-p3="${role}"]`);
+      await hooks.click(page.locator(`[data-p3="${role}"]`).first());
+      const asked = await waitStartGuard(page);
+      const body = asked ? await page.evaluate(() => document.querySelector('[data-p3="start-guard"] p')?.textContent ?? null) : null;
+      if (asked) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+      await page.waitForTimeout(150);
+      return body;
+    };
+    await go('start-go');
+    const second = await go('start-example');
+    const left = await switcherText(page);
+    const undo = page.locator('[data-p3="bar-main"] [data-p3="undo-load"]');
+    const offered = await undo.count();
+    if (offered) await hooks.click(undo);
+    await page.waitForTimeout(100);
+    const back = await switcherText(page);
+    ok(!left.includes('lakeside') && !left.includes('untitled') && offered === 1 && back.includes('lakeside'), `#5979 plugin: a color, then an example, from ${where}: Undo load goes back to the import — ${JSON.stringify({ left, offered, back })}`);
+    ok(where === 'plain Start' ? second === null : second === 'It opens in place of untitled, not beside it. Undo load brings lakeside back until your next edit.',
+      `#5979 plugin: the second question from ${where} names the brand Undo load returns to, or isn't asked — ${JSON.stringify(second)}`);
+    await page.close();
+  }
   {
     // New project…: through the overwrite confirm when edits would be lost, and, since #5979, over a brand with none that is somebody's work.
     const { page } = await openPanel();
