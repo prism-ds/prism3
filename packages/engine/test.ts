@@ -118,6 +118,7 @@ import { makeSignInButton } from './components/sign-in-button';
 import { PROVIDER_LOGO_NAMES as SIGN_IN_MARK_NAMES } from './provider-logo-glyphs';
 import { MOTION_PATTERNS, patternProblems, motionProse, reducedKindOf, trackKey, type MotionPattern } from './motion-patterns';
 import { componentDefs, button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral, icon, focusRing, fieldLabel, fieldMessage, textField, checkboxControl, checkboxRow, checkboxGroup, radioGroup, textarea, radioControl, radioRow, switchControl, switchRow, select, spinner, tag, tab, divider, counter, searchField, cardNumberField, progress } from './components/index';
+import { uncelled } from './fixtures/banner-uncelled';
 // The glyph vocabulary, for #864's geometry assertions. Imported so EXPECTED comes from the set rather
 // than from the projector that read it — the two halves `docs/34` requires.
 import { ICON_NAMES, ICON_PATHS, ICON_FILL_RULES, ICON_VIEWBOX } from './icon-glyphs';
@@ -9491,10 +9492,47 @@ arm: {
     }
     ok(set.length === 10 && bodyWrong.length === 0,
       `banner #3225 body: on all 10 members the body row stacks the body text, then the link on its own line (shown, behind body); the body text fills the column with no max width (#5047 A) and drives body text; the link is an inline, default-weight, medium Link, off; the rich body is an empty slot, off${bodyWrong.length ? ` — ${bodyWrong.join('; ')}` : ''}`);
+    // ONE-LINE CENTERING (#5047, owner answer A): the root lines its children up on the text's first baseline, and each glyph
+    // sits centered, out of the flow, over one invisible line of the body type in a square of its own size. Typed from the
+    // decision and the Figma test that passed. Neutral has no glyph, so no cell for one.
+    const lineWrong = set.flatMap((m) => {
+      const cellOff = (cell: string, line: string, glyph: string, size: string): string[] => {
+        const c = find(m.root, cell), l = find(m.root, line), g = find(m.root, glyph);
+        return c?.layoutMode === 'HORIZONTAL' && c.counterAxisAlignItems === 'CENTER' && c.primaryAxisAlignItems === 'CENTER' && c.bound?.width === size && c.bound?.height === size
+          && c.children.length === 2 && l?.type === 'TEXT' && l.zeroOpacity === true && l.characters === 'x' && !l.propertyRef && l.textStyle === find(m.root, 'bodyText')?.textStyle && g?.absoluteCenter === true ? [] : [cell];
+      };
+      const off = [...(m.root.counterAxisAlignItems === 'BASELINE' ? [] : [`root ${m.root.counterAxisAlignItems}`]),
+        ...(m.coord.tone === 'neutral' ? (find(m.root, 'iconCell') ? ['a glyph cell on neutral'] : []) : cellOff('iconCell', 'iconLine', 'toneGlyph', 'icon/size/md')),
+        ...cellOff('closeCell', 'closeLine', 'close', 'icon/size/sm')];
+      return off.length ? [`${planComponentName(m)} ${off.join(', ')}`] : [];
+    });
+    const lineRule = (bannerDef.anatomy?.codeOnly ?? []).filter((c: any) => /^the first line/.test(String(c.description)) && /align-items: baseline/.test(c.description) && /center on the first line of the text/.test(c.description));
+    ok(set.length === 10 && lineWrong.length === 0 && lineRule.length === 1,
+      `banner #5047 first line: on all 10 members the glyph and the close button center on the text's first line, each over an invisible line of the body type in a row aligned on the baseline, and one code note says so (${lineRule.length})${lineWrong.length ? ` — ${lineWrong.join('; ')}` : ''}`);
+    // The validator's side of `strut` and a nested `stackCentered`: each way to author one that would not line up is refused.
+    const strutOff = (over: Record<string, Record<string, unknown>>): string => {
+      const parts = bannerDef.anatomy!.parts as Record<string, any>;
+      const changed = Object.fromEntries(Object.entries(over).map(([k, v]) => [k, { ...parts[k], ...v }]));
+      return validateComponentDef({ ...bannerDef, anatomy: { ...bannerDef.anatomy!, parts: { ...parts, ...changed } as any } }).errors.join(' | ');
+    };
+    const STRUT_ARMS: [string, Record<string, Record<string, unknown>>, RegExp][] = [
+      ['no letter', { iconLine: { characters: undefined } }, /'iconLine' declares 'strut' with no 'characters'/],
+      ['a glyph in the flow beside it', { toneGlyph: { stackCentered: undefined } }, /'iconLine' declares 'strut' and is not alone in the flow/],
+      ['on a box', { iconCell: { strut: true } }, /'iconCell' is kind 'box' but declares 'strut'/],
+      ['a letter with no strut', { iconLine: { strut: undefined } }, /'iconLine' declares 'characters' outside a native slot/],
+    ];
+    const strutPassed = STRUT_ARMS.filter(([, over, want]) => !want.test(strutOff(over))).map(([why]) => why);
+    ok(strutOff({}) === '' && strutPassed.length === 0, `#5047 strut: the shipped cells validate, and a cell that would not line up is refused by name (${STRUT_ARMS.length} arms)${strutPassed.length ? ` — not refused: ${strutPassed.join(', ')}` : ''}`);
+    // Q-BN5 A (#5047): the action is a FLUSH button, and the one column every line of the banner starts on: the action's cell
+    // pads nothing either, so under the text its label starts at the text's edge. The variant is typed from the decision.
+    const flushWrong = set.filter((m) => { const a = find(m.root, 'action'), cell = find(m.root, 'actions'); return a?.nestVariant?.inset !== 'flush' || Object.keys(cell?.bound ?? {}).some((k) => /^padding(Left|Right)$/.test(k)); })
+      .map((m) => `${planComponentName(m)} ${find(m.root, 'action')?.nestVariant?.inset}`);
+    ok(set.length === 10 && flushWrong.length === 0,
+      `banner Q-BN5 A: on all 10 members the action is a flush button in a cell with no side padding, so its label lines up with the text above it${flushWrong.length ? ` — ${flushWrong.join('; ')}` : ''}`);
     // #5047 (owner decisions 2026-12-21 and 2026-12-22): WHERE THE ACTION SITS. One width rule, typed here from the
     // decisions: a wrapping row holding the text, then the action, centered on each other; the text fills it and keeps
     // 200px; the text-to-action gap is space/150 beside it and space/150 between the lines; the action's cell carries no
-    // padding of its own (it would push a centered action down); the close is still the banner's last child, top-aligned.
+    // padding of its own (it would push a centered action down); the close is still the banner's last child.
     const placeWrong: string[] = [];
     for (const m of set) {
       const name = planComponentName(m), content = find(m.root, 'content'), column = find(m.root, 'textColumn'), actions = find(m.root, 'actions');
@@ -9505,10 +9543,10 @@ arm: {
       if (column?.minWidth !== 200 || column?.layoutGrow !== 1 || column?.layoutMode !== 'VERTICAL' || kids(column) !== 'titleBox+bodyRow+body content')
         placeWrong.push(`${name} text column keeps ${column?.minWidth}px, grow ${column?.layoutGrow}, ${column?.layoutMode}, holds ${kids(column)}`);
       if (actions?.layoutGrow !== undefined || actions?.bound?.paddingTop !== undefined || kids(actions) !== 'action') placeWrong.push(`${name} actions grow ${actions?.layoutGrow}, paddingTop ${actions?.bound?.paddingTop}, holds ${kids(actions)}`);
-      if (m.root.counterAxisAlignItems !== 'MIN' || (m.root.children ?? []).at(-1)?.name !== 'close') placeWrong.push(`${name} root ${m.root.counterAxisAlignItems}, holds ${kids(m.root)}`);
+      if ((m.root.children ?? []).at(-1)?.name !== 'closeCell') placeWrong.push(`${name} root ${m.root.counterAxisAlignItems}, holds ${kids(m.root)}`);
     }
     ok(set.length === 10 && placeWrong.length === 0,
-      `banner #5047 placement: on all 10 members the action follows the text in a row that wraps, centered on it, the text fills the row and keeps 200px, and the close stays last and top-aligned${placeWrong.length ? ` — ${placeWrong.join('; ')}` : ''}`);
+      `banner #5047 placement: on all 10 members the action follows the text in a row that wraps, centered on it, the text fills the row and keeps 200px, and the close stays last${placeWrong.length ? ` — ${placeWrong.join('; ')}` : ''}`);
     // The code half says the same number and the same alignment, and a builder is told where Figma's link differs: in the
     // link prop, in the implementation list and in the link's code note. Phrases typed here, never read from the def.
     const bannerCode = (bannerDef.anatomy?.codeOnly ?? []).map((c: any) => String(typeof c === 'string' ? c : c.description));
@@ -34229,8 +34267,8 @@ arm: {
           { type: 'FRAME', name: 'one-px-in', x: 511, y: 300, width: 89, height: 20 },
         ];
         // THE PARTITION IS PINNED, not the default budget's (#2884): the arithmetic above rests on chunk 1 holding 9 members,
-        // and the #2884 trim packs 16 into a default chunk. 32,906 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
-        const B1856 = 32_906; // 32,750 until #4417 added 156 B to every chunk
+        // and the #2884 trim packs 16 into a default chunk. 32,444 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
+        const B1856 = 32_444; // 32,906 until #5047 left 462 B out of a chunk that doesn't use them
         const chunks1856 = planSetChunks(btn, B1856);
         ok(chunks1856.map((c) => c.variants.length).join() === '9,9,9,8,1',
           `#1856 fixture: at ${B1856} B the button set is cut 9, 9, 9, 8, 1 (${chunks1856.map((c) => c.variants.length).join(', ')})`);
@@ -42056,7 +42094,7 @@ arm: {
  *  nested hugging wrap the catalog has had; no shipped def does it since #5047 made Banner's body text fill its column. The
  *  engine still supports it, so the behavior keeps a live subject here, typed by hand. */
 const bannerWithHuggingBody = (): ComponentDef => {
-  const d = componentDefs.find((x) => x.id === 'banner')!;
+  const d = uncelled(componentDefs.find((x) => x.id === 'banner')!);
   const { textColumn: _column, ...parts } = d.anatomy!.parts;
   return { ...d, anatomy: { ...d.anatomy!, parts: { ...parts,
     content: { ...parts.content, layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } }, gap: 'content-gap', rowGap: undefined, children: ['titleBox', 'bodyRow', 'body content', 'actions'] },
@@ -42310,6 +42348,10 @@ const bannerWithHuggingBody = (): ComponentDef => {
     // at once) inside a fixed square, so there is no wrapping block to float against.
     'step-item.marker':
       "the disc is a fixed square holding one short number, or a single glyph in its place (gated on status, never two at once), so centring places the only line in the middle of the disc.",
+    // #5047 (owner answer A): the cells center a glyph over ONE invisible letter that never wraps; the row they sit in is
+    // aligned on the text's first baseline, so the glyph stays beside the first line, which is what this rule protects.
+    'banner.iconCell':
+      "the text is one invisible letter in a fixed square, so centering places the glyph on that one line, and the banner's row holds the line level with the first line of its text.",
     // #5435 (owner decision A, 2026-12-16): Switch.Row's root pairs its text column (the label, and the description
     // under it) with the switch's line-box cell, centered and `space-between`, so the switch trails at fill width. The
     // ONE row family exempt from Q?3 A: the owner chose the settings-row convention, the switch centered on the
@@ -47812,7 +47854,7 @@ arm: {
   // THE FIELDS TOAST DOES NOT USE, over two more trials that are never registered. BANNER'S SHAPE BEFORE #5047: a column holding an optional
   // title over the body, and a close button after it. Banner's own column is now one level down, in the row that wraps its action. Its body fills where the shipped one hugs, which the projector
   // refuses beside the helper's glyph cell (PR 5's to solve).
-  const banner = componentDefs.find((d) => d.id === 'banner')!;
+  const banner = uncelled(componentDefs.find((d) => d.id === 'banner')!);
   const { titleBox: _tb, title: _bt, container, content: _wrap, textColumn: column, bodyText, toneGlyph, ...bannerParts } = banner.anatomy!.parts as Record<string, PartDef>;
   const { kind: _ck, layout: _cl, children: _cc, ...bar } = container as unknown as Record<string, unknown>;
   const { 'title-type': _tt, 'title-offset': _to, ...bannerTokens } = banner.tokens;
@@ -50522,8 +50564,10 @@ arm: {
   ]);
   // The action is at the left end of the row; the link is on its own line under the body text, at the right.
   expectTree('Banner', memberOf(rtlSet(defOf('banner')), 'tone=info', 'edge=contained'), [
-    'container row MAX/MIN pad space/200|space/200',
-    '  close -> flush-icon-button-neutral',
+    'container row MAX/BASELINE pad space/200|space/200',
+    '  closeCell row CENTER/CENTER',
+    '    closeLine "x"',
+    '    close -> flush-icon-button-neutral',
     '  content row MAX/CENTER',
     '    actions row MIN/CENTER',
     '      action -> button',
@@ -50534,7 +50578,9 @@ arm: {
     '        bodyText "Body text. Say what happened and what to do next."',
     '        link -> link',
     '      body content column MIN/MAX',
-    '  toneGlyph -> icon/status-info-solid',
+    '  iconCell row CENTER/CENTER',
+    '    iconLine "x"',
+    '    toneGlyph -> icon/status-info-solid',
   ]);
   expectTree('Breadcrumbs on a small screen', memberOf(rtlSet(defOf('breadcrumbs')), 'path=parent', 'separator=chevron', 'size=medium'), [
     'container row MAX/CENTER',
