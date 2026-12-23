@@ -250,7 +250,13 @@ A page that sets neither gets dark tokens and light components on a dark system.
 An element takes its nearest brand. The class names don't change: where two brands differ in a radius, font or easing,
 the utility reads a variable, such as `--radius-md-value`. As in any shadcn/ui theme, a light section inside a dark one
 isn't possible, and there is no high contrast. The token CSS has both ([Brand and color mode](../../packages/tokens/README.md#using-the-package)). On a page
-that uses both files, one `data-brand` drives both. It needs a browser with `@scope`: Chrome and Edge 118, Safari 17.4,
+that uses both files, one `data-brand` drives both. Two things to do in a branded section, as in any nested theme:
+
+- Give it `bg-background text-foreground font-sans`. Until then its plain text keeps the page's color and font.
+- Set `data-brand` on a menu, dialog or tooltip opened from it. shadcn/ui draws those at the end of `<body>`, outside the
+  section, so they take the page's brand.
+
+It needs a browser with `@scope`: Chrome and Edge 118, Safari 17.4,
 Firefox 146.
 
 **Sizes.** The theme carries color, radius and font. Stock shadcn/ui components keep their own sizes, which differ

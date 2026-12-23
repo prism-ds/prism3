@@ -774,6 +774,8 @@ const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknow
   const added = new Map<string, AddedBrand>();
   for (const [i, b] of brands.entries()) {
     try {
+      // The same id twice would read as a re-import and replace the first one, with nothing said. DRAFT wording.
+      if (added.has(brandModeSlug((b as BrandInput).id))) throw new Error(`'${(b as BrandInput).id}' is already in brands; each brand needs an id of its own.`);
       const r = addBrandAsModes(input, b as BrandInputAuthored);
       input = r.input;
       added.set(brandModeSlug((b as BrandInput).id), { dropped: r.dropped, snapped: r.snapped, notes: r.notes });
