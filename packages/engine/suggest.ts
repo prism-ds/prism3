@@ -148,7 +148,7 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
     if (has('placeholder')) return pick('color.field.placeholder');
     if (has('caret', 'cursor')) return pick('color.field.caret');
     if (has('disabled')) {
-      if (has('on')) return pick('color.disabled.on-fill');
+      if (has('on') || kind === 'foreground') return pick('color.disabled.on-fill');
       if (kind === undefined) return real(['fill', 'text', 'border', 'icon'].map((k) => at(`color.disabled.${k}`)));
       return pick(`color.disabled.${kind === 'background' || kind === 'surface' ? 'fill' : kind === 'foreground' ? 'text' : kind}`);
     }
@@ -165,7 +165,7 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
     const named = intents.find((i) => i !== 'primary' && w.has(i));
     const acts = has('interactive', 'button') || (state !== undefined && state !== 'rest') || has('fill') || named !== undefined;
     if (acts && !(status && status !== 'brand' && status !== 'danger')) {
-      const intent = named ?? (status === 'danger' ? 'destructive' : has('secondary', 'tertiary', 'ghost', 'neutral') || (!has('primary', 'brand', 'accent') && (kind !== undefined || has('row')) && !has('interactive', 'button', 'fill')) ? 'neutral' : 'primary');
+      const intent = named ?? (status === 'danger' ? 'destructive' : has('secondary', 'tertiary', 'ghost', 'neutral') || (!has('primary', 'brand', 'accent') && (kind !== undefined || has('row')) && !(w.has('selected') && (kind === 'foreground' || has('on'))) && !has('interactive', 'button', 'fill')) ? 'neutral' : 'primary');
       if (!paths.has(`color.interactive.${intent}.fill.rest`)) return [];
       const base = `color.interactive.${intent}`, st = state === 'focus' ? 'focused' : state ?? 'rest';
       // A label or icon ON the fill, as a foreground or an `on-` word says it.
@@ -180,16 +180,17 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
     }
     if (status) {
       if (has('on') && pale) return pick(`color.${kind === 'icon' ? 'icon' : 'text'}.${status}`);
-      if (has('on')) return kind === 'icon' ? pick(`color.icon.on-${status}`) : pick(`color.text.on-${status}`);
+      if (has('on') || (has('solid') && (kind === 'text' || kind === 'icon'))) return kind === 'icon' ? pick(`color.icon.on-${status}`) : pick(`color.text.on-${status}`);
       if (kind === 'text' || kind === 'icon' || kind === 'border') return has('subtle') && kind !== 'border' ? pick(`color.${kind}.${status}`) : pick(`color.${kind}.${status}`);
-      if (kind === 'foreground') return pick(`color.text.${status}`);
+      // shadcn's `warning-foreground` is the text ON the solid warning; others mean the warning-colored text. Only a pale word settles it.
+      if (kind === 'foreground') return real([...(pale ? [] : [at(`color.text.on-${status}`)]), at(`color.text.${status}`)]);
       if (has('subtle', 'secondary', 'container')) return pick(`color.foreground.${status}-subtle`);
       if (has('solid', 'bold', 'strong')) return pick(`color.foreground.${status}`);
       if (kind === 'background' || kind === 'surface') return real([at(`color.foreground.${status}-subtle`), at(`color.foreground.${status}`)]);
       return real(['text', 'icon', 'border', 'foreground'].map((k) => at(`color.${k}.${status}`)));
     }
     // Material's `on-surface`, `on-background`: the text on a plain surface.
-    if (has('on') && (kind === 'surface' || kind === 'background')) return pick(`color.text.${rank ?? 'primary'}`);
+    if (has('on') && has('surface', 'card', 'raised', 'page', 'background')) return pick(`color.text.${rank ?? 'primary'}`);
     if (has('on')) return has('primary', 'accent') ? pick(kind === 'icon' ? 'color.icon.on-brand' : 'color.interactive.primary.on-fill') : [];
     if (has('raised', 'overlay')) return kind === 'text' || kind === 'foreground' ? pick('color.text.primary') : pick(kind === 'border' ? 'color.border.primary' : 'color.foreground.raised');
     if (has('card')) return kind === 'text' || kind === 'foreground' ? pick('color.text.primary') : pick(kind === 'border' ? 'color.border.primary' : `color.foreground.${rank ?? 'primary'}`);
