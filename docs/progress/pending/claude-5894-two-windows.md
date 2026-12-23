@@ -29,6 +29,8 @@ own write and says who has it. A set already holding a variant twice is mended b
   so the set is refused as before. When only one of the two was edited, that one stays.
 - **The mend is all that run does to the set.** Figma can't list the set's properties until the extra variant is gone, so
   the check can't say what else the update would change. The next run does the rest, and the set stays due until then.
+- **So a size the brand turned off waits a run too.** The size removal (#5556) goes through every set after the writes, and
+  would have marked that size's variants retired on a set the run had only mended.
 - **A refused build never answered its panel.** The guard read the reply channel as the last argument, and a build passes its
   options last, so it threw instead (the audit's finding 14 on #5484). A build refused by another window would have done the
   same, so the channel is found by what it is.

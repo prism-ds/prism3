@@ -11,6 +11,7 @@
  *     Each must build and clear EVERY mode contract — the real robustness test.
  * Exits non-zero on any failure.
  */
+import { fontNameError } from './font-name';
 import { rgbToOklch, oklchToRgb, hex, hexToRgb, contrast, luminance, maxChroma, inGamut, deltaE2000, dualContrastWindow, composite, RGB, storedOklch, formatRatio, floorRatio, lstar } from './color';
 import { generateRamp, autoPlaceStep, STEP_NUMS, placePins, snapStep, PinRefusalError } from './ramp';
 import { radiusScale, ICON_SIZES, ICON_PAIRED, sizeRefPx, componentSizes, controlSizes, dimensionGrid, spaceScale, densitySpace, SPACE_BASE, GRID_BASE, MIN_TARGET_PX, AAA_TARGET_PX, STROKE_WEIGHT_PX } from './scale';
@@ -13732,12 +13733,15 @@ arm: {
     return parts.length > 1 ? out : null;
   };
   const badReq = colorEntries.flatMap(([k, r]) => (r.contrast_with ?? []).filter((cw: any, i: number) => {
-    const m = String(cw.requirement ?? '').match(cw.composited_over
-      ? /^MUST keep `([^`]+)` at ([0-9.]+:1) or more on `([^`]+)` composited over `([^`]+)`(, in every mode| in .+)\.$/
-      : /^MUST clear ([0-9.]+:1) against `([^`]+)`( in every mode| in .+)\.$/);
+    const wash = /^MUST keep /.test(cw.requirement ?? '');
+    const m = String(cw.requirement ?? '').match(wash
+      ? /^MUST keep `([^`]+)` at ([0-9.]+:1) or more on `([^`]+)` composited over ((?:`[^`]+`(?:, | or )?)+)(, in every mode| in .+)\.$/
+      : /^MUST clear ([0-9.]+:1) against `([^`]+)`(?: composited over ((?:`[^`]+`(?:, | or )?)+))?( in every mode| in .+)\.$/);
     if (!m) return true;
-    if (cw.composited_over ? m[1] !== cw.token || m[2] !== cw.min || m[3] !== k || m[4] !== cw.composited_over : m[1] !== cw.min || m[2] !== cw.token) return true;
-    const stated = floorsStated(m[cw.composited_over ? 5 : 3], cw.min, !!cw.composited_over);
+    // #6001: a pair held over several surfaces names exactly the ones `composited_over` lists. `wash` is the laid-down side.
+    const behind = JSON.stringify([...String(m[wash ? 4 : 3] ?? '').matchAll(/`([^`]+)`/g)].map((x) => x[1])) === JSON.stringify([cw.composited_over ?? []].flat());
+    if (!behind || (wash ? m[1] !== cw.token || m[2] !== cw.min || m[3] !== k : m[1] !== cw.min || m[2] !== cw.token)) return true;
+    const stated = floorsStated(m[wash ? 5 : 4], cw.min, wash);
     if (!stated) return true;
     const own = i === 0 ? treeFloors(k) : undefined;
     if (!own) return false;
@@ -13841,7 +13845,7 @@ arm: {
       pathsChecked++; if (!isRole(k)) pathBad.push(`${b} color key: ${k}`);
       for (const f of RELS) for (const p of e[f] ?? []) { pathsChecked++; if (!isRole(p)) pathBad.push(`${b} ${k}.${f}: ${p}`); }
       if (e.usage_limit?.body_text_alternative !== undefined) { pathsChecked++; if (!isRole(e.usage_limit.body_text_alternative)) pathBad.push(`${b} ${k}.usage_limit: ${e.usage_limit.body_text_alternative}`); }
-      for (const cw of e.contrast_with ?? []) for (const p of [cw.token, cw.composited_over].filter(Boolean)) { pathsChecked++; if (!isRole(p)) pathBad.push(`${b} ${k}.contrast_with: ${p}`); }
+      for (const cw of e.contrast_with ?? []) for (const p of [cw.token, ...[cw.composited_over ?? []].flat()]) { pathsChecked++; if (!isRole(p)) pathBad.push(`${b} ${k}.contrast_with: ${p}`); }
       // A tinted wash states its fill role and opacity token as a pair (schema 0.4); each half must resolve.
       for (const v of Object.values<any>(e.mode_overrides ?? {})) for (const r of typeof v === 'string' ? [v] : [v?.color, v?.opacity]) refMiss(`${k}.mode_overrides`, r);
     }
@@ -13923,9 +13927,10 @@ arm: {
     });
     for (const [k, e] of Object.entries<any>(ai.color)) {
       for (const cw of e.contrast_with ?? []) {
-        if (!isRole(cw.token) || (cw.composited_over && !isRole(cw.composited_over))) continue;   // arm 1 reports it
+        const behind: string[] = [cw.composited_over ?? []].flat();
+        if (!isRole(cw.token) || behind.some((p) => !isRole(p))) continue;   // arm 1 reports it
         cwChecked++;
-        const f = cw.composited_over ? failingModes(cw.token, k, minOf(cw.min), cw.composited_over) : failingModes(k, cw.token, minOf(cw.min));
+        const f = behind.length && !QUIET.test(cw.token) ? failingModes(cw.token, k, minOf(cw.min), behind[0]) : failingModes(k, cw.token, minOf(cw.min));
         if (f.length) pairBad.push(`${b} ${k} contrast_with ${cw.token}${cw.composited_over ? ` over ${cw.composited_over}` : ''} < ${cw.min} in ${f.join(', ')}`);
       }
       // AI/D-3: `sits_on` (ink → ground) and `carries` (ground → ink) are legibility claims, so each
@@ -13941,7 +13946,7 @@ arm: {
         const floor = gcw?.token === i ? gcw.min : icw?.min;
         if (!floor) { pairBad.push(`${b} ${k}.${f} ${p}: a legibility relation that states no floor`); continue; }
         pairsChecked++; perBrand.set(b, (perBrand.get(b) ?? 0) + 1);
-        const fm = failingModes(i, g, minOf(floor), gcw?.composited_over ?? icw?.token);
+        const fm = failingModes(i, g, minOf(floor), [gcw?.composited_over ?? icw?.token].flat()[0]);
         if (fm.length) pairBad.push(`${b} ${k}.${f} ${p} < ${floor} in ${fm.join(', ')}`);
       }
       tracking += (e.tracks ?? []).length;
@@ -14172,6 +14177,97 @@ arm: {
   ok(primBad.length === 0, 'sidecar fields: every entry carries its required fields, and every sub-body-text ink its usage_limit' + (primBad.length ? ` — ${primBad.length}: ${primBad.slice(0, 5).join(' | ')}` : ''));
   ok(floorBad.length === 0 && floorNotes.today > 50 && floorNotes.never > 50,
     `#4204 floor notes: every "Clears today on" and "No contrast promise on" surface measures as stated in the tree, and the role named instead clears it (${floorNotes.today} + ${floorNotes.never} surfaces)${floorBad.length ? ` — ${floorBad.length}: ${floorBad.slice(0, 5).join(' | ')}` : ''}`);
+}
+// #6001, #6002, #6003 — THE THREE PLACES TWO SURFACES DISAGREED (review 13 on #5976). Read from the COMMITTED files. Colors
+// are resolved off each brand's `tokens.json` with this block's own math, and the surfaces a tint is held over are typed here,
+// never read from the generator or from `QUIET_STATUS_GROUNDS` (docs/34).
+//   MUTATIONS: drop `foreground.raised` from `QUIET_STATUS_GROUNDS` → `#6001 backdrops`; make `backdropNote` skip the surfaces
+//   it measures short on → `#6001 falls short`; drop RAISED from `surfaces` → `#6002 dialog panel`; drop the back-link loop →
+//   `#6002 carries lists back`; put "The inverse of `sits_on`" back in the schema → `#6002 one meaning`; drop
+//   `DEFAULT_SETTINGS_NOTE` from `renderSpecsMarkdown` → `#6003 default settings`.
+{
+  const BRANDS = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
+  type C = [number, number, number, number];
+  const parse = (v: string): C => {
+    if (v.startsWith('#')) { const h = v.slice(1), n = (i: number) => parseInt(h.slice(i, i + 2), 16); return [n(0), n(2), n(4), h.length === 8 ? n(6) / 255 : 1]; }
+    const x = v.match(/[\d.]+/g)!.map(Number); return [x[0], x[1], x[2], x[3] ?? 1];
+  };
+  const lum = (c: C): number => c.slice(0, 3).map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a: C, b: C): number => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const seen = (t: C, u: C): C => [0, 1, 2].map((i) => Math.round(t[i] * t[3] + u[i] * (1 - t[3]))).concat(1) as C;
+  const ticks = (t: string): string[] => [...t.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  const HELD_OVER = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'];
+  const NOT_HELD = ['background.tertiary', 'foreground.secondary', 'foreground.tertiary'];
+  const backdrop: string[] = [], short: string[] = [], panel: string[] = [], back: string[] = [], meaning: string[] = [];
+  let tints = 0, shortSaid = 0, onPanel = 0, carried = 0;
+  const trees = new Map<string, any>();
+  for (const b of BRANDS) {
+    const file = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8')), ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8'));
+    const root = Object.keys(file).find((k) => !k.startsWith('$'))!, tree = file[root];
+    trees.set(b, tree);
+    const at = (p: string): any => p.split('.').reduce((o: any, k) => o?.[k], tree);
+    const col = (p: string, m: string): C => { const n = at(p), v = String((m === 'light' ? undefined : n.$extensions?.prism3?.modes?.[m]?.$value) ?? n.$value); return v.startsWith('{') ? col(v.slice(root.length + 2, -1), m) : parse(v); };
+    const role = (r: string, m: string): C => col(`color.${r}`, m);
+    const modes = ['light', ...Object.keys(at('color.text.brand').$extensions.prism3.modes)];
+    const floor = (r: string, m: string): number => { const x = at(`color.${r}`).$extensions.prism3; return m === 'light' ? x.min : x.modes[m]?.min ?? x.min; };
+    for (const st of ['brand', 'success', 'warning', 'danger', 'info']) {
+      const tint = `foreground.${st}-subtle`, e = ai.color[tint], clear = modes.filter((m) => role(tint, m)[3] < 1);
+      if (!clear.length) { short.push(`${b} ${tint}: solid in every mode, so this arm has nothing to hold`); continue; }
+      tints++;
+      // Both ends of the pair name the surfaces, in the field and in the sentence.
+      for (const [r, t] of [[tint, `text.${st}`], [tint, `icon.${st}`], [`text.${st}`, tint], [`icon.${st}`, tint]]) {
+        const cw = (ai.color[r].contrast_with ?? []).find((x: any) => x.token === t);
+        const said = ticks(String(cw?.requirement ?? '').split(' composited over ')[1] ?? '');
+        if (JSON.stringify(cw?.composited_over) !== JSON.stringify(HELD_OVER) || JSON.stringify(said) !== JSON.stringify(HELD_OVER)) backdrop.push(`${b} ${r} with ${t}: composited_over ${JSON.stringify(cw?.composited_over)}, the sentence names ${said.join(', ') || 'none'}`);
+      }
+      for (const ink of [`text.${st}`, `icon.${st}`]) for (const m of modes) for (const g of HELD_OVER) {
+        const x = ratio(role(ink, m), seen(role(tint, m), role(g, m)));
+        if (x < floor(ink, m)) backdrop.push(`${b} ${ink} on ${tint} over ${g} in ${m}: ${x.toFixed(3)}, under ${floor(ink, m)}`);
+      }
+      // Where the text falls short, surface by surface and mode by mode: what the sentence says is what is measured.
+      const want = NOT_HELD.flatMap((g) => clear.filter((m) => ratio(role(`text.${st}`, m), seen(role(tint, m), role(g, m))) < floor(`text.${st}`, m)).map((m) => `${g} ${floor(`text.${st}`, m)} ${m}`)).sort();
+      const got = [...String(e.avoid_when).matchAll(/over ((?:`[^`]+`(?:, | or )?)+), `([^`]+)` is below ([\d.]+):1 in (.+?) modes?(?=[;.])/g)]
+        .flatMap((x) => (x[2] === `text.${st}` ? ticks(x[1]) : ['?']).flatMap((g) => x[4].split(/, | and /).map((m) => `${g} ${x[3]} ${m}`))).sort();
+      shortSaid += got.length;
+      if (JSON.stringify(got) !== JSON.stringify(want)) short.push(`${b} ${tint}: says [${got.join('; ')}], measures [${want.join('; ')}]`);
+      const only = ticks(String(e.avoid_when).match(/Place it on ([^:.]*(?:\.[^:. ]+[^:.]*)*) only/)?.[1] ?? '');
+      if (JSON.stringify(only) !== JSON.stringify(HELD_OVER)) short.push(`${b} ${tint}: "Place it on … only" names ${only.join(', ') || 'nothing'}`);
+    }
+    // #6002: which text and icons the dialog panel takes, both ways, from the colors.
+    for (const [k, e] of Object.entries<any>(ai.color)) {
+      for (const ink of e.carries ?? []) { carried++; if (!ai.color[ink]?.sits_on?.includes(k)) back.push(`${b} ${k} carries ${ink}, whose sits_on leaves it out`); }
+      if (!/^(text|icon)\.(?!on-)/.test(k)) continue;
+      const min = floor(k, 'light'), holds = modes.every((m) => ratio(role(k, m), role('foreground.raised', m)) >= min);
+      if (holds) onPanel++;
+      if (holds !== !!e.sits_on?.includes('foreground.raised')) panel.push(`${b} ${k}: ${holds ? 'clears' : 'misses'} ${min}:1 on foreground.raised, sits_on says otherwise`);
+    }
+    if (!ai.color['text.secondary'].sits_on.includes('foreground.raised')) panel.push(`${b}: text.secondary, which Dialog binds on its panel, doesn't list it`);
+    if (/\bcards?\b/i.test(ai.color['foreground.raised'].meaning)) meaning.push(`${b} foreground.raised means "${ai.color['foreground.raised'].meaning}", and its avoid_when rules a card out`);
+    if (!/`carries` the main inks[^.]*not every one[^.]*`sits_on` lists it/.test(ai.note)) meaning.push(`${b}: the note doesn't say carries is a short list and sits_on the full one`);
+  }
+  const schema = JSON.parse(readFileSync(resolve(HERE, 'schema/ai-metadata.schema.json'), 'utf8')).$defs.colorEntry.properties.carries.description as string;
+  if (/\binverse of\b/i.test(schema) || !/not every one/.test(schema)) meaning.push(`the schema's carries: "${schema}"`);
+  ok(backdrop.length === 0 && tints === 25, `#6001 backdrops: each see-through tint's contrast promise names the four surfaces it is measured over, from both ends, and holds over each in every mode (${tints} tints)${backdrop.length ? ` — ${backdrop.length}: ${backdrop.slice(0, 3).join(' | ')}` : ''}`);
+  ok(short.length === 0 && shortSaid >= 24, `#6001 falls short: each tint says which other surfaces its text falls below the minimum on, in the modes measured (${shortSaid} surface-modes)${short.length ? ` — ${short.length}: ${short.slice(0, 3).join(' | ')}` : ''}`);
+  ok(panel.length === 0 && onPanel >= 5 * 15, `#6002 dialog panel: every text and icon role lists foreground.raised exactly where it clears its minimum there in every mode (${onPanel} roles)${panel.length ? ` — ${panel.length}: ${panel.slice(0, 3).join(' | ')}` : ''}`);
+  ok(back.length === 0 && carried > 150, `#6002 carries lists back: every ink a surface carries lists that surface in its sits_on (${carried})${back.length ? ` — ${back.length}: ${back.slice(0, 3).join(' | ')}` : ''}`);
+  ok(meaning.length === 0, `#6002 one meaning: carries is described as the main inks and not the inverse of sits_on, and the dialog panel is not described as a card${meaning.length ? ` — ${meaning.join(' | ')}` : ''}`);
+
+  // #6003: a page whose Specs name a token some example brand doesn't emit says its names are the default settings' and where a
+  // brand's own are. The sentence is typed here; which pages owe it is read off the pages and the brands' trees.
+  const pagesDir = resolve(HERE, 'out/components'), unsaid: string[] = [], absent = new Set<string>();
+  let owing = 0;
+  for (const f of readdirSync(pagesDir).filter((x) => x.endsWith('.md'))) {
+    const md = readFileSync(resolve(pagesDir, f), 'utf8'), specs = md.split('\n## Specs\n')[1] ?? '';
+    const names = new Set([...specs.matchAll(/`((?:color|space|radius|size|type|icon|border-width|control)\.[a-z0-9.-]+)`/g)].map((m) => m[1]));
+    const gone = [...names].filter((n) => [...trees.values()].some((t) => n.split('.').reduce((o: any, k) => o?.[k], t) === undefined));
+    if (!gone.length) continue;
+    owing++; for (const n of gone) absent.add(n);
+    const top = specs.split('\n### ')[0];
+    if (!/the default brand settings bind/.test(top) || !top.includes('`<brand>.component-contracts.json`') || !top.includes('`get_component`')) unsaid.push(`${f} names ${gone[0]}, which a brand doesn't emit`);
+  }
+  ok(unsaid.length === 0 && owing >= 15 && absent.has('color.interactive.primary.overlay.hover'),
+    `#6003 default settings: every component page that names a token some example brand doesn't emit says so before its first table (${owing} pages, ${absent.size} names)${unsaid.length ? ` — ${unsaid.length}: ${unsaid.slice(0, 3).join(' | ')}` : ''}`);
 }
 // #4204 — THE SIDECAR'S GUIDANCE, ROW BY ROW. Read from the COMMITTED `out/<brand>.ai.json`. Each expected value comes
 // from somewhere the generator does not read: a word list written here, the component defs' own bindings, and the
@@ -24077,6 +24173,32 @@ arm: {
         ok(both.length === 30 && order.length === both.length, `#2669 QA item 1 the header holds the label first and the readout last on every member that draws both (${order.length} of ${both.length})`);
       }
 
+      // (3b2) #5483: the value text follows the slider's size (the number inputs: the #2967 arm below). The types are literals, the 12, 14 and
+      // 16px of the FieldLabel in the same row, which is read off its own plan as the second statement. Mutation: one
+      // `size.*.value-type` in slider.ts back on `type.body.sm.default`.
+      {
+        const VALUE_TYPE: Record<string, string> = { small: 'body/xs/default', medium: 'body/sm/default', large: 'body/md/default' };
+        const labels = figmaAnatomySet(componentDefs.find((d) => d.id === 'field-label')!, {});
+        const typeOff: string[] = [];
+        let values = 0;
+        for (const m of sMembers) {
+          const size = sizeOf(m);
+          const name = m.coord.type === 'range' ? 'valueRange' : 'valueSingle';
+          const value = findIn(m.root, name);
+          const label = findIn(m.root, 'label');
+          if (value) {
+            values++;
+            if (value.textStyle !== VALUE_TYPE[size]) typeOff.push(`${planComponentName(m)}: ${value.textStyle}`);
+            if (label) {
+              const nested = labels.find((l) => Object.entries(label.nestVariant ?? {}).every(([k, v]) => (k === 'size' ? sizeOf(l) : l.coord[k]) === v));
+              const labelType = nested && nested.root.children.find((c) => c.type === 'TEXT')?.textStyle;
+              if (labelType !== value.textStyle) typeOff.push(`${planComponentName(m)}: value ${value.textStyle}, label ${String(labelType)}`);
+            }
+          }
+        }
+        ok(values === 60 && typeOff.length === 0, `#5483 slider value text: 12, 14 and 16px at small, medium and large, the type of the label beside it, on all ${values} members that show it (${typeOff.length} off — ${typeOff.slice(0, 2).join('; ') || 'none'})`);
+      }
+
       // (3c) Q550 c: no gap under the header. The header, the control row and the milestones sit in one column at
       // space/0; the inputs and the message keep space/100 below it.
       const gapOff = sMembers.flatMap((m) => {
@@ -24119,14 +24241,15 @@ arm: {
       const panel = planSetProperties(sMembers).filter((p) => p.type === 'BOOLEAN').map((p) => `${p.name}=${String(p.default)}`).sort();
       ok(JSON.stringify(panel) === JSON.stringify(['inputs=false', 'message=false', 'milestones=false']),
         `#2669 calls 4 A / 7 A, Q550 d, Q345, #3554 Q-CC6 A, #5441 slider booleans: milestones, inputs and message off, all lowercase, and no label or value switch (${panel.join(', ')})`);
-      // #2967 (Q550 kept them medium): every nested input is a medium TextField, at every slider size. Without this only
+      // #2967, #5483: every nested input is a TextField at the slider's own size. It was medium at every size until the
+      // audit on #5483; Q550 set the thumb and the track, and never ruled on the inputs. Without this only
       // `lint-component-surface`'s plan digest held the size, and `--accept` clears a digest. A literal, never read off
       // the def: one input in a single member, two in a range, so the floor below is (15 + 30) × the 4 header values.
       const inputsOf = (n: any): any[] => [...(n?.nestTarget === 'text-field' ? [n] : []), ...(n?.children ?? []).flatMap(inputsOf)];
-      const inputs = sMembers.flatMap((m) => inputsOf(m.root).map((n) => ({ at: planComponentName(m), size: n.nestVariant?.size })));
-      const inputSizeOff = inputs.filter((x) => x.size !== 'medium').map((x) => `${x.at}: ${String(x.size)}`);
+      const inputs = sMembers.flatMap((m) => inputsOf(m.root).map((n) => ({ at: planComponentName(m), want: sizeOf(m), size: n.nestVariant?.size })));
+      const inputSizeOff = inputs.filter((x) => x.size !== x.want).map((x) => `${x.at}: ${String(x.size)}`);
       ok(inputs.length === 180 && inputSizeOff.length === 0,
-        `#2967 Q550 slider inputs: every nested input is a medium TextField at every slider size, one per single member and two per range (${inputs.length} inputs; ${inputSizeOff.length} not medium — ${inputSizeOff.slice(0, 3).join('; ') || 'none'})`);
+        `#2967 #5483 slider inputs: every nested input is a TextField at the slider's own size, one per single member and two per range (${inputs.length} inputs; ${inputSizeOff.length} off — ${inputSizeOff.slice(0, 3).join('; ') || 'none'})`);
       // #2967: `texts.defaultValue → range text` is forced (a texts key must be a declared prop), and a projector reading
       // it would map the readout to the starting value. One `notes.projection` entry must say the keying is not a prop mapping. The
       // phrases are literals here, never read off the def.
@@ -24165,6 +24288,11 @@ arm: {
       const trackRole = role(findIn(rest.root, 'track')?.paints?.fills);
       const off = sOf('medium', 'range', 'disabled')!;
       const offTrackRole = role(findIn(off.root, 'track')?.paints?.fills);
+      // #5483: the disabled dot at both statuses and all three sizes, one ink, the disabled mark's.
+      const radioOffDots = figmaAnatomySet(componentDefs.find((d) => d.id === 'radio-control')!, {})
+        .filter((m) => m.coord.selection === 'checked' && m.coord.state === 'disabled').map((m) => findIn(m.root, 'dot')?.paints?.fills);
+      ok(radioOffDots.length === 6 && radioOffDots.every((f) => f === 'color/disabled/on-fill'),
+        `#5483 radio: a disabled Radio's dot takes color/disabled/on-fill, as a disabled Checkbox's check and Slider's thumb do, on all 6 members (${[...new Set(radioOffDots.map(String))].join(', ')})`);
       const PAIRS: [string, string, string, number][] = [
         ['the track', trackRole, PAGE, 3],
         ['the selected bar', role(findIn(rest.root, 'bar')?.paints?.fills), PAGE, 3],
@@ -24182,6 +24310,11 @@ arm: {
         // MUTATION: put either `disabled.indicator` in slider.ts back on `color.disabled.icon` (2.11 at its lowest).
         ['the disabled bar against the disabled track', role(findIn(off.root, 'bar')?.paints?.fills), offTrackRole, 3],
         ['the disabled thumb against the disabled track', role(findIn(tOf('medium', 'disabled')!.root, 'disc')?.paints?.fills), offTrackRole, 3],
+        // #5483: the disabled Radio's dot sits on the page, not on a track, so it is measured on every page surface. The
+        // 3:1 is D4's, extended to the sibling mark. MUTATION: `disabled.indicator` in radio-control.ts back on
+        // `color.disabled.fill` (1.14 at its lowest).
+        ...['background.primary', 'background.secondary', 'background.tertiary'].map((g): [string, string, string, number] =>
+          [`#5483 the disabled Radio's dot on ${g}`, role(radioOffDots[0]), g, 3]),
       ];
       for (const [what, ink, ground, floor] of PAIRS) {
         const low: string[] = [];
@@ -28685,6 +28818,9 @@ arm: {
       { def: select, part: 'value', axes: { size: 3 }, at: { state: 'filled' } },
       { def: textarea, part: 'placeholder', axes: { size: 3 } },
       { def: textarea, part: 'value', axes: { size: 3 }, at: { state: 'filled' } },
+      // SLIDER (#5483): the value text binds FieldLabel's three body rungs, one per size, for a single value and a range.
+      { def: componentDefs.find((d) => d.id === 'slider')!, part: 'valueSingle', axes: { size: 3 }, at: { type: 'single' } },
+      { def: componentDefs.find((d) => d.id === 'slider')!, part: 'valueRange', axes: { size: 3 }, at: { type: 'range' } },
       // COUNTER (#2427): the value binds the field's three body rungs, one per size.
       { def: counter, part: 'value', axes: { size: 3 } },
       // ACCORDION (#2417): the title binds Button's three label rungs (owner, 2026-10-11), and the panel placeholder the
@@ -46965,6 +47101,15 @@ arm: {
       `#5577 progress label: every linear member draws its label through 'label text', and no switch hides it (got ${heads.map((l) => `${l?.propertyRef?.prop ?? 'no label'}${l?.visibleProp ? ` behind '${l.visibleProp}'` : ''}`).join(', ')})`);
   }
 
+  // #5483: a long label fills what the value leaves and wraps there, so it never runs over the value; the value keeps its
+  // own width. Read as the two Figma facts a wrap needs, per linear member. Mutation: `wrap: true` dropped from `label`.
+  {
+    const heads = MEMBERS.filter((m) => m.startsWith('shape=linear')).map((m) => (part(m, 'header')?.children ?? []) as (PNode & { layoutGrow?: number; textAutoResize?: string })[]);
+    const off = heads.filter((h) => h[0]?.name !== 'label' || h[0].layoutGrow !== 1 || h[0].textAutoResize !== 'HEIGHT' || h.slice(1).some((c) => c.layoutGrow === 1));
+    ok(heads.length === 4 && off.length === 0,
+      `#5483 progress label: every linear member's label fills the room the value leaves and wraps, and the value keeps its width (got ${heads.map((h) => h.map((c) => `${c.name} grow=${c.layoutGrow ?? 0} ${c.textAutoResize ?? 'hug'}`).join(' + ')).join(' | ')})`);
+  }
+
   // Call 3: the ring's value text sits beside the ring, on by default.
   const ringRow = part(MEMBERS[4], 'ringRow');
   ok(JSON.stringify((ringRow?.children ?? []).map((c) => c.name)) === JSON.stringify(['ring', 'ringValue']) && progress.figmaProperties?.booleans?.showValue !== undefined
@@ -52075,7 +52220,7 @@ arm: {
 // ---- #3408 Q146 A: BUTTON'S STATE TRANSITION AND PRESS BIND MOTION TOKENS ----
 //
 // The brief's ~100–150ms state change and the 0.98 press were prose (Q-MD4 A), so nothing could read or gate them. The
-// three Button defs and the two ToggleButton defs bind them in `tokens`, on the presets the `hover`, `pressed` and
+// three Button defs, the two ToggleButton defs and, since #5483, the three IconButton defs and SignInButton bind them in `tokens`, on the presets the `hover`, `pressed` and
 // `pressed/release` patterns name (#4625, owner decision 2026-11-30): the state change and the release on
 // `motion.preset.state`, the press on `motion.preset.press`, each with its own reduced duration. EXPECTED is typed here:
 // the six bindings, and prism3-motion R6's rule that a control's state change takes `instant` or `fast` (a literal set,
@@ -52097,7 +52242,11 @@ arm: {
     const v = ref.split('.').reduce((n: any, k) => n?.[k], t[root])?.$value;
     return typeof v === 'string' ? v.replace(/^\{[^.]+\./, '').replace(/\}$/, '') : String(v);
   };
-  for (const id of ['button', 'button-destructive', 'button-neutral', 'toggle-button', 'toggle-icon-button']) {
+  for (const id of ['button', 'button-destructive', 'button-neutral', 'toggle-button', 'toggle-icon-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'sign-in-button']) {
+    // #5483: the prose a developer reads names the same two presets, their reduced durations and Button's 0.98, and no raw step.
+    const prose = componentDefs.find((d) => d.id === id)?.motion?.reduceMotion ?? '';
+    const unsaid = ['motion.preset.state', 'motion.preset.press', 'motion.preset.state.duration-reduced', 'motion.preset.press.duration-reduced', '0.98'].filter((w) => !prose.includes(w));
+    ok(unsaid.length === 0 && !/motion\.duration(-reduced)?\./.test(prose), `#5483 ${id}: its motion text names Button's press and state presets and the 0.98 press (missing: ${unsaid.join(', ') || 'none'}${/motion\.duration(-reduced)?\./.test(prose) ? '; names a raw motion.duration step' : ''})`);
     const tok = componentDefs.find((d) => d.id === id)?.tokens ?? {};
     const got = Object.fromEntries(Object.entries(tok).filter(([k]) => k.startsWith('motion.')));
     ok(JSON.stringify(got) === JSON.stringify(WANT), `#3408 Q146 A ${id}: binds the state transition and the press to the patterns' motion presets (${JSON.stringify(got)})`);
@@ -54491,10 +54640,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // arm by name.
   const aiDoc = buildAiMetadata(mappedTheme, buildTree(mappedTheme).tree) as any;
   // Phase 2 takes 0.9: motion_presets gains each arriving preset's exit half, and motion_patterns joins.
-  // #5123 step 4 takes 0.10: the icons block gains `coverage`.
-  ok(aiDoc.$schema === 'prism3-ai-metadata/0.10' && aiSchema.$id === 'prism3-ai-metadata/0.10' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
+  // #5123 step 4 takes 0.10: the icons block gains `coverage`. #6001 takes 0.11: `composited_over` may be a list.
+  ok(aiDoc.$schema === 'prism3-ai-metadata/0.11' && aiSchema.$id === 'prism3-ai-metadata/0.11' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
     && Object.values<any>(aiDoc.motion_presets).every((p) => typeof p.token === 'string' && typeof p.resolves_to === 'object'),
-    `#3076 / #2857 / #5123: the sidecar is schema 0.10 since the icon coverage joined, with icons and their coverage, the preset tokens and the patterns in it (got $schema ${aiDoc.$schema}, $id ${aiSchema.$id})`);
+    `#3076 / #2857 / #5123: the sidecar is schema 0.11 since composited_over takes a list (#6001), with icons and their coverage, the preset tokens and the patterns in it (got $schema ${aiDoc.$schema}, $id ${aiSchema.$id})`);
   const xErrs = validateJsonSchema(JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-defs.schema.json'), 'utf8')), JSON.parse(JSON.stringify(xdoc)));
   ok(xErrs.length === 0, `#3076 a mapped brand's component export is valid against component-defs.schema.json (${xErrs.slice(0, 3).join('; ')})`);
   // DUPLICATE ART IS REPORTED, NEVER REFUSED (owner decision 2026-11-20 A). Each brand glyph below is typed by hand as a
@@ -55229,7 +55378,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const gaps: string[] = [];
   for (const { at, node } of patterned) {
     const re = new RegExp(node.pattern);
-    const bad = ['Not Valid!', '   ', '', 'a/b'].find((v) => !re.test(v));
+    const bad = ['Not Valid!', '   ', '', 'a/b', 'a;b'].find((v) => !re.test(v));
     if (bad === undefined) { gaps.push(`${at}: no sample value misses /${node.pattern}/`); continue; }
     const msgs = validateSchemaNode(bad, { type: 'string', ...node }, at, at);
     const msg = msgs.join(' | ');
@@ -57688,6 +57837,47 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#5792 dark shadows (c): an added mode started from dark keeps the tint set on it, in its high contrast too; a recorded brand's tint, or one set on a mode started from light, leaves dark black (own ${night}, its high contrast ${nightHc}, recorded ${recorded}, from light ${fromLight})`);
   const wash = resolveAllModes(brands.find((b) => b.id === 'prism3')!.theme).map((m) => `${m.roles['interactive.neutral.subtle-fill.hover']?.alpha}/${m.roles['interactive.neutral.subtle-fill.pressed']?.alpha}`);
   ok(new Set(wash).size === 1 && wash[0] === '0.5/0.6', `#5792 raised in high contrast dark (d): prism3's gray wash is still opacity 50 and 60 in every mode (got ${[...new Set(wash)].join(', ')})`);
+}
+
+// WHAT CAN BE A FONT NAME, and what a gradient and a description can put in an export (`font-name.ts`, `theme-gradient.ts`,
+// `tree.ts`). Real names, typed here, all build; `mcp-test.ts` reads each back out of the built CSS. The characters no
+// font name uses are refused wherever a brand sets one, and the engine and the published schema refuse the same ones.
+// MUTATIONS, each failing here by name: `;` dropped from `NOT_IN_A_FONT_NAME` → `font names/refused` and `font names/schema`;
+// `*` refused → `font names/taken`; the face pins left out of `fontNames` → `font names/everywhere`; the gradient check
+// dropped → `gradient/listed`; `closeNoComment` not called → `descriptions/closed`.
+{
+  const base = { id: 'names', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const said = (edit: object): string | null => { try { brandTheme({ ...base, ...edit } as unknown as BrandInput); return null; } catch (e) { return (e as Error).message; } };
+  const REAL = ['Inter', 'Exo 2', '3270', '0xProto', 'Söhne', 'Neue Haas Grotesk Display Pro', "D'Nealian", "L'Engle Sans", 'Hoefler & Frere-Jones', 'A&S Speedway', 'Gotham+', 'Jost*', 'Bodoni* 11',
+    'M PLUS 1p', 'Press Start 2P', '.SF NS', '@MS Gothic', 'Noto Sans JP', 'ヒラギノ角ゴ ProN', '微软雅黑', 'Ｍ Ｓ ゴシック', 'Вид', 'ITC Avant Garde Gothic (OTF)', 'Univers 55/56', 'Yikes!', 'Señor Saloon', 'Çelebi', 'Łódź Sans'];
+  const takes = REAL.map((n) => [n, said({ typography: { families: { body: n } } })]).filter(([, e]) => e !== null);
+  ok(REAL.length >= 25 && takes.length === 0, `font names/taken: every real name builds, ${REAL.length} of them (refused: ${takes.map(([n, e]) => `${n}: ${e}`).join('; ') || 'none'})`);
+  const NOT = ['"', '\\', '{', '}', ';', '<', '>', '/*', '*/', '\n', '\r', '\t', '\u0000', '\u007f', '\u2028'];
+  const let1 = NOT.filter((c) => !/can't be a font name/.test(said({ typography: { families: { body: `A${c}b` } } }) ?? ''));
+  ok(let1.length === 0, `font names/refused: each character no font name uses is refused in words (let through: ${let1.map((c) => JSON.stringify(c)).join(' ') || 'none'})`);
+  const bad = 'A;b';
+  const PLACES: Array<[string, object]> = [
+    ['typography.families.title', { typography: { families: { title: bad } } }], ['typography.families.title', { typography: { families: { title: ['Inter', bad] } } }],
+    ['modeLevers.dark.families.body', { modeLevers: { dark: { families: { body: bad } } } }], ['typography.typefaceLibrary', { typography: { typefaceLibrary: [bad] } }],
+    ['typography.scripts.arabic.font', { typography: { scripts: { arabic: { font: bad } } } }],
+    ['typography.faces.body.default.style', { typography: { faces: { body: { default: { family: 'Inter', style: bad } } } } }],
+  ];
+  const missed = PLACES.filter(([at, edit]) => !(said(edit) ?? '').startsWith(`${at}: "A;b" can't be a font name`)).map(([at, edit]) => `${at} (${said(edit)})`);
+  ok(missed.length === 0, `font names/everywhere: a bad name is refused at each place a brand sets one, naming the place (missed: ${missed.join('; ') || 'none'})`);
+  const pattern = new RegExp(JSON.parse(readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8')).$defs.fontName.pattern);
+  const apart: string[] = [];
+  for (let c = 0; c < 0x3000; c++) { const n = `A${String.fromCharCode(c)}b`; if (pattern.test(n) !== (fontNameError(n) === null)) apart.push(c.toString(16)); }
+  for (const n of [...REAL, 'A/*b', 'A*/b', 'A*b', 'A/b']) if (pattern.test(n) !== (fontNameError(n) === null)) apart.push(n);
+  ok(apart.length === 0, `font names/schema: the engine and the schema refuse the same names, over 12,288 characters (apart: ${apart.slice(0, 5).join(', ') || 'none'})`);
+
+  const grad = (extra: object) => ({ gradients: [{ name: 'glow', stops: [{ palette: 'primary', step: 600, position: 0 }, { palette: 'primary', step: 350, position: 1 }], ...extra }] });
+  const listed = [{ kind: 'linear' }, { kind: 'radial', shape: 'circle' }, { kind: 'radial', shape: 'ellipse', interpolation: 'srgb' }, { interpolation: 'oklch' }].filter((g) => said(grad(g)) !== null);
+  const unlisted = ['kind', 'shape', 'interpolation'].filter((f) => !(said(grad({ [f]: 'other' })) ?? '').startsWith(`gradient 'glow': ${f} "other" is invalid`));
+  ok(listed.length === 0 && unlisted.length === 0, `gradient/listed: kind, shape and interpolation take their listed values and nothing else (listed and refused: ${JSON.stringify(listed)}; unlisted and taken: ${unlisted.join(', ') || 'none'})`);
+
+  const theme = brandTheme(base as unknown as BrandInput);
+  const built = JSON.stringify(buildTree({ ...theme, palettes: theme.palettes.map((p) => ({ ...p, description: 'ends */ here' })) }).tree);
+  ok(built.includes('ends * / here') && !built.includes('*/'), `descriptions/closed: no description in the tree can end the CSS comment it is written in (kept in words: ${built.includes('ends * / here')})`);
 }
 
 // ------------------------------------------------------------------- report

@@ -16,6 +16,7 @@
  */
 import { subscribe } from '../state/store';
 import { h, hook } from '../shell/dom';
+import { redrawKept } from '../ui/lever-kit';
 import type { HostFonts } from '../ui/fonts';
 import type { SetBuild } from '../state/host-session';
 import type { SetStatus } from '../state/update-file';
@@ -76,8 +77,7 @@ export const mountBrandPreview = (host: HTMLElement, cleanups: (() => void)[], l
     if (painting) return;
     painting = true;
     try {
-      card.replaceChildren();
-      lend.styleGuide(card, paint);
+      redrawKept(card, () => { card.replaceChildren(); lend.styleGuide(card, paint); });
       // #3553 Q-UI12 A: each section container on the levers panel's gray (Q24, the class every other preview's sections
       // carry), so previewing Dark draws its dark sample inside a gray host rather than a stray white panel. The card
       // stays pinned light.

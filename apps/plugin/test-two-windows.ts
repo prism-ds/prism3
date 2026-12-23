@@ -21,6 +21,7 @@
  *   · the sink read by position again → `build/answered`;
  *   · `twinsIn` always null → every `damaged/…` arm;
  *   · `isTwin` without the as-built comparison → `damaged/both edited`, `damaged/renamed`;
+ *   · a set that holds a variant twice not left out of the size removal → `damaged/sizes wait`;
  *   · the read before the removal dropped → `damaged/edited since`.
  */
 import { makeShim } from './component-shim';
@@ -29,6 +30,8 @@ import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextS
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
+import { persistInput } from './src/persist-figma';
+import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
 import { createRunClaim, CLAIM_KEY, LEASE_MS, DEAD_MS, QUIET_MS, type Claim } from './src/run-claim';
 
 let failed = 0, executed = 0;
@@ -39,6 +42,9 @@ console.log('Two Prism3 windows on one file (#5894)');
 const plansOf = (id: string): AnatomyPlan[] => figmaAnatomySet(materializeForBrand(componentDefs.find((d) => d.id === id)!, null), { swapTarget: SWAP_TARGET });
 const tag = plansOf('tag'), badge = plansOf('badge');
 const all = [...tag, ...badge];
+/** A brand that turned Tag's large size off, and Tag group's, which nests it, for `damaged/sizes wait`; the file holds the variables its Tag binds too. */
+const SIZED = { ...Object.values(exampleBrands)[0], componentSizes: { tag: ['small', 'medium'], 'tag-group': ['small', 'medium'] } } as unknown as BrandInput;
+const sized = figmaAnatomySet(materializeForBrand(componentDefs.find((d) => d.id === 'tag')!, SIZED), { swapTarget: SWAP_TARGET });
 
 /* ── the host: the shared shim, plus what a document has ── */
 type Criteria = { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } };
@@ -67,7 +73,7 @@ const planComps = (n: AnatomyPlan['root']): string[] => [
   ...((n.children ?? []) as AnatomyPlan['root'][]).flatMap(planComps),
 ];
 const shim = makeShim({
-  liveVars: new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0']),
+  liveVars: new Set([...[...all, ...sized].flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0']),
   styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
   effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
   page, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, scaleConstrained: true,
@@ -362,6 +368,16 @@ const placed = (main: any): any => {
   ok(lines(r).includes('tag: 1 duplicate variant removed') && lines(r).includes('1 instance moved to the one that stays'), `damaged/said: the result says so (${lines(r)})`);
   const next = await check();
   ok(next?.sets?.[0]?.upToDate === true && !next.sets[0].blocked, `damaged/recovered: the next check reads the set, up to date (${JSON.stringify(next?.sets?.[0])})`);
+}
+{
+  // The brand turns Tag's large size off, and the removal is ticked, on a set that also holds a variant twice.
+  const { extra } = await damaged();
+  const large = (): number => variants('tag').filter((m: Node) => String(m.name).includes('size=large')).length;
+  persistInput(root as never, SIZED);
+  const c = await check();
+  const r = await ask(0, { ...update(c.previewHash), dropSizes: ['tag'] }, 'component-update-result');
+  const marked = variants('tag').filter((m: any) => m.description).length;
+  ok(large() === 15 && marked === 0 && [extra.removed, variants('tag').length].join() === 'true,45' && lines(r).includes('Run Update file again'), `damaged/sizes wait: that run takes out the extra one and nothing else, and says to run again (${large()}, ${marked} marked; ${lines(r)})`);
 }
 const RED = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 }, opacity: 1, visible: true }];
 {

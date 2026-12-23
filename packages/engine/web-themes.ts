@@ -17,6 +17,7 @@
  * #2997 PR 2) proves that through Chromium's own parser, which shares no code with this file. A value with alpha
  * keeps it in the `oklch(L C H / NN%)` form shadcn uses for its dark `border`.
  */
+import { cssFontName } from './font-name';
 import { hexToRgb, rgbToOklch } from './color';
 import { ENGINE_VERSION } from './version';
 import {
@@ -177,9 +178,8 @@ export const fontValue = (h: Handoff, key: string, role: string): string => {
   const { type, value } = resolveRole(h, role, 'light');
   const families = (Array.isArray(value) ? value : [value]).map(String);
   if (type !== 'fontFamily' || !families.length) throw new Error(`${h.brand}: ${role} is not a font family (${type})`);
-  const quote = (f: string): string => (/^[A-Za-z-]+$/.test(f) ? f : `"${f.replace(/"/g, '\\"')}"`);
   const fallback = SHADCN_FONT_FALLBACK[key];
-  return [...families.map(quote), ...(fallback ? [fallback] : [])].join(', ');
+  return [...families.map(cssFontName), ...(fallback ? [fallback] : [])].join(', ');
 };
 
 /** An emitted duration as a CSS time: the string the handoff writes (`"160ms"`, `"0.2s"`), passed through, or a DTCG
