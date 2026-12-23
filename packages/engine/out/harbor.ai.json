@@ -1501,7 +1501,7 @@
       "when_to_use": "The fill of a filled destructive interactive element — buttons, controls, selectable rows.",
       "avoid_when": "Do not use for a non-destructive intent (use `interactive.primary.*` or `interactive.neutral.*`), or for outline/text appearances (use `interactive.destructive.text.*` or `interactive.destructive.border.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.danger.550}",
+        "light": "{hds.core.palette.danger.500}",
         "dark": "{hds.core.palette.danger.500}",
         "hc-light": "{hds.core.palette.danger.700}",
         "hc-dark": "{hds.core.palette.danger.250}"
@@ -1513,7 +1513,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 4.91,
+          "ratio": 4.02,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1524,7 +1524,7 @@
       "when_to_use": "The fill of a filled destructive interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.destructive.on-fill`, which is gated against `interactive.destructive.fill.rest` only; on this fill it drops below 4.5:1 in dark mode.",
       "avoid_when": "Do not use for a non-destructive intent (use `interactive.primary.*` or `interactive.neutral.*`), or for outline/text appearances (use `interactive.destructive.text.*` or `interactive.destructive.border.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.danger.650}",
+        "light": "{hds.core.palette.danger.600}",
         "dark": "{hds.core.palette.danger.400}",
         "hc-light": "{hds.core.palette.danger.800}",
         "hc-dark": "{hds.core.palette.danger.150}"
@@ -1533,7 +1533,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 7.25,
+          "ratio": 5.98,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1544,7 +1544,7 @@
       "when_to_use": "The fill of a filled destructive interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.destructive.on-fill`, which is gated against `interactive.destructive.fill.rest` only; on this fill it drops below 4.5:1 in dark mode.",
       "avoid_when": "Do not use for a non-destructive intent (use `interactive.primary.*` or `interactive.neutral.*`), or for outline/text appearances (use `interactive.destructive.text.*` or `interactive.destructive.border.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.danger.750}",
+        "light": "{hds.core.palette.danger.700}",
         "dark": "{hds.core.palette.danger.300}",
         "hc-light": "{hds.core.palette.danger.900}",
         "hc-dark": "{hds.core.palette.danger.050}"
@@ -1553,7 +1553,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 10.61,
+          "ratio": 8.8,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1564,7 +1564,7 @@
       "when_to_use": "The fill of a filled destructive interactive element — buttons, controls, selectable rows when keyboard-focused. The label stays `interactive.destructive.on-fill`, which is gated against `interactive.destructive.fill.rest` only.",
       "avoid_when": "Do not use for a non-destructive intent (use `interactive.primary.*` or `interactive.neutral.*`), or for outline/text appearances (use `interactive.destructive.text.*` or `interactive.destructive.border.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.danger.550}",
+        "light": "{hds.core.palette.danger.500}",
         "dark": "{hds.core.palette.danger.500}",
         "hc-light": "{hds.core.palette.danger.700}",
         "hc-dark": "{hds.core.palette.danger.250}"
@@ -1573,7 +1573,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 4.91,
+          "ratio": 4.02,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1584,7 +1584,7 @@
       "when_to_use": "The fill of a filled destructive interactive element that is selected. It is the same color as the rest fill, so selection has to show by other means: a check or mark, a thumb position, or an outline. The label stays `interactive.destructive.on-fill`, which is gated against `interactive.destructive.fill.rest` only.",
       "avoid_when": "Do not use for a non-destructive intent (use `interactive.primary.*` or `interactive.neutral.*`), or for outline/text appearances (use `interactive.destructive.text.*` or `interactive.destructive.border.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.danger.550}",
+        "light": "{hds.core.palette.danger.500}",
         "dark": "{hds.core.palette.danger.500}",
         "hc-light": "{hds.core.palette.danger.700}",
         "hc-dark": "{hds.core.palette.danger.250}"
@@ -1593,7 +1593,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 4.91,
+          "ratio": 4.02,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1616,7 +1616,7 @@
         {
           "token": "interactive.destructive.fill.rest",
           "min": "4.5:1",
-          "ratio": 5.58,
+          "ratio": 4.56,
           "requirement": "MUST clear 4.5:1 against `interactive.destructive.fill.rest` in every mode."
         }
       ]
@@ -11789,9 +11789,6 @@
       "aliased_by": [
         "color.border.danger",
         "color.interactive.destructive.border.rest",
-        "color.interactive.destructive.fill.focused",
-        "color.interactive.destructive.fill.rest",
-        "color.interactive.destructive.fill.selected",
         "color.interactive.destructive.icon.rest",
         "color.interactive.destructive.indicator.rest",
         "color.interactive.destructive.text.rest"
@@ -11805,6 +11802,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.icon.danger",
+        "color.interactive.destructive.fill.hover",
         "color.inverse.icon.danger",
         "color.inverse.interactive.destructive.border.rest",
         "color.inverse.interactive.destructive.icon.rest",
@@ -11823,7 +11821,6 @@
       "aliased_by": [
         "color.interactive.destructive.border.hover",
         "color.interactive.destructive.border.rest",
-        "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.icon.hover",
         "color.interactive.destructive.icon.rest",
         "color.interactive.destructive.indicator.hover",
@@ -11848,6 +11845,7 @@
         "color.foreground.danger",
         "color.icon.danger",
         "color.interactive.destructive.fill.focused",
+        "color.interactive.destructive.fill.pressed",
         "color.interactive.destructive.fill.rest",
         "color.interactive.destructive.fill.selected",
         "color.inverse.icon.danger",
@@ -11868,7 +11866,6 @@
       "aliased_by": [
         "color.interactive.destructive.border.hover",
         "color.interactive.destructive.border.pressed",
-        "color.interactive.destructive.fill.pressed",
         "color.interactive.destructive.icon.hover",
         "color.interactive.destructive.icon.pressed",
         "color.interactive.destructive.indicator.hover",
@@ -11957,8 +11954,8 @@
     },
     "core.palette.off-white.100": {
       "$description": "Off-white — the page's third tier",
-      "meaning": "off-white ramp — raw step 100",
-      "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
+      "meaning": "Off-white page — its third tier",
+      "intent": "Off-white page — reach it through `color.background.*`",
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
@@ -11968,8 +11965,8 @@
     },
     "core.palette.off-white.025": {
       "$description": "Off-white — the page, lighter than any gray and tinted like them",
-      "meaning": "off-white ramp — raw step 025",
-      "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
+      "meaning": "Off-white page — its own color",
+      "intent": "Off-white page — reach it through `color.background.*`",
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
@@ -11979,8 +11976,8 @@
     },
     "core.palette.off-white.050": {
       "$description": "Off-white — the page's second tier, for sunken areas",
-      "meaning": "off-white ramp — raw step 050",
-      "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
+      "meaning": "Off-white page — its second tier",
+      "intent": "Off-white page — reach it through `color.background.*`",
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [

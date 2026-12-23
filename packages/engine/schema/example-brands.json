@@ -346,11 +346,6 @@
         "base": "off-white"
       }
     },
-    "modeAnchors": {
-      "light": {
-        "destructive": 550
-      }
-    },
     "status": {
       "success": {
         "l": 0.52,

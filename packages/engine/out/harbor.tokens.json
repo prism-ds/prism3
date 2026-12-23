@@ -8459,13 +8459,13 @@
           "fill": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.550}",
+              "$value": "{hds.core.palette.danger.500}",
               "$description": "destructive interactive fill — rest, clears 3:1 on `background.secondary`",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.danger.550",
-                  "contrast": 4.91,
+                  "aliasOf": "hds.core.palette.danger.500",
+                  "contrast": 4.02,
                   "against": "off-white.050",
                   "min": 3,
                   "modes": {
@@ -8507,13 +8507,13 @@
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.650}",
+              "$value": "{hds.core.palette.danger.600}",
               "$description": "destructive interactive fill — hover, clears 3:1 on `background.secondary`",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.danger.650",
-                  "contrast": 7.25,
+                  "aliasOf": "hds.core.palette.danger.600",
+                  "contrast": 5.98,
                   "against": "off-white.050",
                   "min": 3,
                   "modes": {
@@ -8555,13 +8555,13 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.750}",
+              "$value": "{hds.core.palette.danger.700}",
               "$description": "destructive interactive fill — pressed, clears 3:1 on `background.secondary`",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.danger.750",
-                  "contrast": 10.61,
+                  "aliasOf": "hds.core.palette.danger.700",
+                  "contrast": 8.8,
                   "against": "off-white.050",
                   "min": 3,
                   "modes": {
@@ -8603,13 +8603,13 @@
             },
             "focused": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.550}",
+              "$value": "{hds.core.palette.danger.500}",
               "$description": "destructive interactive fill — focused, clears 3:1 on `background.secondary`",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.danger.550",
-                  "contrast": 4.91,
+                  "aliasOf": "hds.core.palette.danger.500",
+                  "contrast": 4.02,
                   "against": "off-white.050",
                   "min": 3,
                   "modes": {
@@ -8651,13 +8651,13 @@
             },
             "selected": {
               "$type": "color",
-              "$value": "{hds.core.palette.danger.550}",
+              "$value": "{hds.core.palette.danger.500}",
               "$description": "destructive interactive fill — selected, clears 3:1 on `background.secondary`",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.danger.550",
-                  "contrast": 4.91,
+                  "aliasOf": "hds.core.palette.danger.500",
+                  "contrast": 4.02,
                   "against": "off-white.050",
                   "min": 3,
                   "modes": {
@@ -8706,7 +8706,7 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "hds.core.palette.white",
-                "contrast": 5.58,
+                "contrast": 4.56,
                 "against": "interactive.destructive.fill.rest",
                 "min": 4.5,
                 "modes": {
@@ -23605,7 +23605,6 @@
       "root": "hds",
       "colorFormat": "hex",
       "decisions": [
-        "modeAnchors: an interactive fill anchored per mode in light — the contrast floor still applies.",
         "namespace: tokens emit under 'hds.*' instead of the default 'prism.*'.",
         "primary: the brand color is pinned at step 600 (hue 195) — the ramp is built around it.",
         "anchor 'primary' (oklch 0.46 0.08 195) is outside the sRGB gamut — sRGB shows at most 0.079 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.079 ships exactly.",

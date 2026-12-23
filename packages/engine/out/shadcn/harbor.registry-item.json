@@ -66,7 +66,7 @@
       "muted-foreground": "oklch(0.5191 0.006 67.69)",
       "accent": "oklch(0.7681 0.0027 48.71)",
       "accent-foreground": "oklch(0.1599 0.0027 67.63)",
-      "destructive": "oklch(0.5356 0.16 27.14)",
+      "destructive": "oklch(0.5845 0.17 27.08)",
       "destructive-foreground": "oklch(1 0 0)",
       "border": "oklch(0.8519 0.0018 67.8)",
       "input": "oklch(0.604 0.0051 78.29)",
@@ -162,7 +162,7 @@
       },
       "@media (hover: hover)": {
         ".bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20:hover": {
-          "background-color": "oklch(0.4427 0.1403 27.24) !important"
+          "background-color": "oklch(0.4887 0.1497 27.17) !important"
         },
         ".dark .bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20:hover": {
           "background-color": "oklch(0.5845 0.17 27.08) !important"

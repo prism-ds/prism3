@@ -33,11 +33,6 @@ neutral: { hue: 65, chroma: 0.006 }
 surfaces:
   light: { base: off-white }
 
-# Delete in light keeps danger 550. On this lighter page the engine would take the
-# brighter 500, which reads at 4.28:1 as text, and shadcn/ui writes in this color.
-modeAnchors:
-  light: { destructive: 550 }
-
 # MEASURED status hues (vs Aurora's synthesised status). A calm sea-green success,
 # an amber warning, and a dedicated danger red — the brand supplies all three
 # rather than letting the engine carve them.

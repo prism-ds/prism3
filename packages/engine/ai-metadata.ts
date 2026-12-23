@@ -608,7 +608,7 @@ const BAND_INTENT: Record<string, string> = {
 };
 const BLACK = { r: 0, g: 0, b: 0 };
 const WHITE = { r: 255, g: 255, b: 255 };
-const colorIntent = (seg: string[], node: any): string | undefined => {
+const colorIntent = (seg: string[], node: any, offWhite: ReadonlySet<string>): string | undefined => {
   if (seg[0] !== 'palette') return undefined;                     // scale-role intent is color-primitive-specific
   if (seg[1] === 'white') return 'Pure highlight base — default light surface / on-color text';
   if (seg[1] === 'black') return 'Shadow base — scrim & shadow source / on-color text';
@@ -616,7 +616,7 @@ const colorIntent = (seg: string[], node: any): string | undefined => {
   // #3073: a palette color's alpha step, minted only for a brand glass role (`neutral-050-alpha`).
   if (/-alpha$/.test(seg[1])) return 'Brand glass fill — a palette color at a glass alpha; reach it through its `glass.*` role';
   // #5976: an off-white page's three colors, minted only for a brand that uses the page.
-  if (/(^|-)off-white$/.test(seg[1]) && !/^\d/.test(seg[2] ?? '')) return 'Off-white page — reach it through `color.background.*`';
+  if (offWhite.has(seg[1] ?? '')) return 'Off-white page — reach it through `color.background.*`';
   const ext = node.$extensions?.prism3 ?? {};
   if (!ext.band) return undefined;
   // Usage-framed tails (what the step UNLOCKS) — distinct from the identity the
@@ -672,13 +672,13 @@ const layoutConsume = (seg: string[], node: any): string | undefined => {
     ? `Consumable — the base layout, from 0px up, so it needs no media query. ${grid}`
     : `Consumable — a layout change happens at this width. Apply it directly as the minimum width of a media query. ${grid}`;
 };
-const primMeaning = (seg: string[], node?: any): string => {
+const primMeaning = (seg: string[], node: any, offWhite: ReadonlySet<string>): string => {
   if (seg[0] === 'palette') {
     if (seg[1] === 'white' || seg[1] === undefined) return 'Pure white primitive';
     if (seg.length === 2) return `Pure ${seg[1]} primitive`;
     if (seg[1] === 'black-alpha' || seg[1] === 'white-alpha') return `${seg[1].startsWith('black') ? 'Black' : 'White'} at ${seg[2]}% alpha (composites over any surface)`;
     if (/-alpha$/.test(seg[1])) return `${seg[1].replace(/-alpha$/, '').replace(/-/g, ' ')} at ${seg[2]}% alpha — a brand glass fill`;
-    if (/(^|-)off-white$/.test(seg[1]) && !/^\d/.test(seg[2] ?? '')) return `Off-white page — its ${seg[2] === 'primary' ? 'own color' : `${seg[2] === 'secondary' ? 'second' : 'third'} tier`}`;
+    if (offWhite.has(seg[1])) return `Off-white page — its ${seg[2] === '025' ? 'own color' : `${seg[2] === '050' ? 'second' : 'third'} tier`}`;
     return `${seg[1]} ramp — raw step ${seg[2]}`;
   }
   if (seg[0] === 'opacity') return 'Opacity scale primitive';
@@ -1118,6 +1118,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
   }
 
   const primitives: Record<string, AiPrimitive> = {};
+  const offWhite = new Set(Object.values(theme.offWhite ?? {}).map((page) => page.palette));   // no ramp, though its steps are numbered like one's
   for (const { path, node } of leaves) {
     if (refsIn(node.$value).length > 0) continue;       // skip aliases/composites — primitives only
     // A SEMANTIC COLOR ROLE whose `$value` is a literal is still a role, described above in `color`: the tinted wash
@@ -1130,10 +1131,10 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     // three, so 946 entries read "core primitive", none carried `intent`, and `consume` fell back.
     const full = path.split('.');
     const seg = full[0] === CORE_TIER ? full.slice(1) : full;
-    const intent = colorIntent(seg, node);
+    const intent = colorIntent(seg, node, offWhite);
     const p: AiPrimitive = {
       $description: node.$description,
-      meaning: primMeaning(seg, node),
+      meaning: primMeaning(seg, node, offWhite),
       ...(intent ? { intent } : {}),
       tier: 'primitive',
       // #2942 — no composite carries the underline (DTCG's typography type has no field for it), so code reads it here.

@@ -423,11 +423,6 @@
         },
         "destructive": {
           "fill": {
-            "rest": {
-              "$type": "color",
-              "$value": "{hds.core.palette.danger.500}",
-              "$description": "destructive interactive fill — rest, clears 3:1 on `background.secondary`"
-            },
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.danger.400}",
@@ -437,16 +432,6 @@
               "$type": "color",
               "$value": "{hds.core.palette.danger.300}",
               "$description": "destructive interactive fill — pressed, clears 3:1 on `background.secondary`"
-            },
-            "focused": {
-              "$type": "color",
-              "$value": "{hds.core.palette.danger.500}",
-              "$description": "destructive interactive fill — focused, clears 3:1 on `background.secondary`"
-            },
-            "selected": {
-              "$type": "color",
-              "$value": "{hds.core.palette.danger.500}",
-              "$description": "destructive interactive fill — selected, clears 3:1 on `background.secondary`"
             }
           },
           "text": {

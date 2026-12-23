@@ -4819,7 +4819,6 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 
 # Theme: harbor (hds.* / hex)
 
-- modeAnchors: an interactive fill anchored per mode in light — the contrast floor still applies.
 - namespace: tokens emit under 'hds.*' instead of the default 'prism.*'.
 - primary: the brand color is pinned at step 600 (hue 195) — the ramp is built around it.
 - anchor 'primary' (oklch 0.46 0.08 195) is outside the sRGB gamut — sRGB shows at most 0.079 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.079 ships exactly.
@@ -4908,12 +4907,12 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | interactive.primary.indicator.rest | primary.600 | 6.37 | 3 | ✅ |
 | interactive.primary.indicator.hover | primary.700 | 9.35 | 3 | ✅ |
 | interactive.primary.indicator.pressed | primary.800 | 13.10 | 3 | ✅ |
-| interactive.destructive.fill.rest | danger.550 | 4.91 | 3 | ✅ |
-| interactive.destructive.fill.hover | danger.650 | 7.25 | 3 | ✅ |
-| interactive.destructive.fill.pressed | danger.750 | 10.61 | 3 | ✅ |
-| interactive.destructive.fill.focused | danger.550 | 4.91 | 3 | ✅ |
-| interactive.destructive.fill.selected | danger.550 | 4.91 | 3 | ✅ |
-| interactive.destructive.on-fill | white | 5.58 | 4.5 | ✅ |
+| interactive.destructive.fill.rest | danger.500 | 4.02 | 3 | ✅ |
+| interactive.destructive.fill.hover | danger.600 | 5.98 | 3 | ✅ |
+| interactive.destructive.fill.pressed | danger.700 | 8.80 | 3 | ✅ |
+| interactive.destructive.fill.focused | danger.500 | 4.02 | 3 | ✅ |
+| interactive.destructive.fill.selected | danger.500 | 4.02 | 3 | ✅ |
+| interactive.destructive.on-fill | white | 4.56 | 4.5 | ✅ |
 | interactive.destructive.text.rest | danger.550 | 4.58 | 4.5 | ✅ |
 | interactive.destructive.icon.rest | danger.550 | 4.58 | 4.5 | ✅ |
 | interactive.destructive.text.hover | danger.650 | 6.77 | 4.5 | ✅ |

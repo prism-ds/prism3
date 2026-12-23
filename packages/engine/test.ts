@@ -16687,7 +16687,7 @@ arm: {
   // MUTATIONS: the light condition in `quietFill` back to dark only → (a), (c); the opacity at 20 → (a), (c); a white page
   // washed too → (b); `subtleTintShown` measured on the page alone → (d); the `ovRgb` guard dropped → (e); the Figma row's tint
   // read past the mode's own entry, as it was → the emitter throws (a crash, not a named catch); `painted` dropped from
-  // `subtleTintShown` → (g).
+  // `subtleTintShown` → (g); `page < 400` dropped → (h).
   {
     const ALL = ['brand', 'success', 'warning', 'danger', 'info'];
     const of = (base: unknown, more: object = {}) => brandTheme({ id: 'quiet5976', primary: { l: 0.52, c: 0.17, h: 262 }, neutral: { hue: 70, chroma: 0.02 }, ...(base === undefined ? {} : { surfaces: { light: { base } } }), ...more } as unknown as BrandInput);
@@ -16724,6 +16724,12 @@ arm: {
     const NEAR: [string, string, object, unknown][] = [['light', 'brand', { l: 0.5, c: 0.053, h: 215 }, 50], ['light', 'danger', { l: 0.45, c: 0.142, h: 35 }, 100], ['dark', 'brand', { l: 0.73, c: 0.049, h: 336 }, undefined]];
     const near = NEAR.map(([mode, st, primary, page]) => { const R = lightOf(of(page, { primary, neutral: { hue: (primary as { h: number }).h, chroma: 0.008 } }), mode); return `${mode} text.${st} ${onSeen(R[`text.${st}`]!.hex, R, `foreground.${st}-subtle`).toFixed(4)}`; });
     ok(near.every((x) => parseFloat(x.split(' ')[2]!) >= 4.5), `#5976 quiet status in light (g): three brands whose status or brand text sat a hair under its bar on the painted blend clear 4.5:1 (${near.join('; ')})`);
+    // (h) A LIGHT PAGE FROM 400 DOWN KEEPS THE SOLID STEP. Its dialogs are white, and no ink reads on the wash over both, so
+    // status text fell to 1.39:1 on a 400 page. 450 and 500 are left out of the ratio: no status ink clears 4.5:1 on them.
+    const washed = [200, 250, 300, 350].filter((p) => lightOf(of(p))['foreground.danger-subtle']!.alpha !== 0.1);
+    const dark = [400, 450, 500, 600, 700, 800, 900].filter((p) => ALL.some((st) => lightOf(of(p))[`foreground.${st}-subtle`]!.alpha !== undefined));
+    const lost = [400, 600, 700, 800, 900].flatMap((p) => { const R = lightOf(of(p)); return ['success', 'warning', 'danger', 'info'].map((st) => [p, st, contrast(hexToRgb(R[`text.${st}`]!.hex), hexToRgb(R['background.primary']!.hex))] as const); }).filter(([, , x]) => x < 4.5).map(([p, st, x]) => `${p} text.${st} ${x.toFixed(2)}`);
+    ok(washed.length === 0 && dark.length === 0 && lost.length === 0, `#5976 quiet status in light (h): pages to 350 take the wash, and pages from 400 to 900 keep a solid background, where status text clears 4.5:1 on the page (not washed: ${washed.join(', ') || 'none'}; washed: ${dark.join(', ') || 'none'}; under: ${lost.slice(0, 4).join('; ') || 'none'})`);
   }
   // #5976 (owner Q-P4.7 to .10 A, 2026-12-23): THE OFF-WHITE PAGE. The hexes in (a) are the approved pictures', typed here, and
   // every bar is typed here too. Ratios are measured from the resolved hexes, a see-through background on the blend it shows.
@@ -16788,6 +16794,16 @@ arm: {
       && names(two) === 'off-white.025,off-white.050,off-white.100,two-off-white.025,two-off-white.050,two-off-white.100'
       && rolesOf(two)['background.primary']!.hex === '#fbf7f4' && rolesOf(two, 'two-light')['background.primary']!.hex === '#f8f8f8' && /palette\/off-white\/025$/.test(figPage.alias?.name ?? ''),
       `#5976 off-white page (f): three names, only for a brand that uses the page, and a second brand's page has its own three (got ${names(of(undefined)) || 'none'} | ${names(of(OFF))} | ${names(two)})`);
+
+    // Grays may be tinted to 0.03, and a page that follows them stops at 0.02 (Q-P4.9 A). MUTATION: the limit taken off `offWhitePage` → here.
+    const strong = of(OFF, { neutral: { hue: 75, chroma: 0.03 } }), weak = of(OFF, { neutral: { hue: 75, chroma: 0.02 } }), page = (t: Theme) => t.offWhite!.light!;
+    ok(page(strong).chroma === 0.02 && page(strong).steps.map((x) => x.hex).join() === page(weak).steps.map((x) => x.hex).join(),
+      `#5976 off-white page (g): a page that follows grays tinted to 0.03 stops at 0.02 (${page(strong).chroma}, ${page(strong).steps.map((x) => x.hex).join(', ')})`);
+    // What an agent reads for the three: the page and its tiers, never a ramp's raw step, and a real ramp of a like name keeps a ramp's words.
+    const twin = of(OFF, { brandColors: [{ name: 'my-off-white', oklch: { l: 0.7, c: 0.05, h: 90 } }] }), prim = (buildAiMetadata(twin, buildTree(twin).tree) as any).primitives as Record<string, { meaning: string; intent?: string }>;
+    const told = ['025', '050', '100'].map((k) => prim[`core.palette.off-white.${k}`]?.meaning).join(' | '), intents = ['025', '050', '100'].filter((k) => prim[`core.palette.off-white.${k}`]?.intent !== 'Off-white page — reach it through `color.background.*`');
+    ok(told === 'Off-white page — its own color | Off-white page — its second tier | Off-white page — its third tier' && intents.length === 0 && prim['core.palette.my-off-white.100']?.meaning === 'my-off-white ramp — raw step 100',
+      `#5976 off-white page (h): the agent metadata names the page and its tiers, not a ramp's steps (${told}; ${prim['core.palette.my-off-white.100']?.meaning})`);
   }
   const BORDER: [string, string, string, string][] = [
     // (9a) the floor, non-field

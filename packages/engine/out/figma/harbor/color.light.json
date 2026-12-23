@@ -1875,14 +1875,14 @@
       ],
       "description": "Destructive fill, rest — 3:1 on background/secondary",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0.239215686917305,
-        "b": 0.21176470816135406,
+        "r": 0.8039215803146362,
+        "g": 0.2823529541492462,
+        "b": 0.250980406999588,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/550"
+        "name": "hds/core/palette/danger/500"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-fill-rest)"
@@ -1897,14 +1897,14 @@
       ],
       "description": "Destructive fill, hover — 3:1 on background/secondary",
       "value": {
-        "r": 0.5686274766921997,
-        "g": 0.16078431904315948,
-        "b": 0.1411764770746231,
+        "r": 0.6431372761726379,
+        "g": 0.20000000298023224,
+        "b": 0.1764705926179886,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/650"
+        "name": "hds/core/palette/danger/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-fill-hover)"
@@ -1919,14 +1919,14 @@
       ],
       "description": "Destructive fill, pressed — 3:1 on background/secondary",
       "value": {
-        "r": 0.41960784792900085,
-        "g": 0.08235294371843338,
-        "b": 0.07450980693101883,
+        "r": 0.4941176474094391,
+        "g": 0.12156862765550613,
+        "b": 0.10588235408067703,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/750"
+        "name": "hds/core/palette/danger/700"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-fill-pressed)"
@@ -1941,14 +1941,14 @@
       ],
       "description": "Destructive fill, focused — 3:1 on background/secondary",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0.239215686917305,
-        "b": 0.21176470816135406,
+        "r": 0.8039215803146362,
+        "g": 0.2823529541492462,
+        "b": 0.250980406999588,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/550"
+        "name": "hds/core/palette/danger/500"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-fill-focused)"
@@ -1963,14 +1963,14 @@
       ],
       "description": "Destructive fill, selected — 3:1 on background/secondary",
       "value": {
-        "r": 0.7215686440467834,
-        "g": 0.239215686917305,
-        "b": 0.21176470816135406,
+        "r": 0.8039215803146362,
+        "g": 0.2823529541492462,
+        "b": 0.250980406999588,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/550"
+        "name": "hds/core/palette/danger/500"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-fill-selected)"
