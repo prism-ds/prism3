@@ -663,8 +663,8 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await post(page, { type: 'saved-input', input: stored });
   await page.waitForFunction(() => !!document.querySelector('[data-p3="bar-main"] > [data-p3="undo-reset"]'), null, { timeout: 4000 }).catch(() => {});
   const vApplied = await slider();
-  const offAgain = await page.locator(reset).count() === 0;   // #5866: the one button is Undo reset now
-  ok(vApplied === v1 && offAgain, `#4808 plugin: Reset after an Apply and an edit puts the applied brand back, and gives way to Undo reset (slider ${vBack} → ${vApplied}, applied at ${v1}; turned ${offAgain})`);
+  const offAgain = !(await resetOn());
+  ok(vApplied === v1 && offAgain, `#4808 plugin: Reset after an Apply and an edit puts the applied brand back, and is off again (slider ${vBack} → ${vApplied}, applied at ${v1}; tile off ${offAgain})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
