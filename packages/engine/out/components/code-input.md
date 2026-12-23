@@ -20,7 +20,7 @@ A field for a short one-time code sent by text message, email or an authenticato
 Shown on the default member: size `medium`, status `default`.
 
 1. **Container** — The field: label, the row of cells and the message, as wide as the widest of the three.
-2. **Label** — The accessible name, composed. Its label text, required marker, emphasis and weight surface on the code input; it dims when the field is disabled.
+2. **Label** (optional) — The accessible name, composed. Its label text, required marker, emphasis and weight surface on the code input; it dims when the field is disabled.
 3. **Items** — The cells: a native slot of Cell instances, six by default, four at least and eight at most. The code is as long as the slot holds cells. In code the whole row is one target that focuses the one input.
 4. **Cell1** — Cell 1 of the default six.
 5. **Cell2** — Cell 2 of the default six.
@@ -43,9 +43,9 @@ Shown on the default member: size `medium`, status `default`.
 
 ## Usage guidelines
 
-Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. For a code of variable length, use TextField with `one-time-code` `autocomplete`.
+Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. Keep the label visible; hide it only where the step's heading already says what the code is, and it still names the field. For a code of variable length, use TextField with `one-time-code` `autocomplete`.
 
-**In RTL.** The items do not mirror.
+**In RTL.** The layout mirrors: the start edge is on the right. The items do not mirror.
 
 ### Do
 
@@ -110,7 +110,8 @@ Label = noun phrase, sentence case. Helper = the length and where the code went.
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `label` | string \| node | — | yes | The visible label (rendered as FieldLabel), such as "Verification code". Required. |
+| `label` | string \| node | — | yes | The label (rendered as FieldLabel), such as "Verification code". Required, even when hidden. |
+| `hideLabel` | boolean | `false` | no | Hides the label visually and keeps it in the accessibility tree, so the input keeps its name. For a step whose heading already says what the code is. Never display: none. |
 | `length` | number | `6` | no | How many characters the code has, 4 to 8. Draws that many cells and caps the value at that length. |
 | `value` | string | — | no | Controlled value; pair with onChange. |
 | `defaultValue` | string | — | no | Uncontrolled initial value. |
@@ -133,6 +134,8 @@ Label = noun phrase, sentence case. Helper = the length and where the code went.
 ## Specs
 
 Generated from the plan that builds the design-file component: 48 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -203,6 +206,7 @@ Keyed by `status`, `state`.
 
 | Property | Type | Default |
 | --- | --- | --- |
+| `label` | boolean | `true` |
 | `message` | boolean | `false` |
 | `items` | slot | — |
 

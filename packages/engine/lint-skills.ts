@@ -42,6 +42,8 @@
  *   14.  SETTLED RULE check — each entry in the build-component skill's `rules-*.md` files states an obligation, the
  *        mistake it forbids and the decision that settled it; every decision cited is in the decisions index, and every
  *        component authoring decision in that index is cited by a rule (#4443).
+ *   15.  FIGMA NAME check — a variable or style name written the way Figma shows it (`prism/space/200`, `shadow-dark/*`)
+ *        is one the engine writes to a file (#2677).
  *
  * Check 4 is the one that fires on the real defect, and it is deliberately opt-in per skill
  * (`documents: brandInput` in the frontmatter) rather than inferred — the same "declare it, don't
@@ -61,6 +63,7 @@ import { buildTree } from './tree';
 import { buildAiMetadata } from './ai-metadata';
 import { toolDefs } from './mcp';
 import { leverManifest } from './levers';
+import { figmaArtifacts } from './emit-figma';
 import { componentDefs } from './components/index';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -126,6 +129,30 @@ const resolvesIn = (raw: string, set: Set<string>): boolean =>
     : raw.includes('*')
       ? [...set].some((p) => new RegExp(`^${raw.replace(/[.]/g, '\\.').replace(/\*/g, '[a-z0-9-]+')}$`).test(p))
       : set.has(raw);
+
+/**
+ * 15. FIGMA NAMES (#2677). An agent that writes to a file sends a variable's exact Figma name (`set-layout` takes nothing
+ * else), and no scan read a name with slashes: the rebind skill gave `space/16`, a variable no file holds, and the write it
+ * taught is refused. The set is every variable and style name the engine writes, without the brand's root, for a brand with
+ * Arabic type, a gradient and a second brand, so the optional collections are in it too. A quoted name is read as a claim
+ * only when its first segment is one a real name starts with, so a path or a layer name (`docs/public`, `rtl/text-field`)
+ * is not. A name may carry the default root, `prism/`.
+ *
+ * MUTATION VERIFIED: `prism/space/200` back to `space/16` in the rebind skill fails as `dead Figma name`, by that name.
+ * WHAT IT CANNOT SEE: a pixel value given beside a real name, and a name whose first segment is itself misspelled.
+ */
+const FIGMA_NAMES = ((): Set<string> => {
+  const theme = brandTheme({
+    id: 'lint', root: 'prism', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, gradients: true,
+    typography: { scripts: { arabic: { font: 'Noto Sans Arabic' } } }, customModes: [{ name: 'second', base: 'light' }],
+  } as never);
+  const files = figmaArtifacts(theme).artifacts.map((a) => JSON.parse(a.content) as { variables?: { name: string }[]; styles?: { name: string }[] });
+  return new Set(files.flatMap((f) => [...(f.variables ?? []), ...(f.styles ?? [])].map((v) => v.name.replace(/^prism\//, ''))));
+})();
+const FIGMA_HEADS = new Set([...FIGMA_NAMES].map((n) => n.split('/')[0]));
+const SLASHED = /^[a-z][a-z0-9-]*(?:\/[a-z0-9*-]+)+$/;
+const resolvesInFigma = (raw: string): boolean =>
+  raw.endsWith('/*') ? [...FIGMA_NAMES].some((n) => n.startsWith(raw.slice(0, -1))) : FIGMA_NAMES.has(raw);
 
 /** Lever KEYS are dotted too (`neutral.hue`, `typography.typeScale`) and are a legitimate thing for
  *  an authoring skill to quote — they are just not token paths. Accepted alongside them, because the
@@ -383,6 +410,12 @@ export const scanText = (text: string, rel: string, findings: Finding[], ctx: Id
   // read) instead of naming a retired directory.
   for (const m of text.matchAll(/\b[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:ts|mjs|mts)\b/g)) {
     if (!existsSync(resolve(repo, m[0]))) findings.push({ file: rel, kind: 'missing file', detail: `${m[0]} does not exist` });
+  }
+  // 15. A name as Figma shows it. A loop of its own, because the backtick loop above skips every quote with a slash.
+  for (const m of text.matchAll(/`([^`\n]+)`/g)) {
+    const name = m[1].replace(/^prism\//, '');
+    if (!SLASHED.test(m[1]) || !(m[1] !== name || FIGMA_HEADS.has(name.split('/')[0]))) continue;
+    if (!resolvesInFigma(name)) findings.push({ file: rel, kind: 'dead Figma name', detail: `\`${m[1]}\` is no variable or style the engine writes to a Figma file, so a command that takes the name refuses it` });
   }
 
 };
@@ -892,6 +925,10 @@ const selfCheck = (): string[] => {
   {
     const kinds = (body: string) => sampleScan(body).map((f) => f.kind);
     const prim = [...TOKEN_PATHS].find((p) => p.includes(".") && DOTTED.test(p) && !QUALIFIED_PATHS.has(p) && TOKEN_PATHS.has(`core.${p}`))!;
+    // 15. Figma names, each way: real ones (with and without the root, a style folder), a dead step, and two that aren't names.
+    for (const n of ['prism/space/200', 'space/200', 'core/dimension/16', 'shadow-dark/*']) if (kinds(`use \`${n}\` here`).length) bad.push(`a real Figma name (${n}) is flagged`);
+    for (const n of ['space/16', 'prism/space/16', 'shadow-dark/huge', 'prism/spacing/*']) if (!kinds(`use \`${n}\` here`).includes('dead Figma name')) bad.push(`a Figma name no file holds (${n}) passes`);
+    for (const n of ['rtl/text-field', 'docs/public']) if (kinds(`use \`${n}\` here`).length) bad.push(`\`${n}\`, which is not a variable or style name, is read as one`);
     if (!prim) bad.push('no core primitive suffix found to drive the core-prefix check — the tree lost its `core` level or the set is empty');
     else {
       if (!kinds(`use \`${prim}\` here`).includes('primitive without core')) bad.push(`a primitive quoted without \`core.\` (${prim}) passes`);
@@ -2153,6 +2190,30 @@ export const standInFindings = (text: string, ids: ReadonlySet<string>): Finding
   }
   const screens = join(skillsDir, 'prism3-build-screens', 'SKILL.md');
   if (existsSync(screens)) findings.push(...standInFindings(readFileSync(screens, 'utf8'), ids));
+}
+
+// ---- 8e. HOW A SKILL INSTALLS A PRISM3 PACKAGE -----------------------------------------------------------------------
+// No Prism3 package is on a registry, so a skill gives the tarball: `npm pack -w <name>` in a checkout, then an install of
+// the file. Two shapes fail: an install of an `@prism3/` package by its name, in a command or in prose, and an
+// `npm pack -w` of a name no workspace package has. The oracle is each workspace's `package.json`, read here.
+// MUTATIONS, each failing here by name: "install the `@prism3/tokens` tarball" → "install `@prism3/tokens`" in
+// `prism3-build-screens`; `npm pack -w @prism3/tokens` → `… @prism3/token`.
+const packageInstallFindings = (text: string, file: string, packages: ReadonlySet<string>): Finding[] => [
+  ...[...text.matchAll(/\b(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)\s[^\n`]*?(@prism3\/[\w-]+)|\binstall(?:s|ing)?\s+(?:the\s+)?(?:package\s+)?`(@prism3\/[\w-]+)`(?!\s+tarball)/gi)]
+    .map((m) => ({ file, kind: 'package install', detail: `installs ${m[1] ?? m[2]} by name; it isn't on a registry, so give the tarball steps in packages/tokens/README.md` })),
+  ...[...text.matchAll(/\bnpm pack -w ([\w@/.-]+)/g)].filter((m) => !packages.has(m[1]))
+    .map((m) => ({ file, kind: 'package install', detail: `packs ${m[1]}, which no workspace package is named` })),
+];
+{
+  const packages = new Set(['packages', 'apps'].flatMap((d) => readdirSync(join(repo, d)).map((n) => join(repo, d, n, 'package.json')).filter((f) => existsSync(f)).map((f) => JSON.parse(readFileSync(f, 'utf8')).name as string)));
+  // Self-check, both directions, before the real skills.
+  const bad = ['Install `@prism3/tokens` first.', 'install\n   `@prism3/tokens`', 'run npm install --save @prism3/tokens', 'npm pack -w @prism3/none'];
+  const good = 'Install the\n   `@prism3/tokens` tarball: `npm pack -w @prism3/tokens`, then `npm install ./prism3-tokens-<version>.tgz`. Import `@prism3/tokens`.';
+  if (!packages.has('@prism3/tokens') || bad.some((t) => packageInstallFindings(t, 'self-check', packages).length !== 1) || packageInstallFindings(good, 'self-check', packages).length) {
+    console.error('\n❌ the package-install check is broken: its own samples no longer read as expected');
+    process.exit(1);
+  }
+  for (const d of dirs) findings.push(...packageInstallFindings(wholeSkill(d), `skills/${d}`, packages));
 }
 
 // ---- 9. RETIRED SKILL NAMES (#3412) --------------------------------------------------------------

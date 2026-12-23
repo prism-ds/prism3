@@ -42,7 +42,7 @@ Shown on the default member: appearance `outline`, size `medium`.
 
 ## Usage guidelines
 
-Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.
+Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. The label is hidden by default and still names the value; show it in a form, or where nothing around the counter says what it counts. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.
 
 **In RTL.** The layout mirrors: the start edge is on the right.
 
@@ -54,6 +54,7 @@ Use for a small whole-number quantity that usually changes by one, such as the i
 
 ### Don't
 
+- Turn on the label's required marker; a counter always holds a value, so it can't be left empty
 - Use it for a large or precise number, such as a price or a measurement; use a number input
 - Use it for a count shown on another element, such as unread messages; use Badge
 - Put the minus and plus buttons in the Tab order; the arrow keys already step the value
@@ -136,6 +137,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 18 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

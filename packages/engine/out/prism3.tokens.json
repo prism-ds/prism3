@@ -34799,6 +34799,26 @@
       "theme": "prism3",
       "root": "pds3",
       "colorFormat": "hex",
+      "brands": [
+        {
+          "name": "prism3",
+          "modes": {
+            "light": "light",
+            "dark": "dark",
+            "hc-light": "hc-light",
+            "hc-dark": "hc-dark"
+          }
+        },
+        {
+          "name": "brand-b",
+          "modes": {
+            "light": "brand-b-light",
+            "dark": "brand-b-dark",
+            "hc-light": "brand-b-hc-light",
+            "hc-dark": "brand-b-hc-dark"
+          }
+        }
+      ],
       "decisions": [
         "custom modes: brand-b-light (started from light), brand-b-dark (started from dark) — each keeps the copy of that mode's settings taken when it was made, and later changes to that mode do not reach it.",
         "overrides: color overrides in light, brand-b-light — those roles point at the chosen ramp steps; a pick below its contrast floor is warned, not blocked.",

@@ -32,6 +32,7 @@ const TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
 };
 export const contentType = (file) => TYPES[extname(file)] ?? 'application/octet-stream';
 
@@ -117,12 +118,17 @@ export const docsPath = (urlPath) => {
   return null;
 };
 
+/** Whether a request path decodes to something a file could be named. */
+const readable = (path) => { try { return !decodeURIComponent(path).includes('\0'); } catch { return false; } };
+
 /** Answer a `/docs` request, or an agent entry point at the root, and return true, or return false for any other path. */
 export const serveDocs = (req, res) => {
   const path = req.url.split('?')[0];
   const entry = path.endsWith('.txt') && agentEntryPoints().find((e) => path === `/${e.path}`);
   if (entry) { res.writeHead(200, { 'content-type': TYPES['.txt'], 'cache-control': 'no-store' }); res.end(entry.text); return true; }
   if (path !== '/docs' && !path.startsWith(DOCS_ROUTE)) return false;
+  // Every read below decodes the path. One that can't be decoded, or that holds a NUL no file name can, is answered here.
+  if (!readable(path)) { res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' }); res.end('bad request: that address can\'t be read\n'); return true; }
   const moved = docsRedirect(req.url);
   if (moved) { res.writeHead(301, { location: moved }); res.end(); return true; }
   const page = guidePage(req.url);
@@ -130,6 +136,7 @@ export const serveDocs = (req, res) => {
   const file = docsPath(req.url);
   if (!file) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end(`not found: ${path}\n`); return true; }
   res.writeHead(200, { 'content-type': contentType(file), 'cache-control': 'no-store' });
-  createReadStream(file).pipe(res);
+  // A file that goes away between the check and the read ends this answer, not the server.
+  createReadStream(file).on('error', () => res.destroy()).pipe(res);
   return true;
 };

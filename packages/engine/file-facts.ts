@@ -251,14 +251,14 @@ export const colorHex = (c: Rgb, opacity = 1): string => {
   return `#${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}${a < 1 ? hex2(a) : ''}`;
 };
 const isRgb = (v: unknown): v is Rgb => isObj(v) && typeof v.r === 'number' && typeof v.g === 'number' && typeof v.b === 'number';
-const lineHeightOf = (v: unknown): string | null => {
+export const lineHeightOf = (v: unknown): string | null => {
   if (!isObj(v)) return null;
   if (v.unit === 'AUTO') return 'AUTO';
   if (v.unit === 'PIXELS' && typeof v.value === 'number') return `${v.value}px`;
   if (v.unit === 'PERCENT' && typeof v.value === 'number') return `${v.value}%`;
   return null;
 };
-const letterSpacingOf = (v: unknown): string | null => {
+export const letterSpacingOf = (v: unknown): string | null => {
   if (!isObj(v) || typeof v.value !== 'number') return null;
   return v.unit === 'PERCENT' ? `${v.value}%` : `${v.value}px`;
 };
@@ -269,7 +269,7 @@ const aliasIds = (v: unknown): string[] => {
   if (isObj(v)) return Object.values(v).flatMap(aliasIds);
   return [];
 };
-const boundIn = (bv: unknown, field: string): string | null => {
+export const boundIn = (bv: unknown, field: string): string | null => {
   if (!isObj(bv)) return null;
   const ids = [...new Set(aliasIds(bv[field]))];
   return ids.length === 1 ? ids[0] : null;
@@ -289,7 +289,7 @@ const paintOf = (p: Record<string, unknown>): Record<string, unknown> => ({
   variable: boundIn(p.boundVariables, 'color'),
   visible: p.visible !== false,
 });
-const effectOf = (e: Record<string, unknown>): Record<string, unknown> => ({
+export const effectOf = (e: Record<string, unknown>): Record<string, unknown> => ({
   type: String(e.type ?? ''),
   color: isRgb(e.color) ? colorHex(e.color) : null,
   offsetX: isObj(e.offset) ? num(e.offset.x) : null,
@@ -311,6 +311,12 @@ const WORDS = (s: string): string => ` ${s.toLowerCase().replace(/[\s/_\-.=:]+/g
 const ICON_WORD = / icons? /;
 const BUTTON_WORD = / (buttons?|btns?|ctas?) /;
 const VECTOR_TYPES = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'STAR', 'POLYGON']);
+/** What a layer's type and names (its own, an instance's main component's and its set's) say it is: the node-role rule's
+ *  icon and button tests, in one place for the two scans that apply them (`apps/plugin/src/layer-scan.ts` too, #5563). */
+export const nameRole = (type: string, names: readonly string[]): { icon: boolean; button: boolean } => {
+  const w = names.map(WORDS).join('');
+  return { icon: VECTOR_TYPES.has(type) || ICON_WORD.test(w), button: BUTTON_WORD.test(w) };
+};
 
 /* ── the scan ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -328,7 +334,13 @@ const VECTOR_TYPES = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'STAR', 'POLYGON'])
  * So `scanFileFacts(src)` is `assembleFacts(scanFactsPart(src, { definitions: true }), scope)`, and a definitions part
  * over no pages merged with one usage part per page, or per run of top-level layers, in file order, assembles to the
  * same report. The engine test holds that equality over a multi-page fixture.
+ *
+ * PAUSES INSIDE A LAYER TREE (#5563). A part's smallest unit was one top-level layer, so one very large frame held the
+ * host for as long as it took. `opts.tick` is offered at every layer, in the walk and in the inventory's: null goes on,
+ * and a promise is awaited, then says whether to stop. Stopped, the part holds every layer read so far and no inventory
+ * row that was not finished. Without `tick`, or with one that never stops, the part is the same bytes.
  */
+export type ScanTick = () => Promise<boolean> | null;
 export const FACTS_PART_FORMAT = 'prism3-file-facts-part/1';
 type CoverageCounts = Omit<FileFactsReport['coverage'], 'pages'>;
 type CollectionRow = Omit<FileFactsReport['variables']['collections'][number], 'variables'>;
@@ -356,7 +368,10 @@ const paintKey = (r: { property: string; role: string; paint: string; color: str
 const valueKey = (r: { value: string | number; binding: Binding }): string => `${r.value}|${bindKey(r.binding)}`;
 const spacingKey = (r: { property: string; value: number | 'auto'; binding: Binding }): string => `${r.property}|${r.value}|${bindKey(r.binding)}`;
 
-export async function scanFactsPart(src: FactsSource, opts: { definitions: boolean }): Promise<FactsPart> {
+export async function scanFactsPart(src: FactsSource, opts: { definitions: boolean; tick?: ScanTick }): Promise<FactsPart> {
+  let stopped = false;
+  /** Offered at each layer: true once the caller has asked to stop. */
+  const stop = async (wait: Promise<boolean> | null | undefined): Promise<boolean> => (stopped ||= !!(wait && await wait));
   // Every variable, collection and style the scan meets, local first; library ones join as bindings reach them.
   const vars = new Map<string, FactsVariable | null>(src.variables.map((v) => [v.id, v]));
   const colls = new Map<string, FactsCollection | null>(src.collections.map((c) => [c.id, c]));
@@ -509,6 +524,7 @@ export async function scanFactsPart(src: FactsSource, opts: { definitions: boole
   };
 
   const walk = async (node: FactsNode, page: string, ctx: { icon: boolean; buttonParent: boolean; inInstance: boolean }): Promise<void> => {
+    if (stopped || await stop(opts.tick?.())) return;
     let type: string, name: string;
     try {
       if (node.visible === false) { coverage.hiddenLayers++; return; }
@@ -519,7 +535,7 @@ export async function scanFactsPart(src: FactsSource, opts: { definitions: boole
     let children: readonly FactsNode[] | null = null;
     pending = [];
     try {
-      let names = WORDS(name);
+      const names = [name];
       if (type === 'COMPONENT') pending.push(() => localDefs.components++);
       if (type === 'COMPONENT_SET') pending.push(() => localDefs.componentSets++);
       if (type === 'INSTANCE') {
@@ -527,7 +543,7 @@ export async function scanFactsPart(src: FactsSource, opts: { definitions: boole
         const main = await src.mainComponent(node).catch(() => null);
         if (!main) pending.push(() => missingMain++);
         else {
-          names += WORDS(main.name) + WORDS(main.setName ?? '');
+          names.push(main.name, main.setName ?? '');
           pending.push(() => {
             const r = compRows.get(main.id) ?? { comp: main, pages: new Set<string>(), layers: 0, inInstances: 0 };
             r.layers++;
@@ -537,8 +553,9 @@ export async function scanFactsPart(src: FactsSource, opts: { definitions: boole
           });
         }
       }
-      const icon = ctx.icon || VECTOR_TYPES.has(type) || ICON_WORD.test(names);
-      const buttonSelf = BUTTON_WORD.test(names);
+      const named = nameRole(type, names);
+      const icon = ctx.icon || named.icon;
+      const buttonSelf = named.button;
       next = { icon, buttonParent: buttonSelf, inInstance: next.inInstance };
       const isText = type === 'TEXT';
       if (isText) pending.push(() => coverage.textLayers++);
@@ -590,6 +607,7 @@ export async function scanFactsPart(src: FactsSource, opts: { definitions: boole
     .map((p) => colorHex(p.color as Rgb, num(p.opacity) ?? 1));
   const inventory: InventoryRow[] = [];
   const inventoryRow = async (node: FactsNode, page: FactsPage, index: number, section: string | null): Promise<void> => {
+    if (stopped) return;
     let type: string;
     try { if (node.visible === false) return; type = node.type; } catch { return; }   // counted in `coverage` already
     if (!FRAME_LIKE.has(type)) return;
@@ -599,7 +617,8 @@ export async function scanFactsPart(src: FactsSource, opts: { definitions: boole
       const families = new Set<string>();
       const fills = new Map<string, number>();
       let print = '';
-      const visit = (n: FactsNode, depth: number): void => {
+      const visit = async (n: FactsNode, depth: number): Promise<void> => {
+        if (stopped || await stop(opts.tick?.())) return;
         let t: string;
         let children: readonly FactsNode[];
         try { if (n.visible === false) { sub.hiddenLayers++; return; } t = n.type; } catch { sub.unreadableLayers++; print += `${depth}:?;`; return; }
@@ -617,9 +636,10 @@ export async function scanFactsPart(src: FactsSource, opts: { definitions: boole
           if (t === 'INSTANCE') sub.instances++;
           for (const c of new Set(solids(paints))) fills.set(c, (fills.get(c) ?? 0) + 1);
         } catch { sub.unreadableLayers++; print += `${depth}:?;`; return; }
-        for (const k of children) visit(k, depth + 1);
+        for (const k of children) await visit(k, depth + 1);
       };
-      visit(node, 0);
+      await visit(node, 0);
+      if (stopped) return;                                             // half a subtree has no fingerprint
       const explicitModes: InventoryRow['explicitModes'] = [];
       const evm = node.explicitVariableModes;
       if (isObj(evm)) for (const [collectionId, modeId] of Object.entries(evm)) {
@@ -896,13 +916,17 @@ export const scopePages = (all: readonly FactsPage[], req: ScopeRequest): { page
   const roots = new Map<FactsPage, FactsNode[]>();
   const childrenOf = (n: FactsNode): readonly FactsNode[] => { try { return n.children ?? []; } catch { return []; } };
   const idOf = (n: FactsNode): string | null => { try { return n.id; } catch { return null; } };
+  // #5563: the search goes inside a layer only while a named id is still to be found. The usual scope, some top-level
+  // frames, is found from the pages' own child lists, so choosing one very large frame doesn't read it all to say so.
+  const missingSome = (): boolean => found.size < wanted.size;
   /** Mark every wanted id under a root as covered by it. */
-  const cover = (n: FactsNode): void => { for (const k of childrenOf(n)) { const id = idOf(k); if (id && wanted.has(id)) found.add(id); cover(k); } };
+  const cover = (n: FactsNode): void => { if (missingSome()) for (const k of childrenOf(n)) { const id = idOf(k); if (id && wanted.has(id)) found.add(id); cover(k); } };
   const find = (n: FactsNode, page: FactsPage): void => {
     const id = idOf(n);
     if (id && wanted.has(id)) { found.add(id); roots.get(page)!.push(n); cover(n); return; }
-    for (const k of childrenOf(n)) find(k, page);
+    if (missingSome()) for (const k of childrenOf(n)) find(k, page);
   };
+  if (missingSome()) for (const page of search) for (const n of page.children) { const id = idOf(n); if (id && wanted.has(id)) found.add(id); }
   if (pageHits.length < wanted.size) for (const page of search) {
     roots.set(page, []);
     for (const n of page.children) find(n, page);
