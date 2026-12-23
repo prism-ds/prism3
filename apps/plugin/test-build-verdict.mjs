@@ -2165,6 +2165,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ok(onStart.start && (onStart.bar ?? '').includes("This file's saved brand didn't resolve"),
       `#2007 New brand: the start screen still says the file's brand did not resolve — "New brand" loads nothing, so the failure stands — start screen ${onStart.start}, bar ${JSON.stringify((onStart.bar ?? '').slice(0, 80))}`);
     await hooks.click(page.locator('[data-p3="start-example"]').first(), { timeout: 4000 }).catch(() => {});
+    // #5979: the brand it replaces is the file's own, though it did not resolve, so the choice asks first.
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'), { timeout: 4000 }).catch(() => {});
     await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden !== false, null, { timeout: 5000 }).catch(() => {});
     const on = await read(page);
     ok(on.bar === null && allOn(on), `#2007 New brand: leaving the start screen with an example is a load, and turns the writes back on — ${JSON.stringify(on)}`);
