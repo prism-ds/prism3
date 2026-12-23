@@ -585,6 +585,10 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "note": {
+                  "type": "string",
+                  "description": "What the shadcn or tailwind theme leaves out, when the brand has no Dark mode."
                 }
               },
               "required": [
@@ -2028,6 +2032,10 @@
         },
         {
           "text": "npx tsx verify.ts --list     # the authored list, run nothing",
+          "source": "verify.ts#header"
+        },
+        {
+          "text": "npx tsx verify.ts <id> ...   # only those gates; an id or flag it doesn't know is refused, and nothing runs (#6154)",
           "source": "verify.ts#header"
         }
       ],

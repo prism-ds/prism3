@@ -14,10 +14,9 @@
  *
  * Arms, by name:
  *   · catalog/request: the page's request is answered with one `style-guide-catalog`, its tables and items literal
- *   · catalog/setup: Set up file has run only with both cell sets AND both token pages (owner decision P8)
- *     (mutation: `isSetUp` stops reading the pages → catalog/setup's "sets, no pages" arm fails). And each requirement
- *     alone, the others met: catalog/setup/swatches, catalog/setup/text-cells, catalog/setup/primitive-page (review of
- *     #2161: dropping any one of those three checks survived both suites before these arms).
+ *   · catalog/setup: Set up file has run only with both token pages (owner decision P8) and at least one set it builds after
+ *     them, a file from before #5826 having cell sets (mutations: the pages alone → catalog/setup; every cell set asked for →
+ *     catalog/setup/swatches, catalog/setup/text-cells). And with one page missing: catalog/setup/primitive-page (review of #2161).
  *   · catalog/error: a read that throws is answered with an empty catalog and the host's words, never silence
  *   · events/panel: a panel run posts its table list, then each table's move, all before its verdict
  *     (mutation: `onPlan` not wired in `main.ts` → events/panel fails)
@@ -163,14 +162,15 @@ section('catalog — what the page is told before a run');
   const pagesOnly = await setUpWith(false, ['Cover', PRIM, SEM]);
   const all = await setUpWith(true, ['Cover', SEM, PRIM]);
   ok(none === false && setsOnly === false && onePage === false && pagesOnly === false && all === true,
-    `catalog/setup: set up only with both cell sets and both token pages — none ${none}, sets, no pages ${setsOnly}, one page ${onePage}, pages, no sets ${pagesOnly}, both ${all}`);
+    `catalog/setup: set up with both token pages and something setup builds after them (#5826) — none ${none}, sets, no pages ${setsOnly}, one page ${onePage}, pages, no sets ${pagesOnly}, both ${all}`);
   // Each requirement on its own (review of #2161): every other one met, this one missing.
+  // #5826: one cell set of the two is as set up as both: the first run builds whichever it lacks.
   const noText = await setUpWith('swatch', ['Cover', PRIM, SEM]);
-  ok(noText === false, `catalog/setup/text-cells: both pages and the swatch set, but no text-cell set, is not set up (${noText})`);
+  ok(noText === true, `catalog/setup/text-cells: both pages and no text-cell set is set up (${noText})`);
   const noSwatch = await setUpWith('text', ['Cover', PRIM, SEM]);
-  ok(noSwatch === false, `catalog/setup/swatches: both pages and the text-cell set, but no swatch set, is not set up (${noSwatch})`);
+  ok(noSwatch === true, `catalog/setup/swatches: both pages and no swatch set is set up (${noSwatch})`);
   const noPrim = await setUpWith(true, ['Cover', SEM]);
-  ok(noPrim === false, `catalog/setup/primitive-page: both cell sets and Semantic tokens, but no Primitive tokens page, is not set up (${noPrim})`);
+  ok(noPrim === false, `catalog/setup/primitive-page: Semantic tokens, but no Primitive tokens page, is not set up (${noPrim})`);
 
   file.throwOnRead = true;
   posted.length = 0;

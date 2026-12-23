@@ -439,7 +439,7 @@ export interface StyleGuideCatalogCollection {
 }
 /** What the Build style guides page shows before a run (S11.2). */
 export interface StyleGuideCatalog {
-  /** Whether Set up file has run: the swatch and text cell sets exist, and so do both token pages. Without them every
+  /** Whether Set up file has run: both token pages exist (#5826: the run builds the cell sets). Without them every
    *  table would be skipped, so the page turns Draw off (owner decision P8). */
   setUp: boolean;
   collections: StyleGuideCatalogCollection[];
@@ -802,8 +802,8 @@ export type MainToUi =
        *  file lacks (none when it holds them all). Absent when the file holds the template, and on the ledger's read. */
       docBlockLacks?: string[];
       /** #3467 (Q3 A, Q4 A): on a full read, what Set up file would build on this file now, by name (`setup-incomplete.ts`):
-       *  the `↳ File Components` page, a page-furniture template, a style-guide cell set, or `_Doc-block` once it can be
-       *  built. Absent when there is none, and on the ledger's read. `setUp` is unchanged by it. */
+       *  the `↳ File Components` page, a page-furniture template, or `_Doc-block` once it can be built and Docs keeps a
+       *  usage panel or a spec (#5826). Absent when there is none, and on the ledger's read. `setUp` is unchanged by it. */
       setupIncomplete?: string[];
       /** #3137 Q3137.3 A: while usage panels are added in this file (#4809), the present sets that lead a panel family and
        *  have no live panel (`panel-census.ts`), from one search for panel tags in the read that loaded every page. Absent
