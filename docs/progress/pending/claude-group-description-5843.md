@@ -1,6 +1,6 @@
 ## (2026-12-22) — Checkbox.Group and Radio.Group: an optional description under the label (#5843)
 
-**What changed.** Both groups gain `description`, off by default, built to the brief on #5843 (owner decision A on both questions, 2026-12-22). `COMPONENT_CONTRACT_VERSION` goes to 8.2.0 for the added prop, which the brief did not list.
+**What changed.** Both groups gain `description`, off by default, built to the brief on #5843 (owner decision A on both questions, 2026-12-22). `COMPONENT_CONTRACT_VERSION` goes to 8.3.0 for the added prop, which the brief did not list.
 
 **What a diff cannot show.**
 

@@ -32,7 +32,7 @@ Shown on the default member: appearance `filled`, size `medium`, width `auto`, s
 | `appearance` | `filled`, `outline`, `text` | at runtime | Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = a fill with a label on it; outline = a border with a colored label; text = a colored label only. |
 | `size` | `medium`, `small`, `large` | once, when authored | Control size — drives height, padding, and label type. |
 | `width` | `auto`, `full` | once, when authored | Set by `fullWidth`. Stretch to container. Aliases: block / isFullWidth. |
-| `surface` | `default`, `inverse` | once, when authored | The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, label, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
+| `surface` | `default`, `inverse` | once, when authored | The ground the button sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the button binds its color.inverse counterparts there, so fill, label, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
 | `inset` | `default`, `flush` | once, when authored | Text appearance only. flush removes the inline padding on both sides, so the label lines up with the content edge above and below it, whether the button starts, ends or centers a row. A flush button hovers by color only, and its hit target keeps its height. |
 
 ### States
@@ -49,7 +49,7 @@ Use for an immediate action in the current context — submit/save/reset a form,
 
 - Lead with a verb, name the object ("Publish post", not "Submit")
 - Keep exactly one filled button per view; demote the rest to outline / text, so a view of three actions is three buttons at three appearances rather than three fills competing
-- Set `surface=inverse` for a button on a dark or brand-filled band, so its fill, label, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground
+- Set `surface=inverse` for a button on a band filled with inverse.background.primary, so its fill, label, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground
 - Set inset=flush on a button at appearance=text that starts, ends or centers a row of content, so its label lines up with the content edge; give it `padding-inline: 0` and no `min-inline-size`, and, at medium and large sizes, extend its hit area to at least 44×44px with a transparent `::before` inset outward and centered on the label, so the target clears 44px while the box stays label-width; extend it the same way to at least 24×24px at small
 - Use isInactive for a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Use disabled only when the control doesn't apply right now
 
@@ -123,6 +123,7 @@ Write to the length given; past it, the last column says what the component does
 - On a brand whose `buttonTextHover` is `fill` (Fill), also give a button at appearance=text the overlay wash on hover and pressed, as outline buttons take it
 - Never fill a flush button on hover or pressed, whatever the brand's `buttonTextHover` is: with no padding the fill would hug the label; only its label and icon colors change
 - On a brand whose `buttonIcons` setting is Locked to edges, pin the icons only on an appearance that draws an edge, a fill or a border (filled and outline); a button at appearance=text keeps its icons beside the label, since its edge is not drawn
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
 
@@ -132,7 +133,7 @@ Write to the length given; past it, the last column says what the component does
 | `onClick` | function | — | no | Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit and a link doesn't open. |
 | `appearance` | enum: 'filled' \| 'outline' \| 'text' | `filled` | no | Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = a fill with a label on it; outline = a border with a colored label; text = a colored label only. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Control size — drives height, padding, and label type. |
-| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, label, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
+| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the button sits on. default for a normal page; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one; the button binds its color.inverse counterparts there, so fill, label, border, overlay and the disabled treatment keep contrast. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
 | `inset` | enum: 'default' \| 'flush' | `default` | no | Text appearance only. flush removes the inline padding on both sides, so the label lines up with the content edge above and below it, whether the button starts, ends or centers a row. A flush button hovers by color only, and its hit target keeps its height. |
 | `fullWidth` | boolean | `false` | no | Stretch to container. Aliases: block / isFullWidth. |
 | `type` | enum: 'button' \| 'submit' \| 'reset' | `button` | no | Opinionated default 'button' to neutralize the platform's submit-on-enter-in-form trap; require 'submit' explicitly. |

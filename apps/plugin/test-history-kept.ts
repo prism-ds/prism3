@@ -149,6 +149,11 @@ section('reopen and a second user — the run outlives the session, and another 
   const s = stored(file);
   ok(JSON.stringify(s?.runs?.map((x) => [x.verdict, x.by])) === JSON.stringify([['applied 1', 'Ben Okafor'], ['File updated with a warning', 'Ana Lopez']]),
     `#5176 second-user: Ben's run is kept above Ana's, each under its own runner (${JSON.stringify(s?.runs?.map((x) => [x.verdict, x.by]))})`);
+  // #6156 M45: a run that arrives naming somebody else is still kept under the person Figma says is here.
+  // BY-NAME MUTATION: `keptRunIn` taking the message's `by` over the stamp's.
+  await c.send({ type: 'history-keep', run: run(5, { by: 'Ana Lopez' }) });
+  const named = stored(file)?.runs?.find((x) => x.verdict === 'applied 5');
+  ok(named?.by === 'Ben Okafor', `#6156 runner/not-from-the-panel: a run posted under another name is kept as Ben's, who ran it (${named?.by})`);
 }
 
 section('cap — the file keeps its last 20 runs');

@@ -38,7 +38,7 @@ Use to reinforce meaning, speed scanning, or mark an action beside text. Few ico
 
 - Leave label empty when the icon sits beside its own text — decorative is the default and usually the correct answer
 - Give a meaningful standalone icon a label, which supplies both role="img" and the name
-- Pick one of the four sizes, so the glyph lands on the pixel grid
+- Pick one of the five sizes, so the glyph lands on the pixel grid
 - Let tone inherit unless an inherited color would make the glyph illegible
 
 ### Don't
@@ -85,6 +85,8 @@ Name a meaningful icon for the concept or the action it fires, in a word or two,
   - ad-hoc inline SVGs outside the set
 
 ## Building it in code
+
+- Set `forced-color-adjust: auto` on the `<svg>`, so a glyph with its own tone takes the reader's text color in a contrast theme instead of disappearing into the page
 
 ### Props
 

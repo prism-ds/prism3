@@ -95,6 +95,8 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- Set each item's number in code. A grid or flex `<li>` has no marker, so nothing shows start, reversed or an item's value for you
+
 ### Props
 
 | Name | Type | Default | Required | Description |

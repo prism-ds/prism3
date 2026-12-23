@@ -170,12 +170,15 @@ export const providerLogo: ComponentDef = {
 
   docs: {
     usage:
-      'Use a mark only to identify that provider\'s own service: the provider glyph on a sign-in button, the network mark in a card field, a social link in a footer. Pick the style for the ground it sits on (black on light grounds, white on dark), and never recolor, stretch or redraw it. A brand swaps the artwork by name, without changing the components that carry it.',
+      'Use a mark only to identify that provider\'s own service: the provider glyph on a sign-in button, the network mark in a card field, a social link in a footer. Pick the style for the ground it sits on (black on light grounds, white on dark), and never recolor, stretch or redraw it. A social mark has a white form only where the provider publishes one a small link can use; on a dark page, show the other networks\' names as text. A contrast theme changes the page and not the mark, so where a mark has both forms, pick by prefers-color-scheme there: it follows the theme. A brand swaps the artwork by name, without changing the components that carry it.',
     do: [
       'Use the full-color mark wherever the provider allows it',
       'Use a one-color mark only where the provider publishes one, in the provider\'s black or white',
       'Keep the mark\'s proportion: set the height, and let the width follow',
       'Hide a mark from assistive tech when the text beside it names the provider',
+    ],
+    implementation: [
+      'Give each copy of a mark with a gradient its own id for that gradient. Copies that share one lose their color when the first copy is hidden',
     ],
     dont: [
       'Recolor a mark to match the brand palette or the theme',
@@ -223,6 +226,7 @@ export const providerLogo: ComponentDef = {
       'The owner\'s artwork (PR 3 of #2343, 2026-10-27) replaced the placeholders, with four kinds: payment (32 by 20 tiles, renamed from card, Q780 A), logo (24 high, hugging the artwork, renamed from wallet, Q783 A), social (the full set, each with a one-color form, Q782) and provider (the sign-in glyphs). payment/generic is the owner\'s own card, a silhouette with no ground, so its record says it is not full-bleed.',
       'Edges and glyph colors (#3134, 2026-10-28): a payment tile draws its edge only when its own fill is under 3:1 against a white page, so Amex, Shop Pay, Venmo and the generic card lose it. provider/apple and provider/facebook are drawn black, where they were white and vanished on the canvas.',
       'Whether to keep marks with no recorded permission from their owners: they stay, as standard UI-kit artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E), which replaces the condition on Q-B1 B. Prism3 claims no rights in them and grants none. This doesn\'t cover payment/generic, which is Prism3\'s own card. Anyone who uses a mark must follow its owner\'s own terms. Recorded in marks/NOTICE.md and marks/provenance.json.',
+      'White social marks (#6030, owner decision 2026-12-23 on #5976): a dark page gets social/<provider>-white where the provider\'s own brand page publishes a white mark, with nothing to accept first and rules a small link can follow. Each record cites its page. marks/NOTICE.md lists the providers left out and why.',
     ],
     projection: [
       'In Figma each mark is a standalone provider-logo/<kind>/<name> component, built from its SVG document by the importer, with every fill literal: no variable, no style and no host ink. A payment tile\'s frame is the one exception, and it is the frame, not the artwork: its corner radii and stroke weight are bound variables, its stroke the border color, and it clips the artwork to its corners.',

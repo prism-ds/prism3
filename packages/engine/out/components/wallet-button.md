@@ -90,6 +90,8 @@ The provider's wording, in the provider's language handling. Nothing to write.
 
 ## Building it in code
 
+- Give PayPal's own script a slot of at least 150px: its button overflows a narrower one
+
 ### Props
 
 | Name | Type | Default | Required | Description |
