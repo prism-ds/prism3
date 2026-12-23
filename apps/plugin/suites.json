@@ -6,7 +6,7 @@
     { "file": "test-theme-record.ts", "floor": 22, "shard": 3 },
     { "file": "test-newer-build.ts", "floor": 30, "shard": 1 },
     { "file": "test-weight-fallback.ts", "floor": 24, "shard": 3 },
-    { "file": "test-readback.ts", "floor": 51, "shard": 3 },
+    { "file": "test-readback.ts", "floor": 53, "shard": 3 },
     { "file": "test-persist.ts", "floor": 7, "shard": 3 },
     { "file": "test-stored-brands.ts", "floor": 135, "shard": 3 },
     { "file": "test-write-float.ts", "floor": 33, "shard": 3 },
