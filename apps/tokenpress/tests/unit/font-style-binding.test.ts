@@ -42,14 +42,14 @@ const style = (name: string, drawn: string, boundVariables: object = {}) => ({
   boundVariables,
 });
 
-async function exportText(variables: Variable[], styles: object[], library: Variable[] = [], options: object = {}): Promise<Record<string, string>> {
+async function exportText(variables: Variable[], styles: object[], library: Variable[] = [], options: object = {}, defaultModeId = A): Promise<Record<string, string>> {
   const modes = [{ modeId: A, name: 'A' }, { modeId: B, name: 'B' }];
   (globalThis as Record<string, unknown>).figma = {
     variables: {
       getVariableByIdAsync: (id: string) => Promise.resolve(library.find(v => v.id === id) || null),
       getVariableCollectionByIdAsync: (id: string) =>
         Promise.resolve(id === LIB ? { id, name: 'Type library', remote: true, defaultModeId: 'lib' } : null),
-      getLocalVariableCollectionsAsync: () => Promise.resolve([{ id: LOCAL, name: 'core', defaultModeId: A, modes }]),
+      getLocalVariableCollectionsAsync: () => Promise.resolve([{ id: LOCAL, name: 'core', defaultModeId, modes }]),
       getLocalVariablesAsync: () => Promise.resolve(variables),
     },
     getLocalTextStylesAsync: () => Promise.resolve(styles),
@@ -197,6 +197,29 @@ describe('a font style bound to a variable (#1489)', () => {
     const token = textToken(files, 'display/lg');
     expect(token.$value.fontWeight).toBe('{font.weight.300}');
     expect(token.$extensions.figma.fontStyle).toEqual({ value: 'Light Condensed', reference: '{font.style.display.subtle}' });
+  });
+
+  test('a library cut with a local weight bound beside it still names the library', async () => {
+    const weight = variable('V:9', 'font/weight/300', both(300), { resolvedType: 'FLOAT', scopes: ['FONT_WEIGHT'] });
+    const lib = variable('VariableID:lib/7:1', 'font/style/brand', { lib: 'Light Condensed' }, { key: 'k1', remote: true, variableCollectionId: LIB });
+    const files = await exportText([weight], [style('display/lg', 'Light Condensed', { fontStyle: alias(lib.id), fontWeight: alias('V:9') })], [lib]);
+    const token = textToken(files, 'display/lg');
+    expect(token.$value.fontWeight).toBe('{font.weight.300}');
+    expect(token.$extensions.figma.externalAlias).toEqual({
+      fontStyle: { reference: '{font.style.brand}', variableId: 'VariableID:lib/7:1', variableKey: 'k1', collection: 'Type library' },
+    });
+  });
+
+  test('a library cut with no scope is its resolved weight, never a local look-alike', async () => {
+    const lib = variable('VariableID:lib/7:1', 'font/style/brand', { lib: 'Light Condensed' }, { key: 'k1', remote: true, scopes: [], variableCollectionId: LIB });
+    const files = await exportText([light], [style('display/lg', 'Light Condensed', { fontStyle: alias(lib.id) })], [lib]);
+    expect(textToken(files, 'display/lg').$value.fontWeight).toBe(300);
+  });
+
+  test("the text style has the default mode's cut, when that is not the first mode", async () => {
+    const files = await exportText([condensed, light], pair, [], {}, B);
+    const token = textToken(files, 'display/lg');
+    expect([token.$extensions.figma.fontStyle.value, token.$value.fontStyle]).toEqual(['Condensed Bold Italic', 'italic']);
   });
 
   test('Figma extensions on: the cut joins the style metadata and replaces none of it', async () => {

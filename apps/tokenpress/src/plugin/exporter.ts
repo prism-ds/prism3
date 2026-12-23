@@ -621,6 +621,7 @@ export class TokenExporter {
           if (cut && cut.isWeight && !boundVars.fontWeight) {
             boundVars.fontWeight = boundVars.fontStyle;
           }
+          const cutMarker = boundVars.fontStyle ? this.externalMarkerOf(boundVars.fontStyle.id) : null;
           delete boundVars.fontStyle;
           const typographyValue = this.typographyConverter.convert(
             textStyle,
@@ -663,6 +664,10 @@ export class TokenExporter {
               typographyMarkers[key] = marker;
             }
           });
+          // A library cut with a weight bound beside it isn't what `fontWeight` holds, so it is named on its own (#1489).
+          if (cutMarker && boundVars.fontWeight && boundVars.fontWeight.id !== cutMarker.variableId) {
+            typographyMarkers.fontStyle = cutMarker;
+          }
           this.attachExternalMarkers(token, typographyMarkers);
 
           this.setNestedProperty(typographyTokens, tokenPath.split('/'), token);
