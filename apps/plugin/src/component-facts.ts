@@ -18,6 +18,7 @@
  */
 import { layerPart } from '@prism3/engine/components';
 import { coordinate, type ComponentFacts, type FactNamed, type FactNode, type FactPaint, type FactProperty } from './component-facts-model';
+import { trimNum } from './format-px';
 import { liveMainOf, ownOverrides } from './member-baseline';
 
 export type FactsHost = {
@@ -28,7 +29,7 @@ export type FactsHost = {
 type Raw = Record<string, unknown>;
 const get = (n: unknown, k: string): unknown => { try { return (n as Raw)[k]; } catch { return undefined; } };
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
-const round = (v: number): number => Math.round(v * 100) / 100;
+const round = (v: number): number => Number(trimNum(v, 2));
 
 const channel = (v: unknown): string => Math.round(Math.min(1, Math.max(0, Number(v))) * 255).toString(16).padStart(2, '0').toUpperCase();
 /** `#RRGGBB`, and its opacity as a percent when below 1. */
