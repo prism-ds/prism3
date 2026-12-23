@@ -12328,13 +12328,14 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// #4571 PR 4 (§3.3, §3.4): the stage's Reduced motion and Compare switches are view state, so turning them on and off
+// #4571 PR 4 (§3.3, §3.4), #5484: the stage's Reduced motion switch and Compare choice are view state, so moving them
 // writes nothing to the brand. Web: the persisted brand is byte-identical and `prism3:brandInput` was never written while
-// the switches moved, then a tempo edit writes it (the instrument can see a write). Plugin: nothing is posted toward the
+// they moved, then a tempo edit writes it (the instrument can see a write). Plugin: nothing is posted toward the
 // main thread. Independence (docs/34): read from localStorage and the posted messages, never from the stage's state.
 // Mutation this fails by name: the Reduced motion switch writing `motionPersonality.reducedPreview` →
-// `#4571 web: the Reduced motion and Compare switches write nothing to the brand`.
-const STAGE_SWITCHES_4571 = [['motion-stage-reduced-view', 'Reduced motion'], ['motion-stage-compare', 'Compare']];
+// `#4571 web: Reduced motion and Compare write nothing to the brand`.
+/** What Compare offers (Q-MO5 A): off, the brand as it was when Motion opened, then Prism3's default. */
+const COMPARE_5484 = [['off', 'Off'], ['before', 'Before'], ['default', 'Default']];
 if (runs('4571')) for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   const where = `#4571 ${host}`;
@@ -12349,21 +12350,25 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       const set = Storage.prototype.setItem;
       Storage.prototype.setItem = function (k, v) { if (k === 'prism3:brandInput') window.__brandWrites++; return set.call(this, k, v); };
     });
-    const sw = await page.evaluate((pairs) => pairs.map(([role]) => { const b = document.querySelector(`[data-p3="${role}"]`);
-      return b ? { role, kind: b.getAttribute('role'), label: b.getAttribute('aria-label'), on: b.getAttribute('aria-checked'), view: b.hasAttribute('data-view-only') } : { role }; }), STAGE_SWITCHES_4571);
-    ok(sw.every((x, i) => x.kind === 'switch' && x.label === STAGE_SWITCHES_4571[i][1] && x.on === 'false' && x.view),
-      `${where}: the stage has a Reduced motion and a Compare switch, both off and view-only (${JSON.stringify(sw)})`);
-    // Each on, then both, then each off; every flip repaints the stage.
-    for (const [role, on] of [[STAGE_SWITCHES_4571[0][0], true], [STAGE_SWITCHES_4571[1][0], true], [STAGE_SWITCHES_4571[0][0], false], [STAGE_SWITCHES_4571[1][0], false]]) {
-      await hooks.click(page.locator(`[data-p3="${role}"]`));
-      await page.waitForFunction(([r, v]) => document.querySelector(`[data-p3="${r}"]`)?.getAttribute('aria-checked') === v, [role, String(on)], { timeout: 5000 });
-      if (role === STAGE_SWITCHES_4571[1][0] && on) await hooks.need(page, '[data-p3="motion-compare"]');
-    }
+    const st = await page.evaluate(() => {
+      const r = document.querySelector('[data-p3="motion-stage-reduced-view"]'), c = document.querySelector('[data-p3="motion-stage-compare"]');
+      return { switch: [r?.getAttribute('role'), r?.getAttribute('aria-label'), r?.getAttribute('aria-checked')], view: !!r?.hasAttribute('data-view-only') && !!c?.hasAttribute('data-view-only'),
+        compare: c?.value, label: c?.labels?.[0]?.firstChild?.textContent.trim(), options: [...(c?.options ?? [])].map((o) => [o.value, o.textContent]) };
+    });
+    ok(JSON.stringify(st.switch) === '["switch","Reduced motion","false"]' && st.view && st.compare === 'off' && st.label === 'Compare' && JSON.stringify(st.options) === JSON.stringify(COMPARE_5484),
+      `${where}: the stage has a Reduced motion switch and a Compare choice of Off, Before and Default, both off and view-only (${JSON.stringify(st)})`);
+    // Reduced motion on, then each comparison, then both back; every one repaints the stage.
+    const flip = async (on) => { await hooks.click(page.locator('[data-p3="motion-stage-reduced-view"]')); await page.waitForFunction((v) => document.querySelector('[data-p3="motion-stage-reduced-view"]')?.getAttribute('aria-checked') === v, String(on), { timeout: 5000 }); };
+    const sides = async (v) => { await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), v); await page.waitForFunction((n) => document.querySelectorAll('[data-p3="motion-side-cap"]').length === n, v === 'off' ? 0 : 2, { timeout: 5000 }); };
+    await flip(true);
+    for (const v of ['before', 'default']) await sides(v);
+    await flip(false);
+    await sides('off');
     const n = await page.evaluate(() => window.__brandWrites);
     const b1 = await persisted(page);
     const px = host === 'figma' ? await settlePosts(page) : [];
     ok(n === 0 && JSON.stringify(b1) === JSON.stringify(b0) && px.length === 0,
-      `${where}: the Reduced motion and Compare switches write nothing to the brand (${n} writes of prism3:brandInput, brand ${JSON.stringify(b1) === JSON.stringify(b0) ? 'unchanged' : 'changed'}, posted ${JSON.stringify(px)})`);
+      `${where}: Reduced motion and Compare write nothing to the brand (${n} writes of prism3:brandInput, brand ${JSON.stringify(b1) === JSON.stringify(b0) ? 'unchanged' : 'changed'}, posted ${JSON.stringify(px)})`);
     if (host === 'web') {
       await hooks.click(page.locator('[data-p3="tempo-relaxed"]'));
       await waitPersisted(page, (b) => b.motionPersonality?.tempo === 'relaxed');
@@ -33924,7 +33929,8 @@ const KEYS = [
   ['motion', '[data-p3="motion-stage-preset"]', 'ArrowDown', 'motion-stage-preset'],
   ['motion', '[data-p3="motion-stage-slowmo"]', 'ArrowDown', 'motion-stage-slowmo'],
   ['motion', '[data-p3="motion-stage-reduced-view"]', 'Space', 'motion-stage-reduced-view'],
-  ['motion', '[data-p3="motion-stage-compare"]', 'Space', 'motion-stage-compare'],
+  ['motion', '[data-p3="motion-stage-loop"]', 'Space', 'motion-stage-loop'],
+  ['motion', '[data-p3="motion-stage-compare"]', 'ArrowDown', 'motion-stage-compare'],
   ['brand', '[data-p3="style-guide-ground"]', 'ArrowDown', 'style-guide-ground'],
   ['color-fills', '[data-p3="icons-unpair"]', 'Space', 'icons-pair'],
   ['tokens', '[data-p3="token-tier-semantic"]', 'Space', 'token-tier-semantic'],
