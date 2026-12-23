@@ -301,6 +301,8 @@ export type PruneGroups = {
   /** #5392: the former component pages a move left truly empty (`emptyFormerPages`), by full page name, each its own
    *  row. Absent from an older host's preview, which offers no page. */
   pages?: string[];
+  /** #6010: what is stale and stays because layers use it, one sentence each. Never a row: nothing here is removed. */
+  kept?: string[];
 };
 
 /** #5198 slice 4: the rows Clean up's checkbox list held out of a delete. One hold is one row: a style (its kind and

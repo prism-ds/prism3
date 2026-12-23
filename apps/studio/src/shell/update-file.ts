@@ -120,7 +120,7 @@ export type UpdateFileLend = {
     readonly prune: {
       readonly busy: false | 'preview' | 'delete';
       readonly preview: { readonly count: number; readonly summary: string; readonly groups?: PruneGroups } | null;
-      readonly verdict: { readonly ok: boolean; readonly applied: boolean; readonly count: number; readonly summary: string } | null;
+      readonly verdict: { readonly ok: boolean; readonly applied: boolean; readonly count: number; readonly summary: string; readonly kept?: readonly string[] } | null;
     };
     /** The style guide's retired tables (Q412 A), and whether their removal is out. */
     readonly retired: readonly { readonly id: string; readonly name: string }[];
@@ -1880,7 +1880,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // #5262 review F2: "Nothing stale" only for a check that ran and found nothing. A check or a Remove the plugin refused
       // (no brand in the file, one this build can't read, a file that moved, no version saved) says the plugin's reason.
       const res = hook(h('p', 'p3-upd-summary'), 'clean-prune-result');
-      res.append(...marked(p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied ? UPDATE_COPY.cleanNone : p.verdict.summary));
+      res.append(...marked(p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied ? (p.verdict.kept?.length ? UPDATE_COPY.cleanNothing : UPDATE_COPY.cleanNone) : p.verdict.summary));
       res.dataset.key = 'prune-result';
       res.tabIndex = -1;
       body.push(card(res));
@@ -1938,6 +1938,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // #4927 (owner decision (b)): the line speaks of styles and variables, so only their rows bring it. At the list's end.
       if (cleanConsequenceOf(items)) body.push(hook(h('p', 'p3-sub p3-upd-slidenote', UPDATE_COPY.cleanConsequence), 'clean-consequence'));
     }
+    // #6010: what is stale and stays because layers use it, named.
+    for (const line of p.busy ? [] : p.preview?.groups?.kept ?? p.verdict?.kept ?? []) body.push(hook(h('p', 'p3-sub p3-upd-slidenote', line), 'clean-kept'));
     const foot: HTMLElement[] = [];
     if (n > 0) {
       // Keyed and hooked as Remove was, before the rows (`clean-prune-confirm`). The board's foot: "Removing 18 of 20 items",

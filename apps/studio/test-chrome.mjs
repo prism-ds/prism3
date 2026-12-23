@@ -5123,17 +5123,18 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
     const prim = await page.locator('[data-p3="primary-hex"]').inputValue();
     const opposite = '#' + [1, 3, 5].map((i) => (255 - parseInt(prim.slice(i, i + 2), 16)).toString(16).padStart(2, '0')).join('');
     const hexField = pins.locator('[data-p3="pin-hex"]').nth(1);
+    const placed = await hexField.inputValue();
     await hooks.fill(hexField, opposite);
     await hexField.press('Enter');
     await page.waitForFunction(() => !!document.querySelector('[data-p3="lever-primary-pins"] [data-p3="pin-refusal-text"]'), null, { timeout: 5000 }).catch(() => {});
     const why = await pins.locator('[data-p3="pin-refusal-text"]').allTextContents();
     ok(why.length === 1 && why[0].startsWith('primary: ') && why[0].includes(opposite.toUpperCase()), `#5534 refusal: the engine's refusal of that pin is shown under the control, in its own words (${JSON.stringify(why)})`);
     const meta2 = await pins.locator('[data-p3="pin-row"] .p3-colorfield-meta').nth(1).textContent();
-    ok(!/Step/.test(meta2 ?? ''), `#5534 refusal: a refused pin shows no step ("${meta2}")`);
-    // Put it back by removing it: the refusal goes and the cap frees.
+    ok(await hexField.inputValue() === placed && /^Step \d{3}$/.test(meta2 ?? ''), `#6053 a refused pin goes back to the color and step it had, though its field has focus (${placed}, shows ${await hexField.inputValue()}, "${meta2}")`);
+    // Removing it: the refusal goes and the cap frees.
     await hooks.click(pins.locator('[data-p3="pin-remove"]').nth(1));
     await page.waitForFunction(() => document.querySelectorAll('[data-p3="lever-primary-pins"] [data-p3="pin-row"]').length === 2, null, { timeout: 5000 }).catch(() => {});
-    ok(await rowsN() === 2 && await pins.locator('[data-p3="pin-refusal-text"]').count() === 0 && await addBtn.isEnabled(), `#5534 remove: removing the refused pin leaves two, clears the refusal and frees Add a color (${await rowsN()} rows)`);
+    ok(await rowsN() === 2 && await pins.locator('[data-p3="pin-refusal-text"]').count() === 0 && await addBtn.isEnabled(), `#5534 remove: removing that pin leaves two, clears the refusal and frees Add a color (${await rowsN()} rows)`);
     while (await rowsN() > 0) { await hooks.click(pins.locator('[data-p3="pin-remove"]').first()); await page.waitForTimeout(50); }
     ok(await rowsN() === 0, `#5534 remove: every pin removed leaves none (${await rowsN()})`);
   }
@@ -26813,10 +26814,14 @@ if (runs('focus-audit')) {
       await hooks.need(page, '[data-p3="start-example"]');
       await ex.focus();
       await page.keyboard.press('Enter');
+      // #5979: on "Add a brand to this file" an example replaces the open brand, so it asks first; Enter on Replace brand answers it.
+      await hooks.need(page, '[data-p3="start-guard-discard"]');
+      await page.locator('[data-p3="start-guard-discard"]').focus();
+      await page.keyboard.press('Enter');
       await page.waitForFunction(() => !document.querySelector('[data-p3="start-example"]'), null, { timeout: 5000 }).catch(() => {});
       await settle(page);
       const again = await active(page);
-      ok(again === 'brand-switcher', `#4216 ${where}: reopen, Enter on the aurora example — focus after the load is the brand switcher (${again})`);
+      ok(again === 'brand-switcher', `#4216 ${where}: reopen, Enter on the aurora example, then on Replace brand — focus after the load is the brand switcher (${again})`);
       ok(errors.length === 0, `${where}: 0 uncaught errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -32760,7 +32765,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       await hooks.need(page, '[data-p3="review-error"]', WAIT);
       ok((await readStart(page)).error === 'The scan stopped: the page could not be loaded', `#2075 ${where}: a failed scan says so in the plugin's words`);
     }
-    // #5345 (1a): Start holds the sources the start dialog held. An example opens as a new project, here with no edit to lose.
+    // #5345 (1a): Start holds the sources the start dialog held. An example opens as a new project.
     step = 'the sources';
     await hooks.click(page.locator('[data-p3="rail-start"]'));
     await hooks.need(page, '[data-p3="review-page"]');
@@ -32770,6 +32775,11 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     // MUTATION: `shell/start-area.ts` dropping the example chip's `pick` call → this arm, by name.
     const before = (await readStart(page)).brand;
     await hooks.click(page.locator('[data-p3="start-example"][data-example="aurora"]'));
+    // #5979: the working brand is the draft this case confirmed above, somebody's work with no edit in it, so it asks first.
+    const asked = await page.locator('[data-p3="start-guard"]').waitFor(WAIT).then(() => page.evaluate(() => document.querySelector('[data-p3="start-guard"]')?.textContent ?? ''), () => null);
+    ok(asked?.includes(`It opens in place of ${before}, not beside it. Undo load brings ${before} back until your next edit.`) && !asked.includes('Update file') && (await readStart(page)).brand === before,
+      `#5979 ${where}: an example over a confirmed scan asks first, and says how to get it back (${JSON.stringify(asked)})`);
+    if (asked !== null) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
     await page.waitForFunction((b) => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() !== b, before, WAIT).catch(() => {});
     const after = (await readStart(page)).brand;
     ok(after !== before && /aurora/i.test(after ?? ''), `#5345 ${where}: an example chosen on Start loads as the working brand (${JSON.stringify([before, after])})`);
@@ -33122,6 +33132,9 @@ console.log(`\n#5262 — Clean up's result line says why a refused check or Remo
 // EXPECTED is typed here: the plugin's lines as `PRUNE_COPY` words them (owner-approved 2026-12-11), and the tab's own
 // line for a check that ran and found nothing. ACTUAL is the result line's text, read by its hook.
 // MUTATION: `cleanBody` drawing `cleanNone` without reading `ok` (shell/update-file.ts) → the three refusal arms, by name.
+const KEPT_5262 = 'Kept the text style body/2xl — 4 layers still use it (Title, Lead, Note…).';
+const NO_ROWS_5262 = { styles: [], variables: [], modes: [], collections: [], furniture: [] };
+const keptIn5262 = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="clean-kept"]')].map((n) => n.textContent));
 const CASES_5262 = [
   ['no brand', { ok: false, applied: false, count: 0, summary: 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.' },
     'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.'],
@@ -33131,6 +33144,9 @@ const CASES_5262 = [
     'Nothing removed — the file changed after the check. Check again.'],
   // The control: a check that ran and found nothing keeps the tab's own line, whatever the plugin's summary says.
   ['nothing stale (the control)', { ok: true, applied: false, count: 0, summary: 'No stale items.' }, 'Nothing stale in this file.'],
+  // #6010: nothing to remove, and a style that stays because layers use it: the tab names it, and never says "Nothing stale".
+  // MUTATION: `pruneVerdict` without `kept` (state/host-session.ts) → `#6010 only a kept style`, by name.
+  ['#6010 only a kept style', { ok: true, applied: false, count: 0, summary: 'Nothing to remove.', groups: { ...NO_ROWS_5262, kept: [KEPT_5262] } }, 'Nothing to remove.', [KEPT_5262]],
 ];
 for (const theme of ['light', 'dark']) {
   const where = `5262 figma ${theme} 1280`;
@@ -33138,12 +33154,20 @@ for (const theme of ['light', 'dark']) {
   try {
     await updatesOpen(page);
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
-    for (const [name, msg, want] of CASES_5262) {
+    for (const [name, msg, want, kept = []] of CASES_5262) {
       await postMsg(page, { type: 'prune-result', ...msg });
       const got = await page.waitForFunction((w) => { const t = document.querySelector('[data-p3="clean-prune-result"]')?.textContent; return t === w ? t : false; }, want, { timeout: 5000 })
         .then((h) => h.jsonValue()).catch(() => page.evaluate(() => document.querySelector('[data-p3="clean-prune-result"]')?.textContent ?? null));
       ok(got === want, `${where}: #5262 ${name}: the Clean up tab's result line reads "${want}" (read ${JSON.stringify(got)})`);
+      const lines = await keptIn5262(page);
+      ok(canon(lines) === canon(kept), `${where}: ${name}: what stays is named under it (${JSON.stringify(lines)})`);
     }
+    // #6010: beside rows to remove, the kept style is a line under them, never a row. MUTATION: the `clean-kept` lines dropped from `cleanBody` → this arm.
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 1, summary: 's', previewHash: 'h', groups: { ...NO_ROWS_5262, styles: [{ kind: 'text', names: ['body/3xl'], renamed: [] }], kept: [KEPT_5262] } });
+    await hooks.need(page, '[data-p3="clean-row-styles"]');
+    const rows6010 = await page.evaluate(() => [...document.querySelectorAll('[data-p3="clean-row-styles"]')].map((n) => n.dataset.id ?? n.textContent));
+    const beside = await keptIn5262(page);
+    ok(rows6010.length === 1 && canon(beside) === canon([KEPT_5262]), `${where}: #6010 beside rows: one row to remove, and the kept style named under it (${JSON.stringify(rows6010)}, ${JSON.stringify(beside)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);

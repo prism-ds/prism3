@@ -646,6 +646,8 @@ export const UPDATE_COPY = {
   },
   cleanUncounted: (what: string, why: string): string => `Couldn’t read the ${what} in this file: ${why.replace(/\.$/, '')}.`,
   cleanWhat: { panels: 'usage panels', specs: 'specs', tables: 'style-guide tables' },
+  /** #6010, DRAFT: nothing to remove, with what stays named under it. */
+  cleanNothing: 'Nothing to remove.',
   /** #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up's
    *  checkbox list. The group labels, in `CLEAN_GROUPS` order. */
   cleanKind: { styles: 'Styles', variables: 'Variables', modes: 'Modes', furniture: 'Canvas labels and backdrops',
