@@ -29,7 +29,7 @@ Shown on the default member: name `button/apple-pay-black`.
 
 ## Usage guidelines
 
-Use a mark only to identify that provider's own service: the provider glyph on a sign-in button, the network mark in a card field, a social link in a footer. Pick the style for the ground it sits on (black on light grounds, white on dark), and never recolor, stretch or redraw it. A social mark has a white form only where the provider publishes one a small link can use; on a dark page, show the other networks' names as text. A brand swaps the artwork by name, without changing the components that carry it.
+Use a mark only to identify that provider's own service: the provider glyph on a sign-in button, the network mark in a card field, a social link in a footer. Pick the style for the ground it sits on (black on light grounds, white on dark), and never recolor, stretch or redraw it. A social mark has a white form only where the provider publishes one a small link can use; on a dark page, show the other networks' names as text. A contrast theme changes the page and not the mark, so where a mark has both forms, pick by prefers-color-scheme there: it follows the theme. A brand swaps the artwork by name, without changing the components that carry it.
 
 ### Do
 

@@ -7124,6 +7124,7 @@ arm: {
   const named = link.match(/social\/([a-z0-9]+)-white/)?.[1];
   ok(!!named && shipped.includes(named) && link.includes('On a dark page, where a network has no white mark, show its name as text'), `#6030 Link's page puts the white mark on a dark page, and the name as text where there is none (${named ?? 'none named'})`);
   ok(logo.includes("on a dark page, show the other networks' names as text"), "#6030 Provider logo's page says what to show where there is no white mark");
+  ok(logo.includes('A contrast theme changes the page and not the mark, so where a mark has both forms, pick by prefers-color-scheme there'), "#6030 Provider logo's page says how to pick a mark in a contrast theme");
 }
 
 // USER-ADDED CUSTOM MODES (Phase C1) — a custom mode `{ name, base }` derives with its base's appearance
