@@ -4483,6 +4483,9 @@ for (const [def, renames] of RENAMES_5577) {
   odd.componentPropertyReferences = { ...refs, slotContentId: refOf(odd)! };
   ok(slotKeys().length === 2 && refOf(odd) !== kept && refOf(odd)?.split('#')[0] === LAYER && layers().length === 10 && layers().filter((n) => refOf(n) === kept).length === 9,
     `premise: ${DEF}: two slot properties, one member's slot on '${LAYER}' and nine on '${TO}' (${slotKeys().join(', ')})`);
+  // The stop records what it added, as every stop does (#5895). Mutation: the layer's name dropped from `recordMade` →
+  // `#5577 slot/second property, merged`.
+  recordMade(w.set(), planned, Object.keys(w.set().componentPropertyDefinitions as object).filter((k) => k !== refOf(odd)));
   const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
   const pr = pre.sets[0].properties, off = pre.sets[0].changes.filter((c) => c.field === 'slotProp');
   ok(!pr.remove.length && !pr.rename.length && !pr.add.length, `#5577 slot/second property, dry run: '${LAYER}' is left for the merge, not removed (${JSON.stringify(pr)})`);

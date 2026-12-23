@@ -19,8 +19,9 @@ deletes the ones `COMPONENT_RENAMES` names as removed or renamed. It keeps any o
 - **Where there is a record, the ledger isn't asked.** It holds plain names, such as `label` and `value`, that a designer
   can give their own property. The record settles it, so the ledger answers only for a set that has none.
 - **A second property under one of Prism3's names refuses a recorded set, by name.** The executor finds a property by
-  name, so it can wire the designer's, and it merges a second slot property into Prism3's and deletes it (#5577). With no
-  record that second slot can be what a stopped build left, so the merge goes on, and is now named.
+  name, so it can wire the designer's, and it merges a second slot property into Prism3's and deletes it (#5577). A build also
+  makes such a slot itself for a moment, so with no record, or with a variant still in progress, the merge goes on and is
+  named.
 - **A record that shares no property id with its set reads as none**: a copy whose properties took new ids.
 - **A close during an update** can leave a property Prism3 added out of the record. It is kept and never retired. Writing
   the name down first would fix that, but would claim a designer's own property of that name added in between.

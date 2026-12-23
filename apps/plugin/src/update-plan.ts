@@ -1018,13 +1018,15 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     let wanted: ReturnType<typeof planSetProperties> = [];
     try { wanted = planSetProperties(plans); } catch (err) { blockers.push(`Prism3's properties for this set contradict each other: ${(err as Error).message}`); }
     const have = new Map<string, { type: string; defaultValue?: unknown }>();
+    const asSlot = (name: string): string | undefined => wanted.find((w) => w.type === 'SLOT' && w.layer === name && w.name !== name)?.name;
     // #5895: Prism3's own by its record, or, with no record, by the ledger. `twins`: a name two properties have, not both
     // Prism3's. The recorded one is the plan's.
     const ours = new Set<string>(), recordedAs = new Set<string>(), renamedFrom = new Map<string, string>(), twins: string[] = [];
     for (const [k, d] of Object.entries(host.definitions)) {
       if (d.type === 'VARIANT') continue;
       const name = k.replace(/#[^#]*$/, '');
-      const recorded = host.made?.includes(k) ?? false;
+      // A recorded slot back under its layer's name is still the plan's (#5577): a build stopped before the rename.
+      const recorded = !!host.made?.includes(k) || (d.type === 'SLOT' && madeNameOf(k, host.made) !== undefined && asSlot(name) !== undefined);
       if (have.has(name) && !(recorded && recordedAs.has(name))) { twins.push(name); if (!recorded) continue; }
       if (recorded) recordedAs.add(name);
       const was = recorded ? undefined : madeNameOf(k, host.made);
@@ -1034,20 +1036,21 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     }
     // A NAME THE BUILD WOULD TAKE FOR PRISM3'S OWN (#5895). It finds a property by name, so of two it can wire the designer's,
     // and it merges a second slot property under a slot's name, or its layer's, into the plan's and deletes it (#5577). On a
-    // set with a record the other one is known to be someone's own, so the set is refused with its name. With no record it
-    // can be what a stopped build left, so the merge goes on and is named.
-    const asSlot = (name: string): string | undefined => wanted.find((w) => w.type === 'SLOT' && w.layer === name && w.name !== name)?.name;
+    // set with a record the other one is known to be someone's own, so the set is refused with its name. A slot can also be
+    // what a build that didn't finish left, made for a layer and not merged yet: with no record, or with a member still
+    // marked in progress, the merge goes on and is named.
+    const slotIsOurs = !host.made || read.members.some((m) => m.updating != null);
     for (const name of new Set(twins)) {
       const w = wanted.find((x) => x.name === name);
       if (!w) keptProperties.push(name);
+      else if (w.type === 'SLOT' && slotIsOurs) mergedSlots.push(name);
       else if (host.made) blockers.push(twinBlocker(name));
-      else if (w.type === 'SLOT') mergedSlots.push(name);
       else keptProperties.push(name);
     }
     for (const [name, h] of have) {
       const slot = h.type === 'SLOT' && !ours.has(name) ? asSlot(name) : undefined;
       if (slot === undefined) continue;
-      if (host.made) blockers.push(twinBlocker(name)); else if (have.has(slot)) mergedSlots.push(name);
+      if (!slotIsOurs) blockers.push(twinBlocker(name)); else if (have.has(slot)) mergedSlots.push(name);
     }
     // A PROPERTY RENAMED IN THE LEDGER (#2759): the set's property under its old name, where the plan wants the new
     // name and the set has none, is renamed in place, so every instance keeps the value a designer gave it. Its old

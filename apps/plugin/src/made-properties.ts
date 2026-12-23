@@ -49,7 +49,8 @@ export const propertyKeys = (set: unknown): string[] => {
 export const recordMade = (set: unknown, plans: readonly AnatomyPlan[], before: readonly string[]): void => {
   try {
     const was = readMade(set), had = new Set(before), ids = new Set(was?.map(idOf));
-    const wanted = new Set(planSetProperties(plans as AnatomyPlan[]).map((p) => p.name));
+    // A slot property has its layer's name until the build renames it, which a stop can come before (#5577).
+    const wanted = new Set(planSetProperties(plans as AnatomyPlan[]).flatMap((p) => (p.type === 'SLOT' && p.layer ? [p.name, p.layer] : [p.name])));
     const now = propertyKeys(set).filter((k) => (was?.includes(k) ?? false) || (wanted.has(bare(k)) && (!was || !had.has(k) || ids.has(idOf(k)))));
     // One of Prism3's that someone renamed stays in the record under its own name, so the next check can still say so.
     const held = new Set(now.map(idOf)), here = new Set(propertyKeys(set).map(idOf));

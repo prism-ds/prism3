@@ -19,6 +19,7 @@
  *   · `recordMade` not following a property by its id → `made/rename followed`;
  *   · `recordMade` dropped from the stopped path → `made/stopped recorded`;
  *   · a record sharing no id with the set trusted → `made/copy recorded`;
+ *   · a set with an unfinished member refused over it → `made/slot unfinished`;
  *   · a second property under one of Prism3's names not refused → `made/twin refused`, `made/slot refused`.
  */
 import { figmaAnatomySet, componentDefs, planSetProperties, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -208,6 +209,14 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
       const ours = Object.keys(real).find((k) => real[k].type === 'SLOT')!;
       Object.defineProperty(w.set, 'componentPropertyDefinitions', { configurable: true, get: () => ({ ...real, [`${name}#9:9`]: { ...real[ours] } }) });
       const p = (await previewUpdate(w.host, [target])).sets[0];
+      if (record) {
+        // Left by a build that didn't finish, a member still marked in progress says so: merged and named, as with no record.
+        const m = (w.set.children as unknown as Set[])[0];
+        m.setSharedPluginData('prism3', 'memberUpdating', '[]');
+        const q = (await previewUpdate(w.host, [target])).sets[0];
+        ok(!q.blockers.length && JSON.stringify(q.mergedSlots) === JSON.stringify([name]), `made/slot unfinished: with a variant still in progress, a second slot named "${name}" is merged and named, not refused (${JSON.stringify(q.mergedSlots)}; ${q.blockers[0] ?? 'not refused'})`);
+        m.setSharedPluginData('prism3', 'memberUpdating', '');
+      }
       if (record) ok(p.blockers.some((b) => b.includes(`"${name}"`) && b.includes('Rename yours')), `made/slot refused: a designer's slot property named "${name}" on a recorded set is refused by name, not merged away (${p.blockers[0] ?? 'not refused'})`);
       else ok(!p.blockers.length && JSON.stringify(p.mergedSlots) === JSON.stringify([name]), `made/slot named: with no record, a second slot named "${name}" that the build merges is named (${JSON.stringify(p.mergedSlots)}; ${p.blockers[0] ?? 'not refused'})`);
     }
