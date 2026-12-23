@@ -118,6 +118,8 @@ import { sizesLeftOut, sizesOfferOf } from './size-removal';
 import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
+import { scanLayers } from './layer-scan';
+import type { ScopeChoice } from './file-facts-figma';
 
 /** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
  *  boot log read the define itself, which `test-build-identity.ts` holds them to. */
@@ -2833,20 +2835,36 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
   }
 };
 
-/** #2075 S2: whether Start's scan is running; a second `scan-file` while it runs is dropped. */
+/** #2075 S2: whether a scan is running (Start's, or #5563's layer scan); another asked for while it runs is dropped. */
 let panelScanning = false;
+/** #5563: set by `scan-stop`, read by the running scan at each pause. Cleared when a scan starts. */
+let scanStop = false;
 /** #2075 S2 (Q-SR1 A, Q-SA11 A): Start's scan of the selection or the current page (`panel-scan.ts`), its readings
  *  posted as it goes and the report at the end. It only reads. */
-const panelScan = async (): Promise<void> => {
+const panelScan = async (choice?: ScopeChoice): Promise<void> => {
   if (panelScanning) return;
   panelScanning = true;
+  scanStop = false;
   try {
-    const report = await scanForPanel(figma, (p) => postToUi({ type: 'scan-progress', ...p }));
+    const { report, partial } = await scanForPanel(figma, (p) => postToUi({ type: 'scan-progress', ...p }), { stopped: () => scanStop, ...(choice ? { choice } : {}) });
     let fileName: string | null = null;
     try { fileName = figma.root.name; } catch { /* the draft's id falls back to `untitled` */ }
-    postToUi({ type: 'scan-result', report, fileName });
+    postToUi({ type: 'scan-result', report, fileName, ...(partial ? { partial: true as const } : {}) });
   } catch (e) {
     postToUi({ type: 'scan-error', message: (e as Error)?.message ?? String(e) });
+  } finally {
+    panelScanning = false;
+  }
+};
+/** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
+const layerScan = async (choice: ScopeChoice): Promise<void> => {
+  if (panelScanning) return;
+  panelScanning = true;
+  scanStop = false;
+  try {
+    postToUi({ type: 'layer-scan-result', scan: await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) }) });
+  } catch (e) {
+    postToUi({ type: 'layer-scan-error', message: (e as Error)?.message ?? String(e) });
   } finally {
     panelScanning = false;
   }
@@ -3329,6 +3347,7 @@ const addNoticeOf = (kind: AddKind): void => { addNotice = showAddNotice((m, o) 
 const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS, 'scan-facts']);
 const dispatch = createDispatcher({
   actions: ACTIONS,
+  fileName: () => figma.root.name,
   // Streamed to the panel, which forwards them to the desktop bridge for the commands it delivered.
   onProgress: (id, progress, item) => postToUi({ type: 'agent-progress', id, progress, ...(item ? { item } : {}) }),
   onLog: (id, line) => postToUi({ type: 'agent-log', id, line }),
@@ -3644,7 +3663,14 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'scan-file':
       // #2075 S2 — Start's "From this Figma file": the selection, or the current page. A read: never guarded.
-      void panelScan();
+      void panelScan(msg.scope);
+      return;
+    case 'layer-scan':
+      // #5563 — which layers hold each value. A read: never guarded.
+      void layerScan(msg.scope);
+      return;
+    case 'scan-stop':
+      scanStop = true;
       return;
     case 'style-guide-cleanup':
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.
@@ -3681,7 +3707,7 @@ onUiMessage((msg: UiToMain) => {
       if (!agentLink.state().on) {
         const id = typeof (msg.command as { id?: unknown })?.id === 'string' ? (msg.command as { id: string }).id : '';
         const cmd = typeof (msg.command as { cmd?: unknown })?.cmd === 'string' ? (msg.command as { cmd: string }).cmd : '';
-        postToUi({ type: 'agent-result', result: failedResult({ id, cmd, transport: 'bridge', engineVersion: ENGINE_VERSION, at: new Date().toISOString() }, { code: 'link-off', message: 'the agent link is off in this plugin session' }) });
+        postToUi({ type: 'agent-result', result: failedResult({ id, cmd, transport: 'bridge', engineVersion: ENGINE_VERSION, at: new Date().toISOString(), fileName: figma.root.name }, { code: 'link-off', message: 'the agent link is off in this plugin session' }) });
         return;
       }
       void dispatch(msg.command, 'bridge').then((result) => {
