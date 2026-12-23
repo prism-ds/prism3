@@ -24077,6 +24077,32 @@ arm: {
         ok(both.length === 30 && order.length === both.length, `#2669 QA item 1 the header holds the label first and the readout last on every member that draws both (${order.length} of ${both.length})`);
       }
 
+      // (3b2) #5483: the value text follows the slider's size (the number inputs: the #2967 arm below). The types are literals, the 12, 14 and
+      // 16px of the FieldLabel in the same row, which is read off its own plan as the second statement. Mutation: one
+      // `size.*.value-type` in slider.ts back on `type.body.sm.default`.
+      {
+        const VALUE_TYPE: Record<string, string> = { small: 'body/xs/default', medium: 'body/sm/default', large: 'body/md/default' };
+        const labels = figmaAnatomySet(componentDefs.find((d) => d.id === 'field-label')!, {});
+        const typeOff: string[] = [];
+        let values = 0;
+        for (const m of sMembers) {
+          const size = sizeOf(m);
+          const name = m.coord.type === 'range' ? 'valueRange' : 'valueSingle';
+          const value = findIn(m.root, name);
+          const label = findIn(m.root, 'label');
+          if (value) {
+            values++;
+            if (value.textStyle !== VALUE_TYPE[size]) typeOff.push(`${planComponentName(m)}: ${value.textStyle}`);
+            if (label) {
+              const nested = labels.find((l) => Object.entries(label.nestVariant ?? {}).every(([k, v]) => (k === 'size' ? sizeOf(l) : l.coord[k]) === v));
+              const labelType = nested && nested.root.children.find((c) => c.type === 'TEXT')?.textStyle;
+              if (labelType !== value.textStyle) typeOff.push(`${planComponentName(m)}: value ${value.textStyle}, label ${String(labelType)}`);
+            }
+          }
+        }
+        ok(values === 60 && typeOff.length === 0, `#5483 slider value text: 12, 14 and 16px at small, medium and large, the type of the label beside it, on all ${values} members that show it (${typeOff.length} off — ${typeOff.slice(0, 2).join('; ') || 'none'})`);
+      }
+
       // (3c) Q550 c: no gap under the header. The header, the control row and the milestones sit in one column at
       // space/0; the inputs and the message keep space/100 below it.
       const gapOff = sMembers.flatMap((m) => {
@@ -24119,14 +24145,15 @@ arm: {
       const panel = planSetProperties(sMembers).filter((p) => p.type === 'BOOLEAN').map((p) => `${p.name}=${String(p.default)}`).sort();
       ok(JSON.stringify(panel) === JSON.stringify(['inputs=false', 'message=false', 'milestones=false']),
         `#2669 calls 4 A / 7 A, Q550 d, Q345, #3554 Q-CC6 A, #5441 slider booleans: milestones, inputs and message off, all lowercase, and no label or value switch (${panel.join(', ')})`);
-      // #2967 (Q550 kept them medium): every nested input is a medium TextField, at every slider size. Without this only
+      // #2967, #5483: every nested input is a TextField at the slider's own size. It was medium at every size until the
+      // audit on #5483; Q550 set the thumb and the track, and never ruled on the inputs. Without this only
       // `lint-component-surface`'s plan digest held the size, and `--accept` clears a digest. A literal, never read off
       // the def: one input in a single member, two in a range, so the floor below is (15 + 30) × the 4 header values.
       const inputsOf = (n: any): any[] => [...(n?.nestTarget === 'text-field' ? [n] : []), ...(n?.children ?? []).flatMap(inputsOf)];
-      const inputs = sMembers.flatMap((m) => inputsOf(m.root).map((n) => ({ at: planComponentName(m), size: n.nestVariant?.size })));
-      const inputSizeOff = inputs.filter((x) => x.size !== 'medium').map((x) => `${x.at}: ${String(x.size)}`);
+      const inputs = sMembers.flatMap((m) => inputsOf(m.root).map((n) => ({ at: planComponentName(m), want: sizeOf(m), size: n.nestVariant?.size })));
+      const inputSizeOff = inputs.filter((x) => x.size !== x.want).map((x) => `${x.at}: ${String(x.size)}`);
       ok(inputs.length === 180 && inputSizeOff.length === 0,
-        `#2967 Q550 slider inputs: every nested input is a medium TextField at every slider size, one per single member and two per range (${inputs.length} inputs; ${inputSizeOff.length} not medium — ${inputSizeOff.slice(0, 3).join('; ') || 'none'})`);
+        `#2967 #5483 slider inputs: every nested input is a TextField at the slider's own size, one per single member and two per range (${inputs.length} inputs; ${inputSizeOff.length} off — ${inputSizeOff.slice(0, 3).join('; ') || 'none'})`);
       // #2967: `texts.defaultValue → range text` is forced (a texts key must be a declared prop), and a projector reading
       // it would map the readout to the starting value. One `notes.projection` entry must say the keying is not a prop mapping. The
       // phrases are literals here, never read off the def.
@@ -24165,6 +24192,11 @@ arm: {
       const trackRole = role(findIn(rest.root, 'track')?.paints?.fills);
       const off = sOf('medium', 'range', 'disabled')!;
       const offTrackRole = role(findIn(off.root, 'track')?.paints?.fills);
+      // #5483: the disabled dot at both statuses and all three sizes, one ink, the disabled mark's.
+      const radioOffDots = figmaAnatomySet(componentDefs.find((d) => d.id === 'radio-control')!, {})
+        .filter((m) => m.coord.selection === 'checked' && m.coord.state === 'disabled').map((m) => findIn(m.root, 'dot')?.paints?.fills);
+      ok(radioOffDots.length === 6 && radioOffDots.every((f) => f === 'color/disabled/on-fill'),
+        `#5483 radio: a disabled Radio's dot takes color/disabled/on-fill, as a disabled Checkbox's check and Slider's thumb do, on all 6 members (${[...new Set(radioOffDots.map(String))].join(', ')})`);
       const PAIRS: [string, string, string, number][] = [
         ['the track', trackRole, PAGE, 3],
         ['the selected bar', role(findIn(rest.root, 'bar')?.paints?.fills), PAGE, 3],
@@ -24182,6 +24214,11 @@ arm: {
         // MUTATION: put either `disabled.indicator` in slider.ts back on `color.disabled.icon` (2.11 at its lowest).
         ['the disabled bar against the disabled track', role(findIn(off.root, 'bar')?.paints?.fills), offTrackRole, 3],
         ['the disabled thumb against the disabled track', role(findIn(tOf('medium', 'disabled')!.root, 'disc')?.paints?.fills), offTrackRole, 3],
+        // #5483: the disabled Radio's dot sits on the page, not on a track, so it is measured on every page surface. The
+        // 3:1 is D4's, extended to the sibling mark. MUTATION: `disabled.indicator` in radio-control.ts back on
+        // `color.disabled.fill` (1.14 at its lowest).
+        ...['background.primary', 'background.secondary', 'background.tertiary'].map((g): [string, string, string, number] =>
+          [`#5483 the disabled Radio's dot on ${g}`, role(radioOffDots[0]), g, 3]),
       ];
       for (const [what, ink, ground, floor] of PAIRS) {
         const low: string[] = [];
@@ -28685,6 +28722,9 @@ arm: {
       { def: select, part: 'value', axes: { size: 3 }, at: { state: 'filled' } },
       { def: textarea, part: 'placeholder', axes: { size: 3 } },
       { def: textarea, part: 'value', axes: { size: 3 }, at: { state: 'filled' } },
+      // SLIDER (#5483): the value text binds FieldLabel's three body rungs, one per size, for a single value and a range.
+      { def: componentDefs.find((d) => d.id === 'slider')!, part: 'valueSingle', axes: { size: 3 }, at: { type: 'single' } },
+      { def: componentDefs.find((d) => d.id === 'slider')!, part: 'valueRange', axes: { size: 3 }, at: { type: 'range' } },
       // COUNTER (#2427): the value binds the field's three body rungs, one per size.
       { def: counter, part: 'value', axes: { size: 3 } },
       // ACCORDION (#2417): the title binds Button's three label rungs (owner, 2026-10-11), and the panel placeholder the
@@ -46965,6 +47005,15 @@ arm: {
       `#5577 progress label: every linear member draws its label through 'label text', and no switch hides it (got ${heads.map((l) => `${l?.propertyRef?.prop ?? 'no label'}${l?.visibleProp ? ` behind '${l.visibleProp}'` : ''}`).join(', ')})`);
   }
 
+  // #5483: a long label fills what the value leaves and wraps there, so it never runs over the value; the value keeps its
+  // own width. Read as the two Figma facts a wrap needs, per linear member. Mutation: `wrap: true` dropped from `label`.
+  {
+    const heads = MEMBERS.filter((m) => m.startsWith('shape=linear')).map((m) => (part(m, 'header')?.children ?? []) as (PNode & { layoutGrow?: number; textAutoResize?: string })[]);
+    const off = heads.filter((h) => h[0]?.name !== 'label' || h[0].layoutGrow !== 1 || h[0].textAutoResize !== 'HEIGHT' || h.slice(1).some((c) => c.layoutGrow === 1));
+    ok(heads.length === 4 && off.length === 0,
+      `#5483 progress label: every linear member's label fills the room the value leaves and wraps, and the value keeps its width (got ${heads.map((h) => h.map((c) => `${c.name} grow=${c.layoutGrow ?? 0} ${c.textAutoResize ?? 'hug'}`).join(' + ')).join(' | ')})`);
+  }
+
   // Call 3: the ring's value text sits beside the ring, on by default.
   const ringRow = part(MEMBERS[4], 'ringRow');
   ok(JSON.stringify((ringRow?.children ?? []).map((c) => c.name)) === JSON.stringify(['ring', 'ringValue']) && progress.figmaProperties?.booleans?.showValue !== undefined
@@ -52075,7 +52124,7 @@ arm: {
 // ---- #3408 Q146 A: BUTTON'S STATE TRANSITION AND PRESS BIND MOTION TOKENS ----
 //
 // The brief's ~100–150ms state change and the 0.98 press were prose (Q-MD4 A), so nothing could read or gate them. The
-// three Button defs and the two ToggleButton defs bind them in `tokens`, on the presets the `hover`, `pressed` and
+// three Button defs, the two ToggleButton defs and, since #5483, the three IconButton defs and SignInButton bind them in `tokens`, on the presets the `hover`, `pressed` and
 // `pressed/release` patterns name (#4625, owner decision 2026-11-30): the state change and the release on
 // `motion.preset.state`, the press on `motion.preset.press`, each with its own reduced duration. EXPECTED is typed here:
 // the six bindings, and prism3-motion R6's rule that a control's state change takes `instant` or `fast` (a literal set,
@@ -52097,7 +52146,11 @@ arm: {
     const v = ref.split('.').reduce((n: any, k) => n?.[k], t[root])?.$value;
     return typeof v === 'string' ? v.replace(/^\{[^.]+\./, '').replace(/\}$/, '') : String(v);
   };
-  for (const id of ['button', 'button-destructive', 'button-neutral', 'toggle-button', 'toggle-icon-button']) {
+  for (const id of ['button', 'button-destructive', 'button-neutral', 'toggle-button', 'toggle-icon-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'sign-in-button']) {
+    // #5483: the prose a developer reads names the same two presets, their reduced durations and Button's 0.98, and no raw step.
+    const prose = componentDefs.find((d) => d.id === id)?.motion?.reduceMotion ?? '';
+    const unsaid = ['motion.preset.state', 'motion.preset.press', 'motion.preset.state.duration-reduced', 'motion.preset.press.duration-reduced', '0.98'].filter((w) => !prose.includes(w));
+    ok(unsaid.length === 0 && !/motion\.duration(-reduced)?\./.test(prose), `#5483 ${id}: its motion text names Button's press and state presets and the 0.98 press (missing: ${unsaid.join(', ') || 'none'}${/motion\.duration(-reduced)?\./.test(prose) ? '; names a raw motion.duration step' : ''})`);
     const tok = componentDefs.find((d) => d.id === id)?.tokens ?? {};
     const got = Object.fromEntries(Object.entries(tok).filter(([k]) => k.startsWith('motion.')));
     ok(JSON.stringify(got) === JSON.stringify(WANT), `#3408 Q146 A ${id}: binds the state transition and the press to the patterns' motion presets (${JSON.stringify(got)})`);
