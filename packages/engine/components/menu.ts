@@ -31,6 +31,7 @@
  * the same line as the leading glyphs. A leading cell with nothing in it would still take the row's gap, so it has its
  * own `leading` toggle (held for the owner): on, it shows the check column and the icon each behind their own toggle.
  */
+import { INACTIVE_IN_CONTRAST_THEMES } from '../contrast-rules';
 import { ComponentDef, PartDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
@@ -343,6 +344,9 @@ export const menuItem: ComponentDef = {
       'Turn on the check column for every item once any item in the menu is checkable',
       'Put a destructive action last, after a divider',
       'Keep a disabled item in place so people learn where it lives',
+    ],
+    implementation: [
+      INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Use a menu item to navigate a site. Use a link.',

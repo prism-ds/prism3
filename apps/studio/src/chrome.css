@@ -1710,6 +1710,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
    three lines and not one sentence (they ran together at 8px). */
 .p3-start-chips { display: flex; flex-wrap: wrap; gap: var(--p3-space-100) var(--p3-space-300); margin-top: var(--p3-space-150); }
 /* #3977: each example is its chip with its few muted words beneath (`.p3-review-hint`, Start's own secondary text). */
+/* Q5484.6 A: an example's question takes the line under it; the examples after it go below. */
+.p3-start-chips > .p3-docs-card { flex: 1 0 100%; }
 .p3-start-ex { display: grid; justify-items: start; align-content: start; gap: var(--p3-space-050); min-width: 0; }
 .p3-btn.p3-start-chip { border-radius: var(--p3-radius-pill); padding: 0 var(--p3-space-150) 0 var(--p3-space-100); font-weight: var(--p3-fw-default); }
 .p3-start-dot { flex: none; width: var(--p3-space-150); height: var(--p3-space-150); border-radius: var(--p3-radius-pill); }
@@ -2448,6 +2450,8 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-qgroup.p3-hist-day[hidden], .p3-op-head.p3-hist-row[hidden], .p3-hist-dayhead[hidden] { display: none; }
 .p3-op.p3-hist-run { border: 0; border-radius: 0; }
 .p3-hist-run + .p3-hist-run { border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+/* An open run stands alone, so nothing divides it from the hidden rows. */
+.p3-hist-day[data-receipt="true"] .p3-hist-run { border-top: 0; }
 .p3-op-head.p3-hist-row { flex-wrap: nowrap; padding-inline-start: 0; }
 .p3-hist-when { white-space: nowrap; }
 .p3-hist-row[data-tone="bad"] > .p3-upd-word { color: var(--p3-bad-text); }
