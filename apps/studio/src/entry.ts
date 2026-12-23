@@ -12,7 +12,8 @@
  *   3. hand over `#app`;
  *   4. check the stylesheet arrived as text, and install it with the shell's (the class-scope law runs here);
  *   5. mount the plugin's resize grip (Figma only);
- *   6. `build()` — the first render. Everything above must precede it.
+ *   6. `build()` — the first render. Everything above must precede it. On web, a saved brand it can't draw is refused as
+ *      step 1 refuses one, and Studio starts without it.
  *   7. on web, if step 1 refused the saved brand, the notice offering to export or clear it (#1989); if step 1
  *      migrated it (#5068), the strip's note saying what changed.
  *   8. on web, only when the page is opened with `?p3-test-hooks`, the smoke suite's edit hook (#388), and only in
@@ -95,7 +96,15 @@ const bootBrand = (): { input: BrandInput; origin: Origin; baseline?: BrandInput
   return { input: structuredClone(must(BRANDS[BOOT_BRAND], 'the boot brand')), origin: { kind: 'example', id: BOOT_BRAND } };
 };
 const boot = bootBrand();
-initSession(boot.input, boot.origin, boot.baseline);
+/** Start on the demo instead of the saved brand, which step 7 then offers to export or clear. Only a saved brand has
+ *  something to start without: any other failure is Studio's own, and is thrown. */
+const startWithout = (e: unknown): void => {
+  if (PRISM3_HOST === 'figma' || boot.origin.kind === 'none') throw e;
+  refusedBrand = { input: boot.input, message: (e as Error).message };
+  bootMigrated = null;
+  initSession(structuredClone(must(BRANDS[BOOT_BRAND], 'the boot brand')), { kind: 'none' });
+};
+try { initSession(boot.input, boot.origin, boot.baseline); } catch (e) { startWithout(e); }
 // #3982: `initSession` publishes no topic, so the leave prompt reads the booted provenance here. A reload that kept
 // unsaved edits (#3880) asks before leaving at once, as the replace confirm does.
 syncLeaving();
@@ -147,7 +156,7 @@ if (PRISM3_HOST !== 'figma') {
 if (PRISM3_HOST === 'figma') mountResizeGrip();
 
 // ---- 6. first render ---------------------------------------------------------------------------------
-build();
+try { build(); } catch (e) { startWithout(e); syncLeaving(); build(); }
 
 // ---- 7. a saved brand the engine refused (#1989) -----------------------------------------------------
 // Web only (`refusedBrand` is never set in the plugin). Mounted outside what re-renders (below), for the reason the

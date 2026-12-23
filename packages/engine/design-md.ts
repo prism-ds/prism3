@@ -93,6 +93,13 @@ const refuseProtoKey = (key: string, src?: number): void => {
 // and unquoted scalar values (the natural, compact YAML leaf form).
 const parseFlow = (src: string, line?: number): unknown => {
   let i = 0;
+  // #6059: a `{ … }` or `[ … ]` that never closes, or has text after it, is refused with its line. Both used to be taken,
+  // and what the reader had not read was dropped without a word. Wording is DRAFT.
+  const refuse = (why: string): never => { throw new DesignMdError(`design.md: line ${line ?? '?'}: ${why}`, line, `design.md: ${why}`); };
+  const close = (c: '}' | ']'): void => {
+    if (src[i] !== c) refuse(i < src.length ? `"${src.slice(i)}" is where a ',' or '${c}' should be.` : `"${src}" has no closing '${c}'.`);
+    i++;
+  };
   const ws = () => { while (i < src.length && /\s/.test(src.charAt(i))) i++; };
   const scanBare = (stops: string): string => {           // scalar until a structural char
     const start = i;
@@ -118,31 +125,42 @@ const parseFlow = (src: string, line?: number): unknown => {
     const o: Record<string, unknown> = {};
     i++; ws();                                             // skip '{'
     if (src[i] === '}') { i++; return o; }
-    while (i < src.length) {
+    for (;;) {
       ws();
+      if (src[i] === '}') break;                           // a trailing comma
+      const from = i;
       const key = unquote(scanBare(':'));                // unquote trims the raw text; a quoted key keeps its own spaces (#3984)
       refuseProtoKey(key, line);
+      if (src[i] !== ':') refuse(`"${src.slice(from, i).trim() || src}" has no ':' and value.`);
       i++;                                                 // skip ':'
       o[key] = value();
       ws();
-      if (src[i] === ',') { i++; continue; }
-      i++; break;                                          // skip '}'
+      if (src[i] !== ',') break;
+      i++;
     }
+    close('}');
     return o;
   };
   const seq = (): unknown[] => {
     const a: unknown[] = [];
     i++; ws();                                             // skip '['
     if (src[i] === ']') { i++; return a; }
-    while (i < src.length) {
+    for (;;) {
+      ws();
+      if (src[i] === ']') break;                           // a trailing comma
       a.push(value());
       ws();
-      if (src[i] === ',') { i++; continue; }
-      i++; break;                                          // skip ']'
+      if (src[i] !== ',') break;
+      i++;
     }
+    close(']');
     return a;
   };
-  return value();
+  const read = value();
+  const end = src.charAt(i - 1);
+  ws();
+  if (i < src.length) refuse(`"${src.slice(i).replace(/^,\s*/, '')}" is after the closing '${end}', where nothing reads it. Put it on its own line.`);
+  return read;
 };
 
 const parseScalarOrFlow = (s: string, line?: number): unknown => {

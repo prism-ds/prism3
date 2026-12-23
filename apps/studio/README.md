@@ -130,8 +130,10 @@ Two smaller traps worth inheriting rather than rediscovering:
   off by default, keeps the `$extensions`. Studio never offers the single-file tree, because it holds the
   other modes in `$extensions`. The files are built by pure engine functions, and the browser
   downloads them as Blobs.
-- ⏭ **Next:** a browser-safe schema validator. Import validation still relies on `brandTheme`
-  refusing, because the full validator runs only under Node (`src/state/start-input.ts`).
+- **An import is checked setting by setting** (#6059): `validateDesignMd` (`src/state/start-input.ts`) asks the
+  engine's `assertBrandSettings` first, so a setting Prism3 doesn't have, or one holding what it doesn't take, is
+  refused with its line. The CLI's schema check reads its schema from disk; `test.ts`'s `brand settings` arm holds
+  the two together. A stored brand isn't asked for unknown names, so one from a later build still opens.
 
 ## Deploy
 

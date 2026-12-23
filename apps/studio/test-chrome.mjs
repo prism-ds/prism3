@@ -33094,6 +33094,41 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok(false, `#6061: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #6059: a design.md with a setting that would be dropped or misread is refused on Start, with its line and what to change;
+// the text stays in the box, the brand stays, and the corrected brief loads. EXPECTED is typed here, its lines counted by
+// hand. MUTATIONS: `assertBrandSettings` not asked in `state/start-input.ts` → `#6059 a misspelled setting …`; the engine
+// reader's check for text after a brace dropped (`design-md.ts`) → `#6059 text after a closing brace …`.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const brief = (...more) => ['---', 'name: Checked', 'id: checked', 'primary: { l: 0.55, c: 0.15, h: 262 }', 'neutral: { hue: 262, chroma: 0.006 }', ...more, '---', ''].join('\n');
+  const REFUSED = 'This design.md loaded, but the engine refused it: ', FIX = ' Fix it in the design.md, then import it again.';
+  const CASES = [
+    ['a misspelled setting', brief('densty: compact'), `Line 6: ${REFUSED}densty: Prism3 has no setting by this name. Did you mean density?${FIX}`],
+    ['a word where a number goes', brief('shadow:', '  tint: { hue: cool, amount: 0.2 }'), `Line 7: ${REFUSED}shadow.tint.hue: "cool" is invalid — must be a number.${FIX}`],
+    ['a gradient position in percent', brief('gradients:', '  - name: hero', '    stops:', '      - { palette: primary, step: 600, position: 0% }', '      - { palette: primary, step: 300, position: 1 }'), `Line 9: ${REFUSED}gradients[0].stops[0].position: "0%" is invalid — must be a number.${FIX}`],
+    ['text after a closing brace', brief().replace('h: 262 }\nneutral', 'h: 262 }, radiusScale: 2\nneutral'), `Line 4: That doesn't read as a design.md: design.md: "radiusScale: 2" is after the closing '}', where nothing reads it. Put it on its own line.`],
+  ];
+  try {
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="start-paste"]');
+    const was = (await readStart(page)).brand, box = page.locator('[data-p3="start-paste"]');
+    for (const [what, text, want] of CASES) {
+      await hooks.fill(box, text);
+      await hooks.click(page.locator('[data-p3="start-import"]'));
+      await page.waitForFunction((w) => document.querySelector('[data-p3="start-import-error"]')?.textContent === w, want, WAIT).catch(() => {});
+      const got = [await page.evaluate(() => document.querySelector('[data-p3="start-import-error"]')?.textContent ?? null), (await readStart(page)).brand === was, await box.inputValue().catch(() => null) === text];
+      ok(JSON.stringify(got) === JSON.stringify([want, true, true]), `#6059 ${what} is refused with its line, and the brand and the text stay (${JSON.stringify(got)})`);
+      if (!(await box.count())) { await hooks.click(page.locator('[data-p3="rail-start"]')); await hooks.need(page, '[data-p3="start-paste"]'); }
+    }
+    await hooks.fill(box, brief('density: compact'));
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await page.waitForFunction(() => /Checked/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    ok((await persisted(page))?.density === 'compact', `#6059 the corrected brief loads with its setting (${JSON.stringify((await readStart(page)).brand)})`);
+    ok(errors.length === 0, `#6059: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#6059: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // #5345 1b: a saved brand the engine refuses boots to Start, with the notice at the top of its page (#1989 held it inside
 // the start dialog until then). EXPECTED: typed here, the notice is on screen, inside the menu page Start draws in.
 for (const w of [1280, 380]) {

@@ -29,6 +29,7 @@ import { brandTheme, buildTree, renameClashingModes, type BrandInput } from '@pr
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { migrateStoredInput, migratedLine, migratedWebLine } from './src/state/legacy-input';
 import { initialHostSession, reduce } from './src/state/host-session';
+import { validateDesignMd } from './src/state/start-input';
 import { savedFrom } from './src/state/reset-brand';
 import { MODE_REFS, renameMode } from './src/state/name-refs';
 
@@ -331,6 +332,36 @@ console.log('\n#4538 with #4472: a saved brand that needs its custom mode rename
     'The minimum viewport moved from 0px to 1px, because it must be above 0px.']), `#4538+#4472 both notes: one for each change (${JSON.stringify(m.notes)})`);
   ok(again.input === m.input && again.notes.length === 0 && JSON.stringify(b) === before, '#4538+#4472 again: a second open changes nothing and says nothing, and the stored blob itself is not changed');
   ok(is(savedFrom(b)), '#4538+#4472 Reset: returns to the brand with both changes');
+}
+
+console.log('\na saved brand with a value of the wrong type is left as stored, for the engine to refuse by name');
+// EXPECTED: the same object back, no note, and a refusal naming the field, typed here. Mutation: the `try` around
+// `repair` in `stored-brand.ts` dropped → `wrong type/modes list`, the one a step of the migration stops on.
+{
+  const shipped = (exampleBrands as Record<string, BrandInput>).prism3;
+  const CASES: Array<[string, object, string]> = [
+    ['name', { name: 2026 }, 'name: 2026'], ['customModes', { customModes: 7 }, 'customModes: 7'], ['customModes list', { customModes: [7, null] }, 'customModes[0]: 7'],
+    ['mode brand', { customModes: [{ name: 'night', base: 'dark', brand: 7 }] }, 'customModes[0].brand: 7'], ['typography', { typography: 7 }, 'typography: 7'],
+    ['icons', { icons: 7 }, 'icons: 7'], ['modes list', { modes: [null] }, 'modes[0]: null'], ['modeAnchors', { modeAnchors: { dark: 7 } }, 'modeAnchors.dark: 7'], ['primaryPins', { primaryPins: 7 }, 'primaryPins: 7'],
+  ];
+  for (const [label, edit, says] of CASES) {
+    const b = { ...structuredClone(shipped), ...edit } as unknown as BrandInput;
+    let m: ReturnType<typeof migrateStoredInput> | null = null, threw = '';
+    try { m = migrateStoredInput(b); } catch (e) { threw = (e as Error).message; }
+    const said = m ? refusal(m.input) ?? 'taken' : '';
+    ok(m !== null && m.notes.length === 0 && JSON.stringify(m.input) === JSON.stringify(b) && said.startsWith(says) && savedFrom(b) === null,
+      `wrong type/${label}: comes through as stored, and the engine names it (${threw ? `threw ${threw}` : said})`);
+  }
+  // A blank setting is one not set: the brand loads, with no note, and nothing in Studio reads a null. Mutation:
+  // `withoutBlanks` dropped from `repairStoredBrand` → `blank/loads`; from `storedInput` → `blank/import`.
+  const blank = { ...structuredClone(shipped), linkPalette: null, primaryPins: null, roleColors: { info: null }, neutral: { ...shipped.neutral, anchor: null },
+    customModes: [...shipped.customModes!, { name: 'night', base: 'dark', brand: null }] } as unknown as BrandInput;
+  const m = migrateStoredInput(blank);
+  ok(m.notes.length === 0 && !JSON.stringify(m.input).includes('null') && refusal(m.input) === null && restores(m.input), `blank/loads: a saved brand with settings left blank opens, with no note (${refusal(m.input)})`);
+  const noCode = { ...structuredClone(shipped), typography: { families: { code: null } }, linkPalette: null } as unknown as BrandInput;
+  ok(JSON.stringify((migrateStoredInput(noCode).input as BrandInput).typography) === '{"families":{"code":null}}', 'blank/no code font: `families.code` keeps its null, which is a choice, while the blank beside it goes');
+  const read = validateDesignMd("---\nid: blank\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\nlinkPalette:\nprimaryPins: null\n---\n");
+  ok('input' in read && !JSON.stringify(read.input).includes('null'), `blank/import: a design.md with settings left blank is taken (${JSON.stringify(read).slice(0, 160)})`);
 }
 
 console.log(`\n${executed - failed}/${executed} legacy-input assertions passed.`);
