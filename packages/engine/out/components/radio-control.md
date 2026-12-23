@@ -108,6 +108,8 @@ The atom has no copy of its own; all label, description and error text belongs t
 
 Generated from the plan that builds the design-file component: 60 members. Values are token names; a px value appears only where the build writes a number.
 
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+
 ### Anatomy
 
 | Part | Kind | In |
@@ -240,7 +242,7 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | — | `color.disabled.border` | — | — |
-| `control/dot` | `color.disabled.fill` | — | — | — |
+| `control/dot` | `color.disabled.on-fill` | — | — | — |
 
 **selection=checked, status=error, state=rest**
 
@@ -275,7 +277,7 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | — | `color.disabled.border` | — | — |
-| `control/dot` | `color.disabled.fill` | — | — | — |
+| `control/dot` | `color.disabled.on-fill` | — | — | — |
 
 ### Nesting and properties
 

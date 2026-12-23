@@ -497,7 +497,7 @@ await entry('style-guide-cleanup', { type: 'style-guide-cleanup', ids: [] }, 'st
   type Tagged = Node & { setSharedPluginData(ns: string, k: string, v: string): void };
   const panel = (on: number, def: string): Tagged => {
     const n = mkNode('FRAME', `${def} usage`) as Tagged;
-    n.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def, set: `SET:${def}`, state: 'live' }));
+    n.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def, set: `SET:${def}`, state: 'live', id: String(n.id ?? '') }));
     pages[on].children.push(n);
     n.parent = pages[on] as unknown as Node;
     return n;

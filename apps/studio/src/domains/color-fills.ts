@@ -934,7 +934,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     filter();
     if (focusGlassName) { focusGlassName = false; root.querySelector<HTMLElement>('#p3-glass-name')?.focus({ preventScroll: true }); }
     if (focusKey) {
-      again(focusStep ? (same) => same.find((n) => n.dataset.step === focusStep) : undefined)?.focus({ preventScroll: true });
+      (again(focusStep ? (same) => same.find((n) => n.dataset.step === focusStep) : undefined)
+        // Unpair and Pair are one button whose hook says its state, so pressing either lands on the other (#6064).
+        ?? (/^icons-(un)?pair$/.test(focusKey) ? root.querySelector<HTMLElement>('[data-p3="icons-unpair"], [data-p3="icons-pair"]') : null))?.focus({ preventScroll: true });
       // A control that is disabled after the edit (Return to Auto, once there is nothing to return) cannot hold
       // focus; the open picker's current step takes it, so Escape still reaches the picker.
       if (!root.contains(document.activeElement) && openRole) pickers.get(openRole)?.();
