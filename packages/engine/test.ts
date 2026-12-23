@@ -12,6 +12,7 @@
  * Exits non-zero on any failure.
  */
 import { fontNameError } from './font-name';
+import { scanSource } from './score-consumption';
 import { rgbToOklch, oklchToRgb, hex, hexToRgb, contrast, luminance, maxChroma, inGamut, deltaE2000, dualContrastWindow, composite, RGB, storedOklch, formatRatio, floorRatio, lstar } from './color';
 import { generateRamp, autoPlaceStep, STEP_NUMS, placePins, snapStep, PinRefusalError } from './ramp';
 import { radiusScale, ICON_SIZES, ICON_PAIRED, sizeRefPx, componentSizes, controlSizes, dimensionGrid, spaceScale, densitySpace, SPACE_BASE, GRID_BASE, MIN_TARGET_PX, AAA_TARGET_PX, STROKE_WEIGHT_PX } from './scale';
@@ -58863,7 +58864,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // ONE CSS NAME FOR EACH TOKEN (#6102). A custom property is its token's path joined with hyphens, as stock Style Dictionary
 // writes it, and a brand's names may hold hyphens. Every name below is typed here.
 // MUTATIONS, each failing here by name: `refuseSharedNames` not called → `one css name/refused`; `cssNameOf` a plain
-// `join('-')` → `one css name/figma` and `one css name/refused` (the `a--b` row).
+// `join('-')` → `one css name/figma` and `one css name/refused` (the `a--b` row); the plain root in `scanSource`
+// or `scoreConsumption` → `one css name/token check`.
 {
   const at = (h: number) => ({ l: 0.6, c: 0.2, h });
   const base = { id: 'names', primary: { l: 0.5, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.008 }, brandColors: [{ name: 'accent', oklch: at(30) }, { name: 'accent-subtle', oklch: at(130) }] };
@@ -58890,6 +58892,11 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const web = new Map([built.palette, ...built.color].flatMap((f) => f.variables).map((v) => [v.name, (v as any).codeSyntax?.WEB]));
   const syntax = [web.get('my--ds/core/palette/a-/500'), web.get('my--ds/color/text/primary')];
   ok(syntax.join(' ') === 'var(--my-ds-core-palette-a-500) var(--my-ds-color-text-primary)', `one css name/figma: a doubled hyphen is written once in Figma's code syntax, as the stylesheet has it (got ${JSON.stringify(syntax)})`);
+  // The token check reads and answers in the stylesheet's spelling, from the files a consumer has.
+  const src = scanSource('a { color: var(--my-ds-color-text-primary); fill: var(--my-ds-color-text-primry); }', 'a.css', 'my--ds').map((r) => r.ref);
+  const score = scoreConsumption(src, build(odd), 'my--ds');
+  ok(src.length === 2 && score.invented.join(' ') === '--my-ds-color-text-primry' && score.suggestions['--my-ds-color-text-primry'] === '--my-ds-color-text-primary',
+    `one css name/token check: for such a brand the stylesheet's own name is a real token, and a misspelled one is answered in it (got ${JSON.stringify([src, score.invented, score.suggestions])})`);
 }
 
 // WHAT CAN BE A FONT NAME, and what a gradient and a description can put in an export (`font-name.ts`, `theme-gradient.ts`,

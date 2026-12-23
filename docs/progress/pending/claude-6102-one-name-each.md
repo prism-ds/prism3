@@ -7,4 +7,4 @@
 - **A doubled or trailing hyphen is no longer refused.** The first cut did, as the issue suggested, and the review found saved brands that had built for months and stopped opening. Their values were right in the token files and the CSS. Only the code syntax was wrong, so `cssNameOf` now writes it as stock Style Dictionary does. The paste scripts carry any spelling the engine gives them.
 - The CLI now builds the tree before it writes, so this reads "the engine refused" and not "could not write". The same two lines are in #6113.
 - A clash is refused and not solved by renaming `subtle-fill`, which would move guaranteed token names.
-- Left out: the token check still looks for `--my--ds-…`. #6083 is rewriting those lines.
+- The token check joins names the same way, so `--my-ds-…` is a real token of a brand whose namespace is `my--ds`.

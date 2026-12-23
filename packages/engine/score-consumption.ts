@@ -24,6 +24,7 @@ import type { ConsumptionScore } from './eval';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, standardToBrandInput, isStandardDesignMd } from './standard-design-md';
 import { brandTheme } from './theme';
+import { cssNameOf } from './tree';
 import { buildTree, FAILS_SCHEMA, validateBrandInput } from './emit-dtcg';
 import { readFailure } from './fs-errors';
 
@@ -38,7 +39,7 @@ const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Every token reference in one file's text, in the spelling `scoreConsumption` reads: `var(--name)` (a fallback is dropped) or `{root.path}`. */
 export const scanSource = (text: string, file: string, root: string): SourceRef[] => {
-  const prefixes = [SHIPPED_CSS_PREFIX, root].map(escapeRe).join('|');
+  const prefixes = [SHIPPED_CSS_PREFIX, cssNameOf([root])].map(escapeRe).join('|');
   const re = new RegExp(`var\\(\\s*(--(?:${prefixes})-[A-Za-z0-9_-]+)|\\{(${escapeRe(root)}\\.[A-Za-z0-9_.-]+)\\}`, 'g');
   const out: SourceRef[] = [];
   const lineStarts: number[] = [0];
