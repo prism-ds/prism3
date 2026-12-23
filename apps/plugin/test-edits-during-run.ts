@@ -273,7 +273,7 @@ for (const [when, at] of [['before its turn', 0], ['inside its write', 4], ['aft
       const w = await world(older, [...now, ...older]), m = w.members[2], inst = named(m, part) as any;
       let mine = '', live = false;
       Object.defineProperty(inst, 'getMainComponentAsync', { configurable: true, writable: true, enumerable: false, value: async () => {
-        if (live && !mine && m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[')) { edit(inst); mine = JSON.stringify(shape(inst)); }
+        if (live && !mine && m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[') && m.getSharedPluginData('prism3', LEFT_KEY)) { edit(inst); mine = JSON.stringify(shape(inst)); }
         return inst.mainComponent;
       } });
       const { lines } = await run(w, { t, before: () => { live = true; } });
