@@ -24350,6 +24350,7 @@
         "info: default hue 245 — status.info is not set.",
         "action: the primary palette, by default — actionPalette is not set.",
         "danger: the brand's hue 21.95.",
+        "danger: the brand color looks the same as the danger color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.danger to another hue.",
         "dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).",
         "motion: 'standard' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.",
         "shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 249 at 0.15. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.",
