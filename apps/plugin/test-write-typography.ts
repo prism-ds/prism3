@@ -521,6 +521,12 @@ ok(existingStyles.has('Semi Bold') && candidateKeys.has(fontKey(reported)),
 // weight while the family survives).
 ok(candidates.some((c) => c.origin === 'crossed' && harborFileStyles.some((s) => s.fontName.family === c.face.family)),
   '#680 the mirror direction is covered too — an existing FAMILY with an incoming STYLE');
+// #6156 M20: both directions by name. The plan brings Lora Bold to a file of Karla Medium: the two pairs in neither are Lora
+// Medium and Karla Bold. The arms above share a family between the two sides, so either loop alone passed them.
+// BY-NAME MUTATION: either `crossed` loop in `facesToPreload` deleted.
+const crossOnly = facesToPreload([{ ...auroraTextPlan[0]!, fontFamilyPrimary: 'Lora', fontStyle: 'Bold' }], [{ name: 'body', fontName: { family: 'Karla', style: 'Medium' } }])
+  .filter((c) => c.origin === 'crossed').map((c) => `${c.face.family} ${c.face.style}`).sort().join(', ');
+ok(crossOnly === 'Karla Bold, Lora Medium', `#6156 the preload crosses the theme's family with the file's style and the file's family with the theme's style (${crossOnly || 'none'})`);
 // Origins are what decide whether a failed load is reportable, so assert all three are populated rather
 // than trusting that a set with the right size has the right labels.
 const origins = candidates.reduce((acc: Record<string, number>, c) => ({ ...acc, [c.origin]: (acc[c.origin] ?? 0) + 1 }), {});

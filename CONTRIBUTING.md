@@ -320,11 +320,15 @@ exemption's `if:`**, and `lint-doc-gates.ts` names it if it doesn't.
   of the rule. **No file a prose gate scans counts as docs**, so a PR that touches one still runs the prose
   gates: the test reads each prose gate's own `--files` list and fails by name (`scope/<gate>`) on any file
   the classifier calls docs.
-- **Only a pull request qualifies.** A push to `main` runs every job. Every doubt resolves to running
+- **Only a pull request qualifies.** A push to `main` never does. Every doubt resolves to running
   everything: an empty diff, a failed diff, or a missing SHA.
 - **The test** is `bash .github/scripts/test-docs-only.sh` (below). `lint-doc-gates.ts` holds the jobs whose
   steps carry the exemption's `if:` to `EXEMPT_JOBS` in `all-gates.sh`, in both directions, each a browser job.
 - **Locally nothing changes:** `npm run verify` runs every gate whatever you changed.
+
+**A push to `main` relies on the merge queue's run (#6147).** The queue moves `main` to the commit it tested, so
+`.github/workflows/main-push.yml` looks for a green `merge_group` run of exactly that commit over exactly
+that parent, and its `gates` job names the run. In every other case it runs all of `ci.yml`.
 
 **Node and tsx are pinned exactly (#3698 R4).** Node is the version in `.node-version`, which every CI
 job reads. `tsx` is an exact root devDependency, so `npm ci` installs the one version the lockfile
@@ -383,6 +387,7 @@ sh tools/claude-md-freshness/mutations.sh  # the mutation battery for the CLAUDE
 bash .github/scripts/test-docs-only.sh   # the docs-only exemption (#3698 R4): the classifier and
 bash .github/scripts/test-all-gates.sh  # the base cases of all-gates.sh, the `gates` step the merge
 bash .github/scripts/test-queue-exit.sh  # queue-exit.sh, which ends the jobs of a merge group that has left the queue (#6152)
+bash .github/scripts/test-push-relies.sh  # push-relies.sh, which lets a push to main rely on its merge-queue run (#6147)
 npx tsx .github/scripts/test-deploy-freshness.ts # the test for deploy-freshness.mjs, the daily
 npx tsx .github/scripts/test-registry-served.ts # the test for registry-served.mjs, the daily
 bash .github/scripts/test-install-chromium.sh # the test for install-chromium.sh, which all four
