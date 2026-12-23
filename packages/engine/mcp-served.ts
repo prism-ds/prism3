@@ -78,8 +78,13 @@ const CALLS: readonly { tool: string; args: Record<string, unknown>; want: 'resu
   { tool: 'export_theme', args: { brand: { ...BRAND, id: 'CON' }, outDir: './tokens' }, want: 'refusal' },
   { tool: 'list_components', args: {}, want: 'result' },
   { tool: 'get_component', args: { id: 'button' }, want: 'result' },
+  { tool: 'get_component', args: { id: 'button', variant: { size: 'large' } }, want: 'result' },
   { tool: 'get_component', args: {}, want: 'refusal' },
   { tool: 'get_component', args: { id: 'buton' }, want: 'refusal' },
+  { tool: 'get_component', args: { id: 'button', variant: 'large' }, want: 'refusal' },
+  { tool: 'get_component', args: { id: 'button', variant: { size: 'huge' } }, want: 'refusal' },
+  { tool: 'get_tokens', args: { brand: BRAND, names: ['radius', 'color.text.secondary', 'color.text.nope', 'nope'] }, want: 'result' },
+  { tool: 'get_tokens', args: { brand: BRAND, names: [] }, want: 'refusal' },
   { tool: 'no_such_tool', args: {}, want: 'protocol' },
 ];
 
