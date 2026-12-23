@@ -6,7 +6,7 @@
 // the script's own idea of it. The list case is the one that reads this repo: it holds the script to regen.ts's lists.
 
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ import { ENGINE_ARTIFACTS, GUIDE_ARTIFACTS, GUIDES_DIR, MAINTAINER_ARTIFACTS, RE
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
 const script = join(here, 'resolve.mjs');
-const tmp = mkdtempSync(join(tmpdir(), 'resolve-generated-'));
+const tmp = mkdtempSync(join(realpathSync(tmpdir()), 'resolve-generated-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 
 const ENV = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.test', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.test' };
