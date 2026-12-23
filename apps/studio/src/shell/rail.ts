@@ -9,8 +9,9 @@
  *     2026-12-07), which hides with the logo when the rail is short of room;
  *   · the four areas, Theme · Components · Documentation · Export (`RAIL_AREAS`, `pages.ts`), each a place the panel
  *     opens: the area's current tile carries `aria-current="page"`, and `chrome.css` draws it selected (R1);
- *   · at the foot, after a divider, the nodes the frame places: Minimize's slot (the plugin's own entry mounts Minimize
- *     there, `apps/plugin/src/agent-link-ui.ts`; Q731 put it where the Agent tile was, the Agent tile on the top bar),
+ *   · at the foot, over its divider, the plugin's Agent toggle (`pinned`, #5866, the owner, 2026-12-22), which never folds;
+ *   · after the divider, the nodes the frame places: Minimize's slot (the plugin's own entry mounts Minimize
+ *     there, as it does the Agent toggle, `apps/plugin/src/agent-link-ui.ts`),
  *     Help (the old bar's Docs, renamed so it does not collide with Documentation) and Appearance (the old bar's Theme
  *     menu, renamed so it does not collide with the Theme area). The three draw their icon alone, no label: the owner's
  *     #3083 decision of 2026-10-28; each keeps its name and its tooltip.
@@ -19,9 +20,9 @@
  *
  * FITTING A SHORT WINDOW, measured, not a breakpoint (`fit`): with the logo shown and the foot unfolded, does the column
  * overflow? If it does, the foot folds first: Minimize (the plugin's, since #2075 S2), Help, Report a problem and
- * Appearance hide and one "More" tile, whose menu holds the same, takes their place (O1 A; "More" approved by the owner, 2026-12-08). Only if the folded column still
- * overflows does the logo hide too (Q2995.2 A). So the logo shows at 420 with Tokens on the rail, and every area keeps its
- * labeled tile at every height. At heights where the rail fits unfolded, nothing changes.
+ * Appearance hide and one "More" tile, whose menu holds the same, takes their place (O1 A; "More" approved by the owner, 2026-12-08). If the folded column still
+ * overflows, the Agent toggle drops its word (#5866, Q5866.3 A), and only then does the logo hide too (Q2995.2 A). Every area
+ * keeps its labeled tile at every height. At heights where the rail fits unfolded, nothing changes.
  *
  * HOW IT TALKS TO THE REST: a tile click calls `go(area)`, which the frame turns into a page change; the frame calls
  * `paint(area)` after every render. Nothing here names a legacy repaint tier (`test-shell-imports.ts`).
@@ -48,6 +49,8 @@ export type Rail = {
  *  foot, in order (the plugin's Minimize slot, Help, Appearance). */
 export const mountRail = (opts: {
   readonly logo: HTMLElement; readonly areas: readonly RailArea[]; readonly go: (area: AreaId) => void; readonly foot: readonly HTMLElement[];
+  /** #5866: the plugin's Agent toggle's slot, over the foot's divider. It never folds: a short window drops its word. */
+  readonly pinned?: HTMLElement | null;
   /** #5095 S2 (O1 A): the foot's nodes that fold into `more` when the rail is short of room, and the More tile itself.
    *  `onFold` runs when the fold changes, so the frame can close a menu whose tile just hid. */
   readonly fold?: { readonly folds: readonly HTMLElement[]; readonly more: HTMLElement; readonly onFold: (folded: boolean) => void };
@@ -83,24 +86,26 @@ export const mountRail = (opts: {
     to.focus();
   });
   const foot = hook(h('div', 'p3-rail-foot'), 'rail-foot');
-  foot.append(h('span', 'p3-rail-div'), ...opts.foot);
+  foot.append(...(opts.pinned ? [opts.pinned] : []), h('span', 'p3-rail-div'), ...opts.foot);
   if (opts.fold) {
     for (const n of opts.fold.folds) n.classList.add('p3-rail-folds');
     opts.fold.more.classList.add('p3-rail-more');
     foot.append(opts.fold.more);
   }
   node.append(mark, h('span', 'p3-rail-div'), areas, foot);
-  // The owner's Q2995.2 A: below the height the rail needs (420px is the plugin's least), the logo hides, so every tile
-  // keeps its label inside the window. #5095 S2 (O1 A): the foot folds into More first, and the logo hides only if the
-  // folded rail still runs short. Measured, not a breakpoint: in each state, does the column overflow?
+  // The owner's Q2995.2 A: below the height the rail needs (420px is the plugin's least), the logo hides, so every
+  // area keeps its label inside the window. #5095 S2 (O1 A): the foot folds into More first; #5866: then the Agent toggle's
+  // word goes; and the logo hides only if the rail still runs short. Measured, not a breakpoint: in each state, does the column overflow?
   const over = (): boolean => node.scrollHeight > node.clientHeight + 0.5;
   let folded = false;
   const fit = (): void => {
     const was = folded;
     delete node.dataset.tight;
+    delete node.dataset.wordless;
     delete node.dataset.folded;
     folded = false;
     if (over() && opts.fold) { node.dataset.folded = 'true'; folded = true; }
+    if (over() && opts.pinned) node.dataset.wordless = 'true';
     if (over()) node.dataset.tight = 'true';
     if (!opts.fold || folded === was) return;
     // A tile that just hid cannot hold focus: it moves to the tile that now stands for it.
@@ -110,7 +115,10 @@ export const mountRail = (opts: {
     opts.fold.onFold(folded);
     if (active && to && from.some((n) => n.contains(active))) (to.matches('.p3-tile') ? to : to.querySelector<HTMLElement>('.p3-tile'))?.focus();
   };
-  new ResizeObserver(fit).observe(node);
+  // The areas too: a home hides them, and leaving it brings them back in a rail whose own box has not changed.
+  const ro = new ResizeObserver(fit);
+  ro.observe(node);
+  ro.observe(areas);
   const paint = (area: AreaId | null, held = false): void => {
     RAIL_AREAS.forEach((a, i) => {
       const tile = must(tiles[i], `the ${a.id} tile`);

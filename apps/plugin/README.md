@@ -400,8 +400,7 @@ The CLIs and the runbook are in `tools/figma-mcp/`.
 ## Scope (the agent link — an agent drives the running plugin by command)
 
 "The plugin does the writing; the agent does the triggering and reading of the output." With the owner's
-**Agent link** switched on (the **Agent** switch on the top bar, beside Update file, #3113; it replaced the
-**Agent: Off** chip and its popover), an agent sends a command and reads back a structured result. One protocol, two
+**Agent link** switched on (the **Agent off** / **Agent on** toggle at the left rail's foot, #5866), an agent sends a command and reads back a structured result. One protocol, two
 transports: A, the file mailbox, and B, the local desktop bridge.
 
 - ✅ **One protocol** — `src/agent-protocol.ts`, context-neutral like `messages.ts` (compiles under both
@@ -489,7 +488,7 @@ transports: A, the file mailbox, and B, the local desktop bridge.
 - ⏭ **No `cleanup` command** — no panel action removes components, and the link routes only to those.
 
 The iframe entry is now `src/ui/entry.ts`: it imports the studio entry `apps/studio/src/entry.ts` (which mounts `apps/studio/src/main.ts`) whole and unchanged (one UI,
-no fork) and mounts the Agent switch into the top bar's `bar-agent` slot, Minimize into the rail's `rail-minimize` slot
+no fork) and mounts the Agent toggle into the rail's `rail-agent` slot, Minimize into its `rail-minimize` slot
 and the library home's Agent link switch into `home-agent`, which only the plugin's frame renders, so the web build
 carries none of it.
 
