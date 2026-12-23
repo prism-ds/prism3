@@ -25,8 +25,8 @@
  * ── PARTS ─────────────────────────────────────────────────────────────────────────────────────────────────
  *
  * The tone glyph (one vector part templated on the tone, `status-{tone}-solid`: FieldMessage's mark per status in the
- * solid form, so a danger banner and an errored field show the same shape), a content column (title, the body as a native slot, the
- * action), and a close button (FlushIconButton.Neutral, flush, small, always the `close` glyph with no swap: Q386 on
+ * solid form, so a danger banner and an errored field show the same shape), the content (a text column holding the title and the
+ * body, then the action beside it or under it, #5047 below), and a close button (FlushIconButton.Neutral, flush, small, always the `close` glyph with no swap: Q386 on
  * #2808; flush per owner QA 2026-10-19, as Dialog's close). The action is ONE nested text Button, small, off by default
  * (owner QA Q533.1: no second action, no outline button, no Button group; the owner's research found no banner with
  * two actions). It is made from Button.Neutral when the file has it (`prefersWhenBuilt`, never a requirement: Q386 on
@@ -46,10 +46,19 @@
  * `background.secondary` until the owner moved component fills off the page ladder, 2026-12-08, #5185), `border.tertiary`
  * edge, `text.primary` ink, and no glyph (a neutral message carries no status). 5 × 2 = 10 members.
  *
- * INLINE LINK. One Link (inline, default weight, medium) after the body's last word, in a body row that wraps
- * (`layout.wrap`) and aligns on the text baseline, so at a narrow width it drops under the text. The body text hugs up to
- * the row's own width (`wrap: 'hug'`, derived below the root since #3225). Off by default; never on with the action
- * (Q533.1's one action, by type in code and by test and docs in Figma).
+ * INLINE LINK. One Link (inline, default weight, medium), off by default; never on with the action (Q533.1's one action, by
+ * type in code and by test and docs in Figma). In code it follows the body's last word. In Figma it sat there too, after a
+ * body text that hugged up to a max width frozen at build, until #5047 (below) put it on its own line.
+ *
+ * ── #5047: WHERE THE ACTION SITS (owner decisions 2026-12-21 and 2026-12-22) ─────────────────────────────────────────
+ *
+ * ONE WIDTH RULE. `content` is a row that wraps: the text column, then the action. The action sits at the end of the row,
+ * centered on the text block, while the text keeps 200px, and moves under the text otherwise. 200 in both Figma and code:
+ * Figma holds a minimum width even in a row narrower than it, so the 320 first decided cut the text off on a phone
+ * (measured on a live file). `actions-gap` is the space between the two lines, so it shows only when the action is under.
+ *
+ * THE BODY TEXT FILLS ITS COLUMN (owner answer A). A max width frozen at build ran up to 196px under an action beside it.
+ * The cost, accepted: in Figma the inline link sits on its own line under the text; code keeps it after the last word.
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
@@ -63,7 +72,7 @@ export const banner: ComponentDef = {
   tileGlyph: TILE_GLYPHS['banner'],
   summary: 'A persistent message in the page flow about an important state, with an optional action.',
   description:
-    'A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button under the text, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone with no glyph for a message that carries no status. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).',
+    'A message that sits in the page flow and stays until the user dismisses it or the condition clears: a page-level error, a service notice, an announcement, or the result of a process that has to stay visible. Because it is part of the page and the tab order, it can carry an action: a button beside the text, or under it when the banner is narrow, or a link at the end of the sentence. Four status tones, each with its own glyph shape, so the tone is never carried by color alone, and a neutral tone with no glyph for a message that carries no status. Contained inside a section, or full width at the top of a page. Not a toast (it does not go away by itself), not a field message (that belongs to one field), and not a dialog (it does not block the page).',
 
   props: [
     { name: 'tone', type: "enum: 'info' | 'success' | 'warning' | 'danger' | 'neutral'", values: ['info', 'success', 'warning', 'danger', 'neutral'], default: 'info', required: false, description: 'How serious the message is. Sets the fill, the edge and the glyph. Match it to the message: danger for an error that blocks the user, warning for a risk, success for a finished process, info for other status news, and neutral for a message with no status, such as an announcement or a membership offer. Neutral sits on the secondary background with a neutral edge and shows no glyph.' },
@@ -72,8 +81,8 @@ export const banner: ComponentDef = {
     { name: 'children', type: 'node', required: true, description: 'The body: what happened and what to do next, in one or two sentences. Usually plain text; it can hold a short list or other rich content instead. Never repeat the title.' },
     { name: 'headingLevel', type: "enum: 2 | 3 | 4 | 5 | 6", values: ['2', '3', '4', '5', '6'], default: '2', required: false, description: 'The heading level of the title, matched to where the banner sits in the page outline, so the outline stays in order.' },
     { name: 'icon', type: 'node | false', required: false, description: 'Replaces the tone glyph, or false to hide it in a dense layout. The glyph is hidden from assistive technology either way.' },
-    { name: 'actions', type: 'node, never with link', required: false, description: 'One text Button that resolves the message (Button.Neutral when the file has it), under the body. Name it by what it does ("Retry", "Update billing"). A banner carries one action at most, so a banner with actions takes no link.' },
-    { name: 'link', type: '{ label: string; href: string }, never with actions', required: false, description: 'A link at the end of the body sentence, for a one-line message whose action goes somewhere ("Faster checkout by becoming a member. Join"). It renders as an inline Link, underlined, appended to the body paragraph, and wraps under the text when the line has no room. A banner carries one action at most, so a banner with a link takes no actions. Name the outcome where it fits ("Become a member").' },
+    { name: 'actions', type: 'node, never with link', required: false, description: 'One text Button that resolves the message (Button.Neutral when the file has it). It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower. Name it by what it does ("Retry", "Update billing"). A banner carries one action at most, so a banner with actions takes no link.' },
+    { name: 'link', type: '{ label: string; href: string }, never with actions', required: false, description: 'A link at the end of the body sentence, for a one-line message whose action goes somewhere ("Faster checkout by becoming a member. Join"). It renders as an inline Link, underlined, appended to the body paragraph, and wraps with it. The design file shows it on its own line under the body text; in code it follows the last word. A banner carries one action at most, so a banner with a link takes no actions. Name the outcome where it fits ("Become a member").' },
     { name: 'dismissible', type: 'boolean', default: false, required: false, description: 'Whether the banner shows a close button. Set it together with onDismiss. Leave a banner about a condition that still blocks the user not dismissible.' },
     { name: 'onDismiss', type: 'function', required: false, description: 'Called when the close button is pressed. Remove the banner, store the dismissal so it does not return on reload, and move focus to a sensible place.' },
     { name: 'announce', type: "enum: 'auto' | 'none'", values: ['auto', 'none'], default: 'auto', required: false, description: 'Whether a banner inserted after the page loads is announced: auto announces it through the page\'s live region, assertively for danger and politely otherwise. A banner present when the page loads is never announced; it is read in order.' },
@@ -134,8 +143,8 @@ export const banner: ComponentDef = {
     // ── CORNERS (the proposal's §5, DRAFT): contained rounds, full-bleed is square.
     'edge.contained.radius': 'radius.md',
     'edge.full-bleed.radius': 'radius.none',
-    // ── SPACE (the proposal's §5, DRAFT). In `densitySpacing`: the padding, the glyph to the content, and the body to
-    // the action. The title to the body is FIXED at 4px: one step down at compact would be
+    // ── SPACE (the proposal's §5, DRAFT). In `densitySpacing`: the padding; the glyph to the content, which is also the text
+    // to an action beside it; and the text to an action under it. The title to the body is FIXED at 4px: one step down at compact would be
     // 2px, under the 4px gap floor (owner, 2026-09-29).
     'pad': 'space.200',
     'gap': 'space.150',
@@ -144,8 +153,8 @@ export const banner: ComponentDef = {
     // The title's first line is shorter than the 24px glyph (a 14px label at the snug line height), so the title is padded
     // down to center that line on the glyph, as the accordion's title is. Fixed: it tracks the glyph, not density.
     'title-offset': 'space.050',
-    // #3225 (DRAFT): the space between the body's last word and the inline link, about one word space. Fixed: it reads
-    // as a space in the sentence, not as layout, so density does not move it.
+    // #3225 (DRAFT): the space between the body text and the inline link: about one word space, and since #5047 the step
+    // between their two lines in Figma. Fixed, as the title-to-body step is, so density does not move it.
     'link-gap': 'space.050',
     // ── THE NESTED ACTION'S CODE-SIDE HIT AREA (owner decision C1, #5047): at least 44×44 where the banner leaves room,
     // stopping at the midpoint of the gap to a neighboring target. Not emitted and not in the token contract;
@@ -196,14 +205,29 @@ export const banner: ComponentDef = {
         optional: true,
         note: 'The tone glyph, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color. An i in a circle for info, a check in a circle for success, an exclamation in a triangle for warning and in a circle for danger.',
       },
+      // THE WIDTH RULE (#5047): a row that wraps. The text column fills it down to 200px; when the action no longer fits
+      // beside that, it moves to a second line. `center` centers the two on each other while they share a line.
       content: {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
-        layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
+        layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'fill', y: 'hug' }, wrap: true },
         grow: true,
+        gap: 'gap',
+        rowGap: 'actions-gap',
+        children: ['textColumn', 'actions'],
+        note: 'The text, and the action beside it or under it. It fills the row between the glyph and the close button.',
+      },
+      textColumn: {
+        kind: 'box',
+        role: 'presentation',
+        layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
+        grow: true,
+        // The width the text keeps before the action moves under it (owner decision 2026-12-22, #5047). A literal, as every
+        // projection floor is: no width token says "the narrowest text beside an action".
+        minWidth: 200,
         gap: 'content-gap',
-        children: ['titleBox', 'bodyRow', 'body content', 'actions'],
-        note: 'The title, the body and the action, stacked. It fills the row between the glyph and the close button.',
+        children: ['titleBox', 'bodyRow', 'body content'],
+        note: 'The title and the body, stacked. It keeps at least 200px; when the action does not fit beside that, the action moves under it.',
       },
       titleBox: {
         kind: 'box',
@@ -221,25 +245,24 @@ export const banner: ComponentDef = {
         wrap: true,
         note: 'The title: a short heading that names the issue. It wraps rather than truncating.',
       },
-      // #3225 (Q-BN2.1 A, Q-BN4.1 A): the body sentence and the inline link, in a row that WRAPS and aligns on the text
-      // baseline, so the link follows the last word and drops under the text when the line has no room for it.
+      // #3225 (Q-BN2.1 A), #5047 (owner answer A): the body sentence, and the inline link on its own line under it. The
+      // text fills the column, so it wraps at whatever width the banner has. Code keeps the link after the last word.
       bodyRow: {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
         optional: true,
-        layout: { direction: 'row', align: 'baseline', justify: 'start', sizing: { x: 'fill', y: 'hug' }, wrap: true },
+        layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
         crossAxisFill: true,
         gap: 'link-gap',
         children: ['bodyText', 'link'],
-        note: 'The body sentence, and the link after its last word. When the line has no room for the link, it moves under the text.',
+        note: 'The body sentence, with the link on its own line under it. In code the link follows the last word instead.',
       },
       bodyText: {
         kind: 'text',
         type: 'body-type',
         paintSlot: 'body',
-        // Hugs up to the row's whole width (derived from the build width), so the link sits right after the last word.
-        wrap: 'hug',
-        note: 'The body: what happened and what to do next. It wraps at the width of the banner\'s content.',
+        wrap: true,
+        note: 'The body: what happened and what to do next. It fills the text column and wraps there.',
       },
       link: {
         kind: 'nest',
@@ -249,11 +272,11 @@ export const banner: ComponentDef = {
         nesting: { kind: 'nest-fixed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', tone: 'interactive', state: 'rest' } },
         // Q-BN4.3 A ("Link text", DRAFT approved): Link's own default, stated so it survives a change to Link's.
         overrides: { texts: { label: 'Link text' } },
-        note: 'The inline link: a Link, inline, default weight, medium, after the body\'s last word. Off by default, and never shown with the action.',
+        note: 'The inline link: a Link, inline, default weight, medium, on its own line under the body text; in code, after the last word. Off by default, and never shown with the action.',
       },
       // The rich body: the native slot, kept for content a sentence cannot hold (a list, a run of links). Off by default
       // and empty: a designer turns it on, turns the body off, and fills it (Q-BN2.1 A). Renamed from `body` (#3225), then
-      // from `richBody` (#5577): the part's name is the layer's, and the panel shows the property as `↳ body content`, since `rich body` shows it.
+      // from `richBody` (#5577). The panel shows the property as `↳ body content`, since `rich body` shows it, and Figma names the layer for it (#5839).
       'body content': {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
@@ -269,9 +292,8 @@ export const banner: ComponentDef = {
         role: 'presentation',
         optional: true,
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
-        paddingTop: 'actions-gap',
         children: ['action'],
-        note: 'The action\'s row under the body, so the space above it hides with it. Off by default.',
+        note: 'The action\'s cell: at the end of the row, centered on the text, or under the text when the banner is narrow. Off by default.',
       },
       action: {
         kind: 'nest',
@@ -330,7 +352,14 @@ export const banner: ComponentDef = {
         class: 'hit-target',
         disposition: 'unsupported',
         description:
-          'the action\'s hit area — the nested small text Button is extended in code to at least 44×44px where the banner leaves room, through a transparent `::before`, as Password field\'s Show button is (owner decision C1, #5047). It reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap. Under the body it has the gap above it and the banner\'s padding below, so it is 44×44 at every density, never less than 24. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code.',
+          'the action\'s hit area — the nested small text Button is extended in code to at least 44×44px where the banner leaves room, through a transparent `::before`, as Password field\'s Show button is (owner decision C1, #5047). It reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap. At the end of the row that neighbor is the close button, and the area stops 6px past the button\'s end edge at comfortable, 4 at compact and 8 at spacious, with the banner\'s padding above and below. Under the text it has the gap above it and the banner\'s padding below. So it is 44px tall in both places at every density, never less than 24. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code.',
+      },
+      // #5047 (owner decisions 2026-12-21 and 2026-12-22).
+      {
+        class: 'responsive-layout',
+        disposition: 'lowered',
+        description:
+          'where the action sits — one rule on the banner\'s own width, with no breakpoint and no prop: at the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise. The content is `display: flex; flex-wrap: wrap; align-items: center`, the text column `flex: 1 1 200px; min-inline-size: 0; overflow-wrap: anywhere`, so a word longer than the column breaks inside it instead of running over the action, and the action `flex: none; max-inline-size: 100%`. The column gap is the gap between the glyph and the content; the row gap is the action\'s own. A longer or translated label moves the action under the text instead of squeezing it. The order in the document is the text, the action, the close button in both places, so the tab order never changes.',
       },
       {
         class: 'responsive-layout',
@@ -348,7 +377,7 @@ export const banner: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — logical properties throughout: the glyph and the close button swap edges. No glyph mirrors (the four tone glyphs and the close glyph are symmetric).',
+          'RTL — logical properties throughout: the glyph and the close button swap edges, and an action at the end of the row sits on the left, before the close button. No glyph mirrors (the four tone glyphs and the close glyph are symmetric).',
       },
       {
         class: 'localization',
@@ -361,7 +390,7 @@ export const banner: ComponentDef = {
         class: 'composition',
         disposition: 'refused',
         description:
-          'the inline link — `link` renders an inline Link (default weight, medium) inside the body paragraph, after a space: `<p>{children} <a href>{label}</a></p>`, so it is read as part of the sentence and wraps with it. The prop is typed exclusive with `actions` (a union in which setting one makes the other `never`), so the one-action rule holds at the type level. Tab order: the link, then the dismiss; the banner takes no focus. Its 24px hit area extends in code as Link\'s does, and the content column ends one gap before the dismiss. The dismiss\'s 24px target circle never touches the link, and its 44×44 hit area stops at the midpoint of that gap, so the link\'s target and the dismiss\'s never overlap.',
+          'the inline link — `link` renders an inline Link (default weight, medium) inside the body paragraph, after a space: `<p>{children} <a href>{label}</a></p>`, so it is read as part of the sentence and wraps with it. Figma differs: there the body text fills its column, so the link sits on its own line under the text. Build it after the last word, not as Figma draws it. The prop is typed exclusive with `actions` (a union in which setting one makes the other `never`), so the one-action rule holds at the type level. Tab order: the link, then the dismiss; the banner takes no focus. Its 24px hit area extends in code as Link\'s does, and the content column ends one gap before the dismiss. The dismiss\'s 24px target circle never touches the link, and its 44×44 hit area stops at the midpoint of that gap, so the link\'s target and the dismiss\'s never overlap.',
       },
       // #3225 (Q-BN3 all A).
       {
@@ -450,7 +479,7 @@ export const banner: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button under a longer message, or one that does something ("Retry"). The brand\'s Banner style sets the surface for every banner: Tinted fills it with the tone\'s tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.',
+    usage: 'Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something ("Retry"). The brand\'s Banner style sets the surface for every banner: Tinted fills it with the tone\'s tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.',
     do: [
       'Match the tone to how serious the message is',
       'Name the issue in the title, and say what to do next in the body',
@@ -460,6 +489,7 @@ export const banner: ComponentDef = {
     ],
     implementation: [
       'Move focus to a sensible place after a dismiss',
+      'Put the inline link after the last word of the body. The design file shows it on its own line under the text; code does not.',
     ],
     dont: [
       'Use a banner for a short confirmation like "Saved". Use a toast.',
@@ -498,19 +528,20 @@ export const banner: ComponentDef = {
 
   notes: {
     contested: [
-      'HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the title text property reads "title text" beside the "title" toggle, as Dialog\'s description does; the action row offset (space.150); the page under Components rather than a new feedback section.',
+      'HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the title text property reads "title text" beside the "title" toggle, as Dialog\'s description does; the space between the text and an action under it (space.150); the page under Components rather than a new feedback section.',
+      'HELD FOR THE OWNER (#5047, DRAFT wording): the sentences that say where the action sits and that Figma draws the inline link on its own line (the description, the `actions` and `link` props, usage, the implementation line and the code notes).',
       'HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal\'s own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.',
       'The brief\'s bold (high-contrast) emphasis is not built (Q327.1 A); it can follow, held on #3038.',
-      'HELD FOR THE OWNER (#3225, DRAFT): the link gap is space.050, about one word space; the link text is the nested Link\'s own label, set on the instance as the action\'s "Action" is, because a host property cannot reach a nested instance\'s layer.',
+      'HELD FOR THE OWNER (#3225, DRAFT): the link gap is space.050, about one word space, and since #5047 the space between the body text and the link\'s own line in Figma; the link text is the nested Link\'s own label, set on the instance as the action\'s "Action" is, because a host property cannot reach a nested instance\'s layer.',
     ],
     unverified: [
-      'That a live host keeps `layoutWrap: WRAP` together with BASELINE alignment on the body row, and wraps the link under the hugging body text at a narrow width (#3225). The shim reads both fields back; it does not model the second line.',
-      'That a boolean can toggle a native slot\'s visibility on a live host (`rich body`), and that Update\'s property rename carries the SLOT property from richBody to ↳ body content in place, with the layer keeping the plain name (#3225, #5577).',
-      'That a placed banner with a host narrower than its built width keeps the body inside the banner: the body text hugs at a max width frozen at the built width, as every hugging text does (#1762).',
+      'The exact width at which the action moves under the text (#5047). Measured on a live file with "Retry" 65px wide there: with the close on it was at the end at 398 and under the text at 375, so the change works out at about 379; with the close off, at the end at 370 and under at 343, about 347. These widths depend on the label and the font. The shim reads the wrap, the line gap and the 200 back; it does not lay out a second line.',
+      'That Update\'s property rename carries the SLOT property from richBody to ↳ body content in place (#3225, #5577). Measured on a live file (the trace on #5789): the slot\'s layer takes its property\'s name, so it reads ↳ body content too.',
       'That the native slot keeps a designer\'s body content across a tone or edge switch, as it does across the accordion\'s expansion switch.',
       'Whether the nested buttons\' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466).',
     ],
     evolution: [
+      '#5047 (owner decisions 2026-12-21 and 2026-12-22): the action moved from under the body to the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise; one rule in Figma and code, no axis, still 10 members. 320 was decided first and measured on a live file: Figma holds a minimum width in a row narrower than it, so 75px of the text ran past the edge of the banner at 343. The body text fills its column in place of hugging to a max width frozen at build, which ran up to 196px under an action beside it; the cost is that the inline link sits on its own line in Figma, where code keeps it after the last word (supersedes the Figma half of Q-BN4.1 A).',
       '#3554 Q-CC26 A (owner decision 2026-11-11): the close button\'s part and Figma property are `close`, as on Toast and Dialog, renamed in place through `COMPONENT_RENAMES`; the code prop stays `dismissible`. Accessible names stay per component: Banner names the message it dismisses ("Dismiss error message"), because several banners can share a page, while a Toast is one at a time ("Dismiss") and a Dialog closes ("Close").',
       '#3225 (owner decisions 2026-11-01: Q-BN2.1–.3 A, Q-BN2.4 B, Q-BN3.1–.4 A, Q-BN4.1–.3 A), from the reference brand\'s rebuild: a body text property beside the slot, which stays for rich content behind rich body (an Update carries edited bodies across); a neutral tone, last on the axis, background.secondary with border.tertiary and no glyph (8 to 10 members); an inline link after the body\'s last word, in a wrapping, baseline-aligned row, never with the action.',
       '#2924 (owner Q693 A, Q707 A): a brand-wide Banner style, Tinted (the default) or Outlined, which moves the four fill bindings and nothing else. Bold, a solid tone fill, is held on #3038.',

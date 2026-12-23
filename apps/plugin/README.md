@@ -422,6 +422,15 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   each over its transport against `NodeShim` (`file-shim.ts`), whose write log must stay empty, and compare the data
   with the literals in `agent-read-fixture.ts`. Walks are capped, and a layer that throws on read is listed
   `unreadable` while its siblings are still read.
+- ✅ **Sizes a brand turned off** (#5556, owner decisions Q4 B and Q6) — `componentSizes` narrows a def before it is planned,
+  so a turned-off size is in the file and not in the plan. The dry run lists it as its own case (`sizesOff`), never a drop,
+  and Update file removes it only when the person ticks **Remove sizes turned off** (`src/size-removal.ts`; an agent's
+  update leaves it and says so). A size goes whole or stays whole: any use of one variant keeps the size, marked
+  deprecated, with where. The removal runs once every set is written, parents first, and reads each size again right before it goes: records, instances,
+  properties, added variants and Stop. A prototype link to a turned-off variant isn't counted (#5883). A kept size is offered
+  again the next time its set is checked; one turned back on is adopted, not built twice. Files that use the
+  library can't be seen, and the row says so. No executor change. Held by `test-size-removal.ts`, and
+  `test-size-removal-table.ts` for what a person can change on a variant: its rows are that table, each run through `main.ts`.
 - ✅ **`size-usage`** (#5556) — how many instances each size of each component has in the open file, and where
   (`src/size-usage.ts`), so a brand can see which sizes are unused before `componentSizes` turns one off. It never lets a
   size read as unused when a person uses it: slot content, a nested layer changed from its component's, a duplicate of a
@@ -491,6 +500,22 @@ The iframe entry is now `src/ui/entry.ts`: it imports the studio entry `apps/stu
 no fork) and mounts the Agent toggle into the rail's `rail-agent` slot, Minimize into its `rail-minimize` slot
 and the library home's Agent link switch into `home-agent`, which only the plugin's frame renders, so the web build
 carries none of it.
+
+## Scope (#5563 — the scan a remap reads)
+
+`src/layer-scan.ts` reads chosen layers, the selection, a page or the whole file, and says which layers hold each value
+and what each uses it for: colors by the kind of layer they paint, spacing, corners, stroke width (#5631), whole text
+settings, and shadows. It is separate from the file facts scan behind Start, which counts values and forgets where they
+are; `test-layer-scan.ts` holds the two counts equal over one file.
+
+- **Every layer is read and marked, never skipped:** `instance`, `hidden`, `locked`, `original` (an `Original · …` copy)
+  and `final` (a page named FINAL). What to do with a marked layer is the caller's choice.
+- **Each layer names the variable modes in force on it**, so a value can be compared in its own mode and brand.
+- **It pauses at any layer** once about 50 ms of work has run (`scanTick`, `pace.ts`), so one very large frame does not
+  hold Figma, and it can be stopped: it then returns what it has, with `partial: true`. Start's scan pauses the same way.
+
+The messages are `layer-scan` (with a `scope`), answered by `layer-scan-progress` and `layer-scan-result` or
+`layer-scan-error`, and `scan-stop`. No screen sends them yet. It writes nothing.
 
 ## Scope (#2879 — a file that uses a published Prism3 library)
 

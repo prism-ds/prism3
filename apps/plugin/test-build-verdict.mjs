@@ -371,7 +371,8 @@ const openUpdate = async (page, answer = { present: [], setUp: true }) => {
   if ((await page.locator('[data-p3="update-tab-queue"][aria-selected="true"]').count()) === 0) await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', ...answer });
-  await hooks.need(page, '[data-p3="update-go"]');
+  // #5867: an empty Queue has no foot, so Theme's row, drawn in every Queue, says it is there.
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'), null, { timeout: 15000 });
 };
 /** Reopen Update file while its run is out, to read the step or Stop it. The button is not busy or
  *  disabled (#5866), since its click opens the overlay (`shell/update-file.ts`). The
@@ -399,7 +400,8 @@ const tickTheme = async (page, answer = { present: [], setUp: true }) => {
   await setItem(page, 'theme', true);
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', ...answer });
-  await hooks.need(page, '[data-p3="update-go"]');
+  // #5867: an empty Queue has no foot, so Theme's row, drawn in every Queue, says it is there.
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'), null, { timeout: 15000 });
 };
 /** Build these sets through Update file (#2909, Q2909.5 A): the sets queued in the file (#3129, the host's answer carries
  *  the queue), the theme unticked, so the run is the sets step alone. Returns false if the checklist could not be driven. */
@@ -2165,9 +2167,20 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ok(onStart.start && (onStart.bar ?? '').includes("This file's saved brand didn't resolve"),
       `#2007 New brand: the start screen still says the file's brand did not resolve — "New brand" loads nothing, so the failure stands — start screen ${onStart.start}, bar ${JSON.stringify((onStart.bar ?? '').slice(0, 80))}`);
     await hooks.click(page.locator('[data-p3="start-example"]').first(), { timeout: 4000 }).catch(() => {});
+    // #5979: the brand it replaces is the file's own, though it did not resolve, so the choice asks first.
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'), { timeout: 4000 }).catch(() => {});
     await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden !== false, null, { timeout: 5000 }).catch(() => {});
     const on = await read(page);
     ok(on.bar === null && allOn(on), `#2007 New brand: leaving the start screen with an example is a load, and turns the writes back on — ${JSON.stringify(on)}`);
+    // #5979: undoing back to the file's brand that did not open is not a repair. The writes go off again for the same
+    // reason, and nothing is posted: the theme on hand is the demo's. Mutation: `undoLastLoad` not putting
+    // `restoreFailure` back → `#5979 undo to a brand that did not open: …`.
+    await hooks.click(page.locator('[data-p3="bar-main"] [data-p3="undo-load"]'), { timeout: 4000 }).catch(() => {});
+    await page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
+    const undone = await read(page);
+    const tried = await tryWrites(page);
+    ok((undone.bar ?? '').includes("This file's saved brand didn't resolve") && allOff(undone) && tried.posted.length === 0,
+      `#5979 undo to a brand that did not open: the writes are off again, for the same reason, and post nothing — ${JSON.stringify({ bar: (undone.bar ?? '').slice(0, 70), off: undone.apply, posted: tried.posted })}`);
     ok(errors.length === 0, `#2007 New brand: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }

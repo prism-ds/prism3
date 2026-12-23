@@ -65,10 +65,6 @@ export const setAgentLinkStatus = (st: AgentLinkStatus): void => {
   agentLinkStatus = { short: st.short, error: st.error, full: st.full };
   for (const f of linkWatchers) f();
 };
-/** #4992 S5 (board B7): the link's status as last reported, for the Updates drawer, which heads an otherwise empty Queue
- *  with it; and a watch on it, so the drawer repaints as the line changes. The watch returns its own removal. */
-export const agentLinkNow = (): AgentLinkStatus => agentLinkStatus;
-export const watchAgentLink = (fn: () => void): (() => void) => { linkWatchers.add(fn); return () => { linkWatchers.delete(fn); }; };
 
 /** #5176: the file's kept History (`history-kept`), handed over by the plugin's UI entry once the main thread reads it;
  *  `you` is the name this session's runs are kept under. The studio never sets it, so on the web History keeps nothing. */

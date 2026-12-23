@@ -78,7 +78,7 @@ export type Live = {
   getInstancesAsync?(): Promise<unknown>;
   remove(): void;
 };
-type Root = { findAllWithCriteria(c: { types: string[] }): readonly unknown[] };
+export type Root = { findAllWithCriteria(c: { types: string[] }): readonly unknown[] };
 
 const stamped = (n: Live): boolean => { try { return STAMP_SHAPE.test(n.getSharedPluginData?.(NS, STAMP_KEY) ?? ''); } catch { return false; } };
 /** Whether `n` is a Prism3 icon under one of `names`. A name from before a rename counts as the name it has now. */
@@ -187,7 +187,7 @@ export const placesOf = (xs: readonly Live[]): string[] => [...new Set(xs.map((x
 const placedByHand = (x: Live): boolean => !above(x).some((p) => p.type === 'INSTANCE' || (p.type === 'COMPONENT' && stamped(p)));
 
 /** Everything that can hold component properties: each set, and each component that is no set's variant. */
-const holdersIn = (root: Root): Live[] => (root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }) as readonly Live[]).filter((h) => h.parent?.type !== 'COMPONENT_SET');
+export const holdersIn = (root: Root): Live[] => (root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }) as readonly Live[]).filter((h) => h.parent?.type !== 'COMPONENT_SET');
 /** Built by Prism3 and still its to update. A Duplicate's records name the nodes it was copied from, so it is the
  *  designer's here, as a set whose updates are off is. */
 export const prism3s = (h: Live): boolean => !readUpdatesOff(h) && (h.type === 'COMPONENT_SET' ? h.children ?? [] : [h]).some((m) => stamped(m) && readBaseline(m)?.id === m.id);
