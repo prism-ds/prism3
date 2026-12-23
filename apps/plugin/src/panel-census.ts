@@ -15,10 +15,11 @@
  * not a Prism3 set: the scoped check says that, never this read.
  *
  * CLEAN UP (Q3137.7 A). With panels off, the live panels can be removed, but only the ones that still hold what was drawn
- * (`panelUnedited`): a panel a designer edited stays. The removal re-reads the file; it never trusts the preview's list.
+ * (`panelUnedited`): a panel a designer edited stays, and one that may be a designer's copy is neither counted nor removed
+ * (#5897). The removal re-reads the file; it never trusts the preview's list.
  */
 import type { PanelSet } from './messages';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, leadsPanel, panelUnedited, readPanelTag, type PanelApi, type PanelTag, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, leadsPanel, ownPanel, panelUnedited, readPanelTag, type PanelApi, type PanelTag, type PNode } from './doc-panel';
 
 /** The root as the census reads it: the document search `allPanels` runs. */
 export type CensusRoot = Pick<PanelApi, 'root'>['root'];
@@ -58,7 +59,7 @@ export type SetLookup = { getNodeByIdAsync?(id: string): Promise<{ readonly name
 /** #5411: a kind of panel drawn beside its set, as Clean up reads it: its live ones, and whether one still holds what was
  *  drawn. The usage panels' by default, the specs' from `spec-panel.ts`. */
 export type PanelKind = { readonly live: (root: CensusRoot) => { node: PNode; tag: { def: string; set: string } }[]; readonly unedited: (api: Pick<PanelApi, 'root'>, n: PNode) => Promise<boolean> };
-const USAGE: PanelKind = { live: livePanels, unedited: panelUnedited };
+const USAGE: PanelKind = { live: (root) => livePanels(root).filter(({ node, tag }) => ownPanel(node, tag)), unedited: panelUnedited };
 
 export const panelsCleanCount = async (api: Pick<PanelApi, 'root'> & SetLookup, kind: PanelKind = USAGE): Promise<PanelsCleanCount> => {
   const live = kind.live(api.root);
