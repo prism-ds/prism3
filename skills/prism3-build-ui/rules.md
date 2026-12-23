@@ -49,7 +49,9 @@ A color role resolves differently per mode (`light` / `dark` / `hc-light` / `hc-
 may ship fewer, or more, such as `wireframe` or its own custom modes). Bind the **role**; the mode drives the value. Never copy a resolved hex into
 your component — that pins one mode and breaks the others. For code, build from
 `<brand>.base.tokens.json` plus one `<brand>.<mode>.overlay.tokens.json` per extra mode: a
-stock DTCG reader (Style Dictionary 4 and later) resolves that pair with no custom code. The
+stock DTCG reader (Style Dictionary 4 and later) resolves that pair with no custom code. Beside them,
+`<brand>.mobile.media.tokens.json` holds the phone type sizes and
+`<brand>.reduced-motion.media.tokens.json` the shorter motion: apply each inside its media query. The
 single `<brand>.tokens.json` keeps its per-mode values under `$extensions`, which a standard
 reader ignores, so on its own it builds one mode. The sidecar's `mode_overrides` describes
 those values; it is not how they reach your build.
