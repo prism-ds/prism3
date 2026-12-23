@@ -76,7 +76,7 @@ import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi,
 import { clearOrphanSpecPanels, drawSpecPanel, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, hasPanel, notDrawn, PANEL_FORMAT, panelFamily, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, hasPanel, notDrawn, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
 import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComponentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
@@ -91,6 +91,7 @@ import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-m
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
 import { materializeForBrand, materializerFor } from './brand-def';
+import { propertyKeys, readMade, recordMade } from './made-properties';
 import { dueOf, entryFor, formerEntry, needsPrint, outdated, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
 import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
@@ -1154,6 +1155,10 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           await clearOrphanSpecPanels(figma as unknown as PanelApi, page, target.id);
         }
       }
+      // #5895: the set this build finds, as the build finds it, and what it held before. Read now: after the build, a property
+      // it added can't be told from one that was there.
+      const prior = (targetPage ?? (figma.currentPage as unknown as CompPageTarget)).findOne((n) => n.type === 'COMPONENT_SET' && n.name === target.id);
+      const before = prior ? propertyKeys(prior) : [], recordable = !prior || !!readMade(prior);
       const built = await applyComponentPlan(project(target), figma, {
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).
         targetPage,
@@ -1187,7 +1192,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           // widening the message contract in `messages.ts` never agreed to, and one that reads as intentional.
           sink.post({ type: 'component-progress', phase: p.phase, done: p.done, total: p.total, chunkMs: p.chunkMs, ...(hand.throttled ? { throttled: true as const } : {}) });
         },
-      });
+      }).catch((err: unknown) => { if (prior && recordable) recordMade(prior, project(target), before); throw err; });
       // THE AS-BUILT LEDGER (#2909 Q2909.8 A): a set this build landed whole, every member fresh or already this plan's,
       // is recorded as built from the def it was materialized to. A set holding a member from another plan (`stale`) is
       // not: it still is what it was, and its entry says so. CAUGHT: the set is built, and the record is bookkeeping.
@@ -1195,6 +1200,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // its components do (`emittedComponents`). The file's read counts it present (`readPresent`), so unrecorded here it
       // read "not checked yet: built before Prism3 kept a record" on a fresh file.
       if ((built.id || built.emittedComponents !== undefined) && built.stale === 0) { try { recordSets(figma.root, { [target.id]: { ...entryFor(materializeForBrand(target, brandInput), project(target)), ...panelFormatOf(usage)(target.id) } }); } catch { /* read as unrecorded */ } }
+      // #5895: the properties Prism3 made on the set, so a later update can tell them from a designer's. A set that was
+      // already there with no record gets none here: a build removes nothing, so its first record is its next update's. CAUGHT, as the ledger is.
+      if (built.id && recordable && !target.figmaProperties?.emitAsComponents) { try { recordMade(await figma.getNodeByIdAsync(built.id), project(target), before); } catch { /* no record: an update keeps what it can't place */ } }
       // #3129 Q833 A: and its add-queue key is cleared in the same place, so a set that fails, or is stopped before it
       // runs, stays queued. A set made first as a nested set (#1633), or by the agent's build, clears here too.
       if (built.id && built.stale === 0) { try { clearQueued(queueRoot(), [target.id]); } catch { /* cleared by the next queue write */ } }
@@ -1966,7 +1974,9 @@ const PRINT_MEMO_MAX = 256;
 const restampQuiet = (): void => {
   try {
     const ledger = readLedger(figma.root);
-    const now = ledgerNow();
+    // #5919: with no panel fields. This reads no page, so it can't tell a set with no panel from one whose panel is behind;
+    // the entry keeps its own (`recordSets`), so a panel that is behind still reads due.
+    const now = ledgerNow(undefined, NONE_KEPT);
     const stale = Object.keys(ledger).filter((id) => { const e = now(id); return !!e && outdated(ledger[id], e); });
     if (!stale.length) return;
     const print = printNow();
@@ -3691,11 +3701,20 @@ onUiMessage((msg: UiToMain) => {
  *  usage panels on for this file, the sets whose update checks a panel (`updateTargets`' `doc`); nothing on any other.
  *  The file's switch is read once per call, unless the caller hands in the value its run already read (#3870). Defined
  *  here, at the end, so the lines public guides cite above stay put; it is called only once the module has loaded. */
-const panelFormatOf = (panels?: OutputChoice): ((def: string) => { panel?: number; changed?: string; line?: string }) => {
+const panelFormatOf = (panels?: OutputChoice): ((def: string) => { panel?: number; changed?: string; line?: string; text?: string }) => {
   const on = panels ?? usageOf(docSettingsNow());
   // #5250: and the first lines the template sets, read once a call, so a type change makes the lead sets due.
   let line: string | undefined;
   const lineNow = (): string => (line ??= firstLineKey(figma as unknown as PanelApi));
+  // #5918: and the words it shows, so a def whose words moved makes the set due only when its panel would read differently.
   // #2889: and the text of its "Last changed in" block, so a fold that moves it makes the set due (owner decision A).
-  return (id) => (leadsPanel(id) && keeps(on, id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id), line: lineNow() } : {});
+  return (id) => (leadsPanel(id) && keeps(on, id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id), line: lineNow(), text: panelTextOf(id) } : {});
+};
+/** #5918: the hash of what `id`'s usage panel says, as `updateTargets`' `doc` plans it. A def's words are fixed for the
+ *  session, so each is worked out once. */
+const panelTexts = new Map<string, string>();
+const panelTextOf = (id: string): string => {
+  let t = panelTexts.get(id);
+  if (t === undefined) { const d = componentDefs.find((x) => x.id === id); panelTexts.set(id, t = d ? planDocPanel(d, { names: defName }).hash : ''); }
+  return t;
 };
