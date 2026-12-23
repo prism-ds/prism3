@@ -43,7 +43,8 @@
  * the still member; an indeterminate ring's is the turning arc at rest, the Spinner's third of the circle (Q545 B).
  *
  * THE HEADER aligns the label and the value on their baseline (owner Q535.1 A), so the two type sizes share one
- * line of text; its floor still holds one height whether or not the value shows. Both are filled outlines on the 24-unit artboard, so the band scales with
+ * line of text; its floor still holds one height whether or not the value shows. The label always shows, in Figma as
+ * in code (#5577, owner decision 2026-12-22), so the header is never empty and the value always sits at the end. Both are filled outlines on the 24-unit artboard, so the band scales with
  * the size the way the Spinner's does. Not a stroke on the ring box: a stroke binds a border role (Q346), and no
  * border role clears 3:1 against the fill. Not one glyph with two layers, as the Spinner's is: a glyph takes one ink,
  * and the track is a different role from the arc (call 5).
@@ -131,7 +132,7 @@ export const progress: ComponentDef = {
     label: 'color.text.primary',
     body: 'color.text.secondary',
   },
-  // The gaps stay fixed at every density, as Dialog's and the groups' do: none sits beside a padding to keep in step.
+  // The gaps stay fixed at every density: none sits beside a padding to keep in step.
 
   anatomy: {
     root: 'container',
@@ -160,7 +161,6 @@ export const progress: ComponentDef = {
       label: {
         kind: 'text',
         type: 'label-type',
-        optional: true,
         note: 'What is in progress, with an active verb. It is also the accessible name.',
       },
       value: {
@@ -390,7 +390,7 @@ export const progress: ComponentDef = {
     // The message row comes and goes with the status.
     footprintVaries: ['status'],
     texts: {
-      label: { part: 'label', default: 'Label', figmaName: '↳ label text' },
+      label: { part: 'label', default: 'Label', figmaName: 'label text' },
       valueText: { part: 'value', default: '50%', figmaName: '↳ value text', also: ['ringValue'] },
       // "100%" at complete: its own parts and property, because one TEXT property shows one default on every member
       // (#1567). Figma-only: code renders both from `valueText`.
@@ -398,7 +398,6 @@ export const progress: ComponentDef = {
     },
     swaps: {},
     booleans: {
-      showLabel: { part: 'label', default: true, figmaName: 'label', figmaOnly: true },
       showValue: { part: ['value', 'ringValue', 'valueComplete', 'ringValueComplete'], default: true, figmaName: 'value' },
       message: { part: ['messageComplete', 'messageError'], default: true, figmaName: 'message' },
     },

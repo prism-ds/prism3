@@ -4010,7 +4010,7 @@
     "exports": [
       {
         "name": "Design tokens (dtcg)",
-        "format": "DTCG JSON (application/json); <slug>.base.tokens.json + <slug>.<mode>.overlay.tokens.json; per-group split optional; never <slug>.tokens.json; multiple downloads, not zipped",
+        "format": "DTCG JSON (application/json); <slug>.base.tokens.json + <slug>.<mode>.overlay.tokens.json; per-group split optional; never <slug>.tokens.json; several files download as one <slug>.tokens.zip, one file as itself",
         "button": "↓ Download tokens",
         "settings": [
           "tokenNameCase kebab|snake",
