@@ -178,7 +178,7 @@ export const motionStageSection = (
   wrap.dataset.sgSection = 'motion-stage';
 
   // ── what plays: the preset, then the patterns that use it (below) ─────────────────────────────
-  const pick = el('div', 'mo-pick');
+  const pick = el('div', 'mo-toolbar mo-pick');
   const presetLabel = el('label', 'mo-slowmo');
   presetLabel.append(document.createTextNode(`${copy.preset} `));
   const presetSel = hook(viewOnly(el('select', 'p3-select p3-mo-preset')), 'motion-stage-preset') as HTMLSelectElement;
