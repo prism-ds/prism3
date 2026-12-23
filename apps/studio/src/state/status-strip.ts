@@ -301,8 +301,8 @@ export const stripVerdict = (x: {
   }
   // #4067: the update's count is its own verdict's sets written to (`wroteTo`), the number its headline gives, never
   // the in-place pass's progress, which counts only the sets whose members it writes (a run of 6 sets so counted wrote to 37).
-  // #6016: these three are warned when part or all of what their word names was refused, so their own headline stands for it.
-  const partly = (r: Result): boolean => !!r.warn && (r.step === 'guides' || r.step === 'setup' || r.step === 'cover');
+  // #6016: these two are warned when part or all of what their word names was refused, so their own headline stands for it.
+  const partly = (r: Result): boolean => !!r.warn && (r.step === 'setup' || r.step === 'cover');
   const said = (h: string): string => h.replace(/^[✓✗⚠]\s*(.)/u, (_m, c: string) => c.toUpperCase());
   const words = x.results.map((r) => (partly(r) ? said(r.headline) : r.step === 'update' ? (x.icons && !(r.sets ?? u?.done) ? said(r.headline) : STRIP_COPY.updated(r.sets ?? u?.done ?? 0)) : STRIP_COPY.done[r.step]));
   // #3308: each step that had problems says so in its own headline, after the steps; the line is then a warning.

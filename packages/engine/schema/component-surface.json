@@ -524,8 +524,9 @@
     },
     "select": {
       "members": 84,
-      "sha256": "9b9f1d5a67d654536fbfc2309382822dbc4207ee697d0c180d8041e61eb3bf50",
+      "sha256": "f561f3fcf49f75cf066a3beb2ff1e2377aa8adbc460b14cdda65227fd6556d0f",
       "properties": [
+        "label:BOOLEAN",
         "leading icon:BOOLEAN",
         "message:BOOLEAN",
         "placeholder:TEXT",
@@ -861,7 +862,7 @@
     },
     "search-field": {
       "members": 84,
-      "sha256": "2168ea6546fe0bc063faeec967890bb888ccca9800323a7d8114d09c6efd2795",
+      "sha256": "d202fa248b66ad44723ec3ab638886e1e0b42f971b6438d5a0a47b7b8249616a",
       "properties": [
         "entered text:TEXT",
         "label:BOOLEAN",
@@ -929,9 +930,10 @@
     },
     "code-input": {
       "members": 48,
-      "sha256": "9b56d2c1493e764d9ed6e1087543093b6efb922b62f019e11e854d6f46a55d0a",
+      "sha256": "db4d41596016b37f99f8d77dc3add6647fdf990cdf36103e97ad06dbfc52e46d",
       "properties": [
         "items:SLOT",
+        "label:BOOLEAN",
         "message:BOOLEAN"
       ]
     },

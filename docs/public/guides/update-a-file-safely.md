@@ -53,7 +53,7 @@ The drawer keeps the Queue's rows as you checked them out and follows the run on
 
 If a step fails, the drawer opens next time with "The last update stopped at" and the step and its reason. <!-- src: apps/studio/src/state/update-file.ts@"stopped: (step: string" -->
 
-If the update writes every set and some still differ from the plan, the run goes on to its next step and ends as a warning: it counts the sets written and those still "to check". History names what differs in each set to check. A cover, a set's canvas labels, style guides or a setup step Figma refused are a warning too, with the reason in History, and are offered again next time. A set that stopped or was not updated still ends the run. <!-- src: apps/plugin/src/update-apply.ts@": failed.length ? `⚠" -->
+If the update writes every set and some still differ from the plan, the run goes on to its next step and ends as a warning: it counts the sets written and those still "to check". History names what differs in each set to check. A cover, a set's canvas labels or a setup step Figma refused are a warning too, with the reason in History, and are offered again next time. A set that stopped or was not updated still ends the run, and so do style guides the plugin couldn't read. <!-- src: apps/plugin/src/update-apply.ts@": failed.length ? `⚠" -->
 
 ## The rules every write follows
 

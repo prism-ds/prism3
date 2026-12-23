@@ -4,10 +4,10 @@
 
 **Clean up (#6015).** A removal that threw answered with zero counts, which the panel took as "nothing left". The answer now says when its counts are no reading (`uncounted`) and how many it couldn't remove (`failed`). The tab keeps the rows and says why. A removal refused behind another write ends with the reason, whatever holds the file. An agent's `panels-clean` has no row of its own in the panel, so the old rule waited for a verdict that never came. Remove is off while anything else writes. A refused "Turn off updates" is answered too, so the Queue stops reading.
 
-**Refused parts (#6016).** Build's canvas labels, the cover, About this library, the version Set up file saves before it moves sets, and the style guides' read of the file each end as `⚠` with their cause. The run goes on.
+**Refused parts (#6016).** Build's canvas labels, the cover, About this library, and the version Set up file saves before it moves sets each end as `⚠` with their cause. The run goes on. Style guides whose read of the file fails are not among them: the run stops there and says it failed (#6065).
 
 **Why the ledger carries `undrawn`.** A build records its set before the labels are drawn, and nothing in the due read looks at labels, so the set read as current for good. The flag makes it due (`labels`) until a write draws them. An update whose labels are refused marks it too: it warned already (#4954) but recorded the set as current.
 
-**The run's line.** It named a warned step by what the step is for: "Style guides drawn" over none drawn. Setup, cover and style guides now use their own headline when warned.
+**The run's line.** It named a warned step by what the step is for: "Cover page drawn" over an empty page. Setup and cover now use their own headline when warned.
 
 **Trap for tests.** The panel's `refused` resets Clean up's slots before the rule that leaves a pending slot to the running operation's own verdict.

@@ -26,7 +26,7 @@
  * `localStorage` and the plugin writes nothing, and the entry — the one module allowed to know which
  * host it is in — wires that. Unset, a rebuild persists nothing, which is what a Node test wants.
  */
-import { brandTheme, type BrandInput, type Theme, resolvePreview, type ResolvedPreview } from '@prism3/engine';
+import { brandTheme, type BrandInput, type GradientInput, type Theme, resolvePreview, type ResolvedPreview } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { resolvedModes } from './verdict';
 import { stashBefore, type UndoLoad } from './undo-load';
@@ -334,9 +334,11 @@ export const stashForLoad = (name: string, asked?: boolean): UndoLoad | null => 
  *  the overwrite confirm still guards them. `loadInput` would make them the baseline and the confirm would stop asking. */
 export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: BrandInput, keepView = false): void => {
   brandState = structuredClone(input);
-  // #4215: an Undo load back to the brand boot put there is a choice, so it never puts back the boot OBJECT, which
-  // `provenance === bootProvenance` reads as "nothing chosen" (#1197). A fresh frozen copy is equal by value.
-  provenance = prov === bootProvenance ? provenanceOf(prov.origin, prov.baseline) : prov;
+  // #4215: an Undo load back to the brand boot put there is a choice, so it must not read as "nothing chosen"
+  // (`provenance === bootProvenance`, #1197). The boot marker moves to a copy, so the brand keeps the provenance it had,
+  // and what is kept beside it (`keptGradients`, #6058).
+  if (prov === bootProvenance) bootProvenance = provenanceOf(prov.origin, prov.baseline);
+  provenance = prov;
   took = false;   // as `loadInput`
   resolve();
   // The brand may be one that arrived refused (review of 6e73dba1): then the resolve above fails
@@ -363,6 +365,11 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
   invalidate('page');
 };
 
+/** The gradients the Gradients switch took out of a brand, for the rest of the session (#6058), by the load the brand came
+ *  from: a brand loaded over this one never gets them, and Undo load brings this one back with them still kept. `taken`
+ *  is the list as it was; `now` follows each brand color renamed since, as the brand's own gradients do. */
+export const keptGradients = new WeakMap<Provenance, { readonly taken: GradientInput[]; readonly now: GradientInput[] }>();
+
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`): the levers back to `saved`, the brand the file holds (the plugin's
  *  last Apply), or, with `saved` null, to the baseline of the last load or import. Through `restoreInput`, so it resolves,
  *  saves as Undo load does, and the brand put back IS the baseline: `isDirty` reads false after it. Unlike a load or Undo
@@ -373,6 +380,9 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
  *  loaded and equals the one the file holds, so the reset only makes the file's brand the baseline. */
 export const resetToSaved = (saved: BrandInput | null, name: string): UndoLoad | null => {
   const to = resetProvenance(provenance, saved);
+  // The file's brand is this same brand, saved with its gradients off, so the ones kept beside it go with it (#6058).
+  const kept = keptGradients.get(provenance);
+  if (kept && !to.baseline.gradients) keptGradients.set(to, kept);
   const keep = isDirty(brandState, to) ? stashBefore(brandState, provenance, name, lastGoodInput) : null;
   // #5509: the baseline can itself be one the engine refuses (a file that opened on it), so what the screen falls back to
   // is the brand it shows now, never the baseline, which would throw here. The refusal reads as it did on load.
