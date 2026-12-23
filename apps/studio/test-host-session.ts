@@ -271,7 +271,7 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   // #2879: the two new answers act on the brand session only, like the empty one.
   const reading = step(init, { kind: 'restore-input-reading' });
   ok(reading.next === init && reading.effect === 'readFile' && reading.topics.length === 0, 'restore-input-reading: no host state; asks for "Reading this file"');
-  const lib = step(init, { kind: 'restore-input-library', library: { name: 'Product Library', versions: ['0.237.0'], instances: 3, bindings: 0 } });
+  const lib = step(init, { kind: 'restore-input-library', library: { name: 'Product Library', versions: ['0.237.0'], instances: 3, bindings: 0, styles: 0 } });
   ok(lib.next === init && lib.effect === 'libraryHome' && lib.topics.length === 0, 'restore-input-library: no host state; asks for the library home');
   const err = step(init, { kind: 'restore-input-error', message: 'unknown schema 9' });
   ok(err.next.restoreError === 'unknown schema 9' && same(err.topics, ['host']), 'restore-input-error: records the message and invalidates host (the bar)');

@@ -18,8 +18,13 @@
  * BY-NAME MUTATIONS (each proven red, then restored):
  *   - drop "local beats remote" in `classifyFile` (move the `localPrism3` row below the library rows) →
  *     "file-kind: local collections + library instances → brand (got library)" fails;
+ *   - drop the styles from `classifyFile`'s library row → "file-kind: Prism3 library styles only → library" fails;
+ *   - drop the key read off a Prism3 instance's own bindings → "file-kind: a page of instances alone still names the library";
+ *   - in `main.ts`, answer `getStyleByIdAsync` with null → "file-kind/main: a library file through main.ts …" fails;
  *   - count an unstamped remote instance as Prism3's → "file-kind: another library's instances only → undecided" fails.
  */
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
 import { FileShim } from './file-shim';
 import { stampOwnedModes } from './src/write-figma';
 import { classifyFile, outcomeOf, probeFile, type FileKind, type FileKindApi, type PageNode, type LibraryCollection } from './src/file-kind';
@@ -43,6 +48,15 @@ const localMain = () => ({ remote: false, ...shared({}) });
 const instance = (main: unknown): PageNode => ({ type: 'INSTANCE', getMainComponentAsync: async () => main as never });
 const frame = (children: PageNode[], boundVariables?: Record<string, unknown>): PageNode => ({ type: 'FRAME', children, boundVariables });
 const alias = (id: string) => ({ type: 'VARIABLE_ALIAS', id });
+
+/** Remote styles, each by its id: a Prism3 library's (marked `owned`), another library's, and one of the file's own. */
+const STYLES: Record<string, { remote: boolean; getSharedPluginData: (ns: string, k: string) => string }> = {
+  'S:p3-body': { remote: true, ...shared({ owned: '1' }) },
+  'S:p3-raised': { remote: true, ...shared({ owned: '1' }) },
+  'S:other': { remote: true, ...shared({}) },
+  'S:local': { remote: false, ...shared({ owned: '1' }) },
+};
+const text = (styles: Partial<PageNode>): PageNode => ({ type: 'TEXT', ...styles });
 
 type Remote = { vars: Record<string, { remote: boolean; variableCollectionId: string }>; collections: Record<string, { remote: boolean; key: string; getSharedPluginData: (ns: string, k: string) => string }> };
 /** A library with one Prism3 collection (stamped) and one other library's collection (not). */
@@ -70,6 +84,7 @@ const file = (o: { local?: 'none' | 'plain' | 'stamped'; page: PageNode[]; clock
     page: { children: o.page },
     getVariableByIdAsync: async (id) => { if (o.throws) throw new Error('read failed'); return REMOTE.vars[id] ?? null; },
     getVariableCollectionByIdAsync: async (id) => REMOTE.collections[id] ?? null,
+    getStyleByIdAsync: async (id) => STYLES[id] ?? null,
     libraryCollections: async () => { if (o.libraries === 'refused') throw new Error('permission'); return o.libraries ?? LIBRARIES; },
     now: o.clock ?? (() => 0),
   };
@@ -83,6 +98,10 @@ const cases: [string, FileKindApi, FileKind][] = [
   // Row 4: confirmed Prism3 use, by instances or by bindings.
   ['Prism3 library instances → library', file({ page: [frame([instance(prism3Main('0.237.0')), instance(prism3Main('0.237.0'))])] }), 'library'],
   ['Prism3 library bindings → library', file({ page: [frame([], { fills: [alias('VariableID:p3')] })] }), 'library'],
+  ['Prism3 library styles only → library', file({ page: [text({ textStyleId: 'S:p3-body' })] }), 'library'],
+  ['another library\'s styles only → undecided', file({ page: [text({ textStyleId: 'S:other' })] }), 'undecided'],
+  ['the file\'s own styles only → new', file({ page: [text({ textStyleId: 'S:local' })] }), 'new'],
+  ['a style id nothing answers to, none, and mixed → new', file({ page: [text({ textStyleId: 'S:gone', fillStyleId: '', strokeStyleId: Symbol('mixed') })] }), 'new'],
   // A local collection without Prism3's stamp is a designer's own, not a brand file.
   ['an unstamped local collection + Prism3 instances → library', file({ local: 'plain', page: [instance(prism3Main('0.237.0'))] }), 'library'],
   // Row 5: another library in use too.
@@ -143,6 +162,21 @@ for (const [name, api, want] of cases) {
   const s = await probeFile(file({ page: [inner] }));
   ok(s.prism3Instances === 1 && s.prism3Bindings === 0, `file-kind: a remote instance counts once and its layers are not walked (instances ${s.prism3Instances}, bindings ${s.prism3Bindings})`);
 }
+// Styles are counted once each, however many layers take one, across every field a layer can take a style in.
+{
+  const s = await probeFile(file({ page: [text({ textStyleId: 'S:p3-body' }), text({ textStyleId: 'S:p3-body', fillStyleId: 'S:other' }), frame([text({ effectStyleId: 'S:p3-raised' })])] }));
+  ok(s.prism3Styles === 2 && s.otherRemote === 1, `file-kind: counts 2 different Prism3 styles and 1 other (got ${s.prism3Styles} and ${s.otherRemote})`);
+}
+// The common library file: instances alone. The instance's own binding gives the key the name is found by, and is not counted.
+{
+  const bound: PageNode = { ...instance(prism3Main('0.237.0')), boundVariables: { fills: [alias('VariableID:p3')] } };
+  const s = await probeFile(file({ page: [bound] }));
+  ok(s.libraryName === 'Product Library' && s.prism3Bindings === 0,
+    `file-kind: a page of instances alone still names the library, and counts no binding (name ${JSON.stringify(s.libraryName)}, bindings ${s.prism3Bindings})`);
+  // Another library's collection under a Prism3 instance never lends its name.
+  const other = await probeFile(file({ page: [{ ...instance(prism3Main('0.237.0')), boundVariables: { fills: [alias('VariableID:other')] } }] }));
+  ok(other.libraryName === null && other.otherRemote === 0, `file-kind: an unstamped collection under a Prism3 instance gives no name and no count (name ${JSON.stringify(other.libraryName)}, other ${other.otherRemote})`);
+}
 // No name without the permission, and the decision does not move.
 {
   const s = await probeFile(file({ page: [frame([], { fills: [alias('VariableID:p3')] })], libraries: 'refused' }));
@@ -160,5 +194,48 @@ for (const [k, want] of [['library', 'restore-input-library'], ['brand', 'restor
   ok(outcomeOf(k) === want, `file-kind: ${k === 'undecided' ? 'an' : 'a'} ${k} file posts ${want} (got ${outcomeOf(k)})`);
 }
 
+// ── through the real `main.ts`: what the panel is told as the plugin opens ──────────────────────────────────────────
+// The rows above hand `probeFile` a port built here; this holds the port `main.ts` builds over `figma`, and the messages it
+// posts. The expected messages are literals.
+{
+  const g = globalThis as Record<string, unknown>;
+  const settle = () => new Promise<void>((r) => setImmediate(r));
+  g.__html__ = ''; g.PRISM3_BUILD = '2026-12-23T00:00:00Z tree-test0000'; g.PRISM3_DEV = false; g.PRISM3_NETWORK = false;
+  // Zero-delay timers run; the rest (the budget, the polls) are held, so no clock decides a case.
+  g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) setImmediate(fn); return 1; }) as unknown as typeof setTimeout;
+  g.clearTimeout = (() => undefined) as unknown as typeof clearTimeout;
+  const MAIN = pathToFileURL(resolve(dirname(fileURLToPath(import.meta.url)), 'src/main.ts')).href;
+  const none = async () => [];
+  let n = 0;
+  const opened = async (page: PageNode[]): Promise<Record<string, unknown>[]> => {
+    const posted: Record<string, unknown>[] = [];
+    const host = {
+      showUI: () => undefined, on: () => undefined, notify: () => ({ cancel: () => undefined }), loadAllPagesAsync: async () => undefined,
+      ui: { postMessage: (m: Record<string, unknown>) => { posted.push(m); }, onmessage: null as null | ((m: unknown) => void), resize: () => undefined },
+      clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined, deleteAsync: async () => undefined },
+      root: { name: 'product file', type: 'DOCUMENT', children: [], findAllWithCriteria: () => [], getSharedPluginData: () => '', getSharedPluginDataKeys: () => [], setSharedPluginData: () => undefined, getPluginData: () => '', setPluginData: () => undefined },
+      currentPage: { name: 'Page 1', children: page },
+      variables: { getLocalVariableCollectionsAsync: none, getLocalVariablesAsync: none,
+        getVariableByIdAsync: async (id: string) => REMOTE.vars[id] ?? null, getVariableCollectionByIdAsync: async (id: string) => REMOTE.collections[id] ?? null },
+      getStyleByIdAsync: async (id: string) => STYLES[id] ?? null,
+      teamLibrary: { getAvailableLibraryVariableCollectionsAsync: async () => LIBRARIES },
+      getLocalTextStylesAsync: none, getLocalEffectStylesAsync: none, getLocalPaintStylesAsync: none, getLocalGridStylesAsync: none, listAvailableFontsAsync: none,
+    };
+    g.figma = host;
+    await import(`${MAIN}?open=${++n}`);
+    host.ui.onmessage!({ type: 'ui-ready' });
+    for (let i = 0; i < 60; i++) await settle();
+    return posted.filter((m) => String(m.type).startsWith('restore-input'));
+  };
+  const lib = await opened([{ ...instance(prism3Main('0.237.0')), boundVariables: { fills: [alias('VariableID:p3')] } }, frame([], { fills: [alias('VariableID:p3')] }), text({ textStyleId: 'S:p3-body' })]);
+  ok(JSON.stringify(lib) === JSON.stringify([{ type: 'restore-input-reading' }, { type: 'restore-input-library', library: { name: 'Product Library', versions: ['0.237.0'], instances: 1, bindings: 1, styles: 1 } }]),
+    `file-kind/main: a library file through main.ts posts the reading, then the library and what the page uses (got ${JSON.stringify(lib)})`);
+  const unstamped = await opened([instance(otherMain())]);
+  ok(JSON.stringify(unstamped) === '[{"type":"restore-input-reading"},{"type":"restore-input-empty"}]', `file-kind/main: remote use with no Prism3 stamp opens Start (got ${JSON.stringify(unstamped)})`);
+  const blank = await opened([]);
+  ok(JSON.stringify(blank) === '[{"type":"restore-input-reading"},{"type":"restore-input-empty"}]', `file-kind/main: an empty file opens Start (got ${JSON.stringify(blank)})`);
+}
+
 console.log(`${failures ? `\n${failures} failure(s)` : '\nfile-kind: all checks pass'} — ${executed} assertions executed`);
 if (failures > 0) process.exit(1);
+process.exit(0);   // the held timers and the plugin's listeners would keep the process up
