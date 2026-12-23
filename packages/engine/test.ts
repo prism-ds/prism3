@@ -14173,6 +14173,66 @@ arm: {
   ok(floorBad.length === 0 && floorNotes.today > 50 && floorNotes.never > 50,
     `#4204 floor notes: every "Clears today on" and "No contrast promise on" surface measures as stated in the tree, and the role named instead clears it (${floorNotes.today} + ${floorNotes.never} surfaces)${floorBad.length ? ` — ${floorBad.length}: ${floorBad.slice(0, 5).join(' | ')}` : ''}`);
 }
+// #5951, #6004, #6006, #6008 — WHAT THE GUIDES AND SKILLS TELL AN AGENT ABOUT THE CANVAS, A CARD AND A SECOND BRAND (review 13 on
+// #5976). Each expected value is read off something the text doesn't write: the committed Figma variables, the committed
+// mode files, the emitted type styles, the generated command list.
+//   MUTATIONS: put `space/16` back in `agent-protocol.ts` → `#5951 variable names`; take "On the Figma canvas" out of
+//   `finish.md` → `#6004 a card`; add a command to `AGENT_COMMANDS`, or drop the guide's sentence → `#6006 no layers`;
+//   write `data-theme="brand-b"` in `code-output.md` → `#6008 second brand`.
+{
+  const REPO = resolve(HERE, '../..'), text = (p: string): string => readFileSync(resolve(REPO, p), 'utf8');
+  const flat = (t: string): string => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ');
+
+  // #5951: a spacing variable given as an example is one a file holds. `prism3-rebind` has its own check in `lint-skills`.
+  const held = new Set<string>();
+  for (const b of ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard']) for (const v of JSON.parse(text(`packages/engine/out/figma/${b}/space.json`)).variables) held.add(v.name);
+  const SAYS_NAMES = ['apps/plugin/src/agent-protocol.ts', 'docs/public/reference/commands.json', 'docs/public/guides/agent-link.md', 'tools/figma-mcp/README.md', 'skills/prism3-build-screens/SKILL.md'];
+  const found = SAYS_NAMES.flatMap((f) => [...text(f).matchAll(/(?<![\w/-])((?:[a-z0-9]+\/)?space\/\d+)\b/g)].map((m) => ({ f, n: m[1] })));
+  const dead = found.filter((x) => !held.has(x.n));
+  ok(dead.length === 0 && ['apps/plugin/src/agent-protocol.ts', 'docs/public/reference/commands.json', 'tools/figma-mcp/README.md'].every((f) => found.some((x) => x.f === f)),
+    `#5951 variable names: every spacing variable given as an example is one an example brand's file holds (${found.length} read, ${held.size} held)${dead.length ? ` — ${dead.map((x) => `${x.f}: ${x.n}`).join('; ')}` : ''}`);
+
+  // #6004: the two skills that say what to do about a card agree on both targets while the catalog has none.
+  const hasCard = componentDefs.some((d) => d.id === 'card');
+  const finish = flat(text('skills/prism3-build-ui/finish.md')), screens = flat(text('skills/prism3-build-screens/SKILL.md'));
+  const cardBad = [
+    ...(/worked ledger: a sign-in form, in code\b/.test(finish) ? [] : ['finish.md does not say its worked ledger is for code']),
+    ...([['finish.md', finish], ['prism3-build-screens', screens]].filter(([, t]) => !/"GAP \/ Card"/.test(t)).map(([f]) => `${f} does not name the canvas frame "GAP / Card"`)),
+    ...(/`space\.200` \|[^|]*\|[^|]*isn't a recipe for a new card/.test(text('skills/prism3-build-ui/map-raw-values.md')) ? [] : ['map-raw-values.md lets its card row read as a recipe']),
+  ];
+  ok(!hasCard && cardBad.length === 0, `#6004 a card: while Prism3 has no Card, the skills say it is left out in code and a "GAP / Card" frame on the canvas, and no example reads as its recipe${hasCard ? ' — the catalog has a card now: rewrite these passages' : cardBad.length ? ` — ${cardBad.join('; ')}` : ''}`);
+
+  // #6006: what each command can add to or take from the page. A command in neither list fails until someone sorts it, so one
+  // that draws a layer in a design can't ship under a sentence that says none does.
+  const OWN_PARTS = ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'update-components', 'update-file', 'draw-specs', 'panels-clean', 'set-override'];
+  const NO_LAYERS = ['status', 'readback', 'capture-baseline', 'adopt-members', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select',
+    'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'scan-facts'];
+  const DEV_ONLY = ['run-code'];
+  const cmds: string[] = JSON.parse(text('docs/public/reference/commands.json')).agentLink.commands.map((c: { cmd?: string; name?: string }) => c.cmd ?? c.name);
+  const sorted = new Set([...OWN_PARTS, ...NO_LAYERS, ...DEV_ONLY]);
+  const unsorted = [...cmds.filter((c) => !sorted.has(c)).map((c) => `${c} is not sorted`), ...[...sorted].filter((c) => !cmds.includes(c)).map((c) => `${c} is no longer a command`)];
+  const guide = flat(text('docs/public/guides/agent-link.md')).split('## What an agent can do')[1]?.split('| Request |')[0] ?? '';
+  const silent = [
+    ...(/No command draws a frame, a text layer or a component instance in your design, or deletes one/.test(guide) && /script through Figma's own MCP connection/.test(guide) ? [] : ['the guide, above its command table']),
+    ...(/No agent-link command draws a frame, a text layer or an instance in the design, or deletes one/.test(screens) && /`run-code` is in development builds only/.test(screens) ? [] : ['prism3-build-screens']),
+  ];
+  ok(cmds.length > 20 && unsorted.length === 0 && silent.length === 0, `#6006 no layers: the guide and the screens skill say no command draws or deletes a layer in a design, and what does (${cmds.length} commands sorted)${unsorted.length ? ` — ${unsorted.join('; ')}` : ''}${silent.length ? ` — not said in: ${silent.join(', ')}` : ''}`);
+
+  // #6008: how a page selects the second brand. The modes are the house brand's emitted mode files.
+  const modes = ['light', ...readdirSync(resolve(HERE, 'out')).flatMap((f) => f.match(/^prism3\.([a-z0-9-]+)\.overlay\.tokens\.json$/)?.slice(1) ?? [])];
+  const second = modes.filter((m) => m.startsWith('brand-b-'));
+  const code = text('skills/prism3-build-ui/code-output.md');
+  const quoted = [...code.matchAll(/data-theme="([a-z][a-z0-9-]*)"/g)].map((m) => m[1]);
+  const pickBad = [
+    ...quoted.filter((m) => !modes.includes(m)).map((m) => `"${m}" is no mode`), ...second.filter((m) => !quoted.includes(m)).map((m) => `"${m}" is left out`),
+    ...(/dark setting reaches only the file's own brand/.test(flat(code)) ? [] : ['it does not say the system\'s dark setting stops at the file\'s own brand']),
+  ];
+  // How each brand's title styles end, as the skill says it and as the brand emits them.
+  const titleEnds = (b: string): string => { const t = JSON.parse(text(`packages/engine/out/${b}.tokens.json`)), sizes = Object.values<any>(t[Object.keys(t).find((k) => !k.startsWith('$'))!].type.title).filter((s) => typeof s === 'object'); return [...new Set(sizes.flatMap((s) => Object.keys(s).filter((k) => !k.startsWith('$'))))].join(','); };
+  const pair = flat(code).match(/Prism3's title styles end in `([a-z-]+)` and Aurora's in `([a-z-]+)`/);
+  if (pair?.[1] !== titleEnds('prism3') || pair?.[2] !== titleEnds('aurora') || pair?.[1] === pair?.[2]) pickBad.push(`it says title styles end in ${pair?.slice(1).join(' and ') ?? 'nothing'}, the brands' end in ${titleEnds('prism3')} and ${titleEnds('aurora')}`);
+  ok(second.length === 4 && pickBad.length === 0, `#6008 second brand: prism3-build-ui gives the data-theme value of each of the second brand's modes, and what doesn't follow (${second.join(', ')})${pickBad.length ? ` — ${pickBad.join('; ')}` : ''}`);
+}
 // #4204 — THE SIDECAR'S GUIDANCE, ROW BY ROW. Read from the COMMITTED `out/<brand>.ai.json`. Each expected value comes
 // from somewhere the generator does not read: a word list written here, the component defs' own bindings, and the
 // presets the motion patterns resolve to.
