@@ -77,6 +77,7 @@ import { fileURLToPath } from 'node:url';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LATEST_PROTOCOL_VERSION, META } from '../../packages/engine/mcp';
 import { AGENT_PROTOCOL_VERSION, AGENT_COMMANDS, SCAN_FACTS, type DevCmd } from '../../apps/plugin/src/agent-protocol';
+import { misplacedArg, nearestKey } from '../../apps/plugin/src/agent-args';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
 import { CLIENT_NONCE_RE, CODE_ALPHABET, CODE_LENGTH, CLOSE, HELLO_LABEL, PAIR_LABEL, PAIRED_LABEL, TOKEN_LABEL, WELCOME_LABEL, formatCode } from '../../apps/plugin/src/bridge-auth';
 import type { AgentCommand, AgentResult, AgentLinkState, AgentProgress } from '../../apps/plugin/src/agent-protocol';
@@ -1446,6 +1447,24 @@ export const createProgressCounter = () => {
   };
 };
 
+/**
+ * DRAFT (#6012): why a figma_run call can't be used as sent, or null. `additionalProperties: false` above is only what a
+ * client is told: a `def` sent beside `args` was dropped here, and build-components built Button. The keys inside `args`
+ * are the plugin's to check (`agent-args.ts`), since the connected build may know more of them than this bridge does.
+ */
+const RUN_KEYS = Object.keys(TOOLS.find((t) => t.name === 'figma_run')!.inputSchema.properties);
+export const runCallRefusal = (a: Record<string, unknown>): string | null => {
+  const stray = Object.keys(a).find((k) => a[k] !== undefined && !RUN_KEYS.includes(k));
+  if (stray !== undefined) {
+    const inside = misplacedArg(String(a.cmd), { [stray]: a[stray] }, RUN_KEYS);
+    if (inside) return inside;
+    const near = nearestKey(stray, RUN_KEYS);
+    return `figma_run takes no ${stray}, so nothing ran.${near ? ` Did you mean ${near}?` : ''} It takes ${RUN_KEYS.join(', ')}; a command's own arguments go inside args.`;
+  }
+  if (a.timeoutMs !== undefined && !(typeof a.timeoutMs === 'number' && a.timeoutMs > 0)) return 'figma_run takes timeoutMs: a number of milliseconds above 0, so nothing ran';
+  return null;
+};
+
 /** The tools an arm lists: arm 2 is `TOOLS` itself; below it `context` is left out of `figma_run`'s command list. */
 export const toolsFor = (arm: BridgeArm) => {
   if (armView(arm).context) return TOOLS;
@@ -1626,6 +1645,8 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     const outcome = (o: Outcome, error?: unknown) => { if (seq !== undefined) opts.record!.outcome(seq, o, error); };
     const late = (runId: string) => (o: Late, error?: unknown) => { if (seq !== undefined) opts.record!.late(seq, runId, o, error); };
     if (typeof a.cmd !== 'string') { outcome('refused-by-bridge', 'figma_run needs cmd'); return { refusal: text({ error: 'figma_run needs cmd' }, true) }; }
+    const stray = runCallRefusal(a);
+    if (stray !== null) { outcome('refused-by-bridge', stray); return { refusal: text({ error: stray }, true) }; }
     if (a.cmd === CONTEXT_CMD && !view.context) { outcome('refused-by-bridge', ARM_REFUSAL); return { refusal: text({ error: ARM_REFUSAL }, true) }; }
     if ('refusal' in code) { outcome('refused-by-bridge', code.refusal); return { refusal: text({ error: code.refusal }, true) }; }
     const timeoutMs = typeof a.timeoutMs === 'number' && a.timeoutMs > 0 ? Math.min(a.timeoutMs, 3_600_000) : 600_000;
