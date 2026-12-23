@@ -348,8 +348,10 @@ export const engineWhy = (m: MovedView): string => {
  *  write it does not make: the button stays disabled. DRAFT (OWNER DECISION: copy). */
 export const goWhyOf = (o: { readonly off: string | null; readonly waiting: boolean; readonly steps: number; readonly blocked: readonly string[];
   /** #4992 S5 (board B10): the agent's write out now, by its operation words, or null. The queue waits behind it. */
-  readonly agent?: string | null }): string | null =>
-  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits : o.waiting || o.steps > 0 ? null : UPDATE_COPY.nothing(o.blocked);
+  readonly agent?: string | null;
+  /** #6065: a count of the last change is on its way, so whether there is anything to write is not known yet. */
+  readonly counting?: boolean }): string | null =>
+  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits : o.waiting || o.steps > 0 ? null : o.counting ? UPDATE_COPY.counting : UPDATE_COPY.nothing(o.blocked);
 
 /** #5198 slice 1: the plain status word on a Queue row's right (owner, 2026-12-09): a setting it follows, a Prism3 update
  *  to how it is drawn, its description, hand edits on it, or a set the check blocks. */
@@ -422,7 +424,8 @@ export const UPDATE_COPY = {
   readError: 'Couldn’t read this file’s component sets. Close this and try again.',
   leadFresh: 'This file isn’t set up for Prism3 yet. This first update sets it up.',
   setup: 'Set up file',
-  setupSub: 'The pages, the templates and the style-guide cells.',
+  /** #5826 (DRAFT): what every file needs. The parts only Docs uses are built when something in Docs is first drawn. */
+  setupSub: 'The pages, and the templates for their headers and labels.',
   /** #3467 (Q3 A): Set up file's line on a set-up file that lacks something setup owns. DRAFT for the owner's sign-off. */
   setupMissing: (names: readonly string[]) => `Builds what this file lacks: ${names.join(', ')}.`,
   theme: 'Theme',
@@ -542,6 +545,8 @@ export const UPDATE_COPY = {
    *  draw, counted before the run (`guidesRunOf`, #4762). */
   guidesCount: (n: number): string => (n === 0 ? 'No tables' : `${n} table${n === 1 ? '' : 's'}`),
   go: 'Update file',
+  /** #6065 (DRAFT): beside Update file, while the change just made is still being counted. */
+  counting: 'Checking your last change…',
   /** #3713 (3 of 4, DRAFT): beside a disabled Update file, `goWhyOf`. */
   nothing: (blocked: readonly string[]): string => (blocked.length ? `Nothing to write: ${andList(blocked)} can’t be updated yet.` : 'Nothing to write: the queue is empty.'),
   goFresh: 'Set up and update',

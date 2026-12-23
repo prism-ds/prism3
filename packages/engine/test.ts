@@ -11,6 +11,7 @@
  *     Each must build and clear EVERY mode contract — the real robustness test.
  * Exits non-zero on any failure.
  */
+import { fontNameError } from './font-name';
 import { rgbToOklch, oklchToRgb, hex, hexToRgb, contrast, luminance, maxChroma, inGamut, deltaE2000, dualContrastWindow, composite, RGB, storedOklch, formatRatio, floorRatio, lstar } from './color';
 import { generateRamp, autoPlaceStep, STEP_NUMS, placePins, snapStep, PinRefusalError } from './ramp';
 import { radiusScale, ICON_SIZES, ICON_PAIRED, sizeRefPx, componentSizes, controlSizes, dimensionGrid, spaceScale, densitySpace, SPACE_BASE, GRID_BASE, MIN_TARGET_PX, AAA_TARGET_PX, STROKE_WEIGHT_PX } from './scale';
@@ -9469,22 +9470,19 @@ arm: {
 
     // #3225 (Q-BN2.1 A, Q-BN4.1 A): the body row, the body text, the inline link and the rich body, typed from the decision.
     //   · the body row wraps (layoutWrap WRAP) and aligns on the text baseline, shown by default behind `body`;
-    //   · the body text hugs up to the row's own width, derived from the build width: 480 or 960, less the 16px padding
-    //     each side, less the 24px glyph and its 12px gap where the tone has a glyph (the dismiss is off by default);
+    //   · the body text fills the text column and wraps there, with no max width (#5047, owner answer A), and the link is on
+    //     its own line under it;
     //   · the link is a Link, inline, default weight, medium, off by default;
     //   · the rich body is the native slot, empty and off by default.
     const bodyWrong: string[] = [];
     for (const m of set) {
       const name = planComponentName(m);
-      const tone = /tone=(\w+)/.exec(name)?.[1] ?? '';
-      const width = /edge=([\w-]+)/.exec(name)?.[1] ?? '';
-      const MAX: Record<string, number> = tone === 'neutral' ? { contained: 448, 'full-bleed': 928 } : { contained: 412, 'full-bleed': 892 };
       const row = find(m.root, 'bodyRow'), text = find(m.root, 'bodyText'), link = find(m.root, 'link'), rich = find(m.root, 'body content');
-      if (row?.layoutWrap !== 'WRAP' || row?.counterAxisAlignItems !== 'BASELINE' || row?.layoutMode !== 'HORIZONTAL' || row?.visible === false || row?.visibleProp !== 'body')
+      if (row?.layoutWrap !== undefined || row?.layoutMode !== 'VERTICAL' || row?.layoutAlign !== 'STRETCH' || row?.visible === false || row?.visibleProp !== 'body')
         bodyWrong.push(`${name} body row ${row?.layoutMode}/${row?.layoutWrap}/${row?.counterAxisAlignItems}/${row?.visibleProp}/${row?.visible}`);
       if (JSON.stringify((row?.children ?? []).map((c: any) => c.name)) !== JSON.stringify(['bodyText', 'link'])) bodyWrong.push(`${name} body row holds ${(row?.children ?? []).map((c: any) => c.name).join('+')}`);
-      if (text?.maxWidth !== MAX[width] || text?.layoutGrow !== undefined || text?.textAutoResize !== undefined || text?.propertyRef?.prop !== '↳ body text')
-        bodyWrong.push(`${name} body text maxWidth ${text?.maxWidth} (want ${MAX[width]}) grow ${text?.layoutGrow} resize ${text?.textAutoResize} prop ${text?.propertyRef?.prop}`);
+      if (text?.maxWidth !== undefined || text?.layoutAlign !== 'STRETCH' || text?.textAutoResize !== 'HEIGHT' || text?.propertyRef?.prop !== '↳ body text')
+        bodyWrong.push(`${name} body text maxWidth ${text?.maxWidth} (want none) align ${text?.layoutAlign} resize ${text?.textAutoResize} prop ${text?.propertyRef?.prop}`);
       if (link?.nestTarget !== 'link' || link?.nestVariant?.style !== 'inline' || link?.nestVariant?.weight !== 'default' || link?.nestVariant?.size !== 'medium' || link?.visible !== false || link?.visibleProp !== '↳ link')
         bodyWrong.push(`${name} link ${link?.nestTarget}/${link?.nestVariant?.style}/${link?.nestVariant?.weight}/${link?.nestVariant?.size}/${link?.visible}`);
       if (rich?.type !== 'CONTENT_SLOT' || rich?.visible !== false || (rich?.children ?? []).length !== 0 || rich?.visibleProp !== 'rich body')
@@ -9492,7 +9490,35 @@ arm: {
       if (find(m.root, 'placeholder') || find(m.root, 'body')) bodyWrong.push(`${name} still holds the old slot or its placeholder`);
     }
     ok(set.length === 10 && bodyWrong.length === 0,
-      `banner #3225 body: on all 10 members the body row wraps and aligns on the baseline (shown, behind body), holding the body text then the link; the body text hugs at 412 contained and 892 full-bleed (448 and 928 with no glyph) and drives body text; the link is an inline, default-weight, medium Link, off; the rich body is an empty slot, off${bodyWrong.length ? ` — ${bodyWrong.join('; ')}` : ''}`);
+      `banner #3225 body: on all 10 members the body row stacks the body text, then the link on its own line (shown, behind body); the body text fills the column with no max width (#5047 A) and drives body text; the link is an inline, default-weight, medium Link, off; the rich body is an empty slot, off${bodyWrong.length ? ` — ${bodyWrong.join('; ')}` : ''}`);
+    // #5047 (owner decisions 2026-12-21 and 2026-12-22): WHERE THE ACTION SITS. One width rule, typed here from the
+    // decisions: a wrapping row holding the text, then the action, centered on each other; the text fills it and keeps
+    // 200px; the text-to-action gap is space/150 beside it and space/150 between the lines; the action's cell carries no
+    // padding of its own (it would push a centered action down); the close is still the banner's last child, top-aligned.
+    const placeWrong: string[] = [];
+    for (const m of set) {
+      const name = planComponentName(m), content = find(m.root, 'content'), column = find(m.root, 'textColumn'), actions = find(m.root, 'actions');
+      const kids = (n: any): string => (n?.children ?? []).map((c: any) => c.name).join('+');
+      if (content?.layoutMode !== 'HORIZONTAL' || content?.layoutWrap !== 'WRAP' || content?.counterAxisAlignItems !== 'CENTER' || content?.primaryAxisAlignItems !== 'MIN' || content?.layoutGrow !== 1 || kids(content) !== 'textColumn+actions')
+        placeWrong.push(`${name} content ${content?.layoutMode}/${content?.layoutWrap}/${content?.counterAxisAlignItems}/${content?.primaryAxisAlignItems}/grow ${content?.layoutGrow} holds ${kids(content)}`);
+      if (content?.bound?.itemSpacing !== 'space/150' || content?.bound?.counterAxisSpacing !== 'space/150') placeWrong.push(`${name} content gaps ${content?.bound?.itemSpacing}, ${content?.bound?.counterAxisSpacing}`);
+      if (column?.minWidth !== 200 || column?.layoutGrow !== 1 || column?.layoutMode !== 'VERTICAL' || kids(column) !== 'titleBox+bodyRow+body content')
+        placeWrong.push(`${name} text column keeps ${column?.minWidth}px, grow ${column?.layoutGrow}, ${column?.layoutMode}, holds ${kids(column)}`);
+      if (actions?.layoutGrow !== undefined || actions?.bound?.paddingTop !== undefined || kids(actions) !== 'action') placeWrong.push(`${name} actions grow ${actions?.layoutGrow}, paddingTop ${actions?.bound?.paddingTop}, holds ${kids(actions)}`);
+      if (m.root.counterAxisAlignItems !== 'MIN' || (m.root.children ?? []).at(-1)?.name !== 'close') placeWrong.push(`${name} root ${m.root.counterAxisAlignItems}, holds ${kids(m.root)}`);
+    }
+    ok(set.length === 10 && placeWrong.length === 0,
+      `banner #5047 placement: on all 10 members the action follows the text in a row that wraps, centered on it, the text fills the row and keeps 200px, and the close stays last and top-aligned${placeWrong.length ? ` — ${placeWrong.join('; ')}` : ''}`);
+    // The code half says the same number and the same alignment, and a builder is told where Figma's link differs: in the
+    // link prop, in the implementation list and in the link's code note. Phrases typed here, never read from the def.
+    const bannerCode = (bannerDef.anatomy?.codeOnly ?? []).map((c: any) => String(typeof c === 'string' ? c : c.description));
+    const placeRule = bannerCode.filter((c) => /^where the action sits/.test(c) && /centered on the text block, while the text keeps 200px, and under the text otherwise/.test(c) && /flex-wrap: wrap; align-items: center/.test(c) && /flex: 1 1 200px; min-inline-size: 0; overflow-wrap: anywhere`/.test(c));
+    const LINK_SAYS = { 'the link prop': /The design file shows it on its own line under the body text; in code it follows the last word/.test(bannerDef.props.find((x) => x.name === 'link')?.description ?? ''),
+      'the implementation list': (bannerDef.docs?.implementation ?? []).some((d) => /inline link after the last word.*The design file shows it on its own line/.test(d)),
+      "the link's code note": bannerCode.some((c) => /^the inline link/.test(c) && /Figma differs.*on its own line under the text/.test(c)) };
+    const silent = Object.entries(LINK_SAYS).filter(([, v]) => !v).map(([k]) => k);
+    ok(placeRule.length === 1 && silent.length === 0,
+      `banner #5047 code: one code note states the width rule (200px, centered, wrapping, a long word breaking inside the text column) (${placeRule.length}), and the link prop, the implementation list and the link's code note each say Figma draws the link on its own line${silent.length ? ` — silent: ${silent.join(', ')}` : ''}`);
     // Q-BN4.3 A (#3307 review S1): the owner approved "Link text" as the inline link's default text. The banner states it
     // as an override on the nested Link's `label`, so it holds even if Link's own default moves. EXPECTED is the literal
     // the owner approved, not read from the def or from Link.
@@ -13732,12 +13758,15 @@ arm: {
     return parts.length > 1 ? out : null;
   };
   const badReq = colorEntries.flatMap(([k, r]) => (r.contrast_with ?? []).filter((cw: any, i: number) => {
-    const m = String(cw.requirement ?? '').match(cw.composited_over
-      ? /^MUST keep `([^`]+)` at ([0-9.]+:1) or more on `([^`]+)` composited over `([^`]+)`(, in every mode| in .+)\.$/
-      : /^MUST clear ([0-9.]+:1) against `([^`]+)`( in every mode| in .+)\.$/);
+    const wash = /^MUST keep /.test(cw.requirement ?? '');
+    const m = String(cw.requirement ?? '').match(wash
+      ? /^MUST keep `([^`]+)` at ([0-9.]+:1) or more on `([^`]+)` composited over ((?:`[^`]+`(?:, | or )?)+)(, in every mode| in .+)\.$/
+      : /^MUST clear ([0-9.]+:1) against `([^`]+)`(?: composited over ((?:`[^`]+`(?:, | or )?)+))?( in every mode| in .+)\.$/);
     if (!m) return true;
-    if (cw.composited_over ? m[1] !== cw.token || m[2] !== cw.min || m[3] !== k || m[4] !== cw.composited_over : m[1] !== cw.min || m[2] !== cw.token) return true;
-    const stated = floorsStated(m[cw.composited_over ? 5 : 3], cw.min, !!cw.composited_over);
+    // #6001: a pair held over several surfaces names exactly the ones `composited_over` lists. `wash` is the laid-down side.
+    const behind = JSON.stringify([...String(m[wash ? 4 : 3] ?? '').matchAll(/`([^`]+)`/g)].map((x) => x[1])) === JSON.stringify([cw.composited_over ?? []].flat());
+    if (!behind || (wash ? m[1] !== cw.token || m[2] !== cw.min || m[3] !== k : m[1] !== cw.min || m[2] !== cw.token)) return true;
+    const stated = floorsStated(m[wash ? 5 : 4], cw.min, wash);
     if (!stated) return true;
     const own = i === 0 ? treeFloors(k) : undefined;
     if (!own) return false;
@@ -13841,7 +13870,7 @@ arm: {
       pathsChecked++; if (!isRole(k)) pathBad.push(`${b} color key: ${k}`);
       for (const f of RELS) for (const p of e[f] ?? []) { pathsChecked++; if (!isRole(p)) pathBad.push(`${b} ${k}.${f}: ${p}`); }
       if (e.usage_limit?.body_text_alternative !== undefined) { pathsChecked++; if (!isRole(e.usage_limit.body_text_alternative)) pathBad.push(`${b} ${k}.usage_limit: ${e.usage_limit.body_text_alternative}`); }
-      for (const cw of e.contrast_with ?? []) for (const p of [cw.token, cw.composited_over].filter(Boolean)) { pathsChecked++; if (!isRole(p)) pathBad.push(`${b} ${k}.contrast_with: ${p}`); }
+      for (const cw of e.contrast_with ?? []) for (const p of [cw.token, ...[cw.composited_over ?? []].flat()]) { pathsChecked++; if (!isRole(p)) pathBad.push(`${b} ${k}.contrast_with: ${p}`); }
       // A tinted wash states its fill role and opacity token as a pair (schema 0.4); each half must resolve.
       for (const v of Object.values<any>(e.mode_overrides ?? {})) for (const r of typeof v === 'string' ? [v] : [v?.color, v?.opacity]) refMiss(`${k}.mode_overrides`, r);
     }
@@ -13923,9 +13952,10 @@ arm: {
     });
     for (const [k, e] of Object.entries<any>(ai.color)) {
       for (const cw of e.contrast_with ?? []) {
-        if (!isRole(cw.token) || (cw.composited_over && !isRole(cw.composited_over))) continue;   // arm 1 reports it
+        const behind: string[] = [cw.composited_over ?? []].flat();
+        if (!isRole(cw.token) || behind.some((p) => !isRole(p))) continue;   // arm 1 reports it
         cwChecked++;
-        const f = cw.composited_over ? failingModes(cw.token, k, minOf(cw.min), cw.composited_over) : failingModes(k, cw.token, minOf(cw.min));
+        const f = behind.length && !QUIET.test(cw.token) ? failingModes(cw.token, k, minOf(cw.min), behind[0]) : failingModes(k, cw.token, minOf(cw.min));
         if (f.length) pairBad.push(`${b} ${k} contrast_with ${cw.token}${cw.composited_over ? ` over ${cw.composited_over}` : ''} < ${cw.min} in ${f.join(', ')}`);
       }
       // AI/D-3: `sits_on` (ink → ground) and `carries` (ground → ink) are legibility claims, so each
@@ -13941,7 +13971,7 @@ arm: {
         const floor = gcw?.token === i ? gcw.min : icw?.min;
         if (!floor) { pairBad.push(`${b} ${k}.${f} ${p}: a legibility relation that states no floor`); continue; }
         pairsChecked++; perBrand.set(b, (perBrand.get(b) ?? 0) + 1);
-        const fm = failingModes(i, g, minOf(floor), gcw?.composited_over ?? icw?.token);
+        const fm = failingModes(i, g, minOf(floor), [gcw?.composited_over ?? icw?.token].flat()[0]);
         if (fm.length) pairBad.push(`${b} ${k}.${f} ${p} < ${floor} in ${fm.join(', ')}`);
       }
       tracking += (e.tracks ?? []).length;
@@ -14172,6 +14202,161 @@ arm: {
   ok(primBad.length === 0, 'sidecar fields: every entry carries its required fields, and every sub-body-text ink its usage_limit' + (primBad.length ? ` — ${primBad.length}: ${primBad.slice(0, 5).join(' | ')}` : ''));
   ok(floorBad.length === 0 && floorNotes.today > 50 && floorNotes.never > 50,
     `#4204 floor notes: every "Clears today on" and "No contrast promise on" surface measures as stated in the tree, and the role named instead clears it (${floorNotes.today} + ${floorNotes.never} surfaces)${floorBad.length ? ` — ${floorBad.length}: ${floorBad.slice(0, 5).join(' | ')}` : ''}`);
+}
+// #5951, #6004, #6006, #6008 — WHAT THE GUIDES AND SKILLS TELL AN AGENT ABOUT THE CANVAS, A CARD AND A SECOND BRAND (review 13 on
+// #5976). Each expected value is read off something the text doesn't write: the committed Figma variables, the committed
+// mode files, the emitted type styles, the generated command list.
+//   MUTATIONS: put `space/16` back in `agent-protocol.ts` → `#5951 variable names`; take "On the Figma canvas" out of
+//   `finish.md` → `#6004 a card`; add a command to `AGENT_COMMANDS`, or drop the guide's sentence → `#6006 no layers`;
+//   write `data-brand="brandb"` in `code-output.md` → `#6008 second brand`.
+{
+  const REPO = resolve(HERE, '../..'), text = (p: string): string => readFileSync(resolve(REPO, p), 'utf8');
+  const flat = (t: string): string => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ');
+
+  // #5951: a spacing variable given as an example is one a file holds. `prism3-rebind` has its own check in `lint-skills`.
+  const held = new Set<string>();
+  for (const b of ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard']) for (const v of JSON.parse(text(`packages/engine/out/figma/${b}/space.json`)).variables) held.add(v.name);
+  const SAYS_NAMES = ['apps/plugin/src/agent-protocol.ts', 'docs/public/reference/commands.json', 'docs/public/guides/agent-link.md', 'tools/figma-mcp/README.md', 'skills/prism3-build-screens/SKILL.md'];
+  const found = SAYS_NAMES.flatMap((f) => [...text(f).matchAll(/(?<![\w/-])((?:[a-z0-9]+\/)?space\/\d+)\b/g)].map((m) => ({ f, n: m[1] })));
+  const dead = found.filter((x) => !held.has(x.n));
+  ok(dead.length === 0 && ['apps/plugin/src/agent-protocol.ts', 'docs/public/reference/commands.json', 'tools/figma-mcp/README.md'].every((f) => found.some((x) => x.f === f)),
+    `#5951 variable names: every spacing variable given as an example is one an example brand's file holds (${found.length} read, ${held.size} held)${dead.length ? ` — ${dead.map((x) => `${x.f}: ${x.n}`).join('; ')}` : ''}`);
+
+  // #6004: the two skills that say what to do about a card agree on both targets while the catalog has none.
+  const hasCard = componentDefs.some((d) => d.id === 'card');
+  const finish = flat(text('skills/prism3-build-ui/finish.md')), screens = flat(text('skills/prism3-build-screens/SKILL.md'));
+  const cardBad = [
+    ...(/worked ledger: a sign-in form, in code\b/.test(finish) ? [] : ['finish.md does not say its worked ledger is for code']),
+    ...([['finish.md', finish], ['prism3-build-screens', screens]].filter(([, t]) => !/"GAP \/ Card"/.test(t)).map(([f]) => `${f} does not name the canvas frame "GAP / Card"`)),
+    ...(/`space\.200` \|[^|]*\|[^|]*isn't a recipe for a new card/.test(text('skills/prism3-build-ui/map-raw-values.md')) ? [] : ['map-raw-values.md lets its card row read as a recipe']),
+  ];
+  ok(!hasCard && cardBad.length === 0, `#6004 a card: while Prism3 has no Card, the skills say it is left out in code and a "GAP / Card" frame on the canvas, and no example reads as its recipe${hasCard ? ' — the catalog has a card now: rewrite these passages' : cardBad.length ? ` — ${cardBad.join('; ')}` : ''}`);
+
+  // #6006: what each command can add to or take from the page. A command in neither list fails until someone sorts it, so one
+  // that draws a layer in a design can't ship under a sentence that says none does.
+  const OWN_PARTS = ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'update-components', 'update-file', 'draw-specs', 'panels-clean', 'set-override'];
+  const NO_LAYERS = ['status', 'readback', 'capture-baseline', 'adopt-members', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select',
+    'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'scan-facts'];
+  const DEV_ONLY = ['run-code'];
+  const cmds: string[] = JSON.parse(text('docs/public/reference/commands.json')).agentLink.commands.map((c: { cmd?: string; name?: string }) => c.cmd ?? c.name);
+  const sorted = new Set([...OWN_PARTS, ...NO_LAYERS, ...DEV_ONLY]);
+  const unsorted = [...cmds.filter((c) => !sorted.has(c)).map((c) => `${c} is not sorted`), ...[...sorted].filter((c) => !cmds.includes(c)).map((c) => `${c} is no longer a command`)];
+  const guide = flat(text('docs/public/guides/agent-link.md')).split('## What an agent can do')[1]?.split('| Request |')[0] ?? '';
+  const silent = [
+    ...(/No command draws a frame, a text layer or a component instance in your design, or deletes one/.test(guide) && /script through Figma's own MCP connection/.test(guide) ? [] : ['the guide, above its command table']),
+    ...(/No agent-link command draws a frame, a text layer or an instance in the design, or deletes one/.test(screens) && /`run-code` is in development builds only/.test(screens) ? [] : ['prism3-build-screens']),
+  ];
+  ok(cmds.length > 20 && unsorted.length === 0 && silent.length === 0, `#6006 no layers: the guide and the screens skill say no command draws or deletes a layer in a design, and what does (${cmds.length} commands sorted)${unsorted.length ? ` — ${unsorted.join('; ')}` : ''}${silent.length ? ` — not said in: ${silent.join(', ')}` : ''}`);
+
+  // #6008: how a page selects the second brand. The brands and their modes are the ones the house brand's emitted tree lists
+  // (#4472), and a file with one brand lists none.
+  const brandsOf = (b: string): { name: string; modes: Record<string, string> }[] => JSON.parse(text(`packages/engine/out/${b}.tokens.json`)).$extensions.prism3.brands ?? [];
+  const house = brandsOf('prism3'), second = house[1]?.modes ?? {};
+  const code = text('skills/prism3-build-ui/code-output.md'), para = flat(code.split('**A second brand in the same file')[1]?.split('\n\n')[0] ?? '');
+  const quoted = (attr: string): string[] => [...para.matchAll(new RegExp(`${attr}="([a-z0-9-]+)"`, 'g'))].map((m) => m[1]);
+  const named = new Set([...para.matchAll(/`([^`]+)`/g)].map((m) => m[1]));
+  const pickBad = [
+    ...quoted('data-brand').filter((n) => !house.some((x) => x.name === n)).map((n) => `"${n}" is no brand`), ...quoted('data-theme').filter((n) => !(n in second)).map((n) => `"${n}" is no color mode`),
+    ...[...house.map((x) => x.name), ...Object.keys(second), ...Object.values(second)].filter((n) => !named.has(n)).map((n) => `\`${n}\` is left out`),
+    ...(quoted('data-brand').includes(house[1]?.name ?? '') ? [] : ['it never sets the second brand']),
+    ...(brandsOf('aurora').length === 0 && /A file with one brand has no `data-brand` rules/.test(para) ? [] : ['it does not say a one-brand file has none']),
+  ];
+  // How each brand's title styles end, as the skill says it and as the brand emits them.
+  const titleEnds = (b: string): string => { const t = JSON.parse(text(`packages/engine/out/${b}.tokens.json`)), sizes = Object.values<any>(t[Object.keys(t).find((k) => !k.startsWith('$'))!].type.title).filter((s) => typeof s === 'object'); return [...new Set(sizes.flatMap((s) => Object.keys(s).filter((k) => !k.startsWith('$'))))].join(','); };
+  const pair = flat(code).match(/Prism3's title styles end in `([a-z-]+)` and Aurora's in `([a-z-]+)`/);
+  if (pair?.[1] !== titleEnds('prism3') || pair?.[2] !== titleEnds('aurora') || pair?.[1] === pair?.[2]) pickBad.push(`it says title styles end in ${pair?.slice(1).join(' and ') ?? 'nothing'}, the brands' end in ${titleEnds('prism3')} and ${titleEnds('aurora')}`);
+  ok(house.length === 2 && Object.keys(second).length === 4 && pickBad.length === 0, `#6008 second brand: prism3-build-ui names each brand, color mode and older-browser name the house brand's tree lists (${house.map((x) => x.name).join(', ')}; ${Object.values(second).join(', ')})${pickBad.length ? ` — ${pickBad.join('; ')}` : ''}`);
+}
+// #6001, #6002, #6003 — THE THREE PLACES TWO SURFACES DISAGREED (review 13 on #5976). Read from the COMMITTED files. Colors
+// are resolved off each brand's `tokens.json` with this block's own math, and the surfaces a tint is held over are typed here,
+// never read from the generator or from `QUIET_STATUS_GROUNDS` (docs/34).
+//   MUTATIONS: drop `foreground.raised` from `QUIET_STATUS_GROUNDS` → `#6001 backdrops`; make `backdropNote` skip the surfaces
+//   it measures short on → `#6001 falls short`; drop RAISED from `surfaces` → `#6002 dialog panel`; drop the back-link loop →
+//   `#6002 carries lists back`; put "The inverse of `sits_on`" back in the schema → `#6002 one meaning`; drop
+//   `DEFAULT_SETTINGS_NOTE` from `renderSpecsMarkdown` → `#6003 default settings`.
+{
+  const BRANDS = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
+  type C = [number, number, number, number];
+  const parse = (v: string): C => {
+    if (v.startsWith('#')) { const h = v.slice(1), n = (i: number) => parseInt(h.slice(i, i + 2), 16); return [n(0), n(2), n(4), h.length === 8 ? n(6) / 255 : 1]; }
+    const x = v.match(/[\d.]+/g)!.map(Number); return [x[0], x[1], x[2], x[3] ?? 1];
+  };
+  const lum = (c: C): number => c.slice(0, 3).map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a: C, b: C): number => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const seen = (t: C, u: C): C => [0, 1, 2].map((i) => Math.round(t[i] * t[3] + u[i] * (1 - t[3]))).concat(1) as C;
+  const ticks = (t: string): string[] => [...t.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  const HELD_OVER = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'];
+  const NOT_HELD = ['background.tertiary', 'foreground.secondary', 'foreground.tertiary'];
+  const backdrop: string[] = [], short: string[] = [], panel: string[] = [], back: string[] = [], meaning: string[] = [];
+  let tints = 0, shortSaid = 0, onPanel = 0, carried = 0;
+  const trees = new Map<string, any>();
+  for (const b of BRANDS) {
+    const file = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8')), ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8'));
+    const root = Object.keys(file).find((k) => !k.startsWith('$'))!, tree = file[root];
+    trees.set(b, tree);
+    const at = (p: string): any => p.split('.').reduce((o: any, k) => o?.[k], tree);
+    const col = (p: string, m: string): C => { const n = at(p), v = String((m === 'light' ? undefined : n.$extensions?.prism3?.modes?.[m]?.$value) ?? n.$value); return v.startsWith('{') ? col(v.slice(root.length + 2, -1), m) : parse(v); };
+    const role = (r: string, m: string): C => col(`color.${r}`, m);
+    const modes = ['light', ...Object.keys(at('color.text.brand').$extensions.prism3.modes)];
+    const floor = (r: string, m: string): number => { const x = at(`color.${r}`).$extensions.prism3; return m === 'light' ? x.min : x.modes[m]?.min ?? x.min; };
+    for (const st of ['brand', 'success', 'warning', 'danger', 'info']) {
+      const tint = `foreground.${st}-subtle`, e = ai.color[tint], clear = modes.filter((m) => role(tint, m)[3] < 1);
+      if (!clear.length) { short.push(`${b} ${tint}: solid in every mode, so this arm has nothing to hold`); continue; }
+      tints++;
+      // Both ends of the pair name the surfaces, in the field and in the sentence.
+      for (const [r, t] of [[tint, `text.${st}`], [tint, `icon.${st}`], [`text.${st}`, tint], [`icon.${st}`, tint]]) {
+        const cw = (ai.color[r].contrast_with ?? []).find((x: any) => x.token === t);
+        const said = ticks(String(cw?.requirement ?? '').split(' composited over ')[1] ?? '');
+        if (JSON.stringify(cw?.composited_over) !== JSON.stringify(HELD_OVER) || JSON.stringify(said) !== JSON.stringify(HELD_OVER)) backdrop.push(`${b} ${r} with ${t}: composited_over ${JSON.stringify(cw?.composited_over)}, the sentence names ${said.join(', ') || 'none'}`);
+      }
+      for (const ink of [`text.${st}`, `icon.${st}`]) for (const m of modes) for (const g of HELD_OVER) {
+        const x = ratio(role(ink, m), seen(role(tint, m), role(g, m)));
+        if (x < floor(ink, m)) backdrop.push(`${b} ${ink} on ${tint} over ${g} in ${m}: ${x.toFixed(3)}, under ${floor(ink, m)}`);
+      }
+      // Where the text falls short, surface by surface and mode by mode: what the sentence says is what is measured.
+      const want = NOT_HELD.flatMap((g) => clear.filter((m) => ratio(role(`text.${st}`, m), seen(role(tint, m), role(g, m))) < floor(`text.${st}`, m)).map((m) => `${g} ${floor(`text.${st}`, m)} ${m}`)).sort();
+      const got = [...String(e.avoid_when).matchAll(/over ((?:`[^`]+`(?:, | or )?)+), `([^`]+)` is below ([\d.]+):1 in (.+?) modes?(?=[;.])/g)]
+        .flatMap((x) => (x[2] === `text.${st}` ? ticks(x[1]) : ['?']).flatMap((g) => x[4].split(/, | and /).map((m) => `${g} ${x[3]} ${m}`))).sort();
+      shortSaid += got.length;
+      if (JSON.stringify(got) !== JSON.stringify(want)) short.push(`${b} ${tint}: says [${got.join('; ')}], measures [${want.join('; ')}]`);
+      const only = ticks(String(e.avoid_when).match(/Place it on ([^:.]*(?:\.[^:. ]+[^:.]*)*) only/)?.[1] ?? '');
+      if (JSON.stringify(only) !== JSON.stringify(HELD_OVER)) short.push(`${b} ${tint}: "Place it on … only" names ${only.join(', ') || 'nothing'}`);
+    }
+    // #6002: which text and icons the dialog panel takes, both ways, from the colors.
+    for (const [k, e] of Object.entries<any>(ai.color)) {
+      for (const ink of e.carries ?? []) { carried++; if (!ai.color[ink]?.sits_on?.includes(k)) back.push(`${b} ${k} carries ${ink}, whose sits_on leaves it out`); }
+      if (!/^(text|icon)\.(?!on-)/.test(k)) continue;
+      const min = floor(k, 'light'), holds = modes.every((m) => ratio(role(k, m), role('foreground.raised', m)) >= min);
+      if (holds) onPanel++;
+      if (holds !== !!e.sits_on?.includes('foreground.raised')) panel.push(`${b} ${k}: ${holds ? 'clears' : 'misses'} ${min}:1 on foreground.raised, sits_on says otherwise`);
+    }
+    if (!ai.color['text.secondary'].sits_on.includes('foreground.raised')) panel.push(`${b}: text.secondary, which Dialog binds on its panel, doesn't list it`);
+    if (/\bcards?\b/i.test(ai.color['foreground.raised'].meaning)) meaning.push(`${b} foreground.raised means "${ai.color['foreground.raised'].meaning}", and its avoid_when rules a card out`);
+    if (!/`carries` the main inks[^.]*not every one[^.]*`sits_on` lists it/.test(ai.note)) meaning.push(`${b}: the note doesn't say carries is a short list and sits_on the full one`);
+  }
+  const schema = JSON.parse(readFileSync(resolve(HERE, 'schema/ai-metadata.schema.json'), 'utf8')).$defs.colorEntry.properties.carries.description as string;
+  if (/\binverse of\b/i.test(schema) || !/not every one/.test(schema)) meaning.push(`the schema's carries: "${schema}"`);
+  ok(backdrop.length === 0 && tints === 25, `#6001 backdrops: each see-through tint's contrast promise names the four surfaces it is measured over, from both ends, and holds over each in every mode (${tints} tints)${backdrop.length ? ` — ${backdrop.length}: ${backdrop.slice(0, 3).join(' | ')}` : ''}`);
+  ok(short.length === 0 && shortSaid >= 24, `#6001 falls short: each tint says which other surfaces its text falls below the minimum on, in the modes measured (${shortSaid} surface-modes)${short.length ? ` — ${short.length}: ${short.slice(0, 3).join(' | ')}` : ''}`);
+  ok(panel.length === 0 && onPanel >= 5 * 15, `#6002 dialog panel: every text and icon role lists foreground.raised exactly where it clears its minimum there in every mode (${onPanel} roles)${panel.length ? ` — ${panel.length}: ${panel.slice(0, 3).join(' | ')}` : ''}`);
+  ok(back.length === 0 && carried > 150, `#6002 carries lists back: every ink a surface carries lists that surface in its sits_on (${carried})${back.length ? ` — ${back.length}: ${back.slice(0, 3).join(' | ')}` : ''}`);
+  ok(meaning.length === 0, `#6002 one meaning: carries is described as the main inks and not the inverse of sits_on, and the dialog panel is not described as a card${meaning.length ? ` — ${meaning.join(' | ')}` : ''}`);
+
+  // #6003: a page whose Specs name a token some example brand doesn't emit says its names are the default settings' and where a
+  // brand's own are. The sentence is typed here; which pages owe it is read off the pages and the brands' trees.
+  const pagesDir = resolve(HERE, 'out/components'), unsaid: string[] = [], absent = new Set<string>();
+  let owing = 0;
+  for (const f of readdirSync(pagesDir).filter((x) => x.endsWith('.md'))) {
+    const md = readFileSync(resolve(pagesDir, f), 'utf8'), specs = md.split('\n## Specs\n')[1] ?? '';
+    const names = new Set([...specs.matchAll(/`((?:color|space|radius|size|type|icon|border-width|control)\.[a-z0-9.-]+)`/g)].map((m) => m[1]));
+    const gone = [...names].filter((n) => [...trees.values()].some((t) => n.split('.').reduce((o: any, k) => o?.[k], t) === undefined));
+    if (!gone.length) continue;
+    owing++; for (const n of gone) absent.add(n);
+    const top = specs.split('\n### ')[0];
+    if (!/the default brand settings bind/.test(top) || !top.includes('`<brand>.component-contracts.json`') || !top.includes('`get_component`')) unsaid.push(`${f} names ${gone[0]}, which a brand doesn't emit`);
+  }
+  ok(unsaid.length === 0 && owing >= 15 && absent.has('color.interactive.primary.overlay.hover'),
+    `#6003 default settings: every component page that names a token some example brand doesn't emit says so before its first table (${owing} pages, ${absent.size} names)${unsaid.length ? ` — ${unsaid.length}: ${unsaid.slice(0, 3).join(' | ')}` : ''}`);
 }
 // #4204 — THE SIDECAR'S GUIDANCE, ROW BY ROW. Read from the COMMITTED `out/<brand>.ai.json`. Each expected value comes
 // from somewhere the generator does not read: a word list written here, the component defs' own bindings, and the
@@ -16253,8 +16438,8 @@ arm: {
   //   (7) Rule 1, the card ladder: the first three ramp steps past the page. White page 025 / 050 / 100 (was 050 / 100 /
   //       150); a 900 dark page (#5792) 850 / 800 / 750; Harbor's 050 page 100 / 150 / 200. MUTATION: `fgLadder` back to base + 50
   //       → the White-page rows fail by name (050 / 100 / 150).
-  //   (8) Rule 2, the subtle tints: the first step past the family's page. White 025 (hc-light too, its family's step);
-  //       HC dark 850, on its raised panel (#5792); Harbor's 050 page 100. Dark itself is see-through since #5792 (its own arm, below). Prism3's 050 override is gone since #5185 slice E, so it derives 025. MUTATION: `tintStep`
+  //   (8) Rule 2, the subtle tints: the first step past the family's page. White 025, and hc-light on its own white
+  //       page whatever light's page is (#6023, its own arm below); HC dark 850, on its raised panel (#5792); Harbor's 050 page 100. Dark itself is see-through since #5792 (its own arm, below). Prism3's 050 override is gone since #5185 slice E, so it derives 025. MUTATION: `tintStep`
   //       back to 100 / 900 → the 025 rows fail by name (100).
   //   (9) Rule 4, status borders: the lowest step clearing the mode's non-text bar on the CONTRAST FLOOR (#5212, owner
   //       2026-12-09), the ground every ink is rated against, and the page; the three field statuses also on the inset,
@@ -16275,10 +16460,28 @@ arm: {
     ok(got === want, `#5185 rule 1: ${b} ${m} foreground.primary/secondary/tertiary is ${want}, the first three steps past the page (got ${got})`);
   }
   const TINT: [string, string, string][] = [['ref-legacy', 'light', '025'], ['ref-legacy', 'hc-light', '025'], ['aurora', 'light', '025'], ['aurora', 'hc-light', '025'],
-    ['ref-legacy', 'hc-dark', '850'], ['aurora', 'hc-dark', '850'], ['harbor', 'light', '100'], ['harbor', 'hc-dark', '850'], ['prism3', 'light', '025'], ['prism3', 'brand-b-light', '025']];
+    ['ref-legacy', 'hc-dark', '850'], ['aurora', 'hc-dark', '850'], ['harbor', 'light', '100'], ['harbor', 'hc-light', '025'], ['harbor', 'hc-dark', '850'], ['prism3', 'light', '025'], ['prism3', 'brand-b-light', '025']];
   for (const [b, m, want] of TINT) {
     const got = ['brand', 'success', 'warning', 'danger', 'info'].map((sem) => key(b, m, `foreground.${sem}-subtle`));
-    ok(got.every((g) => g === want), `#5185 rule 2: ${b} ${m} foreground.<status|brand>-subtle sits on ${want}, the first step past its family\'s page (got ${got.join(', ')})`);
+    ok(got.every((g) => g === want), `#5185 rule 2: ${b} ${m} foreground.<status|brand>-subtle sits on ${want}, the first step past its page (got ${got.join(', ')})`);
+  }
+  // #6023 — HIGH CONTRAST LIGHT'S PAGE IS WHITE, so its quiet status fills are the 025 step however dark a brand sets its
+  // light page. They kept the light page's step: vivid mint, orange, pink and sky on white. Read from the emitted tree, over
+  // every page a brand can set, and in an added brand's own high contrast. Light's own fills must still climb with its page,
+  // so this cannot pass by pinning every mode. MUTATION: `hcMk` handed `r.tintNum` in light → every row fails by name.
+  {
+    const input = { id: 'page6023', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
+    const loud: string[] = []; let read = 0;
+    const steps = (inp: object, mode: string): string[] => {
+      const t = brandTheme(inp as unknown as BrandInput), f = (buildTree(t).tree as any)[t.root].color.foreground;
+      return ['brand', 'success', 'warning', 'danger', 'info'].map((sem) => String(f[`${sem}-subtle`].$extensions.prism3.modes?.[mode]?.$value ?? f[`${sem}-subtle`].$value).replace(/[{}]/g, '').split('.').pop()!);
+    };
+    for (const base of ['white', 25, 50, 100, 150]) { const got = steps({ ...input, surfaces: { light: { base } } }, 'hc-light'); read += got.length; if (got.some((g) => g !== '025')) loud.push(`light page ${base}: ${got.join('/')}`); }
+    const added = steps({ ...input, customModes: [{ name: 'two-light', base: 'light', brand: 'two' }], surfaces: { 'two-light': { base: 100 } } }, 'two-hc-light');
+    read += added.length; if (added.some((g) => g !== '025')) loud.push(`an added brand's light page 100: ${added.join('/')}`);
+    ok(read === 30 && loud.length === 0, `#6023 (a): high contrast light's quiet status fills are step 025 on its white page, whatever the light page is, across ${read} (loud: ${loud.join('; ') || 'none'})`);
+    const lightOwn = steps({ ...input, surfaces: { light: { base: 100 } } }, 'light');
+    ok(lightOwn.every((g) => g === '150'), `#6023 (b): light's own quiet status fills still step from its page, 150 on a 100 page (got ${lightOwn.join('/')})`);
   }
   // #5792 (owner Q5792.5 B, 2026-12-22): IN DARK A QUIET STATUS BACKGROUND IS THE SOLID STATUS COLOR AT 20%. Read from the
   // resolved roles and from the emitted tree and Figma file; the ratios are measured on the blend, over the page and a card.
@@ -17218,8 +17421,8 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   // Three derivation rules replace hand-built steps, the same stance as #352's bold fills:
   //   Rule 1 — the light card ladder starts from the FIRST step past the White page: 025 / 050 / 100 (1.07 / 1.22 / 1.38 on
   //            white), not 050 / 100 / 150. Dark is absent: on a 950 page the first steps past it ARE 900 / 850 / 800.
-  //   Rule 2 — a subtle status tint sits on that same first step past the page: 025 in light and in hc-light (high
-  //            contrast takes its family's step). Dark and hc-dark are absent: 900 is already the first step past 950.
+  //   Rule 2 — a subtle status tint sits on that same first step past the page: 025 in light and in hc-light (both
+  //            pages are white here). Dark and hc-dark are absent: 900 is already the first step past 950.
   //            Its consequence CLOSES twelve rows of the first and sixth groups: the authored 550 status, brand and link
   //            inks clear a 025 tint, so light `text|icon.{brand,success,danger,info}` and `link.{default,focused}` match.
   //   Rule 4 — a status border is the lowest step clearing its bar on every ground it is drawn on. Its rows are in the
@@ -35608,7 +35811,10 @@ arm: {
       // 12 AS OF #5637 — a plan-byte move: the filled and ghost members name the transparent border as a bound paint
       // (`"strokes":"color/border/transparent"`) where they carried the shorter `clearStroke` flag. Re-pinned per the same
       // standing instruction; every chunk stays under budget.
-      ok(ibChunks.length === 12, `anatomy/icon-button: the set packs into 12 chunks (${ibChunks.length})`);
+      //
+      // 11 AS OF #5047 — a shell-byte move: a chunk whose plans set no nested text leaves that write out (`NEST_TEXTS`), and
+      // icon-button's set none. Re-pinned per the same standing instruction; every chunk stays under budget.
+      ok(ibChunks.length === 11, `anatomy/icon-button: the set packs into 11 chunks (${ibChunks.length})`);
       ok(ibChunks.every((c) => c.bytes <= SET_CHUNK_BYTES),
         `anatomy/icon-button: no chunk exceeds the byte budget (${ibChunks.map((c) => c.bytes).join(', ')} vs ${SET_CHUNK_BYTES})`);
       // And the chunks partition the set — no member dropped, none written twice. A packer that lost a
@@ -38106,6 +38312,39 @@ arm: {
   } finally { rmSync(wtOut, { recursive: true, force: true }); }
   ok(held >= (memoryBrands.length + 1 + 2) * 3 && wrong.length === 0,
     `web themes: every surface writes the committed shadcn/ui and Tailwind files byte for byte (${held} files held: in memory for ${memoryBrands.map(([id]) => id).join(', ')}, export_theme, cli.ts${wrong.length ? `; wrong: ${wrong.slice(0, 6).join(', ')}${wrong.length > 6 ? ` and ${wrong.length - 6} more` : ''}` : ''})`);
+}
+// A BRAND WITH LIGHT ALONE EXPORTS BOTH WEB THEMES (#5978). Every surface threw on the dark overlay such a brand has not
+// got, and "Start from a color" makes one. Held in memory, through `export_theme` and through the CLI: light colors, no
+// dark half, and the reason said in the file and beside it. Turning Dark on moves no light value. The two browser hosts
+// are `test:export-parity`'s. BY-NAME MUTATION: `handoffOf` throwing again on a missing dark overlay → these arms fail.
+{
+  const wt = await import('./web-themes') as typeof import('./web-themes');
+  const lit = { id: 'lightonly', primary: { l: 0.55, c: 0.18, h: 265 }, neutral: { hue: 'cool', chroma: 0.01 }, modes: ['light'] } as BrandInput;
+  const themesOf = (b: BrandInput) => { const h = wt.webThemeHandoff(buildTree(brandTheme(b)).tree, 'lightonly'); return new Map([...wt.shadcnFiles(h), ...wt.tailwindFiles(h)].map((f) => [f.path, f.text])); };
+  const paths = ['shadcn/lightonly.css', 'shadcn/lightonly.registry-item.json', 'tailwind/lightonly.theme.css'];
+  let mem = new Map<string, string>(), threw = '';
+  try { mem = themesOf(lit); } catch (e) { threw = (e as Error).message; }
+  ok(paths.every((p) => mem.has(p)), `#5978 light only: both web themes project in memory (${threw || [...mem.keys()].join(', ')})`);
+  const rootBlock = (css: string) => css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
+  const both = themesOf({ ...lit, modes: ['light', 'dark'] } as BrandInput);
+  for (const p of [paths[0]!, paths[2]!]) {
+    const css = mem.get(p) ?? '';
+    ok(css.includes('--primary: oklch(') && !/^\.dark/m.test(css) && css.includes('/* Light only: this brand has no Dark mode'), `#5978 light only: ${p} sets light colors, has no .dark block and says why`);
+    ok(css !== '' && rootBlock(css) === rootBlock(both.get(p)!) && /^\.dark \{/m.test(both.get(p)!) && !both.get(p)!.includes('Light only'), `#5978 light only: ${p} has the same :root as the brand with Dark on, which has its .dark block and no such line`);
+  }
+  const item = JSON.parse(mem.get(paths[1]!) ?? '{}') as { cssVars?: Record<string, unknown>; docs?: string };
+  ok(Object.keys(item.cssVars ?? {}).join(',') === 'theme,light' && /Light only: this brand has no Dark mode/.test(item.docs ?? ''), `#5978 light only: the registry item carries no dark variables, and its docs say why (${Object.keys(item.cssVars ?? {}).join(',')})`);
+  const wrote = new Map<string, string>();
+  const res = callTool('export_theme', { brand: lit, outDir: './lo', include: ['shadcn', 'tailwind'] }, undefined, { mkdir: () => {}, writeFile: (q: string, c: string) => { wrote.set(q.replace(/^\.\/lo\//, ''), c); } });
+  const note = (res.structuredContent as { note?: string } | undefined)?.note ?? '';
+  ok(!res.isError && paths.every((p) => wrote.get(p) !== undefined && wrote.get(p) === mem.get(p)) && /no Dark mode/.test(note), `#5978 light only: export_theme writes the same three files and notes what they leave out (${res.isError ? 'refused' : `${wrote.size} files, note ${JSON.stringify(note)}`})`);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-light-only-'));
+  try {
+    writeFileSync(join(dir, 'lit.design.md'), '---\nid: lightonly\nprimary: { l: 0.55, c: 0.18, h: 265 }\nneutral: { hue: cool, chroma: 0.01 }\nmodes: [light]\n---\n');
+    const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), join(dir, 'lit.design.md'), '--out', join(dir, 'out'), '--shadcn', '--tailwind'], { cwd: HERE, encoding: 'utf8' });
+    const at = (p: string): string | undefined => { try { return readFileSync(join(dir, 'out', p), 'utf8'); } catch { return undefined; } };
+    ok(r.status === 0 && paths.every((p) => at(p) !== undefined && at(p) === mem.get(p)) && /no Dark mode/.test(r.stdout ?? ''), `#5978 light only: cli.ts writes the same three files and says what they leave out (exit ${r.status}: ${(r.stderr || '').trim().slice(0, 160)})`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 // THE BRAND'S NAME, THE SAME ON EVERY SURFACE (#4609 review). A brand whose id is not already a slug ("  Acme Brand ")
 // once got `Acme-Brand` from Studio and `Acme Brand` / `  acme  ` from `export_theme` and the CLI: in the file names,
@@ -41771,10 +42010,25 @@ arm: {
   ok(!missed.length, `#5694: icon usage says progress draws each of its seven own glyphs (missing: ${missed.join(', ') || 'none'})`);
 }
 
+/** BANNER AS IT WAS BEFORE #5047, for the two blocks below: its content a column holding a body row that WRAPS around a text
+ *  that HUGS up to the row's own width (#3225). That projection reads a shared key (`gap`) as a value, and it is the only
+ *  nested hugging wrap the catalog has had; no shipped def does it since #5047 made Banner's body text fill its column. The
+ *  engine still supports it, so the behavior keeps a live subject here, typed by hand. */
+const bannerWithHuggingBody = (): ComponentDef => {
+  const d = componentDefs.find((x) => x.id === 'banner')!;
+  const { textColumn: _column, ...parts } = d.anatomy!.parts;
+  return { ...d, anatomy: { ...d.anatomy!, parts: { ...parts,
+    content: { ...parts.content, layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } }, gap: 'content-gap', rowGap: undefined, children: ['titleBox', 'bodyRow', 'body content', 'actions'] },
+    bodyRow: { ...parts.bodyRow, layout: { direction: 'row', align: 'baseline', justify: 'start', sizing: { x: 'fill', y: 'hug' }, wrap: true } },
+    bodyText: { ...parts.bodyText, wrap: 'hug' },
+    actions: { ...parts.actions, paddingTop: 'actions-gap' },
+  } } } as ComponentDef;
+};
+
 // #4229 — `keysNotDrawn` probes every shared key of a def in ONE projection, not one projection per key. That is the
 // per-key answer only while no projection rule compares two keys' refs, so the two paths are compared here, over every
-// def whose answer is not empty and small enough to probe per key in a test, and over `banner`, whose projection reads
-// a shared key as a value and so must take the per-key path. ORACLE: `keysNotDrawnPerKey`, the exact path the report
+// def whose answer is not empty and small enough to probe per key in a test, and over `bannerWithHuggingBody`, whose
+// projection reads a shared key as a value and so must take the per-key path. ORACLE: `keysNotDrawnPerKey`, the exact path the report
 // used before #4229; its answer for divider is also pinned by #3157's literal arm above.
 {
   const ear = await import('./emit-analysis-reports') as Record<string, unknown>;
@@ -41790,15 +42044,17 @@ arm: {
     // gate reads.
     for (const id of ['divider', 'checkbox-row', 'radio-row', 'icon', 'tag', 'badge', 'wallet-button',
       'button', 'button-destructive', 'button-neutral', 'text-field', 'textarea', 'select', 'password-field',
-      'search-field', 'card-number-field', 'banner']) {
-      const def = byId.get(id);
+      'search-field', 'card-number-field', 'banner', 'banner with a hugging body']) {
+      const def = id === 'banner with a hugging body' ? bannerWithHuggingBody() as Def : byId.get(id);
       if (!def) { ok(false, `#4229: ${id} is a def, so the one-pass probe can be compared on it`); continue; }
       const want = [...perKey(def)].sort().join(', ');
       let got: { dropped: Set<string>; via: string };
       try { got = onePass(def); } catch (err) { ok(false, `#4229: ${id}'s one-pass probe threw instead of answering: ${(err as Error).message.slice(0, 160)}`); continue; }
       ok([...got.dropped].sort().join(', ') === want,
         `#4229: ${id}'s keys no plan draws are the same probed in one projection as one key at a time (one pass [${[...got.dropped].sort().join(', ')}] via ${got.via}; per key [${want}])`);
-      if (id === 'banner') ok(got.via === 'per key', `#4229: banner's projection reads a shared key as a value, so it takes the per-key path (via ${got.via})`);
+      if (id === 'banner with a hugging body') ok(got.via === 'per key', `#4229: a banner whose body text hugs reads a shared key as a value, so it takes the per-key path (via ${got.via})`);
+      // #5047: the shipped banner's body text fills, so nothing in it reads a key as a value, and every key it binds is drawn.
+      else if (id === 'banner') ok(got.via === 'one pass' && want === '', `#4229: banner is answered in one projection, and draws every key (#5047) (via ${got.via}; per key [${want}])`);
       // #4599: a field's focus member holds its rest border as a literal reserve, so its projection compares its state
       // weights' refs and reads the rest weight in px. Probe names refuse that, so the six fields take the per-key path.
       else if (FIELD_RESERVE.includes(id)) ok(got.via === 'per key' && want !== '', `#4229: ${id}'s projection reads its rest stroke weight as a value (#4599), so it takes the per-key path (via ${got.via}; per key [${want}])`);
@@ -41807,7 +42063,7 @@ arm: {
     // The fallback's ANSWER, not only that banner takes it (#4278 review): banner's true answer is empty, so a fallback
     // returning an empty set passed. A key no part binds, sharing a token with banner's `gap`, is not drawn by any
     // member, and the per-key path must say so.
-    const banner = byId.get('banner') as (Def & { tokens?: Record<string, string> }) | undefined;
+    const banner = bannerWithHuggingBody() as (Def & { tokens?: Record<string, string> });
     const gapRef = banner?.tokens?.gap;
     if (banner && gapRef) {
       const stub = { ...banner, tokens: { ...banner.tokens, 'zz-unbound': gapRef } } as Def;
@@ -46373,8 +46629,49 @@ arm: {
       `#4197: run-suites.ts with a broken countOf fails its own self-test on a plain run, before any suite (exit ${bad.status}: ${bad.out.trim().split('\n').at(-1)})`);
     const good = run(runner);
     ok(good.status === 0, `#4197: the unmutated runner passes over the same empty app (exit ${good.status}: ${good.out.trim().split('\n').at(-1)})`);
+
+    // #6154 — the same app with real suites, so the loop that runs them is held too, not only the parser. Deleting
+    // `failures.push(v)` printed ✗ for a failing suite and then "each at or above its floor", at exit 0. The runner
+    // spawns `npx tsx`, which finds this repo's own copy through the link and installs nothing.
+    symlinkSync(join(resolve(HERE, '..', '..'), 'node_modules'), join(app, 'node_modules'), 'dir');
+    const suite = (name: string, count: number, exit: number) =>
+      writeFileSync(join(app, name), `console.log('ALL PASS — ${count} assertions executed'); process.exitCode = ${exit};\n`);
+    const table = (...files: string[]) =>
+      writeFileSync(join(app, 'suites.json'), JSON.stringify({ suites: files.map((file) => ({ file, floor: 5 })), elsewhere: {} }));
+    const last = (r: { out: string }) => r.out.trim().split('\n').at(-1);
+    suite('test-good.ts', 5, 0);
+    table('test-good.ts');
+    const healthy = run(runner);
+    ok(healthy.status === 0 && healthy.out.includes('✓ 1 suites, each at or above its floor'),
+      `#6154: run-suites.ts passes an app whose one suite exits 0 at its floor (exit ${healthy.status}: ${last(healthy)})`);
+    for (const [name, count, exit, why] of [
+      ['test-exits.ts', 9, 1, 'test-exits.ts: exited 1'],
+      ['test-short.ts', 4, 0, 'test-short.ts: 4 assertions executed, below its floor of 5'],
+    ] as const) {
+      suite(name, count, exit);
+      table('test-good.ts', name);
+      const r = run(runner);
+      ok(r.status === 1 && r.out.includes('✗ 1 suite defect(s)') && r.out.includes(`  - ${why}`) && !r.out.includes('each at or above its floor'),
+        `#6154: run-suites.ts fails the app and names the suite: "${why}" (exit ${r.status}: ${last(r)})`);
+      rmSync(join(app, name));
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// #6154 — verify.ts refuses an argument it does not know, run as a person runs it: its own self-check holds
+// `selectGates`, and this holds that the program obeys it. `--list` is beside the unknown flag so a runner that ignores
+// the flag again prints the list and exits, and does not start every gate from inside this suite.
+{
+  const repo = resolve(HERE, '..', '..');
+  for (const [args, said] of [
+    [['--nope', '--list'], 'unknown flag(s): --nope'],
+    [['tokenpress'], 'unknown gate id(s): tokenpress'],
+  ] as const) {
+    const r = spawnSync(process.execPath, [...process.execArgv, join(repo, 'verify.ts'), ...args], { cwd: repo, encoding: 'utf8' });
+    ok(r.status === 1 && r.stderr.includes(said) && !r.stdout.trim(),
+      `#6154: \`verify.ts ${args.join(' ')}\` is refused by name and runs nothing (exit ${r.status}: ${`${r.stdout}${r.stderr}`.trim().split('\n').at(-1)})`);
   }
 }
 
@@ -46587,11 +46884,11 @@ arm: {
 // #3225 — THE SCHEMA'S NEW LAYOUT FIELDS, refused where they mean nothing (owner Q-BN4.1 A). A wrapping row, and a text
 // that hugs inside a nested wrapping row, on a minimal def built here.
 {
-  const base = componentDefs.find((d) => d.id === 'banner')!;
+  const base = bannerWithHuggingBody();   // the shape before #5047, the one nested hugging wrap to break
   const parts = base.anatomy!.parts;
   const withPart = (name: string, patch: Record<string, unknown>) => ({ ...base, anatomy: { ...base.anatomy!, parts: { ...parts, [name]: { ...parts[name], ...patch } } } }) as any;
   const errs = (d: any) => validateComponentDef(d).errors.join(' | ');
-  ok(validateComponentDef(base).errors.length === 0, `#3225 schema: Banner validates with its wrapping body row and nested hugging body text (${errs(base)})`);
+  ok(validateComponentDef(base).errors.length === 0, `#3225 schema: a banner validates with a wrapping body row and nested hugging body text (${errs(base)})`);
   ok(/declares layout.wrap on a column/.test(errs(withPart('content', { layout: { ...parts.content.layout!, wrap: true } }))),
     '#3225 schema: layout.wrap on a column is refused by name');
   ok(/declares layout.wrap but its width hugs its children/.test(errs(withPart('bodyRow', { layout: { ...parts.bodyRow.layout!, sizing: { x: 'hug', y: 'hug' } } }))),
@@ -47535,11 +47832,11 @@ arm: {
   if (row) walk(row);
   ok(!!row && downOff.length === 0, `#2456 title/row height: the row and both cells hug their content, and nothing grows down a column (${downOff.join('; ') || 'none'})`);
 
-  // THE FIELDS TOAST DOES NOT USE, over two more trials that are never registered. BANNER'S SHAPE: a column holding an optional
-  // title over the body, and a close button after it. Its body fills where the shipped one hugs, which the projector
+  // THE FIELDS TOAST DOES NOT USE, over two more trials that are never registered. BANNER'S SHAPE BEFORE #5047: a column holding an optional
+  // title over the body, and a close button after it. Banner's own column is now one level down, in the row that wraps its action. Its body fills where the shipped one hugs, which the projector
   // refuses beside the helper's glyph cell (PR 5's to solve).
   const banner = componentDefs.find((d) => d.id === 'banner')!;
-  const { titleBox: _tb, title: _bt, container, content: column, bodyText, toneGlyph, ...bannerParts } = banner.anatomy!.parts as Record<string, PartDef>;
+  const { titleBox: _tb, title: _bt, container, content: _wrap, textColumn: column, bodyText, toneGlyph, ...bannerParts } = banner.anatomy!.parts as Record<string, PartDef>;
   const { kind: _ck, layout: _cl, children: _cc, ...bar } = container as unknown as Record<string, unknown>;
   const { 'title-type': _tt, 'title-offset': _to, ...bannerTokens } = banner.tokens;
   const { title: _bx, ...bannerTexts } = banner.figmaProperties!.texts ?? {};
@@ -50250,19 +50547,20 @@ arm: {
     '    placeholder "Section content. Replace this with the text or components the section holds."',
     '  divider -> divider',
   ]);
-  // The link follows the last word of the body text, so it is on its left.
+  // The action is at the left end of the row; the link is on its own line under the body text, at the right.
   expectTree('Banner', memberOf(rtlSet(defOf('banner')), 'tone=info', 'edge=contained'), [
     'container row MAX/MIN pad space/200|space/200',
     '  close -> flush-icon-button-neutral',
-    '  content column MIN/MAX',
-    '    titleBox column MIN/MIN',
-    '      title "Title"',
-    '    bodyRow row MAX/BASELINE',
-    '      link -> link',
-    '      bodyText "Body text. Say what happened and what to do next."',
-    '    body content column MIN/MAX',
+    '  content row MAX/CENTER',
     '    actions row MIN/CENTER',
     '      action -> button',
+    '    textColumn column MIN/MIN',
+    '      titleBox column MIN/MIN',
+    '        title "Title"',
+    '      bodyRow column MIN/MAX',
+    '        bodyText "Body text. Say what happened and what to do next."',
+    '        link -> link',
+    '      body content column MIN/MAX',
     '  toneGlyph -> icon/status-info-solid',
   ]);
   expectTree('Breadcrumbs on a small screen', memberOf(rtlSet(defOf('breadcrumbs')), 'path=parent', 'separator=chevron', 'size=medium'), [
@@ -54654,10 +54952,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // arm by name.
   const aiDoc = buildAiMetadata(mappedTheme, buildTree(mappedTheme).tree) as any;
   // Phase 2 takes 0.9: motion_presets gains each arriving preset's exit half, and motion_patterns joins.
-  // #5123 step 4 takes 0.10: the icons block gains `coverage`.
-  ok(aiDoc.$schema === 'prism3-ai-metadata/0.10' && aiSchema.$id === 'prism3-ai-metadata/0.10' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
+  // #5123 step 4 takes 0.10: the icons block gains `coverage`. #6001 takes 0.11: `composited_over` may be a list.
+  ok(aiDoc.$schema === 'prism3-ai-metadata/0.11' && aiSchema.$id === 'prism3-ai-metadata/0.11' && 'icons' in aiDoc && 'coverage' in aiDoc.icons && 'motion_presets' in aiDoc && 'motion_patterns' in aiDoc
     && Object.values<any>(aiDoc.motion_presets).every((p) => typeof p.token === 'string' && typeof p.resolves_to === 'object'),
-    `#3076 / #2857 / #5123: the sidecar is schema 0.10 since the icon coverage joined, with icons and their coverage, the preset tokens and the patterns in it (got $schema ${aiDoc.$schema}, $id ${aiSchema.$id})`);
+    `#3076 / #2857 / #5123: the sidecar is schema 0.11 since composited_over takes a list (#6001), with icons and their coverage, the preset tokens and the patterns in it (got $schema ${aiDoc.$schema}, $id ${aiSchema.$id})`);
   const xErrs = validateJsonSchema(JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-defs.schema.json'), 'utf8')), JSON.parse(JSON.stringify(xdoc)));
   ok(xErrs.length === 0, `#3076 a mapped brand's component export is valid against component-defs.schema.json (${xErrs.slice(0, 3).join('; ')})`);
   // DUPLICATE ART IS REPORTED, NEVER REFUSED (owner decision 2026-11-20 A). Each brand glyph below is typed by hand as a
@@ -55392,7 +55690,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const gaps: string[] = [];
   for (const { at, node } of patterned) {
     const re = new RegExp(node.pattern);
-    const bad = ['Not Valid!', '   ', '', 'a/b'].find((v) => !re.test(v));
+    const bad = ['Not Valid!', '   ', '', 'a/b', 'a;b'].find((v) => !re.test(v));
     if (bad === undefined) { gaps.push(`${at}: no sample value misses /${node.pattern}/`); continue; }
     const msgs = validateSchemaNode(bad, { type: 'string', ...node }, at, at);
     const msg = msgs.join(' | ');
@@ -57871,6 +58169,82 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#5792 dark shadows (c): an added mode started from dark keeps the tint set on it, in its high contrast too; a recorded brand's tint, or one set on a mode started from light, leaves dark black (own ${night}, its high contrast ${nightHc}, recorded ${recorded}, from light ${fromLight})`);
   const wash = resolveAllModes(brands.find((b) => b.id === 'prism3')!.theme).map((m) => `${m.roles['interactive.neutral.subtle-fill.hover']?.alpha}/${m.roles['interactive.neutral.subtle-fill.pressed']?.alpha}`);
   ok(new Set(wash).size === 1 && wash[0] === '0.5/0.6', `#5792 raised in high contrast dark (d): prism3's gray wash is still opacity 50 and 60 in every mode (got ${[...new Set(wash)].join(', ')})`);
+}
+
+// ---------------------------------------------------------------- #6030 to #6032: the four worst notes, part 1
+// The words a developer or an agent reads, from the projected page and `get_component`, against literals typed here. Each
+// was built from the note alone and driven in Chromium. MUTATION: put an old sentence back, and its own arm fails by name.
+{
+  const byId = (id: string) => componentDefs.find((d) => d.id === id)!;
+  const page = (id: string) => renderMarkdown(byId(id)).replace(/[`\\]/g, ''); // read without code spans and escapes
+  const propText = (id: string, name: string) => ((getComponent(componentDefs, id)?.props as { name: string; description: string }[]) ?? []).find((p) => p.name === name)?.description ?? '';
+  // (a) A pending or inactive button still submits unless its click is canceled. The scope is every def with either prop, held to this list both ways.
+  const BLOCKED: Record<string, string> = Object.fromEntries([
+    ...['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
+      'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'sign-in-button'].map((id) => [id, 'onClick']),
+    ...['toggle-button', 'toggle-icon-button'].map((id) => [id, 'onSelectedChange'])]);
+  const has = componentDefs.filter((d) => d.props.some((p) => p.name === 'isInactive' || (p.name === 'isPending' && d.props.some((q) => q.name === 'onClick')))).map((d) => d.id);
+  // Pagination's item says "does nothing when activated" and is #6036's to reword.
+  const unlisted = has.filter((id) => !BLOCKED[id] && id !== 'pagination-item'), gone = Object.keys(BLOCKED).filter((id) => !has.includes(id));
+  ok(!unlisted.length && !gone.length, `#6030 blocked buttons: every def with an inactive or pending press is held to the cancel rule (unlisted: ${unlisted.join(', ') || 'none'}; gone: ${gone.join(', ') || 'none'})`);
+  const silent = Object.entries(BLOCKED).filter(([id, prop]) => !/aria-disabled, which blocks nothing by itself: cancel the click with event\.preventDefault\(\)/.test(propText(id, prop))).map(([id]) => id);
+  ok(!silent.length, `#6030 blocked buttons: the handler's note says aria-disabled blocks nothing and to cancel the click (missing: ${silent.join(', ') || 'none'})`);
+  // Canceling a click does not stop the handler itself, so the note says that too.
+  const runs = Object.entries(BLOCKED).filter(([id, prop]) => prop === 'onClick' && id !== 'sign-in-button' && !/^Action handler, not called while (isPending or isInactive|disabled or inactive)\./.test(propText(id, prop))).map(([id]) => id);
+  ok(!runs.length, `#6030 blocked buttons: the action is not called while the button is blocked (off: ${runs.join(', ') || 'none'})`);
+  // (b) A custom select that is a plain button loses its value to its label.
+  const select = page('select');
+  ok(/or a <button type="button" role="combobox">/.test(select) && /Never a plain button: its <label for> replaces its text/.test(select) && !/custom button/.test(select),
+    '#6031 Select: the trigger is a native select or a button with role combobox, never a plain button');
+  ok(/<button type="button" role="combobox"> with aria-readonly="true", which takes focus/.test(propText('select', 'readOnly')) && !/non-interactive display/.test(select),
+    '#6031 Select: a read-only select is the combobox button, which takes focus, not a hidden input beside plain text');
+  // (c) A card number is reordered in a right-to-left page unless the input is left to right.
+  ok(/Set dir="ltr" on the input/.test(propText('card-number-field', 'value')), '#6031 Card number: the value note sets dir="ltr" on the input');
+  // (d) A radio group whose first or checked option is disabled keeps its Tab stop.
+  const radioOff = ['radio-group', 'radio-row'].filter((id) => { const p = page(id);
+    return !/Use native radios that share a name and add no tabindex/.test(p) || !/the first one that is not disabled when nothing is checked or the checked option is disabled/.test(p) || /first if none/.test(p); });
+  ok(!radioOff.length, `#6032 radio group: native radios with no tabindex, and a custom radio's Tab stop skips disabled options (off: ${radioOff.join(', ') || 'none'})`);
+}
+
+// WHAT CAN BE A FONT NAME, and what a gradient and a description can put in an export (`font-name.ts`, `theme-gradient.ts`,
+// `tree.ts`). Real names, typed here, all build; `mcp-test.ts` reads each back out of the built CSS. The characters no
+// font name uses are refused wherever a brand sets one, and the engine and the published schema refuse the same ones.
+// MUTATIONS, each failing here by name: `;` dropped from `NOT_IN_A_FONT_NAME` → `font names/refused` and `font names/schema`;
+// `*` refused → `font names/taken`; the face pins left out of `fontNames` → `font names/everywhere`; the gradient check
+// dropped → `gradient/listed`; `closeNoComment` not called → `descriptions/closed`.
+{
+  const base = { id: 'names', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const said = (edit: object): string | null => { try { brandTheme({ ...base, ...edit } as unknown as BrandInput); return null; } catch (e) { return (e as Error).message; } };
+  const REAL = ['Inter', 'Exo 2', '3270', '0xProto', 'Söhne', 'Neue Haas Grotesk Display Pro', "D'Nealian", "L'Engle Sans", 'Hoefler & Frere-Jones', 'A&S Speedway', 'Gotham+', 'Jost*', 'Bodoni* 11',
+    'M PLUS 1p', 'Press Start 2P', '.SF NS', '@MS Gothic', 'Noto Sans JP', 'ヒラギノ角ゴ ProN', '微软雅黑', 'Ｍ Ｓ ゴシック', 'Вид', 'ITC Avant Garde Gothic (OTF)', 'Univers 55/56', 'Yikes!', 'Señor Saloon', 'Çelebi', 'Łódź Sans'];
+  const takes = REAL.map((n) => [n, said({ typography: { families: { body: n } } })]).filter(([, e]) => e !== null);
+  ok(REAL.length >= 25 && takes.length === 0, `font names/taken: every real name builds, ${REAL.length} of them (refused: ${takes.map(([n, e]) => `${n}: ${e}`).join('; ') || 'none'})`);
+  const NOT = ['"', '\\', '{', '}', ';', '<', '>', '/*', '*/', '\n', '\r', '\t', '\u0000', '\u007f', '\u2028'];
+  const let1 = NOT.filter((c) => !/can't be a font name/.test(said({ typography: { families: { body: `A${c}b` } } }) ?? ''));
+  ok(let1.length === 0, `font names/refused: each character no font name uses is refused in words (let through: ${let1.map((c) => JSON.stringify(c)).join(' ') || 'none'})`);
+  const bad = 'A;b';
+  const PLACES: Array<[string, object]> = [
+    ['typography.families.title', { typography: { families: { title: bad } } }], ['typography.families.title', { typography: { families: { title: ['Inter', bad] } } }],
+    ['modeLevers.dark.families.body', { modeLevers: { dark: { families: { body: bad } } } }], ['typography.typefaceLibrary', { typography: { typefaceLibrary: [bad] } }],
+    ['typography.scripts.arabic.font', { typography: { scripts: { arabic: { font: bad } } } }],
+    ['typography.faces.body.default.style', { typography: { faces: { body: { default: { family: 'Inter', style: bad } } } } }],
+  ];
+  const missed = PLACES.filter(([at, edit]) => !(said(edit) ?? '').startsWith(`${at}: "A;b" can't be a font name`)).map(([at, edit]) => `${at} (${said(edit)})`);
+  ok(missed.length === 0, `font names/everywhere: a bad name is refused at each place a brand sets one, naming the place (missed: ${missed.join('; ') || 'none'})`);
+  const pattern = new RegExp(JSON.parse(readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8')).$defs.fontName.pattern);
+  const apart: string[] = [];
+  for (let c = 0; c < 0x3000; c++) { const n = `A${String.fromCharCode(c)}b`; if (pattern.test(n) !== (fontNameError(n) === null)) apart.push(c.toString(16)); }
+  for (const n of [...REAL, 'A/*b', 'A*/b', 'A*b', 'A/b']) if (pattern.test(n) !== (fontNameError(n) === null)) apart.push(n);
+  ok(apart.length === 0, `font names/schema: the engine and the schema refuse the same names, over 12,288 characters (apart: ${apart.slice(0, 5).join(', ') || 'none'})`);
+
+  const grad = (extra: object) => ({ gradients: [{ name: 'glow', stops: [{ palette: 'primary', step: 600, position: 0 }, { palette: 'primary', step: 350, position: 1 }], ...extra }] });
+  const listed = [{ kind: 'linear' }, { kind: 'radial', shape: 'circle' }, { kind: 'radial', shape: 'ellipse', interpolation: 'srgb' }, { interpolation: 'oklch' }].filter((g) => said(grad(g)) !== null);
+  const unlisted = ['kind', 'shape', 'interpolation'].filter((f) => !(said(grad({ [f]: 'other' })) ?? '').startsWith(`gradient 'glow': ${f} "other" is invalid`));
+  ok(listed.length === 0 && unlisted.length === 0, `gradient/listed: kind, shape and interpolation take their listed values and nothing else (listed and refused: ${JSON.stringify(listed)}; unlisted and taken: ${unlisted.join(', ') || 'none'})`);
+
+  const theme = brandTheme(base as unknown as BrandInput);
+  const built = JSON.stringify(buildTree({ ...theme, palettes: theme.palettes.map((p) => ({ ...p, description: 'ends */ here' })) }).tree);
+  ok(built.includes('ends * / here') && !built.includes('*/'), `descriptions/closed: no description in the tree can end the CSS comment it is written in (kept in words: ${built.includes('ends * / here')})`);
 }
 
 // ------------------------------------------------------------------- report

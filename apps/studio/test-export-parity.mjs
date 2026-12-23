@@ -208,7 +208,8 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
   const { ctx, page, errors } = await openStart(host);
   try {
     const src = source ?? SOURCES[id];
-    if (src.chip) {
+    if (src.color) await hooks.click(page.locator('[data-p3="start-go"]'));
+    else if (src.chip) {
       await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: src.chip }));
     } else {
       await hooks.need(page, '[data-p3="start-paste"]');
@@ -231,6 +232,7 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
     // A web theme: the tokens' Format option, by its row's label and the option's own words, before the download.
     if (theme) await hooks.click(page.locator('.p3-export-set').filter({ has: page.locator('.p3-export-lab', { hasText: FORMAT_LABEL }) })
       .locator('[data-p3="export-setting"]').filter({ hasText: new RegExp(`^${WEB_THEMES[theme].tab}$`) }));
+    const note = await page.evaluate(() => document.querySelector('[data-p3="export-light-only-note"]')?.textContent ?? null);   // #5978
     const got = new Map();
     // An export is one download (#4303). The listener stays attached through the beat below, so a second one is seen
     // rather than raced past.
@@ -249,7 +251,7 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
       sent.push({ name, sha: createHash('sha256').update(readFileSync(path)).digest('hex') });
       for (const [inner, text] of filesIn(path, name)) files.set(inner, text);
     }
-    return { files, sent, metadataDefault, errors };
+    return { files, sent, metadataDefault, errors, note };
   } finally { await ctx.close(); }
 };
 
@@ -362,6 +364,22 @@ for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
       }
     }
   } finally { rmSync(tmpDir, { recursive: true, force: true }); }
+}
+
+// ── a brand with Light alone exports both themes (#5978) ─────────────────────────────────────────────────────────
+// "Start from this color" makes a brand with Dark off, which is how the choice came to do nothing. Pressed here on both
+// hosts, then each theme downloaded: the files arrive, set light colors, set no dark ones, and the page and the file say
+// so. The words are typed here. BY-NAME MUTATION: `handoffOf` throwing again on a missing dark overlay → every arm fails.
+for (const theme of Object.keys(WEB_THEMES)) {
+  const runs = {};
+  for (const host of ['web', 'figma']) {
+    try { runs[host] = await exportFrom(host, 'untitled', false, theme, { color: true }); } catch (e) { ok(false, `#5978 light only: the ${host} ${theme} export ran — ${firstLineAndWhy(e)}`); continue; }
+    const x = runs[host], want = Object.keys(WEB_THEMES[theme].files('untitled')).sort(), css = x.files.get(want.find((n) => n.endsWith('.css'))) ?? '';
+    ok(x.errors.length === 0 && JSON.stringify(names(x.files)) === JSON.stringify(want), `#5978 light only: ${host} downloads the ${WEB_THEMES[theme].tab} (${names(x.files).join(', ') || 'nothing'}; page errors ${x.errors.length})`);
+    ok(/^:root \{$/m.test(css) && /--primary: oklch\(/.test(css) && !/^\.dark/m.test(css) && css.includes('Light only: this brand has no Dark mode'), `#5978 light only: the ${host} ${theme} CSS sets light colors, has no .dark block and says why`);
+    ok(x.note === 'This brand has no Dark mode, so the theme has no dark colors. To add them, turn on Dark in Brand › Modes.', `#5978 light only: ${host} Export says what the ${theme} theme leaves out, and how to add it (${JSON.stringify(x.note)})`);
+  }
+  if (runs.web && runs.figma) oneDownload(`light only, ${WEB_THEMES[theme].tab}`, WEB_THEMES[theme].sent('untitled'), runs.web, runs.figma);
 }
 
 // ── the component specs, and a brand named outside ASCII (#4303) ─────────────────────────────────────────────────

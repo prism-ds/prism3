@@ -688,8 +688,8 @@ export const FORMAT_OPTION: FormatOptionDef = {
 };
 /** What each theme format writes, shown in place of the tokens' description when it is chosen (DRAFT wording). */
 export const FORMAT_DESC: Readonly<Record<Exclude<ExportFormat, 'dtcg'>, string>> = {
-  shadcn: 'This brand as a shadcn/ui theme: its colors for light and dark as CSS variables, and a registry item a shadcn/ui project installs. The registry item also keeps every focus ring at full strength.',
-  tailwind: 'This brand as a Tailwind v4 theme: one CSS file to import after Tailwind, with its colors for light and dark, and its radii, fonts and shadows.',
+  shadcn: 'This brand as a shadcn/ui theme: its colors as CSS variables, for light and, when the brand has it, dark, and a registry item a shadcn/ui project installs. The registry item also keeps every focus ring at full strength.',
+  tailwind: 'This brand as a Tailwind v4 theme: one CSS file to import after Tailwind, with its colors for light and, when the brand has it, dark, and its radii, fonts and shadows.',
 };
 
 /** The tree with every `$extensions` key removed, at any depth. */

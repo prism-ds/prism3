@@ -102,13 +102,15 @@ Pick one wording from the provider's list and use it on every button in the stac
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The height: 36, 44 or 56px at the default density. Give every sign-in button in a group the same size. |
 | `wording` | string | `continue` | no | The provider's wording, from its own list, translated by the app: Apple continue, sign-in, sign-up; Google continue, sign-in, sign-up; Facebook continue, login. The provider's name is never translated. A wording the provider does not offer is refused. |
 | `fullWidth` | boolean | `false` | no | Fill the column instead of hugging the label. The button never drops under 140px wide. |
-| `onClick` | (event: MouseEvent) => void | — | no | Called before the provider's sign-in starts, for analytics or to set isPending. The sign-in itself is the provider's. Not called while isPending or disabled. |
+| `onClick` | (event: MouseEvent) => void | — | no | Called before the provider's sign-in starts, for analytics or to set isPending. The sign-in itself is the provider's. isPending sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and don't start the sign-in again. |
 | `isPending` | boolean | `false` | no | While the provider's sign-in is in flight: keeps focus (aria-disabled, not native disabled), sets aria-busy, ignores a second click, and announces busy through a polite live region. The provider's mark and words stay as drawn. |
 | `disabled` | boolean | `false` | no | Native disabled, reserved for a sign-in the view does not offer right now; it leaves the tab order. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 96 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

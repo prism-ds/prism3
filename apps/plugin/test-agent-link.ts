@@ -842,11 +842,11 @@ section('one-run — a style guide asked for from one entry point while the othe
 /* ── envelope ───────────────────────────────────────────────────────────────────────────────────────── */
 section('envelope — every field, every command');
 for (const r of results) {
-  const fields = ['v', 'id', 'cmd', 'ok', 'startedAt', 'finishedAt', 'engineVersion', 'transport'];
-  ok(fields.every((f) => f in r) && r.v === AGENT_PROTOCOL_VERSION && r.engineVersion === ENGINE_VERSION && r.transport === 'mailbox'
+  const fields = ['v', 'id', 'cmd', 'ok', 'startedAt', 'finishedAt', 'engineVersion', 'transport', 'fileName'];
+  ok(fields.every((f) => f in r) && r.v === AGENT_PROTOCOL_VERSION && r.engineVersion === ENGINE_VERSION && r.transport === 'mailbox' && r.fileName === 'agent-link test file'
     && !Number.isNaN(Date.parse(r.startedAt)) && Date.parse(r.finishedAt) >= Date.parse(r.startedAt)
     && ('result' in r) !== ('error' in r) && Array.isArray(r.result?.logs),
-  `envelope/${r.cmd}: v, id, cmd, ok, startedAt ≤ finishedAt, engineVersion, transport, exactly one of result|error, logs`);
+  `envelope/${r.cmd}: v, id, cmd, ok, startedAt ≤ finishedAt, engineVersion, transport, the open file's name (#6011), exactly one of result|error, logs`);
   ok(r.ok === (r.result?.verdict as { ok?: boolean } | null)?.ok, `envelope/${r.cmd}: ok is the verdict's own ok (${r.ok})`);
 }
 
@@ -1795,7 +1795,7 @@ section('state — what the panel shows');
   {
     const mb = { ...s, transports: { mailbox: true, bridge: false } };
     const heldLine = agentLinkStatusText(mb, at, true);
-    ok(heldLine.startsWith('Listening for agent commands (file mailbox, every 1 s). The desktop bridge is connected to Prism3 in another file. Last: ')
+    ok(heldLine.startsWith('Listening for agent commands (file mailbox, every 1 s). The desktop bridge is connected to Prism3 in another file, so its commands run there. To use it here, turn the agent link off in that file. Last: ')
       && !agentLinkStatusText(mb, at).includes('another file')
       && !agentLinkStatusText({ ...s, transports: { mailbox: true, bridge: true } }, at, true).includes('another file')
       && agentLinkWord(mb)?.text === 'Listening · mailbox',

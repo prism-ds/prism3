@@ -11,15 +11,16 @@ The same brand exports as DTCG token files or as a brand brief, so developers an
 
 ## Guides
 
-Each guide covers one task. The list runs from starting a brand, through writing it to a Figma file, to exporting its tokens, then the agent link. Every write to a file goes through Update file, so its guide comes first.
+New to Prism3? Begin with the first guide. Each of the others covers one task. The list runs from starting a brand, through writing it to a Figma file, to exporting its tokens, then the agent link. Every write to a file goes through Update file, so its guide comes first.
 
-1. [Theme a brand](theme-a-brand.md): start a brand, set its levers, import or export a `design.md` brief.
-2. [Update a Figma file](update-a-file-safely.md): what Update file writes, the update in place, Clean up, and what refuses.
-3. [Write the theme to a Figma file](apply-a-theme.md): what the theme writes, and what makes it refuse.
-4. [Set up a file](file-setup.md): the pages and helper components setup adds.
-5. [Build components](build-components.md): choose sets in the Components area, and add them with Update file.
-6. [Build style guides](style-guides.md): set them up in Docs, and draw them with Update file.
-7. [Export tokens](export-tokens.md): from Studio, from the plugin, and from any Figma file with TokenPress.
-8. [Use the agent link](agent-link.md): let an AI agent drive the open plugin, and how it stays off by default.
+1. [Start here](start-here.md): from no plugin to a Button in your brand's color.
+2. [Theme a brand](theme-a-brand.md): start a brand, set its levers, import or export a `design.md` brief.
+3. [Update a Figma file](update-a-file-safely.md): what Update file writes, the update in place, Clean up, and what refuses.
+4. [Write the theme to a Figma file](apply-a-theme.md): what the theme writes, and what makes it refuse.
+5. [Set up a file](file-setup.md): the pages and helper components setup adds.
+6. [Build components](build-components.md): choose sets in the Components area, and add them with Update file.
+7. [Build style guides](style-guides.md): set them up in Docs, and draw them with Update file.
+8. [Export tokens](export-tokens.md): from Studio, from the plugin, and from any Figma file with TokenPress.
+9. [Use the agent link](agent-link.md): let an AI agent drive the open plugin, and how it stays off by default.
 
 For a side-by-side list of what each surface can do, see the [feature reference](features.md).

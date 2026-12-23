@@ -17,6 +17,7 @@ import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutra
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
+import { fontNameError } from './font-name';
 import { faceLacks, knownWeightsOf, nearestWeight } from './face-weights';
 import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, stagedFonts, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, DARK_SHADOW_RGB, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
@@ -380,6 +381,22 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (value === undefined) continue;
     if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max)
       throw new Error(`${path}: ${JSON.stringify(value)} is out of range — must be a finite number in [${min}, ${max}]`);
+  }
+  // Every font name the brand sets, wherever it sets it (`font-name.ts`): a category's stack, a mode's, the library, a
+  // script's font and a face pin.
+  const faces = input.typography;
+  const stacks = (at: string, f: object | undefined): [string, unknown][] =>
+    Object.entries(f ?? {}).flatMap(([k, v]) => (Array.isArray(v) ? v : [v]).map((n): [string, unknown] => [`${at}.${k}`, n]));
+  const fontNames: [string, unknown][] = [
+    ...stacks('typography.families', faces?.families),
+    ...Object.entries(input.modeLevers ?? {}).flatMap(([m, l]) => stacks(`modeLevers.${m}.families`, l?.families)),
+    ...(faces?.typefaceLibrary ?? []).map((n): [string, unknown] => ['typography.typefaceLibrary', n]),
+    ...Object.entries(faces?.scripts ?? {}).map(([k, s]): [string, unknown] => [`typography.scripts.${k}.font`, s?.font]),
+    ...Object.entries(faces?.faces ?? {}).flatMap(([g, roles]) => Object.entries(roles ?? {}).flatMap(([r, pin]) => stacks(`typography.faces.${g}.${r}`, pin))),
+  ];
+  for (const [at, name] of fontNames) {
+    const bad = typeof name === 'string' ? fontNameError(name) : null;
+    if (bad) throw new Error(`${at}: ${bad}`);
   }
   // #3871 — a weight role keys a primitive (`core.font.weight.<value>`), and a DTCG alias reads a `.` as a path
   // separator, so a fractional weight (450.5) emits an alias that resolves nowhere. DTCG also limits fontWeight to

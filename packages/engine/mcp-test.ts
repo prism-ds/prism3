@@ -22,7 +22,9 @@
 import { spawn, spawnSync, ChildProcessWithoutNullStreams } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, realpathSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { cssFontName, webFontName } from './font-name';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { HANDSHAKE_PROBES, MCP_SERVERS } from './mcp-handshake-probes';
@@ -582,6 +584,75 @@ await new Promise((r) => setTimeout(r, 3000));
         `#5117 sd.ship.mjs --brand ${id} is refused by name (exit ${s.status}: ${(s.stderr || '').trim().slice(-200)})`);
     }
   } finally { rmSync(scratch, { recursive: true, force: true }); }
+}
+
+// ---------------------------------- every real font name reads back out of every CSS export as itself
+// One brand holding the names below, built by `cli.ts --css --tailwind --shadcn`, and each file parsed by Lightning CSS, the
+// parser Tailwind ships. EXPECTED: the names typed here; ACTUAL: what the parser reads. No rule beyond the build's own
+// appears in any file. The two writers are then given text no brand can hold, and it must read back whole.
+// BY-NAME MUTATIONS: `webFontName` returning the name → `font names/token CSS`; `cssFontName` not escaping a backslash →
+// `font names/any text`; the same for `cssString` in the web writer → `font names/any text`.
+{
+  const NAMES = ['Exo 2', '3270', '0xProto', 'Söhne', 'Neue Haas Grotesk Display Pro', "D'Nealian", "L'Engle Sans", 'Hoefler & Frere-Jones', 'A&S Speedway', 'Gotham+', 'DIN+ Next', 'Jost*', 'Bodoni* 11',
+    'M PLUS 1p', 'Press Start 2P', '.SF NS', '@MS Gothic', 'Noto Sans JP', '微软雅黑', 'ITC Avant Garde Gothic (OTF)', 'Univers 55/56', 'Yikes!', 'Señor Saloon', 'Çelebi', 'Łódź Sans', 'P22 FLW Eaglefeather', 'Rock 3D', 'Font #9', 'C059', '100% Sans', 'FF Meta-Book', "Rock 'n' Roll One"];
+  type CssToken = { type: string; value: any };
+  const { transform } = createRequire(import.meta.url)('lightningcss') as { transform(o: object): { warnings: unknown[] } };
+  /** Every custom property in `css`, as the parser reads it: its name, and each string or bare word in its value. */
+  const read = (css: string): { fonts: Map<string, string[]>; rules: number } => {
+    const fonts = new Map<string, string[]>(); let rules = 0;
+    // A file the parser can't read is a file with nothing in it, so the arms below name what was lost.
+    try { transform({ filename: 'x.css', code: Buffer.from(css), errorRecovery: false, visitor: {
+      Rule: () => { rules++; },
+      Declaration: (d: any) => {
+        if (d.property !== 'custom') return;
+        const list: string[] = []; let word: string[] = [];
+        const flush = (): void => { if (word.length) list.push(word.join(' ')); word = []; };
+        for (const t of d.value.value as CssToken[]) {
+          if (t.type !== 'token') { word.push(`(${t.type})`); continue; }
+          const k = t.value.type;
+          if (k === 'comma') flush(); else if (k === 'string') word.push(t.value.value); else if (k === 'ident') word.push(t.value.value); else if (k !== 'white-space') word.push(`(${k})`);
+        }
+        flush();
+        if (!fonts.has(d.value.name)) fonts.set(d.value.name, list);
+      },
+    } }); } catch { return { fonts: new Map(), rules: 0 }; }
+    return { fonts, rules };
+  };
+  const scratch = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-font-names-'));
+  try {
+    const CATS = ['display', 'title', 'body', 'label', 'caption', 'eyebrow', 'code'];
+    const lib = (names: string[]): string => `[${names.map((n) => JSON.stringify(n)).join(', ')}]`;
+    // Two names in letters no slug keeps would share one token name, so the library holds one of them.
+    const brief = (families: string[]): string => ['---', 'id: names', 'primary: { l: 0.5, c: 0.15, h: 250 }', 'neutral: { hue: 250, chroma: 0.01 }',
+      `typography: { families: { ${CATS.map((c, i) => `${c}: ${JSON.stringify(families[i % families.length])}`).join(', ')} }, typefaceLibrary: ${lib(NAMES)} }`, '---', ''].join('\n');
+    const build = (families: string[], dir: string): { css: string; tailwind: string; registry: string; err: string } => {
+      const at = join(scratch, dir), md = join(scratch, `${dir}.design.md`);
+      writeFileSync(md, brief(families));
+      const r = spawnSync(resolve(HERE, '../../node_modules/.bin/tsx'), [resolve(HERE, 'cli.ts'), md, '--out', at, '--css', '--tailwind', '--shadcn'], { cwd: HERE, encoding: 'utf8' });
+      const file = (f: string): string => { const p = join(at, f); return existsSync(p) ? readFileSync(p, 'utf8') : ''; };
+      return { css: file('css/names.css'), tailwind: file('tailwind/names.theme.css'), registry: file('shadcn/names.registry-item.json'), err: r.status === 0 ? '' : (r.stderr || '').trim().slice(-300) };
+    };
+    const plain = build(['Inter'], 'plain'), odd = build(["D'Nealian", '3270', 'Jost*'], 'odd');
+    ok(!plain.err && !odd.err && odd.css.length > 0 && odd.tailwind.length > 0, `font names/build: the brand builds its token CSS and its Tailwind theme (${plain.err || odd.err || `${odd.css.length} and ${odd.tailwind.length} characters`})`);
+    if (odd.css && odd.tailwind) {
+      const css = read(odd.css), was = read(plain.css);
+      const faces = [...css.fonts].filter(([k]) => /-font-typeface-/.test(k)).map(([, v]) => v[0]);
+      const lost = NAMES.filter((n) => !faces.includes(n));
+      ok(faces.length >= NAMES.length && lost.length === 0, `font names/token CSS: each of the ${NAMES.length} names reads back out of the token CSS as itself (lost: ${lost.join(', ') || 'none'}; read ${faces.filter((f) => !NAMES.includes(f!)).join(', ') || 'no others'})`);
+      ok(css.rules === was.rules, `font names/token CSS rules: the file holds the rules it has with a plain name, no more (${css.rules} and ${was.rules})`);
+      // `@theme` is Tailwind's own rule; its body is plain declarations, read here as one.
+      const tw = [...read(odd.tailwind.replace(/@theme[^{]*\{/g, ':root {')).fonts].filter(([k]) => /^--font-/.test(k) && !/weight/.test(k)).map(([, v]) => v[0]);
+      const own = ["D'Nealian", '3270', 'Jost*'];
+      ok(tw.length > 0 && tw.every((n) => own.includes(n!)), `font names/Tailwind: each font in the Tailwind theme reads back as the brand's name (${tw.join(', ') || 'none read'})`);
+      const reg = Object.values(JSON.parse(odd.registry || '{}').cssVars ?? {}).flatMap((m) => Object.entries(m as Record<string, string>)).filter(([k]) => /^font-/.test(k) && !/weight/.test(k));
+      const regOff = reg.filter(([, v]) => !own.includes(read(`:root{--x: ${v}}`).fonts.get('--x')?.[0] ?? '')).map(([k, v]) => `${k}: ${v}`);
+      ok(regOff.length === 0, `font names/registry: each of the ${reg.length} fonts in the shadcn registry item is written as CSS that reads back as the brand's name (off: ${regOff.join('; ') || 'none'})`);
+    }
+  } finally { rmSync(scratch, { recursive: true, force: true }); }
+  const ANY = ['a"b', 'a\\b', 'a\\"b', 'a\nb', 'a}b{c:d}', "a';b", 'a*/b', '\\', '"', "'x'", '\u0001f'];
+  const whole = (write: (n: string) => string): string[] => ANY.filter((n) => { const r = read(`:root{--x: ${write(n)}, serif; --y: ok}`); return JSON.stringify([...r.fonts]) !== JSON.stringify([['--x', [n, 'serif']], ['--y', ['ok']]]) || r.rules !== 1; });
+  const broken = [...whole(cssFontName).map((n) => `web theme ${JSON.stringify(n)}`), ...whole(webFontName).map((n) => `token file ${JSON.stringify(n)}`)];
+  ok(broken.length === 0, `font names/any text: whatever a name holds, each writer writes one CSS value that reads back as it (broken: ${broken.join('; ') || 'none'})`);
 }
 
 // ---------------------------------- #4151: a tool that returns structuredContent declares an outputSchema it meets

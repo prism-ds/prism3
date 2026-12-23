@@ -19,8 +19,8 @@
 import { brandIconNames, iconCoverage, withIconFallbacks } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
-import { resolveAllModes, ResolvedRole } from './modes';
-import { contrast, floorRatio, hexToRgb } from './color';
+import { resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS } from './modes';
+import { composite, contrast, emittedAlpha, floorRatio, hexToRgb } from './color';
 
 /** One contrast contract. `requirement` is the one place the sidecar carries an RFC 2119 keyword
  *  (#1623 AI/C-1, owner decision: `.ai.json` is the payload channel of `docs/voice-standard.md` §4).
@@ -28,7 +28,7 @@ import { contrast, floorRatio, hexToRgb } from './color';
  *  check a reading agent can run against `tokens.json` — and `lint-voice.ts` refuses a `MUST` anywhere
  *  else in the file, or on a sentence that is not this one. It replaces `avoid_when_level`, which put a
  *  `MUST` on usage sentences no check covered (199 of 219 per brand). */
-type Contrast = { token: string; min: string; ratio: number; composited_over?: string; requirement: string };
+type Contrast = { token: string; min: string; ratio: number; composited_over?: string | string[]; requirement: string };
 
 /** The large-text-only classification (#1623 AI/C-2 + ELSEWHERE-2, owner decision): an ink whose floor
  *  is below the 4.5:1 body-text floor in some mode is for large text, icons and non-essential text
@@ -44,7 +44,8 @@ type UsageLimit = {
 /** The three relation fields that replace `paired_with` (#1623 AI/D-3, owner decision). Two of them are
  *  legibility claims, measured in every mode; the third is not a contrast claim at all.
  *   - `sits_on`: the grounds this ink or edge is placed on (ink → ground).
- *   - `carries`: the inks placed on this ground (ground → ink) — the inverse of `sits_on`.
+ *   - `carries`: the main inks placed on this ground (ground → ink), a short list and not the inverse of `sits_on` (#6002).
+ *     Every ink it names lists the ground back in its `sits_on`; the emission adds the back-link, so the two agree.
  *   - `tracks`: companion roles used alongside this one (a border and the ink it follows, a field's
  *     border and its placeholder, the surface over a scrim). No contrast is implied — two tracked roles
  *     can be the same color. */
@@ -92,6 +93,8 @@ const genMeaning = (group: string, variant: string): string => {
   if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return `${SIGNAL[i] ?? cap(i)} (low-emphasis)`; }
   if (variant.startsWith('on-')) { const x = variant.slice(3); return `Legible content on ${(INTENT[x] ?? x)} fills`; }
   if (group === 'background') return 'Page background';
+  // #6002: the panel over the scrim is not a card, and its own `avoid_when` says so.
+  if (group === 'foreground' && variant === 'raised') return 'Surface for a dialog, menu or other panel that opens over the page';
   if (group === 'foreground') return 'Surface for cards, panels and other containers';
   if (group === 'text' || group === 'icon') return 'Content hierarchy / reading emphasis';
   if (group === 'border') return 'Separation / structure';
@@ -129,9 +132,14 @@ const onTarget = (x: string): string => `foreground.${x}`;
 const q = (role: string) => `\`${role}\``;
 const list = (roles: string[]) => roles.length < 2 ? roles.map(q).join('') : `${roles.slice(0, -1).map(q).join(', ')} and ${q(roles[roles.length - 1])}`;
 
+/** The same list for a sentence where any one of them will do: "`a`, `b` or `c`". */
+const listOr = (roles: string[]) => list(roles).replace(/ and (?=`[^`]*`$)/, ' or ');
+
 /** The tonal ladder an ink can sit on: the three page tiers and the three surfaces placed on them.
  *  Named in page spelling; on an inverse role the decoration remaps each to its `inverse.` twin. */
 const LADDER = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary'];
+/** The panel a dialog, menu or popover draws (#6002). An ink is measured on it too, on the page only: it has no inverse twin. */
+const RAISED = 'foreground.raised';
 
 /**
  * What `describe` may ask of the resolved data. Every surface or pairing claim in the prose is
@@ -154,6 +162,12 @@ type Ctx = {
   /** The ladder surfaces deeper than `ink`'s contrast floor in some mode — farther from the page than the
    *  floor is. Empty for an ink gated on the page itself. Page spelling, like every name here. */
   belowFloor: (ink: string) => string[];
+  /** The surfaces an ink on this role's ground is measured on: the ladder, and on the page the raised panel. */
+  surfaces: string[];
+  /** #6001: the modes in which this surface is see-through, so its color depends on what is behind it. */
+  seeThrough: (role: string) => string[];
+  /** #6001: the modes in which `ink` on the see-through `tint`, laid over `under`, falls below the pair's own floor, and that floor. */
+  failingOver: (ink: string, tint: string, under: string) => { modes: string[]; min: number };
 };
 
 /** The large-text-only sentence (AI/C-2), or nothing when the ink's floor meets the body-text floor in
@@ -172,8 +186,8 @@ const limitClause = (ctx: Ctx, self: string, alt: string): { text: string; alt?:
 /** "Clears N:1 in every mode on …" — the surface list an ink really holds on, plus where it does not.
  *  `alt` is named for the failing surfaces only when it clears every one of them itself. */
 const surfaceClause = (ctx: Ctx, ink: string, min: number, alt?: string): { text: string; ok: string[] } => {
-  const ok = LADDER.filter((s) => ctx.failing(ink, s, min).length === 0);
-  const not = LADDER.filter((s) => !ok.includes(s));
+  const ok = ctx.surfaces.filter((s) => ctx.failing(ink, s, min).length === 0);
+  const not = ctx.surfaces.filter((s) => !ok.includes(s));
   if (!ok.length) return { text: `Below ${min}:1 on ${list(not)} in at least one mode.`, ok };
   let text = `Clears ${min}:1 in every mode on ${list(ok)}.`;
   if (not.length) {
@@ -201,6 +215,24 @@ const floorClause = (ctx: Ctx, self: string, min: number): { floor_note?: string
     ...(never.length ? [`No contrast promise on ${list(never)} — ${never.length === 1 ? 'it sits' : 'they sit'} below the contrast floor. ${kind === 'icon' ? 'An icon' : 'Text'} there needs ${altHolds ? `${q(alt)}, or ${move}` : move}.`] : []),
   ];
   return notes.length ? { floor_note: notes.join(' ') } : {};
+};
+
+/** #6001: a status tint is see-through in some modes, so its contrast holds on the surfaces the engine measures it over and
+ *  nowhere else by promise. Names those, then each other surface where the text really falls short. DRAFT wording. */
+const backdropNote = (ctx: Ctx, tint: string, ink: string): string | undefined => {
+  const modes = ctx.seeThrough(tint);
+  if (!modes.length) return undefined;
+  const others = ctx.surfaces.filter((s) => !(QUIET_STATUS_GROUNDS as readonly string[]).includes(s));
+  // Grouped by the modes it fails in, so a surface that falls short in one brand's dark is not said to in another's.
+  const short: { on: string[]; min: number; modes: string }[] = [];
+  for (const s of others) {
+    const f = ctx.failingOver(ink, tint, s);
+    if (!f.modes.length) continue;
+    const said = modeList(f.modes), same = short.find((g) => g.modes === said && g.min === f.min);
+    if (same) same.on.push(s); else short.push({ on: [s], min: f.min, modes: said });
+  }
+  return `It is see-through in ${modeList(modes)}, so its contrast depends on what is behind it. Place it on ${listOr([...QUIET_STATUS_GROUNDS])} only`
+    + `${short.length ? `: ${short.map((g) => `over ${listOr(g.on)}, ${q(ink)} is below ${g.min}:1 in ${g.modes}`).join('; ')}` : ''}.`;
 };
 
 // Intent-keyed examples (AI/A-21): the example names the intent's own situation, and an icon role is
@@ -264,7 +296,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
     // #3049 (owner Q721 A, Q3049.1 C): the panel over the scrim, its own role so a brand can lift it off the card.
     if (variant === 'raised') return { when_to_use: 'The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark it is always the card surface, so the panel keeps its lift, and in high contrast dark it is a gray lighter than the black card.', avoid_when: 'Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
     if (TIER_N[variant]) return { when_to_use: variant === 'primary' ? 'Cards — the default surface placed on the page.' : variant === 'secondary' ? 'Panels / nested containers.' : 'A deeper surface, such as a skeleton or an avatar with no image; text on it needs `text.primary`.', avoid_when: 'Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['border.primary'] };
-    if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return { when_to_use: i === 'brand' ? 'Tint for a quiet brand banner or a selected row.' : `Tint for a quiet ${i} banner or badge.`, avoid_when: `Do not use as a solid ${i} fill (use ${q(`foreground.${i}`)}) or for ${i} ink (use ${q(`text.${i}`)}).`, carries: [`text.${i}`, `icon.${i}`] }; }
+    if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return { when_to_use: i === 'brand' ? 'Tint for a quiet brand banner or a selected row.' : `Tint for a quiet ${i} banner or badge.`, avoid_when: `Do not use as a solid ${i} fill (use ${q(`foreground.${i}`)}) or for ${i} ink (use ${q(`text.${i}`)}).`, page_note: backdropNote(ctx, `foreground.${variant}`, `text.${i}`), carries: [`text.${i}`, `icon.${i}`] }; }
     if (intent) return { when_to_use: `Solid fill for a high-emphasis ${variant} badge or banner.`, avoid_when: `Do not use for ${variant} ink (use ${q(`text.${variant}`)}) or as a subtle tint (use ${q(`foreground.${variant}-subtle`)}).`, carries: [`text.on-${variant}`, `icon.on-${variant}`] };
   }
 
@@ -313,8 +345,8 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
       // Name the border that really clears 3:1 on every step, rather than a fixed one (AI/A-9: the old
       // advice named `border.secondary`, which clears it on `background.primary` alone). Since #2569 that is
       // `border.tertiary` by contract; measured here anyway, so a brand whose ramp misses it is not told it clears.
-      const strong = ['border.tertiary'].find((b) => LADDER.every((s) => ctx.failing(b, s, 3).length === 0));
-      const redirect = strong ? ` ${q(strong)} clears 3:1 in every mode on ${list(LADDER)} — use it, or ${q('field.border.rest')} for an input.` : ` No border role clears 3:1 on every surface step; each border's entry lists where it does.`;
+      const strong = ['border.tertiary'].find((b) => ctx.surfaces.every((s) => ctx.failing(b, s, 3).length === 0));
+      const redirect = strong ? ` ${q(strong)} clears 3:1 in every mode on ${list(ctx.surfaces)} — use it, or ${q('field.border.rest')} for an input.` : ` No border role clears 3:1 on every surface step; each border's entry lists where it does.`;
       return { when_to_use: 'Dividers, card outlines, low-emphasis separation.', avoid_when: `Do not use where 3:1 non-text contrast is required.${redirect}` };
     }
     // #2569: the second DECORATIVE rung (~2:1, no floor). Its advice is a redirect for a boundary that must be
@@ -666,7 +698,7 @@ export type AiMetadataOptions = { tokensFile?: string };
  *  and a test holds the two equal — bump both together when a field is added, renamed or removed, then record the
  *  version: `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"` (#4458).
  *  0.6 — `motion_presets` (#2857). 0.7 — `icons`, the brand icon map (#3076). Later rows: `schema/format-history.json`. */
-export const AI_METADATA_SCHEMA = 'prism3-ai-metadata/0.10';
+export const AI_METADATA_SCHEMA = 'prism3-ai-metadata/0.11';
 
 /** The one normative sentence (AI/C-1) — a check a reader can run with `tokens.json` alone: resolve both
  *  roles in each mode, composite a translucent one over its ground, compare with the floor. `lint-voice.ts`
@@ -684,17 +716,20 @@ const floorGroups = (floors: [string, number][]): { min: number; modes: string[]
   for (const [m, min] of floors) (groups.find((g) => g.min === min) ?? (groups.push({ min, modes: [] }), groups[groups.length - 1])).modes.push(m);
   return groups;
 };
-const contrastRequirement = (role: string, token: string, floors: [string, number][], compositedOver?: string): string => {
+const contrastRequirement = (role: string, token: string, floors: [string, number][], compositedOver?: string | string[], wash = !!compositedOver): string => {
   const groups = floorGroups(floors.filter(([, min]) => min > 0));
   const first = groups[0];
   const rest = groups.slice(1);
   // "…, and 4.5:1 in hc-light and hc-dark" — the last group takes the "and"; any between take a comma.
   const tail = (lead: (min: number) => string) => rest.map((g, i) => `${i === rest.length - 1 ? ', and ' : ', '}${lead(g.min)} in ${modeList(g.modes)}`).join('');
-  if (compositedOver) {
-    const head = `MUST keep \`${token}\` at ${minText(first.min)} or more on \`${role}\` composited over \`${compositedOver}\``;
+  // #6001: a see-through surface sits on more than one ground, and each is named. `wash` is the role that is laid down; an
+  // ink measured on one says what it is measured against, and what is behind that.
+  const behind = compositedOver ? ` composited over ${listOr([compositedOver].flat())}` : '';
+  if (compositedOver && wash) {
+    const head = `MUST keep \`${token}\` at ${minText(first.min)} or more on \`${role}\`${behind}`;
     return rest.length ? `${head} in ${modeList(first.modes)}${tail((n) => `at ${minText(n)} or more`)}.` : `${head}, in every mode.`;
   }
-  const head = `MUST clear ${minText(first.min)} against \`${token}\``;
+  const head = `MUST clear ${minText(first.min)} against \`${token}\`${behind}`;
   return rest.length ? `${head} in ${modeList(first.modes)}${tail(minText)}.` : `${head} in every mode.`;
 };
 
@@ -858,6 +893,12 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
   for (const m of modes) for (const [k, r] of Object.entries(m.roles)) (byRole[k] ??= {})[m.mode] = r;
   const known = (r: string) => r in byRole;
   const modeNames = modes.map((m) => m.mode);
+  // #6001: a surface role laid down as a tint (`foreground.<status>-subtle` in dark). A wash that states its own pair
+  // (`ink-on-composite`) already names its ground, so it is not one of these.
+  const seeThroughModes = (role: string): string[] => modeNames.filter((m) => {
+    const r = byRole[role]?.[m];
+    return !!r?.tint && (r.alpha ?? 1) < 1 && r.model !== 'ink-on-composite';
+  });
   const nodeAt = (path: string) => path.split('.').reduce((o: any, k) => o?.[k], brand);
 
   const colorRoles: Record<string, AiToken> = {};
@@ -883,7 +924,17 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
         return floors.length ? Math.min(...floors) : 0;
       },
       has: (r) => r in byRole,
-      belowFloor: (ink) => LADDER.filter((s) => modeNames.some((m) => {
+      surfaces: inverse || !known(RAISED) ? LADDER : [...LADDER, RAISED],
+      seeThrough: (r) => seeThroughModes(real(r)),
+      failingOver: (ink, tint, under) => {
+        const minIn = (m: string): number => { const i = byRole[real(ink)][m]; return i.alsoAgainst?.against === real(tint) ? i.alsoAgainst.min : i.min; };
+        const failed = seeThroughModes(real(tint)).filter((m) => {
+          const t = byRole[real(tint)][m], seen = composite(hexToRgb(byRole[real(under)][m].hex), hexToRgb(t.hex), emittedAlpha(t.alpha!, theme.colorFormat));
+          return contrast(hexToRgb(byRole[real(ink)][m].hex), seen) < minIn(m);
+        });
+        return { modes: failed, min: failed.length ? Math.max(...failed.map(minIn)) : 0 };
+      },
+      belowFloor: (ink) => (inverse || !known(RAISED) ? LADDER : [...LADDER, RAISED]).filter((s) => modeNames.some((m) => {
         const i = byRole[real(ink)]?.[m], page = byRole[real('background.primary')]?.[m], g = byRole[real(s)]?.[m];
         if (!i || !page || !g) return false;
         // The floor is a role (the inverse floor) or a bare palette step a page tier stands on.
@@ -980,9 +1031,17 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     for (const c of second) {
       const min = `${c.min}:1`;
       const ratio = floorRatio(contrast(hexToRgb(light.hex), hexToRgb(c.partnerHex)));
-      (ai.contrast_with ??= []).push({ token: c.token, min, ratio, requirement: contrastRequirement(roleKey, c.token, c.floors) });
+      const wash = seeThroughModes(roleKey).length > 0;
+      const over = wash || seeThroughModes(c.token).length ? [...QUIET_STATUS_GROUNDS] : undefined;
+      (ai.contrast_with ??= []).push({ token: c.token, min, ratio, ...(over ? { composited_over: over } : {}), requirement: contrastRequirement(roleKey, c.token, c.floors, over, wash) });
     }
     colorRoles[roleKey] = ai;
+  }
+
+  // #6002: an ink a surface names as one of its main inks lists that surface back, so `sits_on` is the whole answer.
+  for (const [ground, e] of Object.entries(colorRoles)) for (const ink of e.carries ?? []) {
+    const back = (colorRoles[ink].sits_on ??= []);
+    if (!back.includes(ground)) back.push(ground);
   }
 
   // ---- primitive tier (simplified) + the reverse alias index (aliased_by) ----
@@ -1219,7 +1278,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
       '. Not every one sits under `' + CORE_TIER + '`: a family outside it is still a primitive, so read the tier, not the path. ' +
       'A primitive carries `aliased_by`, every token that resolves to it directly or through ' +
       'another alias, recomputed on every build. On a color role, `sits_on` names the pages and surfaces an ink or edge is placed on ' +
-      'and `carries` the inks placed on a page or surface; both are measured in every mode. `tracks` names companion roles and ' +
+      'and `carries` the main inks placed on a page or surface, not every one: the rest are the roles whose `sits_on` lists it. Both are measured in every mode. `tracks` names companion roles and ' +
       'implies no contrast. `contrast_with` is the role\'s contrast contract: `requirement` states it as a check that ' +
       'resolves both roles in every mode, and `ratio` is the light-mode measurement. `usage_limit` marks an ink that is ' +
       'for large text, icons and non-essential text only. `motion_presets` names, for each motion preset, its ' +

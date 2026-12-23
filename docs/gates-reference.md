@@ -597,6 +597,10 @@ The rationale is in the gate's own header: [`.github/scripts/test-docs-only.sh`]
 
 the base cases of all-gates.sh, the `gates` step the merge rule reads (#3736): failure, cancelled, skipped, empty and unset NEEDS each fail by job name. No git, no network
 
+### `bash .github/scripts/test-queue-exit.sh`
+
+The rationale is in the gate's own header: [`.github/scripts/test-queue-exit.sh`](../.github/scripts/test-queue-exit.sh).
+
 ### `npx tsx .github/scripts/test-deploy-freshness.ts`
 
 The rationale is in the gate's own header: [`.github/scripts/test-deploy-freshness.ts`](../.github/scripts/test-deploy-freshness.ts).

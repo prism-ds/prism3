@@ -100,7 +100,7 @@ export { TRAITS, TRAIT_OPPOSITES } from './vocabulary';
 export { colorVariablesOutOfOrder } from './color-order';
 export { buildBase, buildOverlaySet, stripExtensions } from './emit-dtcg-overlay';
 // The shadcn/ui and Tailwind themes for a brand in view: one pure projector, the one regen runs too (`web-themes.ts`).
-export { webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from './web-themes';
+export { webThemeHandoff, shadcnFiles, tailwindFiles, lightOnlyNote, brandSlug, type WebThemeFile } from './web-themes';
 export { BUTTON_SPACING } from './button-spacing';
 export { default as EXAMPLE_BRANDS_JSON } from './schema/example-brands.json';
 export { EXAMPLE_DESCRIPTIONS } from './example-registry';
@@ -126,3 +126,5 @@ export type { Band, DraftCheck, EvidenceLine, PickClass, PickKey, PickState, Rev
 // draws. Data with no imports, so the web-safe entry carries it; each def's own tile comes through the catalog.
 export { ROW_TILES, TILE_DASH, TILE_FAINT } from './tile-draw';
 export type { RowTileName, TileGlyph, TileInk, TileLayer } from './tile-draw';
+export { MATCH_SETTINGS, matchPlaces, matchValue } from './remap-match';
+export type { Candidate, EffectSetting, FoundValue, Match, MatchSettings, MatchTargets, MatchUse, Modes, Split, TargetCollection, TargetEffectStyle, TargetTextStyle, TargetVariable, TextSetting } from './remap-match';

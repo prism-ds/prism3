@@ -171,7 +171,7 @@ export const select: ComponentDef = {
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled — removed from tab order, not submitted, contrast-exempt. Reserve for a choice irrelevant in the current state.' },
     // #1699 decision 2 (owner-delegated): read-only and pending, text-field's and textarea's two states, so the
     // field family carries one state set. Native <select> has no `readonly` (brief §4), which the prop says.
-    { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Distinct from disabled: focusable, submitted with the form, and at full contrast, with the value shown and not changeable. Native <select> has no readonly attribute, only disabled, so a read-only select is the custom control with aria-readonly, or a hidden input mirroring the value beside a non-interactive display.' },
+    { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Distinct from disabled: focusable, submitted with the form, and at full contrast, with the value shown and not changeable. Native <select> has no readonly attribute, only disabled, so a read-only select is the <button type="button" role="combobox"> with aria-readonly="true", which takes focus and never opens, and a hidden input that submits the value.' },
     { name: 'autoComplete', type: 'string (WHATWG token)', required: false, description: 'Satisfies SC 1.3.5 Identify Input Purpose — an accessibility obligation, not a convenience. Set it on a select that collects the user\'s own information, such as country.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Async options are loading — a spinner replaces the chevron and the control sets aria-busy. Not an empty state: the option list is still arriving. The same name Button and TextField use.' },
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted, tying the label to the control and stitching the aria-describedby chain to the message.' },
@@ -704,7 +704,7 @@ export const select: ComponentDef = {
 
   accessibility: {
     // The TRIGGER's role and the POPUP's, split (#1699): the def models the trigger; the popup is the platform's.
-    role: 'Trigger: a native `<select>`, or a custom button or `role="combobox"` (ARIA 1.2) with `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls`. Popup: `role="listbox"` with `role="option"` children carrying `aria-selected` — the platform\'s or a listbox component\'s, not modeled here.',
+    role: 'Trigger: a native `<select>`, or a `<button type="button" role="combobox">` with `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls`. Never a plain button: its `<label for>` replaces its text, so the chosen value is lost. Popup: `role="listbox"` with `role="option"` children carrying `aria-selected` — the platform\'s or a listbox component\'s, not modeled here.',
     // 1.4.13 Content on Hover or Focus and 2.1.1 Keyboard are the brief's two OVERLAY criteria (§6). They are
     // not claimed here because this def models the CLOSED control; the open list that must meet them is the
     // platform's or a listbox component's. See `keyboard`.

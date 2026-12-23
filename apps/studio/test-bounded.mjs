@@ -767,8 +767,8 @@ export const INPUT_METHODS = {
  *     passes it fails such a page by name before it ever stalls. test-chrome and test-smoke pass it; their pages were
  *     made by `open`, `openBrand` and a dozen other openers, and #5079 had watched `open`'s alone.
  *   · Every browser suite installs it (#4647: test-chrome, test-smoke, test-site-headers, test-export-parity,
- *     lint-live-css, and the plugin's test-start-screen, test-build-verdict, test-style-guides-page and
- *     test-agent-bridge), right after its launch and before any page; `lint-chrome-bounds` holds each to that. One
+ *     lint-live-css, and the plugin's test-start-screen, test-build-verdict, test-style-guides-page,
+ *     test-agent-bridge and test-start-here), right after its launch and before any page; `lint-chrome-bounds` holds each to that. One
  *     install per process: the prototypes are shared, so a second call (a suite that launches twice) returns the
  *     first call's stats and patches nothing again.
  * Returns the stats `log` gathers: the slowest call that settled, by site, so the bound's margin can be measured.

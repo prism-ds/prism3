@@ -671,7 +671,7 @@ export const saveResult = (root: SaveRoot, target: SaveTarget, result: AgentResu
   }
   const err = (result as { error?: { code?: unknown; message?: unknown } }).error;
   return {
-    id: result.id, cmd: result.cmd, ok: result.ok,
+    id: result.id, cmd: result.cmd, ok: result.ok, ...(typeof result.fileName === 'string' ? { fileName: result.fileName } : {}),
     savedTo: again.target.path, bytes: bytes.length, fnv: fnvHex(body), fields,
     ...(result.ok === false && err ? { error: { code: typeof err.code === 'string' ? err.code.slice(0, 64) : undefined, message: typeof err.message === 'string' ? err.message.slice(0, 200) : undefined } } : {}),
   };
@@ -927,7 +927,9 @@ export type Pairing = ReturnType<typeof createPairing>;
 
 type Conn = { socket: Duplex; send(obj: unknown): void; close(code: number, why: string): void; connectedAt: string;
   /** Set by the bridge: the challenge's nonce, whether the token was proved, and the timer that closes a silent one. */
-  nonce?: string; authed?: boolean; authTimer?: NodeJS.Timeout };
+  nonce?: string; authed?: boolean; authTimer?: NodeJS.Timeout;
+  /** #6011: which plugin session and which file this is, from its hello's link state. */
+  session?: string; fileName?: string | null };
 type LogEntry = { seq: number; at: string; id: string | null; kind: 'log' | 'progress' | 'bridge'; line: string };
 const LOG_KEEP = 5000;
 /** How long a command in flight waits for a dropped plugin to reconnect before it fails (#2497). */
@@ -955,9 +957,11 @@ export const RUN_KEEP = 200;
  * wait pauses while the plugin is away: the grace above covers that. A result that lands after is logged and ignored.
  */
 export type RunStatus = 'working' | 'completed' | 'failed';
-export type RunOutcome = { result: AgentResult } | { error: string };
+export type RunOutcome = { result: AgentResult } | { error: string; fileName?: string | null };
 export type RunHooks = { onProgress?(p: AgentProgress): void; onLog?(line: string): void };
-export type RunView = { id: string; cmd: string; status: RunStatus; createdAt: string; lastUpdatedAt: string; progress: string | null; error: string | null; result: AgentResult | null };
+export type RunView = { id: string; cmd: string; status: RunStatus; createdAt: string; lastUpdatedAt: string; progress: string | null; error: string | null; result: AgentResult | null;
+  /** #6011: the file the command was sent to; null until it is sent. */
+  fileName: string | null };
 export type Run = {
   id: string;
   /** Resolves when the command has been sent to the plugin, or refused for want of one. Its caller's clock starts here. */
@@ -1005,7 +1009,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     if (p.hung) clearTimeout(p.hung);
     pending.delete(id);
     record(id, 'bridge', why);
-    p.settle({ error: why });
+    p.settle({ error: why, fileName: p.conn.fileName ?? null });
   };
   /** (Re)start a run's hung wait (#4656 item 1): it fails, timed out, after `hungMs` with nothing from the plugin for it. */
   const waitHung = (id: string) => {
@@ -1030,6 +1034,22 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   };
   /** Commands sent on a connection that is no longer the plugin's, still waiting for it to come back. */
   const orphans = () => [...pending].filter(([, p]) => p.conn !== plugin).map(([id]) => id);
+
+  /**
+   * #6011: whether `conn` has to wait because a command is out in another file. The newest connection wins (#3310) so that
+   * a reconnect replaces its own dead socket, and a second file won the same way: the run in the first file was reported
+   * lost while it went on, and the agent's retry ran in the second. So one that isn't the session the command went to
+   * waits, and is closed with `CLOSE.held` like any displaced file (#3297). While that session is away, inside the grace,
+   * the same file is let in: that is the plugin reloaded, whose command is gone. A build from before `session` (#4539) is
+   * told apart by its file's name.
+   */
+  const mustWait = (conn: Conn): boolean => {
+    const to = [...pending.values()].at(-1)?.conn;
+    if (!to || to === conn) return false;
+    const sameFile = to.fileName === conn.fileName;
+    if (to.session && conn.session) return to.session !== conn.session && (plugin !== null || !sameFile);
+    return !sameFile;
+  };
 
   /** A new connection, after the handshake: challenge it. It is not the plugin until its hello proves the token. */
   const open = (conn: Conn) => {
@@ -1089,6 +1109,13 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       if (m.type === 'hello' && clientNonce !== null && pairing.helloOk(conn.nonce!, m.proof)) {
         pairing.settle();
         if (conn.authTimer) { clearTimeout(conn.authTimer); conn.authTimer = undefined; }
+        conn.session = typeof m.state?.session === 'string' ? m.state.session : undefined;
+        conn.fileName = m.state?.fileName ?? null;
+        if (mustWait(conn)) {
+          if (m.yield !== true) record(null, 'bridge', `the agent link is on in a second file (${conn.fileName ?? 'no name'}): it waits, because a command is running in ${[...pending.values()].at(-1)?.conn.fileName ?? 'the first'}`);
+          conn.close(CLOSE.held, 'a command is running in another file');
+          return;
+        }
         if (m.yield === true && plugin && plugin !== conn) {
           // #3297: a displaced instance asking politely. Another paired plugin holds the bridge, so this one waits.
           conn.close(CLOSE.held, 'another plugin instance holds the bridge');
@@ -1109,7 +1136,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   const onPluginMessage = (m: { type?: string; state?: AgentLinkState; held?: unknown; result?: AgentResult; id?: string; progress?: AgentProgress; line?: string }) => {
     if (!m.type) { record(null, 'bridge', 'unparseable message from the plugin'); return; }
     if (m.type === 'hello' || m.type === 'state') {
-      if (m.state) pluginState = m.state;
+      if (m.state) { pluginState = m.state; if (plugin) plugin.fileName = m.state.fileName ?? null; }
       if (m.type === 'hello') onHello(m.held);
       return;
     }
@@ -1126,7 +1153,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       delivered.add(id);
       if (delivered.size > DELIVERED_KEEP) delivered.delete(delivered.values().next().value as string);
       if (grace && !orphans().length) { clearTimeout(grace); grace = null; }
-      p.settle({ result: m.result });
+      // #6011: a plugin from before `fileName` doesn't say which file it ran in, so the bridge does.
+      p.settle({ result: m.result.fileName === undefined && p.conn.fileName ? { ...m.result, fileName: p.conn.fileName } : m.result });
       return;
     }
     if (m.type === 'progress' && typeof m.id === 'string' && m.progress) {
@@ -1166,7 +1194,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   const start = (cmd: string, args: unknown, holdMs: number, hooks: RunHooks = {}): Run => {
     const id = `b${now().getTime().toString(36)}-${(++idSeq).toString(36)}`;
     const at = now().toISOString();
-    const view: RunView = { id, cmd, status: 'working', createdAt: at, lastUpdatedAt: at, progress: null, error: null, result: null };
+    const view: RunView = { id, cmd, status: 'working', createdAt: at, lastUpdatedAt: at, progress: null, error: null, result: null, fileName: null };
     const hookSet = new Set<RunHooks>([hooks]);
     let settleDone!: (o: RunOutcome) => void;
     const done = new Promise<RunOutcome>((res) => { settleDone = res; });
@@ -1192,6 +1220,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       const command: AgentCommand = { v: AGENT_PROTOCOL_VERSION, id, cmd, args: args ?? {}, issuedAt: now().toISOString() };
       const hold = setTimeout(release, holdMs);
       void done.then(() => { clearTimeout(hold); release(); });
+      view.fileName = plugin.fileName ?? null;
       pending.set(id, { conn: plugin, cmd, hungMs: holdMs + graceMs, hung: null, settle });
       record(id, 'bridge', `sent ${cmd}`);
       plugin.send({ type: 'command', command });
@@ -1394,7 +1423,7 @@ export const TOOLS = [
   },
   {
     name: 'figma_run',
-    description: `Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: ${AGENT_COMMANDS.join(', ')}. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call \`brand\`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.`,
+    description: `Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Commands: ${AGENT_COMMANDS.join(', ')}. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call \`brand\`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.`,
     // #4646 step 1: run as a task when the client asks for one, and as a plain call when it doesn't.
     execution: { taskSupport: 'optional' as const },
     inputSchema: {
@@ -1478,7 +1507,7 @@ export const toolsFor = (arm: BridgeArm) => {
 
 const text = (v: unknown, isError = false) => ({ content: [{ type: 'text' as const, text: JSON.stringify(v, null, 2) }], structuredContent: v as Record<string, unknown>, ...(isError ? { isError: true } : {}) });
 /** What figma_run returns for a settled run: the plugin's result envelope, or the bridge's error. */
-const runResult = (o: RunOutcome) => ('result' in o ? text(o.result) : text({ error: o.error }, true));
+const runResult = (o: RunOutcome) => ('result' in o ? text(o.result) : text({ error: o.error, ...(o.fileName ? { fileName: o.fileName } : {}) }, true));
 /** How often a task's requester is asked to poll `tasks/get`, in ms (`pollInterval`). */
 export const TASK_POLL_MS = 5_000;
 /** The longest `ttl` a task keeps; a longer one asked for is cut to this. */
@@ -1743,7 +1772,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
         // run's id: a result, or the bridge timing the hung run out (item 1). `done` settles once, so this writes one line.
         // #4753: and a result that lands late is still saved where the call asked.
         void run.done.then((late) => { recordOutcome(p.late(run.id), late); if (p.save) deliver(late, p.save); });
-        return text({ error, runId: run.id }, true);
+        return text({ error, runId: run.id, fileName: run.view().fileName }, true);
       }
       recordOutcome(p.outcome, o);
       return deliver(o, p.save);
@@ -1754,8 +1783,8 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
       if (!run) return text({ error: `no run ${JSON.stringify(id)} on this bridge: it restarted since, or the run is older than the last ${RUN_KEEP} that finished` }, true);
       const v = run.view();
       if (v.status === 'completed') return text(v.result);
-      if (v.status === 'failed') return text({ error: v.error, runId: v.id }, true);
-      return text({ runId: v.id, cmd: v.cmd, status: v.status, createdAt: v.createdAt, lastUpdatedAt: v.lastUpdatedAt, progress: v.progress });
+      if (v.status === 'failed') return text({ error: v.error, runId: v.id, fileName: v.fileName }, true);
+      return text({ runId: v.id, cmd: v.cmd, status: v.status, createdAt: v.createdAt, lastUpdatedAt: v.lastUpdatedAt, progress: v.progress, fileName: v.fileName });
     }
     throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Unknown tool: ${name}`);
   });

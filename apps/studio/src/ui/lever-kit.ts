@@ -403,6 +403,12 @@ export const keepFocus = (root: HTMLElement): {
     },
   };
 };
+/** Redraw `root`'s contents and put focus back on the control that had it (#6064), for a view whose own controls redraw it. */
+export const redrawKept = (root: HTMLElement, redraw: () => void): void => {
+  const { key, again } = keepFocus(root);
+  redraw();
+  if (key) again()?.focus({ preventScroll: true });
+};
 /** Write text only when it changed: a same-value write still replaces the text node and costs a layout. */
 export const setText = (n: Node, t: string): void => { if (n.textContent !== t) n.textContent = t; };
 

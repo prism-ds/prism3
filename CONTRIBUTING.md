@@ -375,6 +375,7 @@ npx tsx packages/engine/lint-voice.ts      # voice-standard.md §2 banned-phrase
 sh tools/claude-md-freshness/mutations.sh  # the mutation battery for the CLAUDE.md-freshness
 bash .github/scripts/test-docs-only.sh   # the docs-only exemption (#3698 R4): the classifier and
 bash .github/scripts/test-all-gates.sh  # the base cases of all-gates.sh, the `gates` step the merge
+bash .github/scripts/test-queue-exit.sh  # queue-exit.sh, which ends the jobs of a merge group that has left the queue (#6152)
 npx tsx .github/scripts/test-deploy-freshness.ts # the test for deploy-freshness.mjs, the daily
 npx tsx .github/scripts/test-registry-served.ts # the test for registry-served.mjs, the daily
 bash .github/scripts/test-install-chromium.sh # the test for install-chromium.sh, which all four

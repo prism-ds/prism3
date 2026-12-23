@@ -35,7 +35,8 @@ on:
     types: [checks_requested]
 
 # #4126: THE TOKEN SCOPE. Without this key every job's `GITHUB_TOKEN` gets the repository's default workflow
-# permissions, a setting nobody sees in review that can be read-write. No step here writes through the token: no
+# permissions, a setting nobody sees in review that can be read-write. No step here writes through the token
+# (`queue-exit.sh` lists the remote's branches with it, which is a read): no
 # step names `GITHUB_TOKEN`, `GH_TOKEN`, `gh` or the GitHub API, and none of `.github/scripts/` does either. The
 # summary and outputs are runner files, and `actions/cache` and `upload-artifact`/`download-artifact` use the runner's
 # own runtime token, not this one's scopes. So every job reads the repository and nothing more. A job that ever needs
@@ -91,9 +92,37 @@ jobs:
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
     steps:
-      - uses: actions/checkout@v7
+      # #6152 — THE CHECKOUT, RETRIED ONCE, in every job through the same three steps. The action already tries its fetch
+      # three times inside about 40 seconds, and on 2026-12-23 GitHub answered six jobs with a broken pack for longer than
+      # that; three queue entries fell with them. So a first checkout that fails is not the job's failure: the next step
+      # empties the workspace and waits a minute, and the third checks out again. That one carries no
+      # `continue-on-error`, so a checkout that fails twice fails the job, under its own name. `lint-doc-gates.ts` arm 13
+      # holds every job to these three steps, field by field, and holds `continue-on-error` to the first of them.
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # #6152 — a merge group that has left the queue ends here: its branch is gone, so nothing its run finds can merge.
+      # Failing this job skips every browser job before it takes a runner. The other jobs ask again after their own
+      # checkout, and before a long suite, because a group can leave at any time. A live group, any other event and every
+      # doubt carry on (`queue-exit.sh`'s header). `gates` never asks: it runs in every case and reports the failure.
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
       - name: Decide the docs-only exemption (#3698 R4)
         id: classify
         env:
@@ -120,9 +149,27 @@ jobs:
       # `0` rather than `2`: depth-2 gives HEAD~1, which is the base only when the branch is exactly one
       # commit long. A merge base against `origin/main` needs the branch point, and that is an unbounded
       # number of commits back — `docs/44` §6.6 proposed `2` before that was measured.
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
       - uses: actions/setup-node@v7
         with:
@@ -174,6 +221,9 @@ jobs:
 
       - name: Engine unit tests
         run: npx tsx packages/engine/test.ts
+
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
       # The MCP surface, driven over the REAL stdio transport as a subprocess. test.ts covers
       # handleRpc/callTool in-process; this covers what a CLIENT meets — newline framing, a message
@@ -902,6 +952,9 @@ jobs:
       - name: Interactive controls meet the 44px hit-target floor
         run: npx tsx packages/engine/lint-hit-target.ts
 
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
+
       # #957 — the LEVER SWEEP. Every other gate sees a brand at its own settings, and the contract
       # corpus runs almost every lever at its default, so a lever that deletes something OFF its default
       # sits where no gate is handed the input (#895, #957, and #1608's 96 button misses, found by a
@@ -1159,6 +1212,12 @@ jobs:
       - name: The gates aggregator fails on any result but success (#3736)
         run: bash .github/scripts/test-all-gates.sh
 
+      # #6152 — the test for `.github/scripts/queue-exit.sh`, which ends the jobs of a merge group that has left the queue:
+      # a branch shown to be gone twice stops the job, and a live branch, another event or any failed or partial lookup
+      # carries on. A bare repository in $TMPDIR, no network.
+      - name: The merge-queue exit stops only a group that has left the queue (#6152)
+        run: bash .github/scripts/test-queue-exit.sh
+
       # #4634 — the test for `.github/scripts/deploy-freshness.mjs`, the daily production-freshness monitor
       # (`deploy-freshness.yml`). The monitor reads production and is NOT a merge gate; this tests its decision and its
       # git half, with no network: literal cases, and a throwaway repo in $TMPDIR carrying the real `vercel-ignore.sh`.
@@ -1179,9 +1238,27 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
       - uses: actions/setup-node@v7
         with:
@@ -1279,7 +1356,7 @@ jobs:
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
           restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
       - name: "Install Chromium for the browser gates (#2323)"
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: bash .github/scripts/install-chromium.sh
 
       # #2201: deleting a LIVE rule from apps/studio/src/styles.css left every suite green (the review of
@@ -1314,6 +1391,9 @@ jobs:
       # shows its nearest brand in its nearest mode, and Prism3's colors are the ones the Figma emission holds.
       - name: Brand and color mode switch separately in the token CSS, in Chromium (#4472)
         run: npx tsx packages/engine/lint-brand-css.ts
+
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
       # The studio's DOM/interaction coverage (#767, deciding #333) — and the ONLY step in this
       # workflow that runs a browser. It loads every page in every mode across both corpus brands
@@ -1373,9 +1453,27 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
       - uses: actions/setup-node@v7
         with:
@@ -1441,7 +1539,7 @@ jobs:
       #
       # So: the browser is CACHED, keyed on the Playwright version the lockfile resolves, and the
       # install runs once, here, with its own time limit. Each attempt is bounded (`timeout 240`) and
-      # retried twice, because a mirror stall is transient far more often than it is persistent; three
+      # retried, because a mirror stall is transient far more often than it is persistent; four
       # failures fail the JOB, named, because the install is SETUP FOR A GATE and a gate that silently
       # does not run is the failure this whole file exists to prevent. Never `continue-on-error`.
       # `--with-deps` stays: a cache restores the browser, not the system libraries it loads.
@@ -1458,8 +1556,10 @@ jobs:
       # died on "Could not get lock". The loop now lives in `.github/scripts/install-chromium.sh`, which
       # bounds apt itself (fetch timeouts and retries, a lock wait) and clears a leftover `apt-get` and runs
       # `dpkg --configure -a` before each retry. Its test, with a stand-in that leaves a lock-holding child,
-      # is `.github/scripts/test-install-chromium.sh`. 15 minutes: three 4-minute attempts, and up to 90 s
-      # of clearing before each retry, so the step's own limit never cuts off the named error.
+      # is `.github/scripts/test-install-chromium.sh`. #6152: three quick failures used to spend every attempt within
+      # four seconds of one bad mirror answer, so a fourth attempt follows after a minute's pause. 25 minutes: four
+      # 4-minute attempts, up to 90 s of clearing before each retry and the pause, so the step's own limit never cuts
+      # off the named error.
       - name: Resolve the Playwright version (#2323)
         id: playwright
         run: |
@@ -1478,7 +1578,7 @@ jobs:
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
           restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
       - name: "Install Chromium for the browser gates (#2323)"
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: bash .github/scripts/install-chromium.sh
 
       # The panel's own browser suite (#870) — the SECOND step in this workflow that runs a browser,
@@ -1503,6 +1603,9 @@ jobs:
       # rather than to re-derive the rule per step.
       - name: "Component-build verdict suite (#870)"
         run: npm run -w @prism3/plugin test:verdict
+
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
       # #874: build every projected def, READ THE RESULT BACK OUT OF THE HOST, and diff it against the
       # plan that built it. docs/14 §4 specified this on 2026-07-03 and nothing built it.
@@ -1613,9 +1716,27 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
       - uses: actions/setup-node@v7
         with:
@@ -1665,7 +1786,7 @@ jobs:
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
           restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
       - name: "Install Chromium for the browser gates (#2323)"
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: bash .github/scripts/install-chromium.sh
 
       # write / readback / persist / float / styles shims against an in-memory Figma API shim. After the Chromium install
@@ -1693,9 +1814,27 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
       - uses: actions/setup-node@v7
         with:
@@ -1751,7 +1890,7 @@ jobs:
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
           restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
       - name: "Install Chromium for the browser gates (#2323)"
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: bash .github/scripts/install-chromium.sh
 
       # UI redesign S1.2: the new shell's chrome, measured as rendered, in both hosts — text at 4.5:1,
@@ -1795,9 +1934,27 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
       - uses: actions/setup-node@v7
         with:
@@ -1846,9 +2003,27 @@ jobs:
     steps:
       # Full history, as in the `engine` job (whose comment says why, #1039): nothing here is known to
       # read history, and a depth that differs per job is a difference nothing would report.
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
       - uses: actions/setup-node@v7
         with:
@@ -1904,7 +2079,7 @@ jobs:
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
           restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
       - name: "Install Chromium for the browser gates (#2323)"
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: bash .github/scripts/install-chromium.sh
 
       # #2351 gap 1: the web studio's token export and the plugin's token export of the same brand are
@@ -1923,6 +2098,9 @@ jobs:
       # The preview's own timing helper is never read. AFTER THE WEB BUILD. The browser comes from the verdict step.
       - name: "The motion stage plays the emitted presets (#4571)"
         run: npm run -w @prism3/studio test:plays-the-data
+
+      - name: This merge group is still in the queue (#6152)
+        run: bash .github/scripts/queue-exit.sh
 
       # #4902: the ACCEPT path of the live-css gate, run end to end. `lint:live-css` (studio job) checks styles.css
       # against live-css.json and never sweeps, so #4894's first head broke `--accept` ("opened no frame carrying
@@ -2014,7 +2192,21 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out the repository
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v7
+      - name: Clear a failed checkout and wait (#6152)
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+        run: |
+          if [ "$CHECKOUT" = success ]; then exit 0; fi
+          echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          sleep 60
+      - name: Check out again after a failed checkout (#6152)
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@v7
       - name: Every gate job succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}

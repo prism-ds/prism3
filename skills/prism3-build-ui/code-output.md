@@ -26,6 +26,19 @@ for the size. It is the stock Style Dictionary build `@prism3/tokens` ships for 
 run for yours, so there is no config to write. It needs the repo's dependencies, installed with
 `npm ci`.
 
+**A second brand in the same file: set `data-brand` beside `data-theme`.** `data-brand` picks the brand and
+`data-theme` the color mode (`light`, `dark`, `hc-light` or `hc-dark`). Each goes on any element, and the
+nearest one wins. Prism3's own file carries `prism3` and `brand-b`, so Brand B in dark is
+`data-brand="brand-b" data-theme="dark"`. With no `data-theme` above it, the brand follows the system's dark
+setting. `data-brand` needs `@scope` (Chrome and Edge 118, Safari 17.4, Firefox 146), and an older browser
+ignores it and shows the file's own brand. For one of those, name both in `data-theme`: `brand-b-light`,
+`brand-b-dark`, `brand-b-hc-light` or `brand-b-hc-dark`. The system's dark setting doesn't reach those names.
+A file with one brand has no `data-brand` rules.
+
+**A brand with its own CSS file can have other type styles.** Prism3's title styles end in `max` and Aurora's in
+`strong`, so changing the root in each name can leave a heading with no style. When you move a screen to another
+brand, check each type style against that brand's file.
+
 ## Native (iOS, Android, Compose) is not in the stock promise
 
 Web is whole: a Style Dictionary 4 or later build with stock transforms reads the base and overlay

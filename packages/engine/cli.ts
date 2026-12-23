@@ -47,7 +47,7 @@ import { componentDefs } from './components/index';
 import { BUILD_IDENTITY } from './build-identity';
 import { brandFiles, mobileMediaFiles, overlayModes } from './emit-dtcg-overlay';
 import { hexToRgb } from './color';
-import { webThemeHandoff, shadcnFiles, tailwindFiles } from './web-themes';
+import { webThemeHandoff, shadcnFiles, tailwindFiles, lightOnlyNote } from './web-themes';
 import { buildBrandCss, brandCssPath } from './brand-css';
 import { contrastOnSurface, type ModeResult } from './modes';
 import { iconCoverage } from './icon-map';
@@ -94,6 +94,8 @@ const writeWebThemes = (theme: Theme, resolvedOut: string, which: { shadcn: bool
     catch (e) { return fail(`could not write the web themes for '${theme.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
     console.log(`  [written] ${target}`);
   }
+  const note = lightOnlyNote(h);
+  if (note) console.log(`  ${note}`);   // #5978
 };
 
 /** `--css` (#5117): the brand's full token CSS, `css/<id>.css`, from the stock Style Dictionary build `@prism3/tokens`
