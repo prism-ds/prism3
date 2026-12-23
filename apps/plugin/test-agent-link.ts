@@ -1499,7 +1499,7 @@ section('failures — answered, never silent');
       'set-layout': [{ ...V, edits: [{ id: '1:2', itemSpacing: 'space/16' }] }], annotate: [{ ...V, add: [{ id: '1:2', label: 'A' }] }],
       'set-text': [{ ...V, edits: [{ id: '1:2', characters: 'A' }], confirm: true, previewHash: 'h' }], 'size-usage': [{}, { defs: ['button'] }],
       'run-code': [{ code: 'return 1;', timeoutMs: 1000 }],
-      'scan-facts': [{ op: 'start', scope: 'file', budgetMs: 1000, sliceBytes: 5000 }, { op: 'batch', run: 'r1' }, { op: 'slice', run: 'r1', k: 0 }, { op: 'clear', run: 'r1' }],
+      'scan-facts': [{ op: 'start', scope: 'file', budgetMs: 1000, sliceBytes: 5000 }, { op: 'batch', run: '0a1b2c3d' }, { op: 'slice', run: '0a1b2c3d', k: 0 }, { op: 'clear', run: '0a1b2c3d' }],
     };
     const own: Record<string, (a: Record<string, unknown>) => unknown> = { 'run-code': parseRunCode, 'scan-facts': parseScanFacts };
     const why = (cmd: string, a: unknown): string | null => {
