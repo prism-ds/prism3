@@ -253,7 +253,7 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
 const readProperties = async (target: unknown, host: FactsHost, problems: string[]): Promise<FactProperty[]> => {
   let defs: Record<string, Raw>;
   try { defs = ((target as Raw).componentPropertyDefinitions ?? {}) as Record<string, Raw>; }
-  catch (e) { problems.push(`Figma can't list this component's properties: ${String((e as Error)?.message ?? e)}`); return []; }
+  catch { problems.push("Figma can't list this component's properties: it has errors, or it is one variant of a set out of reach"); return []; }
   const out: FactProperty[] = [];
   for (const [key, d] of Object.entries(defs)) {
     const type = str(d.type), p: FactProperty = { name: type === 'VARIANT' ? key : key.replace(/#[^#]*$/, ''), type };

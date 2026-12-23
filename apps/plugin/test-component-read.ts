@@ -133,7 +133,7 @@ is([typeof (await targetOf(node('FRAME', 'f', { parent: { type: 'PAGE' } }))), (
 const broken = set({ children: [chip('S', 'Rest'), chip('S', 'Rest')] });
 Object.defineProperty(broken, 'componentPropertyDefinitions', { get: () => { throw new Error('Component set has existing errors'); } });
 const twice = await readSet(broken);
-ok(twice.members === 1 && twice.unread.some((u) => u.startsWith('Two variants are named "Size=S, State=Rest"')) && twice.unread.some((u) => u.includes('existing errors')), 'damage/two variants of one name: the second is named and left out, and the refused property list is named');
+ok(twice.members === 1 && twice.unread.some((u) => u.startsWith('Two variants are named "Size=S, State=Rest"')) && twice.unread.some((u) => u.startsWith("Figma can't list") && !u.includes('existing errors')), 'damage/two variants of one name: the second is named and left out, and the refused property list is named');
 const plain = await readSet(node('COMPONENT', 'Card', { layoutMode: 'NONE', width: 200, height: 100, fills: [{ type: 'IMAGE', visible: true }, { type: 'GRADIENT_LINEAR', visible: true, gradientStops: [{ color: { r: 0, g: 0, b: 0, a: 1 }, boundVariables: { color: varOf('v2') } }, { color: { r: 0, g: 0, b: 0, a: 0 } }] }] }));
 is([plain.axes, plain.members, plain.missing, values(plain, 'root', {})], [[], 1, { count: 0, some: [] }, { height: { raw: '100', px: 100 }, width: { raw: '200', px: 200 } }], 'single/a component with no variants');
 is(roles(plain, 'root', {}), { fill: [{ raw: 'image' }, { gradient: 'linear', stops: [{ variable: 'Brand/Main', id: 'v2' }, { raw: '#000000 0%' }] }] }, 'single/an image is called one, and a gradient names each stop');
