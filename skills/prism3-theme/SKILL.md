@@ -163,7 +163,7 @@ Arabic too.
    outside the contrast pivot, or near white or black); read the message and change the
    color, or give it its own palette in `brandColors`. Nothing is moved for you.
 2. **Choose the neutral cast.** `neutral: { hue, chroma }` derives a gray with a hint of
-   the brand (low chroma — 0.004–0.01). If the brand ships a *specific* gray, pin it with
+   the brand (low chroma — 0.004–0.01, and never over 0.03, which is refused). If the brand ships a *specific* gray, pin it with
    `neutral: { hue, chroma, anchor: {l,c,h} }`. `hue` and `chroma` are still required; the
    anchor overrides them, so set them to the anchor's own hue and chroma. More than one
    brand gray goes in `neutral.pins` (up to three more beside the anchor). Warm and cool grays

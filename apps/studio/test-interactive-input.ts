@@ -272,6 +272,15 @@ const alphas = (): (number | undefined)[] => {
 ok(same(wash1, { hover: 5, pressed: 20 }) && takes() && same(alphas(), [0.05, 0.2, 0.2]), `Wash opacity Hover 5% writes outlineWash { hover: 5, pressed: 20 } and the engine draws the wash at 0.05 / 0.2 / 0.2 (${JSON.stringify(wash1)}, ${JSON.stringify(alphas())})`);
 O.setOutlineWashStep('overlay-neutral', 'hover', 30);
 ok(same(store.brandState.outlineWash, { hover: 30, pressed: 40 }) && takes(), `a Hover at or past Pressed takes Pressed one step above it (${JSON.stringify(store.brandState.outlineWash)})`);
+// #6028: the engine refuses that brand, where it used to draw labels no one can read. The studio keeps the last good brand,
+// and its line names the setting and the step to pick; that step clears it.
+store.rebuild();
+const washLine = store.lastError ?? '';
+ok(/^outlineWash\.pressed: .*Use 30 or less, with a hover of 20 or less\.$/.test(washLine) && same(store.theme.outlineWash, undefined), `#6028 a pressed wash of 40 is refused with the step to pick, and the last good brand stays drawn (${washLine}; drawn ${JSON.stringify(store.theme.outlineWash)})`);
+O.setOutlineWashStep('overlay-neutral', 'hover', 20);
+O.setOutlineWashStep('overlay-neutral', 'pressed', 30);
+store.rebuild();
+ok(store.lastError === null && same(store.theme.outlineWash, { hover: 20, pressed: 30 }), `#6028 the step it names is taken (${JSON.stringify(store.lastError)}, ${JSON.stringify(store.theme.outlineWash)})`);
 O.setOutlineWashStep('overlay-neutral', 'hover', 10);
 O.setOutlineWashStep('overlay-neutral', 'pressed', 20);
 ok(pristine(), `back on 10 / 20 the key is removed, leaving the brand byte-identical to the one loaded (${JSON.stringify(store.brandState.outlineWash)})`);
