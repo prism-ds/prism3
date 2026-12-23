@@ -12830,6 +12830,36 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
   } finally { await ctx.close(); }
 }
 
+/** #5484 (Q-MO5 A): Compare's Before and the "was" marks, on the dialog the stage opens on. The times are typed: surface and fade
+ *  at Standard (300, 200) and at Snappy (240, 160). Mutations this fails by name: the Before side built on Prism3's default →
+ *  `… Before draws the times Motion opened with`; the mark read only while comparing → `… with Compare off, each moved track says
+ *  the time it had`; the opening brand kept across visits → `… a new visit marks nothing`. */
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const rows = () => page.evaluate(() => Object.fromEntries(['base', 'brand'].map((k) => [k, [...document.querySelectorAll(`[data-motion-side="${k}"] .mo-tl-ms`)].map((n) => n.textContent)])));
+  const moved = ['surface · 240ms was 300ms', 'surface · 240ms was 300ms', 'surface · 240ms was 300ms', 'fade · 160ms was 200ms'];
+  try {
+    await openMotion(page);
+    const fresh = await rows();
+    ok(JSON.stringify(fresh.brand) === '["surface · 300ms","surface · 300ms","surface · 300ms","fade · 200ms"]', `#5484 ${host}: Motion opens with nothing marked (${JSON.stringify(fresh.brand)})`);
+    await hooks.click(page.locator('[data-p3="tempo-snappy"]'));
+    await page.waitForFunction(() => document.querySelector('.mo-timeline[data-motion-side="brand"] .mo-tl-ms')?.textContent.includes('240ms'), null, { timeout: 5000 }).catch(() => {});
+    const off = await rows();
+    ok(JSON.stringify(off) === JSON.stringify({ base: [], brand: moved }), `#5484 ${host}: with Compare off, each moved track says the time it had (${JSON.stringify(off)})`);
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'before');
+    await hooks.need(page, '[data-p3="motion-compare"]');
+    const two = await rows();
+    ok(JSON.stringify(two) === JSON.stringify({ base: ['surface · 300ms', 'surface · 300ms', 'surface · 300ms', 'fade · 200ms'], brand: moved }), `#5484 ${host}: Before draws the times Motion opened with, beside the ones now (${JSON.stringify(two)})`);
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'off');
+    await goPlace(page, 'layout');
+    await openMotion(page);
+    const again = await rows();
+    ok(JSON.stringify(again.brand) === '["surface · 240ms","surface · 240ms","surface · 240ms","fade · 160ms"]', `#5484 ${host}: a new visit marks nothing: Before is the brand it opened on (${JSON.stringify(again.brand)})`);
+    ok(errors.length === 0, `#5484 ${host} Before: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#5484 ${host} Before: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // =============================================================================================
 // 4693. Motion: the stage's Loops row and the progress sweep's durations line (#4693, #2790, owner decisions A and A,
 //     2026-12-04). The Loops row is labeled "Loops" and draws the spinner's turn and the progress sweep, each beside its
