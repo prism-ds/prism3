@@ -27,14 +27,15 @@
 import { contrastOnSurface, resolveAllModes } from './modes';
 import { contrast, floorRatio, hexToRgb } from './color';
 import { DTCG_TYPES, CSS_ONLY_TYPES } from './emit-dtcg-overlay';
+import { suggester, type Suggestion } from './suggest';
 
 /**
  * The ONE tier a consumer should not reference directly — the raw primitives the semantic layer is
  * built from. A single segment since #1102: `core.palette.*`, `core.dimension.*`, `core.font.*`.
  *
- * It used to be three top-level names, and the change is what makes `isPrimitiveRef` a one-segment
- * test rather than a membership test. That is deliberately the WEAKER-LOOKING check and the stronger
- * one: a fourth primitive group added under `core` is flagged automatically, where a group list would
+ * It used to be three top-level names, and the change is what makes `isPrimitiveRef` read one segment
+ * rather than a membership list. The font roles that also sit under `core` are set aside by name
+ * (`CORE_ROLES`, #5994). That is deliberately the WEAKER-LOOKING check and the stronger one: a fourth primitive group added under `core` is flagged automatically, where a group list would
  * have had to be remembered and would have failed silently — scoring a raw primitive as a clean
  * semantic ref, which is the one answer this metric exists to prevent.
  */
@@ -56,10 +57,12 @@ export type ConsumptionScore = {
   /** #4129: each CSS custom property ref that resolved, keyed as `--name` (the spelling `invented` and `suggestions`
    *  use, with any `var()` wrapper dropped), with the tree path it names. */
   canonical: Record<string, string>;
-  /** #4129: each invented ref, keyed as it is listed in `invented`, with the nearest real name in the same spelling
-   *  (a CSS name for a CSS ref, a dotted path otherwise), by edit distance. A ref with no real name within
-   *  `suggestionBound` has no key. */
+  /** #4129, #5995: each invented ref whose meaning points at one real token, keyed as it is listed in `invented`, with that
+   *  token in the same spelling (a CSS name for a CSS ref, a dotted path otherwise). Read by meaning, never by spelling
+   *  alone (`suggest.ts`). A ref with no key has several (`alternatives`) or none. */
   suggestions: Record<string, string>;
+  /** #5995: each invented ref that fits several real tokens equally, with all of them, two to eight. None is picked. */
+  alternatives: Record<string, string[]>;
 };
 
 /** #4129: the prefix the shipped token CSS writes (`packages/tokens/sd.ship.mjs`, stock Style Dictionary's root prefix,
@@ -72,60 +75,6 @@ export const SHIPPED_CSS_PREFIX = 'pds3';
  *  Undefined for any other spelling. */
 export const cssRefName = (ref: string): string | undefined =>
   ref.trim().match(/^(?:var\(\s*--([A-Za-z0-9_-]+)\s*(?:,.*)?\)|--([A-Za-z0-9_-]+))$/s)?.slice(1).find((x) => x !== undefined);
-
-/** #4129 review: the furthest a suggestion may be from the invented name, in edits: a quarter of the name's length, and
- *  at least 2. A quarter covers a misspelled segment in a long path (`color.text.brand-strong` → `color.text.brand-subtle`,
- *  5 edits in 23 characters) and keeps a short or unrelated name from landing on a real but wrong one (`banana`,
- *  `type.title.md` → `icon.size.md` is 7 edits in 13). Past it there is no suggestion, because an agent that applied a
- *  far one would swap one wrong name for another and then score clean. */
-export const suggestionBound = (length: number): number => Math.max(2, Math.floor(length / 4));
-
-/** Levenshtein distance between `a` and `b` when it is at most `max`, else `max + 1`. Only the diagonal band `max` wide is
- *  computed, and a row whose every cell is past `max` stops the walk, so an unrelated pair costs a few rows. */
-const boundedDistance = (a: string, b: string, max: number, rows: { prev: Int32Array; cur: Int32Array }): number => {
-  const over = max + 1;
-  if (Math.abs(a.length - b.length) > max) return over;
-  let prev = rows.prev, cur = rows.cur;
-  for (let j = 0; j <= b.length; j++) prev[j] = j < over ? j : over;
-  for (let i = 1; i <= a.length; i++) {
-    const lo = i - max > 1 ? i - max : 1, hi = i + max < b.length ? i + max : b.length, ai = a.charCodeAt(i - 1);
-    cur[lo - 1] = lo === 1 ? (i < over ? i : over) : over;
-    let rowMin = cur[lo - 1] ?? over;
-    for (let j = lo; j <= hi; j++) {
-      let v = (prev[j - 1] ?? over) + (ai === b.charCodeAt(j - 1) ? 0 : 1);
-      const up = (prev[j] ?? over) + 1, left = (cur[j - 1] ?? over) + 1;
-      if (up < v) v = up;
-      if (left < v) v = left;
-      if (v > over) v = over;
-      cur[j] = v;
-      if (v < rowMin) rowMin = v;
-    }
-    if (hi < b.length) cur[hi + 1] = over;
-    if (rowMin > max) return over;
-    const t = prev; prev = cur; cur = t;
-  }
-  const d = prev[b.length] ?? over;
-  return d < over ? d : over;
-};
-
-/** The candidate nearest to `name` within `suggestionBound`, the alphabetically first on a tie; undefined when none is
- *  that close. `candidates` is built once per call and sorted by length, so a candidate too long or too short to be within
- *  the bound is never compared, and a ref longer than every candidate by more than the bound costs nothing. */
-const nearest = (name: string, candidates: readonly string[]): string | undefined => {
-  const max = suggestionBound(name.length);
-  let best: string | undefined, bestD = max + 1;
-  const rows = { prev: new Int32Array(name.length + max + 2), cur: new Int32Array(name.length + max + 2) };
-  for (const c of candidates) {
-    if (c.length < name.length - max) continue;
-    if (c.length > name.length + max) break;
-    const d = boundedDistance(name, c, Math.min(max, bestD), rows);
-    if (d < bestD || (d === bestD && best !== undefined && c < best)) { best = c; bestD = d; }
-  }
-  return bestD <= max ? best : undefined;
-};
-
-/** Candidates sorted by length, then alphabetically, for `nearest`. */
-const byLength = (names: Iterable<string>): string[] => [...names].sort((x, y) => x.length - y.length || (x < y ? -1 : x > y ? 1 : 0));
 
 /** Normalise a token ref to a root-relative dotted path. Accepts brace syntax (`{...}`),
  *  a root-qualified path (`prism.color.interactive.primary.fill.rest`), or an already-relative path;
@@ -181,8 +130,30 @@ export const cssNames = (paths: Iterable<string>, root: string): Map<string, str
   return css;
 };
 
-/** True if a root-relative token path reaches into the raw primitive tier (`core.palette.*` etc.). */
-export const isPrimitiveRef = (path: string): boolean => path.split('.')[0] === PRIMITIVE_TIER;
+/** Each path's length in px, time in ms or font weight, at the end of its alias chain: what a number in an invented name is read against (#5995). */
+const pathNumbers = (tree: any, root: string, paths: Iterable<string>): Map<string, number> => {
+  const out = new Map<string, number>();
+  const read = (path: string): unknown => path.split('.').reduce((n: any, k) => n?.[k], tree)?.$value;
+  for (const p of paths) {
+    let v = read(`${root}.${p}`);
+    for (let hop = 0; hop < 16 && typeof v === 'string' && /^\{.+\}$/.test(v); hop++) v = read(v.slice(1, -1));
+    if (typeof v === 'number') { out.set(p, v); continue; }      // a font weight
+    const m = typeof v === 'string' ? /^(\d+(?:\.\d+)?)(px|rem|ms|s)$/.exec(v) : null;
+    if (m) out.set(p, Number(m[1]) * (m[2] === 'rem' ? 16 : m[2] === 's' ? 1000 : 1));
+  }
+  return out;
+};
+
+/** #5994: the groups under `core` an agent references by name, not raw primitives: the font roles, which the brand's
+ *  metadata describes as roles, and the underline, whose entry says "Consumable". Named here and not imported, because the
+ *  component schema reads this file and can't pull the whole metadata builder in with it. `test.ts` holds this to every
+ *  example brand's committed `.ai.json`, token by token, so the check can't flag a name the metadata says to use. */
+const CORE_ROLES = ['family', 'weight-role', 'line-height-role', 'letter-spacing-role', 'underline'].map((g) => `${PRIMITIVE_TIER}.font.${g}.`);
+const isCoreRole = (path: string): boolean => CORE_ROLES.some((g) => path.startsWith(g));
+
+/** True if a root-relative token path is a raw primitive (`core.palette.*` etc.). The roles that sit under `core` are not:
+ *  `core.font.weight-role.emphasis` is the name the metadata and the skill tell an agent to use (#5994). */
+export const isPrimitiveRef = (path: string): boolean => path.split('.')[0] === PRIMITIVE_TIER && !isCoreRole(path);
 
 /**
  * Score the token refs an agent's output uses against the generated tree. `refs` are token
@@ -192,7 +163,8 @@ export const isPrimitiveRef = (path: string): boolean => path.split('.')[0] === 
  * #4129: a CSS custom property (`--<root>-…`, the shipped `--pds3-…`, either inside `var(…)`) resolves by matching
  * the tree's own leaf paths with each `.` written as `-`, the mapping stock Style Dictionary's `name/kebab` makes.
  * Matching real leaves, rather than splitting the name back into segments, keeps a hyphen inside a segment
- * (`on-brand`) apart from one between segments. Each invented ref gets the nearest real name in its own spelling.
+ * (`on-brand`) apart from one between segments. Each invented ref gets the real name it stands for, in its own spelling,
+ * or the few it could stand for (#5995, `suggest.ts`).
  */
 export const scoreConsumption = (refs: string[], tree: any, root: string): ConsumptionScore => {
   const valid = tokenPaths(tree, root);
@@ -202,9 +174,9 @@ export const scoreConsumption = (refs: string[], tree: any, root: string): Consu
   const css = cssNames(inCss, root);
   const inventedSet = new Set<string>(), leakSet = new Set<string>();
   const canonical: Record<string, string> = {}, suggestions: Record<string, string> = {};
-  // Suggestion candidates, built at most once per call (#4129 review): the dotted paths, and the same paths with `.` as
-  // `-`, which a CSS ref is compared against once its prefix is set aside.
-  let dotted: string[] | undefined, folded: string[] | undefined;
+  const alternatives: Record<string, string[]> = {};
+  // Each suggester is built at most once per call: over the whole tree for a dotted ref, over what a CSS build writes for a CSS one.
+  let dotted: ((name: string) => Suggestion) | undefined, inCssOnly: typeof dotted;
   let validCount = 0, inventedCount = 0, leakCount = 0;    // occurrence counts drive the rates
   for (const raw of refs) {
     const cssName = cssRefName(raw);
@@ -218,16 +190,14 @@ export const scoreConsumption = (refs: string[], tree: any, root: string): Consu
       inventedCount++;
       if (!inventedSet.has(listed)) {
         inventedSet.add(listed);
-        if (cssName === undefined) {
-          const hit = nearest(listed, dotted ??= byLength(valid));
-          if (hit !== undefined) suggestions[listed] = hit;
-        } else {
-          // Matched without its prefix, and answered with it, so the suggestion is in the spelling written. A name with
-          // neither prefix is read as a missing one, and answered with the brand's.
-          const prefix = [SHIPPED_CSS_PREFIX, root].find((x) => cssName.startsWith(`${x}-`));
-          const hit = nearest(prefix ? cssName.slice(prefix.length + 1) : cssName, folded ??= byLength([...inCss].map((x) => x.replace(/\./g, '-'))));
-          if (hit !== undefined) suggestions[listed] = `--${prefix ?? root}-${hit}`;
-        }
+        // A CSS name is read without its prefix and answered with it. A name with neither prefix is read as a missing one,
+        // and answered with the brand's.
+        const prefix = cssName === undefined ? undefined : [SHIPPED_CSS_PREFIX, root].find((x) => cssName.startsWith(`${x}-`));
+        const hit = cssName === undefined ? (dotted ??= suggester(valid, pathNumbers(tree, root, valid)))(listed)
+          : (inCssOnly ??= suggester(inCss, pathNumbers(tree, root, inCss)))(prefix ? cssName.slice(prefix.length + 1) : cssName);
+        const spell = (p: string): string => (cssName === undefined ? p : `--${prefix ?? root}-${p.replace(/\./g, '-')}`);
+        if (hit.suggestion !== undefined) suggestions[listed] = spell(hit.suggestion);
+        if (hit.alternatives) alternatives[listed] = hit.alternatives.map(spell);
       }
     }
   }
@@ -240,6 +210,7 @@ export const scoreConsumption = (refs: string[], tree: any, root: string): Consu
     primitiveLeakRate: validCount ? leakCount / validCount : 0,
     canonical,
     suggestions,
+    alternatives,
   };
 };
 

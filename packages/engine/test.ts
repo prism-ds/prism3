@@ -20317,6 +20317,58 @@ arm: {
   ok(!isPrimitiveRef('color.background.primary') && !isPrimitiveRef('opacity.disabled'),
     'eval: color is semantic and opacity is directly consumable (#79) — neither is a primitive ref');
 
+  // #5994: the check and the metadata agree on what is a raw primitive, on every example brand. EXPECTED is each brand's
+  // committed `.ai.json`, read off disk: a `core` token is raw exactly when it is listed under `primitives` and its entry
+  // doesn't open with "Consumable". Before, every name under `core` was raw, the font roles the skill says to use included.
+  // BY-NAME MUTATION: drop `&& !isCoreRole(path)` in eval.ts → this arm fails, naming core.font.weight-role.*.
+  {
+    const off: string[] = [];
+    let roles = 0;
+    for (const b of ['prism3', 'harbor', 'aurora', 'ref-legacy', 'ref-standard']) {
+      const ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8')) as Record<string, Record<string, { consume?: string }>>;
+      const tree = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8'));
+      for (const p of tokenPaths(tree, Object.keys(tree).find((k) => !k.startsWith('$'))!)) {
+        if (!p.startsWith('core.')) continue;
+        const raw = p in ai.primitives! && !/^Consumable/.test(ai.primitives![p]!.consume ?? '');
+        if (!raw) roles++;
+        if (raw !== isPrimitiveRef(p)) off.push(`${b} ${p}`);
+      }
+    }
+    ok(roles > 50 && off.length === 0, `#5994: the token check calls a core token raw exactly when the brand's .ai.json does (${roles} roles under core; off: ${off.slice(0, 5).join(', ') || 'none'}${off.length > 5 ? ` and ${off.length - 5} more` : ''})`);
+  }
+
+  // #5995: what a wrong name meant. EXPECTED is a list of wrong names written and graded by agents that never saw the
+  // suggestions (`fixtures/wrong-token-names.json`). A single suggestion that isn't an accepted token is the harm: an agent
+  // swaps it in and the check passes. The floors are literals, measured when the list was made; the old nearest-spelling
+  // answer scored 35 right and 65 wrong of these 288.
+  // BY-NAME MUTATIONS: `rest: 'pressed'` in suggest.ts's WORDS → THE THREE; answer a tie with its first → NO GUESS.
+  {
+    const list = (JSON.parse(readFileSync(resolve(HERE, 'fixtures/wrong-token-names.json'), 'utf8')) as { names: { name: string; ok: string[]; set: string }[] }).names;
+    const tree = JSON.parse(readFileSync(resolve(HERE, 'out/prism3.tokens.json'), 'utf8'));
+    const all = tokenPaths(tree, 'pds3');
+    const s = scoreConsumption(list.map((x) => x.name), tree, 'pds3');
+    const cssToPath = new Map([...all].map((p) => [`--pds3-${p.replace(/\./g, '-')}`, p]));
+    const path = (x: string): string => cssToPath.get(x) ?? x;
+    let right = 0, wrong = 0, targets = 0, falseOffer = 0;
+    const gone = list.flatMap((x) => x.ok).filter((p) => !all.has(p)), unreal: string[] = [], bothOrLong: string[] = [];
+    for (const x of list) {
+      const one = s.suggestions[x.name], many = s.alternatives[x.name] ?? [];
+      for (const y of [...(one ? [one] : []), ...many]) if (!all.has(path(y))) unreal.push(y);
+      if ((one && many.length) || many.length === 1 || many.length > 8) bothOrLong.push(x.name);
+      if (!x.ok.length) { if (one) falseOffer++; continue; }
+      targets++;
+      if (one ? x.ok.includes(path(one)) : many.some((y) => x.ok.includes(path(y)))) right++; else if (one || many.length) wrong++;
+    }
+    ok(gone.length === 0 && s.valid === 0 && list.length >= 300, `#5995 LIST: ${list.length} wrong names, none of them real, each accepted answer a real token (gone: ${gone.slice(0, 3).join(', ') || 'none'})`);
+    ok(unreal.length === 0 && bothOrLong.length === 0, `#5995 REAL: every suggestion and alternative is a real token, a name has one or the other, and a list holds two to eight (off: ${[...unreal, ...bothOrLong].slice(0, 3).join(', ') || 'none'})`);
+    ok(right >= 250 && wrong <= 12 && falseOffer === 0, `#5995 MEANING: ${right} of ${targets} wrong names get the token meant, alone or in a short list (floor 250), ${wrong} get another (at most 12), and ${falseOffer} with no such token get one (none allowed)`);
+    const three = scoreConsumption(['--pds3-color-text-link-rest', 'space.4', 'color.text.muted', 'color.text.link.foo', 'radius.full'], tree, 'pds3');
+    ok(three.suggestions['--pds3-color-text-link-rest'] === '--pds3-color-text-link-default' && three.suggestions['space.4'] === 'space.050' && three.suggestions['color.text.muted'] === 'color.text.secondary',
+      `#5995 THE THREE: link rest is the default, space 4 is the 4px step and muted is secondary (got ${JSON.stringify(three.suggestions)})`);
+    ok(JSON.stringify(three.alternatives) === JSON.stringify({ 'color.text.link.foo': ['default', 'hover', 'visited', 'focused', 'pressed'].map((x) => `color.text.link.${x}`), 'radius.full': ['radius.round', 'radius.capsule'] }) && !('radius.full' in three.suggestions),
+      `#5995 NO GUESS: a role with a wrong last part lists its real states, and a name that fits two lists both, with none picked (got ${JSON.stringify(three.alternatives)})`);
+  }
+
   // all-semantic output → 0 invented, 0 leak
   const clean = scoreConsumption([semantic, semantic], tree, 'prism');
   ok(clean.invented.length === 0 && clean.inventedRate === 0 && clean.primitiveLeakRate === 0, 'eval: valid semantic refs → 0 invented, 0 primitive-leak');
