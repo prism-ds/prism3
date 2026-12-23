@@ -658,7 +658,7 @@
       "category": "foundations",
       "status": "draft",
       "summary": "Keyboard-focus ring nested by focusable components. Don't place it alone.",
-      "description": "The shared keyboard-focus indicator: a stroke drawn outside its host's bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control's own border and the ring; 0 at the field offset, where the host's own border supplies the separation). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.",
+      "description": "The shared keyboard-focus indicator: a stroke drawn outside its host's bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control's own border and the ring; 0 at the field offset, where the ring sits on the host's own edge, as on an accordion header or a navigation item). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.",
       "props": [
         {
           "name": "surface",
@@ -680,7 +680,7 @@
             "control",
             "field"
           ],
-          "description": "How far outside the host the ring sits. control is the standard gap of about 2px; field is 0, because an input's own border already supplies the separation and a gap there reads as a double border. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field)."
+          "description": "How far outside the host the ring sits. control is the standard gap of about 2px; field is 0: the ring sits on the host's own edge, as on an accordion header or a navigation item. A form field nests no ring at either offset; its border is its focus edge. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field)."
         }
       ],
       "states": [],
@@ -725,7 +725,7 @@
         ],
         "implementation": [
           "Nest the shared ring rather than re-authoring a focus treatment per component",
-          "Pick the field offset for inputs, whose own border already supplies the separation",
+          "Pick the field offset for a host whose edge other content would clip a ring outside, such as an accordion header or a navigation item",
           "Keep the ring outside the host's bounds and the host un-clipped, so the ring is never cut off (2.4.7)"
         ],
         "contentGuidelines": "The ring carries no text of its own. The accessible name and any message shown on focus belong to the control it surrounds."
@@ -834,7 +834,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Suppressed while isPending or isInactive."
+          "description": "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit and a link doesn't open."
         },
         {
           "name": "appearance",
@@ -1188,7 +1188,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Suppressed while isPending or isInactive."
+          "description": "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit and a link doesn't open."
         },
         {
           "name": "appearance",
@@ -1541,7 +1541,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Suppressed while isPending or isInactive."
+          "description": "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit and a link doesn't open."
         },
         {
           "name": "appearance",
@@ -2154,7 +2154,7 @@
           "name": "onClick",
           "type": "(event: MouseEvent) => void",
           "required": false,
-          "description": "Called before the provider's sign-in starts, for analytics or to set isPending. The sign-in itself is the provider's. Not called while isPending or disabled."
+          "description": "Called before the provider's sign-in starts, for analytics or to set isPending. The sign-in itself is the provider's. isPending sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and don't start the sign-in again."
         },
         {
           "name": "isPending",
@@ -2373,7 +2373,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Suppressed while isPending or isInactive."
+          "description": "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
         },
         {
           "name": "type",
@@ -2641,7 +2641,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Suppressed while isPending or isInactive."
+          "description": "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
         },
         {
           "name": "type",
@@ -2909,7 +2909,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Suppressed while isPending or isInactive."
+          "description": "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
         },
         {
           "name": "type",
@@ -3178,7 +3178,7 @@
           "name": "onClick",
           "type": "function",
           "required": false,
-          "description": "Action handler. Not called while disabled or inactive."
+          "description": "Action handler, not called while disabled or inactive. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit."
         },
         {
           "name": "type",
@@ -3443,7 +3443,7 @@
           "name": "onSelectedChange",
           "type": "function",
           "required": false,
-          "description": "Called with the new value when the toggle is pressed. A controlled toggle without it never changes."
+          "description": "Called with the new value when the toggle is pressed. A controlled toggle without it never changes. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and leave the value as it is."
         },
         {
           "name": "appearance",
@@ -3710,7 +3710,7 @@
           "name": "onSelectedChange",
           "type": "function",
           "required": false,
-          "description": "Called with the new value when the toggle is pressed. A controlled toggle without it never changes."
+          "description": "Called with the new value when the toggle is pressed. A controlled toggle without it never changes. isInactive sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and leave the value as it is."
         },
         {
           "name": "appearance",
@@ -4585,7 +4585,8 @@
         ],
         "implementation": [
           "Emit a real `<input name>` so it works uncontrolled, in a native form, with Server Actions",
-          "Follow the error-timing contract: validate on blur, re-validate on input after the first error, move focus to the first invalid field on submit, and show an error summary on a long form (the form library runs it; the field renders it)"
+          "Follow the error-timing contract: validate on blur, re-validate on input after the first error, move focus to the first invalid field on submit, and show an error summary on a long form (the form library runs it; the field renders it)",
+          "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough"
         ],
         "contentGuidelines": "Label = noun phrase, sentence case, no trailing colon. Placeholder = example only. Helper carries the format up front. Error says what + how to fix, never \"Invalid input\"."
       },
@@ -5901,13 +5902,13 @@
         }
       },
       "accessibility": {
-        "role": "The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and roving-tabindex keyboard model to Radio.Group. A standalone use must supply role and name itself.",
+        "role": "The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and keyboard model to Radio.Group. A standalone use must supply role and name itself.",
         "wcag": [
           "1.4.11 Non-text Contrast (the ring border, and the inner dot against the page)",
           "2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 — circular for this round host, as intent)",
           "4.1.2 Name, Role, Value (carried by the host; this atom is presentational when nested)"
         ],
-        "keyboard": "None of its own — the atom is not a tab stop. Focus, Space-to-select and the group's roving tabindex / arrow navigation belong to the host input and Radio.Group; the ring here renders the host's :focus-visible state.",
+        "keyboard": "None of its own — the atom is not a tab stop. Focus, Space-to-select and the group's single Tab stop and arrow keys belong to the host input and Radio.Group; the ring here renders the host's :focus-visible state.",
         "focus": "The nested focus ring surrounds the circle on :focus-visible, offset so an unbroken sliver of background separates the ring from the control's own border (WCAG 1.4.11). Circular, because the host is full-round. Keyboard traversal only.",
         "aria": "When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. The role is radio; a lone radio announces \"radio button, 1 of N\" with no indication of what is being chosen, which is why the group label is mandatory and lives on Radio.Group, not here. The danger ring at status=error comes from the group and is never the only signal: aria-invalid and the error message belong to the group, announced once."
       },
@@ -6096,9 +6097,9 @@
           "1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (control boundary and focus indicator, as intent)",
           "2.5.8 Target Size (Minimum) (as intent: the whole row is the target, as in Checkbox.Row. The row's minimum height is the control height for its size, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density)"
         ],
-        "keyboard": "The keyboard model is the opposite of Checkbox.Row's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends, with Home/End jumping to first/last. Space selects the focused option. Implement with roving `tabindex` — one radio at `tabindex=\"0\"` (the checked one, or the first if none), siblings at `-1`, with arrow handling moving focus, the `0`, and calling `.focus()` — rather than `aria-activedescendant`, which is more verbose and prone to synchronization bugs. Making each radio its own tab stop makes a keyboard user step through every option to get past the group. Native inputs sharing a name give the grouping, the exclusivity, the single tab stop and the arrow keys; native radios do not handle Home/End, so that jump is added in script.",
+        "keyboard": "The keyboard model is the opposite of Checkbox.Row's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends. Space selects the focused option. Use native radios that share a name and add no `tabindex`: the browser gives the one Tab stop and the arrow keys, and skips disabled options. Add only Home and End, which focus and select the first and last option that is not disabled. A custom radio puts `tabindex=\"0\"` on the checked option, or on the first one that is not disabled when nothing is checked or the checked option is disabled. Making each radio its own tab stop makes a keyboard user step through every option to get past the group.",
         "focus": "`:focus-visible` ring on the control, offset, at least 3:1, keyboard traversal only — and circular, because the control is full-round and the ring is derived concentrically from it. The ring must appear instantly — fading it lags rapid arrow navigation. Selection follows focus by default: arrowing moves focus and selects, which is native `<input type=\"radio\">` behavior and the APG default, and the catalog keeps native semantics rather than reimplementing them. The known cost is that a screen-reader user exploring the options fires `onChange` at every step; the answer is to keep radio `onChange` cheap — a radio selection must never trigger navigation or expensive work — and to decouple selection from focus only as a deliberate, documented exception. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option.",
-        "aria": "Prefer the styled native input — appearance: none plus a pseudo-element or SVG keeps role, checked state, exclusivity and the single-tab-stop arrow-key model (Home/End is added in script; native radios ignore it). For the container, role=\"radiogroup\" plus aria-labelledby is the default over fieldset/legend, for the same CSS-layout reason as Checkbox.Row. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\" with no indication of what is being chosen. Group error and required associate to the group and announce once; an option never owns its own error — its status is the group's, passed down, and the danger ring it draws is never the only signal. On mobile (Jetpack Compose) put the click target on the row rather than the dot — selectableGroup() on the parent, selectable(role = Role.RadioButton) on the row, and onClick = null on the RadioButton itself — or the control double-fires and assistive tech announces twice."
+        "aria": "Prefer the styled native input — appearance: none plus a pseudo-element or SVG keeps role, checked state, exclusivity and the single-tab-stop arrow-key model. For the container, role=\"radiogroup\" plus aria-labelledby is the default over fieldset/legend, for the same CSS-layout reason as Checkbox.Row. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\" with no indication of what is being chosen. Group error and required associate to the group and announce once; an option never owns its own error — its status is the group's, passed down, and the danger ring it draws is never the only signal. On mobile (Jetpack Compose) put the click target on the row rather than the dot — selectableGroup() on the parent, selectable(role = Role.RadioButton) on the row, and onClick = null on the RadioButton itself — or the control double-fires and assistive tech announces twice."
       },
       "content": {
         "labelPattern": "Parallel, mutually exclusive, scannable — the same grammatical shape across the set, brief, sentence case, no terminal punctuation, and no overlap that would let two options both apply. Long labels wrap rather than ellipsis-truncate, with the control centered within the first line-box so it stays on the first line rather than floating mid-paragraph. The group label names the decision or asks the question (\"Shipping method\", \"How should we contact you?\") and may be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.",
@@ -6356,9 +6357,9 @@
           "2.4.13 Focus Appearance (as intent) / 1.4.11 Non-text Contrast (the control boundary and focus indicator, on each option)",
           "2.5.8 Target Size (Minimum) (each row is its own target — the group does not change that)"
         ],
-        "keyboard": "The keyboard model is the opposite of Checkbox.Group's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends, with Home/End jumping to first/last. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native <input type=\"radio\"> behavior and the APG default). Implement with roving tabindex — one radio at tabindex=\"0\" (the checked one, or the first if none), siblings at -1, arrow handling moving focus and calling .focus() — not aria-activedescendant. Making each option its own tab stop makes a keyboard user step through every option to get past the group. Never override Enter (it submits the enclosing form).",
+        "keyboard": "The keyboard model is the opposite of Checkbox.Group's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native <input type=\"radio\"> behavior and the APG default). Use native radios that share a name and add no tabindex: the browser gives the one Tab stop and the arrow keys, and skips disabled options. Add only Home and End, which focus and select the first and last option that is not disabled. A custom radio puts tabindex=\"0\" on the checked option, or on the first one that is not disabled when nothing is checked or the checked option is disabled. Making each option its own tab stop makes a keyboard user step through every option to get past the group. Never override Enter (it submits the enclosing form).",
         "focus": "Focus lands on one option at a time (roving), not on every option in turn. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option. The group container is not itself focusable. Keep the :focus-visible ring instant (a fade lags rapid arrow navigation) and circular (the control is full-round).",
-        "aria": "Prefer role=\"radiogroup\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"radiogroup\" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Native inputs sharing a name give the grouping, the exclusivity and the single-tab-stop arrow-key model; native radios do not handle Home/End, so that jump is added in script. Do not double-label: the rows carry their short labels, the group carries the decision."
+        "aria": "Prefer role=\"radiogroup\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"radiogroup\" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
       },
       "content": {
         "labelPattern": "The group label names the decision or asks the question (\"Shipping method\", \"How should we contact you?\"), abstracting the shared word up so its rows read the short remainder (\"Standard\", \"Express\", \"Overnight\"). Sentence case, no trailing colon — FieldLabel's rules. May be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.",
@@ -7050,7 +7051,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Distinct from disabled: focusable, submitted with the form, and at full contrast, with the value shown and not changeable. Native <select> has no readonly attribute, only disabled, so a read-only select is the custom control with aria-readonly, or a hidden input mirroring the value beside a non-interactive display."
+          "description": "Distinct from disabled: focusable, submitted with the form, and at full contrast, with the value shown and not changeable. Native <select> has no readonly attribute, only disabled, so a read-only select is the <button type=\"button\" role=\"combobox\"> with aria-readonly=\"true\", which takes focus and never opens, and a hidden input that submits the value."
         },
         {
           "name": "autoComplete",
@@ -7127,7 +7128,7 @@
         }
       },
       "accessibility": {
-        "role": "Trigger: a native `<select>`, or a custom button or `role=\"combobox\"` (ARIA 1.2) with `aria-haspopup=\"listbox\"`, `aria-expanded` and `aria-controls`. Popup: `role=\"listbox\"` with `role=\"option\"` children carrying `aria-selected` — the platform's or a listbox component's, not modeled here.",
+        "role": "Trigger: a native `<select>`, or a `<button type=\"button\" role=\"combobox\">` with `aria-haspopup=\"listbox\"`, `aria-expanded` and `aria-controls`. Never a plain button: its `<label for>` replaces its text, so the chosen value is lost. Popup: `role=\"listbox\"` with `role=\"option\"` children carrying `aria-selected` — the platform's or a listbox component's, not modeled here.",
         "wcag": [
           "1.3.5 Identify Input Purpose (autocomplete on a select collecting user information, such as a country)",
           "1.3.1 Info and Relationships (label + describedby association)",
@@ -7372,6 +7373,7 @@
         "usage": "Place a veil between a photograph or video and the text over it, so the text stays legible. Use a dark veil under light text and a light veil under dark text, then pick the intensity: subtle keeps the photo most present, strong mutes it most. Use full for text anywhere on the image, or a fade from the edge the text sits along. Check the text against your own image, because the veil can't promise a contrast ratio over an unknown photo. Behind a modal, use scrim.default instead.",
         "do": [
           "Pick the polarity from the image — a dark wash under light text, a light wash under dark text",
+          "Choose the veil and the text color for each mode, and check each on the photo: the veil is the same in light and dark, but text colors flip",
           "Use a directional wash from the edge the text sits on — from-bottom for a caption along the bottom",
           "Verify the text's contrast against the actual photo; the intensity is a magnitude, not a guaranteed ratio",
           "Size the veil to its media container and keep the text and controls as siblings on top of it"
@@ -8188,7 +8190,10 @@
           "Use an inline status without a label. A dot on its own over a host is the dot type, and its meaning goes in the host's name",
           "Mix inline and contained styles for the same state in one view"
         ],
-        "implementation": [],
+        "implementation": [
+          "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
+          "Give a bold badge or a dot a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes fills, and draws that line in a visible color"
+        ],
         "contentGuidelines": "Name the state, not the color: \"Failed\", not \"Red\". Use the same word for the same state everywhere, and keep it short enough to read at a glance. For a count, show the number up to the cap and the cap followed by a plus sign above it (\"99+\"). For a count or dot, write the host's accessible name so it says what the badge shows (\"Notifications, 5 new\"), since the badge itself is not read. Name the state in the words a reader would use: \"In stock\", \"Low stock\", \"Out of stock at this location\". The label carries the meaning and the dot repeats it, so the label can run longer than a contained label's one or two words."
       },
       "ai": {
@@ -8681,7 +8686,12 @@
           "Disable every tag in a group. Hide the group instead."
         ],
         "implementation": [
-          "Move focus to the next tag after a removal, else the previous one, else the group"
+          "Move focus to the next tag after a removal, else the previous one, else the group",
+          "Set `type=\"button\"` on every button in it, so pressing a tag never submits the form around it",
+          "Set the height as a minimum, so the tag grows when its label wraps",
+          "Under Pill and Underline alike, extend the remove button's hit area toward 44×44px only as far as half the gap to the next tag on each side, the rows above and below included",
+          "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
+          "In a group, give a disabled tag `aria-disabled=\"true\"`, not the native disabled attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes GrayText for its text and edge in a contrast theme"
         ],
         "contentGuidelines": "Keep the label to one word where possible. Use the words the data or the user supplies, such as a category, a name or a filter value, not system status words like \"Failed\" or \"Processing\"; those belong on a badge. A long label wraps onto a second line rather than being cut off."
       },
@@ -8904,7 +8914,7 @@
           "4.1.2 Name, Role, Value (each select tag exposes its pressed state; each remove control is named)"
         ],
         "keyboard": "One Tab stop enters the group. Left and Right arrows move focus between tags without toggling them, and Up and Down move across wrapped lines. Space or Enter toggles a select tag; Delete or Backspace removes the focused dismissible tag.",
-        "focus": "The focus ring is on the focused tag; the group itself draws none. After a removal, focus moves to the next tag, else the previous one, else the group or the input that owns it, and never to `<body>`.",
+        "focus": "The focus ring is on the focused tag. After a removal, focus moves to the next tag, else the previous one, else the input that owns the group or the group itself, and never to `<body>`. The group takes `tabindex=\"-1\"` so it can hold that focus, and shows the focus ring while it does.",
         "aria": "Name the group for the decision its tags answer (\"Filter by color\"). Each select tag exposes its state with `aria-pressed`, set from the group's value. Each remove control is named \"Remove\" followed by the tag's label. Every name is translatable, and the row and the arrow keys mirror under right-to-left layout."
       },
       "content": {
@@ -8935,7 +8945,9 @@
           "Use a tag group for exactly one choice. That is a segmented control or a radio group.",
           "Disable every tag in a group. Hide the group instead."
         ],
-        "implementation": [],
+        "implementation": [
+          "In a group, give a disabled tag `aria-disabled=\"true\"`, not the native disabled attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes GrayText for its text and edge in a contrast theme"
+        ],
         "contentGuidelines": "The group name says what the tags filter or hold; the tags carry the short values, in the words the data or the user supplies."
       },
       "ai": {
@@ -11461,7 +11473,7 @@
           "name": "children",
           "type": "node",
           "required": true,
-          "description": "The body content. The body is the only part that scrolls; the header and footer stay in place."
+          "description": "The body content. The body scrolls while the header and footer stay in place, except on a very short window (see Building it in code)."
         },
         {
           "name": "actions",
@@ -11565,13 +11577,13 @@
           "2.4.3 Focus Order (focus moves in on open, cycles inside, and returns to the opener on close)",
           "2.4.6 Headings and Labels (the title names the task)",
           "2.4.7 Focus Visible (every control inside shows the shared focus ring)",
-          "2.4.11 Focus Not Obscured (only the body scrolls, so the footer never covers a focused field)",
+          "2.4.11 Focus Not Obscured (the footer never covers a focused field, and on a short window the body still has room to show it)",
           "1.4.10 Reflow (a bottom sheet or full-screen dialog keeps a 320px screen usable; an end panel is at most the viewport width less 48px)",
           "2.5.8 Target Size (Minimum) (the close button is a medium flush icon button, a 20px glyph with a 44×44px hit area in code)",
           "4.1.2 Name, Role, Value (role, aria-modal and the accessible name are set)"
         ],
         "keyboard": "Tab and Shift+Tab cycle through the controls inside the dialog. Escape closes it (an alertdialog as Cancel). Enter and Space act on the focused button.",
-        "focus": "Moves into the dialog on open (the first control, the title for long content, or Cancel in an alertdialog), stays inside while it is open, and returns to the control that opened it.",
+        "focus": "Moves into the dialog on open (the first control; the title, given `tabindex=\"-1\"`, for long content; or Cancel in an alertdialog), stays inside while it is open, and returns to the control that opened it.",
         "aria": "aria-modal=\"true\"; aria-labelledby pointing at the title, a heading that stays in place, visually hidden, when the title is hidden; aria-describedby pointing at the description when there is one. The close button's accessible name is \"Close\". Hide the dividers from assistive technology."
       },
       "content": {
@@ -11620,7 +11632,7 @@
           "Keep the close button on a standard dialog",
           "Put the main action last in an inline or fill footer (Cancel, then Save), and on top when stacked",
           "Use the fill footer for two buttons that share the width, such as Clear all and Apply, and stacked for long labels",
-          "Let only the body scroll, and keep the footer in view",
+          "Let only the body scroll, and keep the footer in view, while the window is tall enough",
           "Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space."
         ],
         "dont": [
@@ -11634,7 +11646,14 @@
           "Hide the title of an alertdialog. Its title is the question the user answers."
         ],
         "implementation": [
-          "Return focus to the control that opened the dialog",
+          "Return focus to the control that opened the dialog, or to the nearest one that makes sense if it is gone",
+          "Keep the focused field in view on a short window. At 400% zoom a 1280×800 screen is 320×200 CSS px, where a pinned header and footer leave the body no height, so there they need not stay pinned",
+          "Close on the backdrop only when the press started there, so selecting text never closes the dialog. Put the padding on an element inside the `<dialog>`: a press on its own padding looks like a press on the backdrop",
+          "Stop the page behind from scrolling while the dialog is open",
+          "While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it",
+          "Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color",
+          "Where a script closes it on Escape, ignore a keydown whose `defaultPrevented` is true: something inside has already used that Escape",
+          "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
           "Move the panel's padding and gaps one step on the spacing scale with the brand's density: a centered panel's padding is 24px at the default density, 20px at compact and 32px at spacious, and below 480px it is 16, 12 and 20px"
         ],
         "contentGuidelines": "Titles are specific and in sentence case. Body text is short and states the consequence of an action, especially one that cannot be undone. Buttons are named by what they do."
@@ -12203,7 +12222,7 @@
           "2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area; the action's code-side hit area is at least 44 wide and never less than 24 tall, and the two areas never overlap)"
         ],
         "keyboard": "F6 moves focus into the notifications region, to the newest toast's first control. Tab moves between the action and the close button. Escape or Shift+F6 returns focus to where it was. Enter and Space act on the focused button.",
-        "focus": "Showing a toast never moves focus. Focus enters only by F6, and Escape returns it.",
+        "focus": "Showing a toast never moves focus. Focus enters only by F6, and Escape returns it. When a toast closes with focus inside it, focus goes back to where it was before F6, unless the action moves it. If that control is gone, it goes to the main region, given `tabindex=\"-1\"`.",
         "aria": "The live region is role=\"status\" with aria-atomic=\"true\", present and empty from app start. The success glyph is aria-hidden. The close button's accessible name is \"Dismiss\" and the region's label is \"Notifications\"; both are translatable. Nothing mirrors in motion."
       },
       "content": {
@@ -12233,7 +12252,12 @@
           "Move focus to a toast — it would interrupt what the user is doing",
           "Set a duration under 5 seconds — code raises it to 5, so a slow reader has time for the message"
         ],
-        "implementation": [],
+        "implementation": [
+          "While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it",
+          "Extend the action and the close button toward 44×44px, and stop each halfway across the gap between them, so a tap on one never presses the other",
+          "Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color",
+          "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page"
+        ],
         "contentGuidelines": "Short and factual: the outcome, not a conversation. The glyph carries the tone, so the text stays plain. Name the action by what it does."
       },
       "ai": {
@@ -13894,7 +13918,7 @@
           "type": "number",
           "default": 400,
           "required": false,
-          "description": "Milliseconds to wait before showing the bar. If the work finishes first, nothing shows, so a fast task does not flash a bar."
+          "description": "Milliseconds to wait before showing the bar. If the work succeeds first, nothing shows, so a fast task does not flash a bar. If it fails first, the bar and its error show at once."
         },
         {
           "name": "minDisplay",
@@ -13948,7 +13972,7 @@
         ],
         "keyboard": "None. Progress takes no focus and has no action.",
         "focus": "Never focusable. Focus stays where it was when the work started.",
-        "aria": "Determinate: role=\"progressbar\", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage (\"45 MB of 100 MB\"). Indeterminate: role=\"progressbar\" with no value attributes, and aria-busy=\"true\" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so a polite live region, present and empty from the start, speaks the value as it passes 25, 50 and 75%, and the message at the end. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the \"%\" sign included, is translatable."
+        "aria": "Determinate: role=\"progressbar\", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage (\"45 MB of 100 MB\"). Indeterminate: role=\"progressbar\" with no value attributes, and aria-busy=\"true\" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so a polite live region, present and empty from the start, speaks the value as it passes 25, 50 and 75%, and the message at the end. When more than one bar can run, each milestone starts with the label (\"Uploading photos, 50%\"). When the work starts again, the region is emptied. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the \"%\" sign included, is translatable."
       },
       "content": {
         "labelPattern": "Name the work with an active verb, in sentence case: \"Uploading photo.jpg\", \"Saving your changes\". Keep one label for the whole task rather than cycling through technical steps (\"Resolving…\", \"Connecting…\"), which flickers on screen and floods a screen reader.",
@@ -13971,7 +13995,10 @@
           "Use Progress for a user's place in a multi-step form. That is Steps",
           "Show the outcome by color alone"
         ],
-        "implementation": [],
+        "implementation": [
+          "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
+          "A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText"
+        ],
         "contentGuidelines": "Label: what is happening, with an active verb (\"Uploading photo.jpg\"), one label for the whole task. Value: a concrete amount where there is one (\"45 MB of 100 MB\", \"Step 3 of 5\"), otherwise a percentage. End: past tense when done (\"Upload complete\"); when it fails, what failed and the next step (\"Upload failed. The connection dropped. Try again.\")."
       },
       "ai": {
@@ -14278,7 +14305,7 @@
           "2.5.8 Target Size (Minimum) (the field, and the clear button: a hit area of at least 24×24 px around its glyph)",
           "2.4.13 Focus Appearance (intent)"
         ],
-        "keyboard": "Tab reaches the input, then the clear button while the field holds a value. Enter submits the host's form. Escape empties the field. Enter or Space on the clear button empties the field and returns focus to the input.",
+        "keyboard": "Tab reaches the input, then the clear button while the field holds a value. Enter submits the host's form. Escape empties the field, unless it is read-only. Enter or Space on the clear button empties the field and returns focus to the input.",
         "focus": "The input takes TextField's 2px focus edge, in place of its border. The clear button takes its own focus ring, and pressing it moves focus back to the input.",
         "aria": "The host wires the label, aria-describedby and aria-invalid as TextField does. A hidden label stays in the DOM, visually hidden, never display: none. The clear button carries aria-label=\"Clear search\" and aria-controls naming the input; the cleared state is announced once through the app's shared polite live region: \"Search cleared\". While results load, aria-busy."
       },
@@ -14315,7 +14342,8 @@
         "implementation": [
           "Wrap a site or section search in a search landmark",
           "Return focus to the input after the clear button empties it",
-          "Hide the browser's own cancel glyph, so the field shows one clear button"
+          "Hide the browser's own cancel glyph, so the field shows one clear button",
+          "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough"
         ],
         "contentGuidelines": "Label = noun phrase, sentence case, no trailing colon, naming what is searched. Placeholder = an example query. Clear button = \"Clear search\". After clearing, announce \"Search cleared\"."
       },
@@ -14441,7 +14469,7 @@
           "name": "value",
           "type": "string",
           "required": false,
-          "description": "Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange."
+          "description": "Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange. Set dir=\"ltr\" on the input, or a right-to-left page shows the groups in reverse, and text-align: match-parent (-webkit-match-parent in Chrome) to keep the number at the right."
         },
         {
           "name": "defaultValue",
@@ -14861,7 +14889,7 @@
           "name": "actions",
           "type": "node, never with link",
           "required": false,
-          "description": "One text Button that resolves the message (Button.Neutral when the file has it). It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower. Name it by what it does (\"Retry\", \"Update billing\"). A banner carries one action at most, so a banner with actions takes no link."
+          "description": "One flush text Button that resolves the message (Button.Neutral when the file has it). It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower, where its label lines up with the text. Name it by what it does (\"Retry\", \"Update billing\"). A banner carries one action at most, so a banner with actions takes no link."
         },
         {
           "name": "link",
@@ -14928,7 +14956,7 @@
           "2.2.1 Timing Adjustable (the reason errors go in a banner, which stays, rather than a toast, which goes away)"
         ],
         "keyboard": "The action or the inline link, then the close button, are ordinary Tab stops in reading order. The banner itself takes no focus.",
-        "focus": "No focus of its own. After a dismiss, focus moves to the control that caused the banner or to the page heading, never to the page body.",
+        "focus": "No focus of its own. After a dismiss, focus moves to the control that caused the banner or to the page heading, given `tabindex=\"-1\"` so it can take focus, never to the page body.",
         "aria": "The glyph is aria-hidden. The inline link is a real link inside the body paragraph, read as part of the sentence. A banner present at load: a section with aria-labelledby pointing at the title, and no role=\"alert\". An inserted banner: announced through a live region that already exists, role=\"alert\" for danger and role=\"status\" otherwise. The close button's accessible name names what it dismisses (\"Dismiss error message\"), and is translated."
       },
       "content": {
@@ -14955,6 +14983,8 @@
         ],
         "implementation": [
           "Move focus to a sensible place after a dismiss",
+          "While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it",
+          "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
           "Put the inline link after the last word of the body. The design file shows it on its own line under the text; code does not."
         ],
         "contentGuidelines": "Titles are short, specific and in sentence case, with no period. The body states the consequence and the fix in one or two sentences; for more, link to the details. Action labels are verbs."
@@ -15031,6 +15061,10 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "responsive-layout",
@@ -15161,7 +15195,8 @@
         ],
         "implementation": [
           "Extend its hit area in code to at least 44×44px at every size, with a transparent ::before inset outward",
-          "Let the Slider name each thumb, so a range announces \"Minimum\" and \"Maximum\", not \"slider, slider\""
+          "Let the Slider name each thumb, so a range announces \"Minimum\" and \"Maximum\", not \"slider, slider\"",
+          "Capture the pointer when a drag starts (`setPointerCapture`), so the thumb keeps following when the pointer leaves the track"
         ],
         "contentGuidelines": "No copy of its own."
       },
@@ -15496,7 +15531,9 @@
           "Animate the thumb while it is dragged — it would lag behind the pointer"
         ],
         "implementation": [
-          "Bind costly work, such as a network filter, to `onChangeEnd`"
+          "Bind costly work, such as a network filter, to `onChangeEnd`",
+          "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
+          "A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText"
         ],
         "contentGuidelines": "The label names the dimension. The value text shows the value with its unit; a range shows both ends, \"$40 – $120\"."
       },
@@ -16674,7 +16711,7 @@
         }
       },
       "accessibility": {
-        "role": "none: every shape is hidden with `aria-hidden=\"true\"`. The region that is loading carries `aria-busy` and owns one polite status message.",
+        "role": "none: every shape is hidden with `aria-hidden=\"true\"`. The region that is loading carries `aria-busy`, and one polite status message outside it says what is loading.",
         "wcag": [
           "1.1.1 Non-text Content (the shapes are decorative and hidden)",
           "4.1.2 Name, Role, Value (the loading region carries `aria-busy` until its content arrives)",
@@ -16683,18 +16720,18 @@
           "2.3.3 Animation from Interactions (targets: the pulse and the shimmer stop under reduced motion)"
         ],
         "focus": "None. Nothing in a skeleton takes focus, and focus does not move to the loaded content unless the load was the user's own action.",
-        "aria": "Set `aria-hidden=\"true\"` on every skeleton; a screen reader never reads the shapes. On the region that is loading, set `aria-busy=\"true\"` until its content arrives, then false. Keep one polite `role=\"status\"` region present and empty before the skeletons show, and write a descriptive, translatable label into it (\"Loading order history\"), so a region of many skeletons announces once. The shapes do not mirror in right-to-left; the shimmer runs in the reading direction."
+        "aria": "Set `aria-hidden=\"true\"` on every skeleton; a screen reader never reads the shapes. On the region that is loading, set `aria-busy=\"true\"` until its content arrives, then false. Keep one polite `role=\"status\"` region outside that element, because a screen reader can hold back what is inside `aria-busy` until loading ends. It is present and empty before the skeletons show; write a descriptive, translatable label into it (\"Loading order history\"), so a region of many skeletons announces once, and empty it when the wait ends. The shapes do not mirror in right-to-left; the shimmer runs in the reading direction."
       },
       "content": {
         "labelPattern": "A skeleton carries no text. The loading region's status message names what is loading, in sentence case: \"Loading order history\", not a bare \"Loading\"."
       },
       "docs": {
-        "usage": "Use a skeleton for the first load of a layout you already know: a card, a list row, a profile header. Build it inside the real layout and abstract each item to its main parts, one circle, two lines and one rectangle, rather than one shape per badge or icon. Give a rect the size of the content it stands for and a circle its diameter, so nothing shifts when the content arrives. Hide every skeleton from assistive technology, and let the region that is loading carry `aria-busy` and one status message. For a short wait inside a control, use a spinner; for work with a known length, use progress.",
+        "usage": "Use a skeleton for the first load of a layout you already know: a card, a list row, a profile header. Build it inside the real layout and abstract each item to its main parts, one circle, two lines and one rectangle, rather than one shape per badge or icon. Give a rect the size of the content it stands for and a circle its diameter, so nothing shifts when the content arrives. Hide every skeleton from assistive technology, and let the region that is loading carry `aria-busy`, with one status message outside it. For a short wait inside a control, use a spinner; for work with a known length, use progress.",
         "do": [
           "Match the skeleton to the content it replaces: the same box, radius and proportion",
           "Abstract a complex item to its main parts: one circle, two lines, one rectangle",
           "Set `aria-hidden=\"true\"` on every skeleton and `aria-busy` on the region that is loading",
-          "Announce the load once, from the region, with a label that names it (\"Loading order history\")",
+          "Announce the load once for the region, from outside it, with a label that names it (\"Loading order history\")",
           "Let the host wait a moment before showing the skeleton, so a fast load does not flash"
         ],
         "dont": [
@@ -16944,7 +16981,9 @@
         ],
         "implementation": [
           "Leave focus on the trigger when it only shows information",
-          "Return focus to the trigger when Escape closes it"
+          "Return focus to the trigger when Escape closes it",
+          "When it only shows information, write that into a polite live region (`role=\"status\"`) as it opens; otherwise a screen reader says only \"expanded\"",
+          "Where a script closes it on Escape, ignore a keydown whose `defaultPrevented` is true: something inside has already used that Escape"
         ],
         "contentGuidelines": "Titles are short and in sentence case. Body text says what the user needs and no more. Buttons are named by what they do."
       },
@@ -17499,7 +17538,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Dims the item and stops it acting. It stays in the keyboard order, so a person can still find it."
+          "description": "Dims the item and stops it acting: cancel the click with event.preventDefault(), so an href does not open, and do not call onSelect. It stays in the keyboard order, so a person can still find it."
         },
         {
           "name": "leadingIcon",
@@ -17535,7 +17574,7 @@
           "name": "onSelect",
           "type": "function",
           "required": false,
-          "description": "Called when the item is chosen: a press, Enter, or Space on a checkbox or radio item."
+          "description": "Called when the item is chosen: a press, Enter or Space. Not called while disabled."
         },
         {
           "name": "closeOnSelect",
@@ -17570,14 +17609,14 @@
       "accessibility": {
         "role": "`role=\"menuitem\"`, `role=\"menuitemcheckbox\"` or `role=\"menuitemradio\"`, inside a `role=\"menu\"`.",
         "wcag": [
-          "1.4.3 Contrast (the label and secondary text clear 4.5:1 on the panel and on the highlight)",
+          "1.4.3 Contrast (the label, description and shortcut clear 4.5:1 on the panel; on the highlight a destructive label, the description and the shortcut can fall below it)",
           "1.4.11 Non-text Contrast (the check, icon and chevron clear 3:1; the keyboard-focused item adds the focus ring, because the highlight alone does not)",
-          "2.1.1 Keyboard (every item is reachable with the arrow keys and acts on Enter)",
+          "2.1.1 Keyboard (every item is reachable with the arrow keys and acts on Enter or Space)",
           "2.4.7 Focus Visible (the focused item shows the highlight and the shared focus ring)",
           "2.5.8 Target Size (Minimum) (the whole row is the target, well above 24px)",
           "4.1.2 Name, Role, Value (the role, the checked state and a submenu's expanded state are set)"
         ],
-        "keyboard": "Set by the menu: Arrow Up and Down move between items, Enter acts, Space toggles a checkbox or radio item, Arrow Right opens a submenu (Arrow Left in right-to-left text).",
+        "keyboard": "Set by the menu: Arrow Up and Down move between items, Enter and Space act on the item, or toggle a checkbox or radio item, and Arrow Right opens a submenu (Arrow Left in right-to-left text).",
         "focus": "Roving focus: the focused item has `tabindex=\"0\"`, the rest -1. A disabled item stays focusable. The focused item shows the highlight and the focus ring.",
         "aria": "aria-checked on a checkbox or radio item; aria-haspopup=\"menu\" and aria-expanded on a submenu item; aria-disabled=\"true\" on a disabled item; aria-keyshortcuts for a real shortcut. The check, chevron, icon and visible shortcut text are aria-hidden."
       },
@@ -17933,8 +17972,8 @@
           "2.4.7 Focus Visible (the focused item shows the highlight and the shared focus ring)",
           "4.1.2 Name, Role, Value (the trigger states its popup and whether it is expanded)"
         ],
-        "keyboard": "Enter, Space or Arrow Down on the trigger opens the menu. Arrow Up and Down move, Home and End jump, Enter acts, Space toggles, typing a letter jumps to an item, Escape closes and returns focus to the trigger, and Tab closes the menu and moves on.",
-        "focus": "Moves to the first item on open (the last, from Arrow Up) and returns to the trigger when the menu closes by Escape or an action.",
+        "keyboard": "Enter, Space or Arrow Down on the trigger opens the menu. Arrow Up and Down move, Home and End jump, Enter and Space act on the item, typing a letter jumps to an item, Escape closes and returns focus to the trigger, and Tab closes the menu and moves on. In a submenu, Escape or Arrow Left (Arrow Right in right-to-left text) closes the submenu alone and returns focus to its parent item.",
+        "focus": "Moves to the first item on open (the last, from Arrow Up) and returns to the trigger when the menu closes by Escape or an action. When a submenu closes, it returns to the parent item.",
         "aria": "On the trigger: aria-haspopup=\"menu\", aria-expanded, and aria-controls pointing at the menu. The menu: aria-labelledby pointing at the trigger."
       },
       "content": {
@@ -17967,7 +18006,11 @@
           "Hide the main action of a page in a menu",
           "Nest a submenu inside a submenu"
         ],
-        "implementation": [],
+        "implementation": [
+          "Never let the menu grow taller than the window: cap its height and scroll the items",
+          "Open a right-click menu from the contextmenu event, which Shift+F10 also sends, so it opens from the keyboard too",
+          "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough"
+        ],
         "contentGuidelines": "Items start with a verb, in sentence case, with no ending punctuation. Headings are one or two words."
       },
       "ai": {
@@ -18367,9 +18410,9 @@
           "2.5.3 Label in Name (in label mode the tooltip is the control's name, so the visible words and the name match)",
           "4.1.2 Name, Role, Value (in label mode the control takes its name from the tooltip)"
         ],
-        "keyboard": "Tab to the control shows the tooltip at once. Escape hides it and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.",
+        "keyboard": "Tab to the control shows the tooltip at once. Escape hides it, closes nothing else and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.",
         "focus": "Focus stays on the control. The tooltip never takes focus and holds nothing focusable.",
-        "aria": "role=\"tooltip\" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an inactive control use aria-disabled=\"true\", never the native disabled attribute. The text is translatable; start and end swap sides in right-to-left text."
+        "aria": "role=\"tooltip\" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an inactive control use aria-disabled=\"true\", never the native disabled attribute. It blocks nothing by itself: cancel the click with event.preventDefault() and don't run the action. The text is translatable; start and end swap sides in right-to-left text."
       },
       "content": {
         "labelPattern": "A few words in sentence case, with no period: \"Add to favorites\", \"Copy link\". On an icon-only control, name the action as a verb, never the icon's shape (\"Close\", not \"X\")."
@@ -18389,7 +18432,13 @@
           "Use the title attribute instead",
           "Repeat a visible text label in a tooltip"
         ],
-        "implementation": [],
+        "implementation": [
+          "Keep the tooltip beside its control in the page and show it in the top layer (`popover=\"manual\"`), so nothing clips it. Moved to the end of the page, it is inert under a modal dialog, and an icon-only control there loses its name",
+          "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough",
+          "Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color",
+          "Under @media (forced-colors: active), fill the arrow with CanvasText, so it still shows",
+          "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page"
+        ],
         "contentGuidelines": "Short and plain: the name of the action or one fact about it. No punctuation at the end, no formatting, nothing to click."
       },
       "ai": {

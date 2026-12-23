@@ -958,7 +958,7 @@
       "id": "desktop-bridge",
       "label": "Desktop bridge",
       "status": "partial",
-      "purpose": "A local MCP server that relays agent link commands to the open plugin over a localhost WebSocket and streams progress back. Only the development build of the plugin may open that socket; the release build has no network access.",
+      "purpose": "A local MCP server that relays agent link commands to the open plugin over a localhost WebSocket and streams progress back. The plugin opens that socket while Agent link is on, in a development build and in the released Prism3 Studio. Prism3 Studio Offline makes no network calls, so it never opens it.",
       "sources": [
         "tools/figma-bridge/server.ts",
         "apps/plugin/src/agent-bridge-relay.ts"

@@ -17656,6 +17656,21 @@
               "members": 10,
               "where": {}
             },
+            "closeLine": {
+              "members": 10,
+              "where": {}
+            },
+            "iconLine": {
+              "members": 8,
+              "where": {
+                "tone": [
+                  "danger",
+                  "info",
+                  "success",
+                  "warning"
+                ]
+              }
+            },
             "title": {
               "members": 10,
               "where": {}
@@ -22061,6 +22076,17 @@
             "glyph-size"
           ],
           "parts": {
+            "iconCell": {
+              "members": 8,
+              "where": {
+                "tone": [
+                  "danger",
+                  "info",
+                  "success",
+                  "warning"
+                ]
+              }
+            },
             "toneGlyph": {
               "members": 8,
               "where": {
@@ -22569,6 +22595,17 @@
                   "icon"
                 ]
               }
+            }
+          }
+        },
+        "banner": {
+          "keys": [
+            "close-size"
+          ],
+          "parts": {
+            "closeCell": {
+              "members": 10,
+              "where": {}
             }
           }
         },
@@ -31030,6 +31067,21 @@
             "bodyText": {
               "members": 10,
               "where": {}
+            },
+            "closeLine": {
+              "members": 10,
+              "where": {}
+            },
+            "iconLine": {
+              "members": 8,
+              "where": {
+                "tone": [
+                  "danger",
+                  "info",
+                  "success",
+                  "warning"
+                ]
+              }
             }
           }
         },
@@ -35359,6 +35411,7 @@
         "color.text.primary",
         "container.min",
         "icon.size.md",
+        "icon.size.sm",
         "radius.md",
         "radius.none",
         "space.050",

@@ -102,7 +102,7 @@
         "appearance": "text",
         "size": "small",
         "surface": "default",
-        "inset": "default",
+        "inset": "flush",
         "state": "rest",
         "leading icon": "false",
         "trailing icon": "false"

@@ -118,6 +118,11 @@ it stands in for. Never use a stack component where Prism3's own exists on that 
   is a hand-built frame named "GAP / Card", counted in the ledger. Build the phone-width frame
   from the same components as the desktop frame. Draw each overlay state in a frame the height of
   the viewport, so the dialog's placement and the scrim behind it read as an overlay.
+  **A script creates the layers, not the agent link.** No agent-link command draws a frame, a text
+  layer or an instance in the design, or deletes one, and the released plugin runs no script
+  (`run-code` is in development builds only). Create them with a script through Figma's own MCP
+  connection, and read the traps in `prism3-rebind`, section 4, first. When the components come from a
+  library, `component-keys` run in that library's file lists the keys to place. Then adjust and check the layers with the commands.
 - **Code:** Prism3's components don't ship as code yet; coded components are planned (#3408). So
   in code, each Prism3 component you place is the stack's equivalent, restyled to that
   component's spec, and each one is a stand-in. As each Prism3 code component ships, its stand-ins
@@ -146,8 +151,9 @@ not the primary `button`, and the destructive one is `button-destructive`. This 
 brand, not only one whose primary is close to its destructive color, so the routine action never
 looks like the destructive one.
 
-**Lay out the page shell with the layout tokens.** The content width is a `container.*` role and
-each layout change happens at a `breakpoint.*` step. Don't type a pixel width for either.
+**Lay out the page shell with the layout tokens.** The content width is a `container.*` token and
+each layout change happens at a `breakpoint.*` token. Don't type a pixel width for either. No role stands
+in front of them, so bind them directly: `<brand>.ai.json` marks both consumable and says what each one is for.
 
 ## 4. Render and check
 
