@@ -832,9 +832,8 @@ const DISABLED_APPEARANCE = (o) => {
   // role, and its fill stays a gray past the track, away from the live fill: `held-selected`.
   if (c.has('p3-mode') || c.has('p3-seg-tab')) return o.checked === 'true' ? 'held-selected' : 'text';
   if (['p3-btn-primary', 'p3-next', 'p3-btn-danger'].some((k) => c.has(k))) return 'filled';
-  // #4808: a bar tile draws no edge at rest (the bar's Reset to last save, the one tile that disables), so it takes the
-  // text skin, by the same rule as the segments above: the skin of what it draws at rest.
-  // #5866: Reset to last save is a tile for its tooltip and a box for its look, so its disabled skin is the outline button's.
+  // #5866: Reset to last save, the one bar tile that disables, is a tile for its tooltip and a box for its look, so it takes the
+  // outline skin, by the same rule as the segments above: the skin of what it draws at rest.
   if (c.has('p3-bar-reset')) return 'outline';
   if (['p3-btn-ghost', 'p3-check', 'p3-tile'].some((k) => c.has(k))) return 'text';
   return 'outline';
