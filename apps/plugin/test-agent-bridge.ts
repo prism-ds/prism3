@@ -3141,6 +3141,23 @@ section('server-proof — the relay hears only a server that proves the secret')
   ok(!posted('agent-bridge-paired').length && r.connected(), 'server-proof/unsolicited-paired: and once welcomed, a paired is ignored too');
   r.fromMain({ type: 'agent-link-state', state: state(false) });
 
+  // #6156 M15: a command is heard only on a proven connection. One sent after the challenge with no welcome at all, on a
+  // socket that is still open, and one sent after a welcome with a wrong proof. BY-NAME MUTATION: `if (!connected) return` deleted.
+  told.length = 0;
+  const unproven = relayOf();
+  unproven.fromMain({ type: 'agent-bridge-token', token: TOKEN });
+  unproven.fromMain({ type: 'agent-link-state', state: state() });
+  const u1 = socks[socks.length - 1];
+  const prune = (id: string) => ({ type: 'command', command: { v: 1, id, cmd: 'prune', args: { confirm: true }, issuedAt: '2026-12-23T00:00:00Z' } });
+  say(u1, { type: 'challenge', v: 1, nonce: '56'.repeat(32) });
+  say(u1, prune('no-welcome'));
+  const stillOpen = !u1.closed;
+  say(u1, { type: 'welcome', proof: proveWelcome('0'.repeat(64)) });
+  say(u1, prune('wrong-proof'));
+  ok(stillOpen && u1.closed && posted('agent-command').length === 0,
+    `#6156 server-proof/unproven-command: a command before the welcome, or after one with a wrong proof, never reaches the plugin (posted: ${posted('agent-command').map((m) => m.command.id).join(', ') || 'none'})`);
+  unproven.fromMain({ type: 'agent-link-state', state: state(false) });
+
   // A code pending: the paired must prove THAT code. A wrong proof is an impostor; the right one is kept.
   told.length = 0;
   const q = relayOf();

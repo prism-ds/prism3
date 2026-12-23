@@ -174,7 +174,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
       { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The height: 36, 44 or 56px at the default density. Give every sign-in button in a group the same size.' },
       { name: 'wording', type: 'string', default: 'continue', required: false, description: `The provider\'s wording, from its own list, translated by the app: ${providers.map((p) => `${RULES[p].name} ${wordingList(p)}`).join('; ')}. The provider\'s name is never translated. A wording the provider does not offer is refused.` },
       { name: 'fullWidth', type: 'boolean', default: false, required: false, description: 'Fill the column instead of hugging the label. The button never drops under 140px wide.' },
-      { name: 'onClick', type: '(event: MouseEvent) => void', required: false, description: 'Called before the provider\'s sign-in starts, for analytics or to set isPending. The sign-in itself is the provider\'s. Not called while isPending or disabled.' },
+      { name: 'onClick', type: '(event: MouseEvent) => void', required: false, description: 'Called before the provider\'s sign-in starts, for analytics or to set isPending. The sign-in itself is the provider\'s. isPending sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and don\'t start the sign-in again.' },
       // Owner decision Q-CC23 A (#3554): onClick named a loading state the button had no prop for. Both are code-only
       // and not projected, as Button's `inactive` is; Q-S6 A decided the design file's states, not the code API.
       { name: 'isPending', type: 'boolean', default: false, required: false, description: 'While the provider\'s sign-in is in flight: keeps focus (aria-disabled, not native disabled), sets aria-busy, ignores a second click, and announces busy through a polite live region. The provider\'s mark and words stay as drawn.' },
@@ -372,6 +372,9 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         'Give every sign-in button in a stack the same size and width',
         'Pick dark styles on light grounds and light styles on dark grounds',
         'Use the same wording for every provider in a stack',
+      ],
+      implementation: [
+        'Keep the button inactive until the provider\'s script has loaded. Before that, a press does nothing',
       ],
       dont: [
         'Recolor a sign-in button, or set its label in another typeface where the provider fixes one',

@@ -475,15 +475,19 @@ let epoch = 0;
  *  but `id` and `removed` throws, as Figma's "in get_name: … does not exist" does, and so does a second `remove()`.
  *  Mirrored here, not imported from #1794's removal shim, which is not on this branch. */
 const REMOVED_READABLE = new Set<PropertyKey>(['id', 'removed', '_removed', 'constructor']);
+/** Installed on a node's own handler by `remove()`, and only then (#6153). A read is most of what a run asks of a node, and
+ *  a `get` trap on every node made it the slowest thing in this suite; a proxy with no `get` trap reads its target. */
+const REFUSE_READ: NonNullable<ProxyHandler<object>['get']> = (t, k, r) => {
+  if (!REMOVED_READABLE.has(k) && typeof k === 'string') throw new Error(`in get_${k}: The node (${(t as { id?: string }).id}) does not exist`);
+  return Reflect.get(t, k, r);
+};
 const BUMP: ProxyHandler<object> = {
-  get: (t, k, r) => {
-    if ((t as { _removed?: boolean })._removed && !REMOVED_READABLE.has(k) && typeof k === 'string') throw new Error(`in get_${k}: The node (${(t as { id?: string }).id}) does not exist`);
-    return Reflect.get(t, k, r);
-  },
   set: (t, k, v, r) => { epoch++; return Reflect.set(t, k, v, r); },
   defineProperty: (t, k, d) => { epoch++; return Reflect.defineProperty(t, k, d); },
   deleteProperty: (t, k) => { epoch++; return Reflect.deleteProperty(t, k); },
 };
+/** Each node's own handler, so one node's removal says nothing about another's. */
+const handlerOf = new WeakMap<object, ProxyHandler<object>>();
 /** The host refuses a position that is not a finite number, in its own words (#5136, the owner's Update file run). */
 const finiteOrRefuse = (axis: 'x' | 'y', v: unknown): number => {
   if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`in set_${axis}: Property "${axis}" failed validation: Expected number, received ${typeof v === 'number' ? String(v) : typeof v}`);
@@ -549,7 +553,10 @@ class N {
   private _rows = 0;
   [k: string]: unknown;
   constructor(public type: string) {
-    return new Proxy(this, BUMP) as N;
+    const handler = { ...BUMP };
+    const node = new Proxy(this, handler) as N;
+    handlerOf.set(node, handler);
+    return node;
   }
   // THE LAYOUT MODEL. A WIDTH_AND_HEIGHT text is its words' width; a FILL child in a grid is its column's track, in
   // an auto-layout frame the frame's width less its padding; a hugging auto-layout frame is its padding plus its
@@ -685,7 +692,7 @@ class N {
     if (this._removed) throw new Error(`in remove: The node (${this.id}) does not exist`);
     this.detach();
     const gone = [this, ...this.findAll(() => true)];
-    for (const n of gone) n._removed = true;
+    for (const n of gone) { n._removed = true; handlerOf.get(n)!.get = REFUSE_READ; }
   }
   // THE HOST'S QUIRK (live, 2026-09-28, and measured in the plugin runtime 2026-09-29 on the owner's run of 0.205.0):
   // a width written to ANY layer inside an INSTANCE is silently dropped, no throw: the owner's 29px label stayed 29px

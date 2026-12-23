@@ -34,6 +34,8 @@
  * two results; the actual side is what `main.ts` posted. The refusal is reached by editing the HOST's file
  * (the member names, which are what a set's axes are), never by stubbing the executor.
  *
+ * #5984: the build's `recordLateLinks` call dropped → `#5984/recorded`.
+ *
  * Mutation this fails by name: `completed: true` hard-coded on `main.ts`'s success-path post →
  * `C1: a build the executor refused (#1780) posts completed: false`. The template line dropped from the build's post
  * (`main.ts`, `furnitureItems(furniture, 'build')`) → `templates/build verdict`; from the Update's
@@ -101,6 +103,7 @@ import { materializeForBrand, materializerFor } from './src/brand-def';
 import { entryFor } from './src/as-built-ledger';
 import { PANEL_FORMAT } from './src/doc-panel';
 import { readSpecTag } from './src/spec-tag';
+import { baselineOf, readBaseline, snapshotMember, writeBaseline } from './src/member-baseline';
 
 let failed = 0;
 let executed = 0;
@@ -177,6 +180,8 @@ const instanceable = (comp: Node): Node => {
     const inst = (shim.createFrame as () => Node)();
     inst.type = 'INSTANCE';
     inst._main = comp;
+    // A provider logo's instance holds its outline, as Figma's does, so a button can paint it (#6186).
+    if (String(comp.name).startsWith('provider-logo/')) { const v = (shim.createFrame as () => Node)(); v.type = 'VECTOR'; (inst.appendChild as (c: Node) => void)(v); }
     Object.defineProperty(inst, 'mainComponent', { configurable: true, enumerable: false, writable: true, value: comp });
     return inst;
   } });
@@ -1401,6 +1406,48 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
     `q4953/set deleted: with its set deleted, a new build starts the page's row, not past the old panel, and leaves one panel, the new set's (${left.length}; new set ${anew?.id} at x ${anew?.x}; tagged ${left.map(tagSet).join(', ')})`);
 }
 
+// #6186: Sign-in button on a Figma without Google Sans. Its 36 Google labels (3 styles × 3 sizes × 4 states) each fail
+// one font load and take Roboto Medium, as the def allows. That is one line, never "36 bindings Prism3 couldn't make".
+// The labels are read off the host's own nodes. Mutation: `splitFontFallbacks` not called in `buildOne` →
+// `#6186 fallback/clean`; its notLanded rule bypassed → `#6186 fallback/refused`.
+{
+  const loadFont = shim.loadFontAsync, variables = shim.variables, styles = shim.getLocalTextStylesAsync, effects = shim.getLocalEffectStylesAsync;
+  // The file for this arm: no stored brand, and every variable and style the set and the sets it nests bind, so only a
+  // font can miss. Another host lists them, and the nodes are this one's.
+  const plans = ['sign-in-button', 'provider-logo', 'focus-ring'].flatMap((id) => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET }));
+  const themed = makeShim({ vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
+    effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))] }) as Record<string, any>;
+  shim.variables = themed.variables; shim.getLocalTextStylesAsync = themed.getLocalTextStylesAsync; shim.getLocalEffectStylesAsync = themed.getLocalEffectStylesAsync;
+  const stored = sharedData.get('prism3:brandInput');
+  sharedData.delete('prism3:brandInput');
+  panelsOff();
+  const missing = new Set<string>();
+  // Figma's own refusal of a face this computer doesn't have.
+  shim.loadFontAsync = async (f: { family: string; style: string }) => {
+    if (missing.has(f.family)) throw new Error(`The font "${f.family} ${f.style}" could not be loaded`);
+    return loadFont(f);
+  };
+  const setOf = (): Node | undefined => pages.flatMap((p) => p.children).find((n) => n.type === 'COMPONENT_SET' && n.name === 'sign-in-button');
+  const textsIn = (n: Node): Node[] => (n.type === 'TEXT' ? [n] : ((n.children ?? []) as Node[]).flatMap(textsIn));
+  missing.add('Google Sans');
+  const v = await build('sign-in-button');
+  const faces = setOf() ? textsIn(setOf()!).map((t) => `${(t.fontName as any)?.family} ${(t.fontName as any)?.style}`) : [];
+  ok(faces.filter((f) => f === 'Roboto Medium').length === 36, `#6186 fallback/premise: 36 labels on the host hold Roboto Medium (${faces.filter((f) => f === 'Roboto Medium').length} of ${faces.length})`);
+  ok(v?.ok === true && !/couldn't make/.test(v.summary) && v.headline === '✓ built 96 variants',
+    `#6186 fallback/clean: a fallback the component allows is no failed binding (${v?.headline}; ${v?.summary}; ${JSON.stringify(v?.causes)})`);
+  ok(v?.lines?.includes("sign-in-button: Google Sans Medium isn't installed, so 36 labels use Roboto Medium, as the component allows."),
+    `#6186 fallback/line: the build says what each label uses, as Update file does (${JSON.stringify(v?.lines)})`);
+  // Neither face installed: nothing took the fallback, so every miss still counts and no line claims Roboto.
+  setOf()?.remove?.();
+  missing.add('Roboto');
+  const none = await build('sign-in-button');
+  ok(none?.ok === false && /couldn't make/.test(none.summary) && !none.lines.some((l: string) => l.includes("isn't installed")),
+    `#6186 fallback/refused: with the fallback missing too, the bindings still count (${none?.headline}; ${none?.summary})`);
+  Object.assign(shim, { loadFontAsync: loadFont, variables, getLocalTextStylesAsync: styles, getLocalEffectStylesAsync: effects });
+  if (stored !== undefined) sharedData.set('prism3:brandInput', stored);
+  panelsOn();
+}
+
 // #3326 PR 1 review S2: THE INVARIANT, over every verdict this suite's runs posted. A verdict that is not ok says why: at
 // least one cause, each subject an engine def id, or null for the run's own cause. Mutations: any of the build's or the
 // Update's causes dropped → `causes/every verdict`.
@@ -1411,6 +1458,23 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
   const bad = notOk.filter((v) => !Array.isArray(v.causes) || !v.causes.length || v.causes.some((c: any) => c.subject !== null && !ids.has(c.subject)));
   ok(notOk.length > 0 && !bad.length,
     `causes/every verdict: each of the ${notOk.length} verdicts not ok names a cause, each subject a def id (${JSON.stringify(bad.slice(0, 3).map((v) => ({ headline: v.headline, causes: v.causes })))})`);
+}
+
+// 10. #5984: a Switch row's member, recorded without its links, as a build Figma refused them on leaves it. The next build
+//     adds the links, and the record holds them.
+{
+  const linkedIn = (n: any): any[] => (n.children ?? []).flatMap((c: any) => [...(Object.keys(c.componentPropertyReferences ?? {}).length ? [c] : []), ...linkedIn(c)]);
+  await build(LEVER_DEF);
+  const late = (pages.flatMap((p) => p.children).find((c) => c.type === 'COMPONENT_SET' && c.name === LEVER_DEF)!.children as any[]).find((m) => linkedIn(m).length)!;
+  const layers = linkedIn(late), had = layers.map((n) => JSON.stringify(n.componentPropertyReferences));
+  for (const n of layers) n.componentPropertyReferences = {};
+  await writeBaseline(late);
+  const without = JSON.stringify(readBaseline(late)?.nodes);
+  await build(LEVER_DEF);
+  const now = JSON.stringify(baselineOf(await snapshotMember(late)).nodes);
+  ok(layers.length > 0 && JSON.stringify(layers.map((n) => JSON.stringify(n.componentPropertyReferences))) === JSON.stringify(had) && now !== without,
+    `#5984 premise: a second build adds the ${layers.length} linked layer(s)' links back`);
+  ok(JSON.stringify(readBaseline(late)?.nodes) === now, '#5984/recorded: the build that adds a missing link records it on the member, so it is no hand edit');
 }
 
 console.log(`\n${executed - failed}/${executed} build-completed assertions passed.`);

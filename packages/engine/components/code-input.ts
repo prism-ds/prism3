@@ -373,7 +373,8 @@ export const codeInput: ComponentDef = {
     'A field for a short one-time code sent by text message, email or an authenticator app: four to eight characters. It shows the code as a row of cells, so the user sees how long the code is and how far they have got. Underneath is one input holding one string, so pasting the code or filling it from the message fills every cell. A label names it and a message under it says how many characters to enter and where the code was sent. Not for a code of unknown length or one inside a longer form (TextField with one-time-code autocomplete), and not for a password or a PIN the user keeps (PasswordField).',
 
   props: [
-    { name: 'label', type: 'string | node', required: true, description: 'The visible label (rendered as FieldLabel), such as "Verification code". Required.' },
+    { name: 'label', type: 'string | node', required: true, description: 'The label (rendered as FieldLabel), such as "Verification code". Required, even when hidden.' },
+    { name: 'hideLabel', type: 'boolean', default: false, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the input keeps its name. For a step whose heading already says what the code is. Never display: none.' },
     { name: 'length', type: 'number', default: 6, required: false, description: 'How many characters the code has, 4 to 8. Draws that many cells and caps the value at that length.' },
     { name: 'value', type: 'string', required: false, description: 'Controlled value; pair with onChange.' },
     { name: 'defaultValue', type: 'string', required: false, description: 'Uncontrolled initial value.' },
@@ -430,6 +431,8 @@ export const codeInput: ComponentDef = {
         // stretched, so the field froze at its 320 and the cells ran past it from medium up (six medium cells are 328).
         // The label keeps its own width and the field hugs the wider of it and the cells (DRAFT, held on #2928).
         note: 'The accessible name, composed. Its label text, required marker, emphasis and weight surface on the code input; it dims when the field is disabled.',
+        // The `label` switch hides it (#5577); `optional` is the anatomy half of that boolean.
+        optional: true,
       },
       // THE ITEMS SLOT (owner decision Q329 A, #2649's pattern): a native slot of cells, six by default, four to eight.
       items: {
@@ -538,6 +541,12 @@ export const codeInput: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
+          'the HIDDEN LABEL (#5577, owner decision 2026-12-22) — `hideLabel` keeps the <label> in the DOM and clips it from view (the visually-hidden technique: a 1px clipped box, never `display: none` or `visibility: hidden`), so the input keeps its accessible name. In Figma the `label` switch removes the nested label from the member, the closest a static member comes; the switch off stands for `hideLabel` in code, never for a field with no label.',
+      },
+      {
+        class: 'semantics',
+        disposition: 'refused',
+        description:
           'the label / describedby WIRING — the host ties the FieldLabel to the input, stitches the helper and the error into aria-describedby and sets aria-invalid on error. The error is not a live region while the field has focus; a result from the server goes to a polite role="status".',
       },
     ],
@@ -548,6 +557,9 @@ export const codeInput: ComponentDef = {
     stateAxis: { name: 'state', values: ['rest', 'hover', 'filled', 'focus-visible', 'focus-visible-filled', 'disabled'] },
     gridAxis: 'state',
     booleans: {
+      // The label (#5577, owner decision 2026-12-22): shown by default, and a designer can hide it. Figma-only, because the
+      // code prop is `hideLabel`, which keeps the label in the accessibility tree.
+      showLabel: { part: 'label', figmaName: 'label', default: true, figmaOnly: true },
       // Off by default, as every field's message (owner decision on #2926, item 1).
       showMessage: { part: 'message', figmaName: 'message', default: false },
     },
@@ -578,13 +590,15 @@ export const codeInput: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. For a code of variable length, use TextField with `one-time-code` `autocomplete`.',
+    usage: 'Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. Keep the label visible; hide it only where the step\'s heading already says what the code is, and it still names the field. For a code of variable length, use TextField with `one-time-code` `autocomplete`.',
     do: [
       'Say which error it is: too few digits, wrong code or expired code',
       'Keep the resend link and any expiry time next to the field',
     ],
     implementation: [
       'Accept a pasted or autofilled code in full, ignoring spaces and hyphens',
+      'Leave out the native maxlength: it cuts a pasted "123-456" to "123-45" before the hyphen is dropped. Keep the length in script',
+      'Hide the input\'s own characters with color: transparent and `forced-color-adjust: none`, or a contrast theme shows them over the first cell',
     ],
     dont: [
       'Build one input per cell: paste and autofill then fill one cell',

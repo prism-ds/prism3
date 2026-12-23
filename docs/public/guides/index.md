@@ -8,7 +8,7 @@ The engine checks text and fill pairings against a contrast floor, such as 4.5:1
 Hover and pressed labels on inverse buttons are held to it only with **Strict interactive contrast** on. <!-- src: packages/engine/levers.ts@"{ key: 'strictInteractiveContrast'" -->
 Secondary, status and link text is checked on the page and on the secondary background, and on every background nearer the page. Text on a deeper background isn't checked unless the brand moves its contrast floor there; then each of those colors is picked again to clear it. <!-- src: packages/engine/modes.ts@"const bg = bgLadder(".."base: surfAtP(baseS."#979c5e3f --> <!-- src: packages/engine/test.ts@"// the steps that built".."const m = new RegExp"#fd07d44a -->
 In Figma, **Update file** writes the result as variables, modes and styles, then builds component sets and style-guide tables that use them. <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."go: 'Update file'," -->
-The same brand exports as DTCG token files or as a brand brief, so developers and agents read the same values you set. <!-- src: apps/studio/src/export-settings.ts@"label: 'Design tokens".."label: 'Brand brief'"#eee87447 -->
+The same brand exports as DTCG token files or as a brand brief, so developers and agents read the same values you set. <!-- src: apps/studio/src/export-settings.ts@"label: 'Design tokens".."label: 'Brand brief'"#ddc84ac1 -->
 
 ## Guides
 
@@ -22,6 +22,7 @@ New to Prism3? Begin with the first guide. Each of the others covers one task. T
 6. [Build components](build-components.md): choose sets in the Components area, and add them with Update file.
 7. [Build style guides](style-guides.md): set them up in Docs, and draw them with Update file.
 8. [Export tokens](export-tokens.md): from Studio, from the plugin, and from any Figma file with TokenPress.
-9. [Use the agent link](agent-link.md): let an AI agent drive the open plugin, and how it stays off by default.
+9. [Use the tokens in an app](use-tokens-in-an-app.md): in shadcn/ui, Tailwind, plain CSS, or your own build.
+10. [Use the agent link](agent-link.md): let an AI agent drive the open plugin, and how it stays off by default.
 
 For a side-by-side list of what each surface can do, see the [feature reference](features.md).

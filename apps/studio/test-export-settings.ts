@@ -272,11 +272,11 @@ for (const { id, tree } of corpus) {
 }
 
 // =============================================================================================
-// 7b. The download is the CONSUMER set, metadata off by default (#2552, owner decision Q250 A)
+// 7b. The download is the CONSUMER set, metadata off by default (#2552, owner decision Q250 A; media overlays #5790)
 // =============================================================================================
 //
 // The expected side is the engine's COMMITTED output, read off disk: `out/<id>.base.tokens.json` and each
-// `out/<id>.<mode>.overlay.tokens.json`, written by the engine's Node path and held by `regen --check` and
+// `out/<id>.<mode>.overlay.tokens.json` and `out/<id>.*.media.tokens.json` (#5790), written by the engine's Node path and held by `regen --check` and
 // `lint-consumer-build.ts`; nothing here derives them from `exportDtcg`. The file LIST is read from the
 // directory too, so a mode the export dropped fails by name. Metadata on has no committed counterpart: it
 // is held to "the same files, and each is its default file with $extensions put back" by `metadataDefects`.
@@ -285,17 +285,20 @@ console.log('\n=== 7b. the download is the consumer set (#2552) ===');
 ok(METADATA_OPTION.def === 'off', `"${METADATA_OPTION.label}" is off by default`);
 ok(!ALL_SETTINGS.some((s) => (s.key as string) === METADATA_OPTION.key), 'build metadata is not a shape setting — removing $extensions is not reversible (#720 rule 2)');
 for (const { id, tree } of corpus) {
-  const want = readdirSync(OUT).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).sort();
+  const want = readdirSync(OUT).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).sort();
   const got = exportDtcg(tree, id, defaultSettings());
   ok(want.length >= 4 && JSON.stringify(got.map((f) => f.name).sort()) === JSON.stringify(want),
     `${id}: the default download is the consumer set — ${got.map((f) => f.name).join(', ')}`);
+  // #5790: the two names typed here, so dropping one from every route at once still fails by name.
+  // BY-NAME MUTATION: drop either file from `mediaOverlayFiles` → this arm names it.
+  for (const m of ['reduced-motion', 'mobile']) ok(got.some((f) => f.name === `${id}.${m}.media.tokens.json`), `${id}: #5790 the download holds ${id}.${m}.media.tokens.json`);
   ok(JSON.stringify(exportFileNames(tree, id, defaultSettings())) === JSON.stringify(got.map((f) => f.name)), `${id}: the file list names exactly what the download writes`);
   const unequal = got.filter((f) => !want.includes(f.name) || f.text !== readFileSync(join(OUT, f.name), 'utf8')).map((f) => f.name);
   ok(unequal.length === 0, `${id}: every default file is the committed out/<name> byte for byte${unequal.length ? ` — differs: ${unequal.join(', ')}` : ''}`);
   ok(got.every((f) => !f.text.includes('"$extensions"')), `${id}: no default file carries $extensions`);
   const onFiles = exportDtcg(tree, id, defaultSettings(), true);
-  ok(onFiles.length === got.length && onFiles.every((f) => f.text.includes('"$extensions"')),
-    `${id}: with build metadata on, the same ${onFiles.length} files, each carrying its $extensions`);
+  ok(onFiles.length === got.length && onFiles.every((f) => f.text.includes('"$extensions"') === !f.name.endsWith('.media.tokens.json')),
+    `${id}: with build metadata on, the same ${onFiles.length} files, each but the media overlays (which have none) carrying its $extensions`);
   ok(![...got, ...onFiles].some((f) => f.name === `${id}.tokens.json`), `${id}: the single-file ${id}.tokens.json is never offered`);
   ok(exportPreview(tree, id, defaultSettings()).every((f) => !f.text.includes('"$extensions"') && f.name.startsWith(`${id}.base`)),
     `${id}: the default preview samples the base file the download writes, with no $extensions`);
