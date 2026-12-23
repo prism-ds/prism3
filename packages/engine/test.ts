@@ -11501,7 +11501,7 @@ arm: {
     ok(thin.length === 1 && thin[0]!.startsWith('typography: body text is weight 299, under 300.') && wt({ subtle: 300, default: 300 }).length === 0 && wt({}).length === 0,
       `#5976 notes (f): body text at 299 is named, and 300 or the engine's own weights are not (got ${JSON.stringify(thin)})`);
     const dark = wt({}, { customModes: [{ name: 'promo', base: 'dark' }], modeLevers: { promo: { weights: { subtle: 100, default: 200 } }, dark: { weights: { subtle: 100, default: 200 } } } });
-    ok(dark.length === 1 && dark[0]!.startsWith('typography: body text is weight 200 in dark, promo, under 300.'), `#5976 notes (g): thin body text in two modes is one line naming both (got ${JSON.stringify(dark)})`);
+    ok(dark.length === 1 && dark[0]!.startsWith('typography: body text is weight 200 in promo, dark, promo-light, promo-hc-light, promo-hc-dark, under 300.'), `#5976 notes (g): thin body text in several modes is one line naming each (got ${JSON.stringify(dark)})`);
     ok(wt({ max: 400 }).length === 0, `#5976 notes (h): a heading-only weight below strong, as a one-weight heading face needs, is not out of order (got ${JSON.stringify(wt({ max: 400 }))})`);
   }
 }
