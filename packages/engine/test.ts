@@ -8838,6 +8838,11 @@ arm: {
     `5642-4 a taken name steps aside with the next number, and a recorded brand keeps its own (${got})`);
   const notes = (refused ? [] : brandTheme(crowded).notes).filter((n) => /is the brand/.test(n));
   ok(notes.length === 1 && ['home is the brand home-2', 'two is the brand two-2', 'a--b is the brand a-b'].every((x) => notes[0]!.includes(x)) && !notes[0]!.includes('promo is'), `5642-4 each brand named apart from its mode is noted (${notes.join()})`);
+  // #6157 M23: one mode named as the file's brand and one named as the number it steps to. The second steps too, so each is
+  // its own brand with all four appearances. BY-NAME MUTATION: `modesAsBrands` not keeping the names it has given.
+  const stepped = listOf({ ...base, customModes: [light('home'), light('home-2')] } as BrandInput);
+  ok(stepped === 'home=home-2/light home-2=home-2-2/light home-2-dark=home-2/dark* home-2-hc-light=home-2/hc-light* home-2-hc-dark=home-2/hc-dark* home-2-2-dark=home-2-2/dark* home-2-2-hc-light=home-2-2/hc-light* home-2-2-hc-dark=home-2-2/hc-dark*',
+    `#6157 modes named home and home-2 in the brand home are two brands, eight modes in all (${stepped})`);
   const off = brandTheme({ ...base, modes: ['light'], customModes: [dark('night'), dark('two-dark', 'two')] } as BrandInput).notes.filter((n) => /Dark off/.test(n));
   ok(off.length === 1 && off[0]!.startsWith('custom modes: night —'), `5642-4 a mode started from dark in a file with Dark off is noted, since Figma has no Dark to show it in (${off.join()})`);
   // A custom mode listed BEFORE the recorded brand whose high-contrast name its own dark would take.
@@ -12206,6 +12211,23 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
       const clamps = emitted.match(/clamp\([^)]*\)/g) ?? [];
       ok(clamps.length > 0 && clamps.every((c) => !/Infinity|NaN/.test(c)),
         `[#2068] at 375/1280 the tree emits ${clamps.length} clamp() value(s), all finite (non-vacuous: at least one is emitted)`);
+      // #6157 M08: each clamp(), worked out by hand as a browser does, is the phone size at 375 and the desktop size at 1280.
+      // The sizes are typed. BY-NAME MUTATION: solve `fluidClamp`'s intercept at the max viewport.
+      const SIZES: Record<string, [number, number]> = {
+        'display.sm.strong': [36, 48], 'display.md.strong': [40, 64], 'display.lg.strong': [40, 80], 'display.xl.strong': [48, 96],
+        'display.2xl.strong': [48, 128], 'display.3xl.strong': [48, 160], 'title.md.strong': [20, 24], 'title.lg.strong': [24, 28],
+        'title.xl.strong': [28, 32], 'title.2xl.strong': [36, 40], 'eyebrow.lg.emphasis': [18, 20],
+      };
+      const type = JSON.parse(emitted).prism.type;
+      const webOf = (path: string): string => String(path.split('.').reduce((n: any, k) => n?.[k], type)?.$extensions?.prism3?.responsive?.web);
+      const drawn = (web: string, vw: number): number => {
+        const [, lo, rem, slope, hi] = (/^clamp\(([\d.]+)rem, (-?[\d.]+)rem \+ ([\d.]+)vw, ([\d.]+)rem\)$/.exec(web) ?? []).map(Number);
+        return Math.min(Math.max(lo! * 16, rem! * 16 + (slope! * vw) / 100), hi! * 16);
+      };
+      const offSize = Object.entries(SIZES).filter(([k, [lo, hi]]) => !(Math.abs(drawn(webOf(k), 375) - lo) < 0.01 && Math.abs(drawn(webOf(k), 1280) - hi) < 0.01))
+        .map(([k, want]) => `${k} draws ${drawn(webOf(k), 375).toFixed(2)} and ${drawn(webOf(k), 1280).toFixed(2)}, not ${want.join(' and ')}`);
+      ok(offSize.length === 0, `#6157 every fluid type style is its phone size at 375 and its desktop size at 1280 (wrong: ${offSize.slice(0, 3).join('; ') || 'none'})`);
+      ok(webOf('display.xl.strong') === 'clamp(3rem, 1.7569rem + 5.3039vw, 6rem)', `#6157 display.xl, 48px to 96px over 375 to 1280, is that clamp() (got ${webOf('display.xl.strong')})`);
     }
     // validateBrandInput ACCEPTS a well-formed override (returns an empty error array, never throws) and
     // REJECTS a malformed one at the schema layer.
@@ -18607,6 +18629,18 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
     }
   }
   ok(sizeBad.length === 0, 'figma size: heights alias dimension/* (WIDTH_HEIGHT); paddings alias space/* (GAP) — component tier composes shared primitives' + (sizeBad.length ? ` — ${sizeBad.slice(0, 3).join('; ')}` : ''));
+
+  // #6157 M09: the control tier's scopes, typed. Figma offers a variable only in the fields its scope names, so an inset
+  // scoped as a width is missing from the padding field, its only use. BY-NAME MUTATION: drop `label-inset` from the padding branch.
+  const CONTROL_SCOPE: Record<string, string> = {
+    height: 'WIDTH_HEIGHT', width: 'WIDTH_HEIGHT', dot: 'WIDTH_HEIGHT', 'line-box': 'WIDTH_HEIGHT', track: 'WIDTH_HEIGHT', thumb: 'WIDTH_HEIGHT',
+    inset: 'GAP', 'label-inset': 'GAP', radius: 'CORNER_RADIUS',
+  };
+  const controlFields = dims.control.variables.map((v) => ({ name: v.name, field: v.name.split('/').at(-1)!, scopes: v.scopes.join(',') }));
+  const controlBad = controlFields.filter((v) => CONTROL_SCOPE[v.field] !== v.scopes).map((v) => `${v.name}=${v.scopes}`);
+  const controlUnseen = Object.keys(CONTROL_SCOPE).filter((f) => !controlFields.some((v) => v.field === f));
+  ok(controlBad.length === 0 && controlUnseen.length === 0,
+    `#6157 figma control: insets are GAP, corners CORNER_RADIUS and the rest WIDTH_HEIGHT (wrong: ${controlBad.slice(0, 3).join('; ') || 'none'}; not emitted: ${controlUnseen.join(', ') || 'none'})`);
 
   // (f) opacity — Figma's OPACITY-scoped FLOAT is PERCENT (0–100), not fraction.
   // The adapter multiplies the DTCG 0–1 by 100 (see the comment in buildFigmaDims).
@@ -38721,10 +38755,18 @@ arm: {
   const hold = (where: string, path: string, text: string | undefined) => { held++; const want = committed(path); if (want === undefined || text !== want) wrong.push(`${where}: ${path}${want === undefined ? ' (not committed)' : text === undefined ? ' (not written)' : ''}`); };
   const examples = JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')) as Record<string, BrandInput>;
   const memoryBrands: Array<[string, ReturnType<typeof brandTheme>]> = [...Object.values(examples).map((b) => [String(b.id), brandTheme(b)] as [string, ReturnType<typeof brandTheme>]), ['ref-legacy', refLegacyTheme()]];
+  // #6157 M11: every font line ends in its generic family, so a page without the web font still gets the right class of face.
+  // The committed files can't show this one, since regen writes them from the same function. BY-NAME MUTATION: drop the fallback in `fontValue`.
+  const fontLines: string[] = [];
   for (const [id, theme] of memoryBrands) {
     const h = wt.webThemeHandoff(buildTree(theme).tree, id);
     for (const f of [...wt.shadcnFiles(h), ...wt.tailwindFiles(h)]) hold(`in memory, ${id}`, f.path, f.text);
+    if (id !== 'ref-legacy') for (const f of [...wt.shadcnFiles(h), ...wt.tailwindFiles(h)])
+      for (const m of f.text.matchAll(/^\s*(?:--|")(font-(?:sans|mono))"?: "?(.+?)"?[;,]?$/gm)) fontLines.push(`${f.path} ${m[1]}: ${m[2]}`);
   }
+  const noGeneric = fontLines.filter((l) => !(/ font-sans: .+, sans-serif$/.test(l) || / font-mono: .+, monospace$/.test(l)));
+  ok(['prism3', 'aurora', 'harbor'].every((id) => ['shadcn', 'tailwind'].every((d) => fontLines.some((l) => l.startsWith(`${d}/${id}.`) && l.includes(' font-sans: ')))) && fontLines.some((l) => l.includes(' font-mono: ')) && noGeneric.length === 0,
+    `#6157 web themes: --font-sans ends in sans-serif and --font-mono in monospace for each example brand (${fontLines.length} lines; without: ${noGeneric.slice(0, 3).join('; ') || 'none'})`);
   // the MCP, as a client calls it
   const aurora = examples.aurora ?? Object.values(examples)[0];
   const mcpFiles = new Map<string, string>();
@@ -43385,6 +43427,8 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     'search-field', 'segmented-control', 'select', 'slider', 'spinner', 'switch-control', 'switch-row', 'tab-item', 'tag', 'text-field', 'textarea', 'veil',
     // #4113: Image's build rules (the alt contract, the derived status, the reveal) ship as implementation from the start.
     'image',
+    // #6036, #6037: these pages gain their first build rules.
+    'icon', 'list', 'list-item', 'step-item', 'steps', 'tabs',
     // #5436: Scrim's build rules (fill the screen, dismiss on click) ship as implementation from the start, as Veil's do.
     'scrim',
     // #4420: Popover arrived after the move with its two focus rules in docs.do; they ship as implementation now.
@@ -43474,6 +43518,63 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     `#2814 code-input-cell: one codeOnly entry sets font-variant-numeric to tabular and lining figures together, and says Figma can't carry it (got ${JSON.stringify(decl)})`);
   const note = cell?.anatomy?.parts?.digit?.note ?? '';
   ok(/lining/.test(note), `#2814 code-input-cell: the digit's caption names lining figures (${note})`);
+}
+
+// ---- #6036, #6037, #6038: NAVIGATION AND CONTENT NOTES THAT LED A DEVELOPER TO SHUT PEOPLE OUT -----------------------------
+// Each row is a rule a reader has to find on a component's page and in `components.ai.json`, typed here as literals and
+// never read from a def. `GONE_NAV` holds the sentences whose plain reading built the fault.
+// Mutation: put Avatar's "so color is never the only signal" back → `#6036 #6037 no page brings back …` fails by name.
+{
+  const RULES_NAV: [rule: string, ids: string[], phrase: string][] = [
+    ['#6036 menu-closes-on-tab', ['nav-item'], 'Tabbing out of the menu, or a press outside it, closes it too, and focus stays where it went'],
+    ['#6036 narrow-steps', ['steps'], 'keep a way back to the earlier steps, and name any step with an error'],
+    ['#6036 current-with-error', ['steps'], 'Leave the step a person is on as current even when it has an error'],
+    ['#6036 current-with-error', ['step-item'], 'leave it current when it has an error'],
+    ['#6036 safe-center', ['tabs'], 'Center with justify-content: safe center'],
+    ['#6036 whole-tab-shows', ['tabs'], 'scroll the list until the whole tab shows'],
+    ['#6036 arrow-keys-scroll', ['tabs'], 'call preventDefault() on the arrow keys that move focus'],
+    ['#6036 home-end-scroll', ['tabs'], 'and on Home and End, which otherwise scroll the list or the page away from the tab'],
+    ['#6036 disabled-tab-click', ['tab-item'], 'A click on it selects nothing, with aria-disabled too, which blocks nothing by itself'],
+    ['#6036 ring-not-cut', ['tabs'], 'a list that scrolls hides anything drawn outside it'],
+    ['#6036 underline-follows', ['tabs'], 'place it again, with no motion, whenever the list or a tab changes size'],
+    ['#6036 outgoing-panel', ['tabs'], 'Set inert on the outgoing panel as soon as it starts to fade'],
+    ['#6036 tab-grows', ['tab-item'], 'Set the height as a minimum, so a label that wraps is not cut off'],
+    ['#6036 inactive-link', ['pagination-item'], 'A link there has no href (<a role="link" aria-disabled="true" tabindex="0">)'],
+    ['#6036 inactive-button', ['pagination-item'], 'A button there keeps its focus and never calls onPageChange: aria-disabled blocks nothing by itself, so return before the call'],
+    ['#6036 parent-title', ['breadcrumbs'], "In code it reads the parent page's own title"],
+    ['#6036 separator-silent', ['_breadcrumb-separator'], 'CSS generated content with empty alternative text (content: "/" / "")'],
+    ['#6037 presence-word', ['avatar'], 'The accessible name carries the status for screen readers only, so show the word nearby for everyone else'],
+    ['#6037 avatar-one-name', ['avatar'], 'put role="img" and an aria-label on the container'],
+    ['#6037 item-number', ['list'], "Set each item's number in code"],
+    ['#6037 marker-column', ['list-item'], "Size the marker column in rem, wide enough for the list's longest number"],
+    ['#6037 image-name', ['image'], "With no source, or on error, keep an informative image's name"],
+    ['#6037 icon-only-name', ['tab-item'], 'needs a Tooltip in label mode, which names it'],
+    ['#6037 ring-inside', ['focus-ring'], 'or draw it inside the edge where rows touch or clip'],
+    ['#6037 icon-sizes', ['icon'], 'Pick one of the five sizes'],
+    ['#6038 filled-disc', ['step-item'], 'give a filled disc background: CanvasText, color: Canvas'],
+    ['#6038 filled-disc-ink', ['step-item'], 'give its number and check color: Canvas and forced-color-adjust: none too'],
+    ['#6038 disabled-selected-tab', ['tabs'], "Pass the list's Tab stop to the next tab that works when the selected one is disabled"],
+    ['#6038 form-in-a-panel', ['tabs'], 'Keep a panel that holds a form in the page while it is hidden'],
+    ['#6038 bullet', ['list-item'], 'Draw the bullet with a border, not a background'],
+    ['#6038 pinned-glyph', ['icon'], 'Set forced-color-adjust: auto on the <svg>'],
+  ];
+  const GONE_NAV: [id: string, phrase: string][] = [
+    ['avatar', 'so color is never the only signal'], ['avatar', 'the dot color is never the only signal'], ['icon', 'one of the four sizes'],
+    ['tab-item', 'needs an aria-label and a tooltip'],
+  ];
+  const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
+  const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
+  const entries = Object.values(ai.components);
+  // Anatomy captions (Breadcrumbs' parent link) are on the page alone: the `.ai.json` carries no part notes.
+  const PAGE_ONLY = new Set(['#6036 parent-title']);
+  const inAi = (id: string) => plain(JSON.stringify(entries.find((c) => c.id === id) ?? ''));
+  const inPage = (id: string) => plain(readFileSync(resolve(HERE, `./out/components/${id}.md`), 'utf8'));
+  for (const [rule, ids, phrase] of RULES_NAV) {
+    const missing = ids.flatMap((id) => [...(inPage(id).includes(phrase) ? [] : [`${id} page`]), ...(PAGE_ONLY.has(rule) || inAi(id).includes(phrase) ? [] : [`${id} .ai.json`])]);
+    ok(missing.length === 0, `${rule}: ${ids.join(', ')} say "${phrase.slice(0, 60)}…" (missing: ${missing.join(', ') || 'none'})`);
+  }
+  const back = GONE_NAV.filter(([id, phrase]) => inPage(id).includes(phrase) || inAi(id).includes(phrase));
+  ok(back.length === 0, `#6036 #6037 no page brings back a sentence that built a fault (${back.map(([id, p]) => `${id}: "${p}"`).join('; ') || 'none'})`);
 }
 
 // ---- #3336 (owner, 2026-11-03, Q3336.1–.4 A): THE REFERENCE BRAND ON ONE NEUTRAL PALETTE ----------------------
@@ -54965,6 +55066,14 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     ok(help.includes('a brand brief: YAML frontmatter, engine-native (examples/*.design.md) or the standard dialect (a flat colors: hex map, optional x-prism3: block)')
       && !/brand-skills \/ google-labs/.test(help) && /--committed\s+\(maintainers\)/.test(help),
       `#5324 --help carries the standard-dialect wording and marks --committed (maintainers) (got ${JSON.stringify(help.split('\n').find((l) => l.includes('<design.md>')))})`);
+    // #6157 M03b: 4.4985:1 is under 4.5. The accent's 550 is pinned to #7a5d97, which reads 4.4985 on the secondary
+    // background (#e8e9ea), and the text it is set on takes its icon with it: two failures, which the CLI exits on (#4170).
+    // BY-NAME MUTATION: give `buildTree`'s role count a tolerance of 0.005.
+    const near = buildTree(brandTheme({ id: 'near', primary: '#0057B8', neutral: { hue: 250, chroma: 0.008 }, modes: ['light'],
+      brandColors: [{ name: 'accent', oklch: '#7c6eaa', pins: ['#7a5d97'] }], overrides: { light: { 'text.secondary': { palette: 'accent', step: '550' } } } } as unknown as BrandInput));
+    const nearHex = near.modes[0]!.roles['text.secondary']?.hex;
+    ok(nearHex === '#7a5d97' && near.stats.modeChecks - near.stats.modePass === 2,
+      `#6157 a pair at 4.4985:1 fails its 4.5 floor, for the text and for its icon (${near.stats.modeChecks - near.stats.modePass} failed, on ${nearHex})`);
     // #4170: a failed contrast contract printed only a count. The issue's brief (a dark tinted light page) fails some;
     // each failure must be listed with its mode, pair, ratio and floor, and the listing must account for the whole count.
     const brief4170 = join(dir, 'fernway.design.md');
@@ -55147,6 +55256,11 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     for (let i = 0; i < 3; i++) x = parseDesignMd(toDesignMd(x)).input;
     ok(x.name === name && x.typography?.families?.body === name && x.meta?.[name] === name,
       `#3876 three design.md round trips keep ${JSON.stringify(name)} as a name, a value and a key (got ${JSON.stringify(x.name)}, ${JSON.stringify(x.typography?.families?.body)}, keys ${JSON.stringify(Object.keys(x.meta ?? {}))})`);
+  }
+  // #6157 M06: text that reads as a number with an exponent stays text. BY-NAME MUTATION: `bareOk` testing for no exponent.
+  for (const name of ['1e3', '2E5', '-1e-2', '.5e3']) {
+    const back = parseDesignMd(toDesignMd({ ...base, name } as any)).input.name as unknown;
+    ok(back === name, `#6157 a brand named ${name} comes back from design.md as that text (got ${typeof back} ${JSON.stringify(back)})`);
   }
   // A hand-written brief: an escaped quote must not end the string for the comment scanner or the key scanner.
   const commented = parseDesignMd('---\nid: q\nname: "5\\" screen" # a note\n---\n').input as any;
@@ -57107,6 +57221,13 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(r.coverage.pages === 4 && r.coverage.hiddenLayers === 1 && r.components.missingMain === 1, `#2853 resumable scan: coverage counts 4 pages and 1 hidden layer, and 1 missing main (got ${JSON.stringify(r.coverage)}, ${r.components.missingMain})`);
   const surface = r.styles.paint.find((x) => x.name === 'Surface/Raised');
   ok(surface?.layers === 2, `#2853 resumable scan: a local style used on pages 1 and 3 counts 2 layers (got ${surface?.layers})`);
+  // #6157 M17: the same red inside an instance on page 1 (the badge's dot) and on page 2, planted here, so two batches each
+  // count one. BY-NAME MUTATION: `mergeFactsParts` keeping the first part's `inInstances`.
+  const inside = factsPagesSnapshot();
+  inside.pages[1]!.children.push({ id: 'p2:badge2', type: 'INSTANCE', name: 'Badge', mainComponentId: 'k:badge', children: [
+    { id: 'p2:badge2-dot', type: 'ELLIPSE', name: 'dot', fills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, visible: true }] }] } as unknown as FactsPage['children'][number]);
+  const red = JSON.parse((await pieced(sourceFromSnapshot(inside), every)).text).usage.paints.filter((x: { color?: string }) => /^#ff0000/i.test(String(x.color)));
+  ok(red.length === 1 && red[0].layers === 2 && red[0].inInstances === 2, `#6157 resumable scan: a color inside an instance on two pages counts 2 layers, both in instances (got ${JSON.stringify(red)})`);
   const typePart = oneLayer.parts.find((p) => p.usage.typography.fontFamilies.some((x) => x.value === 'Noto Sans JP'))!;
   ok(typePart.variables.length === 0 && typePart.collections.length === 0, '#2853 resumable scan: a usage part whose layers bind no variable lists no variable and no collection');
 }
