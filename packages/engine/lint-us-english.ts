@@ -390,6 +390,7 @@ const gated: string[] = [
   // The pinned shadcn/ui variable set (#2997 gate 3) — another baseline kept out of `regen` (only
   // `shadcn-vars.ts --accept` writes it), so hand-named for the same reason. It carries prose (`note`).
   join(repo, 'packages/engine/schema/shadcn-vars.json'),
+  join(repo, 'packages/engine/schema/shadcn-classes.json'),
   // The decisions-index baseline (#886) — the fourth baseline kept out of `regen` for the same
   // reason, hand-named for the same reason. It carries prose in `$comment` and in every decision
   // `title`, and those titles are quoted verbatim in the gate's own failure messages, so an en-GB

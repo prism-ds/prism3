@@ -299,6 +299,10 @@ export const SHADCN_RING_SELECTOR = `:is(${SHADCN_RING_FORMS.join(', ')})${NOT_I
  *  own `className` replaces the fill or the text loses the class, so the rule leaves it alone. */
 export const SHADCN_TINTED_DESTRUCTIVE = '.bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20';
 
+/** #5876: `new-york-v4` puts `text-primary` on its radio, where it is no text: it strokes the edge of the dot, whose inside is
+ *  `fill-primary`. The readable link color would ring the dot in a second color, so the radio keeps the fill. */
+export const SHADCN_RADIO = '.text-primary[role="radio"]';
+
 /** The destructive Button's hover fill in one mode: the role's own, or the rest fill where the label would drop under 4.5:1
  *  on it. In dark the hover fill lightens toward a white label until Q5792.7 B is built (#6021), and a brand can set its
  *  own hover color, which nothing holds to the label. */
@@ -313,6 +317,8 @@ const destructiveHover = (h: Handoff, mode: ShadcnMode): string => {
  *  #4386 (owner decision 2026-11-24, A for the ring): shadcn's components focus with a box-shadow ring instead, faded
  *  through one of the forms in `SHADCN_RING_FORMS`, which the outline rule never reaches. The second rule sets that
  *  ring's color back to the full `--ring`; the third does the same for the destructive Button's faded focus border.
+ *
+ *  `SHADCN_RADIO` keeps the older style's radio dot in one color (#5876).
  *
  *  #5988: the last three rules draw nova's destructive Button as Prism3's own destructive button is drawn, a solid fill
  *  under its `on-fill` ink, with the role's own hover fill. That fill is written as a value per mode, because shadcn has
@@ -331,6 +337,7 @@ export const shadcnBaseCss = (h: Handoff): Record<string, unknown> => {
       '*': { '@apply outline-ring': {} },
       [SHADCN_RING_SELECTOR]: { '--tw-ring-color': 'var(--ring) !important' },
       [`.focus-visible\\:border-destructive\\/40:focus-visible${NOT_INVALID}`]: { 'border-color': 'var(--ring) !important' },
+      [SHADCN_RADIO]: { 'color': 'var(--primary) !important' },
       [SHADCN_TINTED_DESTRUCTIVE]: { 'background-color': 'var(--destructive) !important', 'color': 'var(--destructive-foreground) !important' },
       '@media (hover: hover)': {
         [`${SHADCN_TINTED_DESTRUCTIVE}:hover`]: hover('light'),

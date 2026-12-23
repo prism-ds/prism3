@@ -154,6 +154,9 @@
       ".focus-visible\\:border-destructive\\/40:focus-visible:not([aria-invalid=\"true\"], :has([aria-invalid=\"true\"]))": {
         "border-color": "var(--ring) !important"
       },
+      ".text-primary[role=\"radio\"]": {
+        "color": "var(--primary) !important"
+      },
       ".bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20": {
         "background-color": "var(--destructive) !important",
         "color": "var(--destructive-foreground) !important"

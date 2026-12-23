@@ -35,7 +35,8 @@
  * link button on background 3.93 < 4.5` by name, and `vivid light: link button on background 4.39 < 4.5`; drop
  * `text-color-destructive` and it fails `prism3 dark: base-nova menu Delete, highlighted on popover 2.88 < 4.5` by name.
  * Drop the `SHADCN_TINTED_DESTRUCTIVE` rule from `shadcnBaseCss` (`web-themes.ts`) and it fails `prism3 light: base-nova
- * destructive button, fill at rest painted rgb(…), not fill.rest` by name; drop `.focus-visible:ring-destructive/20` from
+ * destructive button, fill at rest painted rgb(…), not fill.rest` by name; drop its `SHADCN_RADIO` rule and it fails
+ * `prism3 dark: new-york-v4 radio, the dot's edge painted rgb(…), not its fill`; drop `.focus-visible:ring-destructive/20` from
  * `SHADCN_RING_FORMS` and it fails `prism3 light: ring/50 destructive on background 1.31 < 3`. Change nova's `h-8` in the
  * README's size table and it fails `README SIZES base-nova: "Button height, default size" …` by name.
  * Darken ref-legacy's light `muted` and it fails `ref-legacy light: muted-foreground on muted … — BELOW ACCEPTED 3.77` by name.
@@ -199,6 +200,9 @@ export const textUses = (pin: ShadcnClasses): Readonly<Record<string, TextUse>> 
   ...Object.fromEntries(Object.entries(pin.styles).filter(([style]) => NOVA.test(style)).map(([style, c]): [string, TextUse] =>
     [`${style} destructive badge`, { html: `<span id="p" class="${c.badge.variant.destructive}">x</span>`, grounds: ['background', 'card'], own: true }])),
 });
+
+/** `new-york-v4`'s radio, whose `text-primary` strokes the edge of a `fill-primary` dot: it must stay `--primary` (#5876). */
+export const RADIO_PROBE = '<button id="p" role="radio" class="text-primary">x</button>';
 
 /**
  * THE DESTRUCTIVE BUTTON (#5988), drawn from each pinned style's own class attribute with the registry item's `css` applied.
@@ -449,7 +453,7 @@ if (isEntry(import.meta.url)) {
   failures.push(...uncoveredRings(pin), ...readmeSizes(pin, readFileSync(join(REPO, 'apps/studio/README.md'), 'utf8')));
   const button = Object.entries(pin.styles).map(([style, c]) => [style, buttonHtml(c.button.variant.destructive!)] as const);
   const uses = Object.entries(textUses(pin));
-  const markup = [...Object.values(RING_PROBES), ...Object.values(INVALID_PROBES), ...uses.map(([, u]) => u)].map((p) => p.html).concat(button.map(([, h]) => h));
+  const markup = [...Object.values(RING_PROBES), ...Object.values(INVALID_PROBES), ...uses.map(([, u]) => u)].map((p) => p.html).concat(button.map(([, h]) => h), RADIO_PROBE);
   const STOCK = await stockCss(markup);
   for (const { brand, tree, css, item } of samples) {
     const page = await openShadcnPage(css);
@@ -489,6 +493,8 @@ if (isEntry(import.meta.url)) {
             if (role && !painted(ink, role, mode)) failures.push(`${brand} ${mode}: ${use} painted rgb(${ink.slice(0, 3).join(', ')}), not ${role}`);
           }
         }
+        const [dot] = await page.over(mode, [[(await page.drawn(mode, withRule, { html: RADIO_PROBE, read: '#p' })).color, 'var(--background)']]);
+        if (!painted(dot!.ink, 'color.interactive.primary.fill.rest', mode)) failures.push(`${brand} ${mode}: new-york-v4 radio, the dot's edge painted rgb(${dot!.ink.slice(0, 3).join(', ')}), not its fill`);
         // The destructive Button of each pinned style, at rest, hovered and focused.
         const paint = async (css: string, html: string, state?: 'hover' | 'focus') => {
           const d = await page.drawn(mode, css, { html, read: '#p' }, state);
