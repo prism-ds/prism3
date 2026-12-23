@@ -116,6 +116,8 @@ const GLYPHS = {
   newSection: 'new-section',
   // #4808 (owner decision, 2026-12-03): the bar's Reset to last save draws Tabler's Restore.
   reset: 'restore',
+  // #5866 (owner decision, 2026-12-22): Undo reset, in Reset's place, in a small window.
+  undo: 'arrow-back-up',
   // #3553 Q-UI8 A: the actions that drew "↑" and "↓" as text (Import, Upload, Brand brief, Download) draw Tabler's.
   upload: 'upload',
   download: 'download',
