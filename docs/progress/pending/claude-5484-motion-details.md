@@ -19,5 +19,8 @@ in the settings or by its chip on the stage; the timeline is text.
 The dot runs on the Web Animations API, so no inline style is written. While a handle moves, its easing is changed under the same
 run. It plays over `duration.longest` in the mode in view, and never under reduced motion.
 
+Two test arms retire with the traces they read, #2857 in `test:chrome` and `test:smoke`: that each preset's trace drew its curve at
+its time. What each preset plays is `test:plays-the-data`'s, on the stage and on every tile, against the emission.
+
 **For the next lane.** `styles.css` lost the rules only the traces and the old track panel drew, with a re-swept `live-css.json`.
 Every new string is in `ui/motion-words.ts`, DRAFT.
