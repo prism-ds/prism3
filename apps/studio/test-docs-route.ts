@@ -60,7 +60,9 @@ const ok = (cond: boolean, label: string, detail = ''): void => {
 };
 
 const server = createServer((req, res) => {
-  if (!serveDocs(req, res)) { res.writeHead(418); res.end('not a docs path'); }
+  // A throw here would end the dev server. It is answered 599 instead, so the case that caused it fails by its own name.
+  try { if (!serveDocs(req, res)) { res.writeHead(418); res.end('not a docs path'); } }
+  catch (e) { res.writeHead(599, { 'content-type': `threw ${(e as Error).name}` }); res.end(); }
 });
 await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
 const { port } = server.address() as { port: number };
@@ -114,6 +116,18 @@ try {
 
   const miss = await get('/docs/no-such-file.txt');
   ok(miss.status === 404, 'GET /docs/no-such-file.txt answers 404', `got ${miss.status}`);
+  // An address that can't be decoded, or that decodes to one no file can have, is answered 400, and the server still
+  // answers the next one. Mutation: the `readable` check dropped from `serveDocs` → `GET /docs/%zz answers 400`.
+  for (const path of ['/docs/%zz', '/docs/%', '/docs/guides/%E0%A4%A.html', '/docs/%ff', '/docs/%00', '/docs/a%00.html', '/docs/%zz?q=1']) {
+    const r = await get(path).catch((e: Error) => ({ status: 0, type: e.message }));
+    ok(r.status === 400, `GET ${path} answers 400`, `got ${r.status} ${r.type}`);
+  }
+  for (const path of ['/docs/guides/no-such-guide.html', '/docs/no/such/file', '/docs/?q=%zz']) {
+    const r = await get(path).catch((e: Error) => ({ status: 0, type: e.message }));
+    ok(r.status === (path.includes('?') ? 200 : 404), `GET ${path} answers ${path.includes('?') ? 200 : 404}`, `got ${r.status} ${r.type}`);
+  }
+  ok((await get('/docs/llms.txt')).status === 200, 'and the server still answers /docs/llms.txt after them');
+
   for (const path of ['/docs/%2e%2e/%2e%2e/package.json', '/docs/../../package.json']) {
     const escape = await get(path);
     ok(escape.status === 404, `GET ${path} is refused`, `got ${escape.status}`);
@@ -201,7 +215,7 @@ try {
   for (const n of names) {
     const html = pages.get(n) ?? '';
     const broken: string[] = [];
-    for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
+    for (const [, href] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       if (/^[a-z]+:/.test(href)) continue;
       const url = new URL(href.replace(/&amp;/g, '&'), `http://docs.test/docs/guides/${n}.html`);
       let target = url.pathname === `/docs/guides/${n}.html` ? html : null;
@@ -213,6 +227,16 @@ try {
       if (url.hash && !target.includes(`id="${decodeURIComponent(url.hash.slice(1))}"`)) broken.push(`${href} → no id "${url.hash.slice(1)}"`);
     }
     ok(broken.length === 0, `every link on guides/${n}.html resolves`, broken.join('; '));
+  }
+  // A picture is drawn twice, light and dark, each a PNG no heavier than 100 KB, with its description on both.
+  for (const n of names) {
+    const want = [...readFileSync(join(GUIDES, `${n}.md`), 'utf8').matchAll(/^!\[([^\]]+)\]\((img\/[\w-]+)-light\.png\)$/gm)];
+    const html = pages.get(n) ?? '';
+    ok((html.match(/<img /g) ?? []).length === want.length * 2, `guides/${n}.html draws its ${want.length} picture(s), each in light and dark`);
+    for (const [, alt, src] of want) for (const theme of ['light', 'dark']) {
+      const r = await get(`/docs/guides/${src}-${theme}.png`);
+      ok(r.type === 'image/png' && r.body.length <= 100_000 && html.includes(`<img class="on-${theme}" src="${src}-${theme}.png" alt="${alt}"`), `guides/${src}-${theme}.png is a PNG of at most 100 KB, drawn with its description`, `got ${r.status} ${r.type}, ${r.body.length} bytes`);
+    }
   }
   const tpl = await get('/docs/guides/_page.html');
   ok(tpl.status === 404, 'GET /docs/guides/_page.html is refused: the template is not a page', `got ${tpl.status}`);

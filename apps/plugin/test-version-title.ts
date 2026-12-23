@@ -54,6 +54,9 @@ console.log('1. the text, by case (the owner table, Q442 A)');
     ['style guide, 1 table', versionOf({ run: 'style-guide', tables: 1 }), 'Saved before Prism3 drew style guides', `${E} 1 table.`],
     ['apply theme', versionOf({ run: 'apply-theme' }), 'Saved before Prism3 applied the theme', `${E} Variables and styles.`],
     ['prune', versionOf({ run: 'prune' }), 'Saved before Prism3 removed stale items', `${E} Variables, modes, collections and styles the brand no longer emits.`],
+    ['draw specs', versionOf({ run: 'specs', sets: names('badge', 'link') }), 'Saved before Prism3 drew specs', `${E} Sets: badge, link.`],
+    ['clean up, usage panels', versionOf({ run: 'panels', specs: false }), 'Saved before Prism3 removed usage panels', `${E} Only those nobody edited.`],
+    ['clean up, specs', versionOf({ run: 'panels', specs: true }), 'Saved before Prism3 removed specs', `${E} Only those nobody edited.`],
   ];
   for (const [label, got, title, description] of cases)
     ok(got.title === title && got.description === description, `text/${label}: ${JSON.stringify(got)}`);
