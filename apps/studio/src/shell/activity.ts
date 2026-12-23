@@ -55,7 +55,7 @@ import { copyText } from '../ui/copy-text';
 /** The agent link's status (#2213; the owner's N1 A and AS1 A, 2026-10-06), as the plugin words it
  *  (`apps/plugin/src/agent-link-ui.ts`). `full` is the link's whole status line (`agentLinkStatusText`), History's first
  *  line while the plugin reports one; `null` draws none. `short` and `error` are the link's one word and whether it is an
- *  error, which the bar row drew until S4. The plugin's Agent switch reports it with each published state; the studio
+ *  error, which the bar row drew until S4. The plugin's Agent toggle reports it with each published state; the studio
  *  never sets it, so on the web there is none. */
 export type AgentLinkStatus = { readonly short: string | null; readonly error: boolean; readonly full: string | null };
 let agentLinkStatus: AgentLinkStatus = { short: null, error: false, full: null };
@@ -345,7 +345,7 @@ export type Activity = {
 };
 
 /** The words the Updates button's name adds for History (concept v6's, Q3113.3 A's split). "agent link on" is not one of
- *  them: it is the Agent switch's (the owner, 2026-12-07; #5149, `apps/plugin/src/agent-link-ui.ts`). */
+ *  them: it is the Agent toggle's (the owner, 2026-12-07; #5149, `apps/plugin/src/agent-link-ui.ts`). */
 export const historyWords = (s: HistoryState): string =>
   [s.running && `${s.running} running`, s.unseen === 'bad' ? 'a new failure' : s.unseen === 'warn' ? 'a new warning' : s.unseen && 'new result']
     .filter(Boolean).join(', ');

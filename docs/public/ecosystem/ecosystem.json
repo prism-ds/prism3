@@ -2255,7 +2255,7 @@
       "lanes": {
         "figma": {
           "status": "shipped",
-          "via": "Agent tile on the rail; off each time the plugin opens. Minimize, on the top bar, shrinks the window to a strip, which shows the link status while the link is on",
+          "via": "Agent toggle at the left rail's foot; off each time the plugin opens. Minimize, below it, shrinks the window to a strip, which shows the link status while the link is on",
           "sources": [
             "apps/plugin/src/agent-link-ui.ts"
           ],

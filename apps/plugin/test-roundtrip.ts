@@ -1057,7 +1057,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     // The host's names carry the collection first (`<collection>/icon/size/2xs`); the binding is read below it.
     const varById = new Map(vars.map((v) => [v.id, v.name.replace(/^[^/]+\//, '')] as const));
     const GLYPH: Record<string, string> = { 'chevron/collapsed': 'icon/chevron-down', 'chevron/expanded': 'icon/chevron-up', 'plus-minus/collapsed': 'icon/plus', 'plus-minus/expanded': 'icon/minus' };
-    const ICON: Record<string, string> = { small: 'icon/size/2xs', medium: 'icon/size/sm', large: 'icon/size/md' };
+    const ICON: Record<string, string> = { small: 'icon/size/2xs', medium: 'icon/size/xs', large: 'icon/size/sm' };
     const members = (page.children[0]?.children ?? []) as unknown as (HostNode & { boundVariables?: Record<string, { id?: string }>; children?: unknown[] })[];
     const off: string[] = [];
     for (const indicator of ['chevron', 'plus-minus']) for (const expansion of ['collapsed', 'expanded']) for (const size of ['small', 'medium', 'large']) {
@@ -1068,7 +1068,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       if (JSON.stringify(got) !== JSON.stringify(want)) off.push(`${indicator}/${expansion}/${size}: ${m ? JSON.stringify(got) : 'no member'} (want ${JSON.stringify(want)})`);
     }
     ok(r.misses.length === 0 && members.length === 12 && off.length === 0,
-      `#2715 _accordion-indicator build: 12 members built with no misses, each one icon instance (chevron-down / chevron-up, plus / minus by expansion) in a frame bound to icon/size/2xs, sm or md by size (${members.length} members, ${r.misses.length} misses, ${off.length} off — ${off[0] ?? r.misses[0] ?? 'none'})`);
+      `#2715 _accordion-indicator build: 12 members built with no misses, each one icon instance (chevron-down / chevron-up, plus / minus by expansion) in a frame bound to icon/size/2xs, xs or sm by size (${members.length} members, ${r.misses.length} misses, ${off.length} off — ${off[0] ?? r.misses[0] ?? 'none'})`);
   }
 
   // #2878 — THE ACCORDION'S `indicator` REACHES ITS NESTED INDICATOR. Built the way the plugin builds it: the nested

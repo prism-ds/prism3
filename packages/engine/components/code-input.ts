@@ -415,7 +415,7 @@ export const codeInput: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'root-gap',
         children: ['label', 'items', 'message'],
@@ -523,7 +523,7 @@ export const codeInput: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — the cell row is `dir="ltr"` in every locale, because a code reads left to right; the label and the message follow the text direction.',
+          'RTL — logical properties mirror the column, so the label, the cells and the message line up at the right. The cell row itself is `dir="ltr"` in every locale, because a code reads left to right.',
       },
       {
         class: 'responsive-layout',

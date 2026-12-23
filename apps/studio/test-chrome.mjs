@@ -992,12 +992,14 @@ const COLOR_SUBS = ['[data-p3="color-sub-palettes"]', '[data-p3="color-sub-fills
 // #2075 S2 (Q-SR1 A, 2026-12-11): Start comes first in the rail, always shown, on both hosts.
 const FIGMA_RAIL_AREAS = ['[data-p3="rail-start"]', '[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-documentation"]', '[data-p3="rail-export"]'];
 const FIGMA_RAIL_FOOT = ['[data-p3="agent-minimize"]', '[data-p3="docs-open"]', '[data-p3="theme-toggle"]'];
-const FIGMA_RAIL = [...FIGMA_RAIL_AREAS, ...FIGMA_RAIL_FOOT];
+// #5866 (the owner, 2026-12-22): the Agent toggle, at the rail's foot over its divider. It never folds.
+const FIGMA_AGENT = '[data-p3="agent-toggle"]';
+const FIGMA_RAIL = [...FIGMA_RAIL_AREAS, FIGMA_AGENT, ...FIGMA_RAIL_FOOT];
 /** #5095 S2 (the owner's O1 A, 2026-12-08): at 420 tall and below the plugin's rail is short of the 470px its unfolded
  *  foot needs, so Help, Report a problem and Appearance fold into More. The tables below are keyed by width; `check`
  *  swaps the foot by the window's height (`folded`), and section 1 picks its own lists. */
 // #2075 S2 (the owner, 2026-12-11): with Start in the rail, Minimize folds into More too.
-const FIGMA_RAIL_FOLDED = [...FIGMA_RAIL_AREAS, '[data-p3="rail-more"]'];
+const FIGMA_RAIL_FOLDED = [...FIGMA_RAIL_AREAS, FIGMA_AGENT, '[data-p3="rail-more"]'];
 const FOLDS = ['[data-p3="agent-minimize"]', '[data-p3="docs-open"]', '[data-p3="report-open"]', '[data-p3="theme-toggle"]'];
 /** The expected hooks at a plugin window `vh` tall: at 420 and below, the folded foot's tiles give way to More. */
 // #2075 S2: with Start's tile the web's rail needs more than 420px too, so it folds there as the plugin's does.
@@ -1014,8 +1016,7 @@ const WEB_RAIL_AREAS = ['[data-p3="rail-start"]', '[data-p3="rail-theme"]', '[da
 const WEB_RAIL_FOOT = ['[data-p3="docs-open"]', '[data-p3="report-open"]', '[data-p3="theme-toggle"]'];
 const WEB_RAIL = [...WEB_RAIL_AREAS, ...WEB_RAIL_FOOT];
 const WEB_BAR = ['[data-p3="brand-switcher"]', '[data-p3="search-open"]'];
-// Q731 (2026-10-26): the Agent tile is on the top bar, in the place Minimize held; Minimize is at the rail's foot.
-const FIGMA_BAR = ['[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="search-open"]'];
+const FIGMA_BAR = ['[data-p3="brand-switcher"]', '[data-p3="update-file"]', '[data-p3="search-open"]'];
 /** On the rail the tab row is Theme's pages alone: Components is an area (Q2909.1 A, Q2909.21 A). */
 const FIGMA_TABS = TABS;
 const EXPECT_CONTROLS = {
@@ -1110,9 +1111,9 @@ const FOCUS_STOPS = {
   'web wide': [...WEB_RAIL, '[data-p3="brand-switcher"]', '[data-p3="verdict"]', '[data-p3="tab-color"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
   // #2075 S2 (the owner, 2026-12-11): web narrow is 380 × 420, where the web's rail folds too, its foot behind More.
   'web narrow': [...WEB_RAIL_AREAS, '[data-p3="rail-more"]', '[data-p3="brand-switcher"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
-  // #2909: the rail's tiles, then the bar's brand switcher, Agent (Q731) and Update file; Contrast in the preview header.
-  'figma wide': [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="verdict"]', '[data-p3="tab-color"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
-  'figma narrow': [...FIGMA_RAIL_FOLDED, '[data-p3="brand-switcher"]', '[data-p3="agent-toggle"]', '[data-p3="update-file"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
+  // #2909: the rail's tiles, Agent (#5866) and the foot, then the bar's brand switcher and Update file; Contrast in the preview header.
+  'figma wide': [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="update-file"]', '[data-p3="verdict"]', '[data-p3="tab-color"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
+  'figma narrow': [...FIGMA_RAIL_FOLDED, '[data-p3="brand-switcher"]', '[data-p3="update-file"]', '[data-p3="tab-select"]', '[data-p3="search-open"]', '[data-p3="color-sub-palettes"]'],
 };
 const PLACE_FLOOR = { text: 9, edges: 10, glyphs: 3, controls: 12, fonts: 9 };
 /** Components (#3149): its preview header draws nothing since Inspect left it, so the web's page measures 8 edges, at
@@ -1477,8 +1478,8 @@ const openButtonOptions = async (page) => {
 /** #5377: the fades found under their floor when the probe began to count `opacity`, each filed for the owner, since how
  *  the faded thing looks is a design call. A node inside one is excused only when it clears its floor unfaded, so a weak
  *  color there still fails; `fadedSeen` counts what each excused, and the section that draws it fails once that is none, so
- *  an entry cannot outlive its fix. Add none without an issue. */
-const KNOWN_FADED = [{ issue: 5770, sel: '.p3-upd-pick[data-held="true"]' }];
+ *  an entry cannot outlive its fix. Add none without an issue. Empty since #5770 took the held rows' fade away. */
+const KNOWN_FADED = [];
 const fadedSeen = new Map(KNOWN_FADED.map((k) => [k.issue, 0]));
 /** The nodes of `list` under their floor, less those a known fade alone puts there. */
 const underFloor = (list, floorOf) => list.filter((n) => {
@@ -1676,7 +1677,8 @@ const PROBE = (opt) => {
   // it sits in, so on and off are each identifiable (SC 1.4.11). A switched-off one goes through the exemption, as every
   // measured node does. Represented, not counted: every drawn switch must have had its track and knob measured.
   const switches = { measured: 0, unmeasured: [] };
-  for (const sw of drawn.filter((n) => n.matches('[role="switch"]') && frame?.contains(n))) {
+  // The Agent toggle is the one switch that is a tile (#5866): its box's edge, fill and glyph are measured in section 29b.
+  for (const sw of drawn.filter((n) => n.matches('[role="switch"]:not([data-p3="agent-toggle"])') && frame?.contains(n))) {
     const tr = sw.querySelector(':scope > .p3-switch-track'), kn = tr?.querySelector(':scope > .p3-switch-knob');
     if (!tr || !kn) { switches.unmeasured.push(label(sw)); continue; }
     const cs = getComputedStyle(tr);
@@ -2331,15 +2333,15 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #2075 S2 (Q-SR1 A, 2026-12-11): Start first on both hosts; with its tile the web's rail folds at 420 too.
         const folded = h <= 420;
         const ORDER = web ? (folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'rail-more'] : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'docs-open', 'report-open', 'theme-toggle'])
-          : folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'rail-more']
-          : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
+          : folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-toggle', 'rail-more']
+          : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-toggle', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];   // #5866: Agent over the foot's divider
         // #4992 S4 (placement approved by the owner, 2026-12-07): the plugin's foot holds Report a problem after Help too, since the Activity drawer's
         // foot it sat in is gone. MUTATION: `if (report)` back to `if (report && !activity)` in `frame.ts` → this arm, by name.
-        const NAMES = web ? (folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem']) : folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Minimize', 'Help', 'Report a problem'];
+        const NAMES = web ? (folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem']) : folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Agent off', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Agent off', 'Minimize', 'Help', 'Report a problem'];
         ok(rl.rail && rl.width === 60 && rl.left === 0 && rl.frameLeft >= 60, `rail ${where}: the left rail is drawn at the window's left edge, 60px wide, and the frame starts after it (${JSON.stringify({ rail: rl.rail, width: rl.width, left: rl.left, frameLeft: rl.frameLeft })})`);
         ok(JSON.stringify(rl.order) === JSON.stringify(ORDER), web ? `#5095 S2 rail ${where}: Start (#2075 S2), Theme, Components, Tokens, Export, then ${folded ? 'More, the foot folded' : 'Help, Report a problem (#3524) and Appearance'}, in that order: no Documentation and no Agent on the web (Q2909.9 A) (${rl.order.join(', ')})`
-          : folded ? `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, then More, the foot folded with Minimize in it (O1 A, #2075 S2) (${rl.order.join(', ')})`
-          : `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, then Minimize at the foot where Agent was (Q731), Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
+          : folded ? `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, Agent (#5866), then More, the foot folded with Minimize in it (O1 A, #2075 S2) (${rl.order.join(', ')})`
+          : `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, Agent (#5866), then Minimize, Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
         ok(JSON.stringify(rl.names.slice(0, NAMES.length)) === JSON.stringify(NAMES) && (folded ? rl.names.length === NAMES.length : /^Appearance: /.test(rl.names[NAMES.length] ?? '')),
           `rail ${where}: each tile is named in full (${rl.names.join(', ')})`);
         // #2995 (should-fix 1): each tile draws the icon the owner chose in Q2909.19 A, written here from the decision's own
@@ -2354,7 +2356,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // Tabler's stack-2), a glyph approved by the owner, 2026-12-08.
         // #5095 S2 (glyph approved by the owner, 2026-12-08): More draws Tabler's dots (`more`).
         // #5447 (owner decision, 2026-12-15): Start draws Tabler's new-section (`newSection`), replacing `plus`; the label stays DRAFT (Q-SR12 A).
-        const Q2909_19_A = web ? (folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system']) : folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'help', 'report', 'system'];
+        const Q2909_19_A = web ? (folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system']) : folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'agent', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'agent', 'collapse', 'help', 'report', 'system'];
         ok(JSON.stringify(rl.icons) === JSON.stringify(Q2909_19_A),
           `rail ${where}: each tile draws its Q2909.19 A icon by name, Appearance the current choice's (${web ? 'System' : 'Match Figma'}, a monitor; Q2995.3 B) (${rl.order.map((o, i) => `${o}=${rl.icons[i]}`).join(', ')})`);
         // #3164 (the owner, 2026-10-30: "Change the icon for Theme to IconColorSwatch"): the Theme tile draws Tabler's
@@ -2400,7 +2402,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #3083 (the owner, 2026-10-28): the foot's Minimize, Help and Appearance show no label, so the labeled tiles are the
         // areas alone. Literal, from the decision: the foot's tiles by hook, never read from `dom.ts`'s bare class.
         // #4992 S4: the plugin's Report a problem joins the foot, bare as on the web.
-        const BARE = web ? (folded ? ['rail-more'] : ['docs-open', 'report-open', 'theme-toggle']) : folded ? ['rail-more'] : ['agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];
+        const BARE = web ? (folded ? ['rail-more'] : ['docs-open', 'report-open', 'theme-toggle']) : folded ? ['agent-toggle', 'rail-more'] : ['agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];   // #5866: folded this short, Agent has dropped its word
         const labeled = rl.order.map((o, i) => [o, i]).filter(([o]) => !BARE.includes(o)).map(([, i]) => i);
         ok(labeled.length === ORDER.length - BARE.length && labeled.every((i) => rl.labels[i]), `rail ${where}: every area tile shows its label, at this width too (Q2909.16 A) (${JSON.stringify(labeled.map((i) => [rl.order[i], rl.labels[i]]))})`);
         // Q732 A (the owner, 2026-10-26): no manual hyphen in a rail label; "Components" reads whole ("Appearance" shows no
@@ -2414,7 +2416,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // written here from the decision. Read as drawn: the tile's own visible text, its box and its icon's box, then the
         // tooltip under a real hover. MUTATION: `tile('theme-toggle', null)` back to `tile('theme-toggle', label)` in
         // `frame.ts` → this arm, by name, at every width and theme on both hosts.
-        const FOOT_NAMES = { 'agent-minimize': /^Minimize$/, 'docs-open': /^Help$/, 'report-open': /^Report a problem$/, 'theme-toggle': /^Appearance: /, 'rail-more': /^More$/ }, HIT_FLOOR = 24;
+        const FOOT_NAMES = { 'agent-toggle': /^Agent off$/, 'agent-minimize': /^Minimize$/, 'docs-open': /^Help$/, 'report-open': /^Report a problem$/, 'theme-toggle': /^Appearance: /, 'rail-more': /^More$/ }, HIT_FLOOR = 24;
         const bare = [];
         for (const hk of BARE) {
           const sel = `[data-p3="rail-foot"] [data-p3="${hk}"]`;
@@ -2542,7 +2544,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
               return { shown: r.width > 0 && cs.display !== 'none', w: Math.round(r.width), line: cs.borderTopWidth, color: hx(cs.borderTopColor) }; };
             const top = look(mark?.nextElementSibling ?? null);
             return { top, topBeforeAreas: mark?.nextElementSibling?.nextElementSibling?.getAttribute('data-p3') ?? null,
-              foot: look(rail?.querySelector(':scope > [data-p3="rail-foot"]')?.firstElementChild ?? null), n: rail ? rail.querySelectorAll('.p3-rail-div').length : 0 };
+              foot: look(rail?.querySelector(':scope > [data-p3="rail-foot"] > .p3-rail-div') ?? null), n: rail ? rail.querySelectorAll('.p3-rail-div').length : 0 };
           });
           const drawnDiv = (d) => !!d && d.shown && d.w === 32 && d.line === '1px' && d.color === R.line;
           ok(div.n === 2 && div.topBeforeAreas === 'rail-areas' && (rl.mark.shown ? drawnDiv(div.top) : !!div.top && !div.top.shown),
@@ -2551,8 +2553,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         }
         // Q2995.2 A (#2909): below the height the rail needs, the logo hides so every tile keeps its place; elsewhere it shows.
         // The web's rail (five tiles, Q2909.9 A) fits at 420 with its logo, and since #3083's label-less foot (2026-10-28) the
-        // plugin's does too, so the logo shows at every size here. Its hide (below 414) is held in section 2232.
-        const logoWanted = h >= 420 || web;
+        // plugin's did too, until Agent joined its foot (#5866): at 420 the logo gives way. The heights are held in 2232 and 5866-agent.
+        const logoWanted = h > 420 || web;
         ok(rl.mark.shown === logoWanted && rl.mark.role === 'img' && rl.mark.label === 'Prism3' && rl.mark.logoHidden && !rl.mark.control && rl.barMark === 0,
           `product mark ${where}: the rail's mark is the logo, named "Prism3", not a control, ${logoWanted ? 'drawn' : 'hidden at this height (Q2995.2 A)'}, and the top bar draws none (${JSON.stringify(rl.mark)}, ${rl.barMark} in the bar)`);
         // aria-current follows the area across clicks, and back.
@@ -3900,27 +3902,22 @@ for (const host of ['web', 'figma']) {
           const mounted = await page.evaluate(() => ['activity-drawer', 'activity-grip', 'activity-note', 'activity-status'].filter((k) => document.querySelector(`[data-p3="${k}"]`)));
           hooks.absent(ok, { seen: bar === 1, state: 'the studio\'s top bar' }, mounted.length === 0, `#3011 ${where}: the studio mounts no Activity drawer (mounted ${JSON.stringify(mounted)})`);
           hooks.absent(ok, { seen: bar === 1, state: 'the studio\'s top bar' }, await page.locator('.p3-figma-wrap').count() === 0, `${where}: the studio offers no Figma menu`);
-          hooks.absent(ok, { seen: bar === 1, state: 'the studio\'s top bar' }, await page.locator('[data-p3="bar-agent"]').count() === 0 && await page.locator('[data-p3="agent-toggle"]').count() === 0, `${where}: the studio renders no Agent slot or tile`);
+          hooks.absent(ok, { seen: bar === 1, state: 'the studio\'s top bar' }, await page.locator('[data-p3="rail-agent"]').count() === 0 && await page.locator('[data-p3="agent-toggle"]').count() === 0, `${where}: the studio renders no Agent slot or tile`);
           ok(errors.length === 0, `${where} Activity: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
           continue;
         }
 
-        // ── the Agent switch (IA-3; T7 A, 2026-10-05; since #3083 the owner's Q3083.5 B, Q3083.6 A and Q3083.7 B), in the
-        // top bar; the bottom-left chip is gone (D6) ──
-        // A bare "Agent" and the chrome's switch at the bar-only size, on the bar ground (the label drops at the narrow tier).
-        // A click posts the same `agent-link` request the tile did; the main thread's published state is what the switch
-        // shows: the fixed name "Agent" (Q44), `role="switch"` with aria-checked false or true. The tile's dot is gone: no
-        // dot, on or off (#3083), and no `aria-pressed`.
+        // ── the Agent toggle (#5866, the owner, 2026-12-22; a switch on the top bar from #3083 until then), at the rail's foot
+        // over its divider; the bottom-left chip is gone (D6) ──
+        // A click posts the same `agent-link` request the tile did; the main thread's published state is what the toggle
+        // shows: named by the word under its box, `role="switch"` with aria-checked false or true, no dot and no `aria-pressed`.
         const agentState = () => page.evaluate(() => {
-          const c = document.querySelector('[data-p3="top-bar"] [data-p3="bar-agent"] [data-p3="agent-toggle"]');
-          const lab = c?.labels?.[0];
+          const c = document.querySelector('[data-p3="rail-foot"] > [data-p3="rail-agent"] [data-p3="agent-toggle"]');
           const vis = (n) => { if (!n) return false; const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(n).display !== 'none' && getComputedStyle(n).visibility !== 'hidden'; };
-          // Q731: where it sits on the bar, after the brand switcher and before Update file, and never on the rail.
-          const upd = document.querySelector('[data-p3="top-bar"] [data-p3="update-file"]'), brand = document.querySelector('[data-p3="top-bar"] [data-p3="brand-switcher"]');
-          const after = (a, b) => !!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING);
-          return { inBar: !!c, onRail: !!document.querySelector('[data-p3="rail"] [data-p3="agent-toggle"]'), afterBrand: after(c, brand), beforeUpdate: after(upd, c),
+          const slot = document.querySelector('[data-p3="rail-agent"]'), lab = c?.querySelector('.p3-tile-label');
+          return { first: !!slot && slot.parentElement?.firstElementChild === slot, divider: !!slot?.nextElementSibling?.matches('.p3-rail-div'), onBar: !!document.querySelector('[data-p3="top-bar"] [data-p3="agent-toggle"]'),
             name: c?.getAttribute('aria-label') ?? null, role: c?.getAttribute('role') ?? null, checked: c?.getAttribute('aria-checked') ?? null,
-            pressed: c?.getAttribute('aria-pressed') ?? null, dot: [...(c?.querySelectorAll('.p3-dot') ?? [])].some(vis), label: (vis(lab) ? ([...lab.querySelectorAll('.p3-agent-switch-word')].some(vis) ? lab.textContent : [...lab.querySelectorAll('svg.p3-ico')].filter(vis).map((g) => `glyph:${g.dataset.glyph ?? '?'}`)[0] ?? null) : null) };
+            pressed: c?.getAttribute('aria-pressed') ?? null, dot: [...(c?.querySelectorAll('.p3-dot') ?? [])].some(vis), glyph: c?.querySelector('.p3-tile-mark svg')?.dataset.glyph ?? null, label: vis(lab) ? lab.textContent : null };
         });
         const chip = await page.evaluate(() => {
           const frame = document.querySelector('[data-p3="frame"]');
@@ -3929,32 +3926,29 @@ for (const host of ['web', 'figma']) {
           const strip = document.querySelector('[data-p3="agent-strip"]');
           const outside = [...document.body.querySelectorAll('*')].filter((e) => !frame.contains(e) && !e.contains(frame) && !strip?.contains(e) && !['SCRIPT', 'STYLE'].includes(e.tagName));
           return {
-            inBar: !!document.querySelector('[data-p3="top-bar"] [data-p3="bar-agent"] [data-p3="agent-toggle"]'),
+            onRail: !!document.querySelector('[data-p3="rail"] [data-p3="rail-agent"] [data-p3="agent-toggle"]'),
             old: !!document.querySelector('#p3-agent-link'), popover: !!document.querySelector('.p3-agent-chip, .p3-agent-pop'),
             strays: outside.filter((e) => /agent/i.test(e.textContent ?? '') || e.querySelector('button')).map((e) => `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}`),
           };
         });
         const a0 = await agentState();
-        // Q731 (the owner, 2026-10-26): the Agent control sits on the top bar, in the place Minimize held before the rail
-        // polish (after the brand switcher, before Update file), and not on the rail. Its label is the word "Agent" at 1280 and
-        // the agent glyph at 380 (#3553 Q-UI10 A; Q3083.6 A had dropped it there, a bare toggle). MUTATION: `agent` back in the
-        // rail's `foot` and `minimize` back on the bar in `frame.ts` → this arm, by name, at every width and theme.
-        ok(a0.inBar && !a0.onRail && a0.afterBrand && a0.beforeUpdate && a0.name === 'Agent link' && a0.role === 'switch' && a0.checked === 'false' && a0.pressed === null && !a0.dot
-          && a0.label === (narrow ? 'glyph:agent' : 'Agent link'),
-          `Q731 #3083 ${where}: the Agent switch sits on the top bar, after the brand switcher and before Update file, where Minimize was, never on the rail; a switch named "Agent link" (#4184), aria-checked false, no dot, its label ${narrow ? 'the agent glyph at 380' : 'the word'} (#3553 Q-UI10 A) (${JSON.stringify(a0)})`);
-        hooks.absent(ok, { seen: chip.inBar, state: 'the Agent tile on the top bar' }, !chip.old && !chip.popover && chip.strays.length === 0,
+        // MUTATION: `pinned` after the divider in `rail.ts`, or the slot back in the bar → this arm, by name.
+        ok(a0.first && a0.divider && !a0.onBar && a0.name === 'Agent off' && a0.role === 'switch' && a0.checked === 'false' && a0.pressed === null && !a0.dot && a0.glyph === 'agent'
+          && a0.label === (h <= 420 ? null : 'Agent off'),
+          `#5866 ${where}: the Agent toggle is first in the rail's foot, right over its divider, never on the top bar; a switch named "Agent off", aria-checked false, its glyph in its box and ${h <= 420 ? 'its word dropped at 420' : 'its word under it'} (${JSON.stringify(a0)})`);
+        hooks.absent(ok, { seen: chip.onRail, state: 'the Agent toggle on the rail' }, !chip.old && !chip.popover && chip.strays.length === 0,
           `D6 ${where}: the old chips are gone — no bottom-left chip, no Agent chip or popover, and nothing outside the frame names an agent or holds a button (found ${JSON.stringify(chip.strays)}, #p3-agent-link ${chip.old ? 'present' : 'absent'}, chip or popover ${chip.popover ? 'present' : 'absent'})`);
-        const slot = await page.evaluate(() => { const s0 = document.querySelector('[data-p3="bar-agent"]'); s0.__p3Mark = 'slot'; return true; });
+        const slot = await page.evaluate(() => { const s0 = document.querySelector('[data-p3="rail-agent"]'); s0.__p3Mark = 'slot'; return true; });
         // A re-render of the bar (the brand menu opening and closing; the Pages menu did this until H12, #2289) keeps the
         // same slot, tile inside.
         await hooks.click(page.locator('[data-p3="brand-switcher"]'), WAIT);
         await hooks.click(page.locator('[data-p3="brand-switcher"]'), WAIT);
-        const kept = await page.evaluate(() => { const s1 = document.querySelector('[data-p3="bar-agent"]'); return s1?.__p3Mark === 'slot' && !!s1.querySelector('[data-p3="agent-toggle"]'); });
+        const kept = await page.evaluate(() => { const s1 = document.querySelector('[data-p3="rail-agent"]'); return s1?.__p3Mark === 'slot' && !!s1.querySelector('[data-p3="agent-toggle"]'); });
         ok(slot && kept, `IA-3 ${where}: the Agent slot is the same node after the bar re-renders, and still holds the tile`);
         await settleWrites(page);
         await hooks.click(page.locator('[data-p3="agent-toggle"]'), WAIT);
         const sw = await takeWrites(page);
-        ok(isWire(sw, AGENT_WIRE), `T7 ${where}: a click on the Agent switch asks the main thread to turn the link on, ${JSON.stringify(AGENT_WIRE)} (posted ${JSON.stringify(sw)})`);
+        ok(isWire(sw, AGENT_WIRE), `T7 ${where}: a click on the Agent toggle asks the main thread to turn the link on, ${JSON.stringify(AGENT_WIRE)} (posted ${JSON.stringify(sw)})`);
         await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
         await page.waitForFunction(() => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
         // #2949: the link on draws Minimize beside the tile, which widens the bar and can re-fit it a frame or more later,
@@ -3974,7 +3968,7 @@ for (const host of ['web', 'figma']) {
         if (at) await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         const a1 = await agentState();
-        ok(a1.name === 'Agent link, agent link on' && a1.role === 'switch' && a1.checked === 'true' && a1.pressed === null && !a1.dot, `T7 #3083 ${where}: the main thread's state turns the switch on: named "Agent link, agent link on" (#5149), aria-checked true, no dot (the switch's on state says it) (${JSON.stringify(a1)})`);
+        ok(a1.name === 'Agent on' && a1.role === 'switch' && a1.checked === 'true' && a1.pressed === null && !a1.dot, `T7 #3083 ${where}: the main thread's state turns the toggle on: named "Agent on" (#5866), aria-checked true, no dot (its solid box says it) (${JSON.stringify(a1)})`);
         const mc = await measure(page, `${where} / Agent on`, host, w);
         check(mc, `${where} / Agent on`, columnOf(host, w), narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="agent-toggle"]'] });
         await shot('agent');
@@ -3991,7 +3985,7 @@ for (const host of ['web', 'figma']) {
           const b = slot?.querySelector('[data-p3="agent-minimize"]');
           const vis = (n) => { if (!n) return false; const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(n).display !== 'none'; };
           const kids = slot ? [...slot.querySelectorAll('[data-p3="agent-toggle"], [data-p3="agent-minimize"]')].map((n) => n.getAttribute('data-p3')) : [];
-          const foot = [...document.querySelectorAll('[data-p3="rail-foot"] .p3-tile')].filter(vis).map((n) => n.getAttribute('data-p3'));
+          const foot = [...document.querySelectorAll('[data-p3="rail-foot"] > .p3-rail-div ~ * .p3-tile, [data-p3="rail-foot"] > .p3-rail-div ~ .p3-tile')].filter(vis).map((n) => n.getAttribute('data-p3'));
           return { shown: vis(b), name: b?.getAttribute('aria-label') ?? null, order: kids, footFirst: foot[0] ?? null,
             inBar: !!document.querySelector('[data-p3="top-bar"] [data-p3="agent-minimize"]'),
             glyph: [...(b?.querySelectorAll('.p3-tile-mark svg') ?? [])].map((g) => g.dataset.glyph ?? '?').join('+') };
@@ -4140,7 +4134,7 @@ for (const host of ['web', 'figma']) {
         await postMsg(page, { type: 'agent-link-state', state: { ...AGENT_ON, on: false, since: null } });
         await page.waitForFunction(() => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).catch(() => {});
         const a2 = await agentState();
-        ok(a2.name === 'Agent link' && a2.role === 'switch' && a2.checked === 'false' && !a2.dot, `T7 #3083 ${where}: the published off state turns the switch off, aria-checked false (${JSON.stringify(a2)})`);
+        ok(a2.name === 'Agent off' && a2.role === 'switch' && a2.checked === 'false' && !a2.dot, `T7 #3083 ${where}: the published off state turns the switch off, aria-checked false (${JSON.stringify(a2)})`);
         const m2 = await minTile();
         ok((minFolded || m2.shown) && m2.name === 'Minimize', `#2909 ${where}: with the link off again, Minimize is still drawn${minFolded ? ' (in More at 420)' : ''} (the owner's direction of 2026-10-24) (${JSON.stringify(m2)})`);
         await settleWrites(page);
@@ -4164,12 +4158,12 @@ for (const host of ['web', 'figma']) {
         // its name (the drawer's own row is Activity now), and the two option-first items (Build sets…, Build style
         // guides…), whose pages are the Components and Documentation areas. Re-hosted here: each write the panel makes
         // posts exactly what the old control posted, whole, and the drawer behaves as F2 says.
-        // The pointer leaves the Agent switch it just clicked, so no hover state is drawn when measured (#2980).
+        // The pointer leaves the Agent toggle it just clicked, so no hover state is drawn when measured (#2980).
         // Mid-content, not a corner: the drawer opens pinned to the bottom edge, and a pointer resting on it holds its
         // collapse (F2), which would be the test's pointer, not the product's timing.
         await page.mouse.move(Math.round(w / 2), Math.round(h / 3));
         const left = await page.waitForFunction(() => !document.querySelector('[data-p3="agent-toggle"]')?.matches(':hover'), null, { timeout: 5000 }).then(() => true, () => false);
-        ok(left, `Update file ${where}: the pointer has left the Agent switch before the overlay is measured (#2980)`);
+        ok(left, `Update file ${where}: the pointer has left the Agent toggle before the overlay is measured (#2980)`);
         const updBtn = () => page.evaluate((src) => { const u = eval(src); return { ...u, busy: u.going, disabled: document.querySelector('[data-p3="update-file"]').disabled }; }, UPD_BUTTON);
         const items = () => queueItems(page);
         // #4762: the file's style-guide tables as `catalog` lists them. The default, `SG_RING_CATALOG`, has no table drawn
@@ -7578,8 +7572,8 @@ if (runs('18-s4f')) {
           // Elsewhere there is no committed emission to read, and the tooltip stands in, as before.
           // The surface controls edit Light and Dark only; any other mode shows, read-only, the surfaces of the mode it is
           // drawn from (`SURFACE_MODES`, Q22), so the floor row in HC light describes Light's floor. Restated here, not
-          // read from the studio. HC dark is measured on its own step (#5792), so its row describes that.
-          const SURFACE_SOURCE = { 'hc-light': 'light' };
+          // read from the studio: HC light is drawn from Light, HC dark from Dark, and prism3's share their floor's step.
+          const SURFACE_SOURCE = { 'hc-light': 'light', 'hc-dark': 'dark' };
           const emitted = brand === 'prism3' ? EMITTED_FLOOR[SURFACE_SOURCE[mode] ?? mode] : undefined;
           const follows = emitted ? emitted.step === emitted.secondary : floor.title === `Auto · follows background.secondary (${step})`;
           if (emitted && follows) followedSeen++;
@@ -9812,6 +9806,7 @@ for (const host of ['web', 'figma']) {
     'apps/studio/test-web-fonts-stub.mjs': 'the launcher the suites call; each caller installs the bound on the browser it returns',
     'tools/agent-adherence/score-code.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
+    'tools/docs-sheets/draw.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
   };
   // #4657: a file that launches a browser where `boundEvaluates` cannot reach (the engine does not import from apps/)
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s
@@ -11849,7 +11844,7 @@ const EXPECT_MOTION_SPECIMENS = ['Motion'];
 /** The APPROVED copy (owner, 2026-10-04), literal. */
 const DEPTH_COPY = {
   intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, approved on #4829 (2026-12-03) (Shape & depth's)
-  Elevation: 'How soft the shadows are. Dark modes get lighter shadows automatically.',
+  Elevation: 'How soft the shadows are. Dark modes get stronger shadows automatically.',   // DRAFT (#5792): approved as "lighter"
   Motion: 'How fast things move, and the curve each kind of motion follows.',
   tint: 'Shifts the shadow color off pure black, toward a hue.',
   note: 'Shadows use this color at 10–14% opacity, so the hue looks subtler than the swatch.',
@@ -14742,16 +14737,12 @@ const BAR_PROBE = () => {
     const b = q(k), cs = getComputedStyle(b);
     return { k, bg: cs.backgroundColor === page, edge: parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle === 'solid' && alpha(cs.borderTopColor) > 0, chev: chev(b) };
   });
-  // #3083: Agent is no longer a tile; it is a bare switch on the bar ground, read below (`agent`).
   const tiles = ['verdict', 'theme-toggle', 'activity-open', 'export-open', 'agent-minimize'].filter((k) => q(k)).map((k) => {
     const b = q(k), cs = getComputedStyle(b), lab = b.querySelector('.p3-tile-label'), tip = b.querySelector('.p3-tile-tip'), g = b.querySelector('.p3-tile-mark svg.p3-ico');
     return { k, borderless: ['Top', 'Right', 'Bottom', 'Left'].every((sd) => parseFloat(cs[`border${sd}Width`]) === 0 || alpha(cs[`border${sd}Color`]) === 0), clear: alpha(cs.backgroundColor) === 0,
       glyph: shown(g) && g.getAttribute('aria-hidden') === 'true', label: shown(lab) ? lab.textContent : null, labelHidden: lab?.getAttribute('aria-hidden') === 'true',
       name: b.getAttribute('aria-label'), tip: tip?.textContent ?? null, tipHidden: tip?.getAttribute('aria-hidden') === 'true' };
   });
-  const ag = q('agent-toggle'), agc = ag ? getComputedStyle(ag) : null;
-  const agent = ag ? { role: ag.getAttribute('role'), btn: ag.classList.contains('p3-btn'), clear: alpha(agc.backgroundColor) === 0,
-    borderless: ['Top', 'Right', 'Bottom', 'Left'].every((sd) => parseFloat(agc[`border${sd}Width`]) === 0 || alpha(agc[`border${sd}Color`]) === 0) } : null;
   const buttons = [...bar.querySelectorAll('button')].filter((b) => shown(b) && !inside(b.parentElement ?? b));
   const filled = buttons.filter((b) => { const c = getComputedStyle(b).backgroundColor; return alpha(c) > 0 && c !== page; }).map((b) => b.getAttribute('data-p3') ?? b.className);
   const ctl = (k) => (k === 'product-mark' ? q(k) : q(k)?.closest('button') ?? q(k));
@@ -14766,18 +14757,16 @@ const BAR_PROBE = () => {
   const narrow = document.querySelector('[data-p3="frame"]').dataset.w === 'narrow';
   const ref = narrow ? document.querySelector('[data-p3="tab-row"]') : document.querySelector('.p3-preview-head');
   const rr = ref.getBoundingClientRect();
-  return { order, dividers, white, tiles, agent, filled, row1, row2, last: last?.getAttribute('data-p3') ?? null, lastRight: Math.round((last?.getBoundingClientRect().right ?? -99) * 10) / 10,
+  return { order, dividers, white, tiles, filled, row1, row2, last: last?.getAttribute('data-p3') ?? null, lastRight: Math.round((last?.getBoundingClientRect().right ?? -99) * 10) / 10,
     contentRight: Math.round((rr.right - parseFloat(getComputedStyle(ref).paddingRight)) * 10) / 10, contentFrom: narrow ? 'the tab row' : 'the preview header' };
 };
 const BAR_ORDER = {
   // #2909 Q2909.9 A: the web's bar is the brand switcher alone: the mark, Contrast, Theme, Activity and Export moved to
   // the rail, the Theme area and the Export area, and the web has no file to write and no window to shrink.
   web: ['brand-switcher'],
-  // #2909 (round 4): the plugin's bar is the brand switcher, then Agent (a switch since #3083) in the place Minimize held, and Update
-  // file at the outer end (Q731, the owner, 2026-10-26: Agent and Minimize swapped placements, Minimize to the rail's
-  // foot); the rest moved to the rail, the Theme area and the drawer. MUTATION: `placed.agent` after `placed.update` in
-  // `bar.ts` → `bar order` and `bar rows`, by name, at every plugin width and theme.
-  figma: ['brand-switcher', 'agent-toggle', 'update-file'],
+  // #5866 (the owner, 2026-12-22): the plugin's bar is the brand switcher and Update file at the outer end; Agent went to the
+  // rail's foot. MUTATION: the Agent slot placed on the bar again in `bar.ts` → `bar order`, by name, at every plugin width and theme.
+  figma: ['brand-switcher', 'update-file'],
 };
 const TILE_LABEL = { verdict: 'Contrast', 'theme-toggle': 'Theme', 'activity-open': 'Activity', 'export-open': 'Export', 'agent-minimize': 'Minimize' };
 for (const { w, h } of WIDTHS) {
@@ -14804,11 +14793,7 @@ for (const { w, h } of WIDTHS) {
         }
         for (const x of bp.white) ok(x.bg && x.edge && x.chev, `${where}: bar menus: ${x.k} is a white button with an edge and ▾ (white ${x.bg}, edge ${x.edge}, ▾ ${x.chev})`);
         ok(bp.white.length === 1, `${where}: bar menus: the brand switcher measured (${bp.white.map((x) => x.k).join(', ')})`);
-        ok(bp.tiles.length === 0, `${where}: bar tiles: none on the ${host} bar; ${host === 'web' ? 'its tiles moved to the rail (Q2909.9 A)' : 'its tiles moved to the rail (#2909), and Agent, the last, became a switch (#3083)'} (${bp.tiles.map((x) => x.k).join(', ')})`);
-        // #3083 (Q3083.5 B): the plugin's Agent sits on the bar ground with no control around it: a switch, not a `p3-btn`,
-        // with no fill and no edge of its own. MUTATION: `p3-btn` added to the switch in `agent-link-ui.ts` → this arm.
-        if (host === 'figma') ok(!!bp.agent && bp.agent.role === 'switch' && !bp.agent.btn && bp.agent.clear && bp.agent.borderless,
-          `${where}: #3083 Q3083.5 B: Agent is a bare switch on the bar ground: no p3-btn, no fill and no edge around it (${JSON.stringify(bp.agent)})`);
+        ok(bp.tiles.length === 0, `${where}: bar tiles: none on the ${host} bar; ${host === 'web' ? 'its tiles moved to the rail (Q2909.9 A)' : 'its tiles moved to the rail (#2909), Agent, the last, with them (#5866)'} (${bp.tiles.map((x) => x.k).join(', ')})`);
         // #2214 (BL1 A+B, BL3 A): above the narrow tier every label drops together when the full bar would not fit on
         // one row, which `FIT_ORACLE` measures; an ambiguous width (within 1px) accepts either.
         const fit29 = narrow ? null : await page.evaluate(FIT_ORACLE);
@@ -14827,7 +14812,7 @@ for (const { w, h } of WIDTHS) {
         // MUTATION: `p3-btn-primary` dropped from the button → this arm, by name.
         ok(JSON.stringify(bp.filled) === JSON.stringify(filledWant), `#5866 ${where}: bar fill: ${host === 'figma' ? 'Updates is the one filled control' : 'no control is filled'} (${bp.filled.join(', ') || 'none'})`);
         // #2909: the bar is one row at every width on both hosts now (round 4; Q2909.9 A for the web).
-        ok(bp.row2.length === 0 && JSON.stringify(bp.row1) === JSON.stringify(BAR_ORDER[host]), `${where}: bar rows: the bar is one row, ${host === 'web' ? 'the brand alone' : 'the brand, Agent and Update file'} (${bp.row1.join(', ')} / ${bp.row2.join(', ') || 'none'})`);
+        ok(bp.row2.length === 0 && JSON.stringify(bp.row1) === JSON.stringify(BAR_ORDER[host]), `${where}: bar rows: the bar is one row, ${host === 'web' ? 'the brand alone' : 'the brand and Update file'} (${bp.row1.join(', ')} / ${bp.row2.join(', ') || 'none'})`);
         // The plugin's last control, Update file, ends at the page content's right edge; the web's bar has nothing at its
         // right end now, its switcher sitting at the left.
         if (w !== 640 && host === 'figma') {
@@ -14944,7 +14929,9 @@ for (const { w, h } of WIDTHS) {
           await page.locator('[data-p3="update-collapse"]').focus();
           const fwd = [];
           for (let i = 0; i < 4; i++) { await page.keyboard.press('Tab'); fwd.push(await page.evaluate(() => (document.activeElement?.closest('[data-p3="update-drawer"]') ? document.activeElement.getAttribute('data-p3') : 'out'))); }
-          ok(JSON.stringify(fwd) === JSON.stringify(['update-tab-clean', 'clean-cancel', 'clean-prune-confirm', 'update-collapse']), `${where}: drawer tab order: Tab from its collapse control visits the selected tab, Clean up's Cancel and Delete, then wraps to the collapse control (${fwd.join(' → ')})`);
+          // #5867: at 380 the control sits after the tabs, on their row, so Tab from it goes on to the foot, then wraps to the tab.
+          const wantTab = narrow ? ['clean-cancel', 'clean-prune-confirm', 'update-tab-clean', 'update-collapse'] : ['update-tab-clean', 'clean-cancel', 'clean-prune-confirm', 'update-collapse'];
+          ok(JSON.stringify(fwd) === JSON.stringify(wantTab), `${where}: drawer tab order: Tab from its collapse control visits every stop in the order drawn, the selected tab, Clean up's Cancel and Delete, and wraps back to it (${fwd.join(' → ')})`);
           await page.locator('[data-p3="update-tab-clean"]').focus();
           const pm = await page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'); return { tag: d?.tagName.toLowerCase() ?? null, modal: d?.getAttribute('aria-modal') ?? null, inside: !!document.activeElement?.closest('[data-p3="update-drawer"]') }; });
           ok(pm.tag === 'div' && pm.modal === 'true' && pm.inside, `${where}: drawer focus: Updates is a modal dialog over the dimmed page, with focus inside it (${JSON.stringify(pm)})`);
@@ -15228,20 +15215,13 @@ for (const { w, h } of WIDTHS) {
 //     chrome on Figma's theme; a choice applies, is posted to the main thread as `set-theme-pref`, and, after a
 //     reload, comes back (the main thread's `theme-pref` reply, which `apps/plugin/test-theme-pref.ts` holds) as the
 //     checked choice and the chrome's theme.
-//   · THE AGENT SWITCH ON THE BAR (#3083, the owner's Q3083.5 B, Q3083.6 A and Q3083.7 B, 2026-10-28), the plugin at 1280
-//     and 380, link off and on. It replaced the Agent tile, its dot and the on mark's fill and edge (Q738 A, Q788 C), which
-//     this arm held until then. Held as drawn: a `role="switch"` named "Agent"; no tile mark and no dot; its track the
-//     bar-only 36 × 20 (literals, the owner's "about 36 × 20"); the switch's own hit target 24px or more on both axes
-//     (TARGET_MIN; its label widens the clickable area at 1280, but is not counted); its "Agent" label (a `<label>` for
-//     the switch), the word at 1280 and, since #3553 Q-UI10 A, the agent glyph at 380 (Q3083.6 A had dropped it). Each color
-//     is judged against the ground it is drawn on, the first opaque background behind the switch (the bar's), never
-//     against a role: off, the track's edge at 3:1 on it and the knob at 3:1 on the track; on, the track's fill at 3:1 on
-//     it and the knob at 3:1 on the track.
-//   Mutation: the off track's edge back to `edge` (`chrome.css`, `.p3-agent-switch .p3-switch-track`) → `29b figma dark 1280:
-//     #3083 Q3083.5 B: with the link off, the Agent switch's track edge …` (2.92:1 on the dark bar). The bar-only size rule
-//     dropped → `29b … #3083 Q3083.7 B: the Agent switch …` (the page switch's 48 × 24); the on knob's rule losing to the
-//     page switch's (one class less) → the same arm, link on, knob inside false. A rule hiding the label at the narrow
-//     tier put back → `29b figma … 380: #3553 Q-UI10 A: the Agent switch's label is the agent glyph at 380 …`.
+//   · THE AGENT TOGGLE'S BOX (#5866, the owner, 2026-12-22, replacing #3083's switch on the bar), the plugin at 1280 and 380,
+//     link off and on. Held as drawn: a `role="switch"` named by its word; its box 32 × 32 with an edge while off and filled
+//     while on; its target 24px or more on both axes. Each color is judged against the ground it is drawn on, the first
+//     opaque background behind the box (the rail's), never against a role: off, the box's edge at 3:1 on it and the glyph at
+//     3:1; on, the fill at 3:1 on it and the glyph at 3:1 on the fill.
+//   Mutation: the off box's edge to `line-1` → `29b … #5866: with the link off, the Agent toggle's box …`; the on fill dropped →
+//     the same arm, link on.
 // =============================================================================================
 if (runs('29b')) console.log('\n29b. The menu bar: Contrast per verdict, the plugin Theme menu');
 const LOW_FIXTURE = {
@@ -15310,55 +15290,37 @@ for (const host of ['web', 'figma']) {
         }
         ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
         // Last, after the console check: a link switched on opens the desktop bridge's socket, which no harness serves.
-        // At 1280 and 380 since Q738 A, and for the Agent switch since #3083: the label drops at 380 and the rest holds at both.
         if (host === 'figma') {
           // #2909: the plugin draws no Activity tile, so Activity's "agent link on" name, its tile dot and D-RED A's dot
           // colors are RETIRED for the plugin (the drawer's row says what runs; its right end says the link's status, §31).
-          // #3083: the Agent tile's dot, its on fill and its edge are RETIRED with the tile (Q738 A, Q788 C); the switch's on
-          // state says it. The colors below are read as drawn and judged against the ground behind the switch.
-          const SWITCH_PROBE = () => {
-            const b = document.querySelector('[data-p3="top-bar"] [data-p3="agent-toggle"]');
-            const tr = b?.querySelector('.p3-switch-track'), kn = b?.querySelector('.p3-switch-knob'), lab = b?.labels?.[0];
+          // The Agent toggle's colors below are read as drawn and judged against the ground behind its box.
+          const BOX_PROBE = () => {
+            const b = document.querySelector('[data-p3="rail"] [data-p3="agent-toggle"]');
+            const mk = b?.querySelector('.p3-tile-mark'), g = mk?.querySelector('svg');
             const box = (n) => { const r = n?.getBoundingClientRect(); return r ? [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10] : null; };
-            const vis = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).display !== 'none';
             let ground = null;
             for (let e = b?.parentElement; e && !ground; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') ground = c; }
-            const tc = tr ? getComputedStyle(tr) : null;
-            return { theme: document.documentElement.dataset.theme, role: b?.getAttribute('role') ?? null, name: b?.getAttribute('aria-label') ?? null,
-              checked: b?.getAttribute('aria-checked') ?? null, ground, track: box(tr), hit: box(b), label: (vis(lab) ? ([...lab.querySelectorAll('.p3-agent-switch-word')].some(vis) ? lab.textContent : [...lab.querySelectorAll('svg.p3-ico')].filter(vis).map((g) => `glyph:${g.dataset.glyph ?? '?'}`)[0] ?? null) : null),
-              edge: tc && parseFloat(tc.borderTopWidth) > 0 && tc.borderTopStyle !== 'none' ? tc.borderTopColor : null, fill: tc ? tc.backgroundColor : null,
-              knob: kn ? getComputedStyle(kn).backgroundColor : null,
-              knobIn: (() => { const a = tr?.getBoundingClientRect(), k = kn?.getBoundingClientRect(); return !!a && !!k && k.left >= a.left && k.right <= a.right && k.top >= a.top && k.bottom <= a.bottom; })(),
-              retired: !!b?.querySelector('.p3-tile-mark, .p3-dot') };
+            const mc = mk ? getComputedStyle(mk) : null;
+            return { theme: document.documentElement.dataset.theme, role: b?.getAttribute('role') ?? null, name: b?.getAttribute('aria-label') ?? null, checked: b?.getAttribute('aria-checked') ?? null,
+              ground, box: box(mk), hit: box(b), edge: mc && parseFloat(mc.borderTopWidth) > 0 && mc.borderTopStyle === 'solid' ? mc.borderTopColor : null, fill: mc ? mc.backgroundColor : null, glyph: g ? getComputedStyle(g).color : null };
           };
           const rgb = (c) => { const v = /^rgba?\(([^)]+)\)$/.exec(c ?? '')?.[1].split(/[,\s/]+/).filter(Boolean).map(Number); return v && (v.length < 4 || v[3] === 1) ? v.slice(0, 3) : null; };
           const lum = (v) => v.map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
           const ratio = (c1, c2) => { const [x, y] = [rgb(c1), rgb(c2)]; if (!x || !y) return null; const [p, q] = [lum(x), lum(y)].sort((u, v) => v - u); return Math.round(((p + 0.05) / (q + 0.05)) * 100) / 100; };
-          const narrowBar = w < 600;
           const arm = async (on) => {
             await page.evaluate((st) => window.postMessage({ pluginMessage: { type: 'agent-link-state', state: st } }, '*'), on ? AGENT_ON : { ...AGENT_ON, on: false, since: null });
             await page.waitForFunction((v) => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-checked') === v, String(on), { timeout: 3000 }).catch(() => {});
-            // The knob slides (the eased transition): read it where it comes to rest, not mid-move.
-            await page.evaluate(() => Promise.all((document.querySelector('[data-p3="agent-toggle"] .p3-switch-knob')?.getAnimations() ?? []).map((a) => a.finished)));
-            const f = await page.evaluate(SWITCH_PROBE);
+            // The pointer off it, so neither state is read under its hover.
+            await page.mouse.move(w - 1, 1);
+            await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+            const f = await page.evaluate(BOX_PROBE);
             const at = `29b ${host} ${f.theme} ${w}`;
-            const state = on ? 'on' : 'off';
-            ok(f.role === 'switch' && f.name === (on ? 'Agent link, agent link on' : 'Agent link') && f.checked === String(on) && !f.retired,
-              `${at}: #3083 Q3083.5 B: with the link ${state}, the Agent control is a switch named ${on ? '"Agent link, agent link on" (#5149)' : '"Agent link" (#4184)'}, aria-checked ${on}, with no tile mark and no dot (${JSON.stringify(f)})`);
-            ok(JSON.stringify(f.track) === JSON.stringify([36, 20]) && f.knobIn && !!f.hit && f.hit[0] >= TARGET_MIN && f.hit[1] >= TARGET_MIN,
-              `${at}: #3083 Q3083.7 B: the Agent switch's track is the bar-only 36 × 20, its knob inside it, and its hit target ${TARGET_MIN}px or more each way (track ${JSON.stringify(f.track)}, knob inside ${f.knobIn}, hit ${JSON.stringify(f.hit)})`);
-            ok(f.label === (narrowBar ? 'glyph:agent' : 'Agent link'),
-              `${at}: #3553 Q-UI10 A: the Agent switch's label is ${narrowBar ? 'the agent glyph at 380 (Q3083.6 A had dropped it, a bare toggle)' : 'the word "Agent link" at 1280 (#4184)'} (label ${JSON.stringify(f.label)})`);
-            const knobOn = ratio(f.knob, f.fill);
-            if (on) {
-              const trackOn = ratio(f.fill, f.ground);
-              ok(!!f.ground && (trackOn ?? 0) >= NONTEXT_MIN && (knobOn ?? 0) >= NONTEXT_MIN,
-                `${at}: #3083 Q3083.5 B: with the link on, the Agent switch's track fill clears ${NONTEXT_MIN}:1 on the ground it is drawn on, ${f.ground}, and its knob on the track (track ${f.fill} ${trackOn}:1, knob ${f.knob} ${knobOn}:1)`);
-            } else {
-              const edgeOff = ratio(f.edge, f.ground);
-              ok(!!f.ground && (edgeOff ?? 0) >= NONTEXT_MIN && (knobOn ?? 0) >= NONTEXT_MIN,
-                `${at}: #3083 Q3083.5 B: with the link off, the Agent switch's track edge clears ${NONTEXT_MIN}:1 on the ground it is drawn on, ${f.ground}, and its knob on the track (edge ${f.edge} ${edgeOff}:1, knob ${f.knob} on ${f.fill} ${knobOn}:1)`);
-            }
+            const word = on ? 'Agent on' : 'Agent off';
+            ok(f.role === 'switch' && f.name === word && f.checked === String(on) && JSON.stringify(f.box) === '[32,32]' && !!f.hit && f.hit[0] >= TARGET_MIN && f.hit[1] >= TARGET_MIN,
+              `${at}: #5866: the Agent control is a switch named "${word}", aria-checked ${on}, its box 32 × 32 and its target ${TARGET_MIN}px or more each way (${JSON.stringify(f)})`);
+            const drawn = on ? ratio(f.fill, f.ground) : ratio(f.edge, f.ground), inside = ratio(f.glyph, on ? f.fill : f.ground);
+            ok(!!f.ground && (drawn ?? 0) >= NONTEXT_MIN && (inside ?? 0) >= NONTEXT_MIN && (on || rgb(f.fill) === null || f.fill === f.ground),
+              `${at}: #5866: with the link ${on ? 'on' : 'off'}, the Agent toggle's box is ${on ? 'filled' : 'an outline with no fill'}, at ${NONTEXT_MIN}:1 on the rail, ${f.ground}, and its glyph at ${NONTEXT_MIN}:1 in it (${on ? `fill ${f.fill}` : `edge ${f.edge}`} ${drawn}:1, glyph ${f.glyph} ${inside}:1)`);
           };
           await arm(true);
           await arm(false);
@@ -17831,7 +17793,10 @@ console.log('\n#2909 Q2995.2 A. The rail at the plugin\'s least height');
 // (measured at every whole height from 405 to 421, at 1280 and 380 wide: the logo shows at 414 and hides at 413; the rest
 // fits down to 380; at 360 it no longer fits even without the logo). The hide is held at 380. 420, the plugin's least,
 // still fits with the logo.
-for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const vh of [420, 380]) {
+// #5866 (the owner, 2026-12-22, Q5866.3 A, replacing the logo at every height the plugin can take): Agent joined the foot and
+// never folds, so at 420 the logo gives way to it. The hide is held at 420 and the logo at 460; 380, which the plugin's
+// window cannot reach, went. The order of the steps is section 5866-agent's.
+for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const vh of [460, 420]) {
   const where = `figma ${theme} ${w}×${vh}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: vh });
   try {
@@ -17851,9 +17816,9 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const v
     // areas, Minimize and More), and the logo hides only at 380. The fit conditions are unchanged.
     // #2075 S2 (Q-SR1 A): Start joined the areas, one tile more, and Minimize folds into More (the owner, 2026-12-11), so
     // 7 at both heights again: the six areas and More.
-    ok(r.n === 7 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
-    ok(JSON.stringify(r.labels) === JSON.stringify(['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's two, Minimize and More (#5095 S2 O1 A), draw none (#3083) (${JSON.stringify(r.labels)})`);
-    ok(r.logo === (vh >= 420), vh >= 420 ? `#2909 Q2995.2 A ${where}: the rail fits with its logo drawn (#3083) (logo drawn ${r.logo})` : `#2909 Q2995.2 A ${where}: the rail's logo hides to make the room (logo drawn ${r.logo})`);
+    ok(r.n === 8 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
+    ok(JSON.stringify(r.labels) === JSON.stringify(['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', null, null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's two, Agent (#5866) and More (#5095 S2 O1 A), draw none here (${JSON.stringify(r.labels)})`);
+    ok(r.logo === (vh >= 460), vh >= 460 ? `#2909 Q2995.2 A ${where}: the rail fits with its logo drawn (#3083) (logo drawn ${r.logo})` : `#2909 Q2995.2 A ${where}: the rail's logo hides to make the room (logo drawn ${r.logo})`);
     ok(errors.length === 0, `#2909 Q2995.2 A ${where}: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
   } finally { await ctx.close(); }
 }
@@ -18491,7 +18456,7 @@ for (const host of ['web', 'figma']) {
 // #2183 + #2237: ONE SWITCH (SG5 A), AND A DISABLED SWITCH IN PRISM3'S OWN DISABLED SWITCH ROLES (owner Q52 B / DS2 A,
 // SW1 D; the owner's answers of 2026-10-08: no state words, no glyph on the knob, the lever's name keeps its ink).
 // Every chrome switch is the track-and-knob kind: a `role="switch"` button holding exactly one track that holds exactly
-// one knob, with no dot and no words; it keeps its name and its state, and a click turns it and moves its knob. Each
+// one knob, with no dot and no words (the plugin's Agent toggle is a rail tile, #5866, held in section 29b); it keeps its name and its state, and a click turns it and moves its knob. Each
 // lever switch is named here by hook, so a switch that is not drawn fails by name rather than shrinking a count. A
 // disabled switch draws, on and off alike, the roles the engine's switch definition binds (`switch-control.ts`), typed
 // here and resolved through `PRISM3_DISABLED` from the committed emission, never from the studio's CSS (docs/34): the
@@ -18592,7 +18557,7 @@ for (const host of ['web', 'figma']) {
       for (const place of NEW_PAGES) {
         await goPlace(page, place);
         if (place === 'type') await openTypeAdvanced(page).catch(() => {});
-        const all = await page.evaluate(() => [...document.querySelectorAll('[data-p3="frame"] [role="switch"]')].map((n) => n.getAttribute('data-p3')));
+        const all = await page.evaluate(() => [...document.querySelectorAll('[data-p3="frame"] [role="switch"]:not([data-p3="agent-toggle"])')].map((n) => n.getAttribute('data-p3')));
         for (const hk of all) {
           if (found.has(hk)) continue;
           found.add(hk);
@@ -19472,7 +19437,7 @@ for (const host of ['web', 'figma']) {
 //     the ink and the edge in `GrayText`, and the held mode that is selected keeps its edge while the others hide theirs;
 //   · the status dots (Activity running, which draws green, and failed, which draws red; and the plugin only, where they
 //     are drawn): filled in `CanvasText`, so drawn on the tile's `Canvas`. The Agent tile's dot went with the tile (#3083):
-//     the plugin's Agent switch, on, draws its track in `Highlight` and its knob in `HighlightText`, as every switch does;
+//     the plugin's Agent toggle, on, draws its box in `Highlight` and its glyph in `HighlightText` (#5866);
 //   · the verdict's mark, the check and then the warning with its count: drawn in its tile's forced ink, never `Canvas`;
 //   · focus rings, on a selected chip (the case a `Highlight` fill makes hard), a chip, the selected segment and the tab:
 //     solid, at least 2px, in `CanvasText`;
@@ -19501,7 +19466,7 @@ const FC_KEYS = ['Canvas', 'CanvasText', 'Highlight', 'HighlightText', 'GrayText
 const FC_CASES = ['oracle', 'segment', 'tab', 'held modes', 'palettes specimens', 'controls opt in', 'chip', 'mode check', 'focus rings',
   'live modes', 'switch', 'step picker', 'fills specimens', 'held switch', 'disabled field', 'value picker', 'weights check', 'verdict',
   'type value picker', 'layout value picker'];
-/** The plugin only: its Agent switch, and the font type-ahead, which lists the host's fonts (the web has none to list). */
+/** The plugin only: its Agent toggle, and the font type-ahead, which lists the host's fonts (the web has none to list). */
 // #2909: 'activity dots' went with the plugin's Activity tile. #3083: 'agent dot' went with the Agent tile, for 'agent switch'.
 const FC_PLUGIN_CASES = ['agent switch', 'font list'];
 /** The fonts the type-ahead is handed, as the host would send them. Literal. */
@@ -19869,15 +19834,16 @@ for (const host of ['web', 'figma']) {
       ran.add('verdict');
 
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-      // ── the plugin's Agent switch, on (#3083; it was the Agent tile's dot) ──────────────────────────────────────
+      // ── the plugin's Agent toggle, on (#5866; the Agent switch until then) ──────────────────────────────────────
       // Last, after the console check: a link switched on opens the desktop bridge's socket, which no harness serves.
       if (host === 'figma') {
         step = 'Agent';
         await page.evaluate((st) => window.postMessage({ pluginMessage: { type: 'agent-link-state', state: st } }, '*'), AGENT_ON);
         await page.waitForFunction(() => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
-        const a1 = await page.evaluate(() => { const b = document.querySelector('[data-p3="agent-toggle"]'), t = b?.querySelector('.p3-switch-track'), k = b?.querySelector('.p3-switch-knob');
-          return t && k ? { track: getComputedStyle(t).backgroundColor, knob: getComputedStyle(k).backgroundColor, dot: !!b.querySelector('.p3-dot') } : null; });
-        ok(!!a1 && a1.track === H && a1.knob === HT && !a1.dot, `${where}: #3083: the Agent switch, on, draws its track in Highlight ${H} and its knob in HighlightText ${HT}, with no dot (${JSON.stringify(a1)})`);
+        const a1 = await page.evaluate(() => { const b = document.querySelector('[data-p3="agent-toggle"]'), t = b?.querySelector('.p3-tile-mark'), k = t?.querySelector('svg');
+          return t && k ? { box: getComputedStyle(t).backgroundColor, glyph: getComputedStyle(k).color } : null; });
+        // MUTATION: the toggle's forced-colors rule dropped → this arm, by name.
+        ok(!!a1 && a1.box === H && a1.glyph === HT, `${where}: #5866: the Agent toggle, on, draws its box in Highlight ${H} and its glyph in HighlightText ${HT}, so on differs from off without its fill (${JSON.stringify(a1)})`);
         ran.add('agent switch');
         // #2909: the plugin draws no Activity tile, so its dots under forced colors are RETIRED with it.
         await page.evaluate((st) => window.postMessage({ pluginMessage: { type: 'agent-link-state', state: st } }, '*'), { ...AGENT_ON, on: false, since: null });
@@ -21631,8 +21597,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await new Promise((r) => setTimeout(r, 600));
       const later = await progressOf();
       ok(reading.text === 'Reading this file…' && reading.bar?.tag === 'progress' && reading.bar.value === 0 && reading.bar.max === 1 && reading.bar.label === 'Reading this file…'
-        && reading.inFoot && reading.beforeCancel && reading.go === true && JSON.stringify(reading.rows) === JSON.stringify([['button', '', 'waiting'], ['select', '', 'waiting']]),
-        `${where}: #3302 Q3302.3 A: before the first set the foot reads "Reading this file…" before Cancel, the bar empty, no row has a line, and the update waits (${JSON.stringify(reading)})`);
+        && reading.inFoot && reading.beforeCancel && reading.go === true && JSON.stringify(reading.rows) === JSON.stringify([['button', '', 'waiting'], ['select', 'Prism3 update', 'waiting']]),
+        `${where}: #3302 Q3302.3 A: before the first set the foot reads "Reading this file…" before Cancel, the bar empty, no row has a result, Select only its reason (#5867), and the update waits (${JSON.stringify(reading)})`);
       ok(reading.bar?.anim === 'none' && /^0s(, 0s)*$/.test(reading.bar?.trans ?? '') && JSON.stringify(later) === JSON.stringify(reading),
         `${where}: #3302, #3150: the progress moves only as the host reports a set: no animation or transition on its bar, and the foot and rows read the same 600 ms later (${JSON.stringify({ anim: reading.bar?.anim, trans: reading.bar?.trans, same: JSON.stringify(later) === JSON.stringify(reading) })})`);
       await postMsg(page, { type: 'update-check-progress', done: 0, total: 2, next: 'button' });
@@ -21644,9 +21610,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       ok(first.text === 'Checked 0 of 2 sets' && first.bar?.value === 0 && first.bar.max === 2 && first.bar.label === 'Checked 0 of 2 sets'
         && second.text === 'Checked 1 of 2 sets' && second.bar?.value === 1 && second.bar.max === 2 && second.bar.label === 'Checked 1 of 2 sets' && second.go === true,
         `${where}: #3302 Q3302.1 A: the foot reads "Checked n of N sets", the bar filled by sets, as each set is checked, and the update waits for the answer (${JSON.stringify({ first: [first.text, first.bar], second: [second.text, second.bar] })})`);
-      ok(JSON.stringify(first.rows) === JSON.stringify([['button', 'Checking…', 'checking'], ['select', '', 'waiting']])
-        && JSON.stringify(second.rows) === JSON.stringify([['button', '12 of 648 members change · 2 edited by hand', 'checked'], ['select', 'Checking…', 'checking']]),
-        `${where}: #3302 Q3302.2 A: only the row being checked reads "Checking…", a checked row shows its result as it lands, and a row not reached shows nothing (${JSON.stringify({ first: first.rows, second: second.rows })})`);
+      ok(JSON.stringify(first.rows) === JSON.stringify([['button', 'Checking…', 'checking'], ['select', 'Prism3 update', 'waiting']])
+        && JSON.stringify(second.rows) === JSON.stringify([['button', '12 of 648 members change · 2 edited by hand', 'checked'], ['select', 'Prism3 update · Checking…', 'checking']]),
+        `${where}: #3302 Q3302.2 A: only the row being checked reads "Checking…", a checked row shows its result as it lands, and a row not reached shows no result (${JSON.stringify({ first: first.rows, second: second.rows })})`);
       await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets });
       await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
       const done = await progressOf();
@@ -21667,8 +21633,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // #5198 slice 1: why each set is listed is its status word: Select a Prism3 update. #5252 (the owner, 2026-12-10):
       // Button has hand edits, so it reads as a Kept edits row does, the "Hand-edited" badge after its name, no word.
       ok(JSON.stringify(ck.rows) === JSON.stringify([{ id: 'button', on: 'true', why: null, badge: 'Hand-edited' }, { id: 'select', on: 'true', why: 'Prism3 update', badge: null }]),
-        `${where}: Q2909.8 A, #5198 slice 1, #5252: the due sets are listed, checked; Select with its status word on the right, Button with the "Hand-edited" badge in its place (${JSON.stringify(ck.rows)})`);
-      ok(ck.lines[0] === '12 of 648 members change · 2 edited by hand' && ck.lines[1] === 'No member changes', `${where}: Q2909.8 A: each due set says what the check found (${JSON.stringify(ck.lines)})`);
+        `${where}: Q2909.8 A, #5198 slice 1, #5252: the due sets are listed, checked; Select with its reason at the head of its line (#5867), Button with the "Hand-edited" badge in its place (${JSON.stringify(ck.rows)})`);
+      ok(ck.lines[0] === '12 of 648 members change · 2 edited by hand' && ck.lines[1] === 'Prism3 update · No member changes', `${where}: Q2909.8 A: each due set says what the check found (${JSON.stringify(ck.lines)})`);
       ok(JSON.stringify(ck.breaks) === JSON.stringify([['button', '1 change affects files that use this library: 1 layer removed, which breaks those files: overrides on it are lost.']]), `${where}: #2831: a published set's consumer-breaking line sits under its row, and only under it (${JSON.stringify(ck.breaks)})`);
       // #5466 (owner decision C). (mutation: the row's rebuild line dropped → this arm)
       ok(JSON.stringify(ck.rebuilds) === JSON.stringify([['button', 'content/label (2 variants) · Rebuilt with a new id: overrides on placed instances may reset.']]), `${where}: #5466: the layers an update rebuilds with a new id are named under their set's row, and only under it (${JSON.stringify(ck.rebuilds)})`);
@@ -21804,8 +21770,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         go: document.querySelector('[data-p3="update-go"]')?.disabled ?? null,
       }));
       // #4992 S1: the out-of-date group has no count line of its own; the Queue tab and Update file carry the count.
-      ok(JSON.stringify(bl.due) === '["button"]' && bl.dueLine === null && bl.title === 'Can’t update (1)'
-        && JSON.stringify(bl.rows) === JSON.stringify([['select', 'Can’t update', 'It needs Icon, which this file doesn’t have. Add Icon on Components first.']]) && bl.boxes === 0 && bl.go === false && JSON.stringify(bl.locks) === '["lock"]',
+      ok(JSON.stringify(bl.due) === '["button"]' && bl.dueLine === null && bl.title === 'Can’t update 1'
+        && JSON.stringify(bl.rows) === JSON.stringify([['select', null, 'It needs Icon, which this file doesn’t have. Add Icon on Components first.']]) && bl.boxes === 0 && bl.go === false && JSON.stringify(bl.locks) === '["lock"]',
         `${where}: #3713 blocked apart, #3712 Q-UD2 lock: a blocked set is listed under Can't update yet with its reason and no tick, and Due counts only the set that can run (${JSON.stringify(bl)})`);
       // #3713 (3 of 4): with every Due set blocked and nothing else ticked, Update file is disabled and says why beside
       // it, naming the sets, as its description; with a set to run (above) it says nothing. Literals, DRAFT copy.
@@ -22054,7 +22020,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       }
       // #5252 (the owner's option D, 2026-12-11): Select, held only by what Theme writes, sits in Components' own "After
       // Theme" subgroup, its heading counting it and the reason said once under it (the words as the owner's mock had them,
-      // typed here); its row draws no line of its own, and no row says "Updated after Theme". Button, not held, stays in
+      // typed here); its row says only why it is due, and no row says "Updated after Theme". Button, not held, stays in
       // the main list with its check line.
       const tg = await page.evaluate(() => {
         const comps = document.querySelector('[data-p3="update-group-components"]'), sub = comps?.querySelector('[data-p3="update-group-after-theme"]');
@@ -22070,11 +22036,11 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       ok(JSON.stringify(tg.main) === '["button"]' && JSON.stringify(tg.sub) === '["select"]',
         `${where}: #5252 option D: Select, held for Theme, sits in Components' "After Theme" subgroup; Button stays in the main list (${JSON.stringify(tg)})`);
       // MUTATION: the heading counting every due set (`afterThemeTitle(updating.length)`) → this arm, by name.
-      ok(tg.title === 'After Theme (1)' && tg.why === 'Theme writes the variables and styles this set binds first, so it updates after Theme.',
-        `${where}: #5252 option D: the subgroup is headed "After Theme (1)", counting its one set, with the reason once under it (${JSON.stringify([tg.title, tg.why])})`);
+      ok(tg.title === 'After Theme 1' && tg.why === 'Theme writes the variables and styles this set binds first, so it updates after Theme.',
+        `${where}: #5252 option D: the subgroup is headed "After Theme 1", counting its one set, with the reason once under it (${JSON.stringify([tg.title, tg.why])})`);
       // MUTATION: the held row keeps its line (`line: check`) → this arm, by name.
-      ok(tg.subLines.length === 0 && tg.repeated === 0 && /members change/.test(tg.buttonLine ?? ''),
-        `${where}: #5252 option D: Select's row draws no line of its own and no row says "Updated after Theme"; Button keeps its check line (${JSON.stringify([tg.subLines, tg.repeated, tg.buttonLine])})`);
+      ok(JSON.stringify(tg.subLines) === '["Prism3 update"]' && tg.repeated === 0 && /members change/.test(tg.buttonLine ?? ''),
+        `${where}: #5252 option D: Select's row says only why it is due (#5867), and no row says "Updated after Theme"; Button keeps its check line (${JSON.stringify([tg.subLines, tg.repeated, tg.buttonLine])})`);
       await page.evaluate(() => { window.__ia2.length = 0; });
       await hooks.click(page.locator('[data-p3="update-go"]'));
       await updatesClosed(page);
@@ -22253,7 +22219,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         // #5198 slice 1: a group's title starts where its rows' checkboxes do; a due row's line starts where its name does.
         const card = document.querySelector('[data-p3="update-group-components"]');
         const due = document.querySelector('[data-p3="update-due-row"]');
-        const box = card?.querySelector('[role="checkbox"]')?.getBoundingClientRect();
+        const box = card?.querySelector('[role="checkbox"] > .p3-check-box')?.getBoundingClientRect();
         return { card: [left(card?.querySelector('.p3-upd-subtitle')), box ? Math.round(box.left) : null],
           due: [left(due?.querySelector('.p3-upd-setname')), left(due?.querySelector('[data-p3="update-set-check"]'))] };
       });
@@ -22757,7 +22723,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // #5198 slice 1: the Queue's group labels, in order, each at one level: Theme (unchecked here), Components (the sets to
     // add, then the due sets), Docs.
     ok(JSON.stringify(u.groups) === JSON.stringify(['update-item-theme', 'update-group-components', 'update-group-docs']) && u.level.length === 1
-      && JSON.stringify(u.subtitles) === JSON.stringify(['Theme', 'Components', 'Docs']),
+      && JSON.stringify(u.subtitles) === JSON.stringify(['Theme', 'Components 10', 'Docs 1']),
       `${where}: #5198 slice 1: the Queue's groups: Theme, Components, Docs, each titled at one level (${JSON.stringify({ groups: u.groups, level: u.level, subtitles: u.subtitles })})`);
     ok(JSON.stringify(u.rows) === JSON.stringify(S_ORDER), `${where}: Q833 A: To add lists the queue in Components' order, with its names (${JSON.stringify(u.rows)})`);
     // #4992 S1 (board B1): the sets a chosen one needs sit under its own row, "+ …", out of their family too: Dialog and
@@ -22767,7 +22733,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(u.ticks === S_ORDER.length && u.removes.length === 0 && JSON.stringify(u.mores) === JSON.stringify(S_ORDER.map(([, n]) => `More actions for ${n}`)) && u.removeAll === 'More actions for Components' && u.removeAllBtn === 0,
       `${where}: Q3129.8 A, #5198 slice 1: a queued set has a checkbox, checked, and its Remove from queue in a ⋯ named for it, closed; Remove all is in the Components label's ⋯ (owner, 2026-12-09), not a button (${JSON.stringify({ ticks: u.ticks, removes: u.removes.length, mores: u.mores, removeAll: u.removeAll, removeAllBtn: u.removeAllBtn })})`);
     // #4992 S1: the groups carry no count lines; the Queue tab counts: 7 added, 3 out of date and Style guides, 11.
-    ok(u.line === null && u.dueLine === null && u.tab === 'Queue · 11', `${where}: #4992 S1: no count line under a group, the Queue tab counting 11 (${JSON.stringify([u.line, u.dueLine, u.tab])})`);
+    ok(u.line === null && u.dueLine === null && u.tab === 'Queue 11', `${where}: #4992 S1: no count line under a group, the Queue tab counting 11 (${JSON.stringify([u.line, u.dueLine, u.tab])})`);
     ok(JSON.stringify(u.due) === JSON.stringify([['button', 'Button', 'true'], ['text-field', 'Text field', 'true'], ['tag', 'Tag', 'true']]),
       `${where}: P5: Due names its sets as Components does, ticked (${JSON.stringify(u.due)})`);
     ok(u.overflow === 0 && u.targets.length === 2 * S_ORDER.length + 1 && u.targets.every((t) => t >= 24), `${where}: no To add row overflows, and every checkbox and ⋯ (Components' too) is a target of at least 24px (${u.overflow} overflowing, smallest ${Math.min(...u.targets)})`);
@@ -22912,15 +22878,15 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
         tick: [row ? 'true' : null, [row?.querySelector('.p3-upd-setname')?.textContent ?? null, row?.querySelector('[data-p3="update-panels-count"]')?.textContent ?? null, x?.getAttribute('aria-label') ?? null, x?.getAttribute('aria-checked') ?? null].join(' | ')],
         line: document.querySelector('[data-p3="update-panels-line"]')?.textContent ?? null,
         show: [show?.textContent ?? null, show?.getAttribute('aria-expanded') ?? null], listShown: !!list?.checkVisibility(),
-        saves: !!document.querySelector('[data-p3="update-body"] > [data-p3="update-saves"]'),
+        saves: document.querySelector('[data-p3="update-count-line"] > [data-p3="update-saves"]')?.textContent === 'Saves a version first.',
         targets: [x, show].map((b) => { const r = b?.getBoundingClientRect(); return r ? Math.min(r.width, r.height) : 0; }),
         go: document.querySelector('[data-p3="update-go"]')?.disabled ?? null,
       };
     });
-    ok(JSON.stringify(g.subgroups) === '["update-group-docs"]' && JSON.stringify(g.subtitles) === '["Theme","Docs"]' && JSON.stringify(g.tick) === '["true","Usage panels | 8 sets | Usage panels | true"]',
+    ok(JSON.stringify(g.subgroups) === '["update-group-docs"]' && JSON.stringify(g.subtitles) === '["Theme","Docs 1"]' && JSON.stringify(g.tick) === '["true","Usage panels | 8 sets | Usage panels | true"]',
       `${where}: Q3137.1 A, #5198 slice 1: Usage panels is one row under Docs, "8 sets", with its checkbox, checked (${JSON.stringify({ subgroups: g.subgroups, subtitles: g.subtitles, tick: g.tick })})`);
     ok(g.line === 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No member changes.' && g.saves && g.go === false,
-      `${where}: the all-missing line (DRAFT); the Queue closes on "Saves a version first…"; Update file can run (${JSON.stringify({ line: g.line, saves: g.saves, go: g.go })})`);
+      `${where}: the all-missing line (DRAFT); the foot's line ends "Saves a version first." (#5867); Update file can run (${JSON.stringify({ line: g.line, saves: g.saves, go: g.go })})`);
     ok(JSON.stringify(g.show) === '["Show the 8 sets","false"]' && !g.listShown && g.targets.every((t) => t >= 24),
       `${where}: Q3137.5 A: past six, the names sit under "Show the 8 sets", closed; the checkbox and the disclosure are targets of at least 24px (${JSON.stringify({ show: g.show, listShown: g.listShown, targets: g.targets })})`);
     step = 'the disclosure, open';
@@ -23012,7 +22978,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     const after = await page.evaluate(() => ({ row: !!document.querySelector('[data-p3="clean-row-panels"]'), rm: !!document.querySelector('[data-p3="clean-prune-confirm"]') }));
     ok(!after.row && !after.rm, `${where}: #4878: after the removal, only hand-edited panels are left: no row, nothing to remove (${JSON.stringify(after)})`);
     // #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up with
-    // stale items, panels to remove and retired tables at once. The Queue's checkbox list: the master "Remove (41 of 41)"
+    // stale items, panels to remove and retired tables at once. The Queue's checkbox list: the master "Remove 41 of 41"
     // over the groups in the board's order, a row per style, collection, set and table, each with its second line and
     // status word; the consequence line once, at the end; the foot's "Removing 41 of 41 items", Cancel and "Remove 41
     // items" on one row, none clipped. Unchecking a row holds it, dimmed, "Kept · stays for a later clean-up", and the
@@ -23042,7 +23008,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
           return [row?.querySelector('.p3-upd-setname')?.textContent ?? null, row?.querySelector('.p3-upd-setline')?.textContent ?? null,
             row?.querySelector('.p3-upd-word')?.textContent ?? null, b.getAttribute('aria-checked'), row?.getAttribute('data-held') ?? null];
         }),
-        master: m?.getAttribute('aria-checked') ?? null, masterText: m?.textContent ?? null, masterBold: m?.querySelector('b')?.textContent ?? null,
+        master: m?.getAttribute('aria-checked') ?? null, masterText: m?.textContent ?? null, masterCount: m?.querySelector('.p3-upd-count')?.textContent ?? null,
         consequence: [...document.querySelectorAll('[data-p3="clean-consequence"]')].map((n) => n.textContent),
         last: [...(document.querySelector('[data-p3="update-body"]')?.children ?? [])].at(-1)?.getAttribute('data-p3') ?? null,
         line: document.querySelector('[data-p3="clean-count-line"]')?.textContent ?? null,
@@ -23053,18 +23019,18 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     });
     const rows = await list();
     const STALE = 'Stale';
-    ok(canon(rows.groups) === canon(['Styles', 'Variables', 'Canvas labels and backdrops', 'Usage panels', 'Style-guide tables'])
+    ok(canon(rows.groups) === canon(['Styles 1', 'Variables 2', 'Canvas labels and backdrops 1', 'Usage panels 2', 'Style-guide tables 3'])
       && canon(rows.rows) === canon([['old/brand', 'Color style · Prism3 no longer writes it', STALE, 'true', null],
         ['color', '3 variables Prism3 no longer writes', '3 stale', 'true', null], ['size', '2 variables Prism3 no longer writes', '2 stale', 'true', null],
         ['Button', '2 canvas labels Prism3 no longer draws', STALE, 'true', null],
         ['Checkbox', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null], ['Slider', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null],
         ['Elevation', 'Style-guide table Prism3 no longer draws', 'Retired', 'true', null], ['Opacity', 'Style-guide table Prism3 no longer draws', 'Retired', 'true', null],
         ['Breakpoints', 'Style-guide table Prism3 no longer draws', 'Retired', 'true', null]])
-      && rows.master === 'true' && rows.masterText === 'Remove (41 of 41)' && rows.masterBold === 'Remove'
+      && rows.master === 'true' && rows.masterText === 'Remove 41 of 41' && rows.masterCount === '41 of 41'
       && canon(rows.consequence) === canon(['Deleting a style or variable unbinds any layer that uses it. Nothing outside this theme is touched.']) && rows.last === 'clean-consequence'
       && rows.line === 'Removing 41 of 41 items' && canon(rows.foot) === canon(['clean-cancel', 'clean-prune-confirm']) && rows.label === 'Remove 41 items'
-      && canon(rows.chevrons) === canon(['Stale variables in color', 'Stale variables in size']) && rows.oneRow && rows.clipped.length === 0 && rows.tab === 'Clean up · 41',
-      `${where}: #5198 s4 Clean up rows: the board's groups and rows, each its second line and status word, all checked; "Remove (41 of 41)"; the consequence line once, at the end; the foot "Removing 41 of 41 items", Cancel and "Remove 41 items" on one row, none clipped (${JSON.stringify(rows)})`);
+      && canon(rows.chevrons) === canon(['Stale variables in color', 'Stale variables in size']) && rows.oneRow && rows.clipped.length === 0 && rows.tab === 'Clean up 41',
+      `${where}: #5198 s4 Clean up rows: the board's groups and rows, each its second line and status word, all checked; "Remove 41 of 41"; the consequence line once, at the end; the foot "Removing 41 of 41 items", Cancel and "Remove 41 items" on one row, none clipped (${JSON.stringify(rows)})`);
     // Holds: Opacity, size and Slider unchecked.
     for (const name of ['Opacity', 'size', 'Slider']) {
       await hooks.click(page.locator(`[data-p3="clean-pick"][aria-label="${name}"]`));
@@ -23073,10 +23039,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     const held = await list();
     const heldRow = (name) => held.rows.find((x) => x[0] === name);
     const dim = await page.evaluate(() => { const row = document.querySelector('.p3-upd-qrow[data-held="true"]'); return row ? Number(getComputedStyle(row.querySelector('.p3-upd-qtext')).opacity) : null; });
-    ok(held.master === 'mixed' && held.masterText === 'Remove (28 of 41)' && held.line === 'Removing 28 of 41 items' && held.label === 'Remove 28 items' && held.tab === 'Clean up · 41'
+    ok(held.master === 'mixed' && held.masterText === 'Remove 28 of 41' && held.line === 'Removing 28 of 41 items' && held.label === 'Remove 28 items' && held.tab === 'Clean up 41'
       && ['Opacity', 'size', 'Slider'].every((n) => heldRow(n)?.[1] === 'Kept · stays for a later clean-up' && heldRow(n)?.[3] === 'false' && heldRow(n)?.[4] === 'true')
-      && heldRow('size')?.[2] === '2 stale' && heldRow('Slider')?.[2] === 'Panels off' && heldRow('Opacity')?.[2] === 'Retired' && dim !== null && dim < 1,
-      `${where}: #5198 s4 Clean up holds: an unchecked row stays in place, dimmed, "Kept · stays for a later clean-up", its status word kept; the master mixed; the foot counts 28 of 41 (${JSON.stringify({ master: held.master, text: held.masterText, line: held.line, dim, rows: held.rows.filter((x) => x[4]) })})`);
+      && heldRow('size')?.[2] === '2 stale' && heldRow('Slider')?.[2] === 'Panels off' && heldRow('Opacity')?.[2] === 'Retired' && dim === 1,
+      `${where}: #5198 s4 Clean up holds: an unchecked row stays in place, nothing faded (#5770), "Kept · stays for a later clean-up", its status word kept; the master mixed; the foot counts 28 of 41 (${JSON.stringify({ master: held.master, text: held.masterText, line: held.line, dim, rows: held.rows.filter((x) => x[4]) })})`);
     // The slide-over: color's chevron, then Escape back to the list, focus on the chevron that opened it.
     await page.locator('[data-key="clean-open=color"]').focus();
     await page.keyboard.press('Enter');
@@ -23248,17 +23214,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-ok(fadedSeen.get(5770) > 0, `#5377: the held rows' fade (#5770) still puts text or a glyph under its floor here (${fadedSeen.get(5770)} excused); once none is, remove its KNOWN_FADED entry`);
 } // 3137
 // =============================================================================================
 // §3133 — A DUE SET'S TAG STAYS INSIDE UPDATE FILE (#3133)
 // =============================================================================================
 // At 380 the due rows drew each set's name and its why-tag on one line that could not wrap: a long tag ran past the
 // dialog's body and was clipped ("Du", "Due · it"), and squeezed the name to a letter or two. The plugin at 380 and 1280,
-// light and dark: three due sets, one per reason, planted as the main thread posts them, Update file opened and its
+// light and dark: three due sets, one per reason (since #5867 the reason heads the row's second line, and the brand's
+// settings, the usual one, goes unsaid), planted as the main thread posts them, Update file opened and its
 // check answered. EXPECTED (literal rules typed here): at every width each tag is drawn whole, inside the body's content
-// box and inside its own row, and each name is drawn whole; at 1280 each tag stays on its name's line (the wide layout
-// is unchanged). ACTUAL: the drawn rects.
+// box and inside its own row, and each name is drawn whole. ACTUAL: the drawn rects.
 // Mutation, failing here by name: the name and tag back on the box's own unwrapping line (`check(…, label, …)` handed
 // the two spans, not the `.p3-upd-checktext` wrapper) → `#3133 figma light 380: each due set's tag is drawn whole,
 // inside the Update dialog's body …` (and dark).
@@ -23289,25 +23254,19 @@ for (const w of [380, 1280]) for (const theme of ['light', 'dark']) {
       return { inner: inner && [r1(inner.left), r1(inner.right)], scrolls: body ? body.scrollWidth > body.clientWidth : null,
         rows: [...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])')].map((b) => {
           const tag = b.querySelector('[data-p3="update-set-due"]'), name = b.querySelector('.p3-upd-setname');
-          const t = tag?.getBoundingClientRect(), n = name?.getBoundingClientRect(), row = b.getBoundingClientRect();
+          const t = tag?.getBoundingClientRect(), row = b.getBoundingClientRect();
           return { id: b.dataset.id, tag: tag?.textContent ?? null, l: t && r1(t.left), r: t && r1(t.right), rowR: r1(row.right),
-            tagWhole: !!tag && tag.scrollWidth <= tag.clientWidth + 0.5, nameWhole: !!name && name.scrollWidth <= name.clientWidth + 0.5,
-            sameLine: !!t && !!n && Math.abs((t.top + t.bottom) / 2 - (n.top + n.bottom) / 2) <= 2 };
+            tagWhole: !!tag && tag.getClientRects().length === 1, nameWhole: !!name && name.scrollWidth <= name.clientWidth + 0.5,
+          };
         }) };
     });
     const ids = rows.rows.map((r) => r.id).sort();
-    ok(JSON.stringify(ids) === JSON.stringify(Object.keys(DUE_3133).sort()) && rows.rows.every((r) => r.tag), `${where}: the three due sets are listed, each with its tag (${JSON.stringify(rows.rows.map((r) => [r.id, r.tag]))})`);
-    const out = rows.rows.filter((r) => !r.tag || !rows.inner || r.l < rows.inner[0] - 0.5 || r.r > rows.inner[1] + 0.5 || r.r > r.rowR + 0.5 || !r.tagWhole);
+    ok(JSON.stringify(ids) === JSON.stringify(Object.keys(DUE_3133).sort()) && canon(rows.rows.map((r) => [r.id, r.tag])) === canon([['text-field', 'Prism3 update'], ['password-field', null], ['search-field', 'Prism3 update']]), `${where}: the three due sets are listed, each with its reason, but for the brand's settings, the usual one (${JSON.stringify(rows.rows.map((r) => [r.id, r.tag]))})`);
+    const out = rows.rows.filter((r) => r.tag !== null).filter((r) => !rows.inner || r.l < rows.inner[0] - 0.5 || r.r > rows.inner[1] + 0.5 || r.r > r.rowR + 0.5 || !r.tagWhole);
     ok(rows.inner && out.length === 0 && rows.scrolls === false,
       `${where}: each due set's tag is drawn whole, inside the Update dialog's body and its own row (body content ${JSON.stringify(rows.inner)}, scrolls sideways ${rows.scrolls}${out.length ? `; ${out.map((r) => `${r.id} "${r.tag}" ${r.l}–${r.r}, row to ${r.rowR}${r.tagWhole ? '' : ', clipped'}`).join('; ')}` : ''})`);
     const cut = rows.rows.filter((r) => !r.nameWhole).map((r) => r.id);
     ok(cut.length === 0, `${where}: each due set's name is drawn whole beside or above its tag (${cut.length ? `cut: ${cut.join(', ')}` : 'none cut'})`);
-    // #5198 slice 1: the reason is the row's status word, at its end. #5252 (the owner, 2026-12-10): every part of a row
-    // centers on the name's first line, so the word sits on the name's line at every window width; before #5252 it was
-    // centered on the whole text block, which this arm read as "under the name". MUTATION: the rows' `align-items:
-    // flex-start` back to `center` → this arm, by name.
-    const off = rows.rows.filter((r) => !r.sameLine).map((r) => r.id);
-    ok(off.length === 0, `${where}: #5252: each due set's reason sits at its row's end on the name's line (${off.length ? `off the name's line: ${off.join(', ')}` : 'all on it'})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -24346,8 +24305,8 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
       // hidden (`hidden`), not removed, so it has its own exit: the menu's fade, drawn through it. Driven directly, as the
       // error strip is: the bridge that asks for a code is not in the page.
       step = 'the pairing prompt';
-      const PAIR = '[data-p3="bar-agent"] [data-p3="agent-pair"]';
-      ok(await page.evaluate((s) => document.querySelector(s)?.hidden === true, PAIR), `#3245 ${where}: premise, the pairing prompt is in the bar's agent slot, hidden (${PAIR})`);
+      const PAIR = '[data-p3="rail-agent"] [data-p3="agent-pair"]';
+      ok(await page.evaluate((s) => document.querySelector(s)?.hidden === true, PAIR), `#3245 ${where}: premise, the pairing prompt is in the rail's agent slot, hidden (${PAIR})`);
       await slow();
       await change(page, (s) => { document.querySelector(s).hidden = false; }, PAIR);
       const pIn = await movesOf(page, PAIR);
@@ -25737,14 +25696,12 @@ if (runs('3553-cards')) {
 } // 3553-cards
 // #3553 Q-UI9, Q-UI10 AND Q-UI13 (the owner's A on each): PLACE NAMES, THE AGENT LABEL AND THE RAIL'S TOOLTIPS. Q-UI9: the
 // rail read "Docs" while the area's name, tooltip and title read "Documentation", which does not fit the rail's tile, so
-// the area is "Docs" throughout; Shape's preview is titled "Shape", not "Size & shape". Q-UI10: at 380 the Agent switch
-// dropped its "Agent" label and stood as a bare toggle; at 380 it now shows the agent glyph (the word there trimmed the
-// brand name), the word at 1280. Q-UI13: an area tile repeated its
+// the area is "Docs" throughout; Shape's preview is titled "Shape", not "Size & shape". Q-UI10: at 380 the Agent
+// switch's word trimmed the brand name; the switch left the bar for the rail (#5866), and the name stays whole. Q-UI13: an area tile repeated its
 // visible label in a tooltip, which stayed under the resting pointer after a click and covered the page's first line;
 // area tiles draw none, and the label-less foot tiles keep theirs (section 1 holds those). Both hosts, both themes, 1280
 // and 380. MUTATIONS (each after a `wip:` commit): `name: 'Documentation'` back in `RAIL_AREAS` → `#3553 Q-UI9 … the Docs
-// area's tile name and its title agree`; the narrow glyph rule dropped → `#3553 Q-UI10 … the Agent switch shows its
-// label`; `tip.remove()` dropped from `rail.ts` → `#3553 Q-UI13 … no area tile draws a tooltip`.
+// area's tile name and its title agree`; `tip.remove()` dropped from `rail.ts` → `#3553 Q-UI13 … no area tile draws a tooltip`.
 if (runs('3553-shell')) {
   console.log(`\nPlace names, the Agent label and the rail's tooltips (#3553 Q-UI9, Q-UI10, Q-UI13)\n${'='.repeat(78)}`);
   for (const host of ['web', 'figma']) for (const [w, h] of [[1280, 900], [380, 420]]) for (const theme of ['light', 'dark']) {
@@ -25777,21 +25734,11 @@ if (runs('3553-shell')) {
           name: document.querySelector('[data-p3="rail-documentation"]')?.getAttribute('aria-label') ?? null,
           label: document.querySelector('[data-p3="rail-documentation"] .p3-tile-label')?.textContent ?? null }));
         ok(d.title === 'Docs' && d.name === 'Docs' && d.label === 'Docs', `#3553 Q-UI9 ${where}: the Docs area's tile name and its title agree, "Docs" (${JSON.stringify(d)})`);
-        // Q-UI10: the Agent switch's label, inside the bar: the word at 1280, the agent glyph at 380. The brand switcher keeps
-        // its whole name beside it (the word at 380 had trimmed it to "Pri…").
-        step = 'agent';
-        const a = await page.evaluate(() => {
-          const vis = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).display !== 'none';
-          const lab = document.querySelector('[data-p3="bar-agent"] .p3-agent-switch-label');
-          const bar = document.querySelector('[data-p3="top-bar"]').getBoundingClientRect();
-          const word = lab?.querySelector('.p3-agent-switch-word'), g = lab?.querySelector('svg.p3-ico');
-          const r = vis(lab) ? lab.getBoundingClientRect() : null;
-          return { word: vis(word), glyph: vis(g) ? g.dataset.glyph ?? '?' : null, inBar: !!r && r.width > 0 && r.left >= bar.left - 0.5 && r.right <= bar.right + 0.5,
-            trim: document.querySelector('[data-p3="frame"]')?.dataset.barFit ?? null };
-        });
-        const want = w < 600 ? !a.word && a.glyph === 'agent' : a.word && a.glyph === null;
-        ok(want && a.inBar, `#3553 Q-UI10 ${where}: the Agent switch shows its label (${w < 600 ? 'the agent glyph' : 'the word'}) inside the bar (${JSON.stringify(a)})`);
-        ok(a.trim !== 'trim', `#3553 Q-UI10 ${where}: the brand switcher keeps its whole name beside it, no trim (${JSON.stringify(a)})`);
+        // Q-UI10: the brand switcher keeps its whole name in the bar. (The Agent switch it shared the row with is on the rail
+        // since #5866; its word is held in section 10.)
+        step = 'the brand name';
+        const a = await page.evaluate(() => ({ trim: document.querySelector('[data-p3="frame"]')?.dataset.barFit ?? null }));
+        ok(a.trim !== 'trim', `#3553 Q-UI10 ${where}: the brand switcher keeps its whole name, no trim (${JSON.stringify(a)})`);
       }
       // Q-UI9: Shape's preview title, the tab's own word; #4812: the owner's "Shape & depth", Depth merged in.
       step = 'shape';
@@ -25813,9 +25760,8 @@ if (runs('3553-shell')) {
 // bar's resting icon ink per host and theme, read off the approved build (`icon-2`), never off another glyph. At the
 // narrow tier the switcher drops the brand's swatch so its whole name fits beside Reset (Q-UI10), and the wider tiers keep
 // it; the name is never cut at any width. Both hosts, both themes, at 1280, 1024, 640 and 380. REPRESENTED: the arm fails
-// when Reset's glyph or the chevron is not among those read, or, in the plugin at 380, the agent glyph. MUTATIONS (each
-// after a `wip:` commit): the agent glyph's ink back to `icon` in `chrome.css` → `#4808 4808-bar figma … 380: every bar
-// glyph at rest draws a 1.5 stroke at 16px in the bar's icon ink`; the narrow swatch rule dropped → `#4808 4808-bar figma
+// when Reset's glyph or the chevron is not among those read (the agent glyph left the bar with #5866). MUTATION (after a
+// `wip:` commit): the narrow swatch rule dropped → `#4808 4808-bar figma
 // … 380: the switcher drops the swatch …` and `#3553 Q-UI10 … no trim`.
 const BAR_GLYPH = { stroke: '1.5px', size: 16 };
 const BAR_ICON_INK = { 'web light': 'rgb(103, 105, 107)', 'web dark': 'rgb(166, 167, 169)', 'figma light': 'rgb(103, 105, 107)', 'figma dark': 'rgb(166, 167, 169)' };
@@ -25855,7 +25801,7 @@ if (runs('4808-bar')) {
       const ink = BAR_ICON_INK[`${host} ${theme}`];
       const wrong = r.glyphs.filter((g) => g.stroke !== BAR_GLYPH.stroke || g.w !== BAR_GLYPH.size || g.h !== BAR_GLYPH.size || g.ink !== ink || g.color !== ink);
       const seen = new Set(r.glyphs.map((g) => g.glyph));
-      const need = ['reset', 'chev', ...(host === 'figma' && w < 600 ? ['agent'] : [])];
+      const need = ['reset', 'chev'];
       ok(r.resetOn && need.every((n) => seen.has(n)), `#4808 ${where}: premise, Reset is enabled and the bar's glyphs are read, ${need.join(', ')} among them (${JSON.stringify([...seen])}, Reset on ${r.resetOn})`);
       ok(wrong.length === 0, `#4808 ${where}: every bar glyph at rest draws a ${BAR_GLYPH.stroke} stroke at ${BAR_GLYPH.size}px in the bar's icon ink ${ink} (${JSON.stringify(wrong.length ? wrong : r.glyphs)})`);
       ok(r.swatch === (w >= 600), `#4808 ${where}: the switcher ${w < 600 ? 'drops the swatch at the narrow tier' : 'keeps the swatch'} (drawn ${r.swatch})`);
@@ -27036,7 +26982,7 @@ if (runs('focus-audit')) {
   // #4228: the agent link's pairing prompt, in the plugin's network build. "Not now" hid the box that held focus, and
   // focus fell to <body>. The prompt shows only while the desktop bridge asks for a code, so a stand-in socket plays
   // the bridge: it opens and sends its challenge, and with no token stored the relay asks for the code. EXPECTED
-  // (typed here): focus on the Agent switch after Not now. Mutation that fails here BY NAME: `renderPair` hiding the
+  // (typed here): focus on the Agent toggle after Not now. Mutation that fails here BY NAME: `renderPair` hiding the
   // box without moving focus → `#4228 …`.
   {
     const where = 'focus-audit figma light 1280, the pairing prompt';
@@ -27064,7 +27010,7 @@ if (runs('focus-audit')) {
       await settle(page);
       const after = await page.evaluate(() => ({ hidden: document.querySelector('[data-p3="agent-pair"]')?.hidden ?? null, focus: document.activeElement === document.body ? 'BODY' : document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName }));
       ok(shown === 'agent-pair-code' && after.hidden === true && after.focus === 'agent-toggle',
-        `#4228 ${where}: the prompt took focus into its field, and after Not now focus is on the Agent switch (shown with focus on ${shown}; after ${JSON.stringify(after)})`);
+        `#4228 ${where}: the prompt took focus into its field, and after Not now focus is on the Agent toggle (shown with focus on ${shown}; after ${JSON.stringify(after)})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -27815,7 +27761,8 @@ for (const host of ['web', 'figma']) {
 // preview here), on both hosts. Each closes on Escape with the pointer and focus where they were; the press goes on, so an
 // open menu, picker or search field closes with it (owner decision B, 2026-12-22); it comes back when the pointer or
 // keyboard focus returns, and a mouse press on the tile is neither.
-// INDEPENDENT OF ITS SUBJECT (docs/34): the tiles are typed here by hook, and a tile drawn that is not listed fails.
+// INDEPENDENT OF ITS SUBJECT (docs/34): the tiles are typed here by hook, and a tile drawn that is not listed fails. The plugin's
+// Agent toggle draws its tooltip only while it has something to add (#5866), so section 5866-agent holds its Escape.
 // Mutations, each failing here by name: `escapeTip`'s call dropped from `tileParts` → `… Escape closes the hovered tile's
 // tooltip`; from `kit.ts` → `… Escape closes a token pill's hover value`; the press
 // stopped there → `… one Escape closes the tooltip and the open menu`; stopped with no tip drawn → `… Escape gets through when
@@ -27834,7 +27781,7 @@ for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   let step = 'the tiles';
   try {
-    const drawn = await page.evaluate(() => [...document.querySelectorAll('.p3-tile:has(> .p3-tile-tip)')].filter((n) => n.getClientRects().length > 0).map((n) => n.dataset.p3).sort());
+    const drawn = await page.evaluate(() => [...document.querySelectorAll('.p3-tile:has(> .p3-tile-tip)')].filter((n) => n.getClientRects().length > 0 && !n.matches('[data-p3="agent-toggle"]')).map((n) => n.dataset.p3).sort());
     ok(JSON.stringify(drawn) === JSON.stringify(ET_TILES[host]), `${where}: the tiles with a tooltip are the ones listed here (${drawn.join(', ')})`);
     for (const role of ET_TILES[host]) {
       step = `${role}, hovered`;
@@ -28116,8 +28063,9 @@ console.log(`\n#4864 — Docs' adds are marked new or again, and the add notice'
     await page.waitForFunction(() => window.__q.length >= 8, null, { timeout: 5000 }).catch(() => {});
     ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new","setting","new","again"]', `${where}: Usage panels' re-add posts one save marked again (${JSON.stringify(await saves())})`);
     step = 'View updates';
-    // The file keeps the last save and answers it; the host lists the two sets that lack a panel.
-    const last = await page.evaluate(() => window.__q[window.__q.length - 1].settings);
+    // The file answers what it now holds: the last save, with its own style-guide fields for what each save left out, since a
+    // save carries only what changed (#5817). The host lists the two sets that lack a panel.
+    const last = await page.evaluate(() => ({ ...window.__q[window.__q.length - 1].settings, styleGuide: Object.assign({}, ...window.__q.map((m) => m.settings.styleGuide ?? {})) }));
     await postMsg(page, { type: 'doc-settings', settings: last });
     const before = await page.evaluate(() => !!document.querySelector('[data-p3="update-drawer"]'));
     await postMsg(page, { type: 'open-update-file' });
@@ -28145,8 +28093,8 @@ if (runs('4992')) {
 console.log(`\n#4992 S1, #5198 slice 1 — Updates: the top bar's button, the drawer over a dimmed page, its Queue and Clean up tabs\n${'='.repeat(78)}`);
 // Every expectation below is typed by hand from the fixture and #5198's approved words (docs/34), never read back from the
 // drawer or the copy table. #5198 slice 1 (owner, 2026-12-09): the Queue is Figma's Publish dialog: group labels, rows of
-// checkbox, tile, name, one muted line and a status word; a master "In this update (k of n)", mixed between; unchecking a
-// row holds it, dimmed, "Held · stays for a later update"; Remove from queue in an added row's ⋯; Can't update at the top;
+// checkbox, tile, name, one muted line and a status word; a master "In this update k of n", mixed between; unchecking a
+// row holds it, dimmed, "Held · stays for a later update"; Remove from queue in an added row's ⋯; Can't update under the work (#5867);
 // Unchanged and Updates off closed at the end; the foot "Updating k of n changes", Cancel and Update file; an overlay
 // about 540 wide over a dimmed page, which it no longer pushes, still covering the page at the narrow tier.
 // The file: Button, Tag, Icon and Focus ring in it, Tag due on its settings; Banner and Badge queued. Banner nests Link and
@@ -28161,7 +28109,7 @@ console.log(`\n#4992 S1, #5198 slice 1 — Updates: the top bar's button, the dr
 // The fix lane's (#5200 review B1, B2, S3–S7):
 //   · the ⋯ menu's `right: auto` back (it opened off the drawer's end) → `… ⋯ on Banner … inside the drawer …` and
 //     `… Tag held: … its ⋯ menu … inside the drawer …`;
-//   · the master spliced before Can't update again → `… "Can't update (1)" heads the Queue, above the master …`;
+//   · Can't update pushed before the work again → `… the master "In this update" heads the Queue …`;
 //   · a held due set still run (`updateDefsOf` given every due set) → `… a held due set: Update file updates Button alone …`;
 //   · a Kept edits row back to its fixed width at 380 (the narrow wrap dropped) → `… Kept edits … no sideways scroll …`;
 //   · a Kept edits row on Overwrite left out of `counted` → `… Kept edits … the count is what runs …`.
@@ -28202,16 +28150,13 @@ const U_KEPT_CHECK = { type: 'update-check', previewHash: 'H-5200k', missing: []
   { def: 'icon', hash: 'i', members: 12, update: 2, add: 0, drop: 0, handEdited: 2, noBaseline: 0, blocked: false, upToDate: false }] };
 // #5252: the same file, the check finding Tag (due) edited by hand too.
 const U_HAND_CHECK = { ...U_KEPT_CHECK, previewHash: 'H-5252', sets: U_KEPT_CHECK.sets.map((x) => (x.def === 'tag' ? { ...x, handEdited: 2 } : x)) };
-/** #5252 (the owner, 2026-12-10): each Queue row as drawn: its padding, and the center of each part beside the name, from
- *  the center of the name's first line (a Range over the name, its first client rect). Read in CSS pixels. */
+/** #5867: each Queue row as drawn: the center of each part, from the center of the row's text. Read in CSS pixels. */
 const uAlign = (page) => page.evaluate(() => {
   const d = document.querySelector('[data-p3="update-drawer"]');
   const mid = (n) => { if (!n || !n.getClientRects().length) return null; const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
   return [...(d?.querySelectorAll('.p3-upd-qlist > .p3-upd-pick') ?? [])].filter((r) => r.getClientRects().length).map((r) => {
-    const nm = r.querySelector('.p3-upd-setname'); const rg = document.createRange(); rg.selectNodeContents(nm); const f = rg.getClientRects()[0];
-    const name = f.top + f.height / 2; const off = (q) => { const m = mid(r.querySelector(q)); return m === null ? null : +(m - name).toFixed(2); };
-    const cs = getComputedStyle(r);
-    return { id: r.dataset.id, role: r.dataset.p3, pad: [cs.paddingTop, cs.paddingBottom],
+    const text = mid(r.querySelector(':scope > .p3-upd-qtext')); const off = (q) => { const m = mid(r.querySelector(q)); return m === null ? null : +(m - text).toFixed(2); };
+    return { id: r.dataset.id, role: r.dataset.p3,
       parts: { box: off(':scope > [role="checkbox"]'), tile: off(':scope > .p3-upd-tile'), word: off(':scope > .p3-upd-word'), chev: off(':scope > .p3-upd-chev'),
         choice: off(':scope > .p3-upd-keptsel'), more: off(':scope > .p3-upd-more') } };
   });
@@ -28347,46 +28292,44 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: `focusTab()` dropped from `show` → this arm, by name.
     ok(o.focusIn && o.focus === 'tab=queue', `${where}: open: focus moves into the drawer, to the Queue tab (${JSON.stringify([o.focusIn, o.focus])})`);
     // #4992 S4: History is the third tab.
-    ok(JSON.stringify(o.tabs) === JSON.stringify([['Queue · 3', 'true', 0], ['Clean up', 'false', -1], ['History', 'false', -1]]) && o.panelBy === 'p3-upd-tab-queue',
-      `${where}: open: the tabs read "Queue · 3" (selected), "Clean up" and "History", the panel labelled by the Queue tab (${JSON.stringify([o.tabs, o.panelBy])})`);
-    ok(JSON.stringify(o.groups) === JSON.stringify(['Theme', 'Components']), `${where}: open: the Queue's group labels, in order: Theme, Components (${JSON.stringify(o.groups)})`);
+    ok(JSON.stringify(o.tabs) === JSON.stringify([['Queue 3', 'true', 0], ['Clean up', 'false', -1], ['History', 'false', -1]]) && o.panelBy === 'p3-upd-tab-queue',
+      `${where}: open: the tabs read "Queue 3" (selected), "Clean up" and "History", the panel labelled by the Queue tab (${JSON.stringify([o.tabs, o.panelBy])})`);
+    ok(JSON.stringify(o.groups) === JSON.stringify(['Theme', 'Components 3']), `${where}: open: the Queue's group labels, in order: Theme, Components, which counts its 3 rows (#5867) (${JSON.stringify(o.groups)})`);
     // Typed: [name, second line, status word, checkbox, held, ⋯]. Theme unchecked with no word (no recount measured it) and
-    // no ⋯; Components' order (Banner before Badge), Banner's "+ …", Tag's check line and "Brand settings".
+    // no ⋯; Components' order (Banner before Badge), Banner's "+ …", Tag's check line. Tag is due on
+    // the brand's settings, the usual reason, so its row names none (#5867).
     const wantRows = [['Variables and styles', '', null, 'false', false, false], ['Banner', '+ Link, Flush icon button', 'Added', 'true', false, true],
-      ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 members change', 'Brand settings', 'true', false, true]];
+      ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 members change', null, 'true', false, true]];
     ok(JSON.stringify(o.rows) === JSON.stringify(wantRows), `${where}: open: each row's name, its line, its status word, its checkbox and its ⋯ (${JSON.stringify(o.rows)})`);
-    ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 40), `${where}: open: every row is 40px tall at least (${JSON.stringify(o.rowH)})`);
-    // #5252 (the owner, 2026-12-10): 16px between rows, 8px above and below each (typed from the decision, never read
-    // from chrome.css); and the checkbox, the tile, the status word and ⋯ centered on the name's first line, within 1px.
+    ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 48), `${where}: open: every row is 48px tall at least (#5867) (${JSON.stringify(o.rowH)})`);
+    // #5867 (owner decision Q5867.1 A, as drawn): a row's checkbox, tile, status word and ⋯ center on its text, one line or
+    // three, within 1px. It replaces #5252's rule, which centered them on the name's first line.
     const al = await uAlign(page);
-    // MUTATION: the rows' `padding-block` back to `space-050` → this arm, by name.
-    ok(al.length === 4 && al.every((r) => r.pad[0] === '8px' && r.pad[1] === '8px'),
-      `${where}: open: #5252: rows stand 16px apart, 8px above and below each (${JSON.stringify(al.map((r) => [r.id, r.pad]))})`);
-    // MUTATION: the rows' `align-items: flex-start` back to `center` → this arm, by name (at 380, where the lines wrap).
+    // MUTATION: the rows' `align-items: center` back to `flex-start` → this arm, by name.
     ok(al.length === 4 && al.every((r) => r.parts.box !== null && r.parts.tile !== null && Object.values(r.parts).every((v) => v === null || Math.abs(v) <= 1)),
-      `${where}: open: #5252: in every row the checkbox, the tile, the status word and ⋯ center on the name's first line, within 1px (${JSON.stringify(al.map((r) => [r.id, r.parts]))})`);
+      `${where}: open: #5867: in every row the checkbox, the tile, the status word and ⋯ center on the row's text, within 1px (${JSON.stringify(al.map((r) => [r.id, r.parts]))})`);
     // #5200 review S6 and the name size: sentence-case labels, as on the Q4 board, not tracked capitals; names at 13px.
     // MUTATION: the labels' `text-transform: none` dropped → this arm, by name.
     ok(o.labelCase.length === 2 && o.labelCase.every((x) => x === 'none'),
       `${where}: open: the group labels are drawn in sentence case (no tracked capitals) (${JSON.stringify(o.labelCase)})`);
     // The owner (2026-12-09) item 1: names at 14px, the chrome's 14 step, not the 13px midpoint.
     ok(JSON.stringify(o.nameSize) === '["14px"]', `${where}: open: each row's name is drawn at 14px (${JSON.stringify(o.nameSize)})`);
-    // Item 2: the name's line box clears its second line by a visible gap (space-050, 4px), so descenders don't crowd it.
-    // MUTATION: the rows' `gap: var(--p3-space-050)` back to 0 → this arm, by name.
-    ok(o.nameGap.length >= 2 && o.nameGap.every((g) => g >= 4),
-      `${where}: open: in every row with a second line, the name's line box ends at least 4px above that line (gaps ${JSON.stringify(o.nameGap)})`);
-    // Item 4: the master is its own row, a child of the Queue's body above every group, ruled off by a hairline; no group
-    // has a checkbox of its own.
-    ok(!!o.masterRow && o.masterRow.parent === 'update-body' && o.masterRow.rule[0] >= 1 && o.masterRow.rule[1] === 'solid'
+    // #5867, as drawn: the second line sits right under the name, its line box never over the name's.
+    // MUTATION: a negative gap between them (`.p3-upd-qtext`'s `gap: 0` to a negative margin) → this arm, by name.
+    ok(o.nameGap.length >= 2 && o.nameGap.every((g) => g >= 0 && g <= 2),
+      `${where}: open: in every row with a second line, that line starts where the name's line box ends, never over it (gaps ${JSON.stringify(o.nameGap)})`);
+    // Item 4: the master is its own row, a child of the Queue's body above every group, with no rule of its own (#5867: the cards
+    // set it apart); no group has a checkbox.
+    ok(!!o.masterRow && o.masterRow.parent === 'update-body' && o.masterRow.rule[0] === 0
       && o.masterRow.groups.length >= 2 && o.masterRow.groups.every(([, top]) => top >= o.masterRow.bottom) && o.masterRow.groupBoxes === 0,
-      `${where}: open: the master sits on its own row above every group (Theme, Components), with a divider under it, and no group label has a checkbox (${JSON.stringify(o.masterRow)})`);
+      `${where}: open: the master sits on its own row above every group (Theme, Components), with no divider of its own, and no group label has a checkbox (${JSON.stringify(o.masterRow)})`);
     // MUTATION: `setBehind(true)` dropped from the open paint → this arm, by name.
     ok(o.pageInert === true, `${where}: open: the page under the scrim is inert (${JSON.stringify(o.pageInert)})`);
-    ok(JSON.stringify(o.master) === JSON.stringify(['In this update (3 of 3)', 'checkbox', 'true', 'check']),
-      `${where}: open: the master checkbox reads "In this update (3 of 3)", checked (${JSON.stringify(o.master)})`);
+    ok(JSON.stringify(o.master) === JSON.stringify(['In this update 3 of 3', 'checkbox', 'true', 'check']),
+      `${where}: open: the master checkbox reads "In this update 3 of 3", checked (${JSON.stringify(o.master)})`);
     ok(JSON.stringify(o.ends) === JSON.stringify([['Unchanged (3)', 'false', false]]), `${where}: open: "Unchanged (3)" is a closed disclosure at the end (${JSON.stringify(o.ends)})`);
-    ok(JSON.stringify(o.foot) === JSON.stringify([['Cancel', false], ['Update file', false]]) && o.countLine === 'Updating 3 of 3 changes',
-      `${where}: open: the foot reads "Updating 3 of 3 changes", then Cancel and Update file (${JSON.stringify([o.countLine, o.foot])})`);
+    ok(JSON.stringify(o.foot) === JSON.stringify([['Cancel', false], ['Update file', false]]) && o.countLine === 'Updating 3 of 3 changes. Saves a version first.',
+      `${where}: open: the foot reads "Updating 3 of 3 changes. Saves a version first.", then Cancel and Update file (${JSON.stringify([o.countLine, o.foot])})`);
     step = 'Components\' ⋯';
     // Item 5: Remove all is in a ⋯ on the Components label, named "More actions for Components", and never a button of
     // its own. MUTATION: Remove all back as a ghost button in the label row → this arm, by name.
@@ -28408,11 +28351,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.click(page.locator('[data-key="remove-due=tag"]'));
     const h1 = await uRead(page);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5200-held-${theme}-${w}.png`) });
-    ok(JSON.stringify(h1.rows[3]) === JSON.stringify(['Tag', 'Held · stays for a later update', 'Brand settings', 'false', true, true]) && h1.rows.length === 4
-      && h1.heldOpacity.length === 1 && Number(h1.heldOpacity[0]) < 1
-      && JSON.stringify(h1.master) === JSON.stringify(['In this update (2 of 3)', 'checkbox', 'mixed', 'dash']) && h1.countLine === 'Updating 2 of 3 changes'
-      && h1.tabs[0][0] === 'Queue · 2' && h1.focus === 'add-due=tag',
-      `${where}: Tag held: its row stays in Components, dimmed, "Held · stays for a later update"; the master "In this update (2 of 3)", mixed; the foot "Updating 2 of 3 changes"; the tab "Queue · 2"; focus stays on Tag's checkbox (${JSON.stringify([h1.rows[3], h1.heldOpacity, h1.master, h1.countLine, h1.tabs[0], h1.focus])})`);
+    ok(JSON.stringify(h1.rows[3]) === JSON.stringify(['Tag', 'Held · stays for a later update', null, 'false', true, true]) && h1.rows.length === 4
+      && h1.heldOpacity.length === 1 && h1.heldOpacity[0] === '1'
+      && JSON.stringify(h1.master) === JSON.stringify(['In this update 2 of 3', 'checkbox', 'mixed', 'dash']) && h1.countLine === 'Updating 2 of 3 changes'
+      && h1.tabs[0][0] === 'Queue 2' && h1.focus === 'add-due=tag',
+      `${where}: Tag held: its row stays in Components, nothing faded (#5770), "Held · stays for a later update"; the master "In this update 2 of 3", mixed; the foot "Updating 2 of 3 changes"; the tab "Queue 2"; focus stays on Tag's checkbox (${JSON.stringify([h1.rows[3], h1.heldOpacity, h1.master, h1.countLine, h1.tabs[0], h1.focus])})`);
     step = 'Tag\'s ⋯';
     await hooks.click(page.locator('[data-key="more=tag"]'));
     const tm = await uRead(page);
@@ -28427,15 +28370,15 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const m1 = await uRead(page);
     await hooks.click(page.locator('[data-p3="update-master"]'));
     const m2 = await uRead(page);
-    ok(m1.master?.[0] === 'In this update (3 of 3)' && m1.master?.[2] === 'true' && m1.rows.every((x) => !x[4])
-      && m2.master?.[0] === 'In this update (0 of 3)' && m2.master?.[2] === 'false' && m2.rows.slice(1).every((x) => x[4] && x[3] === 'false') && m2.foot?.[1]?.[1] === true && m2.focus === 'master',
+    ok(m1.master?.[0] === 'In this update 3 of 3' && m1.master?.[2] === 'true' && m1.rows.every((x) => !x[4])
+      && m2.master?.[0] === 'In this update 0 of 3' && m2.master?.[2] === 'false' && m2.rows.slice(1).every((x) => x[4] && x[3] === 'false') && m2.foot?.[1]?.[1] === true && m2.focus === 'master',
       `${where}: the master from mixed checks every row (3 of 3); again, it holds every row (0 of 3), Update file disabled, focus on it (${JSON.stringify([m1.master, m2.master, m2.rows, m2.foot, m2.focus])})`);
     await hooks.click(page.locator('[data-p3="update-master"]'));
     step = 'Badge held';
     await hooks.click(page.locator('[data-key="pick-add=badge"]'));
     const b1 = await uRead(page);
     const qw0 = await page.evaluate(() => window.__q.filter((m) => m.type === 'add-queue').length);
-    ok(b1.rows[2][1] === 'Held · stays for a later update' && b1.rows[2][4] && qw0 === 0 && b1.master?.[0] === 'In this update (2 of 3)',
+    ok(b1.rows[2][1] === 'Held · stays for a later update' && b1.rows[2][4] && qw0 === 0 && b1.master?.[0] === 'In this update 2 of 3',
       `${where}: Badge held: still listed, held, and the queue in the file is not written (${JSON.stringify([b1.rows[2], qw0, b1.master])})`);
     step = '⋯ on Banner';
     await hooks.click(page.locator('[data-key="more=banner"]'));
@@ -28528,17 +28471,19 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
     const v1 = await uRead(page);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5198-blocked-${theme}-${w}.png`) });
-    // Typed: Icon blocked at the top with its reason and "Can't update", no checkbox; Tag's "Description"; Focus ring under
+    // Typed: Icon blocked under the work (#5867), its reason under its name, no checkbox and no word; Tag's "Description" at the
+    // head of its line, since it is not the usual reason; the foot counts Icon; Focus ring under
     // Updates off, closed; Button the one unchanged set.
-    ok(JSON.stringify(v1.groups) === JSON.stringify(['Can’t update (1)', 'Theme', 'Components'])
-      && JSON.stringify(v1.rows[0]) === JSON.stringify(['Icon', 'These fonts won’t load: Inter. Install or turn them on in Figma, then open this again.', 'Can’t update', null, false, false])
-      && JSON.stringify(v1.rows[2]) === JSON.stringify(['Tag', '2 of 30 members change', 'Description', 'true', false, true])
+    ok(JSON.stringify(v1.groups) === JSON.stringify(['Theme', 'Components 1', 'Can’t update 1'])
+      && JSON.stringify(v1.rows[2]) === JSON.stringify(['Icon', 'These fonts won’t load: Inter. Install or turn them on in Figma, then open this again.', null, null, false, false])
+      && JSON.stringify(v1.rows[1]) === JSON.stringify(['Tag', 'Description · 2 of 30 members change', null, 'true', false, true])
+      && v1.countLine === 'Updating 1 of 1 changes · 1 can’t update. Saves a version first.'
       && JSON.stringify(v1.ends) === JSON.stringify([['Unchanged (1)', 'false', false], ['Updates off (1)', 'false', false]]),
-      `${where}: "Can't update (1)" heads the Queue, Icon with its reason and the word on the right; Tag reads "Description"; "Unchanged (1)" and "Updates off (1)" closed at the end (${JSON.stringify([v1.groups, v1.rows, v1.ends])})`);
-    // #5200 review B2: the master sits under Can't update, as on the Q4 board, in document order.
-    // MUTATION: the master spliced before the first body node again → this arm, by name.
-    ok(JSON.stringify(v1.order) === JSON.stringify(['Can’t update (1)', 'master', 'Theme', 'Components']),
-      `${where}: "Can't update (1)" heads the Queue, above the master "In this update", then Theme and Components (${JSON.stringify(v1.order)})`);
+      `${where}: "Can't update 1" follows the work, Icon with its reason, and the foot counts it; Tag's line opens with "Description"; "Unchanged (1)" and "Updates off (1)" closed at the end (${JSON.stringify([v1.groups, v1.rows, v1.countLine, v1.ends])})`);
+    // #5867: the master heads the list, and Can't update follows the work, in document order.
+    // MUTATION: the Can't update block pushed before File and Theme again → this arm, by name.
+    ok(JSON.stringify(v1.order) === JSON.stringify(['master', 'Theme', 'Components 1', 'Can’t update 1']),
+      `${where}: the master "In this update" heads the Queue, then Theme and Components, then "Can't update 1" (${JSON.stringify(v1.order)})`);
     await hooks.click(page.locator('[data-key="updates-off"]'));
     const v2 = await uRead(page);
     ok(JSON.stringify(v2.ends[1]) === JSON.stringify(['Updates off (1)', 'true', true]) && v2.rows.some((x) => x[0] === 'Focus ring'),
@@ -28581,7 +28526,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await sentUpdate(page, U_TWO_CHECK);
     const dsent = await page.evaluate(() => window.__q.filter((m) => m.type === 'update-sets').map((m) => m.defs));
     // #5200 review S3. MUTATION: `updateDefsOf` given every due set, held or not → this arm, by name.
-    ok(d1.countLine === 'Updating 1 of 2 changes' && d1.rows.find((x) => x[0] === 'Tag')?.[4] === true && JSON.stringify(dsent) === '[["button"]]',
+    ok(d1.countLine === 'Updating 1 of 2 changes. Saves a version first.' && d1.rows.find((x) => x[0] === 'Tag')?.[4] === true && JSON.stringify(dsent) === '[["button"]]',
       `${where}: a held due set: with Tag held, Update file updates Button alone, Tag never sent (${JSON.stringify([d1.countLine, dsent, await page.evaluate(() => window.__q.map((m) => m.type))])})`);
     await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 3 in place', summary: 'done', lines: ['done'] });
     await settle(page);
@@ -28600,27 +28545,26 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(!!kk0.sideways && kk0.sideways[0] <= kk0.sideways[1] && kk0.rows.some((x) => x[0] === 'Icon'),
       `${where}: Kept edits: with Icon's row and its choice in the Queue, the body has no sideways scroll (scrollWidth ${kk0.sideways?.[0]}, clientWidth ${kk0.sideways?.[1]})`);
     // The owner (2026-12-09) item 3, as refined: "Hand-edited" a quiet badge right after the name, on the name's line;
-    // no status word and no visible label; the choice alone at the row's end, named "Hand edits on Icon". Above the narrow
-    // tier the choice sits on the name's line and the second line runs to the row's end, under it; at 380 the choice
-    // wraps onto its own line under the text, as the status column's wrap rule has it, and the second line still runs
-    // to the row's end. MUTATION: the choice's `grid-row: 1` dropped (it falls under the second line) → this arm, by name.
+    // no status word and no visible label; the choice named "Hand edits on Icon". #5867: the choice hugs its word, at the
+    // row's end, centered on the row; at 380 it stands under the text, at the name's edge. MUTATION: the narrow tier's
+    // `grid-row: 2` dropped → this arm, by name, at 380; `field-sizing: content` dropped → the same, at 1280.
     const kr = kk0.kept[0];
     const near = (a, b) => Math.abs(a - b) <= 1;
     const onNameLine = (x) => !!x && !!kr?.name && (x.t + x.b) / 2 >= kr.name.t - 1 && (x.t + x.b) / 2 <= kr.name.b + 1;
     const keptOk = !!kr && kr.id === 'icon' && kr.badgeText === 'Hand-edited' && kr.words === 0 && kr.labels.length === 0
       && kr.selName === 'Hand edits on Icon' && !!kr.badge && !!kr.nameText && kr.badge.l >= kr.nameText.r && kr.badge.l - kr.nameText.r <= 9 && onNameLine(kr.badge)
-      && !!kr.sel && near(kr.sel.r, kr.row.r) && !!kr.line && near(kr.line.l, kr.name.l) && near(kr.line.r, kr.row.r)
-      && (w === 380 ? kr.sel.t >= kr.line.b : onNameLine(kr.sel) && kr.sel.l > kr.badge.r);
-    ok(keptOk, `${where}: Kept edits: Icon's row reads its name, then a "Hand-edited" badge on the name's line, with no status word or label; its choice "Hand edits on Icon" ${w === 380 ? 'wraps under the text' : 'sits alone in the right-hand column, on the name\'s line'}, and the second line keeps the row's full width (${JSON.stringify(kr)})`);
+      && !!kr.sel && kr.sel.r - kr.sel.l <= 80 && !!kr.line && near(kr.line.l, kr.name.l)
+      && (w === 380 ? kr.sel.t >= kr.line.b && near(kr.sel.l, kr.name.l) : near(kr.sel.r, kr.row.r) && near(kr.sel.t + kr.sel.b, kr.row.t + kr.row.b) && kr.sel.l > kr.line.r);
+    ok(keptOk, `${where}: Kept edits: Icon's row reads its name, then a "Hand-edited" badge on the name's line, with no status word or label; its choice "Hand edits on Icon" ${w === 380 ? 'stands under the text, at the name\'s edge' : 'hugs its word at the row\'s end, centered on the row'} (${JSON.stringify(kr)})`);
     // The owner's option B (2026-12-09): the badge keeps a visible edge on the ground it is actually painted on, and its
     // text is the muted secondary ink, `color.text.secondary` from the emission (`EMITTED_AT`, never `chrome.css`), clearing
     // 4.5:1 on that ground (measured 5.15:1 light, 4.64:1 dark). MUTATIONS (each after a `wip:` commit): the badge swapped
-    // to `.p3-sg-tag` (its `fill-1` is the body's own fill, no border) → `… the "Hand-edited" badge draws an edge …`; its
+    // to `.p3-sg-tag` (its `fill-1` is a fill, so the edge arm reads its border) → `… the "Hand-edited" badge draws an edge …`; its
     // ink set to `text` → `… the "Hand-edited" badge is inked in the muted secondary color …`, by name.
     const bi = kr?.badgeInk ?? null;
     const hexOf = (c) => { const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(c ?? ''); return m && (m[4] === undefined || Number(m[4]) === 1) ? `#${[m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join('')}` : null; };
-    ok(!!bi && bi.edge === true && !!bi.ground && bi.groundOf === 'update-body',
-      `${where}: Kept edits: the "Hand-edited" badge draws an edge against the ground it is painted on, update-body, not the drawer (#5200) (${JSON.stringify(bi)})`);
+    ok(!!bi && bi.edge === true && !!bi.ground && bi.groundOf === 'update-group-components',
+      `${where}: Kept edits: the "Hand-edited" badge draws an edge against the ground it is painted on, its group's card (#5200, #5867) (${JSON.stringify(bi)})`);
     const wantInk = EMITTED_AT(theme, 'text.secondary'), inkHex = hexOf(bi?.ink), groundHex = hexOf(bi?.ground);
     const cr = inkHex && groundHex ? (Math.max(relLum(inkHex), relLum(groundHex)) + 0.05) / (Math.min(relLum(inkHex), relLum(groundHex)) + 0.05) : null;
     ok(/^#[0-9a-f]{6}$/.test(wantInk ?? '') && inkHex === wantInk && cr !== null && cr >= 4.5,
@@ -28641,8 +28585,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await sentUpdate(page, U_KEPT_CHECK);
     const ksent = await page.evaluate(() => window.__q.filter((m) => m.type === 'update-sets').map((m) => [...m.defs].sort()));
     // #5200 review S4. MUTATION: a Kept row on Overwrite left out of `counted` → this arm, by name.
-    ok(kk1.countLine === 'Updating 2 of 2 changes' && kk1.master?.[0] === 'In this update (2 of 2)' && kk1.tabs[0][0] === 'Queue · 2' && JSON.stringify(ksent) === '[["icon","tag"]]',
-      `${where}: Kept edits: with Icon on Overwrite, the count is what runs: "Updating 2 of 2 changes", the master "In this update (2 of 2)", the tab "Queue · 2", and Update file updates Icon and Tag (${JSON.stringify([kk1.countLine, kk1.master, kk1.tabs[0], ksent])})`);
+    ok(kk1.countLine === 'Updating 2 of 2 changes. Saves a version first.' && kk1.master?.[0] === 'In this update 2 of 2' && kk1.tabs[0][0] === 'Queue 2' && JSON.stringify(ksent) === '[["icon","tag"]]',
+      `${where}: Kept edits: with Icon on Overwrite, the count is what runs: "Updating 2 of 2 changes", the master "In this update 2 of 2", the tab "Queue 2", and Update file updates Icon and Tag (${JSON.stringify([kk1.countLine, kk1.master, kk1.tabs[0], ksent])})`);
     await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 6 in place', summary: 'done', lines: ['done'] });
     await settle(page);
     if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'));
@@ -28695,13 +28639,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: #5252: the "Hand-edited" badge on Tag's due row and on Icon's Kept edits row shares no class with the top bar's count (${JSON.stringify(shared)})`);
     const ha = await uAlign(page);
     const tagA = ha.find((r) => r.id === 'tag'), iconA = ha.find((r) => r.id === 'icon');
-    // Above the narrow tier the choice and ⋯ sit on the name's line; at 380 the choice wraps under the text, as a Kept
-    // edits row's does, with ⋯ beside it. MUTATION: the due row's ⋯ column (`grid-column: 5`) dropped → this arm, by name.
+    // #5867: every part centers on the row's text, the choice and ⋯ too; at 380 the choice stands under the text and ⋯ stays
+    // at the row's end beside it. MUTATION: the narrow tier's `grid-row: 2` for the choice dropped → this arm, by name.
     const onLine = (v) => v !== null && Math.abs(v) <= 1;
-    ok(!!tagA && !!iconA && onLine(tagA.parts.box) && onLine(tagA.parts.tile) && onLine(iconA.parts.tile)
-      && (w === 380 ? tagA.parts.choice > 8 && Math.abs(tagA.parts.more - tagA.parts.choice) <= 1 && iconA.parts.choice > 8
-        : onLine(tagA.parts.choice) && onLine(tagA.parts.more) && onLine(iconA.parts.choice)),
-      `${where}: #5252: Tag's checkbox and tile${w === 380 ? '' : ', its choice and ⋯'} center on its name's first line, as Icon's tile${w === 380 ? '' : ' and choice'} do${w === 380 ? '; the choice wraps under the text with ⋯ beside it' : ''} (${JSON.stringify([tagA, iconA])})`);
+    ok(!!tagA && !!iconA && onLine(tagA.parts.box) && onLine(tagA.parts.tile) && onLine(iconA.parts.tile) && onLine(tagA.parts.more)
+      && (w === 380 ? tagA.parts.choice > 8 && iconA.parts.choice > 8 : onLine(tagA.parts.choice) && onLine(iconA.parts.choice)),
+      `${where}: #5252, #5867: Tag's checkbox, tile and ⋯${w === 380 ? '' : ' and its choice'} center on its text, as Icon's tile${w === 380 ? '' : ' and choice'} do${w === 380 ? '; the choice stands under the text' : ''} (${JSON.stringify([tagA, iconA])})`);
     if (await page.locator('[data-key="hand=tag"]').count()) await hooks.selectOption(page.locator('[data-key="hand=tag"]'), 'overwrite');
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
     await page.evaluate(() => { window.__q.length = 0; });
@@ -28888,7 +28831,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: #5198 the chevron slides to Variables and styles: back ("Back to Queue", focused), the title, "2 collections · 3 values · 2 text styles" (${JSON.stringify([t0.level, t0.title, t0.summary, t0.back, t0.focus])})`);
     ok(JSON.stringify(t0.links) === JSON.stringify([['color', '2 values'], ['control', '1 value'], ['Text styles', '2 styles']]) && t0.note === 'Theme is in or out as a whole. Hold it on the list with its checkbox.' && t0.boxes === 0,
       `${where}: #5198 Variables and styles: a row per collection and style kind with its count, the board's note, and no checkbox (${JSON.stringify([t0.links, t0.note, t0.boxes])})`);
-    ok(t0.tabSel === 'Queue · 1' && t0.countLine === 'Updating 1 of 1 changes' && JSON.stringify(t0.foot) === JSON.stringify(['Cancel', 'Update file']) && t0.sideways === 0,
+    ok(t0.tabSel === 'Queue 1' && t0.countLine === 'Updating 1 of 1 changes' && JSON.stringify(t0.foot) === JSON.stringify(['Cancel', 'Update file']) && t0.sideways === 0,
       `${where}: #5198 the slide-over sits under the Queue tab, over the same foot, with no sideways scroll (${JSON.stringify([t0.tabSel, t0.countLine, t0.foot, t0.sideways])})`);
     step = 'color';
     await hooks.click(page.locator('[data-key="theme-col=color"]'));
@@ -29057,9 +29000,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(!!dg && near(dg.px[2], dg.ink) && left <= 0.1,
       `${where}: #5198 slice 3 CUT: Dialog's panel is the ink (grid 7,12), and its button (13,13.5 to 15.5,14.5, inside the drawn 12.5,13 to 16,15) is cut clean through to the tile, ${(left * 100).toFixed(0)}% of the ink left, at most 10% (${JSON.stringify(dg && [dg.px[2], dg.px[1], dg.ink, dg.ground])})`);
     step = 'FAINT';
-    const cd = await s3Pixels(page, '.p3-upd-pick[data-id="code-input"] svg[data-tile]', [[3.5, 5.5, 5.5, 6.5, true]]);
+    const cd = await s3Pixels(page, '.p3-upd-pick[data-id="code-input"] svg[data-tile]', [[3.5, 5, 5.5, 7, true]]);
     ok(!!cd && near(cd.px[0], mix(cd.ink, cd.ground, 0.4), 16) && !near(cd.px[0], cd.ink, 16),
-      `${where}: #5198 slice 3 FAINT: Code input's side cell outline is the ink at 40% over the tile, its most ink-like pixel across grid 3.5,5.5 to 5.5,6.5 (${JSON.stringify(cd && [cd.px[0], mix(cd.ink, cd.ground, 0.4), cd.ink])})`);
+      `${where}: #5198 slice 3 FAINT: Code input's side cell outline is the ink at 40% over the tile, its most ink-like pixel across grid 3.5,5 to 5.5,7 (${JSON.stringify(cd && [cd.px[0], mix(cd.ink, cd.ground, 0.4), cd.ink])})`);
     step = 'the run';
     await page.locator('[data-p3="update-go"]').focus();
     await page.keyboard.press('Enter');
@@ -29117,6 +29060,25 @@ const s5Read = (page) => page.evaluate(() => {
       return [Math.round(hd.height), getComputedStyle(nm).fontSize, getComputedStyle(ln).fontSize, Math.round(wd.getBoundingClientRect().top - nm.getBoundingClientRect().top), Math.round(wd.getBoundingClientRect().right - hd.right)];
     }),
     locks: body ? [...body.querySelectorAll('[data-p3="history-receipt-row"][data-tone="blocked"]')].map((r) => r.querySelectorAll('svg').length) : null,
+  };
+});
+/** #5867: History's groups as drawn, against the chrome's own inks: each group's edge, side padding and fill, each receipt
+ *  divider, each tile and each group title's weight. */
+const s5Look = (page) => page.evaluate(() => {
+  const hist = document.querySelector('[data-p3="activity-drawer"]');
+  const all = (q) => [...hist.querySelectorAll(q)].filter((n) => n.checkVisibility());
+  const css = (n, p) => getComputedStyle(n).getPropertyValue(p);
+  const probe = hist.appendChild(document.createElement('i'));
+  const ink = (v) => { probe.style.color = `var(${v})`; return css(probe, 'color'); };
+  const [line2, fill1] = [ink('--p3-line-2'), ink('--p3-fill-1')];
+  probe.remove();
+  return {
+    groups: all('.p3-upd-qgroup').map((n) => [css(n, 'border-top-width'), css(n, 'padding-left'), css(n, 'padding-right'), css(n, 'background-color')].join(' ')),
+    lines: all('.p3-upd-qrow + .p3-upd-qrow').map((n) => css(n, 'border-top-color') === line2),
+    tiles: all('.p3-upd-tile').map((n) => css(n, 'background-color') === fill1),
+    titles: all('.p3-upd-subtitle').map((n) => css(n, 'font-weight')),
+    heads: all('.p3-upd-slidehead').map((n) => `${css(n, 'border-bottom-width')} ${css(n, 'border-bottom-color') === line2} ${css(n, 'padding-bottom')}`),
+    spacing: all('.p3-upd-qgroup').map((n) => `${css(n, 'row-gap')} ${css(n, 'padding-top')}`),
   };
 });
 /** The oracle: the day label, the clock and the receipt's when, by the browser's own `Intl`, never by `run-time.ts`. */
@@ -29179,11 +29141,22 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // which at 380 drops "With problems" and its chevron under the name → this arm, by name.
     ok(l0.geo.length === 3 && l0.geo.every(([, name, line, wordTop, wordRight]) => name === l0.geo[0][1] && name === '14px' && line === '11px' && Math.abs(wordTop) <= 4 && wordRight <= 0),
       `${where}: #5198 s5 each run row keeps one line of columns, its verdict word level with its name, an 11px second line under a name the Queue's size (${JSON.stringify(l0.geo)})`);
+    // #5867: History keeps its look until step 4: no cards, its own dividers and tiles.
+    // MUTATION: the ".p3-upd-history .p3-upd-qgroup" rules dropped from chrome.css → this arm and the receipt's, by name.
+    const k0 = await s5Look(page);
+    const bare = '0px 0px 0px rgba(0, 0, 0, 0)';
+    ok(k0.groups.length === 3 && k0.groups.every((g) => g === bare) && k0.tiles.length === 3 && k0.tiles.every(Boolean) && k0.titles.length === 3 && k0.titles.every((x) => x === '500')
+      && JSON.stringify(k0.spacing) === '["2px 0px","2px 8px","2px 8px"]',
+      `${where}: #5867 History's day groups are no cards: no edge, side padding or fill, its tiles and titles as before (${JSON.stringify(k0)})`);
     step = 'a receipt';
     await page.locator('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]').focus();
     await page.keyboard.press('Enter');
     await settle(page);
     const r0 = await s5Read(page);
+    const k1 = await s5Look(page);
+    ok(k1.groups.length === 5 && k1.groups.every((g) => g === bare) && k1.lines.length === 1 && k1.lines.every(Boolean) && k1.tiles.length === 3 && k1.tiles.every(Boolean)
+      && JSON.stringify(k1.heads) === '["1px true 8px"]',
+      `${where}: #5867 the receipt's groups are no cards either, its head rule, divider and tiles as before (${JSON.stringify(k1)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5198-S5-receipt-${theme}-${w}.png`) });
     // MUTATION: the other rows left showing beside the receipt (`el.root.hidden = …` never set) → this arm, by name.
     ok(r0.receipt?.op === 'update' && r0.receipt.others === 0 && r0.rows.length === 0 && r0.days.length === 0 && r0.receipt.title === 'Update file' && r0.receipt.back === 'Back to History' && r0.focus === 'history-back',
@@ -29368,12 +29341,12 @@ const S5_CHECK = { type: 'update-check', previewHash: 'H-5198-S5', missing: [], 
     const r0 = await s5Read(page);
     const ww = await page.evaluate(() => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
     // MUTATION: the drawer never hands the run's rows to History (`activity.attachRows` dropped) → this arm, by name.
-    ok(r0.receipt?.op === 'update' && JSON.stringify(r0.receipt.rows) === JSON.stringify([['Popover', 'Can’t update', 'blocked'], ['Button', 'Updated', 'ok'], ['Tag', 'Held', 'held']]),
-      `${where}: #5198 s5 the run's receipt in History draws its rows in the Queue's groups with how each went, Popover Can't update at the top and Tag Held; Show in History opens it (${JSON.stringify([r0.receipt?.op, r0.receipt?.rows])})`);
+    ok(r0.receipt?.op === 'update' && JSON.stringify(r0.receipt.rows) === JSON.stringify([['Button', 'Updated', 'ok'], ['Tag', 'Held', 'held'], ['Popover', 'Can’t update', 'blocked']]),
+      `${where}: #5198 s5 the run's receipt in History draws its rows in the Queue's groups with how each went, Tag Held and Popover Can't update at the end; Show in History opens it (${JSON.stringify([r0.receipt?.op, r0.receipt?.rows])})`);
     ok(new RegExp(`^Prism3 · ${ww}, \\d{1,2}:\\d\\d [AP]M · engine \\d+\\.\\d+\\.\\d+$`).test(r0.receipt?.head ?? ''),
       `${where}: #5198 s5 a run this session heads its receipt with the brand it wrote for, today's date and time, and this engine (${JSON.stringify(r0.receipt?.head)})`);
     // MUTATION: the run kept before its rows came (`keep('update', …)` at once, `keepLater` dropped) → this arm, by name.
-    ok(kept.length === 1 && kept[0].op === 'update' && kept[0].brand === 'Prism3' && JSON.stringify(kept[0].rows?.map((x) => [x.name, x.tone])) === JSON.stringify([['Popover', 'blocked'], ['Button', 'ok'], ['Tag', 'held']]),
+    ok(kept.length === 1 && kept[0].op === 'update' && kept[0].brand === 'Prism3' && JSON.stringify(kept[0].rows?.map((x) => [x.name, x.tone])) === JSON.stringify([['Button', 'ok'], ['Tag', 'held'], ['Popover', 'blocked']]),
       `${where}: #5198 s5 the file keeps the run once, with its brand and its rows, Held and Can't update among them (${JSON.stringify(kept.map((x) => [x.op, x.brand, x.rows?.map((y) => [y.name, y.tone])]))})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -29732,9 +29705,9 @@ console.log(`\n#5866 — the busy spinner draws a ring behind its arc\n${'='.rep
 // here: on the arc's side the ink of the words beside it, opaque; on the other three sides that same ink at 22%. The
 // ink is read off the words, never off the spinner's own rule or a token. ACTUAL: the ring's four computed border
 // colors. The controls are Documentation's Draw specs, busy while its draw is out (the bar's Updates button holds no
-// spinner), and the mark beside the Agent switch. No shipped primary button holds a spinner at rest, so the primary case
+// spinner). No shipped primary button holds a spinner at rest, so the primary case
 // puts the primary class on the busy button.
-// MUTATION: the three sides back to `transparent` in `.p3-spin::before` (`chrome.css`) → the two plain arms, by name,
+// MUTATION: the three sides back to `transparent` in `.p3-spin::before` (`chrome.css`) → the plain arm, by name,
 // on both themes; `border-color` dropped from `.p3-btn-primary .p3-spin::before` → the primary arm, by name.
 const RING_ALPHA = 0.22;
 const rgbaOf = (c) => {
@@ -29753,14 +29726,11 @@ const ringRead = (page, box) => page.evaluate((sel) => {
     ink: getComputedStyle(spin.parentElement).color };
 }, box);
 const BUTTON_WORDS = '[data-p3="docs-specs-draw"] [data-p3="label-busy"]';
-const MARK = '[data-p3="agent-busy"]';
 for (const theme of ['light', 'dark']) {
   const where = `#5866 figma ${theme}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
   try {
     await drawSpecs(page);
-    await postMsg(page, { type: 'agent-link-state', state: { v: 1, on: true, since: '2026-10-01T09:00:00.000Z', engineVersion: 'x', build: 'x', pollMs: 1000, transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: null } });
-    await postMsg(page, { type: 'agent-started', id: 'r1', cmd: 'update-components', busy: true });
     await settle(page);
     const arm = (name, r) => {
       const ink = rgbaOf(r?.ink);
@@ -29772,7 +29742,7 @@ for (const theme of ['light', 'dark']) {
       return ink;
     };
     const plain = arm('a plain button', await ringRead(page, BUTTON_WORDS));
-    arm("the agent's mark beside the switch", await ringRead(page, MARK));
+
     await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]').classList.add('p3-btn-primary'));
     await settle(page);
     const primary = arm('a primary button', await ringRead(page, BUTTON_WORDS));
@@ -29848,7 +29818,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
     // #5198 slice 1: Update file carries no count; the Queue tab counts what it checks out.
     const q = await page.evaluate(() => document.querySelector('[data-p3="update-tab-queue"]')?.textContent ?? null);
-    ok(q === 'Queue · 3', `${where}: premise: Update file checks out 3 items (${JSON.stringify(q)})`);
+    ok(q === 'Queue 3', `${where}: premise: Update file checks out 3 items (${JSON.stringify(q)})`);
     // The recount now finds the file's variables differ from the brand. The Queue was read before it, so Theme stays left
     // out and this run skips a due Theme: its end reads the Queue again with the panel's brand.
     await postMsg(page, { type: 'file-due', seq: 1e6, present: S2_FILE.present, theme: true, due: {}, queued: ['badge'] });
@@ -29867,7 +29837,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     const c0 = await runRead(page);
     // MUTATION (#5207): the run back on S2's list ("Components · added", "Components · out of date", "Due") → this arm, by name.
-    ok(JSON.stringify(c0.groups) === JSON.stringify(['Components'])
+    ok(JSON.stringify(c0.groups) === JSON.stringify(['Components 3'])
       && JSON.stringify(c0.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'waiting', 'Button', 'Waiting'], ['tag', 'waiting', 'Tag', 'Waiting']])
       && c0.running.length === 0 && new RegExp(`^0 of 3 done · ${CLOCK}$`).test(c0.head ?? '') && JSON.stringify(c0.headBar) === '[0,3]'
       && JSON.stringify(c0.headLines) === JSON.stringify(['Checking 2 sets before writing']),
@@ -30006,7 +29976,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, S2_CHECK);
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
     const q2 = await page.evaluate(() => [document.querySelector('[data-p3="update-tab-queue"]')?.textContent ?? null, !!document.querySelector('[data-p3="update-left-row"][data-id="theme"]')]);
-    ok(JSON.stringify(q2) === '["Queue · 3",true]', `${where}: premise: the second run checks out the same 3 items, Theme left out (${JSON.stringify(q2)})`);
+    ok(JSON.stringify(q2) === '["Queue 3",true]', `${where}: premise: the second run checks out the same 3 items, Theme left out (${JSON.stringify(q2)})`);
     await sent();
     await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
@@ -30022,12 +29992,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       && new RegExp(`^0 of 3 done · ${CLOCK}$`).test(w0.head ?? '') && (w0.btnName ?? '').startsWith('Updates, updating, 0 of 3 done') && w0.stop?.[0] === 'Stopping after Button…' && stopSent.includes('update-stop'),
       `${where}: Stop while rows wait: stopping, Button still runs, Tag and Badge still wait; the head and the button's name stay at 0 of 3 (${JSON.stringify([w0.rows, w0.head, w0.btnName, w0.stop, stopSent])})`);
     // #5207 (the q4-running board): Theme, held in the Queue (due, and unchecked), stays in its place through the run,
-    // unchecked and dimmed, "Held · stays for a later update", with no state of its own; the foot counts it beside Stop.
+    // unchecked, nothing faded (#5770), "Held · stays for a later update", with no state of its own; the foot counts it beside Stop.
     // MUTATION: the held count dropped from the foot (`runFoot`'s held part) → this arm, by name.
-    ok(JSON.stringify(w0.groups) === JSON.stringify(['Theme', 'Components'])
+    ok(JSON.stringify(w0.groups) === JSON.stringify(['Theme', 'Components 3'])
       && JSON.stringify(w0.shape[0]) === JSON.stringify(['update-run-held', 'theme', ['checkbox', 'false', true], 'theme', 'Held · stays for a later update', null, null, 'true'])
-      && w0.heldOpacity === '0.5' && w0.foot === '1 held' && w0.footRow === true,
-      `${where}: a held row stays in its place through the run, unchecked, unavailable and dimmed, "Held · stays for a later update", and the foot reads "1 held" beside Stop (${JSON.stringify([w0.groups, w0.shape[0], w0.heldOpacity, w0.foot, w0.footRow])})`);
+      && w0.heldOpacity === '1' && w0.foot === '1 held' && w0.footRow === true,
+      `${where}: a held row stays in its place through the run, unchecked, unavailable, nothing faded (#5770), "Held · stays for a later update", and the foot reads "1 held" beside Stop (${JSON.stringify([w0.groups, w0.shape[0], w0.heldOpacity, w0.foot, w0.footRow])})`);
     // The host finishes Button and stops at the set boundary; the step's result is still to come.
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 1, total: 2 });
     await settle(page);
@@ -30113,7 +30083,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.click(page.locator('[data-key="remove-due=switch-control"]'), WAIT);
     await page.waitForFunction(() => !!document.querySelector('[data-key="add-due=switch-control"]'), null, WAIT).catch(() => {});
     const q4 = await page.evaluate(() => document.querySelector('[data-p3="update-tab-queue"]')?.textContent ?? null);
-    ok(q4 === 'Queue · 13', `${where}: premise: the fourth run checks out Theme and 12 out-of-date sets (${JSON.stringify(q4)})`);
+    ok(q4 === 'Queue 13', `${where}: premise: the fourth run checks out Theme and 12 out-of-date sets (${JSON.stringify(q4)})`);
     await sent();
     await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
     await page.waitForFunction(() => window.__s2.includes('apply-theme'), null, WAIT).catch(() => {});
@@ -30130,11 +30100,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATIONS (#5207): the held count dropped from the foot, or the blocked set dropped from the run's list → this arm, by name.
     const n9blocked = n9.shape.find((x) => x[1] === 'checkbox-control') ?? null;
     const n9held = n9.shape.find((x) => x[1] === 'switch-control') ?? null;
-    ok(n9.groups[0] === 'Can’t update (1)' && n9.groups.slice(1).join() === 'Theme,Components'
+    ok(n9.groups.join() === 'Theme,Components 13,Can’t update 1'
       && JSON.stringify(n9blocked?.slice(0, 3)) === '["update-run-blocked","checkbox-control",null]' && n9blocked?.[3] === 'lock' && !!n9blocked?.[4] && n9blocked?.[5] === 'Can’t update'
       && JSON.stringify(n9held?.slice(0, 3)) === '["update-run-held","switch-control",["checkbox","false",true]]' && n9held?.[4] === 'Held · stays for a later update' && n9held?.[5] === null
       && n9.foot === '1 held · 1 can’t update' && n9.rows.length === 13,
-      `${where}: the fourth run keeps the opening's holds and blocked sets: Can't update (1) heads the list with its reason, the held set stays unchecked in Components, the 13 rows run, and the foot reads "1 held · 1 can't update" (${JSON.stringify([n9.groups, n9blocked, n9held, n9.foot, n9.rows.length])})`);
+      `${where}: the fourth run keeps the opening's holds and blocked sets: Can't update 1 follows the work with its reason (#5867), the held set stays unchecked in Components, the 13 rows run, and the foot reads "1 held · 1 can't update" (${JSON.stringify([n9.groups, n9blocked, n9held, n9.foot, n9.rows.length])})`);
     for (let i = 9; i < 12; i++) await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: TWELVE[i], done: i, total: 12 });
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 12, total: 12 });
     await settle(page);
@@ -30346,7 +30316,7 @@ for (const w of [1280, 380]) {
       `#5095 ${where}: the detail gives every mode, Light below floor (${JSON.stringify(det.modes)})`);
     ok(det.why.some((t) => /^Below its floor in Light/.test(t)) && det.why.some((t) => /picked by hand/.test(t)),
       `#5095 ${where}: the detail says why: below in Light, a step picked by hand (${JSON.stringify(det.why)})`);
-    ok(JSON.stringify(det.pages) === '["fills","contrast"]' && JSON.stringify(det.tokens) === '["text.secondary","neutral.050","neutral.850","neutral.900"]',
+    ok(JSON.stringify(det.pages) === '["fills","contrast"]' && JSON.stringify(det.tokens) === '["text.secondary","neutral.050","neutral.850"]',
       `#5095 ${where}: the detail links to Surfaces & fills and Contrast, and to its tokens, each mode's ground among them (${JSON.stringify([det.pages, det.tokens])})`);
     await page.keyboard.press('Escape');
     await settle(page);
@@ -30402,7 +30372,7 @@ for (const w of [1280, 380]) {
       const d = document.getElementById(b?.getAttribute('aria-controls') ?? '');
       return { exp: b?.getAttribute('aria-expanded'), inRow: !!d?.closest('[data-p3="contrast-detail-row"]'), links: [...(d?.querySelectorAll('[data-p3="contrast-links"] button') ?? [])].map((x) => x.textContent) };
     });
-    ok(row.exp === 'true' && row.inRow && row.links.join() === 'Set on Surfaces & fills,Set on Contrast,text.secondary in Tokens,neutral.050 in Tokens,neutral.850 in Tokens,neutral.900 in Tokens', `#5095 ${where}: a row opens to say why, in a row of its own, with its links (${JSON.stringify(row)})`);
+    ok(row.exp === 'true' && row.inRow && row.links.join() === 'Set on Surfaces & fills,Set on Contrast,text.secondary in Tokens,neutral.050 in Tokens,neutral.850 in Tokens', `#5095 ${where}: a row opens to say why, in a row of its own, with its links (${JSON.stringify(row)})`);
     await hooks.click(page.locator('[data-p3="contrast-tab-components"]'));
     const comp = await page.evaluate(() => ({ sel: document.querySelector('[data-p3="contrast-tab-components"]')?.getAttribute('aria-selected'), rows: document.querySelectorAll('[data-p3="contrast-component-row"]').length }));
     ok(comp.sel === 'true' && comp.rows > 0, `#5095 ${where}: Component pairs lists the component pairs (${JSON.stringify(comp)})`);
@@ -30673,7 +30643,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
     const q = await page.evaluate(() => document.querySelector('[data-p3="update-go"]')?.textContent ?? null);
     const qn = await page.evaluate(() => document.querySelector('[data-p3="update-count-line"]')?.textContent ?? null);
-    ok(q === 'Update file' && qn === 'Updating 3 of 3 changes', `${where}: premise: Update file checks out 3 changes (${JSON.stringify([q, qn])})`);
+    ok(q === 'Update file' && qn === 'Updating 3 of 3 changes. Saves a version first.', `${where}: premise: Update file checks out 3 changes (${JSON.stringify([q, qn])})`);
     const idle = await railRead(page);
     ok(!idle.rail && JSON.stringify(idle.foot) === JSON.stringify([['update-cancel', 'Cancel'], ['update-go', 'Update file']]), `${where}: with no run there is no rail; the foot holds Cancel and Update file (${JSON.stringify([idle.rail, idle.foot])})`);
     step = 'Update file';
@@ -30921,7 +30891,7 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
 //     History opens the run's row in History; Done shows the Queue. Closing after the receipt was seen takes it away.
 //   · Owner call 3: a run that ends while the drawer is open on History leaves its receipt unseen; closing then keeps it:
 //     the button still reads "Updates Done", and the next opening shows the receipt on the Queue tab.
-//   · #5149 (the owner, 2026-12-07): with the agent link on, the Agent switch's name says "agent link on"; the Updates
+//   · #5149 (the owner, 2026-12-07): with the agent link on, the Agent toggle's name says "Agent on" (#5866); the Updates
 //     button's name, the button that opens History, never does.
 //   · #4987: a run whose update reads "⚠ Updated 1 set · 1 to draw" (27 characters, past the 24 the pill had) and one
 //     stopped with a longer headline: History draws each step's words whole, wrapping, never clipped.
@@ -31313,7 +31283,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(q.tagPanel) === '["+ usage panel"]' && q.buttonPanel === 0,
       `${where}: #5016: Tag is due and has no usage panel while Docs has them on, so its row says "+ usage panel"; Button, which has its panel, does not (${JSON.stringify([q.tagPanel, q.buttonPanel])})`);
     // MUTATION: the check's `refused` not read (`refusedBy` empty) → this arm, by name.
-    ok(JSON.stringify(q.blocked) === JSON.stringify([['popover', 'Popover', '2 sets in this file are named Popover. Rename or remove the extra one in Figma.']]) && !q.panelsRow && q.go === 'Queue · 3',
+    ok(JSON.stringify(q.blocked) === JSON.stringify([['popover', 'Popover', '2 sets in this file are named Popover. Rename or remove the extra one in Figma.']]) && !q.panelsRow && q.go === 'Queue 3',
       `${where}: #5011: Popover, which the check refuses (two sets of its name), is under Can't update with its reason, the Usage panels row is not listed, and the Queue counts 3 items (${JSON.stringify([q.blocked, q.panelsRow, q.go])})`);
     step = 'History, empty';
     await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
@@ -31349,7 +31319,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(!u0.open && JSON.stringify(u0.unseen) === '["Done","check"]' && u0.idle === 'Updates Done' && u0.btnName === 'Updates Done, the update finished, not seen yet',
       `${where}: B12: the run ended while the drawer was closed, so the button says so, "Updates Done" with the check, named "Updates Done, the update finished, not seen yet" (${JSON.stringify([u0.open, u0.unseen, u0.idle, u0.btnName])})`);
     step = 'the agent link in the name';
-    const switchName = () => page.evaluate(() => document.querySelector('[data-p3="top-bar"] [data-p3="agent-toggle"]')?.getAttribute('aria-label') ?? null);
+    const switchName = () => page.evaluate(() => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-label') ?? null);
     await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
     await settle(page);
     const l0 = await s4Read(page);
@@ -31359,10 +31329,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const l1 = await s4Read(page);
     const sw1 = await switchName();
     // MUTATIONS: "agent link on" back on the Updates button's name (`historyWords` leading with it while the link is on)
-    // → this arm, by name; the switch's name kept at "Agent link" while on (`agentSwitchName` dropped) → this arm, by name.
+    // → this arm, by name; the toggle's name kept at "Agent off" while on → this arm, by name.
     ok(l0.btnName === 'Updates Done, the update finished, not seen yet' && l1.btnName === 'Updates Done, the update finished, not seen yet'
-      && sw0 === 'Agent link, agent link on' && sw1 === 'Agent link',
-      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent switch is named "Agent link, agent link on" and off "Agent link"; the button that opens History is named "Updates Done, the update finished, not seen yet" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
+      && sw0 === 'Agent on' && sw1 === 'Agent off',
+      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent toggle is named "Agent on" and off "Agent off" (#5866); the button that opens History is named "Updates Done, the update finished, not seen yet" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
     step = 'the receipt';
     await page.locator('[data-p3="update-file"]').focus();
     await page.keyboard.press('Enter');
@@ -31744,7 +31714,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const b0 = await s5Read(page);
     // MUTATION: `setBusy(button, !!r.run || !!ag)` back → this arm, by name.
     ok(!b0.open && b0.busy === 'true' && b0.ariaBusy === null && b0.label === e2.label && b0.btnName === 'Updates, the agent is running Update file',
-      `${where}: #4932 B8, #5866: an agent's Update file does not open the drawer and changes nothing on the button; its name says "Updates, the agent is running Update file" (with the link on: "agent link on" is the Agent switch's, #5149) (${JSON.stringify([b0.open, b0.busy, b0.ariaBusy, e2.label, b0.label, b0.btnName])})`);
+      `${where}: #4932 B8, #5866: an agent's Update file does not open the drawer and changes nothing on the button; its name says "Updates, the agent is running Update file" (with the link on: "Agent on" is the Agent toggle's, #5866) (${JSON.stringify([b0.open, b0.busy, b0.ariaBusy, e2.label, b0.label, b0.btnName])})`);
     step = 'the tagged row';
     await openDrawer();
     // The opening reads the file afresh; its answer, with Badge still queued.
@@ -31760,16 +31730,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: Update file enabled during an agent's write (`|| !!r.agent` dropped from `go.disabled`) → this arm, by name.
     ok(JSON.stringify(r0.go) === '["Update file",true]' && r0.why === 'The agent’s Update file is writing this file. Update file is available when it ends.',
       `${where}: #4932 B10: the person's queue waits behind the agent's run: Update file is unavailable, and says "The agent’s Update file is writing this file. Update file is available when it ends." (${JSON.stringify([r0.go, r0.why])})`);
-    // In both themes: the Agent switch's busy mark, drawn while any agent write runs, is measured as drawn on the bar's
-    // ground (#5145: it read 4.16:1 in dark in text-2; the owner moved it to text-1, 2026-12-14). Its word and its line are
-    // held by name: present and measured, so the contrast arm below cannot pass by not meeting them.
-    // MUTATION: the busy mark back in `--p3-text-2` (`chrome.css`, `.p3-agent-busy`) → the dark column's "every chrome text
-    // node clears 4.5:1" arm, by name.
     const mr = await measure(page, `${where} / agent row`, 'figma', w);
-    const busyNodes = mr.text.filter((t) => /agent-busy/.test(t.el));
-    ok(w === 380 || busyNodes.some((t) => /p3-agent-busy-word "Running"/.test(t.el)),
-      `${where} / agent row: #5145: the Agent switch's busy mark's word "Running" is among the text nodes measured (${JSON.stringify(busyNodes.map((t) => [t.el, t.r]))})`);
-    console.log(`  ${where} / agent row: the busy mark measured ${busyNodes.map((t) => `${t.el} ${t.r}:1`).join(', ') || 'no text (its word hides at 380)'}`);
     check(mr, `${where} / agent row`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-agent-stop"]'] });
     step = 'Stop';
     await sent();
@@ -31984,6 +31945,128 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
   } finally { await ctx.close(); }
 }
 } // 5866-button
+// #5866 (owner decisions, 2026-12-22): AGENT IN THE RAIL. In the plugin, light and dark:
+//   · visible and working in one press at 380 × 420, the least window, where the rest of the foot has folded;
+//   · as the window gets shorter the foot folds, then Agent's word goes, then the logo, each at its own height, and at every
+//     one of them each area keeps its label inside the window;
+//   · the pages' arrow keys skip it;
+//   · the pairing prompt opens beside the rail inside the window; "Not now" returns focus to Agent and leaves the "!", which its
+//     tooltip and its description explain; turning Agent off and on asks again;
+//   · an agent's run at 380, with the narrow panel up, keeps the bar on one row with the whole brand name.
+// EXPECTED is typed here from the decisions; the heights are not: the order is, and each step is found by shrinking the window.
+if (runs('5866-agent')) {
+console.log(`\n#5866 — Agent in the rail\n${'='.repeat(78)}`);
+const AGENT_READ = () => {
+  const q = (p) => document.querySelector(`[data-p3="${p}"]`);
+  const drawn = (n) => { if (!n || !n.getClientRects().length || getComputedStyle(n).visibility === 'hidden') return null; const b = n.getBoundingClientRect(); return b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; };
+  const t = q('agent-toggle'), pair = q('agent-pair'), rail = q('rail').getBoundingClientRect(), d = t.getAttribute('aria-describedby'), pb = pair?.getBoundingClientRect(), nm = q('brand-switcher').querySelector('.p3-brand-name');
+  return { agent: drawn(t), checked: t.getAttribute('aria-checked'), name: t.getAttribute('aria-label'), word: drawn(t.querySelector('.p3-tile-label')), logo: drawn(q('rail-mark')), more: drawn(q('rail-more')), minimize: drawn(q('agent-minimize')),
+    areas: [...document.querySelectorAll('[data-p3="rail-areas"] .p3-tile-label')].every((n) => drawn(n)), over: q('rail').scrollHeight > q('rail').clientHeight + 0.5,
+    tip: drawn(q('agent-toggle-tip')) === null ? null : q('agent-toggle-tip').textContent, tipIn: drawn(q('agent-toggle-tip')), says: d ? document.getElementById(d)?.textContent ?? null : null, needs: drawn(q('agent-needs')),
+    pair: pair && !pair.hidden ? { in: drawn(pair), beside: pb.left >= rail.right } : null, focus: document.activeElement?.getAttribute('data-p3') ?? null,
+    mids: [q('brand-switcher'), q('bar-reset'), q('update-file')].map((n) => { const b = n.getBoundingClientRect(); return Math.round(b.top + b.height / 2); }), cut: nm.scrollWidth > nm.clientWidth + 0.5, panel: !!q('update-rail') };
+};
+/** A stand-in for the desktop bridge: it opens and challenges, so with no token stored the relay asks for a code. */
+const askingBridge = (page) => page.addInitScript(() => {
+  window.WebSocket = class {
+    constructor() { this.readyState = 0; setTimeout(() => { this.readyState = 1; this.onopen?.({}); this.onmessage?.({ data: JSON.stringify({ type: 'challenge', nonce: 'n0' }) }); }, 0); }
+    send() {}
+    close() { this.readyState = 3; }
+  };
+});
+const NEEDS_CODE = 'Agent is on. The desktop bridge still needs its code.';
+for (const [theme, w, h] of [['light', 380, 420], ['dark', 380, 420], ['light', 1280, 900], ['dark', 1280, 900]]) {
+  const where = `#5866 figma ${theme} ${w}×${h}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h, prep: askingBridge, scale: SHOTS ? 2 : 1 });
+  const read = () => page.evaluate(AGENT_READ);
+  const off = { ...AGENT_ON, on: false, since: null };
+  let step = 'one press';
+  try {
+    await page.evaluate(() => { window.__agent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'agent-link') window.__agent.push(m); }); });
+    await settle(page);
+    const r0 = await read();
+    await hooks.click(page.locator('[data-p3="agent-toggle"]'), WAIT);
+    await page.waitForFunction(() => window.__agent.length > 0, null, WAIT).catch(() => {});
+    const asked = await page.evaluate(() => window.__agent);
+    // MUTATION: Agent's slot added to `folds` in `frame.ts` → this arm, by name, at 380 × 420.
+    ok(r0.agent === true && r0.checked === 'false' && !r0.over && JSON.stringify(asked) === JSON.stringify([{ type: 'agent-link', on: true }]),
+      `${where}: Agent is drawn whole in the window and one press asks to turn the link on (${JSON.stringify([r0, asked])})`);
+    step = 'the arrow keys';
+    await page.locator('[data-p3="rail-export"]').focus();
+    await page.keyboard.press('ArrowDown');
+    const k0 = (await read()).focus;
+    // MUTATION: the toggle added to the areas' arrow keys → this arm, by name.
+    ok(k0 === 'rail-start', `${where}: Arrow Down on the last page goes to the first, past Agent (${k0})`);
+    step = 'the pairing prompt';
+    await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
+    await postMsg(page, { type: 'agent-bridge-token', token: null });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-pair"]')?.hidden === false, null, WAIT).catch(() => {});
+    await settle(page);
+    const p0 = await read();
+    // MUTATION: the prompt's small-window rule dropped (`chrome.css`) → this arm, by name, at 380.
+    ok(p0.pair?.in === true && p0.pair.beside && p0.focus === 'agent-pair-code', `${where}: the pairing prompt opens beside the rail, whole in the window, with focus in its field (${JSON.stringify([p0.pair, p0.focus])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-pair-${theme}-${w}.png`) });
+    check(await measure(page, `${where} / prompt`, 'figma', w), `${where} / prompt`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="agent-pair-later"]'] });
+    step = 'Not now';
+    await page.locator('[data-p3="agent-pair-later"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const n0 = await read();
+    await page.keyboard.press('Escape');
+    const n9 = await read();
+    ok(n9.tip === null && n9.focus === 'agent-toggle', `${where}: #4872: Escape closes Agent's tooltip and focus stays on it (${JSON.stringify([n9.tip, n9.focus])})`);
+    // MUTATIONS: `chip.focus()` dropped from `renderPair` → this arm, by name; `codeNeeded` cleared by Not now → this arm, by name.
+    ok(n0.pair === null && n0.focus === 'agent-toggle' && n0.needs === true && n0.tip === NEEDS_CODE && n0.tipIn && n0.says === NEEDS_CODE && n0.name === 'Agent on',
+      `${where}: after Not now focus is on Agent, a "!" stays on it, and its tooltip and description say the code is still needed (${JSON.stringify([n0.pair, n0.focus, n0.needs, n0.tip, n0.tipIn, n0.says])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-needs-${theme}-${w}.png`) });
+    await postMsg(page, { type: 'agent-link-state', state: off });
+    await settle(page);
+    const n1 = await read();
+    await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
+    await postMsg(page, { type: 'agent-bridge-token', token: null });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-pair"]')?.hidden === false, null, WAIT).catch(() => {});
+    const n2 = await read();
+    ok(n1.needs === null && n1.says === null && n2.pair !== null, `${where}: off, the "!" goes; on again, the prompt asks again (${JSON.stringify([n1.needs, n1.says, n2.pair])})`);
+    await hooks.click(page.locator('[data-p3="agent-pair-later"]'), WAIT);
+    step = 'the tooltip';
+    await postMsg(page, { type: 'agent-link-state', state: off });
+    await page.locator('[data-p3="rail-export"]').focus();
+    await hooks.hover(page.locator('[data-p3="agent-toggle"]'));
+    await settle(page);
+    const t0 = await read();
+    // MUTATION: the word's own rule for the tooltip dropped (`chrome.css`, `data-says`) → this arm, by name, at 1280.
+    ok(h === 420 ? t0.word === null && t0.tip === 'Agent off' && t0.tipIn : t0.word === true && t0.tip === null, `${where}: ${h === 420 ? 'its word dropped, the tooltip says "Agent off"' : 'its word drawn, no tooltip repeats it'} (${JSON.stringify([t0.word, t0.tip, t0.tipIn])})`);
+    await page.mouse.move(w - 1, h - 1);
+    if (w === 1280) {
+      step = 'shorter';
+      const at = {};
+      for (let v = 640; v >= 420; v -= 4) {
+        await page.setViewportSize({ width: w, height: v });
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const x = await read();
+        if (!x.areas || x.over || x.agent !== true) { at.bad = [v, x]; break; }
+        if (x.more && !at.folds) at.folds = v;
+        if (x.word === null && !at.word) at.word = v;
+        if (x.logo === null && !at.logo) at.logo = v;
+      }
+      // MUTATION: the word's step and the logo's swapped in `fit` (`rail.ts`) → this arm, by name.
+      ok(!at.bad && at.folds > at.word && at.word > at.logo, `${where}: as the window gets shorter the foot folds, then Agent's word goes, then the logo, every page keeping its label and nothing past the window (${JSON.stringify(at)})`);
+    } else {
+      step = "an agent's run";
+      await postMsg(page, { type: 'agent-started', id: 'a1', cmd: 'update-file', apply: true, busy: true });
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="update-rail"]'), null, WAIT).catch(() => {});
+      await settle(page);
+      const g0 = await read();
+      // MUTATION: the Agent slot placed on the bar again → this arm, by name.
+      ok(g0.panel && new Set(g0.mids).size === 1 && !g0.cut, `${where}: an agent's run, its narrow panel up, leaves the bar on one row with the whole brand name (${JSON.stringify([g0.panel, g0.mids, g0.cut])})`);
+      ok(/^Agent running Update file/.test(g0.says ?? ''), `${where}: while it runs, Agent's description is the warning that closing stops it (${JSON.stringify(g0.says)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5866-agent
 // #5823 (owner decision, 2026-12-22): THE RAIL SHOWS FOR ANY RUN WHILE THE DRAWER IS CLOSED, an agent's or a person's, and goes
 // with it. Held in the plugin at 1280 in both themes and at 380:
 //   · an agent's update that starts with the drawer closed brings the rail after a wait, never the drawer; focus stays put;
@@ -32194,7 +32277,7 @@ await Promise.all(['light', 'dark'].flatMap((theme) => [380, 420, 320].map(async
       const box = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
       const q = (p) => document.querySelector(`[data-p3="${p}"]`);
       const sw = q('brand-switcher'), main = box(q('bar-main'));
-      const parts = [['switcher', box(sw)], ['chevron', box(sw.querySelector('svg'))], ...['bar-reset', 'bar-agent', 'update-file'].map((p) => [p, box(q(p))])];
+      const parts = [['switcher', box(sw)], ['chevron', box(sw.querySelector('svg'))], ...['bar-reset', 'update-file'].map((p) => [p, box(q(p))])];
       const over = [];
       for (const [i, [a, x]] of parts.entries()) for (const [b, y] of parts.slice(i + 1)) if (`${a} ${b}` !== 'switcher chevron' && Math.min(x.r, y.r) - Math.max(x.l, y.l) > 0.5 && Math.min(x.b, y.b) - Math.max(x.t, y.t) > 0.5) over.push(`${a} over ${b}`);
       const [s, c] = [parts[0][1], parts[1][1]];
@@ -32222,10 +32305,10 @@ await Promise.all(['light', 'dark'].flatMap((theme) => [380, 420, 320].map(async
 // 5134. The Updates drawer's rows on the page's lines
 // =============================================================================================
 if (runs('5134')) {
-console.log(`\n#5134 — the Updates drawer's head on the top bar's line, its tab row on the modes bar's\n${'='.repeat(78)}`);
-// The owner (2026-12-07): the drawer's head row is the top bar's height, so their bottom edges are one line, and its tab
-// row (Queue, Clean up, History) meets the modes bar beside it, top and bottom. Measured by `getBoundingClientRect`,
-// to a literal 0: both rows are laid out from the same token (`bar-h`), so any gap is a change, not rounding.
+console.log(`\n#5134, #5867 — the Updates drawer's head on the top bar's line, its tab row 44px, and the tabs alone at 380\n${'='.repeat(78)}`);
+// The owner (2026-12-07): the drawer's head row is the top bar's height, so their bottom edges are one line. Measured by
+// `getBoundingClientRect`, to a literal 0: both rows are laid out from the same token (`bar-h`), so any gap is a change, not
+// rounding. Its tab row met the modes bar beside it until #5867 made it 44px (owner decision, 2026-12-22).
 // Where a row has no counterpart it is not measured, and the case says why: the web draws no Updates drawer (Update file
 // is the plugin's); at 380 the drawer covers the whole page, the top bar with it; at 640 it covers the modes bar.
 const ALIGN_5134 = 0;
@@ -32244,15 +32327,20 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       const d = document.querySelector('[data-p3="update-drawer"]');
       return {
         bar: box(document.querySelector('[data-p3="top-bar"]')), modes: box(document.querySelector('[data-p3="preview-head"]')),
-        drawer: box(d), head: box(d?.querySelector(':scope > .p3-upd-head')), tabs: box(document.querySelector('[data-p3="update-tab-queue"]')?.parentElement),
+        drawer: box(d), head: box(d?.querySelector(':scope > .p3-upd-head')), tabs: box(document.querySelector('[data-p3="update-tab-queue"]')?.parentElement), collapse: box(d?.querySelector('[data-p3="update-collapse"]')),
+        name: document.getElementById(d?.getAttribute('aria-labelledby') ?? '')?.textContent ?? null,
       };
     });
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5134-${theme}-${w}.png`) });
     const fmt = (b) => (b ? `${b.top}–${b.bottom}` : 'not drawn');
-    ok(!!(g.drawer && g.head && g.tabs && g.bar), `${where}: #5134 the drawer, its head, its tab row and the top bar are drawn (${JSON.stringify(g)})`);
+    ok(!!(g.drawer && g.tabs && g.bar) && !!g.head === (w !== 380), `${where}: #5134 the drawer, its tab row and the top bar are drawn, and its title row above the narrow tier only (#5867) (${JSON.stringify(g)})`);
     if (w === 380) {
       // The drawer is a sheet over the page here, the top bar under it: neither row has a counterpart.
       ok(g.drawer.left <= g.bar.left && g.drawer.right >= g.bar.right, `${where}: #5134 the drawer covers the top bar (drawer ${g.drawer.left}–${g.drawer.right}, bar ${g.bar.left}–${g.bar.right}), so its rows keep their own heights`);
+      // #5867 (owner decision Q5867.1 A): the tabs take the title row's place, the drawer's control at their end; the title is
+      // still the dialog's name. MUTATION: `compact` false in `paint` → this arm, by name.
+      ok(g.tabs.top === g.drawer.top && !!g.collapse && g.collapse.top >= g.tabs.top && g.collapse.bottom <= g.tabs.bottom && g.collapse.left >= g.tabs.right && g.name === 'Updates',
+        `${where}: #5867 the tabs head the drawer, its control on their row at the end, the dialog still named Updates (${JSON.stringify([g.tabs, g.collapse, g.name])})`);
       continue;
     }
     const headGap = Math.abs(g.head.bottom - g.bar.bottom);
@@ -32263,15 +32351,118 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       ok(g.modes && g.modes.left >= g.drawer.left, `${where}: #5134 the modes bar lies under the drawer (modes from ${g.modes?.left}, drawer from ${g.drawer.left}), so the tab row has no counterpart`);
       continue;
     }
-    const tabGap = Math.max(Math.abs(g.tabs.top - g.modes.top), Math.abs(g.tabs.bottom - g.modes.bottom));
-    // #5198 slice 1: the drawer lies over the page now, so the modes bar runs on under it; the two rows still share one line.
-    ok(g.modes && tabGap <= ALIGN_5134, `${where}: #5134 the drawer's tab row meets the modes bar's line, top and bottom (tabs ${fmt(g.tabs)}, modes ${fmt(g.modes)}; ${tabGap}px apart, tolerance ${ALIGN_5134})`);
+    // #5867 (owner decision Q5867.1 A, 2026-12-22): the tab row is 44px, as drawn. It no longer meets the modes bar's lower line,
+    // which lies under the scrim. MUTATION: the tabs' `min-height` dropped → this arm, by name.
+    ok(g.tabs.bottom - g.tabs.top === 44, `${where}: #5867 the drawer's tab row is 44px tall (tabs ${fmt(g.tabs)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 5134
+
+// #5867 (owner decisions Q5867.1 A and Q5867.2 A, 2026-12-22): the Updates drawer's cards, as drawn. One Queue and one Clean up
+// with a mix of rows, at the usual size and at the smallest window, light and dark. EXPECTED, typed from the drawings and the
+// decisions: every checkbox (the master's too), every title and Can't update's warning start on one edge; every ⋯ ends on one;
+// every line that divides is the light one, `color.border.primary` from the emission; a held row's text clears 4.5:1 and its
+// icon 3:1, its fade counted; nothing in a row overlaps and the list never scrolls sideways. ACTUAL is the page as drawn.
+// Mutations, each failing here by name:
+//   · the checkbox's `margin-inline` dropped → `… every checkbox and title starts on one edge …`;
+//   · Components' head given its own end padding (`.p3-upd-grouphead { padding-inline-end: 8px }`) → `… every ⋯ ends on one edge …`;
+//   · the rows' divider back on `line-2` → `… every dividing line is the light one …`;
+//   · the held rows' `opacity: 0.5` back → `… a held row's name, line and icon …`;
+//   · the blocked row's warning not drawn (`mark` dropped) → `… Can't update's warning stands …`;
+//   · the due row's `heldLine` dropped → `… a held row says why it is due …`;
+//   · the row's text given its content's width (`.p3-upd-pick > .p3-upd-qtext { flex: none }`) → `… nothing overlaps …`, at 380.
+if (runs('5867')) {
+console.log(`\n#5867 — the Updates drawer's cards: one checkbox edge, one ⋯ edge, one light line, held rows you can read\n${'='.repeat(78)}`);
+const C_DUE = { state: 'due', reason: 'definition' }, C_CUR = { state: 'current' };
+const C_FILE = { type: 'file-sets', present: ['button', 'dialog', 'select', 'tag', 'tooltip', 'icon', 'focus-ring'], setUp: true, queued: ['banner', 'badge'],
+  due: { button: { state: 'due', reason: 'engine' }, dialog: C_DUE, select: { state: 'due', reason: 'engine' }, tag: C_DUE, tooltip: C_DUE, icon: C_CUR, 'focus-ring': C_CUR } };
+const cSet = (def, members, update, more = {}) => ({ def, hash: def, members, update, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false, ...more });
+const C_CHECK = { type: 'update-check', previewHash: 'H-5867', missing: [], refused: [], sets: [cSet('button', 576, 24), cSet('select', 40, 8), cSet('tag', 45, 12, { handEdited: 2 }), cSet('tooltip', 12, 12),
+  cSet('dialog', 6, 0, { blocked: true, reasons: ['fonts: Inter will not load'] })] };
+const C_PRUNE = { type: 'prune-result', ok: true, applied: false, count: 5, summary: 'the paragraph', previewHash: 'h5867', groups: { styles: [{ kind: 'paint', names: ['old/brand', 'old/accent'], renamed: [] }],
+  variables: [{ collection: 'color', names: ['pds3/color/surface/raised'] }, { collection: 'size', names: ['pds3/size/gap/9'] }], modes: [], collections: [], furniture: ['button'], colorCollections: ['color'] } };
+const cardsRead = (page) => page.evaluate(() => {
+  const body = document.querySelector('[data-p3="update-body"]'), r1 = (x) => Math.round(x * 10) / 10;
+  const shown = (n) => n.getClientRects().length > 0;
+  const all = (q) => [...body.querySelectorAll(q)].filter(shown);
+  const text = (n) => { const g = document.createRange(); g.selectNodeContents(n); return g.getClientRects()[0]; };
+  const rgba = (c) => { const m = c.match(/[\d.]+/g).map(Number); return m.length < 4 ? [...m, 1] : m; };
+  /** The ink reached on screen: every ancestor's `opacity` counted, over the nearest ground. */
+  const ink = (n, of = n) => { let o = 1; for (let a = n; a; a = a.parentElement) o *= Number(getComputedStyle(a).opacity);
+    let g = of; while (g && rgba(getComputedStyle(g).backgroundColor)[3] === 0) g = g.parentElement;
+    const gr = rgba(getComputedStyle(g).backgroundColor), i = rgba(getComputedStyle(n).color);
+    const lum = (c) => { const [r, gg, b] = c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * gg + 0.0722 * b; };
+    const a = lum([0, 1, 2].map((k) => i[k] * o + gr[k] * (1 - o))), b = lum(gr.slice(0, 3)); return Math.floor((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) * 100) / 100; };
+  const rows = all('.p3-upd-pick');
+  const overlaps = [];
+  for (const r of rows) {
+    const kids = [...r.children].filter(shown).flatMap((k) => (k.matches('.p3-upd-qtext') ? [...k.children].map((c) => [c.className, text(c) ?? c.getBoundingClientRect(), c.getBoundingClientRect()]) : [[k.className, k.matches('.p3-upd-box') ? k.firstElementChild.getBoundingClientRect() : k.getBoundingClientRect()]]))
+      .map(([c, t, b]) => [c, b ? { left: b.left, right: b.right, top: t.top, bottom: b.bottom } : t]);
+    for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
+      const [ca, a] = kids[i], [cb, b] = kids[j];
+      if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) overlaps.push([r.dataset.id, ca, cb]);
+    }
+    const c = r.closest('.p3-upd-qgroup').getBoundingClientRect();
+    for (const [k, b] of kids) if (b.left < c.left || b.right > c.right) overlaps.push([r.dataset.id, k, 'its card']);
+  }
+  const lines = [...body.querySelectorAll('*')].filter((n) => shown(n) && !n.closest('button, select, .p3-upd-handbadge, .p3-upd-tile')).flatMap((n) => { const c = getComputedStyle(n);
+    return ['Top', 'Bottom'].filter((e) => parseFloat(c[`border${e}Width`]) > 0 && c[`border${e}Style`] !== 'none').map((e) => [n.dataset.id ?? n.dataset.p3 ?? n.className, rgba(c[`border${e}Color`]).slice(0, 3).map((x) => x.toString(16).padStart(2, '0')).join('')]); });
+  return {
+    boxes: all('.p3-check-box').map((n) => r1(n.getBoundingClientRect().left)), titles: all('[data-p3="update-group-title"]').map((n) => r1(text(n).left)),
+    warns: all('[data-p3="update-blocked-mark"]').map((n) => r1(n.getBoundingClientRect().left)),
+    heldLines: rows.filter((r) => r.dataset.held === 'true').map((r) => r.querySelector('[data-p3="update-held-line"]')?.textContent ?? null),
+    tiles: all('.p3-upd-pick > .p3-upd-tile').map((n) => r1(n.getBoundingClientRect().left)), names: rows.map((r) => r1(text(r.querySelector('.p3-upd-setname')).left)),
+    mores: all('[data-p3="update-more"], .p3-upd-slidebtn').map((n) => r1(n.getBoundingClientRect().right)),
+    lines, dividers: rows.filter((r) => r.previousElementSibling).length, cards: all('.p3-upd-qgroup:not(.p3-upd-qend)').length,
+    held: rows.filter((r) => r.dataset.held === 'true').map((r) => [r.dataset.id, ink(r.querySelector('.p3-upd-setname')), ink(r.querySelector('.p3-upd-setline')), ink(r.querySelector('.p3-upd-tile svg'))]),
+    overlaps, sideways: [body.scrollWidth, body.clientWidth],
+  };
+});
+for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [380, 420]]) {
+  const where = `5867 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h });
+  let step = 'the Queue';
+  try {
+    await postMsg(page, C_FILE);
+    await updatesOpen(page);
+    await postMsg(page, C_FILE);
+    await postMsg(page, C_CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await hooks.click(page.locator('[data-key="remove-due=select"]'));
+    await settle(page);
+    const LINE = EMITTED_AT(theme, 'border.primary').slice(1);
+    const one = (xs) => xs.length > 0 && Math.max(...xs) - Math.min(...xs) <= 0.5;
+    const arms = (c, at, want) => {
+      ok(c.warns.length === want.warns, `${where}: ${at}: #5867: Can't update's warning stands in each blocked row's checkbox place, ${want.warns} drawn (${c.warns.length})`);
+      ok(JSON.stringify(c.heldLines) === JSON.stringify(want.heldLines), `${where}: ${at}: #5867: a held row says why it is due, then that it is held (${JSON.stringify(c.heldLines)})`);
+      ok(c.boxes.length === want.boxes && one([...c.boxes, ...c.titles, ...c.warns]) && one(c.tiles) && one(c.names),
+        `${where}: ${at}: every checkbox and title starts on one edge, every tile on the next and every name on the third (${JSON.stringify([c.boxes, c.titles, c.warns, c.tiles, c.names])})`);
+      ok(c.mores.length === want.mores && one(c.mores), `${where}: ${at}: every ⋯ ends on one edge (${JSON.stringify(c.mores)})`);
+      ok(c.lines.length >= c.dividers + 2 * c.cards && c.dividers >= want.dividers && c.lines.every(([, k]) => k === LINE),
+        `${where}: ${at}: every dividing line is the light one, #${LINE}, around each card and between its rows (${c.lines.length} lines, ${c.dividers} between rows; others: ${JSON.stringify(c.lines.filter(([, k]) => k !== LINE))})`);
+      ok(c.held.length === want.held && c.held.every(([, n, l, i]) => n >= 4.5 && l >= 4.5 && i >= 3),
+        `${where}: ${at}: #5770: a held row's name, line and icon can be read, 4.5:1 and 3:1 at least, any fade counted (${JSON.stringify(c.held)})`);
+      ok(c.overlaps.length === 0 && c.sideways[0] <= c.sideways[1], `${where}: ${at}: nothing overlaps in a row or leaves its card, and the list never scrolls sideways (${JSON.stringify([c.overlaps, c.sideways])})`);
+    };
+    // The master, Theme, Banner, Badge, Button, Select, Tag and Tooltip; Components' ⋯ and its six rows'; five lines in Components.
+    arms(await cardsRead(page), 'the Queue', { boxes: 8, mores: 7, dividers: 5, held: 1, warns: 1, heldLines: ['Prism3 update · Held · stays for a later update'] });
+    step = 'Clean up';
+    await postMsg(page, C_PRUNE);
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
+    await hooks.need(page, '[data-p3="clean-pick"]');
+    await hooks.click(page.locator('[data-p3="clean-pick"][aria-label="size"]'));
+    await settle(page);
+    // The master, two styles, two collections and a label; the collections' chevrons stand where ⋯ does.
+    arms(await cardsRead(page), 'Clean up', { boxes: 6, mores: 2, dividers: 2, held: 1, warns: 0, heldLines: ['Kept · stays for a later clean-up'] });
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5867
 
 if (runs('5185')) {
 console.log(`\n#5185 slice D — studio copy and preview: no mode line, Page background fills, the floor's copy, border.tertiary's grounds, underlined text buttons, Type's jump links\n${'='.repeat(78)}`);

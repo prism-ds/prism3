@@ -409,14 +409,14 @@ section('stopped — a set that stops at member N still fills the instances of t
   const w = await world(LEGACY['checkbox-group'](), target.plans);
   const members = w.set().children as Node[];
   // #3797: the apply marks every member it configures before the set's first write, so the executor's mark as it reaches
-  // a member is that member's second; the stop is on the third member the executor reaches.
+  // a member is that member's second, past the record of how the set's writes left it (#5891, a leading space); the stop is on the third member the executor reaches.
   const marks: Node[] = [];
   const premarked = new Set<Node>();
   for (const m of members) {
     const real = m.setSharedPluginData as (ns: string, k: string, v: string) => void;
     m.setSharedPluginData = (ns: string, k: string, v: string) => {
       if (k === UPDATING_KEY && v && !premarked.has(m)) premarked.add(m);
-      else if (k === UPDATING_KEY && v) { marks.push(m); if (marks.length === 3) throw new Error('in setSharedPluginData: the host stopped'); }
+      else if (k === UPDATING_KEY && v && !v.startsWith(' ')) { marks.push(m); if (marks.length === 3) throw new Error('in setSharedPluginData: the host stopped'); }
       real.call(m, ns, k, v);
     };
   }

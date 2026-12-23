@@ -175,7 +175,7 @@ Merges Prism2's role/weight composites with Ref Legacy's viewport handling. Thre
 ### 4.6 Elevation / shadow
 - **Semantic composite:** `elevation.{0,1,2,3,4}` multi-layer shadows, with `default` and `inverse` (dark-surface) variants. Generated from a tier curve, not hand-placed. Figma sync via effect `styleId` (variables can't hold shadow objects).
 
-> **As built** (see README "Shadow axis"): a six-step `shadow` ladder (`xs…2xl` + `inset`), each a **two-layer** key+ambient composite with a **tinted near-black** colour (not pure black) and one `softness` lever. Dark mode **reduces** the shadow (surface lift carries dark elevation) rather than shipping a heavier "inverse". **Elevation is NOT a colour group** — a component composes a `foreground` surface tier + a `shadow` step. (A `elevation.*` colour ladder was briefly shipped then removed in the surface & content model rework — see `06-surface-and-content-color-model.md`.)
+> **As built** (see README "Shadow axis"): a six-step `shadow` ladder (`xs…2xl` + `inset`), each a **two-layer** key+ambient composite with a **tinted near-black** colour (not pure black) and one `softness` lever. Dark mode paints it **black at 2.5 times light's strength** (#5792; it was reduced until then). **Elevation is NOT a colour group** — a component composes a `foreground` surface tier + a `shadow` step. (A `elevation.*` colour ladder was briefly shipped then removed in the surface & content model rework — see `06-surface-and-content-color-model.md`.)
 
 ### 4.7 Focus (adopt Ref Legacy)
 - `focus.ring.{width,offset,color,color-inverse}` — first-class, not an afterthought. Width/offset from `core.dimension.*`; color is the luminance-aware focus token.

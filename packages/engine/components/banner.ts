@@ -197,7 +197,7 @@ export const banner: ComponentDef = {
         note: 'The tone glyph, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color. An i in a circle for info, a check in a circle for success, an exclamation in a triangle for warning and in a circle for danger.',
       },
       content: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         grow: true,
@@ -224,7 +224,7 @@ export const banner: ComponentDef = {
       // #3225 (Q-BN2.1 A, Q-BN4.1 A): the body sentence and the inline link, in a row that WRAPS and aligns on the text
       // baseline, so the link follows the last word and drops under the text when the line has no room for it.
       bodyRow: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         optional: true,
         layout: { direction: 'row', align: 'baseline', justify: 'start', sizing: { x: 'fill', y: 'hug' }, wrap: true },
@@ -255,7 +255,7 @@ export const banner: ComponentDef = {
       // and empty: a designer turns it on, turns the body off, and fills it (Q-BN2.1 A). Renamed from `body` (#3225), then
       // from `richBody` (#5577): the part's name is the layer's, and the panel shows the property as `↳ body content`, since `rich body` shows it.
       'body content': {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         optional: true,
         contentSlot: true,

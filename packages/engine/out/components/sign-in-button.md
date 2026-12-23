@@ -132,7 +132,7 @@ Keyed by `size`, `provider`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.sm` | — | — | — |
+| `container/mark` | — | — | `icon.size.xs` | — | — | — |
 
 **size=small, provider=apple**
 
@@ -146,14 +146,14 @@ Keyed by `size`, `provider`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.300` / `space.100` / `space.200` | `space.150` | — | — | 140px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.md` | — | — | — |
+| `container/mark` | — | — | `icon.size.sm` | — | — | — |
 
 **size=medium, provider=google**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.150` / `space.100` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.sm` | — | — | — |
+| `container/mark` | — | — | `icon.size.xs` | — | — | — |
 
 **size=small, provider=google**
 
@@ -167,14 +167,14 @@ Keyed by `size`, `provider`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.150` / `space.100` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.md` | — | — | — |
+| `container/mark` | — | — | `icon.size.sm` | — | — | — |
 
 **size=medium, provider=facebook**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.sm` | — | — | — |
+| `container/mark` | — | — | `icon.size.xs` | — | — | — |
 
 **size=small, provider=facebook**
 
@@ -188,7 +188,7 @@ Keyed by `size`, `provider`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.300` / `space.100` / `space.200` | `space.150` | — | — | 140px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.md` | — | — | — |
+| `container/mark` | — | — | `icon.size.sm` | — | — | — |
 
 ### Type
 
