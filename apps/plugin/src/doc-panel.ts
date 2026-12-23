@@ -71,6 +71,7 @@
  * file writes (DRAFT wording). `PANEL_WIDTH` and `THEMING_ROW_MAX` are the owner's (#2970 Q1 A, Q2 A).
  */
 import { markAnchor } from './set-moved';
+import { facade } from './host-facade';
 import { docSections, partName, type DocSection, type DocSectionId, type ComponentDef, componentDefs, CANVAS_FURNITURE } from '@prism3/engine/components';
 import { leadOf, leafForDef } from './file-taxonomy';
 import { isTemplateSet, REGULAR, SEMIBOLD, solid } from './file-components';
@@ -1331,30 +1332,32 @@ export const notDrawn = (set: PNode, defId: string): string =>
     ? `The usage panel for ${defId} stays as it was` : `No usage panel for ${defId}`;
 
 /**
- * `drawPanel`, leaving nothing half-drawn (#5898): what a refused write leaves on the canvas goes, and the error is the
- * caller's. The set's earlier panels are still there then, since they go only once the new one is placed and tagged.
+ * A DRAW THE HOST REFUSES LEAVES NOTHING (#5821, #5898). Figma puts each layer a plugin creates on the current page until
+ * it is moved into the panel, and the panel itself there until it is placed. So `draw` is handed a host that lists every
+ * layer it makes (`made`, which `draw` adds each template block to and empties once its panel is finished), and a throw
+ * before then takes them all back, then goes on to the caller, who names it. The usage panel and the spec panel both use it.
  */
-export const drawDocPanel = async (...[api, set, def, opts = {}]: [api: PanelApi, set: PNode, def: ComponentDef, opts?: { names?: (id: string) => string; releases?: PanelReleases }]): Promise<PanelOutcome> => {
+export const wholeDraw = async <A extends PanelApi, T>(host: A, draw: (api: A, made: PNode[]) => Promise<T>): Promise<T> => {
   const made: PNode[] = [];
-  try { return await drawPanel(api, set, def, opts, made); }
-  catch (e) { for (const n of made) try { if (!n.removed) n.remove?.(); } catch { /* the first error is the one said */ } throw e; }
+  const add = (n: PNode): PNode => { made.push(n); return n; };
+  try { return await draw(facade(host, { createFrame: () => add(host.createFrame()), ...(host.createText ? { createText: () => add(host.createText()) } : {}) }), made); }
+  catch (e) {
+    for (const n of made) { try { if (!n.removed) n.remove?.(); } catch { /* gone with the layer that held it */ } }
+    throw e;
+  }
 };
 
+type PanelDrawOptions = { names?: (id: string) => string; releases?: PanelReleases };
 /**
  * Draw the usage panel for `def`'s family beside `def`'s set fresh: place a new panel beside the set unless something
  * sits there, then remove the set's earlier panels that are unedited (its family's per-def panels among them, #2927) and
- * keep aside the edited ones. A draw that is refused or blocked removes neither (#5898). `made` lists what it created,
- * until the panel is placed and tagged. Only the family's lead draws one (`leadsPanel`): for any other member this returns at
- * once, having drawn and removed nothing. Never throws for a missing template.
+ * keep aside the edited ones. A draw that is refused (`wholeDraw`) or blocked removes neither (#5898). Only the family's
+ * lead draws one (`leadsPanel`): for any other member this returns at once, having drawn and removed nothing. Never throws
+ * for a missing template.
  */
-const drawPanel = async (
-  api: PanelApi,
-  set: PNode,
-  def: ComponentDef,
-  opts: { names?: (id: string) => string; releases?: PanelReleases },
-  made: PNode[],
-): Promise<PanelOutcome> => {
-  const make = <T extends PNode | undefined>(n: T): T => { if (n) made.push(n); return n; };
+export const drawDocPanel = (host: PanelApi, set: PNode, def: ComponentDef, opts: PanelDrawOptions = {}): Promise<PanelOutcome> =>
+  wholeDraw(host, (api, made) => drawPanel(api, set, def, opts, made));
+const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: PanelDrawOptions, made: PNode[]): Promise<PanelOutcome> => {
   const out: PanelOutcome = { def: def.id, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [], grounds: [] };
   const fam = panelFamily(def.id);
   if (fam && fam.lead !== def.id) return out;
@@ -1365,6 +1368,7 @@ const drawPanel = async (
   // #5250: the template's label offset worked out again from the brand's type as it is now, before any block is drawn.
   const tmpl: string[] = [];
   try { repairDocBlock(blocks as DNode, api as never, tmpl); } catch { /* the blocks are drawn as the template has them */ }
+  made.length = 0;   // the template's own layers, never taken back with a refused panel
   if (tmpl.length) out.template = [...new Set(tmpl)];
   const variant = (type: DocBlockType, size: DocBlockSize = SIZE): PNode | undefined => (blocks.children ?? []).find((m) => m.name === docBlockVariant(type, size));
   const { modes, pin } = await panelModes(api);
@@ -1392,7 +1396,7 @@ const drawPanel = async (
     return [api.variables.setBoundVariableForPaint({ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 1, b: 1 } } as never, 'color', v as never)];
   };
   const frame = (name: string, dir: 'HORIZONTAL' | 'VERTICAL', gap: number): PNode => {
-    const f = make(api.createFrame());
+    const f = api.createFrame();
     f.name = name;
     f.fills = [];
     f.layoutMode = dir;
@@ -1454,8 +1458,9 @@ const drawPanel = async (
   const links = panelLinks(api, plan);
   const block = (type: DocBlockType, size?: DocBlockSize): PNode | undefined => {
     const v = variant(type, size);
-    const i = make(v?.createInstance?.());
+    const i = v?.createInstance?.();
     if (!i) out.misses.push(`${DOC_BLOCK_SET} has no ${docBlockVariant(type, size ?? SIZE)} variant`);
+    else made.push(i);
     return i;
   };
   /** The numeral's face for every part disc, the specimen's markers and the parts list's alike: Inter Semi Bold, else
@@ -1474,12 +1479,12 @@ const drawPanel = async (
    *  part's number: each specimen marker is one, and so is each parts-list entry's (#2927, Q2927-R1 A). Call
    *  `markFace` first. */
   const disc = (n: number): PNode => {
-    const d = make(api.createFrame());
+    const d = api.createFrame();
     d.name = 'marker';
     d.fills = solid(MARK_INK);
     d.cornerRadius = MARK_DISC / 2;
     d.resize?.(MARK_DISC, MARK_DISC);
-    const t = make(api.createText());
+    const t = api.createText();
     t.name = 'count';
     d.appendChild?.(t);
     if (face) {
@@ -1751,7 +1756,7 @@ const drawPanel = async (
       for (const mark of a.marks) {
         const part = locate(a.spec, mark.path);
         if (!part) continue;
-        const group = make(api.createFrame());
+        const group = api.createFrame();
         group.name = `part ${mark.n}`;
         group.fills = [];
         group.clipsContent = false;
@@ -1846,7 +1851,7 @@ const drawPanel = async (
         l.disc.x = mx - u.x;
         l.disc.y = my - u.y;
         for (const [name, b, round] of [['leader', leader, 0], ['end', dot, MARK_DOT / 2]] as const) {
-          const f = make(api.createFrame());
+          const f = api.createFrame();
           f.name = name;
           f.fills = solid(MARK_INK);
           if (round) f.cornerRadius = round;
@@ -1946,8 +1951,11 @@ const drawPanel = async (
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_WIDTH, String(layout.width));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINE, firstLineKey(api));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(panel));
+  // The first earlier panel goes while the new one can still be taken back, so a refusal there leaves the set the panel it
+  // had. From then on the new one stays, whatever is refused.
+  const clear = (p: PNode | undefined): void => { if (p) { p.remove?.(); out.replaced++; } };
+  clear(unedited.shift());
   made.length = 0;
-  for (const p of unedited) { p.remove?.(); out.replaced++; }
   out.drawn = true;
   // #5012 (Q5012.1 B): the panel is the set's panel anchor (`set-moved.ts`), so the file read sees the set moved away.
   markAnchor(set, 'panel', panel);
@@ -1962,17 +1970,21 @@ const drawPanel = async (
   // THE SET'S SPEC PANEL (#2830, Q2830.1 B) sits `SPEC_GAP` right of its usage panel: a usage panel drawn further right
   // (its set grew wider) pushes it right, so the two never overlap and the spec panel keeps its gap. Done before the
   // edited panels go below everything, so they are measured clear of it. A kept spec panel is the designer's and stays put.
-  const specs = (parent.children as readonly PNode[]).filter((c) => !c.removed && ownSpecPanel(c, set));
-  for (const sp of specs) {
-    if (overlaps({ ...box(panel), width: (panel.width ?? 0) + SPEC_GAP }, box(sp))) sp.x = (panel.x ?? 0) + (panel.width ?? 0) + SPEC_GAP;
-  }
-  for (const e of edited) {
-    if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? `${def.name} usage`} (edited)`;
-    writeTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept', ...family });
-    if (e.parent === parent) below(e);
-    out.kept.push(String(e.name));
-  }
-  for (const k of kept) if (overlaps(box(panel), box(k)) || specs.some((sp) => overlaps(box(sp), box(k)))) below(k);
+  try {
+    unedited.forEach(clear);
+    const specs = (parent.children as readonly PNode[]).filter((c) => !c.removed && ownSpecPanel(c, set));
+    for (const sp of specs) {
+      if (overlaps({ ...box(panel), width: (panel.width ?? 0) + SPEC_GAP }, box(sp))) sp.x = (panel.x ?? 0) + (panel.width ?? 0) + SPEC_GAP;
+    }
+    for (const e of edited) {
+      if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? `${def.name} usage`} (edited)`;
+      if (e.parent === parent) below(e);
+      // Last, so one Figma refuses to move still reads as a live panel, and the next update sets it aside.
+      writeTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept', ...family });
+      out.kept.push(String(e.name));
+    }
+    for (const k of kept) if (overlaps(box(panel), box(k)) || specs.some((sp) => overlaps(box(sp), box(k)))) below(k);
+  } catch { out.skipped.push(`The new usage panel for ${def.id} is drawn, but Figma refused to move what sat under it. Run Update file again`); }
   out.misses = [...new Set(out.misses)];
   return out;
 };
