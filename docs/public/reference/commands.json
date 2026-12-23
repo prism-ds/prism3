@@ -585,6 +585,10 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "note": {
+                  "type": "string",
+                  "description": "What the shadcn or tailwind theme leaves out, when the brand has no Dark mode."
                 }
               },
               "required": [
