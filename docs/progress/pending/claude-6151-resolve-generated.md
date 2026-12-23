@@ -8,4 +8,6 @@
 
 **Trap: `regen.ts` writes into a guide a person writes.** `emit-guide-counts.ts` sets the component-set count in `build-components.md`. The script puts that file back and exits 1, because it must not touch hand-written files. Two PRs that each add a component will meet this.
 
+**Trap: git forgets a conflict once the file is added.** A file staged with its markers still in it looked settled, and the script passed over it. It now searches what is staged for markers and stops by name. Found in review.
+
 **This saves the hand work, not the CI round.** The merge still needs its run.

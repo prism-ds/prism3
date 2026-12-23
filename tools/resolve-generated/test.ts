@@ -94,6 +94,38 @@ const CASES: Record<string, () => Promise<Record<string, boolean>>> = {
     const { code, out } = await r.run();
     return { 'exits 1': code === 1, 'it names the guide': out.includes(`    ${GUIDE}\n`) };
   },
+  'a file staged with its markers still in it stops it, by name': async () => {
+    const r = merging('markers', {}, { [HAND]: 'ours\n', [OUT]: 'gen x\n' }, { [HAND]: 'theirs\n', [OUT]: 'gen y\n' });
+    r.git('add', '--', HAND);
+    const { code, out } = await r.run();
+    r.git('add', '--', OUT);
+    const all = await r.run();
+    return {
+      'exits 1': code === 1,
+      'it names the file': out.includes(`    ${HAND}\n`),
+      'the generated one is untouched': r.read(OUT)?.includes('<<<<<<<') === true,
+      'exits 1 when no file is left in conflict': all.code === 1 && all.out.includes(`    ${HAND}\n`) && all.out.includes(`    ${OUT}\n`),
+    };
+  },
+  'a merge whose conflicts were all settled by hand still generates': async () => {
+    const r = merging('byhand', {}, { [SOURCE]: OURS, [HAND]: 'ours\n' }, { [SOURCE]: THEIRS, [HAND]: 'theirs\n' });
+    writeFileSync(join(r.dir, HAND), 'settled\n');
+    r.git('add', '--', HAND);
+    const { code, out } = await r.run();
+    r.git('commit', '-qm', 'merged');
+    const after = await r.run();
+    return {
+      'exits 0': code === 0,
+      'the clean and wrong file is staged': r.git('show', `:${OUT}`) === 'gen x+y\n' && out.includes(`    ${OUT}\n`),
+      'the hand-settled one is kept': r.read(HAND) === 'settled\n',
+      'with the merge committed there is nothing to do': after.code === 0 && after.out.startsWith('Nothing to do'),
+    };
+  },
+  'a generated file the other side deleted is generated again': async () => {
+    const r = merging('deleted', {}, { [SOURCE]: OURS, [OUT]: 'gen x\n' }, { [SOURCE]: THEIRS, [OUT]: null });
+    const { code } = await r.run();
+    return { 'exits 0': code === 0, 'it is staged from both sides': code === 0 && r.git('show', `:${OUT}`) === 'gen x+y\n', 'no conflict is left': r.git('ls-files', '-u') === '' };
+  },
   'a surface that did not conflict is not accepted': async () => {
     const r = merging('surface', {}, { [SOURCE]: OURS, [OUT]: 'gen x\n' }, { [SOURCE]: THEIRS, [OUT]: 'gen y\n' });
     const { code } = await r.run();

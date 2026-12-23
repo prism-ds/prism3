@@ -22,7 +22,8 @@ they wrote and prints the list for the PR body. It never commits.
 ## What it won't do
 
 - **Touch a file a person writes.** One in conflict stops it before it changes anything, and it names the file. Settle
-  that file, `git add` it, and run this again.
+  that file, `git add` it, and run this again: it generates even when no other conflict is left.
+- **Pass over a file staged with its conflict markers still in it.** It names the file and changes nothing.
 - **Settle the other accepted baselines** (`token-contract.json`, `component-contract.json` and the rest). Each records a
   decision, so a person reads it.
 - **Write the component-set count in `docs/public/guides/build-components.md`.** `regen.ts` writes that number, but a

@@ -42,7 +42,17 @@ for (const entry of paths('ls-files', '-u', '-z')) {
   stages.set(path, [...(stages.get(path) ?? []), stage]);
 }
 const conflicted = [...stages.keys()];
-if (!conflicted.length) { console.log('Nothing to do: no file is in conflict.'); process.exit(0); }
+// A file added with its markers still in it is no longer in conflict to git, so nothing else here would see it (`git grep`
+// exits 1 when it finds none).
+const grep = spawnSync('git', ['grep', '--cached', '-lIz', '-e', '^<<<<<<< ', '-e', '^>>>>>>> '], { encoding: 'utf8', maxBuffer: 1 << 28 });
+if (grep.status !== 0 && grep.status !== 1) stop(`git grep failed: ${grep.stderr.trim()}`);
+const marked = grep.stdout.split('\0').filter(Boolean);
+if (marked.length) {
+  stop(`Conflict markers are staged in ${marked.length === 1 ? 'this file' : 'these files'}, so nothing was changed. \`git checkout -m -- <file>\` opens the conflict again:\n${list(marked)}`);
+}
+// With every conflict settled by hand the generators still run: the merge may have left a generated file clean and wrong.
+const merging = spawnSync('git', ['rev-parse', '-q', '--verify', 'MERGE_HEAD']).status === 0;
+if (!conflicted.length && !merging) { console.log('Nothing to do: no file is in conflict and no merge is in progress.'); process.exit(0); }
 const byHand = conflicted.filter((p) => !generated(p));
 if (byHand.length) {
   stop(`A person writes ${byHand.length === 1 ? 'this file' : 'these files'}, so nothing was changed. Settle by hand, \`git add\`, and run this again:\n${list(byHand)}`);
@@ -99,4 +109,5 @@ if (putBack.length) {
   say('NOT DONE. A generator also writes into these files, but a person writes them, so they were put back:', putBack);
   stop('Run `npx tsx packages/engine/regen.ts`, read the diff of those files, and `git add` them.');
 }
+if (!conflicted.length && !alsoWritten.length) console.log('\nNothing to add: every generated file already matched the merged sources.');
 console.log('\n✓ Staged, not committed. Read `git diff --cached`, then commit the merge.');
