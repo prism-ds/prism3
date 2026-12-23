@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Text whose name contains "ease" keeps its value.** A text variable named
+  `font/family/release` or `copy/increase` exported as an easing curve,
+  `[0, 0, 1, 1]`, because "ease" matched inside another word. The name now has
+  to hold `ease`, `easing`, `timing`, `curve` or `bezier` as a word, a font
+  scope comes first, and a value that isn't a curve stays text.
 - **A font style bound to a variable keeps its name.** A text style bound to
   a style like `Light Condensed` exported only the weight, 300, and could
   point at another style's variable of the same weight. The exact name and the

@@ -1,0 +1,5 @@
+## (2026-12-23) — TokenPress keeps text whose name contains "ease" (#5938)
+
+**What changed.** A text variable exports as an easing curve only when `ease`, `easing`, `timing`, `curve` or `bezier` is a whole word of its name (a camelCase hump ends a word) and its value is a curve. The font scopes are read first. Before, `font/family/release` and `copy/increase` came out as `cubicBezier` `[0, 0, 1, 1]` and lost their text.
+
+**Why / what a diff cannot show.** Each check alone leaves a hole. Whole words alone still flatten "Open 9 to 5" at `copy/timing/opening`; the value alone turns `copy/release` holding "Linear" into a curve. So an easing word whose value can't be read as a curve, such as `spring(1, 80, 10)`, is now text where it used to be a straight line: that is the one change for a real easing name. The type follows the value, so a variable that holds a curve in one mode and other text in another exports a type for each. An alias whose target isn't in the export still goes by its name, as before.

@@ -1453,32 +1453,23 @@ export class TokenExporter {
           return scopes.some(s => dimensionScopes.includes(s)) ? 'dimension' : 'number';
         }
       case 'STRING':
-        // Check for cubic bezier / easing tokens by name pattern
-        if (variableName) {
-          const lowerName = variableName.toLowerCase();
-          const easingKeywords = [
-            'easing',
-            'ease',
-            'timing',
-            'curve',
-            'bezier',
-            'cubic-bezier',
-            'timing-function',
-            'timingfunction',
-          ];
-
-          if (easingKeywords.some(keyword => lowerName.includes(keyword))) {
-            // This is likely an easing variable, return cubicBezier type
-            return 'cubicBezier';
-          }
-        }
-
         if (scopes.includes('FONT_FAMILY')) {
           return 'fontFamily';
         }
         // Figma uses FONT_STYLE scope for font weight variables
         if (scopes.includes('FONT_WEIGHT') || scopes.includes('FONT_STYLE')) {
           return 'fontWeight';
+        }
+        // An easing by its name, after every font scope, and only while its value is a curve: other text
+        // stays text (prism3 #5938). An alias that reaches no value here can't be checked, so its name decides.
+        if (
+          variableName &&
+          this.typeDetector.isEasingVariable(variableName) &&
+          (resolvedValue === undefined ||
+            isVariableAlias(resolvedValue) ||
+            this.parseCubicBezier(resolvedValue) !== null)
+        ) {
+          return 'cubicBezier';
         }
         // Same name-based fallback as FLOAT font weights, after every font scope (prism3 #2616).
         if (variableName && this.typeDetector.isFontFamilyVariable(variableName)) {

@@ -155,6 +155,9 @@ const ADDED: Record<string, number> = {
   // prism3 #1489 — a text style's `fontStyle` bound to a STRING variable keeps its exact name ("Light Condensed") and
   // its reference, per mode, where only a weight of 300 came out. A file that binds none exports the same bytes.
   'tests/unit/font-style-binding.test.ts': 19,
+  // prism3 #5938 — a text variable is an easing curve only when a whole word of its name says so and its value is one:
+  // "ease" inside `release` or `increase` replaced the text with a straight line.
+  'tests/unit/easing-text-by-name.test.ts': 7,
 };
 
 // ---- the harness checks itself first -------------------------------------------------------

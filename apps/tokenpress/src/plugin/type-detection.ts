@@ -139,6 +139,26 @@ export class TokenTypeDetector {
   }
 
   /**
+   * Determines if a text variable's name says easing: one of its whole words is `ease`, `easing`, `timing`,
+   * `curve` or `bezier`, or a flattened form such as `easeinout` or `timingfunction`. Words end at a separator
+   * or a camelCase hump, so `easeOut` and `motion/ease-in` match, and `release` and `increase` do not
+   * (prism3 #5938).
+   *
+   * @param variableName Name of the variable to check
+   * @returns True if the name says the variable holds an easing curve
+   */
+  isEasingVariable(variableName: string): boolean {
+    return variableName
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+      .toLowerCase()
+      .split(/[^a-z]+/)
+      .some(word =>
+        /^(eases?|ease(in|out|inout)|easings?|timings?|timingfunctions?|curves?|(cubic)?beziers?)$/.test(word)
+      );
+  }
+
+  /**
    * Determines if a variable is a font family, by its path. Matches a `font` segment followed by
    * `family` (`font/family/body`) or `typeface` (`font/typeface/inter`, prism3 #5642), or a single
    * `font-family` / `fontFamily` / `font_family` segment.
