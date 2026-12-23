@@ -52,7 +52,9 @@ import { dirname, join, resolve } from 'node:path';
 import { brandTheme, BrandInput, type Theme } from './theme';
 import { buildTree, FAILS_SCHEMA, validateBrandInput, windowsInvalidName } from './emit-dtcg';
 import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
-import { buildOverlaySet } from './emit-dtcg-overlay';
+import { buildOverlaySet, treeBrands } from './emit-dtcg-overlay';
+import { addBrandAsModes, brandModeSlug, type BrandModes } from './brand-mode';
+import type { BrandInputAuthored } from './theme-types';
 import { buildAiMetadata } from './ai-metadata';
 import { buildLeverManifest, type Lever } from './levers';
 import { figmaArtifacts } from './emit-figma';
@@ -386,12 +388,19 @@ export const referencedDefs = (fragment: unknown, defs: Record<string, unknown>)
 /** #4151: what `theme_brand` returns (and `theme_from_brief`, plus `derivedBrandInput`). Both returned structuredContent
  *  with no outputSchema, so a client, and the generated reference, read them as untyped. Open, not
  *  `additionalProperties: false`: a field added to the payload must not make every older client reject it. */
+/** #4472: a result's `brands`, only with an added brand. `dropped`, `snapped` and `notes` are on the entries `brands` gave:
+ *  what the file kept instead, each duration moved to its steps, and what was read from a word or hex. Kept to one line,
+ *  because three tools' declarations carry it and tools/list has a size gate. */
+const BRANDS_OUTPUT = { type: 'array', items: { type: 'object' } } as const;
+/** #4472: the `brands` argument, on the two tools that generate a file. */
+const BRANDS_INPUT = { type: 'array', items: { type: 'object' }, description: 'More brands for the same file, each a BrandInput.' } as const;
 const THEME_OUTPUT_PROPERTIES = {
   id: { type: 'string' },
   modes: { type: 'array', items: { type: 'string' } },
+  brands: BRANDS_OUTPUT,
   contracts: {
     type: 'object', description: 'Every declared contrast pair across every mode: how many were checked, how many pass, and each failure.',
-    properties: { checks: { type: 'number' }, pass: { type: 'number' }, failures: { type: 'array', items: { type: 'string' } } },
+    properties: { checks: { type: 'number' }, pass: { type: 'number' }, failures: { type: 'array', items: { type: 'object' } } },
     required: ['checks', 'pass', 'failures'],
   },
   aliases: {
@@ -454,12 +463,13 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'theme_brand',
     title: 'Generate a design-token system',
-    description: `Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via \`include\` because they are large — for a four-mode brand they measure roughly ${PAYLOAD_CHARS.tokens.toLocaleString('en-US')} and ${PAYLOAD_CHARS.aiMetadata.toLocaleString('en-US')} characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as \`input\`. Call list_levers to see the controls, or validate_brand to check an input first. Each field description in the \`brand\` schema below is a one-line summary; list_levers with \`describe\` returns the full text.`,
+    description: `Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }, plus { brand, appearance } with brands), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via \`include\` because they are large — for a four-mode brand they measure roughly ${PAYLOAD_CHARS.tokens.toLocaleString('en-US')} and ${PAYLOAD_CHARS.aiMetadata.toLocaleString('en-US')} characters respectively (~250,000 tokens combined). Arguments: { brand, brands, include }; the plugin's agent link takes the same object as \`input\`. Call list_levers to see the controls, or validate_brand to check an input first. Each field description in the \`brand\` schema below is a one-line summary; list_levers with \`describe\` returns the full text.`,
     inputSchema: {
       type: 'object',
       properties: {
         // Compacted (#1760, then 2026-11-21): summaries for every top-level field and beneath the required ones, every other keyword verbatim.
         brand: compactSchema(brandSchema),
+        brands: BRANDS_INPUT,
         include: {
           type: 'array', description: 'Sections to return, replacing the default ["notes"]. Add "tokens" and/or "aiMetadata" for the large payloads; pass [] for the verification result alone.',
           items: { type: 'string', enum: [...THEME_SECTIONS] },
@@ -532,13 +542,14 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'export_theme',
     title: 'Write the token system to disk',
-    description: 'Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:["tokens"] whenever you want the actual files: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand, which no tool result should carry. Files carry the names the CLI writes. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, with the brand\'s settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). "shadcn" writes shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). `include` replaces the default ["tokens", "aiMetadata", "figma"]; for everything, pass all seven. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). `consumer: true` writes the clean handoff set instead: no <id>.tokens.json and no tokens.json, only the base and overlay files, and <id>.ai.json names <id>.base.tokens.json as its companion. Arguments: { brand, outDir, include, consumer }. `outDir` must be a RELATIVE path. Requires a host that granted filesystem access; returns an error if not.',
+    description: 'Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:["tokens"] whenever you want the actual files: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand, which no tool result should carry. Files carry the names the CLI writes. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads), and with `brands` <id>.brands.json; "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, with the brand\'s settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). "shadcn" writes shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). With `brands`, the last three switch on data-brand. `include` replaces the default ["tokens", "aiMetadata", "figma"]; for everything, pass all seven. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). `consumer: true` writes the clean handoff set instead: no <id>.tokens.json and no tokens.json, only the base and overlay files, and <id>.ai.json names <id>.base.tokens.json as its companion. Arguments: { brand, brands, outDir, include, consumer }. `outDir` must be a RELATIVE path. Requires a host that granted filesystem access; returns an error if not.',
     inputSchema: {
       type: 'object',
       properties: {
         // Points at theme_brand rather than inlining the 52KB brand schema a second time — the same
         // rule score_consumption follows, and the reason tools/list has a size gate at all.
         brand: { type: 'object', description: 'The same BrandInput you would pass to theme_brand — see that tool for the full input schema.' },
+        brands: BRANDS_INPUT,
         outDir: { type: 'string', description: 'Relative directory to write into (e.g. "./tokens"). Absolute paths and ".." segments are refused.' },
         include: {
           type: 'array', description: 'Artifact families to write, replacing the default ["tokens", "aiMetadata", "figma"]. componentSpecs, shadcn, tailwind and css are written only when named, so pass all seven for everything.',
@@ -557,6 +568,7 @@ export const toolDefs = (brandSchema: unknown) => [
         totalBytes: { type: 'number' },
         written: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, bytes: { type: 'number' } }, required: ['path', 'bytes'] } },
         sections: { type: 'array', items: { type: 'string' } },
+        brands: BRANDS_OUTPUT,
       },
       required: ['total', 'written'],
     },
@@ -751,6 +763,34 @@ const buildBrand = (brand: unknown): { theme: Theme; built: ReturnType<typeof bu
   catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [(e as Error).message] }, true); }
 };
 const refused = (r: ReturnType<typeof buildBrand>): r is ToolResult => 'content' in r;
+/** What adding one brand did (#4472): the fields the file can't hold per brand, and the durations moved to its steps. */
+type AddedBrand = Pick<BrandModes, 'dropped' | 'snapped' | 'notes'>;
+/** `brands` on theme_brand and export_theme (#4472, docs/47 §3 step 8): each a BrandInput, added to `brand` in order as
+ *  a brand of its own, the way Add a brand does it (`addBrandAsModes`). A shape failure or a refusal names its entry. */
+const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknown; added: Map<string, AddedBrand> } | ToolResult => {
+  const errors = [...validateBrandInput(brand), ...brands.flatMap((b, i) => validateBrandInput(b).map((e) => `brands[${i}]: ${e}`))];
+  if (errors.length) return text({ error: FAILS_SCHEMA, errors }, true);
+  let input = brand as BrandInput;
+  const added = new Map<string, AddedBrand>();
+  for (const [i, b] of brands.entries()) {
+    try {
+      const r = addBrandAsModes(input, b as BrandInputAuthored);
+      input = r.input;
+      added.set(brandModeSlug((b as BrandInput).id), { dropped: r.dropped, snapped: r.snapped, notes: r.notes });
+    } catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [`brands[${i}]: ${(e as Error).message}`] }, true); }
+  }
+  return { input, added };
+};
+/** The `brands` a result reports: every brand of a file with an added one, its modes, and what adding it did. */
+const brandsReport = (tree: unknown, added: ReadonlyMap<string, AddedBrand>): Record<string, unknown> => {
+  const brands = treeBrands(tree);
+  return brands.length ? { brands: brands.map((b) => ({ ...b, ...added.get(b.name) })) } : {};
+};
+/** Whose a mode is, `{ brand, appearance }`, in a file with an added brand; nothing in a file with one, or for a mode no brand owns. */
+const brandOfMode = (tree: unknown, mode: string): { brand?: string; appearance?: string } => {
+  for (const b of treeBrands(tree)) for (const [appearance, m] of Object.entries(b.modes)) if (m === mode) return { brand: b.name, appearance };
+  return {};
+};
 /** #4637: `brand` given as a string. The reference brand's id builds its theme and tree; any other string is refused as
  *  a missing brand is, naming both shapes `brand` takes. `undefined` when `brand` is not a string, so the caller reads it as a BrandInput. */
 const referenceBrand = (tool: string, brand: unknown): ReturnType<typeof buildBrand> | undefined => {
@@ -790,22 +830,26 @@ const scoreInputErrors = (refs: unknown[], pairs: unknown): string[] => {
   return errors;
 };
 
+/** The `brands` a call gave, or none. A bare BrandInput, the old shape, has no such key: `argumentErrors` reads the new one. */
+const brandsArg = (args: any): unknown[] => (args && typeof args === 'object' && 'brand' in args && Array.isArray(args.brands) ? args.brands : []);
+
 /** Validate → generate → verification payload. Shared by `theme_brand` and `theme_from_brief` so the
  *  two can never report a brand differently depending on how it was supplied. */
-const themePayload = (brand: unknown, include: string[]): ToolResult => {
-  const errors = validateBrandInput(brand);
-  if (errors.length) return text({ error: FAILS_SCHEMA, errors }, true);
-  const b = buildBrand(brand);
+const themePayload = (brand: unknown, include: string[], brands: readonly unknown[] = []): ToolResult => {
+  const file = withBrands(brand, brands);
+  if ('content' in file) return file;
+  const b = buildBrand(file.input);
   if (refused(b)) return b;
   const { theme, built: { tree, modes, stats } } = b;
   // #4200 owner decision 4 (a), 2026-11-19: each failure is data, { role, mode, ratio, against, min }, the fields
   // the CLI's failure line (#4271) prints, instead of the string `dark.text.secondary 4.39<4.5`. score_consumption's
   // failures share mode, ratio and min, but key by `pair` and carry no `against`. The ratio is
-  // floored for display, never rounded up onto the floor (#3759).
-  let checks = 0, pass = 0; const failures: { role: string; mode: string; ratio: number; against: string; min: number }[] = [];
+  // floored for display, never rounded up onto the floor (#3759). #4472: in a file with an added brand it also says whose
+  // it is, `brand` and `appearance`, since `mode` there is the engine's own name for the pair.
+  let checks = 0, pass = 0; const failures: { role: string; mode: string; brand?: string; appearance?: string; ratio: number; against: string; min: number }[] = [];
   for (const m of modes) for (const [k, r] of Object.entries(m.roles)) {
     const rr = r as { min: number; ratio: number; against: string };
-    if (rr.min > 0) { checks++; if (rr.ratio >= rr.min) pass++; else failures.push({ role: k, mode: m.mode, ratio: floorRatio(rr.ratio), against: rr.against, min: rr.min }); }
+    if (rr.min > 0) { checks++; if (rr.ratio >= rr.min) pass++; else failures.push({ role: k, mode: m.mode, ...brandOfMode(tree, m.mode), ratio: floorRatio(rr.ratio), against: rr.against, min: rr.min }); }
   }
   // The VERIFICATION payload is the default, because that is what "generate and verify" is worth over
   // one call — and because the two omitted sections measure ~1,000,000 characters for a four-mode
@@ -813,6 +857,7 @@ const themePayload = (brand: unknown, include: string[]): ToolResult => {
   const out: Record<string, unknown> = {
     id: theme.id,
     modes: modes.map((m) => m.mode),
+    ...brandsReport(tree, file.added),
     contracts: { checks, pass, failures },
     aliases: { total: stats.aliases, resolved: stats.resolved, broken: stats.broken },
     omitted: THEME_SECTIONS.filter((k) => !include.includes(k)),
@@ -928,13 +973,13 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     if (bad) return text({ error: bad }, true);
     const noBrand = missingBrand('export_theme', brand);
     if (noBrand) return noBrand;
-    const errors = validateBrandInput(brand);
-    if (errors.length) return text({ error: FAILS_SCHEMA, errors }, true);
+    const file = withBrands(brand, brandsArg(args));
+    if ('content' in file) return file;
     const want = include?.length ? include : [...DEFAULT_EXPORT_SECTIONS];
     const unknown = want.filter((s) => !EXPORT_SECTIONS.includes(s as never));
     if (unknown.length) return text({ error: `unknown include section(s): ${unknown.join(', ')}. Valid: ${EXPORT_SECTIONS.join(', ')}` }, true);
 
-    const b = buildBrand(brand);
+    const b = buildBrand(file.input);
     if (refused(b)) return b;
     const { theme, built: { tree } } = b;
     const files: { path: string; content: string }[] = [];
@@ -951,6 +996,9 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       const projected = buildOverlaySet(tree);
       files.push({ path: `${id}.base.tokens.json`, content: json(projected.base) });
       for (const o of projected.overlays) files.push({ path: `${id}.${o.mode}.overlay.tokens.json`, content: json(o.tree) });
+      // #4472: which overlay is whose, in a file with an added brand. The handoff files carry no `$extensions` to say it.
+      const brands = treeBrands(tree);
+      if (brands.length) files.push({ path: `${id}.brands.json`, content: json(brands) });
       if (LEGACY_EXPORT_NAMES && !consumer) files.push({ path: 'tokens.json', content: json(tree) });
     }
     if (want.includes('aiMetadata')) {
@@ -962,7 +1010,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     if (want.includes('figma')) for (const a of figmaArtifacts(theme).artifacts) files.push({ path: `figma/${a.path}`, content: a.content });
     // #3425 — the component-defs export, from the same function `regen` writes the brand-neutral one with.
     if (want.includes('componentSpecs')) {
-      const doc = exportComponentDefs(componentDefs, { brand: brand as BrandInput, build: BUILD_IDENTITY });
+      const doc = exportComponentDefs(componentDefs, { brand: file.input as BrandInput, build: BUILD_IDENTITY });
       // #1325 (Q-CC1 A): under its contract name, and under its old name for one release. Prefixed with the brand id
       // as the CLI's names are (#4144), and unprefixed as before, for one release.
       const text = json(doc), specs = json(toSpecsComponents(doc));
@@ -1014,6 +1062,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       totalBytes: written.reduce((n, w) => n + w.bytes, 0),
       written,
       sections: want,
+      ...brandsReport(tree, file.added),
     });
   }
 
@@ -1160,7 +1209,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
 
   if (name === 'theme_brand') {
     const { brand, include } = readThemeArgs(args);
-    return themePayload(brand, include);
+    return themePayload(brand, include, brandsArg(args));
   }
 
   return text({ error: `Unknown tool: ${name}` }, true);   // #4200 C: one casing, the protocol error's

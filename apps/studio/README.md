@@ -236,6 +236,23 @@ surface.
 In light, set `data-theme="light"` (or remove both), so the token CSS doesn't follow a dark system.
 A page that sets neither gets dark tokens and light components on a dark system.
 
+**A second brand.** In a file with more than one brand, such as Prism3 with Brand B, both files also switch brand. Set
+`data-brand` on any element, and put `.dark` above it, on it or inside it:
+
+```html
+<html data-brand="prism3">
+  <section data-brand="brand-b">        <!-- Brand B, light -->
+    <aside class="dark">…</aside>       <!-- Brand B, dark -->
+  </section>
+</html>
+```
+
+An element takes its nearest brand. The class names don't change: where two brands differ in a radius, font or easing,
+the utility reads a variable, such as `--radius-md-value`. As in any shadcn/ui theme, a light section inside a dark one
+isn't possible, and there is no high contrast. The token CSS has both ([Brand and color mode](../../packages/tokens/README.md#using-the-package)). On a page
+that uses both files, one `data-brand` drives both. It needs a browser with `@scope`: Chrome and Edge 118, Safari 17.4,
+Firefox 146.
+
 **Sizes.** The theme carries color, radius and font. Stock shadcn/ui components keep their own sizes, which differ
 from the Prism3 spec. Measured at a 16px root, against the hosted brands' medium size:
 

@@ -12,6 +12,14 @@
  * Literal values, not `var(--pds3-…)` aliases: shadcn switches modes with `.dark`, `@prism3/tokens` with
  * `[data-theme="dark"]`, so an alias would not flip.
  *
+ * A SECOND BRAND (#4472, docs/47 §3 step 8). In a file with an added brand both themes also answer `data-brand="<brand>"`,
+ * on any element at any depth, beside shadcn's own `.dark`. The names and the `@scope` reason are the token CSS's
+ * (`packages/tokens/sd.ship.mjs`): an element takes its nearest brand. The mode stays shadcn's: dark from `.dark` down, and
+ * no way back to light inside it, because a component's `dark:` classes have none either. Only what differs between the
+ * brands and modes is set (`brandRules`). `@theme inline` writes a radius, font or easing into each utility as a literal, so where one
+ * differs between brands its row reads a variable instead, `--<key>-value`, as each shadow's does. With one brand none
+ * of this is written, and the files are the bytes they were.
+ *
  * COLOR FORMAT (Q2997.14 A). `oklch()`, converted from the emitted color (a DTCG 2025.10 object, #4123) with `color.ts`, as shadcn's stock themes are.
  * The precision is the smallest that keeps every corpus value on its own 8-bit hex; gate 2 (`lint-shadcn-roundtrip`,
  * #2997 PR 2) proves that through Chromium's own parser, which shares no code with this file. A value with alpha
@@ -26,7 +34,7 @@ import {
   motionDurationVar, shadowModeVar, TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MAP_VERSION, TAILWIND_MOTION,
   TAILWIND_MOTION_DURATION_VARS, TAILWIND_REDUCED_MOTION_MEDIA, TAILWIND_SHADOWS,
 } from './projections/tailwind';
-import { buildCssOnly, buildOverlaySet } from './emit-dtcg-overlay';
+import { buildCssOnly, buildOverlaySet, treeBrands, type CodeBrand } from './emit-dtcg-overlay';
 
 type Tree = Record<string, unknown>;
 type Token = { $type?: string; $value?: unknown };
@@ -37,8 +45,9 @@ export type ShadcnMode = keyof typeof SHADCN_MODES;
 
 /** `cssOnly` is the brand's CSS-only source (`<brand>.css-only.json`, `buildCssOnly`): the leaves whose `$type` DTCG
  *  has no form for, which the base and overlays leave out. A spring-eased preset's `linearEasing` curve lives there
- *  (#4628); it never varies by mode (`buildCssOnly` refuses one that does). */
-export type Handoff = { brand: string; root: string; base: Tree; overlays: Partial<Record<string, Tree>>; cssOnly: Tree };
+ *  (#4628); it never varies by mode (`buildCssOnly` refuses one that does). `light` is an added brand's light, which the
+ *  base doesn't hold; `brands` is each brand of a file with an added one, the file's own first, as a handoff of its own. */
+export type Handoff = { brand: string; root: string; base: Tree; light?: Tree; overlays: Partial<Record<string, Tree>>; cssOnly: Tree; brands: Array<{ name: string; handoff: Handoff }> };
 
 /**
  * THE BRAND'S NAME IN ITS THEME FILES (#4609 review): the one rule every surface names a brand by, in the file names,
@@ -55,7 +64,7 @@ export const brandSlug = (id: unknown): string => String(id || 'brand').trim().r
  * must have its overlay, and the base must have one root; either missing throws, naming the brand.
  */
 export const handoffOf = (
-  brand: string, base: unknown, overlays: ReadonlyArray<{ mode: string; tree: unknown }>, cssOnly: unknown = {},
+  brand: string, base: unknown, overlays: ReadonlyArray<{ mode: string; tree: unknown }>, cssOnly: unknown = {}, brands: readonly CodeBrand[] = [],
 ): Handoff => {
   const baseFile = (base ?? {}) as Tree;
   const roots = Object.keys(baseFile);
@@ -72,14 +81,21 @@ export const handoffOf = (
   const css = (cssOnly ?? {}) as Tree;
   const cssRoots = Object.keys(css);
   if (cssRoots.some((r) => r !== root)) throw new Error(`${brand}.css-only.json: expected the root ${root}, found ${cssRoots.join(', ')}`);
-  return { brand: brandSlug(brand), root, base: baseFile[root] as Tree, overlays: out, cssOnly: (css[root] ?? {}) as Tree };
+  const own: Handoff = { brand: brandSlug(brand), root, base: baseFile[root] as Tree, overlays: out, cssOnly: (css[root] ?? {}) as Tree, brands: [] };
+  const treeOf = (mode: string): Tree => {
+    const t = byMode.get(mode);
+    if (!t) throw new Error(`${brand}: no ${brand}.${mode}.overlay.tokens.json in the handoff`);
+    return (t[root] ?? {}) as Tree;
+  };
+  // A brand always has a light, and a dark wherever the file has one (docs/47 §2.3).
+  return { ...own, brands: brands.map((b, i) => ({ name: b.name, handoff: i === 0 ? own : { ...own, light: treeOf(b.modes.light!), overlays: { dark: treeOf(b.modes.dark!) } } })) };
 };
 
 /** A brand's handoff, built in memory from its token tree (`buildTree(theme).tree`) with the consumer set's own
  *  `buildOverlaySet` and `buildCssOnly`, no metadata: the same files the token export downloads and regen commits. */
 export const webThemeHandoff = (tree: unknown, brand: string): Handoff => {
   const set = buildOverlaySet(tree);
-  return handoffOf(brand, set.base, set.overlays, buildCssOnly(tree));
+  return handoffOf(brand, set.base, set.overlays, buildCssOnly(tree), treeBrands(tree));
 };
 
 const at = (tree: Tree | undefined, path: string): Token | undefined => {
@@ -94,7 +110,7 @@ const at = (tree: Tree | undefined, path: string): Token | undefined => {
 /** A role's resolved `$value` in one mode: the overlay's token first, then the base's, following brace aliases the same
  *  way at every hop. Throws naming the role when it does not resolve. */
 export const resolveRole = (h: Handoff, role: string, mode: ShadcnMode): { type: string; value: unknown } => {
-  const overlay = SHADCN_MODES[mode] ? h.overlays[SHADCN_MODES[mode]!] : undefined;
+  const overlay = SHADCN_MODES[mode] ? h.overlays[SHADCN_MODES[mode]!] : h.light;
   let path = role;
   for (let hop = 0; hop < 16; hop++) {
     const tok = at(overlay, path) ?? at(h.base, path) ?? at(h.cssOnly, path);
@@ -222,10 +238,61 @@ export const motionThemeValue = (h: Handoff, key: string, role: string): string 
 export const motionDurationVars = (h: Handoff, reduced: boolean): Array<[string, string]> =>
   Object.entries(TAILWIND_MOTION_DURATION_VARS).map(([k, [full, low]]): [string, string] => [k, motionValue(h, reduced ? low : full)]);
 
+type Rows = Array<[string, string]>;
+/** The keys whose value isn't the same in every list. */
+const differing = (lists: readonly Rows[]): Set<string> =>
+  new Set(lists[0]!.map(([k]) => k).filter((k) => new Set(lists.map((l) => l.find(([x]) => x === k)?.[1])).size > 1));
+
+/** The `@theme` rows that hold a literal and can't in this file: a radius, font or easing its brands don't share. */
+const brandThemeKeys = (h: Handoff): string[] => {
+  const literal = Object.entries(SHADCN_THEME_VARS).filter((e) => present(h, e) && !e[0].startsWith('transition-duration-'));
+  return h.brands.length ? [...differing(h.brands.map((b) => literal.map(([k, role]): [string, string] => [k, literalThemeValue(b.handoff, k, role)])))] : [];
+};
+/** The `:root` variables those rows read, at one brand's values. */
+const brandThemeVars = (h: Handoff, of: Handoff): Rows => brandThemeKeys(h).map((k) => [shadowModeVar(k), literalThemeValue(of, k, SHADCN_THEME_VARS[k]!)]);
+/** An `@theme` row's value: its literal, or the variable that carries each brand's. */
+const themeValue = (h: Handoff, key: string, role: string): string =>
+  (brandThemeKeys(h).includes(key) ? `var(--${shadowModeVar(key)})` : literalThemeValue(h, key, role));
+
+/** A rule tree in the registry item's shape: a selector or an at-rule, holding declarations or more of the same. */
+type CssTree = { [k: string]: string | CssTree };
+const decls = (rows: Rows): CssTree => Object.fromEntries(rows.map(([k, v]) => [`--${k}`, v]));
+
+/**
+ * THE `data-brand` RULES (#4472), as the registry item's `css` holds them, empty with one brand. For each brand: what it
+ * sets in both modes, its light where no `.dark` is above it, and its dark, on a brand inside `.dark` and on a `.dark` inside the brand.
+ * `modeRows` and `flatRows` are what the file sets per mode and once; only a name whose value differs somewhere is written.
+ * A page rule ties or loses: `:scope` weighs what `:root` does, and a rule in a scope wins a tie.
+ */
+const brandRules = (h: Handoff, modeRows: (h: Handoff, mode: ShadcnMode) => Rows, flatRows: (h: Handoff) => Rows, motion: boolean): CssTree => {
+  if (!h.brands.length) return {};
+  const perMode = differing(h.brands.flatMap((b) => (['light', 'dark'] as const).map((m) => modeRows(b.handoff, m))));
+  const flat = differing(h.brands.map((b) => flatRows(b.handoff)));
+  const short = (of: Handoff): Rows => motionDurationVars(of, true);
+  const slow = motion ? new Set([...differing(h.brands.map((b) => short(b.handoff))), ...Object.keys(TAILWIND_MOTION_DURATION_VARS).filter((k) => flat.has(k))]) : new Set<string>();
+  const only = (rows: Rows, keys: ReadonlySet<string>): Rows => rows.filter(([k]) => keys.has(k));
+  const scope = (name: string): string => `@scope ([data-brand="${name}"])`;
+  const block = (sel: string, rows: Rows): CssTree => (rows.length ? { [sel]: decls(rows) } : {});
+  return {
+    ...Object.fromEntries(h.brands.map(({ name, handoff: of }) => [scope(name), {
+      ...block(':scope', only(flatRows(of), flat)),
+      ...block(':scope:not(.dark, .dark *)', only(modeRows(of, 'light'), perMode)),
+      ...block(':scope:is(.dark, .dark *), .dark', only(modeRows(of, 'dark'), perMode)),
+    }])),
+    ...(slow.size ? { [TAILWIND_REDUCED_MOTION_MEDIA]: Object.fromEntries(h.brands.map(({ name, handoff: of }) => [scope(name), block(':scope', only(short(of), slow))])) } : {}),
+  };
+};
+/** A rule tree as CSS text, two spaces a level. */
+const cssText = (tree: CssTree, pad = ''): string => Object.entries(tree).map(([k, v]) =>
+  (typeof v === 'string' ? `${pad}${k}: ${v};` : `${pad}${k} {\n${cssText(v, `${pad}  `)}\n${pad}}`)).join('\n');
+/** The color rows, which every file sets per mode, and `radius`, which shadcn sets once. */
+const colorRows = (h: Handoff, mode: ShadcnMode): Rows => Object.entries(SHADCN_COLOR_VARS).map(([k, role]): [string, string] => [k, colorValue(h, role, mode)]);
+const radiusRows = (h: Handoff): Rows => Object.entries(SHADCN_DIMENSION_VARS).map(([k, role]): [string, string] => [k, dimensionValue(h, role)]);
+
 /** One mode's shadcn variables, in map order: every color row, and `radius` in light only, as shadcn writes it. */
 export const shadcnModeVars = (h: Handoff, mode: ShadcnMode): Array<[string, string]> => [
-  ...Object.entries(SHADCN_COLOR_VARS).map(([k, role]): [string, string] => [k, colorValue(h, role, mode)]),
-  ...(mode === 'light' ? Object.entries(SHADCN_DIMENSION_VARS).map(([k, role]): [string, string] => [k, dimensionValue(h, role)]) : []),
+  ...colorRows(h, mode),
+  ...(mode === 'light' ? radiusRows(h) : []),
 ];
 
 /** #4806 (owner decision 2026-12-02): code styles ship only for a brand that names a code face, so a brand without
@@ -237,10 +304,17 @@ const present = (h: Handoff, [k, role]: [string, string]): boolean =>
 
 export const shadcnThemeVars = (h: Handoff): Array<[string, string]> =>
   Object.entries(SHADCN_THEME_VARS).filter((e) => present(h, e)).map(([k, role]): [string, string] =>
-    [k, k.startsWith('font-') ? fontValue(h, k, role) : k in TAILWIND_MOTION ? motionThemeValue(h, k, role) : dimensionValue(h, role)]);
+    [k, themeValue(h, k, role)]);
+
+/** An `@theme` row's own value: a font, a motion row, or a length. */
+const literalThemeValue = (h: Handoff, k: string, role: string): string =>
+  (k.startsWith('font-') ? fontValue(h, k, role) : k in TAILWIND_MOTION ? motionThemeValue(h, k, role) : dimensionValue(h, role));
 
 const stamp = (brand: string): string =>
   `${brand} — a shadcn/ui theme generated by the Prism3 engine ${ENGINE_VERSION}, shadcn map ${SHADCN_MAP_VERSION}.`;
+
+/** The `data-brand` rules as one more part of a file, or none. */
+const brandCss = (tree: CssTree): string[] => (Object.keys(tree).length ? [`${cssText(tree)}\n`] : []);
 
 /** The plain CSS file: `:root` and `.dark`, the way shadcn's own `globals.css` carries a theme. */
 export const shadcnCss = (h: Handoff): string => {
@@ -250,6 +324,7 @@ export const shadcnCss = (h: Handoff): string => {
     `/* ${stamp(h.brand)} Do not edit: regenerate. */\n`,
     block(':root', shadcnModeVars(h, 'light')),
     block('.dark', shadcnModeVars(h, 'dark')),
+    ...brandCss(brandRules(h, colorRows, radiusRows, false)),
   ].join('\n');
 };
 
@@ -298,7 +373,9 @@ export const SHADCN_DOCS = 'Focus rings draw at full strength. The theme names t
 /** The `registry:theme` item `npx shadcn add <url>` installs. #4752: `cssVars.light` also carries the motion duration
  *  variables (shadcn writes it to `:root`), and `css` the reduced-motion rule, which shadcn 4.23.0 writes into the
  *  consumer's stylesheet as an unlayered `@media` block after `:root`, so it wins there. */
-export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => ({
+export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => {
+  const { [TAILWIND_REDUCED_MOTION_MEDIA]: slow, ...brands } = brandRules(h, colorRows, (of) => [...radiusRows(of), ...motionDurationVars(of, false), ...brandThemeVars(h, of)], true);
+  return {
   $schema: 'https://ui.shadcn.com/schema/registry-item.json',
   name: h.brand,
   type: 'registry:theme',
@@ -307,15 +384,17 @@ export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => ({
   description: `Generated by the Prism3 engine ${ENGINE_VERSION}, shadcn map ${SHADCN_MAP_VERSION}.`,
   cssVars: {
     theme: Object.fromEntries(shadcnThemeVars(h)),
-    light: Object.fromEntries([...shadcnModeVars(h, 'light'), ...motionDurationVars(h, false)]),
+    light: Object.fromEntries([...shadcnModeVars(h, 'light'), ...motionDurationVars(h, false), ...brandThemeVars(h, h)]),
     dark: Object.fromEntries(shadcnModeVars(h, 'dark')),
   },
   css: {
     ...SHADCN_BASE_CSS,
-    [TAILWIND_REDUCED_MOTION_MEDIA]: { ':root': Object.fromEntries(motionDurationVars(h, true).map(([k, v]) => [`--${k}`, v])) },
+    ...brands,
+    [TAILWIND_REDUCED_MOTION_MEDIA]: { ':root': Object.fromEntries(motionDurationVars(h, true).map(([k, v]) => [`--${k}`, v])), ...(slow as CssTree | undefined) },
   },
   docs: SHADCN_DOCS,
-});
+  };
+};
 
 /** A shadow layer as the handoff writes it: color and lengths in DTCG 2025.10 object forms (#4123), or a color alias. */
 type Layer = { color: unknown; offsetX: unknown; offsetY: unknown; blur: unknown; spread: unknown; inset?: boolean };
@@ -332,25 +411,29 @@ export const shadowCss = (h: Handoff, role: string, mode: ShadcnMode): string =>
   }).join(', ');
 };
 
+const shadowRows = (h: Handoff, mode: ShadcnMode): Rows => Object.entries(TAILWIND_SHADOWS).map(([k, role]): [string, string] => [shadowModeVar(k), shadowCss(h, role, mode)]);
+
 export const tailwindThemeCss = (h: Handoff): string => {
   const block = (sel: string, vars: Array<[string, string]>): string =>
     `${sel} {\n${vars.map(([k, v]) => `  --${k}: ${v};`).join('\n')}\n}\n`;
   const shadows = (mode: ShadcnMode): Array<[string, string]> =>
-    Object.entries(TAILWIND_SHADOWS).map(([k, role]): [string, string] => [shadowModeVar(k), shadowCss(h, role, mode)]);
+    shadowRows(h, mode);
   const theme: Array<[string, string]> = [
     ...Object.keys(SHADCN_COLOR_VARS).map((k): [string, string] => [`color-${k}`, `var(--${k})`]),
-    ...Object.entries(TAILWIND_DIMENSIONS).map(([k, role]): [string, string] => [k, dimensionValue(h, role)]),
-    ...Object.entries(TAILWIND_FONTS).filter((e) => present(h, e)).map(([k, role]): [string, string] => [k, fontValue(h, k, role)]),
+    ...Object.entries(TAILWIND_DIMENSIONS).map(([k, role]): [string, string] => [k, k in SHADCN_THEME_VARS ? themeValue(h, k, role) : dimensionValue(h, role)]),
+    ...Object.entries(TAILWIND_FONTS).filter((e) => present(h, e)).map(([k, role]): [string, string] => [k, themeValue(h, k, role)]),
     ...Object.keys(TAILWIND_SHADOWS).map((k): [string, string] => [k, `var(--${shadowModeVar(k)})`]),
-    ...Object.entries(TAILWIND_MOTION).map(([k, role]): [string, string] => [k, motionThemeValue(h, k, role)]),
+    ...Object.entries(TAILWIND_MOTION).map(([k, role]): [string, string] => [k, themeValue(h, k, role)]),
   ];
   const reduced = `${TAILWIND_REDUCED_MOTION_MEDIA} {\n  :root {\n${motionDurationVars(h, true).map(([k, v]) => `    --${k}: ${v};`).join('\n')}\n  }\n}\n`;
   return [
     `/* ${h.brand} — a Tailwind v4 theme generated by the Prism3 engine ${ENGINE_VERSION}, tailwind map ${TAILWIND_MAP_VERSION}. Do not edit: regenerate. */\n`,
-    block(':root', [...shadcnModeVars(h, 'light'), ...shadows('light'), ...motionDurationVars(h, false)]),
+    block(':root', [...shadcnModeVars(h, 'light'), ...shadows('light'), ...motionDurationVars(h, false), ...brandThemeVars(h, h)]),
     block('.dark', [...shadcnModeVars(h, 'dark'), ...shadows('dark')]),
     reduced,
     block('@theme inline', theme),
+    ...brandCss(brandRules(h, (of, mode) => [...colorRows(of, mode), ...shadowRows(of, mode)],
+      (of) => [...radiusRows(of), ...motionDurationVars(of, false), ...brandThemeVars(h, of)], true)),
   ].join('\n');
 };
 

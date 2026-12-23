@@ -322,7 +322,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    - **How.** "Nearest" can't be said with descendant selectors, so each brand and mode has one `@scope` rule
      (`brandSelectors`, `packages/tokens/sd.ship.mjs`). It holds only the names that can differ between the file's brands and
      modes (`buildBrandScope`), 286 of Prism3's 940, since every other is inherited. Prism3's CSS goes from 165 KB to
-     185 KB gzipped.
+     179 KB gzipped.
    - **Compatibility.** Every rule and selector from before is unchanged, so `data-theme="brand-b-dark"` still works, and is
      what a browser without `@scope` falls back on. A file with one brand ships the same bytes. No guaranteed name moves, so
      `CONTRACT_VERSION` stays (§2.10).
@@ -332,7 +332,16 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
      makes one (§4.6).
    - Gates: `lint-brand-css.ts` nests both attributes in Chromium and compares each element with its nearest pair and with
      the Figma emission; `check-package.mjs` [BRAND] holds each rule to the engine's tree.
-   **Not yet:** shadcn, Tailwind and the MCP per brand.
+   **shadcn, Tailwind and the MCP, built (2026-12-23).** The shadcn/ui and Tailwind themes answer the same `data-brand`, on any
+   element, beside shadcn's `.dark` (`brandRules`, `packages/engine/web-themes.ts`). They set only what differs. A radius,
+   font or easing two brands don't share is read from `--<key>-value`, as shadows are (#4309), because Tailwind writes a
+   literal into each utility. Light inside dark stays out, as in stock shadcn, and so does high contrast, which those
+   themes don't carry (Q-WB1, #4472 comment 7984629868, open; built as recommended). A file with one brand ships the same bytes.
+   `theme_brand` and `export_theme` take `brands`, a list added to `brand` by `addBrandAsModes`. The result lists every brand
+   with its modes and what the file kept, and each contrast failure carries `brand` and `appearance` (Q-WB2, same comment,
+   open; built as recommended). A call with one brand returns what it did.
+   Gates: `lint-brand-css.ts` [THEME] compiles both themes in stock Tailwind and compares each nested element with the token
+   CSS; `lint-shadcn-contrast.ts` measures Brand B; `test.ts` #4472 MCP brands (a) to (e).
 9. **Guides and skills.** `prism3-theme`, `prism3-build-ui`, and a public guide.
 
 The proposal's risks and its gates per phase are in #4472's comment 7200650159 and not restated here: the color

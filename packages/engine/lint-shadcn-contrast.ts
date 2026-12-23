@@ -42,7 +42,7 @@
  * naming a branch that does not exist) and it fails `no base ref — the floor-against-base arm CANNOT RUN …`.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, realpathSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -199,6 +199,12 @@ export const KNOWN: Readonly<Record<string, Accepted>> = {
   'ref-legacy dark: muted-foreground on input/30 over background': { floor: 4.48, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
   'prism3 light: destructive/90 on card': { floor: 3.91, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden. 3.91 since the derived danger of #5185 slice E: owner decision 2 on #5205, 2026-12-09", lowered: { from: 3.97, decision: 'Owner decision 2 on #5205, 2026-12-09: accept 3.91 for the stock Alert; status colors stay automatic' } },
   'prism3 dark: destructive/90 on card': { floor: 3.4, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.62, decision: DARK_PAGE_LOWERED } },
+  // #4472: Prism3's added brand, measured since its theme answers `data-brand`. The same five pairs, by the same decisions.
+  'prism3 brand-b dark: destructive on background': { floor: 3.92, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279' },
+  'prism3 brand-b dark: destructive on card': { floor: 3.92, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279' },
+  'prism3 brand-b dark: primary on background': { floor: 3.91, why: 'Q2997.8 A — primary is a fill under white ink; #4279' },
+  'prism3 brand-b light: destructive/90 on card': { floor: 3.91, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
+  'prism3 brand-b dark: destructive/90 on card': { floor: 3.4, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
   'ref-standard light: destructive/90 on card': { floor: 3.95, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
   'ref-standard dark: destructive/90 on card': { floor: 3.37, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.61, decision: DARK_PAGE_LOWERED } },
 };
@@ -328,11 +334,11 @@ export const baseFloors = (): { floors: Record<string, number>; label: string } 
 };
 
 /** The engine's own floor for `role` in `mode`, from the brand's full tree. */
-const engineMin = (tree: Record<string, unknown>, role: string, mode: 'light' | 'dark'): number => {
+const engineMin = (tree: Record<string, unknown>, role: string, mode: string): number => {
   let node: unknown = tree;
   for (const k of role.split('.')) node = node && typeof node === 'object' ? (node as Record<string, unknown>)[k] : undefined;
   const ext = ((node as { $extensions?: { prism3?: Ext } } | undefined)?.$extensions?.prism3) ?? {};
-  const m = mode === 'light' ? ext.min : ext.modes?.dark?.min;
+  const m = mode === 'light' ? ext.min : ext.modes?.[mode]?.min;
   return typeof m === 'number' ? m : 0;
 };
 
@@ -352,11 +358,19 @@ if (isEntry(import.meta.url)) {
   const seenPending = new Set<string>(), seenKnown = new Set<string>();
   let measured = 0;
   const brands = handoffBrands();
-  for (const brand of brands) {
-    const full = JSON.parse(readFileSync(join(OUT, `${brand}.tokens.json`), 'utf8')) as Record<string, Record<string, unknown>>;
+  // #4472: a file's added brands are measured too, each on a page set to it, against its own modes' floors.
+  const subjects = brands.flatMap((id) => {
+    const map = join(OUT, `${id}.brands.json`);
+    const added = existsSync(map) ? (JSON.parse(readFileSync(map, 'utf8')) as Array<{ name: string; modes: Record<string, string> }>).slice(1) : [];
+    return [{ id, brand: id, on: undefined as string | undefined, modeOf: { light: 'light', dark: 'dark' } as Record<string, string> },
+      ...added.map((b) => ({ id, brand: `${id} ${b.name}`, on: b.name as string | undefined, modeOf: b.modes }))];
+  });
+  if (!subjects.some((s) => s.brand === 'prism3 brand-b')) failures.push('premise: Brand B is not among the brands measured');
+  for (const { id, brand, on, modeOf } of subjects) {
+    const full = JSON.parse(readFileSync(join(OUT, `${id}.tokens.json`), 'utf8')) as Record<string, Record<string, unknown>>;
     const tree = Object.values(full)[0]!;
-    const page = await openShadcnPage(readFileSync(join(tmp, 'shadcn', `${brand}.css`), 'utf8'));
-    const item = JSON.parse(readFileSync(join(tmp, 'shadcn', `${brand}.registry-item.json`), 'utf8')) as { css?: Record<string, unknown> };
+    const page = await openShadcnPage(readFileSync(join(tmp, 'shadcn', `${id}.css`), 'utf8'), on);
+    const item = JSON.parse(readFileSync(join(tmp, 'shadcn', `${id}.registry-item.json`), 'utf8')) as { css?: Record<string, unknown> };
     const withRule = `${STOCK_UTILITIES}\n${registryCssText(item.css ?? {})}`;
     try {
       for (const mode of ['light', 'dark'] as const) {
@@ -386,7 +400,7 @@ if (isEntry(import.meta.url)) {
         rows.forEach(({ ink, ground, kind, role: inkVar }, i) => {
           const role = SHADCN_COLOR_VARS[inkVar];
           if (!role) { failures.push(`${brand} ${mode}: ${inkVar} is not a mapped color`); return; }
-          const floor = Math.max(WCAG[kind], engineMin(tree, role, mode));
+          const floor = Math.max(WCAG[kind], engineMin(tree, role, modeOf[mode]!));
           const { ink: a, ground: b } = got[i]!;
           if (b[3] !== 255) { failures.push(`${brand} ${mode}: ${ground} did not paint opaque`); return; }
           const r = wcagRatio(a, b);
@@ -415,6 +429,6 @@ if (isEntry(import.meta.url)) {
     console.error('  known failure goes in KNOWN with its decision and the ratio accepted; one below that ratio is a new failure.');
     process.exit(1);
   }
-  console.log(`✓ shadcn contrast — ${measured} pairs measured in Chromium over ${brands.length} brands × 2 modes (${PAIRS.length} pairs each, plus ${FADED.length} faded by a stock class: ` +
+  console.log(`✓ shadcn contrast — ${measured} pairs measured in Chromium over ${subjects.length} brands × 2 modes (${PAIRS.length} pairs each, plus ${FADED.length} faded by a stock class: ` +
     `ring/50 in ${Object.keys(RING_PROBES).length} stock forms with the registry item's rule, ${Object.keys(INVALID_PROBES).length} invalid fields left destructive); ${known.length} known (Q2997.8 A; owner decision 2026-11-24 C), ${accepted.length} accepted as a legacy fixture (owner decision 2026-11-19 A), 0 failing.`);
 }
