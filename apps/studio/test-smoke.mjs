@@ -7188,6 +7188,60 @@ await hooks.arm('#6055 two tabs', async () => {
 }
 });
 
+// ---- #6055, from review: the strip's own buttons never lose this tab's work --------------------------------------------
+// EXPECTED is typed here. Mutations that fail BY NAME: `openOtherTabs` stashing whatever is on screen → `#6055 opening the
+// newer brand a second time …`; `spareOffer` doing nothing → `#6055 keeping this one downloads …`; `syncLeaving` on edits
+// alone → `#6055 an import with no edits …`.
+await hooks.arm('#6055 the other tab saves again', async () => {
+{
+  const { ctx, page: a, drain } = await openBrand('harbor');
+  const b = await ctx.newPage();
+  await hooks.watch(b);
+  await b.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(b);
+  const nameField = (p) => p.locator('[data-p3="brand-name"]');
+  const asked = () => a.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const undo = () => a.evaluate(() => { const u = document.querySelector('[data-p3="undo-load"]'); return u && !u.hidden ? u.title || u.getAttribute('aria-label') || u.textContent : null; });
+  // Tab B saves `name`. After Undo load in A, B is the one asked, and saves once it keeps its own.
+  const saves = async (name) => {
+    await tabClick(b, 'brand');
+    await hooks.fill(nameField(b), name);
+    if (await b.locator('[data-p3="saving-keep-this"]').count()) await hooks.click(b.locator('[data-p3="saving-keep-this"]'));
+    await asked();
+  };
+  const read = async (press) => { const [f] = await Promise.all([a.waitForEvent('download', { timeout: 10000 }).catch(() => null), press()]); return f ? await readFile(await f.path(), 'utf8') : ''; };
+  await tabClick(a, 'brand');
+  await saves('B one');
+  await hooks.fill(nameField(a), 'Work in A');
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  await saves('B two');
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  const hint = await undo();
+  await hooks.click(a.locator('[data-p3="undo-load"]'));
+  await tabClick(a, 'brand');
+  ok(await nameField(a).inputValue() === 'Work in A', `#6055 opening the newer brand a second time still gives this tab's work back (${hint}; ${await nameField(a).inputValue()})`);
+  await saves('B three');
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  await saves('B four');
+  const file = await read(() => hooks.click(a.locator('[data-p3="saving-keep-this"]')));
+  ok(/name: Work in A/.test(file), `#6055 keeping this one downloads the work Undo load was holding, before the other brand takes its place ("${file.slice(0, 60).replace(/\n/g, ' ')}")`);
+  // An import with no edits isn't saved while the strip is up, so leaving asks.
+  await saves('B five');
+  const leaves = () => a.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  await hooks.click(a.locator('[data-p3="rail-start"]'));
+  await hooks.fill(a.locator('[data-p3="start-paste"]'), '---\nname: Imported\nid: imported\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
+  await hooks.click(a.locator('[data-p3="start-import"]'));
+  if (await a.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(a.locator('[data-p3="start-guard-discard"]'));
+  await a.waitForFunction(() => /Imported/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const during = await leaves();
+  await hooks.click(a.locator('[data-p3="saving-keep-this"]'));
+  ok(during && !(await leaves()), `#6055 an import with no edits asks before leaving while this tab isn't saving, and not once it is (${during})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6055 0 console errors as the other tab saves again${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
 // ---- #6060: Studio opens with site data blocked, and says when an edit was not kept ----------------------------------
 // The three ways the browser's storage fails: reading it throws, a write throws, and an entry this build cannot read.
 // EXPECTED is typed here. Mutations that fail BY NAME: `openStore` (`src/saving.ts`) without its `try` → `#6060 with site

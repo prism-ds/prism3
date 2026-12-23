@@ -60,8 +60,10 @@ export const readSaved = (store: LocalStore | null): Saved => {
 /** A saved brand Studio couldn't open, as a file: a refused one as design.md, the format Import reads back, and one this
  *  build can't read as its own text. */
 export const savedFile = (s: Extract<Saved, { kind: 'refused' | 'unreadable' }>): readonly [name: string, text: string, mime: string] =>
-  s.kind === 'unreadable' ? ['saved-brand.json', s.text, 'application/json']
-    : [`${String(s.input.id || 'saved-brand').trim().replace(/\s+/g, '-') || 'saved-brand'}.design.md`, toDesignMd(s.input), 'text/markdown'];
+  s.kind === 'unreadable' ? ['saved-brand.json', s.text, 'application/json'] : briefFile(s.input);
+/** A brand as the design.md Import reads back. */
+export const briefFile = (input: BrandInput): readonly [name: string, text: string, mime: string] =>
+  [`${String(input.id || 'saved-brand').trim().replace(/\s+/g, '-') || 'saved-brand'}.design.md`, toDesignMd(input), 'text/markdown'];
 
 /** `on`: the last write was kept, or there has been none. */
 export type SavingState = 'on' | 'off' | 'other-tab';

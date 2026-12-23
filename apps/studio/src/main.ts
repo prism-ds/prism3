@@ -77,7 +77,7 @@ import { displayNameOf, entryOf } from './state/component-groups';
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
 import { stillOffered, undoHint, type UndoLoad } from './state/undo-load';
-import { savedFile, type Saver } from './saving';
+import { briefFile, savedFile, type Saver } from './saving';
 import { leaveGuard, SAVE_FIRST, type LeaveGuard } from './state/leave-guard';
 import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
@@ -1397,7 +1397,7 @@ const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void 
  *  written to the file. */
 let saving: Saver | null = null;
 export const lendSaving = (s: Saver): void => { saving = s; };
-export const savingChanged = (): void => syncErrorBar();
+export const savingChanged = (): void => { syncErrorBar(); syncLeaving(); };
 /** The strip's words when it isn't (#6055, #6060). DRAFT for the owner. */
 const SAVING_COPY = {
   otherTab: 'Another tab has saved a newer brand, so this tab has stopped saving.',
@@ -1406,15 +1406,21 @@ const SAVING_COPY = {
   off: 'This browser isn’t saving your edits. Download design.md to keep them.',
 } as const;
 /** #6055, both answers leave a way back: Undo load holds the brand that was not picked, and one this tab can't open is
- *  downloaded before it is replaced. */
+ *  downloaded before it is replaced. The offer already standing can be this tab's own unsaved work: opening the newer
+ *  brand again keeps it on offer while nobody has edited the brand on screen since, and an offer that has to make way is
+ *  downloaded first, unless it holds the other tab's brand. */
+let openedOver: UndoLoad | null = null;   // the offer made by opening the newer brand: this tab's work
+let theirs: UndoLoad | null = null;       // the offer made by keeping this one: the other tab's brand
+const spareOffer = (next: UndoLoad | null): void => { if (undoLoad && undoLoad !== next && undoLoad !== theirs) download(...briefFile(undoLoad.input)); };
 const openOtherTabs = (): void => {
   const s = saving!.takeOther();
-  // A brand this tab can't open: a reload says why, on the saved-brand notice, and the leave prompt guards edits here.
-  if (s.kind !== 'brand') { location.reload(); return; }
-  const mine = firstRun() ? null : stashForLoad(shownName(brandState), true);
+  // A brand this tab can't open: a reload says why, on the saved-brand notice, and the leave prompt guards the work here.
+  if (s.kind !== 'brand') { spareOffer(null); location.reload(); return; }
+  const mine = standingUndo() ?? (undoLoad === openedOver ? undoLoad : null) ?? (firstRun() ? null : stashForLoad(shownName(brandState), true));
+  spareOffer(mine);
   home = null;
   replaceWorking(() => restoreInput(s.input, provenanceOf(s.origin, s.baseline), s.input));
-  undoLoad = mine;
+  undoLoad = openedOver = mine;
   undoBy = 'load';
   barChanged();
 };
@@ -1423,7 +1429,8 @@ const keepThisTabs = (): void => {
   if (s.kind === 'refused' || s.kind === 'unreadable') download(...savedFile(s));
   saving!.keepMine(lastGoodInput, provenance);
   if (s.kind !== 'brand') return;
-  undoLoad = { input: s.input, provenance: provenanceOf(s.origin, s.baseline), lastGood: s.input, name: shownName(s.input) };
+  spareOffer(null);
+  undoLoad = theirs = { input: s.input, provenance: provenanceOf(s.origin, s.baseline), lastGood: s.input, name: shownName(s.input) };
   undoBy = 'load';
   barChanged();
 };
@@ -1481,7 +1488,9 @@ let leaving: LeaveGuard | null = null;
  *  `provenance` is not set until `initSession` runs. The guard is made on the first call, not at load, so this module
  *  still imports with no `window` (#896, #5013). */
 export const syncLeaving = (): void => {
-  if (!commit.isFigma) (leaving ??= leaveGuard(window)).sync(needsOverwriteConfirm(brandState, provenance));
+  if (!commit.isFigma) (leaving ??= leaveGuard(window)).sync(needsOverwriteConfirm(brandState, provenance)
+    // #6055: while this tab isn't saving, a brand with no edits can be lost too: an import, or a file's own.
+    || (!!saving && saving.state() !== 'on' && replaceAsks(brandState, provenance)));
 };
 subscribe('brand', syncLeaving);
 subscribe('identity', syncLeaving);

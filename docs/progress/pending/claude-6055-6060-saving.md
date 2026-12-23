@@ -10,4 +10,6 @@ A newer brand this tab's build can't open reloads the page instead, where the sa
 
 **From review.** "Clear saved brand" on a notice left open in an older tab deleted what a newer tab had saved. It now clears only the brand this tab read, and returns before noting the newer one as read, or this tab's next save would replace it. Keeping this one downloads a brand this tab can't open first, since Undo load can't hold it. A refusal made while the question is up shows behind the strip's Details.
 
+**From the second review.** Undo load holds one brand, and the strip's buttons each took it over. When the other tab saved again, the offer still holding this tab's own unsaved edit was dropped. Opening the newer brand now keeps that offer while nobody has edited the brand on screen since, and any other offer that has to make way is downloaded first. While this tab isn't saving, the leave prompt also covers a brand with no edits, such as an import.
+
 **Limit.** The compare and the write are two calls, so two tabs saving in the same instant can both write. Each then hears of the other and asks.
