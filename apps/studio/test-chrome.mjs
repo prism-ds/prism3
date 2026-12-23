@@ -2739,6 +2739,14 @@ const SG_RING_CATALOG = {
  *  lacks or a drawn table is stale. This is SG_RING_CATALOG as a file that drew all four tables, Primary changed since:
  *  typed per table, so the row is listed, ticked, and the badge counts it. An arm that reads the row posts it, and posts
  *  SG_RING_CATALOG again before any badge it reads. */
+/** #4882: Docs, with that file's sheets read and Style guides' options open: from the rail, in the plugin. */
+const openGuideOptions = async (page, wait) => {
+  await hooks.click(page.locator('[data-p3="rail-documentation"]'), wait);
+  await hooks.need(page, '[data-p3="docs-guides"]', wait);
+  await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
+  await hooks.click(page.locator('[data-p3="docs-guides-options"]'), wait);
+  await hooks.need(page, '[data-p3="sg-opt-font-sample"]', wait);
+};
 const SG_DUE_CATALOG = { ...SG_RING_CATALOG, tables: SG_RING_CATALOG.tables.map((t, i) => ({ ...t, drawn: i === 0 ? 'changed' : 'current' })) };
 
 // =============================================================================================
@@ -2755,22 +2763,18 @@ console.log(`\n#1031 — fields in a dark theme\n${'='.repeat(78)}`);
 {
   const host = 'figma';
   const { ctx, page } = await open({ host, theme: 'dark', w: 1280, h: 900 });
-  // #2909: the page is Documentation › Style guides now, reached from the rail (it opens on that tab).
-  await hooks.click(page.locator('[data-p3="rail-documentation"]'));
-  await hooks.need(page, '[data-p3="style-guides"]');
-  await page.evaluate((c) => window.postMessage({ pluginMessage: { type: 'style-guide-catalog', catalog: c } }, '*'), SG_RING_CATALOG);
-  await hooks.need(page, '[data-p3="sg-collection"]');
+  // #4882: the fields are Docs' Style guides options, behind Options.
+  await openGuideOptions(page);
   // #2341: the per-kind option groups (Color value, Color sample, …) render after the catalog's selection settles, which
-  // can land after sg-collection on a slow runner. Wait until every expected field is measurable before measuring; on a
+  // can land after the options open on a slow runner. Wait until every expected field is measurable before measuring; on a
   // timeout the hook check below still fails by name, so a field that is really missing is not hidden by the wait.
   // #2356: the expected fields are a literal list of hooks, not a floor. SG_RING_CATALOG selects one table of each kind,
-  // so the page draws Collection and the color and font option groups' selects. (Mode is disabled and
-  // exempt; Table header and Dimension display are segmented controls, and the switches are not text fields, so none is
-  // counted.) A floor of 3 passed with the whole color group missing. Kept literal on purpose: deriving it from the page
+  // so the page draws the color and font option groups' selects and each row's search. (Table header and Dimension display are segmented controls, and the switches are not text fields, so none is
+  // counted.) A floor passed with the whole color group missing. Kept literal on purpose: deriving it from the page
   // or the catalog would make it agree with whatever the page draws (docs/34 shape 1).
-  const SG_FIELDS = ['sg-collection', 'sg-opt-value-format', 'sg-opt-color-sample', 'sg-opt-font-sample'];
+  const SG_FIELDS = ['sg-opt-value-format', 'sg-opt-color-sample', 'sg-opt-font-sample'];
   await page.waitForFunction((want) => {
-    const have = new Set([...document.querySelectorAll('[data-p3="style-guides"] :is(input[type="text"], input:not([type]), select, textarea)')]
+    const have = new Set([...document.querySelectorAll('[data-p3="docs-guides"] :is(input[type="text"], input:not([type]), select, textarea)')]
       .filter((n) => n.getBoundingClientRect().width > 0 && !n.disabled).map((n) => n.getAttribute('data-p3')));
     return want.every((x) => have.has(x));
   }, SG_FIELDS, { timeout: 10000 }).catch(() => {});
@@ -2779,8 +2783,8 @@ console.log(`\n#1031 — fields in a dark theme\n${'='.repeat(78)}`);
     const lum = (c) => { const f2 = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f2(c.r) + 0.7152 * f2(c.g) + 0.0722 * f2(c.b); };
     const over = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 });
     const ground = (n0) => { let acc = null; for (let n = n0; n && n.nodeType === 1; n = n.parentElement) { const c = parse(getComputedStyle(n).backgroundColor); if (c.a > 0) { acc = acc ? over(acc, c) : c; if (acc.a >= 0.999) return acc; } } return acc ? over(acc, parse(getComputedStyle(document.body).backgroundColor)) : parse(getComputedStyle(document.body).backgroundColor); };
-    // An inactive field (the Mode select, fixed to every mode) is exempt, as WCAG and owner decision F1 A make it everywhere.
-    const fields = [...document.querySelectorAll('[data-p3="style-guides"] :is(input[type="text"], input:not([type]), select, textarea)')]
+    // An inactive field is exempt, as WCAG and owner decision F1 A make it everywhere.
+    const fields = [...document.querySelectorAll('[data-p3="docs-guides"] :is(input[type="text"], input:not([type]), select, textarea)')]
       .filter((n) => n.getBoundingClientRect().width > 0 && !n.disabled);
     return { doc: getComputedStyle(document.documentElement).colorScheme, fields: fields.map((n) => {
       const cs = getComputedStyle(n); const g = ground(n); const x = lum(over(parse(cs.color), g)), y = lum(g);
@@ -3585,7 +3589,6 @@ const UPD_BUTTON = `(() => { const b = document.querySelector('[data-p3="update-
 /** #5866: Documentation › Specs' Draw specs pressed in a wide window, its draw left out: a person's write, and a busy button. */
 const drawSpecs = async (page) => {
   await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-  await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
   await hooks.need(page, '[data-p3="docs-specs-draw"]');
   await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
   await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-busy') === 'true', null, WAIT);
@@ -4704,8 +4707,6 @@ for (const host of ['web', 'figma']) {
         // #2830 Q2830.3 A: Documentation › Specs is a real control. Draw specs posts the panel's `draw-specs` (for the
         // current page; the host picks the page) and nothing else, reads as drawing until the host answers, and then shows
         // the host's verdict as its result line. The verdict is planted as the main thread posts one.
-        if (narrow) await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'specs');
-        else await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
         await hooks.need(page, '[data-p3="docs-specs-draw"]');
         const sp0 = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const r = document.querySelector('[data-p3="docs-specs-result"]');
           return { label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null, off: b?.getAttribute('aria-disabled') ?? null, result: r && !r.hidden ? r.textContent : null }; });
@@ -4718,10 +4719,10 @@ for (const host of ['web', 'figma']) {
         // off a component page → `specs/no lead set`.
         const specLine = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const w = document.querySelector('[data-p3="docs-specs-where"]');
           return { off: b?.getAttribute('aria-disabled') ?? null, line: w && !w.hidden ? w.textContent : null, described: !!w && b?.getAttribute('aria-describedby') === w.id }; });
-        // Leave Specs for another tab and come back, counting the asks the return posts (`spec-page-request`).
+        // Leave Docs for Theme and come back, counting the asks the return posts (`spec-page-request`).
         await page.evaluate(() => { window.__specAsks = 0; if (!window.__specAsking) { window.__specAsking = true; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'spec-page-request') window.__specAsks++; }); } });
-        if (narrow) { await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'cover'); await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'specs'); }
-        else { await hooks.click(page.locator('[data-p3="docs-tab-cover"]'), WAIT); await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT); }
+        await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+        await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
         await hooks.need(page, '[data-p3="docs-specs-draw"]');
         await page.waitForFunction(() => window.__specAsks > 0, null, { timeout: 5000 }).catch(() => {});
         const spAsks = await page.evaluate(() => window.__specAsks);
@@ -4795,8 +4796,6 @@ for (const host of ['web', 'figma']) {
           `${where}: #3034 review C3: while Draw specs is out, Update file's sets step builds nothing, and its run ends (queued ${JSON.stringify(spT)}, posted ${JSON.stringify(spBW.map(keyOf))}, Update file ${JSON.stringify(spBU)})`);
         await updatesClosed(page);
         await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-        if (narrow) await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'specs');
-        else await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
         await hooks.need(page, '[data-p3="docs-specs-draw"]');
         await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 spec panels', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
         await page.waitForFunction(() => { const r = document.querySelector('[data-p3="docs-specs-result"]'); return !!r && !r.hidden; }, null, { timeout: 5000 }).catch(() => {});
@@ -4854,8 +4853,6 @@ for (const host of ['web', 'figma']) {
           const urW = (await takeWrites(page)).map(keyOf);
           await updatesClosed(page);
           await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-          if (narrow) await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'specs');
-          else await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
           await hooks.need(page, '[data-p3="docs-specs-draw"]');
           const urG = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, busy: b?.getAttribute('aria-busy') ?? null }; });
           const urU = await updBtn();
@@ -9421,12 +9418,8 @@ if (runs('20')) ok(TYPE_FACE_OF('body') === 'Inter' && TYPE_FACE_OF('display') =
 const FACES_COPY = ['Font families', 'The brand’s font families, and which text type uses each.'];
 const TY1_TITLES = ['Typeface library', 'Font family for each text type'];
 /** #4805, approved by the owner 2026-12-18 (comment 7839582586), typed here from the decision: N1, the note under Apply
- *  to all, and U1 and U2, the Usage panels card's description and its not-added line. */
+ *  to all. */
 const TYPE_ALL_NOTE = 'Code is not changed.';
-const PANELS_COPY = {
-  desc: 'Usage notes beside each component set, drawn by Update file once you add them.',
-  notAddedDrawn: (n) => `Update file draws no new panels until you add them. The ${n} already drawn stay.`,
-};
 const sectionGrounds = (page, hk) => page.evaluate((hostHook) => {
   const parse = (x) => { const m = /^rgba?\(([^)]+)\)$/.exec((x ?? '').trim()); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const over = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 });
@@ -15484,8 +15477,8 @@ const FOCUS_SWEEP_NEEDS = {
 };
 /** The focused controls photographed for review when a screenshot directory is given: [hook, file name part]. */
 const FOCUS_SHOTS = [['palettes-continue', 'continue'], ['density-choice-comfortable', 'chip'], ['brand-name', 'text-field'], ['tab-color', 'tab']];
-/** #2909: Documentation › Style guides holds settings only (Q2909.23 A): no Draw and no Close; its tab row is a stop. */
-const SG_RING_NEEDS = ['[data-p3="sg-opt-aliases"]', '[data-p3="docs-tab-guides"]'];
+/** #4882: Docs' Style guides row, its options open: an option, the choice picked and Options itself are stops. */
+const SG_RING_NEEDS = ['[data-p3="sg-opt-aliases"]', '[data-p3="docs-guides-choice-all"]', '[data-p3="docs-guides-options"]'];
 let focusSwept = 0;
 for (const host of ['web', 'figma']) {
   let hostTotal = 0;
@@ -15538,11 +15531,9 @@ for (const host of ['web', 'figma']) {
         await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
       }
       // The plugin's Build style guides page (S11.2; review of #2171), which no tab shows: its switch
-      // and every other control on it, with a catalog posted so the tree and every option group are drawn.
+      // and every other control on it, with a catalog posted and Options open, so every option group is drawn.
       if (host === 'figma') {
-        await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-        await hooks.need(page, '[data-p3="style-guides"]');
-        await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
+        await openGuideOptions(page, WAIT);
         await settle(page);
         const rings = await focusRings(page, { all: true, max: 600, skipIn: FOCUS_SWEEP_SKIP });
         counts.push(`build style guides ${rings.length}`);
@@ -16378,10 +16369,10 @@ const EXPECT_HEADINGS = {
   // #2215: the plugin's Build style guides page, with SG_RING_CATALOG posted (every kind selected, so every option group
   // draws). Its page title is not a level (HEADING_EXEMPT).
   'style-guides': {
-    L1: ['What to draw', 'Options'],
+    L1: ['Style guides'],
     L2: ['All tables', 'Color', 'Spacing and size', 'Font variables', 'Text styles'],
     // SH1 A (owner, 2026-10-06): a lever inside an option group reads as a field, L3.
-    L3: ['Collection', 'Mode', 'Kinds', 'Table header', 'Aliases', 'Description', 'Name cell', 'REM', 'Color value', 'Color sample',
+    L3: ['Table header', 'Aliases', 'Description', 'Token names', 'Name cell', 'REM', 'Color value', 'Color sample',
       'Dimension display', 'Font sample', 'Paragraph spacing', 'Text decoration'],
   },
 };
@@ -16427,13 +16418,11 @@ const HEADING_PAGES = { web: [...NEW_PAGES], figma: [...NEW_PAGES, SG_PLACE] };
 /** The style guides page's own literal floors (per host and theme, both widths), under the counts measured when it joined. */
 /** #2909: in the Documentation area the style-guides page draws no h1 of its own (the area's "Documentation" is outside the
  *  page's pane, section 37 reads it), so the sweep holds one heading element fewer than the old page's 9. */
-const SG_HEADING_FLOOR = { L1: 2, L2: 5, L3: 14, swept: 8 };
+const SG_HEADING_FLOOR = { L1: 1, L2: 5, L3: 12, swept: 6 };
 // #2909: the page is Documentation › Style guides now, reached from the rail (it opens on that tab), and its own title is
 // the area's h1 ("Documentation", the same exempt page-title class).
 const openStyleGuides = async (page) => {
-  await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-  await hooks.need(page, '[data-p3="style-guides"]');
-  await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
+  await openGuideOptions(page, WAIT);
   await settle(page);
 };
 if (runs('30')) ok(HEADING_EXEMPT.every(([sel, why]) => typeof sel === 'string' && sel && typeof why === 'string' && why.trim().length >= 20),
@@ -16528,9 +16517,8 @@ const HEADING_PROBE = ({ strong, big, exempt, paneSel }) => {
   for (const n of pane.querySelectorAll('.p3-field-label')) if (vis(n)) { const th = !!n.closest(TABLE_HEADS); add(th ? 'TH' : 'L3', n, th ? 'table header' : 'field label', n.closest('.p3-slider-head') ?? n); }
   // The Build style guides page (#2215): a card's title is L1, an option group's title L2, a field's name L3. Its page
   // title (`.p3-sg-title`) is not a level: it is in HEADING_EXEMPT, with its reason.
-  for (const n of pane.querySelectorAll('.p3-sg-sec-title')) if (vis(n)) add('L1', n, 'card title', n);
+  for (const n of pane.querySelectorAll('.p3-docs-cardtitle')) if (vis(n)) add('L1', n, 'card title', n);
   for (const n of pane.querySelectorAll('.p3-sg-ogroup-title')) if (vis(n)) add('L2', n, 'option group title', n);
-  for (const n of pane.querySelectorAll('.p3-sg-field-name')) if (vis(n)) add('L3', n, 'field label', n);
   // A lever's name inside an option group is L3 (SH1 A). Its row is the lever's first grid row: the name, and beside it the
   // control unless the lever is wide. The space after is measured from that row to the next box in the lever (a wide
   // lever's control, else its own hint); a lever with nothing under its row ends there, and the group's gap follows.
@@ -16643,7 +16631,7 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
         }
         await page.evaluate(() => document.fonts.ready);
         const m = await page.evaluate(HEADING_PROBE, { strong: HT['fw-strong'], big: HT['fs-16'], exempt: HEADING_EXEMPT.map(([sel]) => sel),
-          paneSel: sg ? '[data-p3="style-guides"]' : '[data-p3="levers-pane"]' });
+          paneSel: sg ? '[data-p3="docs-guides"]' : '[data-p3="levers-pane"]' });
         const at = `${where} / ${place}`;
         // What this page's measurements count toward: the nine pages' floors, or the style guides page's own (#2215).
         const cnt = sg ? sgTally : tally;
@@ -18608,7 +18596,7 @@ for (const host of ['web', 'figma']) {
       // The plugin's Build style guides page: its switches are the same one switch, and one disabled draws the same roles.
       if (host === 'figma') {
         await openStyleGuides(page);
-        const sg = await page.evaluate(() => [...document.querySelectorAll('[data-p3="style-guides"] [role="switch"]')].map((n) => n.getAttribute('data-p3')));
+        const sg = await page.evaluate(() => [...document.querySelectorAll('[data-p3="docs-guides"] [role="switch"]')].map((n) => n.getAttribute('data-p3')));
         ok(sg.length > 0, `${where}: the Build style guides page draws switches (${sg.length})`);
         for (const hk of sg) kindOf(await page.evaluate(READ_SWITCH, `[data-p3="${hk}"]`), `the Build style guides ${hk} switch`);
         if (sg[0]) {
@@ -20534,10 +20522,7 @@ console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`
     const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
     let step = 'open Documentation › Style guides';
     try {
-      await hooks.click(page.locator('[data-p3="rail-documentation"]'), BOUND);
-      await hooks.need(page, '[data-p3="style-guides"]', BOUND);
-      await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
-      await hooks.need(page, '[data-p3="sg-collection"]', BOUND);
+      await openGuideOptions(page, BOUND);
 
       // A5: Build style guides' Close, by keyboard.
       // A5, re-hosted (#2909: Documentation has no Close): leaving the area by the rail's Theme tile, by keyboard, keeps
@@ -20545,7 +20530,7 @@ console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`
       step = 'leave Documentation by the rail';
       await page.locator('[data-p3="rail-theme"]').focus();
       await page.keyboard.press('Enter');
-      await page.waitForFunction(() => !document.querySelector('[data-p3="style-guides"]'), null, BOUND);
+      await page.waitForFunction(() => !document.querySelector('[data-p3="documentation"]'), null, BOUND);
       await after(page);
       const f4 = await focusOf(page);
       ok(f4.hook === 'rail-theme', `${where} A5: leaving Documentation by the rail's Theme tile, by keyboard, keeps focus off BODY, on the tile (focus ${JSON.stringify(f4)})`);
@@ -20697,10 +20682,10 @@ console.log(`\n#2487 names, landmarks, the selected segment and the display-only
           ok(both.mains === (drew ? 0 : 1) && JSON.stringify(both.regions) === '[]',
             `#5095 S2 ${where} on Tokens${drew ? ' with History open' : ''}: D5 Q197 ${drew ? 'no main landmark while the modal drawer covers an inert page' : 'exactly one main landmark, the Tokens page'}, and no named region (main ${both.mains}, regions ${JSON.stringify(both.regions)})`);
           if (host === 'figma') {
-            step = 'Documentation › Style guides';
+            step = 'Docs';
             await updatesClosed(page);
             await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-            await hooks.need(page, '[data-p3="style-guides"]');
+            await hooks.need(page, '[data-p3="docs-guides"]');
             await settle(page);
             const sg = await axRead(page);
             ok(sg.mains === 1, `${where} / build style guides: D5 exactly one main landmark (main ${sg.mains}, regions ${JSON.stringify(sg.regions)})`);
@@ -22961,19 +22946,17 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await page.keyboard.press('Escape');
     step = 'Docs, panels added';
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
-    if (w === 380) await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'panels');
-    else await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
-    await hooks.need(page, '[data-p3="docs-panels"]');
+    await hooks.need(page, '[data-p3="docs-usage"]');
     await postMsg(page, P_TEMPLATE);
     await settle(page);
-    const on = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-panels-missing-line"]')?.textContent ?? null, shown: !!document.querySelector('[data-p3="docs-panels-missing-line"]')?.checkVisibility(),
-      add: !!document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility(), sw: !!document.querySelector('[data-p3="docs-panels"] [role="switch"]') }));
-    ok(on.shown && on.line === 'No set in this file has its usage panel yet.' && !on.add && !on.sw,
-      `${where}: Q3137.6 A, #4809: with panels added, Docs says no set has its panel yet, with no add and no switch (${JSON.stringify(on)})`);
+    // What each sheet is in the file comes from the host's Docs state (`apps/plugin/test-style-guides-page.mjs` reads the lines).
+    const usageOn = () => page.evaluate(() => ({ picked: document.querySelector('[data-p3="docs-usage-choice"] [aria-checked="true"]')?.textContent ?? null, title: document.querySelector('[data-p3="docs-usage"] h2')?.textContent ?? null,
+      buttons: [...document.querySelectorAll('[data-p3="docs-usage"] button')].filter((b) => b.checkVisibility()).map((b) => b.textContent) }));
+    const on = await usageOn();
+    ok(on.title === 'Usage' && on.picked === 'All' && JSON.stringify(on.buttons) === '["None","All","Chosen"]',
+      `${where}: #4882: with panels added, Docs' Usage row is on All, with its choice and no add (${JSON.stringify(on)})`);
     await postMsg(page, P_WORKING);
     await settle(page);
-    const some = await page.evaluate(() => document.querySelector('[data-p3="docs-panels-missing-line"]')?.textContent ?? null);
-    ok(some === '3 sets in this file have no usage panel yet.', `${where}: Q3137.6 A: with some missing, the count (DRAFT) (${some})`);
     await updatesOpen(page);
     step = 'Clean up, panels added';
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
@@ -23180,20 +23163,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await page.keyboard.press('Escape');
     step = 'panels not added: Docs';
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
-    if (w === 380) await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'panels');
-    else await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
-    await hooks.need(page, '[data-p3="docs-panels-drawn"]');
-    const off = await page.evaluate(() => ({ off: document.querySelector('[data-p3="docs-panels-drawn"]')?.textContent ?? null, missing: !!document.querySelector('[data-p3="docs-panels-missing-line"]')?.checkVisibility(),
-      add: document.querySelector('[data-p3="docs-panels-add"]')?.textContent ?? null,
-      desc: document.querySelector('[data-p3="docs-panels"] > .p3-docs-cardtitle + .p3-sub')?.textContent ?? null }));
-    hooks.absent(ok, { seen: on.shown, state: 'the missing line drawn with panels added' }, !off.missing && off.off === PANELS_COPY.notAddedDrawn(2)
-      && off.add === 'Add 8 panels to file',
-      `${where}: Q3137.7 A, #4809, #4805 U2: with panels not added, the line names how many stay, beside the add, and the missing line is gone (${JSON.stringify(off)})`);
-    ok(off.desc === PANELS_COPY.desc, `${where}: #4805 U1: the Usage panels card reads "${PANELS_COPY.desc}" (${JSON.stringify(off.desc)})`);
+    await hooks.need(page, '[data-p3="docs-usage"]');
+    const off = await usageOn();
+    ok(off.picked === 'None' && JSON.stringify(off.buttons) === '["None","All","Chosen"]',
+      `${where}: #4882: with panels not added, the Usage row is on None, with its choice and no add (${JSON.stringify(off)})`);
     // An area is measured at the wide tier, as Documentation › Specs is (S1.4).
     if (w > 560) {
       const md = await measure(page, `${where} / Docs, panels to add`, 'figma', w);
-      check(md, `${where} / Docs, panels to add`, columnOf('figma', w), PLACE_FLOOR, { state: 'area', only: ['[data-p3="docs-panels-add"]'] });
+      check(md, `${where} / Docs, panels to add`, columnOf('figma', w), PLACE_FLOOR, { state: 'area', only: ['[data-p3="docs-usage-choice-all"]'] });
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -23675,18 +23652,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       await page.waitForFunction(() => !!document.querySelector('[data-p3="components-list"] [data-p3="cp-box"]'), null, WAIT).catch(() => {});
       const boxes = await page.evaluate(() => [...document.querySelectorAll('[data-p3="cp-box"]')].map((b) => [b.disabled, b.title]));
       await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-      if (w === 380) await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'panels');
-      else await hooks.click(page.locator('[data-p3="docs-tab-panels"]'), WAIT);
-      // #4809: the Usage panels add, which writes to the file as the switch it replaced did.
-      const sw = await page.evaluate(() => { const s = document.querySelector('[data-p3="docs-panels-add"]'); return s ? [s.disabled, s.getAttribute('title')] : null; });
-      if (w === 380) await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'specs');
-      else await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
+      // #4882: the Usage choice, which writes to the file as the add it replaced did.
+      const sw = await page.evaluate(() => { const s = document.querySelector('[data-p3="docs-usage-choice-all"]'); return s ? [s.disabled, s.getAttribute('title')] : null; });
       const draw = await page.evaluate(() => { const d = document.querySelector('[data-p3="docs-specs-draw"]'); return d ? [d.getAttribute('aria-disabled') === 'true', d.getAttribute('title')] : null; });
       return { boxes, sw, draw };
     };
     const during = await offs();
     ok(during.boxes.length > 0 && during.boxes.every(([d, t]) => d && t === 'Update is running') && JSON.stringify(during.sw) === '[true,"Update is running"]' && JSON.stringify(during.draw) === '[true,"Update is running"]',
-      `${where}: Q3170.3 A: while the run is out every writing control is off, "Update is running" on hover: ${during.boxes.length} boxes on Components, the Usage panels add and Draw specs (${JSON.stringify({ boxes: [...new Set(during.boxes.map(String))], sw: during.sw, draw: during.draw })})`);
+      `${where}: Q3170.3 A: while the run is out every writing control is off, "Update is running" on hover: ${during.boxes.length} boxes on Components, Docs' Usage choice and Draw specs (${JSON.stringify({ boxes: [...new Set(during.boxes.map(String))], sw: during.sw, draw: during.draw })})`);
     await updatesOpen(page);
     // ── Q3170.5 A ──
     step = 'the silence';
@@ -25616,17 +25589,15 @@ if (runs('3553-md')) {
     } finally { await ctx.close(); }
   }
 } // 3553-md
-// #3553 M10, M11 AND M12 (batch M-E): REPORT A PROBLEM AND DOCUMENTATION. M10: the Report dialog's intro carried
+// #3553 M10 AND M12 (batch M-E): REPORT A PROBLEM AND DOCUMENTATION. M10: the Report dialog's intro carried
 // `p3-upd-sub`, whose indent hangs a hint under a checkbox, but it comes before the checkbox, so it sat 32px right of the
-// checkbox row and the textarea. M11: with no collection open, Documentation › Style guides drew its empty groups tree
-// as a bordered pill about 8px tall. M12: at the plugin's 380, the narrow tier's padding for the guide outranked
-// Documentation's `padding: 0`, so its body sat 12px inside the title and the section select. Held: M10 on the web at
-// 1280 and 380; M11 on the plugin at 1280 and 380; M12 at 380; both themes. MUTATIONS (each after a `wip:` commit): the
-// intro given `p3-upd-sub` again → `#3553 M10 … the intro starts where the checkbox row starts`; the `.p3-sg-tree:empty`
-// rule dropped → `#3553 M11 … no groups tree is drawn while it has no rows`; the narrow `.p3-docs-body > .p3-sg` rule
-// dropped → `#3553 M12 … the guide's body starts at the title's edge`.
+// checkbox row and the textarea. M11, the style
+// guides' empty groups tree, went with the tree (#4882). M12: at the plugin's 380, Docs' body sat 12px inside its title.
+// Held: M10 on the web and M12 on the plugin, at 1280 and 380, in both themes. MUTATIONS (each after a `wip:` commit):
+// the intro given `p3-upd-sub` again → `#3553 M10 … the intro starts where the checkbox row starts`; `.p3-docs-card` given
+// a left margin (`chrome.css`) → `#3553 M12 … Docs' cards start at the title's edge`.
 if (runs('3553-me')) {
-  console.log(`\nReport a problem and Documentation align (#3553 M10, M11, M12)\n${'='.repeat(78)}`);
+  console.log(`\nReport a problem and Documentation align (#3553 M10, M12)\n${'='.repeat(78)}`);
   for (const [w, h] of [[1280, 900], [380, 420]]) for (const theme of ['light', 'dark']) {
     const where = `3553-me web ${theme} ${w}`;
     const { ctx, page, errors } = await open({ host: 'web', theme, w, h });
@@ -25655,22 +25626,13 @@ if (runs('3553-me')) {
     let step = 'documentation';
     try {
       await hooks.click(page.locator('[data-p3="rail-documentation"]'));
-      await hooks.need(page, '.p3-docs-body > .p3-sg');
+      await hooks.need(page, '[data-p3="docs-guides"]');
       await settle(page);
       const m = await page.evaluate(() => {
         const textLeft = (sel) => { const n = document.querySelector(sel); if (!n) return null; const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
-        const tree = document.querySelector('[data-p3="sg-tree"]');
-        const docs = document.querySelector('.p3-docs');
-        const title = docs?.querySelector('.p3-docs-head');
-        return {
-          tree: tree ? { rows: tree.children.length, drawn: tree.getClientRects().length > 0 && tree.getBoundingClientRect().height > 0 } : null,
-          title: title ? textLeft('.p3-docs-head') : null,
-          intro: textLeft('.p3-docs-body > .p3-sg .p3-sg-intro'),
-        };
+        return { title: textLeft('[data-p3="docs-heading"]'), cards: [...document.querySelectorAll('.p3-docs > .p3-docs-card')].map((n) => n.getBoundingClientRect().left) };
       });
-      ok(!!m.tree, `${where}: premise, Style guides draws its groups tree (${JSON.stringify(m.tree)})`);
-      if (m.tree) ok(m.tree.rows > 0 || !m.tree.drawn, `#3553 M11 ${where}: no groups tree is drawn while it has no rows (${JSON.stringify(m.tree)})`);
-      if (w === 380) ok(m.title !== null && m.intro !== null && Math.abs(m.intro - m.title) <= ALIGN_TOLERANCE, `#3553 M12 ${where}: the guide's body starts at the title's edge (intro ${m.intro?.toFixed(1)}, title ${m.title?.toFixed(1)})`);
+      ok(m.title !== null && m.cards.length === 5 && m.cards.every((x) => Math.abs(x - m.title) <= ALIGN_TOLERANCE), `#3553 M12 ${where}: Docs' cards start at the title's edge (${JSON.stringify(m)})`);
       if (SHOTS && theme === 'light') await page.screenshot({ path: join(SHOTS, `s3553-me-plugin-${w}-docs.png`) });
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
@@ -26116,16 +26078,16 @@ if (runs('3553-mb')) {
   }
 } // 3553-mb
 // #3553 Q-UI7 AND Q-UI11 (the owner's A on each): EXPORT'S SWITCHERS. Q-UI11: "which kind of output" was a segmented
-// control on Export and underline tabs on Documentation; Export's is now Documentation's tabs, a tablist of `.p3-tab`s
+// control on Export and underline tabs on Documentation; Export's is now underline tabs, a tablist of `.p3-tab`s
 // with one selected, the three on one row at every width (M8's 380 overflow, and the 2 + 1 wrap #3600 left, gone). Held:
 // its role, its one selected tab, its panel named by that tab, Arrow, Home and End moving the selection with focus
 // (#3658 review), its tabs on one row inside the column, and, on the plugin, each tab's type and its
-// selected underline read the same as Documentation's tabs (another page, drawn by `documentation.ts`). Q-UI7: every
+// selected underline read the same as Update file's tabs (another surface; Docs' tabs went, #4882). Q-UI7: every
 // option tab was set in mono; only Token names' options (token spellings) are now, the rest in the chrome's UI face.
 // Held: each option tab's face is the face Export's code preview is set in exactly when its row is Token names, and the
 // face of the page's own body text otherwise. Plugin 380 and 1280, web 1280, both themes. MUTATIONS (each after a `wip:`
 // commit): the switcher back to `p3-seg p3-export-seg` with `p3-seg-tab`s → `#3553 Q-UI11 … the switcher is
-// Documentation's underline tabs`; the Token names rule widened to every option row → `#3553 Q-UI7 … only Token names'
+// the underline tabs`; the Token names rule widened to every option row → `#3553 Q-UI7 … only Token names'
 // options are set in mono`; the tablist's `keydown` listener dropped → `#3553 Q-UI11 … Arrow, Home and End move the
 // selection`; the body's `aria-labelledby` dropped → `#3553 Q-UI11 … the export panel is named by its selected tab`.
 if (runs('3553-export')) {
@@ -26133,17 +26095,13 @@ if (runs('3553-export')) {
   for (const [host, w, h] of [['figma', 380, 420], ['figma', 1280, 900], ['web', 1280, 900]]) for (const theme of ['light', 'dark']) {
     const where = `3553-export ${host} ${theme} ${w}`;
     const { ctx, page, errors } = await open({ host, theme, w, h });
-    let step = 'docs';
+    let step = 'updates';
     try {
-      let docTab = null;
+      let updTab = null;
       if (host === 'figma') {
-        await hooks.click(page.locator('[data-p3="rail-documentation"]'));
-        await hooks.need(page, '[data-p3="docs-head"]');
-        if (w >= 600) docTab = await page.evaluate(() => {
-          const t = document.querySelector('[data-p3="docs-tabs"] [role="tab"][aria-selected="true"]');
-          const c = getComputedStyle(t);
-          return { font: c.fontFamily, size: c.fontSize, line: c.borderBottomWidth, cls: t.className };
-        });
+        await updatesOpen(page);
+        updTab = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('[data-p3="update-drawer"] [data-p3^="update-tab-"][aria-selected="true"]')); return { font: c.fontFamily, size: c.fontSize, line: c.borderBottomWidth }; });
+        await updatesClosed(page);
       }
       step = 'export';
       await hooks.click(page.locator('[data-p3="rail-export"]'));
@@ -26168,15 +26126,15 @@ if (runs('3553-export')) {
         };
       });
       ok(m.role === 'tablist' && m.roles.length === 3 && m.roles.every((r) => r === 'tab') && m.selected === 1 && m.cls.every((c) => /\bp3-tab\b/.test(c)),
-        `#3553 Q-UI11 ${where}: the switcher is Documentation's underline tabs, a tablist of three tabs, one selected (${JSON.stringify({ role: m.role, roles: m.roles, selected: m.selected, cls: m.cls })})`);
+        `#3553 Q-UI11 ${where}: the switcher is the underline tabs, a tablist of three tabs, one selected (${JSON.stringify({ role: m.role, roles: m.roles, selected: m.selected, cls: m.cls })})`);
       ok(m.rows === 1 && m.inside, `#3553 Q-UI11 ${where}: the three tabs sit on one row, inside the column (rows ${m.rows}, inside ${m.inside})`);
-      if (docTab) ok(!!m.sel && m.sel.font === docTab.font && m.sel.size === docTab.size && m.sel.line === docTab.line,
-        `#3553 Q-UI11 ${where}: a selected Export tab reads as Documentation's (${JSON.stringify({ export: m.sel, docs: docTab })})`);
+      if (updTab) ok(!!m.sel && m.sel.font === updTab.font && m.sel.size === updTab.size && m.sel.line === updTab.line,
+        `#3553 Q-UI11 ${where}: a selected Export tab reads as Update file's (${JSON.stringify({ export: m.sel, updates: updTab })})`);
       ok(m.opts.length >= 6 && m.mono !== m.ui, `${where}: premise, Export draws its option rows, and its code and body faces differ (${m.opts.length}; ${m.mono} / ${m.ui})`);
       const wrong = m.opts.filter((o) => o.font !== (o.row === 'Token names' ? m.mono : m.ui));
       ok(m.opts.some((o) => o.row === 'Token names') && wrong.length === 0, `#3553 Q-UI7 ${where}: only Token names' options are set in mono, the rest in the UI face (${JSON.stringify(wrong.map((o) => `${o.row}: ${o.opt}`))})`);
       if (SHOTS && theme === 'light') await page.screenshot({ path: join(SHOTS, `s3553-export-${host}-${w}.png`) });
-      // The panel is named by its selected tab, and the keys move the selection with focus (Documentation's pattern).
+      // The panel is named by its selected tab, and the keys move the selection with focus (a tablist's pattern).
       step = 'keys';
       const kr = () => page.evaluate(() => {
         const tabs = [...document.querySelectorAll('[data-p3="export-page"] [data-p3="export-artifact"]')];
@@ -27352,16 +27310,13 @@ const TOOL_ACCENT_RULES = [['.p3-nav .p3-tab[aria-selected="true"]', 'border-bot
 // The other underline tab rows, each with how it opens, its selected tab and how it closes. Typed per host from the shell:
 // the web's rail has no Documentation and its bar no Update file (Q2909.9 A).
 // #5095 S2: Inspect's tab row went with Inspect.
-const TAB_ROW_DOCS = { name: 'Documentation', selected: '[data-p3^="docs-tab-"][aria-selected="true"]',
-  open: async (page) => { await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT); await hooks.need(page, '[data-p3^="docs-tab-"][aria-selected="true"]', WAIT); },
-  close: async (page) => { await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT); } };
 const TAB_ROW_EXPORT = { name: 'Export', selected: '[data-p3="export-page"] [data-p3="export-artifact"][aria-selected="true"]',
   open: async (page) => { await hooks.click(page.locator('[data-p3="rail-export"]'), WAIT); await hooks.need(page, '[data-p3="export-page"] [data-p3="export-artifact"]', WAIT); },
   close: async (page) => { await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT); } };
 const TAB_ROW_UPDATE = { name: 'Update file', selected: '[data-p3="update-drawer"] [data-p3^="update-tab-"][aria-selected="true"]',
   open: async (page) => { await hooks.click(page.locator('[data-p3="update-file"]'), WAIT); await hooks.need(page, '[data-p3="update-drawer"] [data-p3^="update-tab-"]', WAIT); },
   close: async (page) => { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); } };
-const OTHER_TAB_ROWS = { web: [TAB_ROW_EXPORT], figma: [TAB_ROW_DOCS, TAB_ROW_EXPORT, TAB_ROW_UPDATE] };
+const OTHER_TAB_ROWS = { web: [TAB_ROW_EXPORT], figma: [TAB_ROW_EXPORT, TAB_ROW_UPDATE] };
 if (runs('4810')) {
   console.log(`\nThe tool accent on the selected tab's underline, light ${TOOL_ACCENT.light}, dark ${TOOL_ACCENT.dark} (#4810)\n${'='.repeat(78)}`);
   for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for (const brand of ['prism3', 'aurora']) {
@@ -27928,9 +27883,8 @@ for (const host of ['web', 'figma']) {
 // button, the whole row its target.
 // Under the pointer the row draws nothing, no edge and no fill; an unticked row's box darkens its own edge, from the
 // field's rest edge to its hover edge; a ticked box, already filled, stays as it was. Keyboard focus still rings the row.
-// Read on the plugin's Docs › Style guides (a
-// tree row, and a kind chip: a check drawn with a resting edge, which keeps that edge under the pointer and whose box
-// answers as a row's does), and on the web's Brand › Modes, light and dark, at 1280.
+// Read on the plugin's Docs › Style guides (a sheet in the Chosen list, ticked and not; #4882) and on the web's
+// Brand › Modes, light and dark, at 1280.
 // INDEPENDENT OF ITS SUBJECT (docs/34). Every expected color is typed here: the row's transparent edge and fill, and the
 // box's two edges per theme (`color.field.border.rest` and `.hover` as the build resolved them, read once and typed).
 // Nothing is read from `chrome.css`. ACTUAL is the browser's computed style under a real pointer. The ring is held by
@@ -27941,7 +27895,6 @@ for (const host of ['web', 'figma']) {
 //  (b) the box's hover rule dropped → `#4889 … hovering an unticked row darkens its box's edge`;
 //  (c) the box rule's `:not([aria-checked="true"], [aria-checked="mixed"])` dropped → `#4889 … hovering a ticked row
 //      leaves its filled box as it was`.
-//  (d) the kind chip's hover rule dropped → `#4889 … Docs kind chip: hovering a chip keeps its resting edge and fill`.
 if (runs('4889')) {
 console.log(`\n#4889: a check row draws no hover; only its box answers the pointer\n${'='.repeat(78)}`);
 const CR_NONE = 'rgba(0, 0, 0, 0)';   // the row's edge and fill, at rest and under the pointer
@@ -27987,33 +27940,24 @@ const crRing = async (page, where, list, loc, theme) => {
 };
 for (const theme of ['light', 'dark']) {
   // #4992 S1: Update file's Usage panels tick became a row with a Remove (✕) in the Updates drawer, so it is no check row.
-  // Docs › Style guides, in the plugin: a tree row, and a kind chip, which keeps its resting edge under the pointer.
+  // Docs › Style guides, in the plugin: a sheet in the Chosen list, ticked and not.
   {
     const where = `#4889 figma ${theme} 1280`;
     const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
     let step = 'open Docs';
     try {
       await hooks.click(page.locator('[data-p3="rail-documentation"]'));
-      await hooks.need(page, '[data-p3="style-guides"]');
+      await hooks.need(page, '[data-p3="docs-guides"]');
       await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
-      await hooks.need(page, '[data-p3="style-guides"] .p3-sg-row > .p3-btn.p3-sg-check');
-      step = 'a tree row';
-      const tree = page.locator('[data-p3="style-guides"] .p3-sg-row > .p3-btn.p3-sg-check').first();
-      const treeTicked = (await tree.getAttribute('aria-checked')) === 'true';
-      await crHold(page, where, 'Docs tree', tree, theme, treeTicked);
-      if (treeTicked) { await hooks.click(tree); await crHold(page, where, 'Docs tree', tree, theme, false); }
-      step = 'a kind chip';
-      const chip = page.locator('[data-p3="sg-kind-color"]');
-      if ((await chip.getAttribute('aria-checked')) !== 'false') await hooks.click(chip);
-      await page.waitForFunction(() => document.querySelector('[data-p3="sg-kind-color"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).catch(() => {});
-      await hooks.scrollIntoView(chip);
-      await crAway(page);
-      const rest = await crRead(chip);
-      const hov = await crHover(page, chip);
-      ok(!rest.ticked && rest.edges !== CR_NONE && hov.edges === rest.edges && hov.fill === rest.fill && hov.shadow === rest.shadow,
-        `${where}: Docs kind chip: hovering a chip keeps its resting edge and fill (at rest ${JSON.stringify(rest)}, hovered ${JSON.stringify(hov)})`);
-      ok(rest.box === CR_BOX[theme].rest && hov.box === CR_BOX[theme].hover,
-        `${where}: Docs kind chip: hovering an unticked chip darkens its box's edge, field edge ${CR_BOX[theme].rest} to field hover edge ${CR_BOX[theme].hover} (drew ${rest.box} → ${hov.box})`);
+      step = 'a sheet to choose';
+      await hooks.click(page.locator('[data-p3="docs-guides-choice-chosen"]'));
+      await hooks.need(page, '[data-p3="docs-guides-pick"]');
+      const pick = page.locator('[data-p3="docs-guides-pick"]').first();
+      const ticked = (await pick.getAttribute('aria-checked')) === 'true';
+      await crHold(page, where, 'Docs Chosen list', pick, theme, ticked);
+      await hooks.click(pick);
+      ok((await pick.getAttribute('aria-checked')) === String(!ticked), `${where}: Docs Chosen list: a press changes the tick`);
+      await crHold(page, where, 'Docs Chosen list', pick, theme, !ticked);
       await crAway(page);
       ok(errors.length === 0, `${where}: Docs: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
@@ -28047,20 +27991,18 @@ for (const theme of ['light', 'dark']) {
 }
 } // 4889
 // =============================================================================================
-// #4864 (the owner's decisions of 2026-12-03 and, on #4926, 2026-12-04): DOCS' ADDS WORK LIKE A BAG. Each Docs add
-// (Style guides' "Add N tables to file", Usage panels' "Add N panels to file") posts its save marked `add`: `new` when it
-// changes the queue, `again` when the queue already holds it. The main thread confirms each with a host notice whose
-// View updates opens Update file (`apps/plugin/src/add-notice.ts`, driven in `test-agent-link.ts`); a setting changed is
-// not an add and is not marked. View updates posts `open-update-file`, and the plugin's UI entry opens Update file as its
-// own button does, with the queued items listed. Once, in the plugin at the wide tier: no layout is read. The record is
-// never answered here, so each second press reads the first one's unanswered save, as a quick second press does.
-// MUTATIONS: the panels add always `new` (`shell/documentation.ts`) → `4864 docs add: Usage panels' re-add`; Style guides'
-// re-add test dropped (`shell/style-guides.ts`, `again` never sent) → `4864 docs add: Style guides' re-add`; any overlap
-// with the queue taken as a re-add (`shell/style-guides.ts`) → `4864 docs add: Style guides' widened add`; the entry's
+// #4864 (the owner's decisions of 2026-12-03 and, on #4926, 2026-12-04), ON DOCS' CHOICES (#4882). A choice that gives
+// Update file something to draw posts its save marked `add: 'new'`; one that takes away, or a setting, is not marked. The
+// main thread confirms the marked ones with a host notice whose View updates opens Update file
+// (`apps/plugin/src/add-notice.ts`, driven in `test-agent-link.ts`). View updates posts `open-update-file`, and the plugin's
+// UI entry opens Update file as its own button does, with the queued items listed. Once, in the plugin at the wide tier: no
+// layout is read. The record is never answered here, so each press reads the unanswered save before it.
+// MUTATIONS: a choice of components never marked (`shell/documentation.ts`, `saveComponents`) → `4864 docs add: Usage on
+// All`; the style guides' choice never marked (`saveGuides`) → `4864 docs add: Style guides on All`; the entry's
 // `open-update-file` line removed (`apps/plugin/src/ui/entry.ts`) → `4864 docs add: View updates: the notice's
 // open-update-file opens Update file`, each by name.
 if (runs('4864')) {
-console.log(`\n#4864 — Docs' adds are marked new or again, and the add notice's View updates opens Update file\n${'='.repeat(78)}`);
+console.log(`\n#4864 — Docs' choices that add are marked new, and the add notice's View updates opens Update file\n${'='.repeat(78)}`);
 {
   const where = '4864 docs add';
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
@@ -28070,50 +28012,25 @@ console.log(`\n#4864 — Docs' adds are marked new or again, and the add notice'
     const saves = () => page.evaluate(() => window.__q.map((m) => (m.add === undefined ? 'setting' : String(m.add))));
     await postMsg(page, { type: 'doc-settings', settings: { panels: false, cover: true, styleGuide: null } });
     await postMsg(page, { type: 'file-sets', present: ['button', 'badge'], setUp: true, queued: [], due: { button: { state: 'current' }, badge: { state: 'current' } }, addablePanels: 2 });
-    step = 'Style guides add';
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
-    await hooks.need(page, '[data-p3="style-guides"]');
+    await hooks.need(page, '[data-p3="docs-guides"]');
     await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
-    await page.waitForFunction(() => document.querySelector('[data-p3="sg-add"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
-    // Text unticked first, so the add queues 3 of the 4 tables and the widened add below partly overlaps the queue. The
-    // untick is a setting changed: the page saves it, not marked add.
-    await hooks.click(page.locator('[data-p3="sg-kind-text"]'));
-    await page.waitForFunction(() => window.__q.length >= 1, null, { timeout: 5000 }).catch(() => {});
-    await hooks.click(page.locator('[data-p3="sg-add"]'));
-    await page.waitForFunction(() => window.__q.length >= 2, null, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await saves()) === '["setting","new"]', `${where}: Style guides' add posts one save, marked new (${JSON.stringify(await saves())})`);
-    step = 'Style guides re-add';
-    await hooks.click(page.locator('[data-p3="sg-add"]'));
-    await page.waitForFunction(() => window.__q.length >= 3, null, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await saves()) === '["setting","new","again"]', `${where}: Style guides' re-add, the same tables, posts one save marked again (${JSON.stringify(await saves())})`);
-    step = 'Style guides widened add';
-    // Text ticked again (a setting, saved unmarked): 3 of the 4 tables are queued, so the add partly overlaps the queue
-    // and is new, not a re-add.
-    await hooks.click(page.locator('[data-p3="sg-kind-text"]'));
-    await page.waitForFunction(() => window.__q.length >= 4, null, { timeout: 5000 }).catch(() => {});
-    await hooks.click(page.locator('[data-p3="sg-add"]'));
-    await page.waitForFunction(() => window.__q.length >= 5, null, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new"]', `${where}: Style guides' widened add, partly queued already, posts one save marked new (${JSON.stringify(await saves())})`);
-    step = 'Cover, a setting';
-    await hooks.click(page.locator('[data-p3="docs-tab-cover"]'));
-    await hooks.click(page.locator('[data-p3="docs-cover-switch"]'));
-    await page.waitForFunction(() => window.__q.length >= 6, null, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new","setting"]', `${where}: a setting changed (Cover's switch) posts a save not marked add (${JSON.stringify(await saves())})`);
-    step = 'Usage panels add';
-    await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
-    await page.waitForFunction(() => document.querySelector('[data-p3="docs-panels-add"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
-    await hooks.click(page.locator('[data-p3="docs-panels-add"]'));
-    await page.waitForFunction(() => window.__q.length >= 7, null, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new","setting","new"]', `${where}: Usage panels' add posts one save, marked new (${JSON.stringify(await saves())})`);
-    step = 'Usage panels re-add';
-    // A second press before the file answers: the button is still drawn, and the guard reads the unanswered save.
-    await hooks.click(page.locator('[data-p3="docs-panels-add"]'));
-    await page.waitForFunction(() => window.__q.length >= 8, null, { timeout: 5000 }).catch(() => {});
-    ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new","setting","new","again"]', `${where}: Usage panels' re-add posts one save marked again (${JSON.stringify(await saves())})`);
+    const presses = [
+      ['Style guides on None, a setting', 'docs-guides-choice-none', '["setting"]'],
+      ['Style guides on All, an add', 'docs-guides-choice-all', '["setting","new"]'],
+      ['Usage on All, an add', 'docs-usage-choice-all', '["setting","new","new"]'],
+      ["Cover's switch, a setting", 'docs-cover-switch', '["setting","new","new","setting"]'],
+    ];
+    for (const [name, role, want] of presses) {
+      step = name;
+      await page.waitForFunction((k) => document.querySelector(`[data-p3="${k}"]`)?.disabled === false, role, { timeout: 5000 }).catch(() => {});
+      await hooks.click(page.locator(`[data-p3="${role}"]`));
+      await page.waitForFunction((k) => window.__q.length >= k, JSON.parse(want).length, { timeout: 5000 }).catch(() => {});
+      ok(JSON.stringify(await saves()) === want, `${where}: ${name}: one save, marked so (${JSON.stringify(await saves())})`);
+    }
     step = 'View updates';
-    // The file answers what it now holds: the last save, with its own style-guide fields for what each save left out, since a
-    // save carries only what changed (#5817). The host lists the two sets that lack a panel.
-    const last = await page.evaluate(() => ({ ...window.__q[window.__q.length - 1].settings, styleGuide: Object.assign({}, ...window.__q.map((m) => m.settings.styleGuide ?? {})) }));
+    // The file answers what it now holds: each save's own fields over the last, since a save carries only what changed (#5817).
+    const last = await page.evaluate(() => { const all = window.__q.map((m) => m.settings); return { ...Object.assign({}, ...all), cover: all[all.length - 1].cover, styleGuide: Object.assign({}, ...all.map((x) => x.styleGuide ?? {})) }; });
     await postMsg(page, { type: 'doc-settings', settings: last });
     const before = await page.evaluate(() => !!document.querySelector('[data-p3="update-drawer"]'));
     await postMsg(page, { type: 'open-update-file' });
@@ -32455,8 +32372,6 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     step = "a person's Draw specs";
     await postMsg(page, { type: 'spec-page', defs: ['button'] });
     await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-    if (w === 380) await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'specs');
-    else await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
     await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
     const d0 = await r23Shown(page);
     await settle(page);
@@ -33049,7 +32964,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
     const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
     try {
       step = 'style guides';
-      await hooks.click(page.locator('[data-p3="rail-documentation"]'));
+      await openGuideOptions(page);
       await hooks.need(page, '.p3-sg-lever');
       await settle(page);
       const levers = await page.evaluate(() => [...document.querySelectorAll('.p3-sg-lever')].filter((l) => l.checkVisibility()).map((l) => {
@@ -33064,11 +32979,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       if (w === 1280) ok(['Table header', 'Token names'].every((n) => levers.some((l) => l.name === n && l.beside)),
         `${where} 1280: #5484 "Table header" and "Token names" stay beside their switches (${JSON.stringify(levers)})`);
       step = 'specs';
-      if (await page.locator('[data-p3="docs-tab-specs"]').isVisible()) await hooks.click(page.locator('[data-p3="docs-tab-specs"]'));
-      else await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'specs');
       await hooks.need(page, '[data-p3="docs-manifest"]');
-      const gap = await page.evaluate(() => Math.round(document.querySelector('[data-p3="docs-manifest"]').getBoundingClientRect().top - document.querySelector('[data-p3="docs-specs"]').getBoundingClientRect().bottom));
-      ok(gap >= 8, `${where} ${w}: #5484 Docs' two Specs cards stand apart (${gap}px between them)`);
+      const gaps = await page.evaluate(() => { const cards = [...document.querySelectorAll('.p3-docs > .p3-docs-card')].map((n) => n.getBoundingClientRect()); return cards.slice(1).map((c, i) => Math.round(c.top - cards[i].bottom)); });
+      ok(gaps.length === 4 && gaps.every((g) => g >= 8), `${where} ${w}: #5484 Docs' five cards stand apart (${JSON.stringify(gaps)}px between them)`);
       ok(errors.length === 0, `${where} ${w} docs: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where} ${w}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
@@ -34120,7 +34033,6 @@ for (const theme of ['light', 'dark']) {
 
     step = 'Docs';
     await openStyleGuides(page);
-    await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
     await hooks.need(page, '[data-p3="docs-specs-draw"]');
     await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
     await postMsg(page, { type: 'component-update-result', ok: false, headline: '⚠ drew 1 of 2 spec panels', summary: 'Tag: ⚠ not drawn', lines: ['Tag: ⚠ not drawn'] });
