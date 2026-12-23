@@ -32482,7 +32482,7 @@ console.log(`\n#5484 — plain defects: Tokens at 380, the Style guides' options
 // stand apart; and Report a problem's checkbox is the chrome's, not the browser's.
 // MUTATIONS, each → its arm, by name: `overflow-wrap:break-word` back to `word-break:break-word` on `.tok-hexv`
 // (styles.css) → the token rows at 380 and 640; the narrow `td.pair` wrap dropped → the token box at 380; the
-// `.p3-sg-lever` wrap dropped (chrome.css) → the option arm; `menu(…)` taken off any preview select → the arrow arm; the
+// `.p3-sg-lever` wrap dropped (chrome.css) → the option arm; a choice in a lever left `width: 100%` → the beside arm; `menu(…)` taken off any preview select → the arrow arm; the
 // curve field's label dropped (domains/motion.ts) → the label arm; the cards' margin dropped → the Specs arm; report.ts as
 // it was → the checkbox arm.
 for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
@@ -32564,10 +32564,14 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       const levers = await page.evaluate(() => [...document.querySelectorAll('.p3-sg-lever')].filter((l) => l.checkVisibility()).map((l) => {
         const name = l.querySelector('.p3-sg-lever-name'), r = document.createRange(); r.selectNodeContents(name);
         const c = name.nextElementSibling.getBoundingClientRect();
-        return { name: name.textContent, over: [...r.getClientRects()].some((a) => a.left < c.right - 1 && a.right > c.left + 1 && a.top < c.bottom - 1 && a.bottom > c.top + 1) };
+        return { name: name.textContent, over: [...r.getClientRects()].some((a) => a.left < c.right - 1 && a.right > c.left + 1 && a.top < c.bottom - 1 && a.bottom > c.top + 1),
+          beside: [...r.getClientRects()].some((a) => a.top < c.bottom - 1 && a.bottom > c.top + 1 && a.right <= c.left + 1) };
       }));
       ok(['Table header', 'Token names'].every((n) => levers.some((l) => l.name === n)) && levers.every((l) => !l.over),
         `${where} ${w}: #5484 no Style guides option's name runs behind its control (${JSON.stringify(levers)})`);
+      // Where there is room for both, the switch stays on the name's line.
+      if (w === 1280) ok(['Table header', 'Token names'].every((n) => levers.some((l) => l.name === n && l.beside)),
+        `${where} 1280: #5484 "Table header" and "Token names" stay beside their switches (${JSON.stringify(levers)})`);
       step = 'specs';
       if (await page.locator('[data-p3="docs-tab-specs"]').isVisible()) await hooks.click(page.locator('[data-p3="docs-tab-specs"]'));
       else await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'specs');
