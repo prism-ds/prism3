@@ -547,7 +547,7 @@ the ported 263 assertions, held file by file to the vitest baseline, plus those 
 
 ### `npm run build     -w @prism3/tokenpress`
 
-not just a build: build.mjs asserts four properties of what it WROTE — the __PLUGIN_VERSION__ stamp substituted (it is a bare identifier with no runtime declaration, so an absent define ships a plugin that throws on first export), the iife wrapper, 0 `node:` builtins, jszip's setImmediate shim. dist/ is gitignored, so a regression there is invisible to lint and to every source grep. There is deliberately NO typecheck step: TokenPress arrived without one and its tsconfig.json mis-wires @figma/plugin-typings via typeRoots, so tsc reports 232 errors, almost all `Cannot find name 'figma'`. Identical count in the source repo — pre-existing, out of scope for the port. Don't add the step until the tsconfig is fixed, or you are only pinning 232 errors
+not just a build: build.mjs asserts five properties of what it WROTE — the __PLUGIN_VERSION__ stamp substituted (it is a bare identifier with no runtime declaration, so an absent define ships a plugin that throws on first export), the iife wrapper, no `?.` or `??` (the es2018 target, #6155), 0 `node:` builtins, jszip's setImmediate shim. dist/ is gitignored, so a regression there is invisible to lint and to every source grep. There is deliberately NO typecheck step: TokenPress arrived without one and its tsconfig.json mis-wires @figma/plugin-typings via typeRoots, so tsc reports 232 errors, almost all `Cannot find name 'figma'`. Identical count in the source repo — pre-existing, out of scope for the port. Don't add the step until the tsconfig is fixed, or you are only pinning 232 errors
 
 ### `npx tsx tools/exporter-comparison/gate.ts`
 
