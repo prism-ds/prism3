@@ -313,8 +313,13 @@ const normativeHits = (txt: string): RawHit[] => [...txt.matchAll(NORMATIVE)].ma
 // pair (`alsoAgainst`, from either end) has no per-mode floor in the tree, so only its light floor and its shape are
 // checked; on a role with no floor of its own in the tree, `contrast_with[0]` is such a pair.
 const REQ_RATIO = String.raw`\d+(?:\.\d+)?:1`;
-const REQ_PLAIN = new RegExp(String.raw`^MUST clear (${REQ_RATIO}) against \`([^\`]+)\`( in every mode| in .+)\.$`);
-const REQ_COMPOSITE = new RegExp(String.raw`^MUST keep \`([^\`]+)\` at (${REQ_RATIO}) or more on \`([^\`]+)\` composited over \`([^\`]+)\`(, in every mode| in .+)\.$`);
+/** The surfaces behind a translucent role: one, or a list that names each (#6001): "`a`, `b` or `c`". */
+const REQ_BEHIND = String.raw`\`[^\`]+\`(?:(?:, \`[^\`]+\`)* or \`[^\`]+\`)?`;
+const REQ_PLAIN = new RegExp(String.raw`^MUST clear (${REQ_RATIO}) against \`([^\`]+)\`(?: composited over (${REQ_BEHIND}))?( in every mode| in .+)\.$`);
+const REQ_COMPOSITE = new RegExp(String.raw`^MUST keep \`([^\`]+)\` at (${REQ_RATIO}) or more on \`([^\`]+)\` composited over (${REQ_BEHIND})(, in every mode| in .+)\.$`);
+/** The surfaces a requirement names are exactly the ones its own `composited_over` lists, in order. */
+const sameBehind = (said: string | undefined, over: string | string[] | undefined): boolean =>
+  JSON.stringify([...(said ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1])) === JSON.stringify(over === undefined ? [] : [over].flat());
 type Floors = Record<string, string>;
 /** The floors a requirement's mode clause states, by mode id — or 'every' — or null when it does not parse.
  *  `first` is the head's floor; each later group restates its own ("4.5:1 in …", composite "at 7:1 or more in …"). */
@@ -373,12 +378,13 @@ const carvePayload = (raw: string, floorsOf: TreeFloors): { text: string; exempt
   let exempted = 0;
   for (const [role, e] of Object.entries<any>(doc.color ?? {})) for (const [i, cw] of (e?.contrast_with ?? []).entries()) {
     const r = String(cw?.requirement ?? '');
-    const m = cw?.composited_over ? r.match(REQ_COMPOSITE) : r.match(REQ_PLAIN);
-    const own = m && (cw.composited_over
-      ? m[1] === cw.token && m[2] === cw.min && m[3] === role && m[4] === cw.composited_over
-      : m[1] === cw.min && m[2] === cw.token);
+    // Read by the sentence, not by the field: an ink measured on a see-through tint has a `composited_over` and says "clear".
+    const wash = r.match(REQ_COMPOSITE), m = wash ?? r.match(REQ_PLAIN);
+    const own = m && (wash
+      ? m[1] === cw.token && m[2] === cw.min && m[3] === role && sameBehind(m[4], cw.composited_over)
+      : m[1] === cw.min && m[2] === cw.token && sameBehind(m[3], cw.composited_over));
     if (!own) continue;
-    const stated = statedFloors(m[cw.composited_over ? 5 : 3], cw.min, !!cw.composited_over);
+    const stated = statedFloors(m[wash ? 5 : 4], cw.min, !!wash);
     if (!stated) continue;
     // The role's own pair is `contrast_with[0]` on a role the tree records a floor for. A role with no floor of its
     // own (a ground listed for the ink measured on it, `hover-fill`, `foreground.tertiary`) carries only second pairs.
@@ -606,7 +612,8 @@ const gated: string[] = [
   // `llms.txt` on. Named by hand, as the skills are: nothing in `regen` emits them. The reports under it are
   // regen's, scanned by name just above, and the guides' `.md` files are the required walk's above that, so the
   // walk leaves both to their own lists rather than reading them twice.
-  ...walk(join(repo, 'docs/public')).filter((f) => !f.startsWith(`${join(repo, REPORTS_DIR)}/`) && !(f.startsWith(`${repo}/docs/public/guides/`) && f.endsWith('.md'))),
+  // A guide's pictures (#5982) are bytes, not prose; their descriptions are in the guide's `.md`.
+  ...walk(join(repo, 'docs/public')).filter((f) => !/\.png$/.test(f) && !f.startsWith(`${join(repo, REPORTS_DIR)}/`) && !(f.startsWith(`${repo}/docs/public/guides/`) && f.endsWith('.md'))),
   // The pending change notes (Q181 A, #3574), as lint-us-english.ts names them: gated where they are written,
   // because a fold carries each one verbatim into a release page where it can no longer be edited.
   ...walkRequired(join(repo, 'packages/engine/changes'), 'the change-notes directory is missing').filter((f) => f.endsWith('.md')),
@@ -789,6 +796,11 @@ const LINE_SAMPLE = [
     { name: 'its own composite requirement', raw: compSidecar({ ...comp, requirement: comp.requirement.replace('scrim.wash', 'scrim.even') }, 'scrim.even'), want: 0 },
     { name: 'a composite "in every mode" where the tree\'s floors differ', raw: compSidecar(comp), want: 1 },
     { name: 'a per-mode composite requirement stating the tree\'s floors', raw: compSidecar({ ...comp, requirement: 'MUST keep `text.primary` at 4.5:1 or more on `scrim.wash` composited over `background.primary` in light and dark modes, and at 7:1 or more in hc-light and hc-dark modes.' }), want: 0 },
+    // #6001: a tint held over several surfaces names each, from either end of the pair.
+    { name: 'a requirement naming each surface behind it', raw: compSidecar({ ...comp, composited_over: ['background.primary', 'foreground.primary', 'foreground.raised'], requirement: 'MUST keep `text.primary` at 4.5:1 or more on `scrim.even` composited over `background.primary`, `foreground.primary` or `foreground.raised`, in every mode.' }, 'scrim.even'), want: 0 },
+    { name: 'a requirement leaving out a surface behind it', raw: compSidecar({ ...comp, composited_over: ['background.primary', 'foreground.primary', 'foreground.raised'], requirement: 'MUST keep `text.primary` at 4.5:1 or more on `scrim.even` composited over `background.primary` or `foreground.primary`, in every mode.' }, 'scrim.even'), want: 1 },
+    { name: 'an ink\'s requirement naming each surface behind the tint', raw: sidecar({ ...own, composited_over: ['background.primary', 'foreground.raised'], requirement: 'MUST clear 7:1 against `background.secondary` composited over `background.primary` or `foreground.raised` in every mode.' }), want: 0 },
+    { name: 'an ink\'s requirement that leaves out what is behind the tint', raw: sidecar({ ...own, composited_over: ['background.primary', 'foreground.raised'] }), want: 1 },
     { name: 'a requirement naming another token', raw: sidecar({ ...own, token: 'background.primary' }), want: 1 },
     { name: 'a requirement stating another floor', raw: sidecar({ ...own, min: '4.5:1' }), want: 1 },
     { name: 'a MUST on a usage sentence', raw: sidecar(own, { avoid_when: 'MUST not be used on fills.' }), want: 1 },

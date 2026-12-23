@@ -174,7 +174,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
       { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The height: 36, 44 or 56px at the default density. Give every sign-in button in a group the same size.' },
       { name: 'wording', type: 'string', default: 'continue', required: false, description: `The provider\'s wording, from its own list, translated by the app: ${providers.map((p) => `${RULES[p].name} ${wordingList(p)}`).join('; ')}. The provider\'s name is never translated. A wording the provider does not offer is refused.` },
       { name: 'fullWidth', type: 'boolean', default: false, required: false, description: 'Fill the column instead of hugging the label. The button never drops under 140px wide.' },
-      { name: 'onClick', type: '(event: MouseEvent) => void', required: false, description: 'Called before the provider\'s sign-in starts, for analytics or to set isPending. The sign-in itself is the provider\'s. Not called while isPending or disabled.' },
+      { name: 'onClick', type: '(event: MouseEvent) => void', required: false, description: 'Called before the provider\'s sign-in starts, for analytics or to set isPending. The sign-in itself is the provider\'s. isPending sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and don\'t start the sign-in again.' },
       // Owner decision Q-CC23 A (#3554): onClick named a loading state the button had no prop for. Both are code-only
       // and not projected, as Button's `inactive` is; Q-S6 A decided the design file's states, not the code API.
       { name: 'isPending', type: 'boolean', default: false, required: false, description: 'While the provider\'s sign-in is in flight: keeps focus (aria-disabled, not native disabled), sets aria-busy, ignores a second click, and announces busy through a polite live region. The provider\'s mark and words stay as drawn.' },
@@ -198,6 +198,13 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
       ...radiusToken(),
       'border-width': 'border-width.hairline',
       ...ringTokens(),
+      // The state change and the press, bound as Button binds them (#5483, #4625): see `button.ts`.
+      'motion.state': 'motion.preset.state.duration',
+      'motion.state-easing': 'motion.preset.state.easing',
+      'motion.state-reduced': 'motion.preset.state.duration-reduced',
+      'motion.press': 'motion.preset.press.duration',
+      'motion.press-easing': 'motion.preset.press.easing',
+      'motion.press-reduced': 'motion.preset.press.duration-reduced',
     },
     // Control shape reaches the brand's corner, as it reaches Button's (Q-CS3 A, Q-CS5 B, #3765).
     levers: { controlShape: { capsules: ['radius.md'] } },
@@ -393,7 +400,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
     motion: {
       enter: 'None of its own.',
       exit: 'None.',
-      reduceMotion: 'The hover and pressed wash changes without a transition, so there is nothing to reduce.',
+      reduceMotion: 'The hover and pressed wash changes on the motion.preset.state preset. A subtle press (scale 0.98), as on Button, and its wash run on the motion.preset.press preset and give tactile feedback; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve the scale to none and keep the wash change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable.',
     },
 
     notes: {

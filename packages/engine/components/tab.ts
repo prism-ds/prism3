@@ -136,19 +136,20 @@ export const tab: ComponentDef = {
         kind: 'box',
         role: 'target',
         children: ['content', 'indicator', 'focusRing'],
-        layout: { direction: 'column', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'fixed' } },
-        height: 'size.{size}.height',
+        // CENTERED, AND `content` HUGS (#1758): nothing grows down this column. A child grown down a hugging column with a bound
+        // minimum froze it in real Figma, at the minimum, with a five-line label cut off (`lint-fill-under-hug.ts`).
+        layout: { direction: 'column', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
+        minHeight: 'size.{size}.height',
         // THE BAR'S ROW (#2928): the indicator is pinned across the foot (`foot`), out of the flow, so this bottom inset
         // keeps its 2px clear and the label row sits where it did when the bar took a cell.
         padding: { block: 'pad-y', inlineLabel: 'pad-y', blockEnd: 'indicator-height' },
-        note: 'The tab body: a fixed-height column holding the label row above the underline. It hugs its label and paints nothing itself: no wash at hover or pressed.',
+        note: 'The tab body: a column with a minimum height, holding the label row above the underline. It hugs its label and paints nothing itself: no wash at hover or pressed.',
       },
       content: {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
         children: ['leadingVisual', 'labelBox', 'count'],
-        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'fill' } },
-        grow: true,
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
         padding: { block: 'pad-y', inlineLabel: 'size.{size}.padding-x' },
         gap: 'size.{size}.gap',
         note: 'The label row: the optional leading icon, the label and the optional count, centered in the space above the underline.',
@@ -271,10 +272,10 @@ export const tab: ComponentDef = {
       },
       {
         class: 'responsive-layout',
-        disposition: 'lowered',
+        disposition: 'carried',
         // DRAFT (#1758): the floor line #5692 wrote for the other fixed-height controls.
         description:
-          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the tab taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed.',
+          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the tab taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame\'s minimum.',
       },
       {
         class: 'hit-target',

@@ -36,13 +36,13 @@ Shown on the default member: size `small`, emphasis `primary`, weight `regular`.
 
 ## Usage guidelines
 
-Place above every field as its accessible name. Wire `htmlFor` to the field id. Set required per field (on shows the marker, off hides it), consistently across a form. Reuse the same component above every field control so the label-is-always-present contract holds family-wide. The label reads in full-strength ink by default, so it leads and the placeholder in the field reads as the quieter hint; secondary steps it back where a label should not lead. In code the marker flows inline after the name, and the name wraps at the field's width.
+Place above every field as its accessible name. A field the user types a form entry into always shows it, because the placeholder is gone once they type. Search field, Counter and Slider hide it by default, and Select, Code input and Segmented control can; a hidden label stays in the DOM as the name. Wire `htmlFor` to the field id. Set required per field (on shows the marker, off hides it), consistently across a form. Reuse the same component above every field control so the label-is-always-present contract holds family-wide. The label reads in full-strength ink by default, so it leads and the placeholder in the field reads as the quieter hint; secondary steps it back where a label should not lead. In code the marker flows inline after the name, and the name wraps at the field's width.
 
 **In RTL.** The layout mirrors: the start edge is on the right.
 
 ### Do
 
-- Always render a label, even for search (visually-hidden, still in the DOM)
+- Always render a label, and always show it on a field the user types a form entry into
 - Keep it a short noun phrase in sentence case, no trailing colon
 - Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, "required" in the thumb's accessible name — never the marker alone
 
@@ -56,12 +56,12 @@ Place above every field as its accessible name. Wire `htmlFor` to the field id. 
 
 - **Screen readers:** none (native `<label>` element)
 
-  Prefer a native \<label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, "required" in the thumb's accessible name, so the state is not marker-only.
+  Prefer a native \<label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, "required" in the thumb's accessible name, so the state is not marker-only.
 
 ### WCAG
 
 - 1.3.1 Info and Relationships (native \<label for> ties the name to the control)
-- 3.3.2 Labels or Instructions (every field has a visible, programmatic label)
+- 3.3.2 Labels or Instructions (every field has a programmatic label, and a field the user types into always shows it)
 - 1.4.3 Contrast (both emphasis inks, text.primary and text.secondary, are gated at 4.5:1; the disabled ink is contrast-exempt and held at 3:1)
 
 ### Motion
@@ -106,6 +106,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 24 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

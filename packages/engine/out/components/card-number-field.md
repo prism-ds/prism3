@@ -123,7 +123,7 @@ Write to the length given; past it, the last column says what the component does
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `label` | string \| node | — | yes | The visible, persistent label (rendered as FieldLabel), usually "Card number". Required. Never the placeholder. |
-| `value` | string | — | no | Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange. |
+| `value` | string | — | no | Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange. Set dir="ltr" on the input, or a right-to-left page shows the groups in reverse, and text-align: match-parent (-webkit-match-parent in Chrome) to keep the number at the right. |
 | `defaultValue` | string | — | no | Uncontrolled initial value, digits only. |
 | `onChange` | function | — | no | Change handler (also onBlur / onFocus). Receives the digits without the group spaces. |
 | `placeholder` | string | — | no | A format example only, such as "1234 1234 1234 1234". It vanishes on input and never replaces the label. |
@@ -147,6 +147,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 84 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
