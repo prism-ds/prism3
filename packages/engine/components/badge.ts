@@ -153,6 +153,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { LONG_WORDS_BREAK } from '../shared-rules';
 
 export const badge: ComponentDef = {
   id: 'badge',
@@ -537,6 +538,10 @@ export const badge: ComponentDef = {
       'Use the inline style for a quieter status in a list row, a table cell or a store card',
       'Write the whole state in the label ("Out of stock at this location"). It wraps, and the dot stays on the first line',
       'Keep one style per list, so rows scan as a column',
+    ],
+    implementation: [
+      LONG_WORDS_BREAK,
+      'Give a bold badge or a dot a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes fills, and draws that line in a visible color',
     ],
     dont: [
       'Make a badge clickable, selectable or removable. That is a tag.',

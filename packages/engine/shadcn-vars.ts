@@ -3,6 +3,7 @@
  *
  *   npx tsx packages/engine/shadcn-vars.ts --check                      # the gate (the default)
  *   npx tsx packages/engine/shadcn-vars.ts --check --upstream <file>    # also hold the pin to an upstream theme item
+ *   npx tsx packages/engine/shadcn-vars.ts --check --project <file>     # also hold the default style to a new project's
  *   npx tsx packages/engine/shadcn-vars.ts --accept --from <file>       # rewrite the pin, after raising the map version
  *                                                                        # (both take --target <id>; one target today)
  *
@@ -37,6 +38,11 @@
  * failure names are unprefixed; with more, each is prefixed with its target's id. `--upstream` and `--accept` take
  * `--target <id>`, defaulting to the one target while there is one.
  *
+ *   5. THE DEFAULT STYLE (#5989). `schema/shadcn-classes.json` pins the style `npx shadcn init -d` gives a new project.
+ *      With `--project <components.json>`, the file that command writes, a different style fails by name:
+ *      `DEFAULT STYLE base-nova → …`. It runs every time against a planted project, as arm 3 does, and is NOT CHECKED
+ *      without a file, for the reason below.
+ *
  * UPSTREAM IS NOT READ OFFLINE YET. Q2997.18 A was "pin shadcn as a devDependency and read its set offline", on the
  * condition that the package carries the set. It does not: shadcn 4.23.0 and its `@shadcn/registry` 0.2.1 ship the CLI,
  * the registry schema and `tailwind.css`, and no theme variable list (the set lives in the hosted registry, e.g.
@@ -49,6 +55,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { comparisonBase, mergeGroupBase } from './comparison-base.ts';
 import { PROJECTION_TARGETS, type ProjectionTarget } from './projections/targets.ts';
+import { defaultStyleDiff, projectStyle, readClasses } from './shadcn-classes.ts';
 import { satisfiesBump } from './version.ts';
 import { isEntry } from './entry-point';
 
@@ -243,6 +250,12 @@ const check = (): void => {
       `${Object.keys(t.extras).length} declared extra, map ${t.mapVersion}; upstream arm self-checked; upstream ${upstream}; ` +
       `base ${base.label}: ${baseNote}`);
   }
+  // Arm 5: the default style, self-checked against a planted project that names another one.
+  const { defaultStyle, styles } = readClasses(), project = argAfter('--project');
+  if (!(defaultStyle in styles)) failures.push(`DEFAULT STYLE ${defaultStyle} has no pinned classes`);
+  if (!defaultStyleDiff(defaultStyle, projectStyle('{ "style": "planted-style" }')).length) failures.push('SELF-CHECK: the default style arm read a planted project as unchanged');
+  if (project) failures.push(...defaultStyleDiff(defaultStyle, projectStyle(readFileSync(project, 'utf8'))));
+  lines.push(`shadcn's default style: ${defaultStyle}, self-checked; upstream ${project ? `checked against ${project}` : 'NOT CHECKED (needs --project, a components.json from \`npx shadcn init -d\`)'}`);
   if (failures.length) {
     console.error(`✗ projection variable sets: ${failures.length} failure(s)`);
     for (const f of failures) console.error(`    ${f}`);

@@ -29,6 +29,7 @@ import { ComponentDef } from '../component-schema';
 import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField } from './text-field';
 import { withMirrors } from '../rtl-mirror';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { ESCAPE_INNERMOST } from '../shared-rules';
 
 const built: ComponentDef = makeTextField({
   id: 'search-field',
@@ -162,7 +163,7 @@ const built: ComponentDef = makeTextField({
       '2.5.8 Target Size (Minimum) (the field, and the clear button: a hit area of at least 24×24 px around its glyph)',
       '2.4.13 Focus Appearance (intent)',
     ],
-    keyboard: 'Tab reaches the input, then the clear button while the field holds a value. Enter submits the host\'s form. Escape empties the field. Enter or Space on the clear button empties the field and returns focus to the input.',
+    keyboard: 'Tab reaches the input, then the clear button while the field holds a value. Enter submits the host\'s form. Escape empties the field, unless it is read-only. Enter or Space on the clear button empties the field and returns focus to the input.',
     focus: 'The input takes TextField\'s 2px focus edge, in place of its border. The clear button takes its own focus ring, and pressing it moves focus back to the input.',
     aria: 'The host wires the label, aria-describedby and aria-invalid as TextField does. A hidden label stays in the DOM, visually hidden, never display: none. The clear button carries aria-label="Clear search" and aria-controls naming the input; the cleared state is announced once through the app\'s shared polite live region: "Search cleared". While results load, aria-busy.',
   },
@@ -188,6 +189,7 @@ const built: ComponentDef = makeTextField({
       'Wrap a site or section search in a search landmark',
       'Return focus to the input after the clear button empties it',
       'Hide the browser\'s own cancel glyph, so the field shows one clear button',
+      ESCAPE_INNERMOST,
     ],
     dont: [
       'Use the placeholder as the label',

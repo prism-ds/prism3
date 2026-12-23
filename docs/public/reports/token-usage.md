@@ -2227,6 +2227,8 @@ Type: color. Bound by 25 component(s).
 | avatar | `label` | initials | type: initials (10 of 30) |
 | badge | `danger.status.inline.subtle.label`, `info.status.inline.subtle.label`, `neutral.status.contained.subtle.label`, `neutral.status.contained.surface.label`, `neutral.status.inline.subtle.label`, `success.status.inline.subtle.label`, `warning.status.inline.subtle.label` | label | emphasis: subtle, surface · type: status (14 of 50) |
 | banner | `body`, `label` | bodyText | every member (10 of 10) |
+|  |  | closeLine | every member (10 of 10) |
+|  |  | iconLine | tone: danger, info, success, warning (8 of 10) |
 |  |  | title | every member (10 of 10) |
 | breadcrumb-item | `label` | label | kind: current · separator: chevron (2 of 10) |
 | card-number-field | `label` | value | state: filled, focus-visible-filled, read-only (36 of 84) |
@@ -2833,7 +2835,8 @@ Type: dimension. Bound by 19 component(s).
 |  |  | mask | size: small (6 of 30) |
 |  |  | organizationGlyph | shape: square · size: large · type: icon (1 of 30) |
 |  |  | personGlyph | shape: circular · size: large · type: icon (1 of 30) |
-| banner | `glyph-size` | toneGlyph | tone: danger, info, success, warning (8 of 10) |
+| banner | `glyph-size` | iconCell | tone: danger, info, success, warning (8 of 10) |
+|  |  | toneGlyph | tone: danger, info, success, warning (8 of 10) |
 | card-number-field | `size.large.mark-height` | cardMark | size: large (28 of 84) |
 | code-input-cell | `size.large.caret-height` | caret | size: large · state: focus-visible (2 of 48) |
 | flush-icon-button | `size.large.flush`, `size.large.icon` | container | shape: flush · size: large (10 of 60) |
@@ -2867,7 +2870,7 @@ Type: dimension. Bound by 19 component(s).
 
 ### `icon.size.sm`
 
-Type: dimension. Bound by 34 component(s).
+Type: dimension. Bound by 35 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2880,6 +2883,7 @@ Type: dimension. Bound by 34 component(s).
 |  |  | mask | size: x-small (6 of 30) |
 |  |  | organizationGlyph | shape: square · size: medium · type: icon (1 of 30) |
 |  |  | personGlyph | shape: circular · size: medium · type: icon (1 of 30) |
+| banner | `close-size` | closeCell | every member (10 of 10) |
 | button | `size.large.icon` | leadingVisual | leading: true · size: large · state: disabled, focus-visible, hover, pressed, rest (80 of 576) |
 |  |  | spinner | size: large · state: pending (32 of 576) |
 |  |  | trailingVisual | size: large · trailing: true (88 of 576) |
@@ -3622,7 +3626,6 @@ Type: dimension. Bound by 40 component(s).
 | menu-group | `heading-top` | headingCell | every member (1 of 1) |
 | menu-item | `gap` | leadCell | every member (15 of 15) |
 |  |  | row | every member (15 of 15) |
-|  |  | trailCell | every member (15 of 15) |
 | nav-item | `gap` | container | every member (48 of 48) |
 |  |  | content | every member (48 of 48) |
 | pagination-item | `padding-x` | container | every member (87 of 87) |
@@ -3869,6 +3872,8 @@ Type: typography. Bound by 20 component(s).
 |---|---|---|---|
 | accordion | `size.medium.panel-type` | placeholder | size: medium, hidden at expansion=collapsed (16 of 48) |
 | banner | `body-type` | bodyText | every member (10 of 10) |
+|  |  | closeLine | every member (10 of 10) |
+|  |  | iconLine | tone: danger, info, success, warning (8 of 10) |
 | breadcrumb-item | `size.medium.type` | label | kind: current · separator: chevron · size: medium (1 of 10) |
 | card-number-field | `size.medium.type` | placeholder | size: medium · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: medium · state: filled, focus-visible-filled, read-only (12 of 84) |
@@ -4350,9 +4355,9 @@ Drawn, not declared: `color.border.transparent`
 
 ### banner
 
-27 token(s); 10 design-file member(s).
+28 token(s); 10 design-file member(s).
 
-`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `radius.md`, `radius.none`, `space.050`, `space.150`, `space.200`, `space.550`, `type.body.md.default`, `type.label.md.emphasis`
+`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `icon.size.sm`, `radius.md`, `radius.none`, `space.050`, `space.150`, `space.200`, `space.550`, `type.body.md.default`, `type.label.md.emphasis`
 
 Declared, not drawn: `space.550`
 

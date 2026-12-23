@@ -109,6 +109,9 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
+- Give a bold badge or a dot a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes fills, and draws that line in a visible color
+
 ### Props
 
 | Name | Type | Default | Required | Description |

@@ -12,7 +12,8 @@
  *    live in the confirm, not here.
  *
  * ONE MEANING OF "UNSAVED EDITS": `needsOverwriteConfirm`, the rule the confirm itself asks. A prompt armed on a
- * different rule would ask on leaving where a load does not ask, or the other way round.
+ * different rule would ask on leaving where a load does not ask, or the other way round. Start can hold the
+ * other work a reload would lose (#6061, `startHoldsWork`): a file review's choices, or a pasted brief not yet loaded.
  *
  * ADDED AND REMOVED, NOT LEFT ON. The listener is added only while armed. A permanent listener that decided inside
  * would behave the same at the prompt, but a page with a `beforeunload` listener is kept out of the back/forward cache
