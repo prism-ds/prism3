@@ -1367,12 +1367,12 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   },
   {
     axis: 'columns',
-    values: ['3', '2', '4'],
+    values: ['3', '1', '2', '4'],
     defs: ['choice-tile-group'],
     relation: 'sole',
     reason:
-      'How many equal columns the tiles take (#3102, owner Q3102.7 A). `3` LEADS because it is the code default; the '
-      + 'other two follow in counting order.',
+      'How many equal columns the tiles take (#3102, owner Q3102.7 A; one column, question 3 B on #5905). `3` LEADS because it is '
+      + 'the code default; the others follow in counting order.',
   },
   {
     axis: 'alignment',

@@ -10389,7 +10389,8 @@ arm: {
   // Mutations, each failing here by name: `unchecked.indicator.hover` back to `color.text.secondary` → "description
   // contrast"; `checked.border-width` to hairline → "selected look"; `presentWhen` dropped from `radioControl` → "visible
   // control"; a `focus-visible` entry in the control's `variantWhen` → "one focus ring"; `grow` dropped from the group's
-  // tiles → "equal columns"; `status` dropped from the group's `follow` → "the group passes".
+  // tiles → "equal columns"; `crossAxisFill` dropped from the stacked tiles → "one column"; the control's `pressed` back to
+  // `pressed` in `variantWhen` → "visible control" and "pressed control contrast"; `status` dropped from the group's `follow` → "the group passes".
   {
     const tileDef = componentDefs.find((d) => d.id === 'choice-tile')!;
     const groupDef = componentDefs.find((d) => d.id === 'choice-tile-group')!;
@@ -10439,12 +10440,37 @@ arm: {
       const c = nested(nodes);
       return c.length !== 1 || c[0]!.nestTarget !== `${at.indicator}-control`
         || c[0]!.nestVariant?.selection !== at.selection || c[0]!.nestVariant?.size !== at.size || c[0]!.nestVariant?.status !== at.status
-        || (at.state !== 'focus-visible' && c[0]!.nestVariant?.state !== at.state);
+        || (at.state !== 'focus-visible' && c[0]!.nestVariant?.state !== (at.state === 'pressed' ? 'hover' : at.state));
     });
-    ok(badControl.length === 0, `#3102 choice-tile visible control: one radio or one checkbox, as indicator says, at the tile's selection, size, status and state${badControl.length ? ` — ${badControl.length} wrong: ${badControl.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+    ok(badControl.length === 0, `#3102 choice-tile visible control: one radio or one checkbox, as indicator says, at the tile's selection, size, status and state, and in its hover color while pressed${badControl.length ? ` — ${badControl.length} wrong: ${badControl.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
     const badRing = members.filter(({ nodes, at }) => nodes.filter((n) => n.nestTarget === 'focus-ring').length !== (at.state === 'focus-visible' ? 1 : 0)
       || (at.state === 'focus-visible' && nested(nodes)[0]?.nestVariant?.state !== 'rest'));
     ok(badRing.length === 0, `#3102 choice-tile one focus ring: around the tile at focus, with the control inside at rest${badRing.length ? ` — ${badRing.length} wrong: ${badRing.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+
+    // The control against the fill the tile paints under it while pressed (question 9 B on #5905): its outline, or a checked
+    // checkbox's fill. At `default` alone: in error the tile's own outline carries it. The state is read from the plan, so
+    // a control sent back to its pressed or rest look is measured there.
+    for (const lever of ['overlay-neutral', 'solid-tint'] as const) {
+      const t = applyOutlineInteraction(tileDef, lever).tokens;
+      const low: string[] = [];
+      let cells = 0, min = Infinity;
+      const pressed = members.filter(({ at }) => at.state === 'pressed' && at.size === 'medium' && at.status === 'default');
+      for (const [brand, th] of tagThemes(lever)) for (const m of resolveAllModes(th)) for (const { nodes, at } of pressed) {
+        const c = nested(nodes)[0]!, sel = at.selection!, st = c.nestVariant?.state;
+        const ct = componentDefs.find((d) => d.id === c.nestTarget)!.tokens;
+        const slot = c.nestTarget === 'checkbox-control' && sel === 'checked' ? 'fill' : 'border';
+        const page = hexToRgb(m.roles['background.primary'].hex);
+        const wash = (t[`${sel}.overlay.pressed`] ?? t[`${sel}.overlay`])?.replace(/^color\./, '');
+        const ground = wash ? colorOf(m.roles, wash, page) : undefined;
+        const edge = ground && colorOf(m.roles, (ct[`${sel}.${slot}.${st}`] ?? ct[`${sel}.${slot}`] ?? '').replace(/^color\./, ''), ground);
+        if (!ground || !edge) { low.push(`${brand}/${m.mode} ${at.indicator} ${sel}: missing`); continue; }
+        const r = contrast(edge, ground);
+        cells++;
+        min = Math.min(min, r);
+        if (r < 3) low.push(`${brand}/${m.mode} ${at.indicator} ${sel} ${r.toFixed(2)}`);
+      }
+      ok(cells === TAG_CELLS * 4 && low.length === 0, `#3102 choice-tile pressed control contrast [${lever}]: the radio or checkbox is at least 3:1 on the pressed tile, checked or not, in ${cells} of ${TAG_CELLS * 4} cells (lowest ${min.toFixed(2)})${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''}`);
+    }
 
     // The icon and the description are in the first version, each a switch that starts off.
     const icons = members.map(({ nodes, at }) => [at.size, JSON.stringify(nodes.find((n) => n.name === 'visual')?.bound)] as const);
@@ -10453,15 +10479,24 @@ arm: {
       && icons.length === 120 && icons.every(([s, b]) => !!b && b.includes(ICON[s!]!)) && members.every((m) => m.nodes.some((n) => n.name === 'description')),
     '#3102 choice-tile icon and description: both on every member, off by default, the icon 20 / 24 / 32 by size');
 
-    // THE GROUP. Columns 2, 3 or 4, 3 first; a line holds that many equal tiles.
+    // THE GROUP. Columns 1 to 4, 3 first. At 2, 3 and 4 a line holds that many equal tiles; at 1 the slot holds three, stacked.
     const groups = figmaAnatomySet(groupDef, { swapTarget: 'placeholder' }).map((p) => ({ name: planComponentName(p), nodes: walk(p.root), at: Object.fromEntries(planComponentName(p).split(', ').map((kv) => kv.split('=') as [string, string])) }));
-    const tilesOf = (nodes: Node[]) => nodes.find((n) => n.name === 'line')?.children.filter((n) => n.nestTarget === 'choice-tile') ?? [];
-    const badCols = groups.filter(({ nodes, at }) => {
+    const tilesOf = (nodes: Node[]) => nodes.filter((n) => n.nestTarget === 'choice-tile');
+    const badCols = groups.filter(({ at }) => at.columns !== '1').filter(({ nodes, at }) => {
       const line = nodes.find((n) => n.name === 'line');
-      return tilesOf(nodes).length !== Number(at.columns) || tilesOf(nodes).some((t) => t.layoutGrow !== 1) || line?.layoutAlign !== 'STRETCH' || line.layoutMode !== 'HORIZONTAL';
+      return line?.children.length !== Number(at.columns) || tilesOf(nodes).length !== Number(at.columns) || tilesOf(nodes).some((t) => t.layoutGrow !== 1) || line.layoutAlign !== 'STRETCH' || line.layoutMode !== 'HORIZONTAL';
     });
-    ok(groups.length === 36 && groups[0]!.at.columns === '3' && groups[0]!.at['selection mode'] === 'single' && badCols.length === 0,
-      `#3102 choice-tile-group equal columns: 36 members, three columns first, and as many tiles as columns, each growing to an equal share${badCols.length ? ` — ${badCols.length} wrong: ${badCols.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+    ok(groups.length === 48 && groups[0]!.at.columns === '3' && groups[0]!.at['selection mode'] === 'single' && badCols.length === 0,
+      `#3102 choice-tile-group equal columns: 48 members, three columns first, and as many tiles as columns at two, three and four, each growing to an equal share${badCols.length ? ` — ${badCols.length} wrong: ${badCols.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+    // One column (question 3 B on #5905): three tiles in the slot itself, full width, one under another, with no line.
+    const single = groups.filter(({ at }) => at.columns === '1');
+    const badStack = single.filter(({ nodes }) => {
+      const slot = nodes.find((n) => n.name === 'items');
+      return slot?.layoutMode !== 'VERTICAL' || nodes.some((n) => n.name === 'line') || slot.children.length !== 3
+        || slot.children.some((t) => t.nestTarget !== 'choice-tile' || t.layoutAlign !== 'STRETCH' || t.layoutGrow === 1);
+    });
+    ok(single.length === 12 && badStack.length === 0,
+      `#3102 choice-tile-group one column: 12 members, three full-width tiles one under another in the slot, with no line${badStack.length ? ` — ${badStack.length} wrong: ${badStack.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
     const badPass = groups.filter(({ nodes, at }) => tilesOf(nodes).some((t) => t.nestVariant?.indicator !== (at['selection mode'] === 'single' ? 'radio' : 'checkbox') || t.nestVariant?.size !== at.size || t.nestVariant?.status !== at.status || t.nestVariant?.selection !== 'unchecked')
       || nodes.some((n) => n.nestTarget === 'field-message') !== (at.status === 'error'));
     ok(badPass.length === 0, `#3102 choice-tile-group the group passes its mode, size and status to every tile, starts with nothing chosen, and shows its message only at error${badPass.length ? ` — ${badPass.length} wrong: ${badPass.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
@@ -57384,7 +57419,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 }
 
 // ---- #5556 (owner decisions 2026-12-21): THE SIZES SETTING, `componentSizes` (component-sizes.ts) ----
-// The oracles are literals: the measured member counts (lg off = -1,524 of 5,219, then -52 more with #3102's 156; the plan's 5,203, plus Nav item's 16 from #5115; Title's 28 came later, #2456), the owner's table of what
+// The oracles are literals: the measured member counts (lg off = -1,524 of 5,219, then -52 more with #3102's 156, then -4 with its one-column 12; the plan's 5,203, plus Nav item's 16 from #5115; Title's 28 came later, #2456), the owner's table of what
 // each component may turn off, and the nests the plan listed. None is read back from the resolver.
 {
   const members = (defs: readonly ComponentDef[]): number => defs.reduce((n, d) => n + figmaVariantCount(d), 0);
@@ -57420,7 +57455,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'radio-control': { on: ['medium'], off: ['small', 'large'] },
     'radio-row': { on: ['medium'], off: ['small', 'large'] },
     'radio-group': { on: ['medium'], off: ['small', 'large'] },
-    // #3102, held for the owner in the PR: as Radio.Group and Checkbox.Group.
+    // #3102 (question 6 A on #5905, 2026-12-23): as Radio.Group and Checkbox.Group.
     'choice-tile-group': { on: ['medium'], off: ['small', 'large'] },
     'slider': { on: ['medium'], off: ['small', 'large'] },
     'tabs': { on: ['medium'], off: ['small', 'large'] },
@@ -57457,9 +57492,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5404, `componentSizes: the catalog projects 5,404 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, and Choice tile's 120 and its group's 36) — got ${base}`);
+  ok(base === 5416, `componentSizes: the catalog projects 5,416 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, and Choice tile's 120 and its group's 48) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
-  ok(members(narrowed(largeOff)) - base === -1576, `componentSizes: large off everywhere removes 1,576 members — got ${members(narrowed(largeOff)) - base}`);
+  ok(members(narrowed(largeOff)) - base === -1580, `componentSizes: large off everywhere removes 1,580 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.
   const allOff = Object.fromEntries(Object.entries(SIZE_CHOICES).map(([id, c]) => [id, c.sizes.filter((x) => !c.droppable.includes(x))]));
   const plan = resolveComponentSizes(allOff, componentDefs);

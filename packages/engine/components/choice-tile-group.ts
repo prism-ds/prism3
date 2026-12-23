@@ -5,20 +5,25 @@
  * `multiple`: names, properties, keyboard and semantics are theirs (`radio-group.ts`, `checkbox-group.ts`).
  *
  * Owner decisions, 2026-12-22 (#3102): Q3102.1 A the names; Q3102.2 A `selectionMode`; Q3102.3 A it is set here only;
- * Q3102.7 A `columns` is 2, 3 or 4, 3 by default, and a Figma variant; Q3102.9 A three sizes; and on a small screen the
- * columns follow the content, one with descriptions and two without.
+ * Q3102.7 A `columns` is a Figma variant, 3 by default; Q3102.9 A three sizes; and on a small screen the
+ * columns follow the content, one with descriptions and two without. 2026-12-23 (#5905, question 3 B): one column joins 2, 3
+ * and 4, so a phone screen has a variant of its own.
  *
  * EQUAL COLUMNS WITHOUT A GRID. The projector has rows and columns, not a grid. So the `items` slot is a column of
  * lines, and each line's tiles `grow` to equal widths (Segmented control's mechanism). One line is drawn, with as many
  * tiles as `columns`; a designer duplicates the line for more. The slot therefore holds lines, not tiles, and cannot set
  * `allowPreferredValuesOnly`: Figma would flag the line itself.
  *
- * MEMBERS: 3 columns × 2 modes × 3 sizes × 2 statuses = 36. The mode is an axis because the control is visible.
+ * ONE COLUMN HAS NO LINE. Its tiles sit in the slot itself, each stretched across it, so a designer adds a tile and it lands
+ * under the last. Three are drawn, as Radio.Group and Checkbox.Group draw three rows. They are parts of their own because a
+ * tile that grows along a line cannot grow down a column that hugs; Button group's stacked buttons are the precedent.
+ *
+ * MEMBERS: 4 columns × 2 modes × 3 sizes × 2 statuses = 48. The mode is an axis because the control is visible.
  */
 import { ComponentDef, PartDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
 
-const tile = (note: string, columns?: string[]): PartDef => ({
+const tile = (note: string, columns: string[]): PartDef => ({
   kind: 'nest',
   nests: 'choice-tile',
   nesting: {
@@ -27,8 +32,8 @@ const tile = (note: string, columns?: string[]): PartDef => ({
     follow: ['size', 'status'],
     variantWhen: { selectionMode: { single: { indicator: 'radio' }, multiple: { indicator: 'checkbox' } } },
   },
-  ...(columns ? { presentWhen: { columns } } : {}),
-  grow: true,
+  presentWhen: { columns },
+  ...(columns.includes('1') ? { crossAxisFill: true } : { grow: true }),
   note,
 });
 
@@ -47,7 +52,7 @@ export const choiceTileGroup: ComponentDef = {
     { name: 'label', type: 'string | node', required: true, description: 'The question, rendered as the nested FieldLabel and the group\'s accessible name through aria-labelledby.' },
     { name: 'items', type: 'slot', anyOf: ['choice-tile'], minItems: 1, required: true, description: 'The options, each a ChoiceTile, in order. They fill the columns and wrap onto further lines.' },
     { name: 'selectionMode', type: "enum: 'single' | 'multiple'", values: ['single', 'multiple'], default: 'single', required: false, description: 'Whether people pick one tile (radios) or any number (checkboxes). Set here only; every tile reads it.' },
-    { name: 'columns', type: "enum: '2' | '3' | '4'", values: ['2', '3', '4'], default: '3', required: false, description: 'Tiles across on a wide screen. On a small screen the group uses one column when tiles have descriptions, and two when they have labels only.' },
+    { name: 'columns', type: "enum: '1' | '2' | '3' | '4'", values: ['1', '2', '3', '4'], default: '3', required: false, description: 'Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have descriptions, and two when they have labels only.' },
     { name: 'value', type: 'string | string[]', required: false, description: 'The controlled selection: one option value at single, an array at multiple. The group owns it, and each tile\'s checked look is derived from it. Pair with onChange.' },
     { name: 'defaultValue', type: 'string | string[]', required: false, description: 'Uncontrolled initial selection, in the same shape as value. Start empty to ask for a deliberate choice, and never pre-select a consent option.' },
     { name: 'onChange', type: '(value: string | string[], event) => void', required: false, description: 'Fires with the new value, one string at single and an array at multiple. A tile never owns its own. Keep it cheap at single, where selection follows focus.' },
@@ -62,7 +67,7 @@ export const choiceTileGroup: ComponentDef = {
   states: [],
 
   variants: {
-    columns: ['3', '2', '4'],
+    columns: ['3', '1', '2', '4'],
     selectionMode: ['single', 'multiple'],
     size: ['medium', 'small', 'large'],
     status: ['default', 'error'],
@@ -111,8 +116,8 @@ export const choiceTileGroup: ComponentDef = {
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
         gap: 'tile-gap',
         crossAxisFill: true,
-        children: ['line'],
-        note: 'The tiles: a native slot holding one line of tiles. Duplicate the line to add more.',
+        children: ['line', 'tile1Stacked', 'tile2Stacked', 'tile3Stacked'],
+        note: 'The tiles: a native slot. At one column it holds the tiles, one under another. At two, three and four it holds one line of tiles; duplicate the line to add more.',
       },
       line: {
         kind: 'box', mirror: 'reverses',
@@ -120,13 +125,17 @@ export const choiceTileGroup: ComponentDef = {
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
         gap: 'tile-gap',
         crossAxisFill: true,
+        presentWhen: { columns: ['2', '3', '4'] },
         children: ['tile1', 'tile2', 'tile3', 'tile4'],
-        note: 'One line of equal-width tiles, as many as the columns setting.',
+        note: 'One line of equal-width tiles, as many as the columns setting. One column has no line.',
       },
-      tile1: tile('The first tile.'),
-      tile2: tile('The second tile.'),
+      tile1: tile('The first tile.', ['2', '3', '4']),
+      tile2: tile('The second tile.', ['2', '3', '4']),
       tile3: tile('The third tile, at three and four columns.', ['3', '4']),
       tile4: tile('The fourth tile, at four columns.', ['4']),
+      tile1Stacked: tile('The first tile, at one column: full width, on top.', ['1']),
+      tile2Stacked: tile('The second tile, at one column.', ['1']),
+      tile3Stacked: tile('The third tile, at one column.', ['1']),
       message: {
         kind: 'nest',
         nests: 'field-message',
@@ -140,8 +149,8 @@ export const choiceTileGroup: ComponentDef = {
       { class: 'runtime-behavior', disposition: 'refused', description: 'value / onChange — the group owns the selection, a string at single and an array at multiple, and each tile\'s checked look is derived from it. Figma shows every tile unchecked, and a designer sets each tile\'s selection in place.' },
       { class: 'runtime-behavior', disposition: 'refused', description: 'name — at single the shared name makes the radios exclusive, so a tile never sets its own.' },
       { class: 'keyboard-and-focus', disposition: 'refused', description: 'The keyboard model — single is one tab stop with roving tabindex, arrows that move and select in reading order, and Home and End; multiple is one tab stop per tile and Space. Arrows never follow the columns.' },
-      { class: 'responsive-layout', disposition: 'lowered', description: 'Small screens — a CSS grid, repeat(columns, minmax(0, 1fr)), with one gap on both axes. Below breakpoint.sm (480px) it is one column when any tile has a description and two when none does. In Figma a narrow frame needs its lines rebuilt by hand.' },
-      { class: 'static-placeholder', disposition: 'lowered', description: 'Further lines — code wraps the tiles by itself, and a short last line keeps its column width. Figma draws one line; a designer duplicates it, and the tiles of a line with fewer tiles grow wider.' },
+      { class: 'responsive-layout', disposition: 'lowered', description: 'Small screens — a CSS grid, repeat(columns, minmax(0, 1fr)), with one gap on both axes. Below breakpoint.sm (480px), 2, 3 and 4 become one column when any tile has a description and two when none does. Figma does not switch by itself: a designer sets columns to 1 or 2 on a phone screen.' },
+      { class: 'static-placeholder', disposition: 'lowered', description: 'Further lines — code wraps the tiles by itself, and a short last line keeps its column width. At two, three and four columns Figma draws one line; a designer duplicates it, and the tiles of a line with fewer tiles grow wider. At one column a designer adds a tile.' },
       { class: 'not-projected', disposition: 'lowered', description: 'validationMessage — the text is the consumer\'s. Figma shows FieldMessage\'s placeholder at error, which a designer overrides.' },
       { class: 'composition', disposition: 'refused', description: 'The disabled group — every tile and the label dim from the group\'s context. Figma has no disabled group; set the tiles\' own state.' },
       { class: 'composition', disposition: 'refused', description: 'The wiring — the host generates ids, ties the FieldLabel to the group with aria-labelledby, and adds the message to aria-describedby.' },
@@ -186,7 +195,7 @@ export const choiceTileGroup: ComponentDef = {
     usage: 'Use for 2 to 6 options that need comparing, or where a large target helps, such as an onboarding question or a delivery method. Set selectionMode to match the question, and choose the columns from the length of the labels: fewer columns for descriptions, more for short labels.',
     do: [
       'Word the question so it says whether to pick one or several',
-      'Choose two columns when tiles have descriptions, and three or four for short labels',
+      'Choose one or two columns when tiles have descriptions, and three or four for short labels',
       'Give an optional single group a "None" option, because a radio cannot be deselected',
     ],
     implementation: [
@@ -235,14 +244,14 @@ export const choiceTileGroup: ComponentDef = {
       'The columns are lines of growing tiles, not a grid. A native grid, where a designer adds a tile and it lands in the next cell, needs the component executor to write Figma\'s grid layout.',
     ],
     contested: [
-      'ONE COLUMN IS NOT A FIGMA VARIANT. The page approved 2, 3 or 4 and a small-screen rule that reaches one column, so a designer drawing a phone screen has no member for it.',
       'THE GROUP `description` PROP IS DEFERRED, as on Radio.Group and Checkbox.Group.',
     ],
     unverified: [
-      'THE SLOT HOLDS A LINE, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile.',
+      'THE SLOT HOLDS A LINE at two, three and four columns, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile.',
+      'SWITCHING AN EDITED GROUP TO ONE COLUMN. The one-column tiles are layers of their own, outside a line, so check on a real host whether labels typed at three columns carry over.',
     ],
     evolution: [
-      'The proposal counted 18 members with no mode axis, because one and several looked the same. With the control visible (Q3102.6 B) they do not, so the mode is an axis and the count is 36.',
+      'The proposal counted 18 members with no mode axis, because one and several looked the same. With the control visible (Q3102.6 B) they do not, so the mode is an axis, for 36 members. One column (question 3 B on #5905) makes it 48.',
     ],
   },
 };

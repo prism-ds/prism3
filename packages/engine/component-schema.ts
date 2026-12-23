@@ -4368,7 +4368,7 @@ export type State = (typeof STATES)[number];
  * `selection`, which is whether one thing is checked. `type` is a content format, and `kind` a sort of item; neither
  * says how many. An AUTHORING axis.
  *
- * `columns` (`2 | 3 | 4`) is HOW MANY EQUAL COLUMNS A GROUP LAYS ITS ITEMS IN. The nearest is `layout`, which names an
+ * `columns` (`1 | 2 | 3 | 4`) is HOW MANY EQUAL COLUMNS A GROUP LAYS ITS ITEMS IN. The nearest is `layout`, which names an
  * arrangement (inline, stacked, fill), not a count. An AUTHORING axis. Each is a `sole` set in `lint-axis-values.ts`.
  */
 export const VARIANT_AXES = [

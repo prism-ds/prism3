@@ -13,6 +13,8 @@
  *   · Q3102.4 A: `selection` is spelled as the radio and checkbox spell it.
  *   · Q3102.6 B: a visible Radio.Control or Checkbox.Control in each tile.
  *   · Q3102.10 A: `radius.md`, and the rows' label type.
+ * And 2026-12-23, the ten questions on #5905 (comment 7994413278), all as recommended: 1 A the description's ink; 4 A the
+ * spacing and the 20, 24 and 32px icons; 5 A no control shape; 9 B the control's hover color while pressed; 10 A `indicator`.
  *
  * MEMBERS: 2 selections × 2 indicators × 3 sizes × 2 statuses × 5 states = 120. The icon and the description are
  * switches, so neither multiplies the set.
@@ -20,7 +22,9 @@
 import { ComponentDef, PartDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
 
-/** The nested control. It follows the tile, except at focus: the ring is the tile's, so the control stays at rest. */
+/** The nested control. It follows the tile, with two exceptions. At focus the ring is the tile's, so the control stays at
+ *  rest. While pressed it keeps its hover color (question 9 B on #5905): a control has no pressed outline of its own, and
+ *  the rest one drops to 1.95:1 on the pressed wash. `test.ts` #3102 "pressed control contrast" measures it. */
 const control = (nests: 'radio-control' | 'checkbox-control', indicator: 'radio' | 'checkbox', note: string): PartDef => ({
   kind: 'nest',
   nests,
@@ -30,7 +34,7 @@ const control = (nests: 'radio-control' | 'checkbox-control', indicator: 'radio'
     kind: 'nest-fixed',
     variant: { selection: 'unchecked', size: 'medium', status: 'default', state: 'rest' },
     follow: ['selection', 'size', 'status'],
-    variantWhen: { state: { hover: { state: 'hover' }, pressed: { state: 'pressed' }, disabled: { state: 'disabled' } } },
+    variantWhen: { state: { hover: { state: 'hover' }, pressed: { state: 'hover' }, disabled: { state: 'disabled' } } },
   },
   note,
 });
@@ -205,8 +209,8 @@ export const choiceTile: ComponentDef = {
         children: ['radioControl', 'checkboxControl'],
         note: 'Holds the control on the first line of the text.',
       },
-      radioControl: control('radio-control', 'radio', 'The radio, shown when the group takes one choice.'),
-      checkboxControl: control('checkbox-control', 'checkbox', 'The checkbox, shown when the group takes several choices.'),
+      radioControl: control('radio-control', 'radio', 'The radio, shown when the group takes one choice. It keeps its hover color while the tile is pressed.'),
+      checkboxControl: control('checkbox-control', 'checkbox', 'The checkbox, shown when the group takes several choices. It keeps its hover color while the tile is pressed.'),
       textStack: {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
@@ -319,6 +323,7 @@ export const choiceTile: ComponentDef = {
       'Let a long word break onto the next line inside the tile, and give the text no minimum width, or the word runs past the edge on a phone',
       'Derive the checked look from the group\'s value; never hold it on the tile',
       'Draw the thicker selected outline inside the box, so selecting a tile moves nothing',
+      'Keep the radio or checkbox in its hover color while the tile is pressed; its resting outline is too faint on the pressed fill',
     ],
     dont: [
       'Place a tile outside a group; a lone opt-in is a Checkbox.Row',
@@ -357,8 +362,9 @@ export const choiceTile: ComponentDef = {
     ],
     contested: [
       'NO KNOWLEDGE-BASE BRIEF YET (Q3102.11 A). The approved page asks for a choice tile brief first; the owner then asked for the build. The card brief lists SelectableTile as an alias and gives a selectable card another screen-reader pattern, so the new brief has to settle that overlap.',
-      'THE ICON\'S SIZE at small and large is not on the page, which draws 24px. 20, 24 and 32 are the rungs beside it.',
-      'CONTROL SHAPE does not reach the tile: a pill corner would cut into a tile of several lines.',
+      'THE ICON\'S SIZE at small and large is not on the page, which draws 24px. 20, 24 and 32 are the rungs beside it, and the owner kept them (question 4 A on #5905).',
+      'CONTROL SHAPE does not reach the tile: a pill corner would cut into a tile of several lines (question 5 A on #5905).',
+      'THE ERROR OUTLINE OF THE CONTROL stays under 3:1 on the hover and pressed fills. The tile\'s own danger outline and the group\'s message carry the error (question 9 B on #5905).',
     ],
     unverified: [
       'THE SET IS UNVERIFIED ON A REAL HOST. Look for a nested control that does not change with the tile at checked, hover or disabled, and for two focus rings on one tile.',
