@@ -208,7 +208,11 @@ Object.assign(shim, {
   createPageDivider: () => mkPage(true),
   setCurrentPageAsync: async () => undefined,
   // The set `furnishSet` draws beside, found by id on the pages, so the build reaches the furniture's template lookup.
-  getNodeByIdAsync: async (id: string) => pages.flatMap((p) => p.children).find((n) => n.id === id) ?? null,
+  // At any depth, as Figma's: a prototype link points at a variant (#5890).
+  getNodeByIdAsync: async (id: string) => {
+    const find = (l: readonly Node[]): Node | null => { for (const n of l) { if (n.id === id) return n; const d = n.type === 'INSTANCE' ? null : find((n.children ?? []) as Node[]); if (d) return d; } return null; };
+    return find(pages.flatMap((p) => p.children));
+  },
   listAvailableFontsAsync: empty,
   getLocalPaintStylesAsync: shim.getLocalPaintStylesAsync ?? empty,
   getLocalGridStylesAsync: shim.getLocalGridStylesAsync ?? empty,
