@@ -336,7 +336,7 @@ console.log('\n#4538 with #4472: a saved brand that needs its custom mode rename
 
 console.log('\na saved brand with a value of the wrong type is left as stored, for the engine to refuse by name');
 // EXPECTED: the same object back, no note, and a refusal naming the field, typed here. Mutation: the `try` around
-// `migrate` dropped → `wrong type/modes list`, the one a step of the migration stops on.
+// `repair` in `stored-brand.ts` dropped → `wrong type/modes list`, the one a step of the migration stops on.
 {
   const shipped = (exampleBrands as Record<string, BrandInput>).prism3;
   const CASES: Array<[string, object, string]> = [
@@ -353,7 +353,7 @@ console.log('\na saved brand with a value of the wrong type is left as stored, f
       `wrong type/${label}: comes through as stored, and the engine names it (${threw ? `threw ${threw}` : said})`);
   }
   // A blank setting is one not set: the brand loads, with no note, and nothing in Studio reads a null. Mutation:
-  // `withoutBlanks` dropped from `migrateStoredInput` → `blank/loads`; from `storedInput` → `blank/import`.
+  // `withoutBlanks` dropped from `repairStoredBrand` → `blank/loads`; from `storedInput` → `blank/import`.
   const blank = { ...structuredClone(shipped), linkPalette: null, primaryPins: null, roleColors: { info: null }, neutral: { ...shipped.neutral, anchor: null },
     customModes: [...shipped.customModes!, { name: 'night', base: 'dark', brand: null }] } as unknown as BrandInput;
   const m = migrateStoredInput(blank);

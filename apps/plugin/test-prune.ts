@@ -179,18 +179,20 @@ const synthInput: PruneInput = {
     text: [
       'display/xl',      // planned — survives
       'body/md',         // planned — survives
-      'display/2xl',     // orphan, group `display` is in the plan → prune (the lowered-ceiling case)
+      { name: 'display/2xl', owned: true },   // orphan with Prism3's mark, group `display` is in the plan → prune (the lowered-ceiling case)
+      'body/legal',      // #6010: hand-added in a planned group, no sign Prism3 made it → MUST survive
       'Marketing/Hero',  // hand-added, group `Marketing` not in the plan → MUST survive
       'Heading',         // hand-added, no group in the plan → MUST survive
     ],
     effect: [
       'shadow/md',       // planned — survives
-      'shadow/2xl',      // orphan in a planned group → prune
+      { name: 'shadow/2xl', owned: true },   // marked orphan in a planned group → prune
+      { name: 'shadow/promo card', description: 'Card on the promo page' },   // #6010: hand-added in a planned group → MUST survive
       'My FX/glow',      // hand-added → MUST survive
     ],
     paint: [
       'gradient/brand',  // planned — survives
-      'gradient/legacy', // orphan in a planned group → prune
+      { name: 'gradient/legacy', owned: true }, // marked orphan in a planned group → prune
       // KIND INDEPENDENCE: `shadow` is a planned group for EFFECT styles, not for PAINT styles. A
       // per-kind namespace leaves this alone; one namespace pooled across kinds would delete it.
       'shadow/hand-made',
@@ -498,10 +500,11 @@ ok(noRoot.modes.length > 0 && noRoot.styles.length > 0,
 // =============================================================================================
 // EXECUTOR — deletes EXACTLY the plan, and nothing else. Driven on the synthetic file above.
 // =============================================================================================
+const nameOf = (s: string | { name: string }): string => (typeof s === 'string' ? s : s.name);
 const shim = new PruneShim(
   synthInput.collections.map((c, i) => new RColl(`c${i}`, c.name, c.modes.map((m) => ({ ...m })))),
   synthInput.collections.flatMap((c, i) => c.variableNames.map((n, j) => new RVar(`v${i}-${j}`, n, `c${i}`))),
-  { text: synthInput.styles.text.map((n) => new RStyle(n)), effect: synthInput.styles.effect.map((n) => new RStyle(n)), paint: synthInput.styles.paint.map((n) => new RStyle(n)), grid: synthInput.styles.grid.map((n) => new RStyle(typeof n === 'string' ? n : n.name)) },
+  { text: synthInput.styles.text.map((n) => new RStyle(nameOf(n))), effect: synthInput.styles.effect.map((n) => new RStyle(nameOf(n))), paint: synthInput.styles.paint.map((n) => new RStyle(nameOf(n))), grid: synthInput.styles.grid.map((n) => new RStyle(typeof n === 'string' ? n : n.name)) },
 );
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies PruneApi
 const res = await applyPrunePlan(plan, shim as any as PruneApi);
@@ -995,6 +998,32 @@ console.log('\n#3697 R6 — each removal tried, running counts, the confirm guar
   ok(prunePreviewHashOf(plan, ['1:2']) !== h, 'R6/hash: a stale canvas label is in the hash');
 }
 
+// #6010 — ONLY A STYLE WITH A SIGN PRISM3 MADE IT IS OFFERED, AND ONE LAYERS USE IS KEPT (owner choices 1 A and 2 A, by the
+// issue's recommendation). The plan here still writes `body/*` and `shadow/*`, the groups a designer's own styles sit in.
+// Expected names are typed. Mutations: the `theirs` test dropped → `#6010 no sign`; `!s.owned` dropped from it → `#6010 mark`;
+// `describesOwnName` dropped → `#6010 before the mark`; the used test dropped from `computePrunePlan` → `#6010 in use`.
+{
+  const none = { text: [], effect: [], paint: [], grid: [] };
+  const plannedStyles = { ...none, text: ['body/md', 'body/lg/strong', 'display/xl'], effect: ['shadow/md'] };
+  const offered = (styles: Partial<FileStyles>): string[] => orphanStyles({ ...none, ...styles }, plannedStyles).flatMap((g) => g.names);
+  const hand = offered({ text: ['body/legal', { name: 'body/fine print', description: 'Legal copy under the form' }], effect: [{ name: 'shadow/promo card', description: '' }] });
+  ok(hand.length === 0, `#6010 no sign: a designer's own styles in Prism3's folders are never listed (${JSON.stringify(hand)})`);
+  const marked = offered({ text: [{ name: 'body/2xl', owned: true, description: 'Reworded by hand' }], effect: [{ name: 'shadow/2xl', owned: true }] });
+  ok(JSON.stringify(marked) === JSON.stringify(['body/2xl', 'shadow/2xl']), `#6010 mark: a stale style with Prism3's mark is listed, whatever its description says now (${JSON.stringify(marked)})`);
+  const old = offered({ text: [{ name: 'display/3xl/emphasis', description: 'display 3xl emphasis' }, { name: 'display/4xl/strong', description: 'display 4xl strong — 48→112px Clash Display, tight line-height, for hero headlines.' },
+    { name: 'body/note', description: 'body note — use it under charts' }] });
+  ok(JSON.stringify(old) === JSON.stringify(['display/3xl/emphasis', 'display/4xl/strong']), `#6010 before the mark: a dropped rung with no mark is known by the description Prism3 wrote, and a designer's own words are not (${JSON.stringify(old)})`);
+  const twin = offered({ text: [{ name: 'body/2xl', owned: true }, { name: 'body/2xl', description: 'mine' }] });
+  ok(twin.length === 0, `#6010 same name: a stale style is not listed while a designer's style has its name, since the delete is by name (${JSON.stringify(twin)})`);
+  const used = computePrunePlan({ collections: [], plannedVariables: [], plannedCollections: [], plannedModes: [], root: 'refds', plannedStyles,
+    styles: { ...none, text: [{ name: 'body/2xl', owned: true, usedBy: ['Title', 'Lead', 'Note', 'Caption'] }, { name: 'body/3xl', owned: true, usedBy: [] }, { name: 'body/4xl', owned: true, usedBy: null }] } });
+  ok(JSON.stringify(used.styles.flatMap((g) => g.names)) === JSON.stringify(['body/3xl']) && JSON.stringify(used.keptStyles?.map((k) => k.name)) === JSON.stringify(['body/2xl', 'body/4xl']),
+    `#6010 in use: a stale style layers use is kept, as is one whose use can't be read; the unused one is offered (${JSON.stringify(used.styles)}, kept ${JSON.stringify(used.keptStyles)})`);
+  const said = prunePreviewSummary(used);
+  ok(said.includes('Kept the text style body/2xl — 4 layers still use it (Title, Lead, Note…).') && said.includes("Kept the text style body/4xl — Figma couldn't say whether layers use it."),
+    `#6010 in use, said: each kept style is named with its layers ("${said}")`);
+}
+
 // #3860 / #3869 (owner decision A, 2026-11-18) — A NAME A COLLISION RENAME WROTE IS THE PLAN'S OWN. With every
 // ` (Prism3)` stripped, `body/md (Prism3)` is the planned `body/md`, so neither arm offers it; one suffix or several.
 // A suffix on a name the plan does not hold changes nothing: that one is judged exactly as before.
@@ -1002,7 +1031,7 @@ console.log('\n#3697 R6 — each removal tried, running counts, the confirm guar
 // Mutation: `unlessRenamedPlanned` dropped from the variables arm → `#3869 computePrunePlan spares a renamed variable`.
 {
   const none = { text: [], effect: [], paint: [], grid: [] };
-  const got = orphanStyles({ ...none, text: [{ name: 'body/md (Prism3)' }, { name: 'body/md' }, { name: 'body/md (Prism3) (Prism3)' }, { name: 'body/zz (Prism3)' }] }, { ...none, text: ['body/md'] });
+  const got = orphanStyles({ ...none, text: [{ name: 'body/md (Prism3)' }, { name: 'body/md' }, { name: 'body/md (Prism3) (Prism3)' }, { name: 'body/zz (Prism3)', owned: true }] }, { ...none, text: ['body/md'] });
   ok(JSON.stringify(got) === JSON.stringify([{ kind: 'text', names: ['body/zz (Prism3)'], byProvenance: [] }]),
     `#3860 orphanStyles spares a renamed style: \`body/md (Prism3)\`, twice-renamed too, is the plan's; \`body/zz (Prism3)\` is still offered (${JSON.stringify(got)})`);
   const plan = computePrunePlan({
